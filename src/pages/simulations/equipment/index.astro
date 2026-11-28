@@ -1,72 +1,152 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import RevisedEquipmentCallout from '../../../components/equipment/RevisedEquipmentCallout.astro';
-import {revisionById,revisedDevicePath} from '../../../data/equipment-revisions.js';
+import {updateById, updatePath} from '../../../data/crystal-update.js';
+import {previewHref, revisionById, revisionKinds, revisedDevicePath} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, base, report, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
-const statuses = [...new Set(equipment.map(row => row.geometryStatus))].sort();
+
+const geometryStages = [...new Set(equipment.map(row => row.geometryStatus))].sort();
+const ready = equipment.filter(row => previewHref(revisionById[row.id])).length;
+const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 ---
-<Layout pageTitle="Laboratory equipment register" subtitle="" description="Browse the neural interface laboratory's equipment, modeling plans, verification fixtures and integration roadmap.">
-  <div class="equipment">
-    <nav class="eq-nav" aria-label="Equipment resources"><a href="/simulations/">Simulations</a><a href="/simulations/shared-virtual-lab/">Shared virtual lab (3 connected routes)</a><a href="/simulations/equipment/updates/">Latest lab updates</a><a href="/simulations/equipment/prototypes/">Interactive equipment prototypes</a><a href="/simulations/utah-array-fabrication/">Utah Array fabrication workflow</a><a href="/simulations/foundry/">Device foundry workflows</a><a href={base+'roadmap/'}>Ecosystem build plan →</a><a href={report}>Reference volume (PDF)</a><a href={base+'catalogue.json'} download>Download register (JSON)</a></nav>
-    <RevisedEquipmentCallout context="register" />
-    <p class="eq-lede">Find an instrument, see what it should do to a sample, and inspect the evidence needed to build and test it.</p>
-    <dl class="eq-totals">{[[equipment.length,'equipment records'],[zones.length,'research zones'],[Object.keys(sources).length,'source references']].map(([value,label])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <form id="equipment-filter" aria-label="Filter equipment" hidden>
-      <label>Find equipment<input type="search" name="q" placeholder="Model, function or record ID" /></label>
+<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find original records, simulators, revised 3D previews and the latest Crystal Palace updates together.">
+  <div class="equipment unified-register">
+    <p class="eq-lede">One record per instrument. Find the original specifications, simulator and revised 3D preview together, grouped by research zone.</p>
+    <nav class="eq-nav register-resources" aria-label="Equipment resources">
+      <a href="/simulations/shared-virtual-lab/">Shared Virtual Lab</a>
+      <a href={updatePath}>Crystal Palace lab updates</a>
+      <a href="/simulations/equipment/prototypes/">Interactive prototypes</a>
+      <a href="/simulations/foundry/">Device foundry</a>
+      <a href="/simulations/utah-array-fabrication/">Utah Array fabrication</a>
+      <a href={base+'roadmap/'}>Equipment roadmap</a>
+      <a href={report}>Reference volume (PDF)</a>
+      <a href={base+'catalogue.json'} download>Download register (JSON)</a>
+    </nav>
+    <dl class="eq-totals">{[[equipment.length,'equipment records'],[ready,'revised previews ready'],[zones.length,'research zones'],[Object.keys(sources).length,'source references']].map(([value,label])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <form id="equipment-filter" class="register-filters" aria-label="Filter the equipment register" hidden>
+      <label class="register-search">Find equipment<input type="search" name="q" placeholder="Instrument, model, function or record ID" /></label>
       <label>Research zone<select name="zone"><option value="">All zones</option>{zones.map(z=><option value={z.id}>{z.id} · {z.name}</option>)}</select></label>
+      <label>Preview scope<select name="kind"><option value="">All scopes</option>{Object.entries(revisionKinds).map(([key, item])=><option value={key}>{item.label}</option>)}</select></label>
+      <label>Preview availability<select name="status"><option value="">All records</option><option value="ready">Ready to open</option><option value="unavailable">Not yet available</option><option value="none">No revised preview</option></select></label>
       <label>Priority<select name="priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select></label>
       <label>Evidence<select name="evidence"><option value="">All grades</option>{Object.keys(evidence).map(k=><option>{k}</option>)}</select></label>
-      <label>Geometry<select name="geometry"><option value="">All stages</option>{statuses.map(s=><option>{s}</option>)}</select></label>
-      <button type="reset">Clear</button>
+      <label>Geometry<select name="geometry"><option value="">All stages</option>{geometryStages.map(s=><option>{s}</option>)}</select></label>
+      <button type="reset">Clear filters</button>
     </form>
-    <details class="eq-key"><summary>How to read priorities, evidence and progress</summary>
-      <p>P1 supports the core workflow, P2 expands it, and P3 is specialized. Grade A points to technical documentation, B to a product family or installation, and C to a provisional candidate or original design. The grades come from the reference volume. Each record tracks its geometry, simulation and integration work independently.</p>
-    </details>
-    <p id="equipment-count" class="eq-meta" role="status">{equipment.length} of {equipment.length} records</p>
-    {zones.map(zone=><section class="eq-zone" data-zone={zone.id}>
-      <header><span class="eq-meta">Zone {zone.id}</span><h2>{zone.name}</h2></header>
-      <ul>{equipment.filter(r=>zoneId(r)===zone.id).map(r=><li id={'equipment-'+r.id} class="eq-row" data-id={r.id} data-priority={r.priority} data-evidence={r.evidence} data-geometry={r.geometryStatus} data-terms={[r.id,r.name,r.model,r.purpose,zone.name].join(' ').toLowerCase()}>
-        <span class="eq-meta">{r.id}</span><div><a href={base+r.id+'/'}>{r.name}</a><span class="eq-model">{r.model}</span>{revisionById[r.id] && <a class="eq-revision-inline" href={revisedDevicePath(r.id)}>{revisionById[r.id].status==='ready'?'Revised preview →':'Revision details →'}</a>}</div><span class="eq-grade" aria-label={r.priority+', evidence '+r.evidence}>{r.priority} · {r.evidence}</span>
-      </li>)}</ul>
+    <div class="register-summary">
+      <p id="equipment-count" class="eq-meta" role="status" aria-live="polite">{equipment.length} of {equipment.length} records</p>
+      <details class="eq-key"><summary>How to read the register</summary>
+        <p>P1 supports the core workflow, P2 expands it, and P3 covers specialized equipment. Evidence Grade A means technical documentation, B a product family or installation, and C a provisional candidate or original design.</p>
+        <p>Documentary models show the instrument without operating it. Bounded virtual exercises model a specific task. Neither is a physically validated simulator.</p>
+      </details>
+    </div>
+    {zones.map(zone=><section class="eq-zone" data-zone={zone.id} aria-labelledby={'register-zone-'+zone.id}>
+      <header><span class="eq-meta">Zone {zone.id}</span><h2 id={'register-zone-'+zone.id}>{zone.name}</h2></header>
+      <ul>{equipment.filter(r=>zoneId(r)===zone.id).map(r=>{
+        const rev = revisionById[r.id];
+        const launch = rev && previewHref(rev);
+        const latest = updateById[r.id];
+        const original = base+r.id+'/';
+        const kind = rev ? revisionKinds[rev.kind].label : '';
+        return <li class="eq-row register-row" id={'equipment-'+r.id} data-id={r.id} data-zone={zone.id}
+          data-priority={r.priority} data-evidence={r.evidence} data-geometry={r.geometryStatus}
+          data-kind={rev?.kind ?? ''} data-status={launch?'ready':rev?'unavailable':'none'}
+          data-terms={normalized([r.id,r.name,r.model,r.purpose,zone.name,kind,rev?.scope,latest?.scope].join(' '))}>
+          <span class="eq-meta register-id">{r.id}</span>
+          <div class="register-record">
+            <h3><a href={original}>{r.name}</a></h3>
+            <span class="eq-model">{r.model}</span>
+            <div class="register-actions">
+              {launch && <a class="register-open" href={launch}>Open revised preview</a>}
+              {r.simulator && <a href={r.simulator}>Original simulator</a>}
+              {latest && <a href={latest.href}>Latest lab update</a>}
+            </div>
+            {rev && <details class="register-revision">
+              <summary>{kind}{!launch && ' · Not yet available'}</summary>
+              <p>{rev.scope}</p>
+              <a href={revisedDevicePath(r.id)}>Revision details and evidence</a>
+            </details>}
+          </div>
+          <span class="eq-grade register-grade" aria-label={r.priority+', evidence Grade '+r.evidence}>{r.priority} · Grade {r.evidence}</span>
+        </li>;
+      })}</ul>
     </section>)}
-    <p id="no-equipment" hidden>No records match these filters. Clear a filter or try a model number.</p>
+    <p id="no-equipment" hidden>No records match these filters. Clear a filter or try an equipment ID.</p>
   </div>
 </Layout>
 <script>
   const form = document.querySelector<HTMLFormElement>('#equipment-filter')!;
-  const fields = ['q', 'zone', 'priority', 'evidence', 'geometry'];
-  const url = new URL(window.location.href);
-  for (const field of fields) {
-    const input = form.elements.namedItem(field) as HTMLInputElement | HTMLSelectElement;
-    input.value = url.searchParams.get(field) || '';
-  }
-  const sections = [...document.querySelectorAll<HTMLElement>('.eq-zone')];
-  const rows = [...document.querySelectorAll<HTMLElement>('.eq-row')];
-  function filter() {
-    const values = new FormData(form);
-    const tokens = String(values.get('q') || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const fields = ['q', 'zone', 'kind', 'status', 'priority', 'evidence', 'geometry'];
+  const control = (field: string) => form.elements.namedItem(field) as HTMLInputElement | HTMLSelectElement;
+  const sections = [...document.querySelectorAll<HTMLElement>('.unified-register .eq-zone')];
+  const rows = [...document.querySelectorAll<HTMLElement>('.register-row')];
+  const status = document.querySelector<HTMLElement>('#equipment-count')!;
+  const empty = document.querySelector<HTMLElement>('#no-equipment')!;
+  function filter(writeUrl = true) {
+    const values = Object.fromEntries(fields.map(field => [field, control(field).value.trim()]));
+    const tokens = values.q.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase().split(/\s+/).filter(Boolean);
+    let count = 0;
     for (const row of rows) {
-      row.hidden = !(tokens.every(token => row.dataset.terms!.includes(token)) &&
-        (!values.get('zone') || row.dataset.id!.startsWith(String(values.get('zone'))+'-')) &&
-        ['priority','evidence','geometry'].every(k => !values.get(k) || row.dataset[k] === values.get(k)));
+      row.hidden = !(tokens.every(token => /^\d{2}-\d{2}$/.test(token)
+        ? row.dataset.id === token : row.dataset.terms!.includes(token)) &&
+        fields.slice(1).every(key => !values[key] || row.dataset[key] === values[key]));
+      if (!row.hidden) count++;
     }
-    for (const section of sections) section.hidden = !section.querySelector('.eq-row:not([hidden])');
-    const count = rows.filter(row => !row.hidden).length;
-    document.querySelector('#equipment-count')!.textContent = count+' of '+rows.length+' records';
-    document.querySelector<HTMLElement>('#no-equipment')!.hidden = count !== 0;
-    const next = new URL(window.location.href);
-    for (const field of fields) {
-      const value = String(values.get(field) || '');
-      if (value) next.searchParams.set(field,value);
-      else next.searchParams.delete(field);
+    for (const section of sections) section.hidden = !section.querySelector('.register-row:not([hidden])');
+    status.textContent = count + ' of ' + rows.length + ' records';
+    empty.hidden = count !== 0;
+    if (writeUrl) {
+      const next = new URL(location.href);
+      for (const field of fields) {
+        if (values[field]) next.searchParams.set(field, values[field]);
+        else next.searchParams.delete(field);
+      }
+      history.replaceState(null, '', next);
     }
-    history.replaceState(null, '', next);
   }
+  function restore() {
+    const url = new URL(location.href);
+    for (const field of fields) control(field).value = url.searchParams.get(field) || '';
+    filter(false);
+  }
+  restore();
   form.hidden = false;
-  form.addEventListener('input', filter);
+  form.addEventListener('input', () => filter());
+  form.addEventListener('change', () => filter());
   form.addEventListener('reset', () => setTimeout(filter, 0));
   form.addEventListener('submit', e => {e.preventDefault(); filter();});
-  filter();
+  window.addEventListener('popstate', restore);
 </script>
-<style>.eq-revision-inline{font-size:.84rem;line-height:1.3;margin-top:.26rem;display:inline-block;text-underline-offset:.14em}</style>
+<style>
+.register-resources { font-size: .92rem; }
+.unified-register #equipment-filter { grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; padding: .85rem; border: 1px solid var(--border); background: var(--panel); }
+.register-filters .register-search { grid-column: span 2; }
+.unified-register #equipment-filter :is(select,input,button) { background: var(--bg); }
+.register-filters button { cursor: pointer; }
+.register-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1.25rem; padding-top: .35rem; }
+.register-summary #equipment-count { font-variant-numeric: tabular-nums; }
+.register-summary .eq-key { padding: .4rem 0; font-size: .88rem; }
+.register-summary .eq-key p { max-width: 68ch; }
+.register-row { padding: .9rem 0; }
+.register-row h3 { margin: 0; font-size: 1.2rem; line-height: 1.2!important; }
+.register-row .eq-model { color: var(--muted); }
+.register-id,.register-grade { align-self: start; padding-top: .2rem; font-variant-numeric: tabular-nums; }
+.register-grade { white-space: nowrap; }
+.register-actions { display: flex; flex-wrap: wrap; gap: .4rem .85rem; align-items: baseline; margin-top: .5rem; font-size: .9rem; }
+.register-actions:empty { display: none; }
+.register-row :is(.register-actions a,.register-revision a) { font-weight: 400; }
+.register-open { display: inline-block; border: 1px solid var(--border); background: var(--panelStrong); padding: .25rem .52rem; text-decoration: none; }
+.register-open:hover { background: var(--panelHover); }
+.register-revision { margin-top: .42rem; color: var(--muted); font-size: .86rem; }
+.register-revision summary { cursor: pointer; width: fit-content; max-width: 100%; }
+.register-revision p { max-width: 72ch; margin: .42rem 0 .23rem; }
+@media(max-width: 760px) {
+  .unified-register #equipment-filter { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+}
+@media(max-width: 570px) {
+  .unified-register .register-row { grid-template-columns: minmax(0,1fr) auto; gap: .3rem .65rem; }
+  .register-id { grid-column: 1; grid-row: 1; }
+  .register-grade { grid-column: 2; grid-row: 1; }
+  .register-record { grid-column: 1 / -1; grid-row: 2; }
+}
+</style>

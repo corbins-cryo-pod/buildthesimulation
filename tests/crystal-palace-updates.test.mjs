@@ -32,7 +32,9 @@ test('published update index has existing stable IDs, distinct fidelity and matc
   assert(data.room);
   assert(['/crystal-palace-downloads/'].every(p=>data.room.href.startsWith(p)&&data.room.image.startsWith(p)));
   assert(paths.has(data.room.href.slice(1))&&paths.has(data.room.image.slice(1)));
-  for(const p of ['src/pages/simulations/index.astro','src/pages/simulations/equipment/index.astro','src/pages/simulations/equipment/revised/index.astro']){
-    assert(read(p).includes('/simulations/equipment/updates/'));
-  }
+  assert(!read('src/pages/simulations/index.astro').includes('/simulations/equipment/updates/'));
+  const register=read('src/pages/simulations/equipment/index.astro');
+  assert.match(register,/href=\{updatePath\}/);
+  assert.match(register,/href="\/simulations\/shared-virtual-lab\/"/);
+  assert.match(read('public/_redirects'),/^\/simulations\/equipment\/revised\/ \/simulations\/equipment\/ 301$/m);
 });

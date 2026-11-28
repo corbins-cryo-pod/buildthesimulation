@@ -2,7 +2,7 @@
 import Layout from '../../../../layouts/Layout.astro';
 import {updateById, scopes, updatePath} from '../../../../data/crystal-update.js';
 import {equipment,zones,base,zoneId} from '../../../../data/equipment';
-import {revisionBase,revisionById,revisionKinds,previewHref} from '../../../../data/equipment-revisions.js';
+import {revisionById,revisionKinds,previewHref} from '../../../../data/equipment-revisions.js';
 import '../../../../styles/equipment.css';
 import '../../../../styles/equipment-revisions.css';
 export function getStaticPaths(){
@@ -14,7 +14,7 @@ const zone=zones.find(z=>z.id===zoneId(r)),d=revisionKinds[row.kind],launcher=pr
 ---
 <Layout pageTitle={`${r.id} · ${r.name} · Revised preview`} subtitle="" compactHeader={true} description={row.scope}>
  <article class="equipment eq-sheet rev-pilot">
-  <nav class="eq-nav" aria-label="Revised device navigation"><a href={revisionBase}>← Revised equipment library</a><a href={base+r.id+'/'}>Original equipment record</a><a href={base}>Equipment register</a></nav>
+  <nav class="eq-nav" aria-label="Revised device navigation"><a href={base}>← Equipment Register</a><a href={base+r.id+'/'}>Original equipment record</a></nav>
   <header class="rev-heading"><p class="rev-cap">Record {r.id} · Zone {zone.id} · {zone.name}</p>
    <h1>{r.name}</h1>
    <p class="rev-model">Original register model: {r.model}</p>
