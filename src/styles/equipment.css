@@ -31,3 +31,20 @@
 .eq-stations {gap:.2rem 1rem;font-size:.94rem}.eq-dossiers li {padding:.25rem 0}
 @media(max-width:850px){#equipment-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){#equipment-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.eq-fields{display:block}.eq-fields dt{padding:.7rem 0 .2rem;border:0}.eq-fields dd{padding:.15rem 0 .6rem}.eq-totals,.eq-progress{gap:.8rem 1rem}.eq-totals dt{font-size:.76rem}.eq-row{grid-template-columns:2.9rem minmax(0,1fr) auto;gap:.4rem}.eq-nav{font-size:.94rem}}
+
+/* Use the site controls in original equipment simulators. Instrument canvases,
+   alarm/status colors, and visualized material legends retain their own palette. */
+body.equipment-instrument .equipment
+  :is(button.primary, button.run, button.go, button.q-main,
+      button.rie-primary, button.icp-primary, button.pvd-primary,
+      button.vp-primary, button.cee-primary, button.delta-primary):not([aria-pressed=false]) {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  border-color: var(--border) !important;
+}
+body.equipment-instrument .equipment
+  :is(button.primary, button.run, button.go, button.q-main,
+      button.rie-primary, button.icp-primary, button.pvd-primary,
+      button.vp-primary, button.cee-primary, button.delta-primary):hover:not(:disabled):not([aria-pressed=false]) {
+  background: color-mix(in srgb, var(--accent) 82%, var(--on-accent)) !important;
+}

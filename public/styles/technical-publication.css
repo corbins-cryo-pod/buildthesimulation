@@ -1,0 +1,164 @@
+/* Brand treatment for independently rendered Foundry and Equipment pages.
+   --bts-site-* aliases are emitted from the canonical theme.css at build time. */
+@font-face {
+  font-family: "TeX Gyre Schola";
+  src: url("/fonts/tex-gyre-schola/texgyreschola-regular.otf") format("opentype");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "TeX Gyre Schola";
+  src: url("/fonts/tex-gyre-schola/texgyreschola-italic.otf") format("opentype");
+  font-style: italic; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "TeX Gyre Schola";
+  src: url("/fonts/tex-gyre-schola/texgyreschola-bold.otf") format("opentype");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+@font-face {
+  font-family: "Twentieth Century";
+  src: url("/fonts/twentieth-century/Twentieth-Century-Bold.ttf") format("truetype");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+html[data-bts-technical] {
+  --bts-book: "TeX Gyre Schola", "Times New Roman", serif;
+  --bts-heading: "Twentieth Century", Arial, sans-serif;
+}
+html[data-bts-technical] body { font-family: var(--bts-book); }
+html[data-bts-technical] :is(h1,h2,h3,h4,h5,h6) { font-family: var(--bts-heading); }
+html[data-bts-technical] :is(button,select,textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])) {
+  border-radius: 0;
+}
+#bts-technical-mast {
+  all: revert;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1.3rem;
+  padding: .7rem max(.85rem, calc((100% - 1320px)/2));
+  background: var(--bts-site-paper);
+  color: var(--bts-site-ink);
+  border-block-end: 1px solid var(--bts-site-rule);
+  font: 400 1rem/1.25 var(--bts-book);
+  text-align: left;
+}
+#bts-technical-mast .bts-technical-brand {
+  all: revert;
+  font: 700 clamp(1.18rem,2.3vw,1.55rem)/1.16 var(--bts-heading);
+  color: inherit;
+  text-decoration: none;
+}
+#bts-technical-mast nav {
+  all: revert;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .27rem;
+  align-items: center;
+}
+#bts-technical-mast nav :is(a,button) {
+  all: revert;
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: .28rem .55rem;
+  color: var(--bts-site-ink);
+  background: var(--bts-site-paper);
+  border: 1px solid var(--bts-site-rule);
+  font: 400 .87rem/1.2 var(--bts-book);
+  cursor: pointer;
+  text-decoration: none;
+}
+#bts-technical-mast nav :is(a:hover,button:hover,[aria-current=page]) {
+  background: var(--bts-site-accent);
+  color: var(--bts-site-on-accent);
+}
+#bts-technical-mast :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-bts-technical=atlas] .cover {
+  background: var(--bts-site-paper);
+  color: var(--bts-site-ink);
+  border-bottom: 1px solid var(--bts-site-rule);
+}
+[data-bts-technical=atlas] .cover :is(h1,.overline,.cover-deck,.cover-meta) { color: var(--bts-site-ink); }
+[data-bts-technical=atlas] .plate { background: #302f2d; padding: 8px; }
+[data-bts-technical=atlas] .mast { background: var(--bts-site-paper); }
+[data-bts-technical=atlas] .cover-deck { font-family: var(--bts-book); font-style: italic; }
+@media(max-width: 600px) {
+  #bts-technical-mast { justify-content: start; }
+  #bts-technical-mast nav :is(a,button) { min-height: 37px; }
+}
+@media print {
+  #bts-technical-mast { display: none; }
+}
+
+/* Atlas shares the original site palette rather than its former forest cover. */
+html[data-bts-technical=atlas] {
+  --paper: var(--bts-site-outer);
+  --sheet: var(--bts-site-paper);
+  --well: var(--bts-site-panelStrong);
+  --ink: var(--bts-site-ink);
+  --soft: var(--bts-site-muted);
+  --fade: var(--bts-site-muted);
+  --line: color-mix(in srgb, var(--bts-site-rule) 29%, var(--sheet));
+  --line2: color-mix(in srgb, var(--bts-site-rule) 56%, var(--sheet));
+  --accent: #57482e;
+  --link: #57482e;
+  --mark: var(--bts-site-accent);
+  --selection: var(--bts-site-panelHover);
+  --on: #f5f1e6;
+  --head: var(--bts-heading);
+  --sans: var(--bts-book);
+}
+html[data-bts-technical=atlas][data-theme=dark] {
+  --accent: #e1c58f;
+  --link: #e1c58f;
+  --on: #111111;
+}
+
+/* The original local links remain available without a second site wordmark. */
+[data-bts-technical=atlas] .mast .brand { display: none; }
+[data-bts-technical=atlas] .mast-inner { min-height: 40px; }
+[data-bts-technical=atlas] .mast nav { justify-content: flex-start; }
+
+/* Light mode for the main silicon labs. Chart/wafer plates stay dark as on
+   the site's other scientific viewers, so their material colors still read. */
+html[data-bts-lab=silicon][data-theme=light] {
+  color-scheme: light;
+  --base: var(--bts-site-outer);
+  --bg: var(--bts-site-outer);
+  --panel: var(--bts-site-paper);
+  --ink: var(--bts-site-ink);
+  --line: color-mix(in srgb,var(--bts-site-rule) 65%,var(--bts-site-paper));
+  --muted: var(--bts-site-muted);
+  --mint: #57482e;
+  --gold: #694b22;
+  --bad: #842e2e;
+  --blue: #28556e;
+}
+html[data-bts-lab=silicon][data-theme=light] :is(button,select,input[type=number]):not(.cr-room *) {
+  background: var(--bts-site-paper);
+  border-color: var(--line);
+  color: var(--bts-site-ink);
+}
+html[data-bts-lab=silicon][data-theme=light] button.primary:not(.cr-room *) {
+  background: var(--bts-site-accent);
+  color: var(--bts-site-on-accent);
+}
+html[data-bts-lab=silicon][data-theme=light] :is(.steps,.flow) [aria-current] {
+  background: var(--bts-site-panelHover);
+  color: var(--bts-site-ink);
+}
+html[data-bts-lab=silicon][data-theme=light] :is(.status,.msg) {
+  background: var(--bts-site-panelStrong);
+  color: var(--bts-site-ink);
+}
+html[data-bts-lab=silicon][data-theme=light] :is(.chart,.view,#sceneWrap) {
+  background: #302f2d;
+  color: #eee5d5;
+  --ink: #eee5d5;
+  --muted: #d2c5af;
+  --gold: #e2c895;
+  --mint: #d2c5af;
+}

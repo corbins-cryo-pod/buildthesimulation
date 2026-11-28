@@ -38,3 +38,16 @@ Run `python scripts/foundry-atlas/update_lab_ledger.py` after generating the pub
 The browser smoke test is `python scripts/foundry-atlas/tests/cleanroom.browser.py --include-benches`
 (use `CHROME_BIN` if Chromium is not installed in Playwright's default cache).
 Run the Foundry Node checks, including `tests/foundry-cleanroom.mjs`, before publication.
+
+## Site presentation versus original standalone evidence
+
+The main Astro build applies the shared site presentation to the deployed Foundry
+Atlas, Foundry labs/benches, and the Register's prototype/revised/updated viewers.
+Colors and type for that wrapper live in `public/styles/technical-publication.css`;
+its ivory and graphite tokens are copied from the canonical site theme at build
+time. Original HTML, embedded scripts and payloads remain reproducible. The hashes
+in `lab-releases.json` are original pre-presentation artifacts. The build checks
+those sources and emits hashes of the independently styled web versions in
+`dist/technical-publication.json`. Verify a release with
+`python scripts/foundry-atlas/tests/verify_live.py --dist dist`; for a local or
+live browser smoke check run `python scripts/foundry-atlas/tests/technical-theme.py URL`.

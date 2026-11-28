@@ -4,9 +4,20 @@ import preact from "@astrojs/preact";
 import { fileURLToPath } from "node:url";
 import { unpack as unpackEquipmentRevisions } from "./scripts/unpack-equipment-revisions.mjs";
 import { unpack as unpackPhase4 } from "./scripts/unpack-phase4-static.mjs";
+import { brandTechnicalPublication } from "./scripts/technical-publication.mjs";
 import remarkCompanyBriefs from "./src/lib/remark-company-briefs.mjs";
 
 // Materialize pinned revision assets even for hosts invoking Astro directly.
+const technicalPublication = {
+  name: "technical-pages-site-formatting",
+  hooks: {
+    "astro:build:done": async ({ dir, logger }) => {
+      const count = await brandTechnicalPublication(fileURLToPath(new URL("./", import.meta.url)), fileURLToPath(dir));
+      logger.info(`Applied site formatting to ${count} standalone technical files.`);
+    },
+  },
+};
+
 const equipmentRevisions = {
   name: "equipment-revisions-payload",
   hooks: {
@@ -28,7 +39,7 @@ const equipmentRevisions = {
 // https://astro.build/config
 export default defineConfig({
   site: "https://buildthesimulation.com",
-  integrations: [preact(), equipmentRevisions],
+  integrations: [preact(), equipmentRevisions, technicalPublication],
   // Bump this version when the formatter changes to invalidate cached Markdown.
   markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }]] },
   redirects: {

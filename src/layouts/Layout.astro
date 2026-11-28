@@ -28,6 +28,7 @@ const isDirectoryIndexPath = /^\/(companies|devices|designs|applications|simulat
 const bodyClasses = [
   pathname === "/" ? "home" : undefined,
   isDirectoryIndexPath ? "dir-index" : undefined,
+  /^\/simulations\/equipment\/\d{2}-\d{2}\/simulator\/?$/.test(pathname) ? "equipment-instrument" : undefined,
 ].filter(Boolean);
 const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
 
