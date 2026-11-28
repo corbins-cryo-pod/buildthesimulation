@@ -1,13 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import RevisedEquipmentCallout from '../../components/equipment/RevisedEquipmentCallout.astro';
-import { simulationGroups as groups } from '../../data/simulations.js';
+import { simulationIndexGroups as groups } from '../../data/simulations.js';
 ---
 <Layout pageTitle="Simulations" subtitle="" description="Explore neural-interface laboratories, cell electrophysiology, tissue mechanics and anatomical models.">
-  <p class="manual-intro">Explore neural interfaces from membrane currents to complete anatomical pathways. The laboratories below are grouped by scale and purpose, with the principal interface and cortex tools first. <a href="/simulations/shared-virtual-lab/">Open the shared virtual lab</a> to try three connected routes. <a href="/simulations/equipment/updates/">See the latest Crystal Palace lab updates</a>.</p>
-  <RevisedEquipmentCallout context="simulations" />
+  <p class="manual-intro">Explore neural interfaces from membrane currents to complete anatomical pathways. The laboratories below are grouped by scale and purpose, with the principal interface and cortex tools first.</p>
   <div class="manual-index">
-    {groups.map((group, index) => <section class="manual-group" aria-labelledby={`simulation-group-${index}`}>
+    {groups.map((group, index) => <section class="manual-group" id={group.id} aria-labelledby={`simulation-group-${index}`}>
       <header class="manual-group-heading"><span class="manual-group-number">{String(index + 1).padStart(2, '0')}</span><h2 id={`simulation-group-${index}`}>{group.title}</h2></header>
       <ol class="manual-entries">{group.entries.map((entry, item) => <li class="manual-entry">
         <span class="manual-entry-number" aria-hidden="true">{index + 1}.{item + 1}</span>

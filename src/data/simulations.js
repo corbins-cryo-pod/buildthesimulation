@@ -146,6 +146,27 @@ export const simulationGroups = [
   }
 ];
 
+// Additional directory entries do not reorder or expand the homepage grid.
+export const simulationIndexGroups = [
+  {
+    ...simulationGroups[0],
+    entries: [
+      ...simulationGroups[0].entries,
+      {href: "/simulations/foundry/", title: "Foundry", desc: "Follow neural devices through fabrication, assembly and inspection in the 3D cleanroom. Explore the workflow atlas and individual device labs."},
+      {href: "/devices/", title: "Devices", desc: "Browse the neural-interface device catalog and open individual models, specifications and references."},
+      {href: "/simulations/verified-workflows/", title: "Workflows", desc: "Follow connected virtual instruments from one station to the next and inspect what the receiving tool actually checks."},
+    ],
+  },
+  ...simulationGroups.slice(1),
+  {
+    id: "revised-equipment",
+    title: "Revised Equipment",
+    entries: [
+      {href: "/simulations/equipment/revised/", title: "Revised Equipment Library", desc: "Browse revised Crystal Palace equipment, including documentary 3D models and specific virtual exercises."},
+    ],
+  },
+];
+
 export const simulationLinks = simulationGroups.flatMap(group => group.entries);
 
 // Homepage priority order: the most polished simulations first, weakest last
