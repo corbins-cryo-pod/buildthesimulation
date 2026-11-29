@@ -2,8 +2,8 @@
 title: "Neuralink (company brief)"
 order: 1
 pubDate: 2026-02-02
-updatedDate: 2026-11-15
-lastVerified: 2026-11-15
+updatedDate: 2026-11-28
+lastVerified: 2026-11-28
 description: "A grounded snapshot of Neuralink: what it is building, where it is, how big it is, and what is publicly known from primary sources."
 region: "American"
 kind: "Company"
@@ -76,3 +76,7 @@ Neuralink pairs *high-channel-count intracortical recording* with a *hardware an
 ## November 2026 updates (reviewed Nov 15, 2026)
 
 - *PRIME2 registered (ClinicalTrials.gov, verified Nov 15, 2026):* NCT07929792, "An Early Feasibility Study of a Robotically Implanted Brain-Computer Interface for Neural Control of External Devices in Spinal Cord Injury, Amyotrophic Lateral Sclerosis, and Chronic Ischemic Stroke"; status recruiting; start date November 2026; enrollment target 10; listed site University of Miami. Chronic ischemic stroke is new among the listed conditions. Source: <https://clinicaltrials.gov/study/NCT07929792>
+
+## Late November 2026 updates (reviewed Nov 28, 2026)
+
+- *FDA approval of the LINK Pivotal Study (Nov 25, 2026, company-announced):* Neuralink said the FDA approved its LINK Pivotal Study, which the company describes as the first pivotal trial for an implantable BCI in the United States. The study evaluates safety and effectiveness in people with severe paralysis due to ALS, across multiple clinical sites, and enrollment is open. The announcement says the study builds on early feasibility studies in the US, Canada and the UK with "over 30 implanted participants" - a newer company figure than the 21 participants Neuralink reported in January 2026 and the 27+ in Neura Pod's October 2026 table; the company did not break the new count down by study or country. The FDA does not itself announce trial approvals of this kind, so the approval remains company-reported; independent outlets confirmed the announcement, not the underlying FDA action. Sources: <https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/> and <https://www.bloomberg.com/news/articles/2026-11-25/neuralink-gets-clearance-for-brain-implant-trial-in-als-patients> and <https://www.theverge.com/tech/1043118/neuralink-fda-approval-implantable-brain-computer-interface-amyotrophic-lateral-sclerosis>
