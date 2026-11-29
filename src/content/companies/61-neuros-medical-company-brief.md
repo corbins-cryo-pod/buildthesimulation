@@ -2,8 +2,8 @@
 title: "Neuros Medical, Inc. (company brief)"
 order: 61
 pubDate: 2026-10-09
-updatedDate: 2026-10-12
-lastVerified: 2026-10-12
+updatedDate: 2026-11-29
+lastVerified: 2026-11-29
 description: "Neuros Medical describes itself as a privately held company working on post-amputation pain, with the Altius high-frequency nerve block system (company statement)."
 region: "American"
 kind: "Company"
@@ -31,8 +31,8 @@ Neuros Medical is a privately held company in Aliso Viejo, California, working o
 
 ## Primary sources
 
-- Series D release: <https://www.neurosmedical.com/news/neuros-medical-secures-56m-series-d-to-commercialize-the-altius-system-an-fda-approved-non-opioid-nerve-stimulation-system-for-chronic-post-amputation-pain/>
-- Company page: <https://www.neurosmedical.com/about/>
+- Series D release: <https://eqtgroup.com/news/eqt-life-sciences-leads-usd-56-million-series-d-financing-in-neuros-medical-to-commercialize-fda-approved-treatment-for-post-amputation-pain-2025-07-09>
+- Company page: <https://www.neurosmedical.com/about-us/>
 
 ### Device entries
 
