@@ -2,8 +2,8 @@
 title: "University of Utah — Neural engineering & neurotechnology ecosystem (lab brief)"
 order: 16
 pubDate: 2026-02-02
-updatedDate: 2026-10-04
-lastVerified: 2026-10-04
+updatedDate: 2026-11-28
+lastVerified: 2026-11-28
 description: "Utah is historically central to implantable microelectrode arrays (Utah Electrode Array lineage) and remains active in neuroprosthetics, closed-loop systems, and human translation (e.g., cortical visual prostheses)."
 region: "American"
 kind: "Lab"
@@ -64,3 +64,7 @@ This lab helps keep the hub from being “Utah = electrodes only,” by showing 
 
 ### References / official pages
 - Utah Neural Engineering ecosystem entry point: <https://neuralengineering.coe.utah.edu/>
+
+### 2026 update (reviewed Nov 28, 2026)
+
+- *Utah Electrode Array longevity in humans (Nature Medicine, Nov 26, 2026, peer-reviewed):* A 20-year evaluation of the BrainGate trials' Utah-type arrays - 20 arrays in 14 participants, 2,289 recording sessions - found usable spiking signals persisted for up to 7.3 years, with average yield declining only modestly (35.6% of electrodes recording spikes on average, about 7 percentage points lower at the end of recording than in the first three months). 11 of 14 arrays supported meaningful movement decoding throughout participation. A long-run human data point for the array lineage this lab's work established. Source: <https://www.nature.com/articles/s41591-026-04530-3>
