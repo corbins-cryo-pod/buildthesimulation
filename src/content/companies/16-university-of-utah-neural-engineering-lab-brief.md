@@ -2,8 +2,8 @@
 title: "University of Utah — Neural engineering & neurotechnology ecosystem (lab brief)"
 order: 16
 pubDate: 2026-02-02
-updatedDate: 2026-11-28
-lastVerified: 2026-11-28
+updatedDate: 2026-11-29
+lastVerified: 2026-11-29
 description: "Utah is historically central to implantable microelectrode arrays (Utah Electrode Array lineage) and remains active in neuroprosthetics, closed-loop systems, and human translation (e.g., cortical visual prostheses)."
 region: "American"
 kind: "Lab"
@@ -41,8 +41,8 @@ CNI is a strong ecosystem anchor at Utah: not a single PI’s page, but a long-r
 - Maynard EM, Nordhausen CT, Normann RA. *The Utah intracortical electrode array: a recording structure for potential brain-computer interfaces.* Electroencephalogr Clin Neurophysiol. 1997. PubMed: <https://pubmed.ncbi.nlm.nih.gov/9129578/>
 
 ### 2) Utah Electrode Array lineage (UEA / USEA)
-- Utah BME explainer: <https://www.bme.utah.edu/2018/05/16/prof-normann-describes-the-utah-electrode-array/>
-- Utah BME research initiative page: <https://www.bme.utah.edu/research/major-research-initiative-neural-engineering/>
+- Utah BME explainer: <https://web.archive.org/web/20260715185732/https://www.bme.utah.edu/2018/05/16/prof-normann-describes-the-utah-electrode-array/>
+- Utah BME research initiative page: <https://web.archive.org/web/20251010034542/https://www.bme.utah.edu/research/major-research-initiative-neural-engineering/>
 
 *Representative paper:*
 - Normann RA. *A neural interface for a cortical vision prosthesis.* Vision Res. 1999. (Publisher page): <https://www.sciencedirect.com/science/article/pii/S0042698999000401>
@@ -60,7 +60,7 @@ CNI is a strong ecosystem anchor at Utah: not a single PI’s page, but a long-r
 This lab helps keep the hub from being “Utah = electrodes only,” by showing the systems layer: shared control, rehab robotics, and neural engineering in assistive tech.
 
 ### Evidence of active neurotech hiring / institutional priority
-- Utah BME faculty hiring page: <https://www.bme.utah.edu/careers/faculty-position-in-neural-engineering/>
+- Utah BME faculty hiring page: <https://utah.peopleadmin.com/postings/199257>
 
 ### References / official pages
 - Utah Neural Engineering ecosystem entry point: <https://neuralengineering.coe.utah.edu/>
