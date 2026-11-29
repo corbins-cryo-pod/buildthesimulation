@@ -2,8 +2,8 @@
 title: "CEA‑Clinatec (lab brief)"
 order: 14
 pubDate: 2026-02-02
-updatedDate: 2026-10-04
-lastVerified: 2026-10-04
+updatedDate: 2026-11-29
+lastVerified: 2026-11-29
 description: "Grenoble’s CEA‑Clinatec work on brain-controlled exoskeletons using implanted wireless ECoG (WIMAGINE) as a proof-of-concept for whole-body assistive control."
 region: "European"
 kind: "Lab"
@@ -26,7 +26,7 @@ A summary writeup (with links out to more coverage) describes:
 - the exoskeleton required a harness and remained a lab prototype
 
 - Northern California Spinal Cord Network summary (Oct 2019):
-  <https://norcalsci.org/news/2019/10/6/brain-implants-help-quadriplegic-walk-with-min-controlled-exoskeleton-suit>
+  <https://web.archive.org/web/20191022022359/https://norcalsci.org/news/2019/10/6/brain-implants-help-quadriplegic-walk-with-min-controlled-exoskeleton-suit>
 
 (That page links to BBC coverage.)
 

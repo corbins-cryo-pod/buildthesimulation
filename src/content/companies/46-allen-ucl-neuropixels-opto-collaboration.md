@@ -2,11 +2,11 @@
 title: "Allen Institute"
 order: 46
 pubDate: 2026-10-07
-updatedDate: 2026-10-22
+updatedDate: 2026-11-29
 region: "American"
 kind: "Lab"
 sizeRank: 112
-lastVerified: 2026-10-22
+lastVerified: 2026-11-29
 location: "Seattle, WA, USA"
 description: "Seattle nonprofit bioscience institute founded in 2003 by Paul G. Allen and Jody Allen. Divisions span Brain Science, Cell Science, Neural Dynamics, Immunology and the Frontiers Group; outputs include the Allen Brain Atlas family, the Allen Brain Observatory, a Neuropixels collaboration and open datasets and tools."
 website: "https://alleninstitute.org"
@@ -59,7 +59,7 @@ All atlas resources are free through the [brain-map.org](https://brain-map.org/a
 | 2015 | [Allen Cell Types Database](https://celltypes.brain-map.org/) | Morphological, electrophysiological and transcriptomic cell type data; first release covered 240+ mouse cells, human cells added in 2017. |
 | 2016 | Allen Brain Observatory | Standardized platform recording cellular-level activity in mouse visual cortex (two-photon calcium, later Neuropixels); more than 65,000 neurons deposited by 2018. |
 | 2018 | OpenScope | Opened the Brain Observatory to experiments proposed by external scientists, modeled on shared astronomy observatories (launched July 26, 2018). |
-| 2023 | [Allen Brain Cell (ABC) Atlas](https://portal.brain-biccn.org/) | Whole adult mouse brain cell-type atlas with BICCN: ~7M scRNA-seq cells profiled (~4.0M after QC) plus ~4.3M MERFISH cells, organized as 34 classes, 338 subclasses, 1,201 supertypes and 5,322 clusters on the Allen CCFv3 reference (Zhang et al., Nature 2023). |
+| 2023 | [Allen Brain Cell (ABC) Atlas](https://portal.brain-map.org/atlases-and-data/bkp/abc-atlas) | Whole adult mouse brain cell-type atlas with BICCN: ~7M scRNA-seq cells profiled (~4.0M after QC) plus ~4.3M MERFISH cells, organized as 34 classes, 338 subclasses, 1,201 supertypes and 5,322 clusters on the Allen CCFv3 reference (Zhang et al., Nature 2023). |
 
 ## Neuropixels and electrophysiology
 
@@ -77,7 +77,7 @@ Founded in 2014 with a contribution from Paul G. Allen (press reports put it at 
 - [Allen Cell Types Database](https://celltypes.brain-map.org/).
 - [Allen Brain Observatory](https://observatory.brain-map.org/) and OpenScope data.
 - [AllenSDK](https://allensdk.readthedocs.io/): Python API and notebooks for the atlases, Cell Types and observatory data.
-- [ABC Atlas / BICCN portal](https://portal.brain-biccn.org/): the Institute hosts the BRAIN Initiative Cell Census Network data portal.
+- [ABC Atlas portal](https://portal.brain-map.org/atlases-and-data/bkp/abc-atlas): the Institute hosts the BRAIN Initiative Cell Census Network data portal.
 - [Allen Cell Explorer](https://www.allencell.org/): Cell Science data, cell catalog, viewers and models.
 - MICrONS: the Allen Institute is a partner in the IARPA-funded program that mapped the synapses of one cubic millimeter of mouse visual cortex, described at launch as the largest connectomics project to date.
 
