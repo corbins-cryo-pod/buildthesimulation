@@ -2,8 +2,8 @@
 title: "Precision Neuroscience (company brief)"
 order: 5
 pubDate: 2026-02-02
-updatedDate: 2026-11-16
-lastVerified: 2026-11-16
+updatedDate: 2026-11-29
+lastVerified: 2026-11-29
 description: "Precision Neuroscience’s Layer 7 Cortical Interface: a high-density, thin-film cortical surface array aimed at minimally invasive, removable, high-bandwidth BCI."
 region: "American"
 kind: "Company"
@@ -22,7 +22,7 @@ Their core device is the *Layer 7 Cortical Interface* — a high-density electro
 ### At a glance
 
 - *Website:* <https://precisionneuro.io/>
-- *About page (company narrative + leadership):* <https://precisionneuro.io/about>
+- *About page (company narrative + leadership):* <https://web.archive.org/web/20260108230015/https://precisionneuro.io/about>
 - *Headquarters:* New York City (per press coverage; confirm on LinkedIn later if we want a consistent data source).
 
 ### The technology: Layer 7 Cortical Interface
@@ -41,13 +41,13 @@ Secondary reporting (MassDevice) describes the Layer 7 device as:
 Precision’s own framing is explicit about the design goal:
 > “a high-bandwidth connection to the brain that did not rely on penetrating electrodes”
 
-- Precision “About”: <https://precisionneuro.io/about>
+- Precision “About”: <https://web.archive.org/web/20260108230015/https://precisionneuro.io/about>
 
 ### Regulatory status (key differentiator)
 
 Precision reports that it received an FDA *510(k) clearance* in 2025 for the Layer 7 Cortical Interface.
 
-- Precision “About” (mentions first FDA clearance in 2025): <https://precisionneuro.io/about>
+- Precision “About” (mentions first FDA clearance in 2025): <https://web.archive.org/web/20260108230015/https://precisionneuro.io/about>
 
 Multiple outlets report this as FDA *510(k) clearance* and note a commercially-cleared use case window up to *30 days* implantation.
 
@@ -87,7 +87,7 @@ Precision’s own history highlights:
 - claims of owning/operating manufacturing capacity via acquiring a microfabrication facility (Precision BioMEMS)
 - FDA Breakthrough Designation (2023) and FDA 510(k) Clearance (2025)
 
-- Precision “About”: <https://precisionneuro.io/about>
+- Precision “About”: <https://web.archive.org/web/20260108230015/https://precisionneuro.io/about>
 
 ---
 
