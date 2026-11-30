@@ -2,11 +2,11 @@
 title: "Advanced Bionics HiRes Ultra 3D cochlear implant"
 order: 169
 pubDate: 2026-10-08
-updatedDate: 2026-11-23
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0020"
 interface_class: "cochlear"
 status: "human"
-last_updated: 2026-11-23
+last_updated: 2026-11-30
 description: "FDA-approved cochlear implant with a 16-contact HiFocus electrode, specified from the manufacturer's surgeon manual and the FDA PMA record P960058. Clinical rows carry the SSD/AHL real-world study from the S167 SSED."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P960058S166"
@@ -136,7 +136,7 @@ The surgeon manual covers the HiRes Ultra 3D with HiFocus SlimJ and Mid-Scala el
 
 ## References
 
-1. [Advanced Bionics, Surgeon Manual, HiRes Ultra 3D](https://www.advancedbionics.com/content/dam/advancedbionics/Documents/Regional/en-us/Professionals/HiRes-Ultra%203D-Surgeons-Manual-FDA.pdf).
+1. [Advanced Bionics, Surgeon Manual, HiRes Ultra 3D](https://web.archive.org/web/20230315102143/https://www.advancedbionics.com/content/dam/advancedbionics/Documents/Regional/en-us/Professionals/HiRes-Ultra%203D-Surgeons-Manual-FDA.pdf).
 2. [FDA PMA record, P960058/S166](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P960058S166).
 3. [Advanced Bionics, HiResolution Bionic Ear System IFU](https://www.advancedbionics.com/content/dam/advancedbionics/ifus/en_us/029-Q727-49_Rev%20B_IFU%20HiRes%20Ultra%203D%20FDA%20EN%20FR-CA%20ES-SA%20PT-BR%20AR_preview.pdf).
 4. [FDA SSED, P960058/S167 (SSD/AHL indication expansion)](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960058S167B.pdf), approved July 22, 2026.
