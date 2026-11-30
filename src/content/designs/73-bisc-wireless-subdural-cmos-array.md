@@ -48,7 +48,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Electrode count | 65,536 recording electrodes; up to 1,024 simultaneously selectable channels; 256 channels used in Figures 2 and 3 [1, 3, 4] |
 | Pitch |  |
 | Electrode lengths |  |
-| Shank width and thickness | 50 µm total thickness; chip outline not supplied [1] |
+| Shank width and thickness | No penetrating shank; die envelope 12 × 12 mm and total passivated thickness less than 50 µm [1] |
 | Tip and exposed site geometry |  |
 | Contact coating | Titanium nitride [2] |
 | Insulation |  |
@@ -125,15 +125,15 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 
 | Field | Value and source scope |
 | --- | --- |
-| Strengths | Very high site count on a 50 µm wireless chip [1] |
+| Strengths | Very high site count on a wireless chip less than 50 µm thick [1] |
 | Limitations | Only a subset of up to 1,024 channels recorded at once; external relay needed [1, 2] |
 | Scaling constraints |  |
 
 ## Physical sites versus channels
 
-The chip has a 256 x 256 array: 65,536 recording electrodes. It can simultaneously record a selectable subset of up to 1,024 channels. These are different counts. The device does not stream all 65,536 sites at once in the reported configuration.
+The chip has 65,536 physical electrodes in a 256 × 256 array. Groups of four share a front end, giving 16,384 circuit pixels. The reported streaming modes are 256 channels at 33.9 kS/s per channel or 1,024 channels at 8.475 kS/s per channel. Neither mode streams all physical sites [1].
 
-The paper reports 50 µm total thickness and placement below the dura. Figure 1 identifies titanium-nitride (TiN) electrodes. Full chip outline, contact dimensions and electrode pitch are not supplied by the abstract and captions used for this entry, so they are not inferred from the count or photographs.
+The full primary paper gives a 12 × 12 mm envelope less than 50 µm thick, placement below the dura, 14 × 14 µm titanium-nitride (TiN) electrode faces, and center pitches of 26.5 and 29 µm along the two axes [1, 2]. The pitch is not an average of the two directions.
 
 ## Wireless system
 
@@ -153,11 +153,11 @@ Motor-feature prediction during a trained reach is not the same as a paralyzed p
 
 This entry uses the peer-reviewed 2025 paper rather than treating the earlier preprint as a separate hardware device. It keeps physical electrode count, simultaneous channel capacity and example recording subset distinct.
 
-No 3D model is added from the thickness and matrix count alone. The complete package outline, contact sizes, wireless-coil geometry and configuration-specific channel mapping remain outside the sources inspected for this entry. Chronic tissue and material reliability beyond the stated pig and primate durations are not established here.
+The [interactive plate](#instrument-plate) shows the published implant envelope and all 65,536 contact faces. The displayed layer partition and electronics regions are *illustrative reconstructions*. The plate does not model the wireless coil winding, trace layout, exact electrode-to-channel map, external relay enclosure, or individual cortical curvature. Recorded porcine sensory responses were triggered by external peripheral stimulation, not demonstrated therapeutic stimulation by the implanted chip. Chronic tissue and material reliability beyond the stated pig and primate durations are not established here.
 
 ## References
 
-1. Jung T, Zeng N, et al. [A wireless subdural-contained brain-computer interface with 65,536 electrodes and 1,024 channels](https://www.nature.com/articles/s41928-025-01509-9). Primary paper, author affiliations, 8 December 2025.
+1. Jung T, Zeng N, et al. [A wireless subdural-contained brain-computer interface with 65,536 electrodes and 1,024 channels](https://www.nature.com/articles/s41928-025-01509-9). Primary paper, 8 December 2025. [Full primary PDF](https://sld.cs.columbia.edu/pubs/jung_nature25.pdf), implant form factor, ASIC design and Figure 1.
 2. [Figure 1: implant and relay station](https://www.nature.com/articles/s41928-025-01509-9/figures/1). Circuit blocks, wireless link, TiN contacts and external equipment.
 3. [Figure 2: porcine somatosensory recording](https://www.nature.com/articles/s41928-025-01509-9/figures/2).
 4. [Figure 3: motor-cortex recording in a behaving non-human primate](https://www.nature.com/articles/s41928-025-01509-9/figures/3).
