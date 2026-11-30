@@ -1,0 +1,1914 @@
+{
+  "177-science-prima-subretinal-photovoltaic-implant": {
+    "configuration": "Clinical 100-µm PRIMA photovoltaic subretinal chip; not the experimental smaller-pixel arrays.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 378,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "note": "Count of pixel centers; returns are not additional addressable stimulation sites.",
+        "plot": false
+      },
+      {
+        "field": "photovoltaicPixels",
+        "value": 378,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "note": "Count of pixel centers; returns are not additional addressable stimulation sites."
+      },
+      {
+        "field": "implantWidthMm",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "implantThicknessUm",
+        "value": 30,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "projectionWavelengthNm",
+        "value": 880,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "unit": "nm"
+      },
+      {
+        "field": "photodiodesPerPixel",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          },
+          {
+            "title": "Jensen et al., Journal of Neural Engineering (2026)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13273364/",
+            "locator": "Clinical PRIMA comparator; distinguish investigational small-pixel designs"
+          }
+        ],
+        "unit": "µm",
+        "note": "Sampling pitch of the clinical pixel lattice, not the central electrode diameter."
+      },
+      {
+        "field": "Array layout",
+        "value": "Subretinal hexagonal photovoltaic pixels; two photodiodes in series between the active and return electrodes of each pixel.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Subretinal at the geographic atrophy lesion, next to surviving inner retinal circuitry.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          },
+          {
+            "title": "Holz et al., NEJM (2025)",
+            "url": "https://doi.org/10.1056/NEJMoa2501396",
+            "locator": "PRIMAVera: methods and 12-month primary endpoint"
+          }
+        ]
+      },
+      {
+        "field": "Field distribution",
+        "value": "Current travels through the adjacent retina between a central active site and neighboring return metal. The implant projects neither a cortical field nor a neural recording signal.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          }
+        ],
+        "note": "Light-to-current stimulation; the glasses camera is not a neural recording channel."
+      },
+      {
+        "field": "Contact coating",
+        "value": "Sputtered iridium oxide film (SIROF) at the active and return electrode interfaces; returns form a continuous hexagonal mesh.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jensen et al., Journal of Neural Engineering (2026)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13273364/",
+            "locator": "Clinical PRIMA comparator; distinguish investigational small-pixel designs"
+          }
+        ]
+      },
+      {
+        "field": "Array geometry",
+        "value": "Flat active and return electrodes in the clinical array. Raised-pillar electrodes are a distinct research design.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jensen et al., Journal of Neural Engineering (2026)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13273364/",
+            "locator": "Clinical PRIMA comparator; distinguish investigational small-pixel designs"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Camera glasses",
+        "role": "Capture a scene and project its processed near-infrared image onto the chip."
+      },
+      {
+        "name": "Photovoltaic pixel",
+        "role": "Two series photodiodes power a local stimulation site."
+      },
+      {
+        "name": "Return electrode",
+        "role": "Provides a nearby current return; adjoining light-sensitive sites are not independent perceptual pixels."
+      },
+      {
+        "name": "Inner retina",
+        "role": "Remaining retinal circuitry carries the response toward ganglion cells."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Pixel pitch is not visual acuity",
+        "detail": "The implant samples a small central area. In the single-arm PRIMAVera study, 26 of 32 evaluated at 12 months improved at least 0.2 logMAR with the system; this does not establish normal vision or a result for every recipient.",
+        "sources": [
+          {
+            "title": "Palanker et al., Ophthalmology (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384969/",
+            "locator": "PRIMA system and Figure 1"
+          },
+          {
+            "title": "Holz et al., NEJM (2025)",
+            "url": "https://doi.org/10.1056/NEJMoa2501396",
+            "locator": "PRIMAVera: methods and 12-month primary endpoint"
+          }
+        ]
+      }
+    ]
+  },
+  "165-argus-ii-retinal-prosthesis": {
+    "configuration": "Argus II epiretinal array; U.S. HDE configuration for enabled sites. Geometric pitch refers to the 6 × 10 arrays studied by Beyeler et al., not every prototype.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA H110002, safety and probable benefit",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/h110002b.pdf",
+            "locator": "p. 10; implant description"
+          }
+        ],
+        "note": "Includes contacts disabled for use in the U.S. HDE version."
+      },
+      {
+        "field": "enabledStimulationContacts",
+        "value": 55,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA H110002, safety and probable benefit",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/h110002b.pdf",
+            "locator": "p. 10; implant description"
+          },
+          {
+            "title": "FDA H110002, physician labeling",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf",
+            "locator": "Chapter 1, Figure 1.1 and Table 1.1"
+          }
+        ],
+        "note": "Physical contacts enabled for use in FDA H110002, not the number of working sites in a given eye."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 525,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Beyeler et al., Scientific Reports (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/",
+            "locator": "Retinal implants in Argus II subjects 2–4; Figure 1 and Methods"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center spacing measured along either grid axis for the arrays in study subjects 2–4."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Beyeler et al., Scientific Reports (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/",
+            "locator": "Retinal implants in Argus II subjects 2–4; Figure 1 and Methods"
+          }
+        ],
+        "unit": "µm",
+        "note": "Flat platinum disk; diameter is not the pitch."
+      },
+      {
+        "field": "Electrode material",
+        "value": "Platinum discs on an epiretinal thin-film array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA H110002, safety and probable benefit",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/h110002b.pdf",
+            "locator": "p. 10; implant description"
+          },
+          {
+            "title": "Beyeler et al., Scientific Reports (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/",
+            "locator": "Retinal implants in Argus II subjects 2–4; Figure 1 and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Vitreous-facing retinal surface over the fovea; the scleral electronics remain outside the globe.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA H110002, physician labeling",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf",
+            "locator": "Chapter 1, Figure 1.1 and Table 1.1"
+          }
+        ]
+      },
+      {
+        "field": "Field distribution",
+        "value": "Epiretinal stimulation can excite ganglion-cell axon bundles. Drawing shape depends on bundle trajectory, not only distance to the disk center.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Beyeler et al., Scientific Reports (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/",
+            "locator": "Retinal implants in Argus II subjects 2–4; Figure 1 and Methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "FDA H110002, physician labeling",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf",
+            "locator": "Chapter 1, Figure 1.1 and Table 1.1"
+          }
+        ],
+        "note": "Transmits stimulation commands and device telemetry, not a continuous retinal electrophysiology stream."
+      }
+    ],
+    "components": [
+      {
+        "name": "Camera and VPU",
+        "role": "A camera on glasses and a body-worn video processor encode the scene."
+      },
+      {
+        "name": "Inductive coils",
+        "role": "External and scleral coils link power, commands and telemetry."
+      },
+      {
+        "name": "Electronics case",
+        "role": "A hermetic extraocular package drives stimulation."
+      },
+      {
+        "name": "Ribbon and scleral band",
+        "role": "A thin-film interconnect joins the external case to the intraocular paddle; the band supports the external implant."
+      },
+      {
+        "name": "Array and tack",
+        "role": "A retinal tack holds the 6 × 10 grid over the fovea."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An electrode grid is not a grid of percepts",
+        "detail": "Greater array-to-retina separation was associated with higher perceptual threshold. Activation of axons can yield elongated shapes even with circular electrodes.",
+        "sources": [
+          {
+            "title": "Beyeler et al., Scientific Reports (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/",
+            "locator": "Retinal implants in Argus II subjects 2–4; Figure 1 and Methods"
+          },
+          {
+            "title": "Ahuja et al., TVST (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3763895/",
+            "locator": "OCT electrode-retina distances and perceptual thresholds"
+          }
+        ]
+      }
+    ]
+  },
+  "166-cortigent-orion-visual-cortical-prosthesis": {
+    "configuration": "Second Sight/Cortigent Orion 60-site subdural visual cortical array in the published human feasibility studies.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          },
+          {
+            "title": "Beauchamp et al., Cell (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7331799/",
+            "locator": "Orion participant, electrode spacing and dynamic stimulation"
+          }
+        ],
+        "note": "Macroscopic electrically addressable sites; clustered microcontacts share a potential."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 2000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Overall electrode-cluster diameter; not a solid 2-mm disk."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 3000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Diagonal nearest-neighbor center spacing. Within a row it is 4,200 µm."
+      },
+      {
+        "field": "microcontactsPerSite",
+        "value": 37,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ],
+        "note": "Electrically contiguous, not independently addressable."
+      },
+      {
+        "field": "microcontactDiameterUm",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Contact coating",
+        "value": "Sputtered platinum gray microcontacts on silicone.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "Ten staggered rows; medial occipital surface. Each stimulation node is a cluster, not 37 independent channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          },
+          {
+            "title": "Beauchamp et al., Cell (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7331799/",
+            "locator": "Orion participant, electrode spacing and dynamic stimulation"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Subdural array on the medial occipital lobe near the calcarine sulcus.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          },
+          {
+            "title": "Beauchamp et al., Cell (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7331799/",
+            "locator": "Orion participant, electrode spacing and dynamic stimulation"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Orion spatial-pattern study, Brain Stimulation (2021)",
+            "url": "https://doi.org/10.1016/j.brs.2021.08.024",
+            "locator": "Implanted system and electrode geometry; Figure 1"
+          }
+        ],
+        "note": "The published human array was used to deliver visual-cortex stimulation, not to acquire research ECoG."
+      }
+    ],
+    "components": [
+      {
+        "name": "Camera and processor",
+        "role": "Encode a visual scene for the implant."
+      },
+      {
+        "name": "Receiver stimulator",
+        "role": "The external link powers and commands the implanted output stage."
+      },
+      {
+        "name": "Silicone carrier",
+        "role": "Conforms the staggered array to the medial occipital surface."
+      },
+      {
+        "name": "Clustered contacts",
+        "role": "Each of 60 sites distributes current through 37 small electrically joined contact islands."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Timing can alter the percept",
+        "detail": "The Cell study demonstrated that tracing spatial sequences could evoke recognizable forms. Simultaneous stimulation is not equivalent to plotting illuminated pixels.",
+        "sources": [
+          {
+            "title": "Beauchamp et al., Cell (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7331799/",
+            "locator": "Orion participant, electrode spacing and dynamic stimulation"
+          }
+        ]
+      }
+    ]
+  },
+  "55-auditory-brainstem-implant": {
+    "configuration": "Cochlear Nucleus ABI541 surface auditory brainstem implant; carrier envelope follows HAS (2025). A clinical study also describes a smaller backing and does not reconcile its measurement boundary with this specification.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 21,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 21,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 700,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "carrierLengthMm",
+        "value": 9.9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "carrierWidthMm",
+        "value": 3.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "carrierThicknessMm",
+        "value": 0.7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "contactAreaMm2",
+        "value": 0.38,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "unit": "mm²"
+      },
+      {
+        "field": "Array layout",
+        "value": "Three rows of seven platinum surface contacts.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Neural-response telemetry and impedance/compliance measurements; separate timing support for electrically evoked auditory potentials.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Biphasic excitation; monopolar, bipolar and common-ground modes are described.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Cochlear nucleus on the brainstem surface, not the cochlear spiral.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          },
+          {
+            "title": "U.S. AccessGUDID, Cochlear ABI541",
+            "url": "https://accessgudid.nlm.nih.gov/devices/09321502020404",
+            "locator": "Device identity and intended brainstem location"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          }
+        ],
+        "note": "Overall paddle dimensions, contact diameter and row count do not uniquely define pitch or margins."
+      }
+    ],
+    "components": [
+      {
+        "name": "Brainstem paddle",
+        "role": "Apposes the cochlear nucleus; no electrode shank enters the cochlea."
+      },
+      {
+        "name": "Platinum contacts",
+        "role": "Three rows of seven sites provide selectable stimulation locations."
+      },
+      {
+        "name": "Plate and ball electrodes",
+        "role": "Extracochlear references support different return configurations."
+      },
+      {
+        "name": "Receiver stimulator",
+        "role": "Titanium housing and receiver deliver timed pulses from the sound processor."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Carrier measurements are source-specific",
+        "detail": "HAS lists a 3.5 × 9.9 mm carrier for ABI541. FDA lists 3 × 8.5 mm for the original ABI24M; an earlier clinical study reports that smaller backing dimension for both devices in its cohort. No source resolves whether the difference is revised geometry or different landmarks.",
+        "sources": [
+          {
+            "title": "HAS, Nucleus ABI541 assessment (2025)",
+            "url": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+            "locator": "Section 3.2, ABI541 device-characteristics table"
+          },
+          {
+            "title": "FDA P000015, Nucleus 24 ABI",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000015B.pdf",
+            "locator": "p. 2, ABI24M implant; historical variant only"
+          },
+          {
+            "title": "Clinical study of ABI array position (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5659929/",
+            "locator": "Mixed ABI24/ABI541 cohort; electrode array description"
+          }
+        ]
+      }
+    ]
+  },
+  "161-cochlear-nucleus-implant-system": {
+    "configuration": "Cochlear Nucleus Nexa CI1032 with Slim Modiolar array; the CI1012 and CI1022 use different geometries.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 22,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 22,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 600,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal center spacing in the curled configuration."
+      },
+      {
+        "field": "activeArrayLengthMm",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ],
+        "unit": "mm",
+        "note": "Between basal and apical electrodes when straightened."
+      },
+      {
+        "field": "leadLengthMm",
+        "value": 98,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ],
+        "unit": "mm",
+        "note": "Receiver/stimulator to array tip; not insertion depth."
+      },
+      {
+        "field": "Contact surface area",
+        "value": "0.15–0.16 mm² per intracochlear contact.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "Slim modiolar carrier tapers from 0.475 × 0.50 mm proximally to 0.35 × 0.40 mm distally.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "ECAP measured via neural-response telemetry; diagnostic impedance measured in monopolar and common-ground configurations.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Intracochlear array near the modiolus; the receiver coil and stimulator are outside the cochlea.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Receiver and coil",
+        "role": "A 24 × 23 × 3.9 mm case and 31 mm coil receive commands and deliver stimulation."
+      },
+      {
+        "name": "Precurved carrier",
+        "role": "Slim modiolar electrode array carries 22 intracochlear sites."
+      },
+      {
+        "name": "Reference electrodes",
+        "role": "A case plate and a separate cylindrical electrode provide extracochlear returns."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Lengths depend on the landmark",
+        "detail": "The guide distinguishes 14 mm between basal and apical contacts from a 98 mm receiver-to-tip lead. Neither is an individual patient’s measured insertion depth.",
+        "sources": [
+          {
+            "title": "Cochlear CI1032 Physician’s Guide",
+            "url": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+            "locator": "pp. 66–68: intracochlear geometry, extracochlear electrodes, telemetry"
+          },
+          {
+            "title": "FDA, Nucleus Nexa CI1000 Series",
+            "url": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P840024S096",
+            "locator": "CI1000-series regulatory identity"
+          }
+        ]
+      },
+      {
+        "title": "Field strength is not neural recruitment",
+        "detail": "Intracochlear telemetry can measure voltage spread, but neither the pitch nor voltage distribution alone identifies the fibers excited or predicts speech performance. A field illustration without patient imaging and electrode voltages is not a measured patient map.",
+        "sources": [
+          {
+            "title": "Comparative intracochlear field study (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10490913/",
+            "locator": "In vivo voltage spread: electrode positioning, measurement protocol and limitations"
+          }
+        ]
+      }
+    ]
+  },
+  "168-med-el-cochlear-implant-system": {
+    "configuration": "MED-EL SYNCHRONY 2 with FLEX28 array; values do not apply to every FLEX, FORM or Classic option.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 19,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "note": "Five single contacts plus seven pairs."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 19,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "note": "19 active physical platinum surfaces share 12 channels; they are not 19 independent current channels."
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 2100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial spacing between channel positions; not separation between members of a pair."
+      },
+      {
+        "field": "arrayLengthMm",
+        "value": 28,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "activeArrayLengthMm",
+        "value": 23.1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "basalDiameterUm",
+        "value": 800,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Array layout",
+        "value": "Five single apical contacts and seven paired basal positions. Apical carrier section: 0.50 × 0.40 mm.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          },
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Intracochlear flexible electrode; the implant coil and receiver remain outside the cochlea.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Receiving coil",
+        "role": "Receives power and sound-processor commands."
+      },
+      {
+        "name": "Receiver stimulator",
+        "role": "Drives grouped intracochlear contacts and supports diagnostic measurements."
+      },
+      {
+        "name": "FLEX28 carrier",
+        "role": "Tapers toward the 0.5 × 0.4 mm apical end."
+      },
+      {
+        "name": "Contact pairs",
+        "role": "A basal channel drives a pair of contact surfaces; apical channels have single contacts."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Channel count, physical surfaces and span differ",
+        "detail": "The 28 mm carrier holds 19 surfaces at 12 axial channel positions over a 23.1 mm stimulation span. These counts should not be plotted interchangeably.",
+        "sources": [
+          {
+            "title": "FDA, MED-EL technical description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+            "locator": "Electrode arrays → Figure 2: FLEX28 geometry"
+          },
+          {
+            "title": "MED-EL, SYNCHRONY 2 technical data",
+            "url": "https://www.medel.com/en-ca/hearing-solutions/cochlear-implants/synchrony2",
+            "locator": "Implant specifications → FLEX series → FLEX28"
+          }
+        ]
+      },
+      {
+        "title": "Field strength is not neural recruitment",
+        "detail": "Intracochlear telemetry can measure voltage spread, but neither the pitch nor voltage distribution alone identifies the fibers excited or predicts speech performance. A field illustration without patient imaging and electrode voltages is not a measured patient map.",
+        "sources": [
+          {
+            "title": "Comparative intracochlear field study (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10490913/",
+            "locator": "In vivo voltage spread: electrode positioning, measurement protocol and limitations"
+          }
+        ]
+      }
+    ]
+  },
+  "169-advanced-bionics-hires-ultra-3d-cochlear-implant": {
+    "configuration": "Advanced Bionics HiRes Ultra 3D with HiFocus SlimJ; Mid-Scala comparison explicitly identified below.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 1300,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ],
+        "unit": "µm",
+        "note": "SlimJ; Mid-Scala spacing is 975 µm."
+      },
+      {
+        "field": "activeArrayLengthMm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate SlimJ active length; not full carrier length."
+      },
+      {
+        "field": "minimumContactAreaMm2",
+        "value": 0.12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ],
+        "unit": "mm²"
+      },
+      {
+        "field": "diagnosticSampleRateHz",
+        "value": 25000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ],
+        "unit": "Hz",
+        "note": "9-bit NRI diagnostic ADC, not a streaming 16-channel neural recorder."
+      },
+      {
+        "field": "Array layout",
+        "value": "SlimJ is a straight lateral-wall array with 16 platinum contacts; Mid-Scala is an alternate precurved array with the same contact count.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          },
+          {
+            "title": "Electrode Designs for Protection of the Delicate Cochlear Structures",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6354533/",
+            "locator": "HiFocus SlimJ and Mid-Scala design and temporal-bone study results"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Neural response imaging via a bidirectional inductive link; the 25 kHz ADC is unrelated to stimulation pulse rate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Telemetry coil",
+        "role": "Bidirectional transcutaneous data and power link."
+      },
+      {
+        "name": "Electronics case",
+        "role": "Titanium enclosure contains the implanted current drivers."
+      },
+      {
+        "name": "SlimJ array",
+        "role": "Sixteen platinum contacts on a flexible silicone carrier."
+      },
+      {
+        "name": "Returns",
+        "role": "Case and ring electrodes provide the documented grounds."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Virtual positions are not hardware sites",
+        "detail": "The manual lists 16 output circuits, but up to 120 software-defined stimulation sites. Counting 120 physical electrodes would overstate spatial sampling.",
+        "sources": [
+          {
+            "title": "Advanced Bionics, HiRes Ultra 3D Surgeon Manual",
+            "url": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+            "locator": "Chapter 1; Figures 1-3 to 1-5B and Implant Specifications"
+          }
+        ]
+      },
+      {
+        "title": "Field strength is not neural recruitment",
+        "detail": "Intracochlear telemetry can measure voltage spread, but neither the pitch nor voltage distribution alone identifies the fibers excited or predicts speech performance. A field illustration without patient imaging and electrode voltages is not a measured patient map.",
+        "sources": [
+          {
+            "title": "Comparative intracochlear field study (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10490913/",
+            "locator": "In vivo voltage spread: electrode positioning, measurement protocol and limitations"
+          }
+        ]
+      }
+    ]
+  },
+  "190-nurotron-wh-01a-auditory-brainstem-implant": {
+    "configuration": "Nurotron WH-01A sixteen-contact surface auditory brainstem implant; not the 12-electrode MED-EL systems used in the same cohort.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ]
+      },
+      {
+        "field": "carrierLengthMm",
+        "value": 5.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "carrierWidthMm",
+        "value": 3.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 550,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Nurotron product catalogue, ABI illustration",
+            "url": "https://nurotron.com/uploads/20230530/64759b21c8764.pdf",
+            "locator": "Catalogue PDF p. 8, ABI product diagram: annotated 16 intracranial disks of diameter 0.55 mm"
+          }
+        ],
+        "unit": "µm",
+        "note": "Manufacturer ABI illustration identifies a 16-contact intracranial array; the drawing does not identify a revision."
+      },
+      {
+        "field": "Implant target",
+        "value": "Paddle at the cochlear nucleus in the lateral recess of the fourth ventricle.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Device telemetry includes impedance testing. An intraoperative electrically evoked auditory brainstem response is a separate assessment, not a 16-channel chronic neural recording.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          },
+          {
+            "title": "Nurotron WH-01A manufacturer description (2024)",
+            "url": "https://nurotron.com/news/560.html",
+            "locator": "Device description: electrode plane, channels and telemetry"
+          }
+        ]
+      },
+      {
+        "field": "returnConfiguration",
+        "value": "During the Figure 1E intraoperative test, the stimulation reference was an adjacent intracranial contact.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhang et al., Advanced Science",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Figure 1E legend: adjacent reference on the WH-01A paddle; compare distinct MED-EL arrangement in 1D"
+          }
+        ],
+        "note": "One documented test configuration, not a universal default or simulation of a patient-specific field."
+      }
+    ],
+    "components": [
+      {
+        "name": "Speech processor",
+        "role": "Encodes incoming sound and communicates with the implant."
+      },
+      {
+        "name": "Receiver stimulator",
+        "role": "Transforms commands into stimulation and supports telemetry."
+      },
+      {
+        "name": "Silicone paddle",
+        "role": "A 5.5 × 3.5 mm surface carrier sits against the cochlear nucleus."
+      },
+      {
+        "name": "Stimulation sites",
+        "role": "Sixteen contacts deliver stimulation; this is not an intracochlear lead."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Mixed cohorts are not device-specific outcomes",
+        "detail": "The study included 30 WH-01A recipients among 112 children. Cohort-wide hearing and speech scores cannot be attributed to WH-01A alone.",
+        "sources": [
+          {
+            "title": "Shanghai Ninth People’s Hospital cohort, Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202406092",
+            "locator": "Methods and figure showing WH-01A paddle and eABR"
+          }
+        ]
+      }
+    ]
+  },
+  "34-dobelle-cortical-visual-prosthesis": {
+    "configuration": "Dobelle 1978 right-occipital implant paired with the fifth-generation external equipment reported in 2000; not all Dobelle configurations.",
+    "claims": [
+      {
+        "field": "contactDiameterUm",
+        "value": 1000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ],
+        "unit": "µm",
+        "note": "Flat platinum disk, distinct from the holes in the ground foil."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 3000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center spacing of the hexagonal ground-plane openings with electrodes centered in them."
+      },
+      {
+        "field": "Array layout",
+        "value": "Staggered disk sites on a Teflon matrix, with a local perforated platinum ground plane.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "value": "Flat platinum stimulation disks, platinum foil ground plane, individually insulated leads.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Mesial surface of the right occipital lobe in this volunteer, not necessarily primary visual cortex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "A camera drives a portable image processor and stimulator; a percutaneous connector links to the cortical array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Dobelle, ASAIO Journal (2000)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/10667705/",
+            "locator": "Human case report, 1978 implant / fifth-generation external equipment"
+          },
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Camera",
+        "role": "Glasses-mounted black-and-white camera captures the scene."
+      },
+      {
+        "name": "Portable processor",
+        "role": "Processes images and maps them to a learned pattern of sites."
+      },
+      {
+        "name": "Pedestal",
+        "role": "A percutaneous connector links externally generated pulses to individual leads."
+      },
+      {
+        "name": "Array and return",
+        "role": "The disk electrodes are surrounded by a perforated local ground plane."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A correct hardware diagram does not fix cortical retinotopy",
+        "detail": "The observed phosphene map in the featured volunteer was nearly vertical. The author proposed association-cortex placement as an explanation, not a confirmed localization.",
+        "sources": [
+          {
+            "title": "Dobelle (2000), full text in University of Pisa archive",
+            "url": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+            "locator": "Artificial Vision, pp. 4–5, Figures 3–6; primary report within compiled papers"
+          }
+        ]
+      }
+    ]
+  },
+  "65-active-microecog-auditory-cortex-array": {
+    "configuration": "Escabí et al. 196-site actively multiplexed µECoG recording array on rat auditory cortex; not the 32-contact passive comparator.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 196,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 196,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "note": "Time-multiplexed electrode recordings, not 196 parallel amplifier outputs."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center-to-center pitch of the 196-site active rat auditory array, not its passive comparison."
+      },
+      {
+        "field": "contactWidthUm",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 297.6,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Effective per-site rate after multiplexing and averaging; 125 kS/s is the acquisition clock."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 45,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate impedance at 1 kHz after platinum evaporation, as reported for the fabricated electrode."
+      },
+      {
+        "field": "carrierThicknessUm",
+        "value": 25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate multilayer thickness."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "note": "Square pads, 200 × 200 µm; report side length rather than a disk diameter."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ],
+        "note": "Published configuration records cortical surface signals in response to acoustic stimulation."
+      },
+      {
+        "field": "Contact coating",
+        "value": "Approximately 50 nm evaporated platinum.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording pad",
+        "role": "Square 200 µm platinum-coated pad samples surface potentials against a separate reference."
+      },
+      {
+        "name": "Buffer transistor",
+        "role": "Buffers the local extracellular potential."
+      },
+      {
+        "name": "Switch transistor",
+        "role": "Selects one row for readout onto column lines."
+      },
+      {
+        "name": "Flexible stack",
+        "role": "Conductors and polymer insulation carry signals off the cortical surface."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Reading the ADC clock overstates time resolution",
+        "detail": "Thirty-sample averaging and row selection yield 297.6 Hz per site. Neither the faster raw acquisition clock nor the 32-site passive comparator belongs in the active-array sampling graph.",
+        "sources": [
+          {
+            "title": "Escabí et al., Journal of Neurophysiology (2014)",
+            "url": "https://doi.org/10.1152/jn.00179.2013",
+            "locator": "Methods: active µECoG array; Figure 1; data acquisition"
+          },
+          {
+            "title": "Escabí et al., author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1874984",
+            "locator": "Methods, pp. 8–10; same experiment, not independent replication"
+          }
+        ]
+      }
+    ]
+  },
+  "183-mindtrix-cortical-visual-reconstruction-system": {
+    "configuration": "Mindtrix ECOG-RS catalogued recording/stimulation electrode; numbers refer to the manufacturer-listed product, not the temporary clinical electrodes used in a reported patient.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ],
+        "note": "Manufacturer catalog specification. Number simultaneously sampled by the implanted system is not independently specified."
+      },
+      {
+        "field": "Array layout",
+        "value": "128-channel high-density configurable cortical array; row count, column count and spacing are not disclosed on the product page.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ],
+        "note": "Manufacturer lists custom geometries without a numerical pitch."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ],
+        "note": "No contact diameter or dimensioned product drawing is supplied in the cited specification."
+      },
+      {
+        "field": "Recording modality",
+        "value": "The listed ECOG-RS supports surface recording and stimulation; the website describes closed-loop feedback as a development goal, not as quantified trial performance.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "ECOG RS",
+        "role": "Manufacturer-listed cortical recording and stimulation array."
+      },
+      {
+        "name": "Visual encoding module",
+        "role": "Maps visual inputs to stimulation commands."
+      },
+      {
+        "name": "Wireless stimulation system",
+        "role": "Company describes wireless data/power and a sealed stimulator."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not mix product SKUs",
+        "detail": "The 16- and 256-channel stimulators on the same page are separate products; neither is a documented channel count for the camera-to-implant configuration.",
+        "sources": [
+          {
+            "title": "Mindtrix, technology and products",
+            "url": "https://www.mindtrix.cn/technology",
+            "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
+          }
+        ]
+      }
+    ]
+  },
+  "43-neuralink-blindsight": {
+    "configuration": "Blindsight visual-prosthesis program; hardware architecture and site counts are not assumed from Neuralink’s motor BCI.",
+    "claims": [
+      {
+        "field": "Implant target",
+        "value": "Brain regions serving vision; the developer describes bypassing the eyes and optic nerves.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink, Visual Prosthesis program",
+            "url": "https://neuralink.com/trials/visual-prosthesis/",
+            "locator": "How it works; study registry and device designation"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "A video camera captures the visual scene. The intended wireless implant activates visual brain regions; implementation-level details are not specified here.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink, Visual Prosthesis program",
+            "url": "https://neuralink.com/trials/visual-prosthesis/",
+            "locator": "How it works; study registry and device designation"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Neuralink, Visual Prosthesis program",
+            "url": "https://neuralink.com/trials/visual-prosthesis/",
+            "locator": "How it works; study registry and device designation"
+          }
+        ],
+        "note": "The program description does not disclose a visual-implant contact count; the motor system is a different configuration."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Neuralink, Visual Prosthesis program",
+            "url": "https://neuralink.com/trials/visual-prosthesis/",
+            "locator": "How it works; study registry and device designation"
+          }
+        ],
+        "note": "No model-specific pitch is given in the visual program description."
+      }
+    ],
+    "components": [
+      {
+        "name": "Video camera",
+        "role": "Captures the external scene."
+      },
+      {
+        "name": "Wireless link",
+        "role": "Transfers encoded visual information to the planned implant."
+      },
+      {
+        "name": "Neural interface",
+        "role": "Intended to activate visual brain regions; no dimensional CAD is attested by this source."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An intended use is not an efficacy result",
+        "detail": "The company reports Breakthrough Device Designation and an interest registry. Neither is evidence for a particular spatial resolution or demonstrated visual acuity.",
+        "sources": [
+          {
+            "title": "Neuralink, Visual Prosthesis program",
+            "url": "https://neuralink.com/trials/visual-prosthesis/",
+            "locator": "How it works; study registry and device designation"
+          }
+        ]
+      }
+    ]
+  }
+}

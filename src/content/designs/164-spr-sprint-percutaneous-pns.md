@@ -2,12 +2,12 @@
 title: "SPR SPRINT percutaneous PNS"
 order: 164
 pubDate: 2026-10-08
-updatedDate: 2026-11-21
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0015"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-11-21
-description: "FDA-cleared temporary percutaneous peripheral nerve stimulation system with a wearable pulse generator, cleared January 2023 under 510(k) K223306. Clinical rows carry the published postamputation-pain RCT evidence; many engineering cells stay blank."
+last_updated: 2026-11-30
+description: "Temporary percutaneous peripheral nerve stimulation with an external pulse generator and surface return; hardware follows K223306 and clinical evidence is indication-specific."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf"
 axis: ["peripheral-nerve"]
@@ -119,7 +119,7 @@ Company brief: [SPR Therapeutics, Inc.](/companies/63-spr-therapeutics-company-b
 | Indications | Indicated for up to 60 days for symptomatic relief of chronic, intractable pain, post-surgical and post-traumatic acute pain, and post-operative and post-traumatic pain; not intended for placement in the region innervated by the cranial and facial nerves [2] |
 | Trials and registries | Cleared through 510(k) K223306 on substantial equivalence [1][3]. The postamputation pain study is registered as NCT03484429 (completed) [8] |
 | Primary outcomes | Randomized phase primary endpoint: the proportion with at least 50% pain reduction during weeks 1-4 was 7/12 (58%) with PNS versus 2/14 (14%) with placebo (p=0.037). In the 12-month follow-up, 4 of 5 PNS subjects who had completed follow-up at the time of the primary publication reported at least 50% pain relief [6][7] |
-| Key limitations | The clearance shows substantial equivalence, not an FDA efficacy approval, and no clinical data were part of the submission [1][2]. The published RCT evidence is small, industry-linked (SPR Therapeutics co-authors), and covers postamputation pain [6][7]. Lead dimensions and waveform details were not extracted |
+| Key limitations | The clearance shows substantial equivalence, not an FDA efficacy approval, and no clinical data were part of the submission [1][2]. The published RCT evidence is small, industry-linked (SPR Therapeutics co-authors), and covers postamputation pain [6][7]. Hardware and waveform specifications refer to the subject-device column, not a new trial of the clearance modification [4]. |
 
 ## Engineering tradeoffs
 

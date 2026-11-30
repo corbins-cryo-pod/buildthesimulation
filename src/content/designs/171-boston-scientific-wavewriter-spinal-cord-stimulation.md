@@ -7,7 +7,7 @@ device_id: "BTSD-FDA-0022"
 interface_class: "scs"
 status: "human"
 last_updated: 2026-11-30
-description: "FDA-approved Boston Scientific spinal cord stimulation family (Spectra WaveWriter, WaveWriter Alpha, Alpha Prime), with the SOLIS trial for patients without prior back surgery. Lead contact counts and IPG dimensions are not in the FDA summary read."
+description: "WaveWriter Alpha family and SOLIS clinical evidence; selected Avista SC-2408 lead has eight in-line contacts. Distinguishes lead count from IPG channel capacity."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030017S363B.pdf"
 axis: ["spinal-cord"]
@@ -20,7 +20,7 @@ draft: false
 
 # Boston Scientific WaveWriter spinal cord stimulation
 
-The WaveWriter family is Boston Scientific's FDA-approved SCS line. This sheet uses the FDA summary for supplement S363, which added patients without prior back surgery based on the SOLIS trial. Hardware dimensions and contact counts are left blank.
+WaveWriter Alpha supports more than one lead architecture. This sheet uses an Avista SC-2408 for its contact dimensions; the SOLIS study supports the cited indication, not a comparison between each compatible lead.
 
 Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-company-brief/).
 

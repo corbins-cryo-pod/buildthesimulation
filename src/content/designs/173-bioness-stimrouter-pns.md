@@ -2,12 +2,12 @@
 title: "Bioness StimRouter PNS"
 order: 173
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0024"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
-description: "FDA-cleared peripheral nerve stimulation lead with an integrated receiver driven by an external transmitter, latest 510(k) read cleared February 2022. Thin: 510(k) text only."
+last_updated: 2026-11-30
+description: "Externally powered StimRouter lead with three tissue-facing stimulation contacts and a separate energy pickup. Includes lead geometry and randomized study outcomes."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf"
 axis: ["peripheral-nerve"]
@@ -20,7 +20,7 @@ draft: false
 
 # Bioness StimRouter PNS
 
-StimRouter is an implanted peripheral nerve lead with an integrated receiver, driven by an external pulse transmitter worn on a skin patch. This sheet uses the 510(k) K211965 clearance. Lead and waveform specs are left blank.
+StimRouter uses a skin-worn transmitter and a completely implanted passive lead. The proximal coil receives energy; the three short distal electrodes deliver it near the peripheral nerve. The 2016 study is separate from the later clearance for system modifications.
 
 Company brief: [Bioness Inc.](/companies/68-bioness-company-brief/).
 
@@ -119,7 +119,7 @@ Company brief: [Bioness Inc.](/companies/68-bioness-company-brief/).
 | Indications | Adults with severe intractable chronic pain of peripheral nerve origin as an adjunct to other modes of therapy such as medications [1] |
 | Trials and registries |  |
 | Primary outcomes |  |
-| Key limitations | 510(k) clearance letter and summary only; lead length, electrode count, waveform and clinical data were not extracted, so they are left blank [1] |
+| Key limitations | The 94-participant randomized publication [5] concerns clinical efficacy of the platform. Clearance K211965 concerns a modification and is not a new 94-patient trial of that modification [1]. |
 
 ## Engineering tradeoffs
 
@@ -139,3 +139,4 @@ K211965 is the latest StimRouter clearance read. Earlier clearances K190047, K14
 2. [FDA 510(k) clearance letter, K200482](https://www.accessdata.fda.gov/cdrh_docs/pdf20/K200482.pdf).
 3. FDA 510(k) summary within K211965 (Bioness StimRouter, modified), technological comparison with predicate K200482. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf)
 4. [StimRouter MRI Safety page, stimrouter.com](https://stimrouter.com/physicians/mri-safety-following-stimrouter-implant/). Manufacturer page; the full MRI Guidelines document was not read.
+5. [Deer et al., randomized partial-crossover trial, Neuromodulation (2016)](https://pubmed.ncbi.nlm.nih.gov/26799373/).

@@ -2,12 +2,12 @@
 title: "Medtronic Inceptiv closed-loop SCS"
 order: 154
 pubDate: 2026-10-08
-updatedDate: 2026-11-18
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0005"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-18
-description: "FDA-approved Medtronic spinal cord stimulator with closed-loop ECAP sensing, approved April 2024. Values rest on the FDA supplement record, Medtronic's announcement and the peer-reviewed Closed-Loop study (NCT05177354); the SSED was not read."
+last_updated: 2026-11-30
+description: "Rechargeable spinal cord stimulation system using evoked neural responses for feedback; the Vectris 977A260 Compact lead provides the geometric reference."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P840001S512"
 axis: ["spinal-cord"]
@@ -20,7 +20,7 @@ draft: false
 
 # Medtronic Inceptiv closed-loop SCS
 
-Inceptiv is Medtronic's closed-loop rechargeable spinal cord stimulator, approved by PMA supplement S512 on April 24, 2024. This sheet is thinly sourced: the FDA supplement record names the models and features, and a Medtronic announcement adds the sensing rate and MRI statements. Unknown cells stay blank.
+Inceptiv delivers epidural spinal stimulation and measures evoked compound action potentials for feedback. The reference lead here is the 60 cm Vectris 977A260 Compact. Its 52 mm contact span is not the length of the complete lead.
 
 Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 

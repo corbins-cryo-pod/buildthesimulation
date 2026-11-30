@@ -2,11 +2,11 @@
 title: "Regenerative Peripheral Nerve Interface (RPNI)"
 order: 19
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0010"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A muscle-mediated peripheral nerve interface (RPNI) used as a biological signal amplifier: reinnervated muscle grafts generate stable, high-SNR EMG for long-term prosthetic control without chronic intraneural electrodes."
 modality: "Peripheral nerve"
 successRank: 16
@@ -28,11 +28,11 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Field | Value and source scope |
 | --- | --- |
 | Device | RPNI muscle graft plus implanted bipolar EMG electrodes, Vu 2023 configuration. Not TEENI |
-| Manufacturer | University of Michigan research system; electrode manufacturer not specified in reviewed 2023 Methods |
+| Manufacturer | Synapse Biomedical supplied the bipolar recording electrodes. The RPNI itself is a surgically formed muscle graft, not a packaged electronic implant. |
 | Interface class | Regenerative muscle-mediated peripheral interface |
 | Origin | University of Michigan RPNI program |
 | First demonstrated | Earlier RPNI studies cited by Vu 2023; earliest demonstration not independently established here |
-| First human implant | Not dated by reviewed 2023 Methods; electrodes implanted one year after RPNI surgery in two participants |
+| First human implant | Not established. Distinguish formation of a graft from the later recording-electrode surgery. The 2020 participant-specific intervals and the 2023 summary are not identical. |
 | Species studied | Two human participants with transradial amputations, Vu 2023 |
 | Regulatory status | University of Michigan IRB HUM00124839 research approval; not general clinical device authorization |
 | Function | Record muscle EMG to decode prosthetic movements; RPNI graft biologically amplifies efferent nerve signals |
@@ -46,11 +46,11 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Array layout | P1: median and ulnar RPNIs plus six residual muscles; P2: median and two divided-ulnar RPNIs plus five residual muscles |
 | Electrode count | Eight indwelling bipolar electrodes per participant, distributed between RPNIs and residual muscles. Not eight RPNIs |
 | Pitch | No fixed array pitch; grafts and muscle electrodes individually placed |
-| Electrode lengths |  |
+| Electrode lengths | 30.5 cm total indwelling lead length; not a contact length or tissue depth. |
 | Shank width and thickness |  |
 | Tip and exposed site geometry | Bipolar intramuscular electrode; contact geometry not specified in reviewed 2023 Methods |
 | Contact coating |  |
-| Insulation |  |
+| Insulation | Perfluoroalkoxy (PFA) around the implanted lead conductors. |
 | Insertion method | RPNI surgery for neuroma/phantom pain followed one year later by muscle electrode implantation |
 | Anchoring and fixation | Intramuscular implantation with percutaneous connectors; exact lead fixation not specified in reviewed 2023 Methods |
 
@@ -59,7 +59,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Field | Value and source scope |
 | --- | --- |
 | Exposed site area |  |
-| Electrode material |  |
+| Electrode material | Paired stainless-steel conductors coiled as a double helix. |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR | RPNI SNR 15-250 across sessions. Median (IQR): P1 47.61 (103.89), P2 24.49 (18.53). RMS voluntary EMG divided by RMS resting noise, Vu 2023 |
 | Recording modality | EMG from RPNI and residual muscles, not direct neural spikes |
@@ -116,7 +116,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Preclinical cohort | Not applicable to the audited 2023 human study |
 | Follow-up duration | Signal quality: 12 sessions over one year for P1, 27 over three years for P2; last signal recordings 276 and 1054 d after electrode implantation |
 | Indications | Experimental upper-limb prosthetic motor control; RPNI surgeries initially for neuroma and phantom pain |
-| Trials and registries | IRB HUM00124839 given; trial registry identifier not reported in reviewed report |
+| Trials and registries | University of Michigan research protocol HUM00124839; NCT03260400 is the companion implanted-electrode study, not evidence of approval for general clinical use. |
 | Primary outcomes | EMG SNR, movement decoding, arm-position robustness and physical coffee-making task |
 | Key limitations | Small cohort; physical/prolonged decoder tasks in P2 only. Mixed RPNI/residual-muscle signals, not RPNI-only accuracy. TEENI is a different hydrogel-thread platform |
 
@@ -133,3 +133,6 @@ All rows follow the shared implant-device template. Measurements belong to the n
 - Vu et al. 2023. [Long-term upper-extremity prosthetic control using regenerative peripheral nerve interfaces and implanted EMG electrodes](https://beta.iopscience.iop.org/article/10.1088/1741-2552/accb0c). Methods and Results; RPNI plus residual-muscle channels.
 - Spearman et al. 2020. [Integration of Flexible Polyimide Arrays into Soft Extracellular Matrix-based Hydrogel Materials for a Tissue-Engineered Electronic Nerve Interface](https://pmc.ncbi.nlm.nih.gov/articles/PMC8086190/). TEENI is a separate hydrogel/polyimide-thread device, not a name for RPNI.
 - [University of Florida TEENI project](https://www.eng.ufl.edu/nimet/research/projects/the-tissue-engineered-electronic-nerve-interface-teeni/). Institutional context for the separate platform.
+- [Vu et al. 2020: Methods on indwelling EMG leads, not acute fine wires](https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/).
+- [Vaskov: participant mapping and instrumentation](https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1).
+- [Companion clinical study NCT03260400](https://clinicaltrials.gov/study/NCT03260400).

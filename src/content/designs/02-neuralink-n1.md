@@ -75,7 +75,7 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | --- | --- |
 | Interface type | Penetrating flexible polymer threads with a skull-mounted enclosure |
 | Array layout | 64 threads x 16 sites (2024 description) [1, 2]; the 128 x 8 variant is documented separately [3] |
-| Electrode count | 1,024 physical sites in both descriptions [1, 3]; simultaneous channel count not reported |
+| Electrode count | 1,024 physical sites in both descriptions [1, 3]. For the 2024 64-thread version, the engineers describe sampling all 1,024; this is not usable-channel yield. [N1 engineers, 05:21:07](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/) |
 | Pitch | 200 µm along the thread, per the 2024 interview [2] |
 | Electrode lengths | Thread reach and insertion depth are patient-specific and not published |
 | Shank width and thickness | 16-84 µm width; thickness about 4.4 µm derived from two 2 µm polymer layers and a 0.4 µm metal stack [2] |
@@ -109,7 +109,7 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | Micromotion sensitivity | Flexible threads are designed to move with tissue [1]; independent quantitative data not reported |
 | Gliosis and encapsulation |  |
 | Neuron loss near sites |  |
-| Foreign-body response mitigation | Thread flexibility and small cross-section are the design approach; measured outcomes not reported |
+| Foreign-body response mitigation | Flexible threads aim to limit tissue disturbance; the manufacturer provides separate preclinical histology, not human neuron-survival data. [preclinical tissue assessment, Figs. 4–6](https://neuralink.com/updates/building-safe-implantable-devices/) |
 | Typical failure modes | Thread retraction after implantation was reported for the first participant in company updates [1] |
 
 ## System architecture
@@ -125,7 +125,7 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | Packaging and hermeticity | Hermetically sealed biocompatible enclosure per the company page; hermeticity specifications not reported |
 | MRI compatibility |  |
 | Surgical complexity | R1 robot insertion with skull-mounted enclosure placement [1] |
-| Output connectors | No percutaneous connector [1]; wireless link details not reported |
+| Output connectors | No percutaneous connector [1]; the 2024 engineering interview identifies Bluetooth for transmitting processed data. [N1 engineers, 05:21:07](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/) |
 
 ## Performance envelope
 

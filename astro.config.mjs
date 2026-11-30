@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { unpack as unpackEquipmentRevisions } from "./scripts/unpack-equipment-revisions.mjs";
 import { unpack as unpackPhase4 } from "./scripts/unpack-phase4-static.mjs";
 import { brandTechnicalPublication } from "./scripts/technical-publication.mjs";
+import remarkDeviceSheets from "./src/lib/remark-device-sheets.mjs";
 import remarkCompanyBriefs from "./src/lib/remark-company-briefs.mjs";
 
 // Materialize pinned revision assets even for hosts invoking Astro directly.
@@ -40,8 +41,8 @@ const equipmentRevisions = {
 export default defineConfig({
   site: "https://buildthesimulation.com",
   integrations: [preact(), equipmentRevisions, technicalPublication],
-  // Bump this version when the formatter changes to invalidate cached Markdown.
-  markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }]] },
+  // Bump a formatter version on logic changes so Astro invalidates cached Markdown.
+  markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }], [remarkDeviceSheets, { version: 1 }]] },
   redirects: {
     '/simulations/membrane': '/simulations/cellular-electrophysiology/#membrane',
     '/simulations/current-clamp': '/simulations/cellular-electrophysiology/#current-clamp',
@@ -54,7 +55,6 @@ export default defineConfig({
     "/china": "/companies/?region=Chinese",
     "/companies/map": "/companies/",
     '/devices/140-neuropixels-opto-prototype-2026': '/devices/107-neuropixels-opto-photonic-prototype/',
-    '/devices/36-neuropixels-2-0': '/devices/88-neuropixels-20-alpha-probe/',
     '/devices/38-argus-ii-retinal-prosthesis': '/devices/165-argus-ii-retinal-prosthesis/',
     '/devices/37-braingate-pilot-2006': '/applications/37-braingate-pilot-2006/',
     '/devices/40-paradromics-connect-one-study': '/applications/40-paradromics-connect-one-study/',

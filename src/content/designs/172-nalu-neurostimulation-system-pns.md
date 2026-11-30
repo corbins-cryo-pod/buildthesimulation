@@ -2,12 +2,12 @@
 title: "Nalu neurostimulation system PNS"
 order: 172
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0023"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
-description: "FDA-cleared miniature peripheral nerve stimulator powered by a worn Therapy Disc, cleared 2019 with later 510(k)s through 2024. Thin: 510(k) text only."
+last_updated: 2026-11-30
+description: "Battery-free Nalu peripheral nerve stimulation system with a wearable power disc and eight-contact lead. Postmarket COMFORT trial evidence is distinct from 510(k) clearance."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf"
 axis: ["peripheral-nerve"]
@@ -20,7 +20,7 @@ draft: false
 
 # Nalu neurostimulation system PNS
 
-The Nalu system is a miniature implanted peripheral nerve stimulator with an eight-electrode lead, powered wirelessly by a worn Therapy Disc. This sheet uses the 2019 510(k) K183579 and the 2024 K232415 record. A 510(k) shows substantial equivalence, not efficacy.
+Nalu pairs a battery-free implanted stimulator and peripheral lead with a rechargeable external Therapy Disc. The FDA technical comparison describes the hardware; COMFORT separately tests PNS added to conventional medical management.
 
 Company brief: [Nalu Medical, Inc.](/companies/67-nalu-medical-company-brief/).
 
@@ -119,7 +119,7 @@ Company brief: [Nalu Medical, Inc.](/companies/67-nalu-medical-company-brief/).
 | Indications | Adults with severe intractable chronic pain of peripheral nerve origin, as sole agent or adjunct; trial devices for no more than 30 days [1] |
 | Trials and registries |  |
 | Primary outcomes |  |
-| Key limitations | Cleared by 510(k) on predicate equivalence; no clinical trial data in the sources read. Pulse parameter ranges appear in a multi-device comparison table and were not attributed to the Nalu device here, so they are left blank [1] |
+| Key limitations | The 510(k) evaluates substantial equivalence [1]. COMFORT is separate postmarket clinical evidence: adjunctive PNS was compared with conventional medical management, not blinded sham stimulation [5]. |
 
 ## Engineering tradeoffs
 
@@ -139,3 +139,4 @@ Description is from K183579 (2019). K232415 (decision August 21, 2024) is the la
 2. [FDA 510(k) record, K232415](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K232415).
 3. FDA 510(k) summary within K183579 (Nalu Medical), substantial equivalence comparison table, subject device column. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf)
 4. [Nalu MRI Safety Information, MA-000105 Rev A](https://nalumed.com/wp-content/uploads/2024/11/MA-000105-Rev-A.pdf). Manufacturer document; the sheet's intro (1.5 T) and conditions table (1.5 T or 3.0 T) differ, both shown.
+5. [COMFORT randomized study, three- and six-month results, Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/).

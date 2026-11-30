@@ -46,7 +46,7 @@ Company brief: [NeuroXess](/companies/10-neuroxess-company-brief/).
 | --- | --- |
 | Interface type | Flexible electrode on the cortical surface under the dura, no brain penetration [2, 6] |
 | Array layout |  |
-| Electrode count | 64 channels, with 100 percent of channels conducting at 6 months in the first patient and at 4 months in the second, per a Xinmin Evening News report of company figures [6]. The company's own news page does not state the channel count [2] |
+| Electrode count | 64 channels, with 100 percent of channels conducting at 6 months in the first patient and at 4 months in the second, per a Xinmin Evening News report of company figures [6]. The manufacturer directly specifies a 64-channel, 16-bit acquisition ASIC. Continuity is not equivalent to neural yield. [manufacturer clinical hardware specifications](https://en.neuroxess.com/clinical-medicine/) |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |

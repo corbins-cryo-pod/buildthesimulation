@@ -2,11 +2,11 @@
 title: "MEND magnetoelectric nanodiscs, 2024"
 order: 132
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0080"
 interface_class: "other"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Injected Fe3O4-CoFe2O4-BaTiO3 nanodiscs mediate magnetic neuromodulation in mice. No ASIC, lead, recording uplink or stimulation transgene; optical verification uses a separate reporter."
 modality: "Other"
 website: "https://www.nature.com/articles/s41565-024-01798-9"
@@ -160,7 +160,7 @@ Longitudinal optical responses persist to three months but decline. The paper su
 
 ## Geometry boundary
 
-No 3D model is added. Figure 1 shows the hexagonal core-shell morphology, but ensemble diameter and nominal thickness do not define exact per-layer geometry, the injected distribution, surface coating or neuronal contact. A perfect three-layer hexagonal solid would imply more precision than the primary images and measurements provide.
+The 3D sector cutaway illustrates a representative core and two shells. Reported ensemble diameters control its overall scale; differences of population means do not measure the local shell thickness on a particular particle. Surface coatings, particle distribution, domain texture and cellular contacts are not reconstructed.
 
 ## References
 

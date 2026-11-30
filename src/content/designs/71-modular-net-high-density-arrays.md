@@ -2,11 +2,11 @@
 title: "Modular NET high-density arrays"
 order: 71
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0049"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "128-channel, eight-shank NET modules assembled into distributed rodent cortical arrays. The 2022 paper shows 1,024- and 1,280-channel placements, thousands of sorted units and module follow-up to 290 days."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41551-022-00941-y"
@@ -44,9 +44,9 @@ This is a hardware development beyond the [2017 NET-50 and NET-10 probes](/devic
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Eight shanks per module, 16 sites per shank; three NET array designs [2] |
-| Array layout | Mouse visual cortex 8 × 8 × 16 layout, targeted module spacing 150 µm; one mouse with ten type-I modules at 150 µm inter-shank and 250 µm inter-module spacing (kept separate) [1, 2] |
+| Array layout | Type I: 8 shanks × 16 contacts, 25 µm square, 60 µm axial pitch, 150 µm center-to-center shank spacing. Types II and III both use four shanks but different contact geometries. [Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/). |
 | Electrode count | 128 channels per module; 1,024 channels from eight modules (rat, Figure 1); 80 shanks and 1,280 channels (Figure 3); 144 shanks (Figure 6) [2, 4, 5] |
-| Pitch |  |
+| Pitch | 60 µm Nominal tissue-contact center spacing; not the readout or connector pitch. [Source: Zhao et al. · Nature Biomedical Engineering](https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/). |
 | Electrode lengths |  |
 | Shank width and thickness |  |
 | Tip and exposed site geometry |  |
@@ -59,9 +59,9 @@ This is a hardware development beyond the [2017 NET-50 and NET-10 probes](/devic
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
+| Exposed site area | \*625 µm² Planar opening: 25 × 25 µm. Does not include coating roughness.\* [Source: Zhao et al. · Nature Biomedical Engineering](https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/). |
 | Electrode material |  |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Gold sites were PEDOT:PSS-coated until each measured below 100 kΩ at 1 kHz. A process acceptance threshold, not an average measured impedance. [Source: Zhao et al. · Nature Biomedical Engineering](https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/). |
 | Noise floor or SNR |  |
 | Recording modality |  |
 | Sampling rate |  |
@@ -73,7 +73,7 @@ This is a hardware development beyond the [2017 NET-50 and NET-10 probes](/devic
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Intracortical rodent recordings, including primary visual cortex. The full study employed up to 18 128-channel modules, not one 2,304-contact probe. [Source: Zhao et al. · Nature Biomedical Engineering](https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |

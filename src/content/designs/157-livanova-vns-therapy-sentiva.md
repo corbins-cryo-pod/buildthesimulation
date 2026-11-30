@@ -2,11 +2,11 @@
 title: "LivaNova VNS Therapy SenTiva"
 order: 157
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0008"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-11-30
 description: "FDA-approved vagus nerve stimulation system for refractory epilepsy with the SenTiva generator that senses heart rate. Values come from the FDA supplement records, summary and LivaNova's spec sheet."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf/P970003S207B.pdf"
@@ -21,7 +21,7 @@ draft: false
 
 # LivaNova VNS Therapy SenTiva
 
-The VNS Therapy System is the longest-running implanted vagus nerve stimulator, approved under PMA P970003. This sheet is scoped to the SenTiva Model 1000 generator and the lead models listed with it. Unknown cells stay blank.
+SenTiva Model 1000 stimulates the left cervical vagus through a compatible lead. The selected Model 302 lead has two helical electrodes; the generator’s heart-rate input is not an implanted nerve-recording channel.
 
 Company brief: [LivaNova](/companies/37-livanova-company-brief/).
 

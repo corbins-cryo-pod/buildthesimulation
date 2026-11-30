@@ -119,7 +119,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Reliable chronic recordings across cortices [1] |
-| Key limitations | Motor-feature prediction in a trained primate is not assistive-device control in a paralyzed person; contact sizes, pitch and coil geometry not supplied [1] |
+| Key limitations | Motor-feature prediction in a trained primate is not assistive-device control in a paralyzed person; electrode geometry is reported in the full paper; not an externally validated as-built layout [1] |
 
 ## Engineering tradeoffs
 
@@ -157,7 +157,7 @@ No 3D model is added from the thickness and matrix count alone. The complete pac
 
 ## References
 
-1. Jung T, Zeng N, et al. [A wireless subdural-contained brain-computer interface with 65,536 electrodes and 1,024 channels](https://www.nature.com/articles/s41928-025-01509-9). Primary abstract, author affiliations, 8 December 2025.
+1. Jung T, Zeng N, et al. [A wireless subdural-contained brain-computer interface with 65,536 electrodes and 1,024 channels](https://www.nature.com/articles/s41928-025-01509-9). Primary paper, author affiliations, 8 December 2025.
 2. [Figure 1: implant and relay station](https://www.nature.com/articles/s41928-025-01509-9/figures/1). Circuit blocks, wireless link, TiN contacts and external equipment.
 3. [Figure 2: porcine somatosensory recording](https://www.nature.com/articles/s41928-025-01509-9/figures/2).
 4. [Figure 3: motor-cortex recording in a behaving non-human primate](https://www.nature.com/articles/s41928-025-01509-9/figures/3).

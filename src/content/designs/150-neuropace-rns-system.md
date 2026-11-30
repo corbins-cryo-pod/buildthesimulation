@@ -2,11 +2,11 @@
 title: "NeuroPace RNS System"
 order: 150
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0001"
 interface_class: "other"
 status: "human"
-last_updated: 2026-10-08
+last_updated: 2026-11-30
 description: "FDA-approved responsive neurostimulator that records ECoG through four-contact cortical strip and depth leads and delivers stimulation when programmed detections fire. Values come from the FDA summary and the published trials, scoped to the 2013 RNS-300M approval."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf"
@@ -94,7 +94,7 @@ Company brief: [NeuroPace, Inc.](/companies/52-neuropace-company-brief/).
 | Power | Li-CFx/SVO primary battery; manual end-of-service estimate 2.6 to 4.2 years depending on settings; RNS-320 anticipated to reach 8 years at moderate use [2] |
 | Thermal management |  |
 | Packaging and hermeticity | Hermetic titanium case; helium leak rate no greater than 5.0 x 10^-9 cc-atm/s per acceptance criteria [1] |
-| MRI compatibility | Contraindicated at the 2013 approval; MR imaging not permitted with any implanted RNS System [1]. Later labeling not read |
+| MRI compatibility | Model specific: the RNS-300M is MR Unsafe. The later RNS-320 is MR Conditional only when the exact implanted components and scan satisfy the manufacturer’s current conditions [4]. This row is not scan clearance. |
 | Surgical complexity | Craniectomy with ferrule, stereotactic or subdural lead placement; infection risk 4.1% per procedure including replacements [2] |
 | Output connectors | Connector cover secures proximal lead contacts to the neurostimulator [1] |
 
@@ -127,7 +127,7 @@ Company brief: [NeuroPace, Inc.](/companies/52-neuropace-company-brief/).
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Closed-loop detection and stimulation from cortical or depth electrodes with stored ECoG [1] |
-| Limitations | Short battery life of the RNS-300M, infection risk per procedure, MRI contraindication at approval [1][2] |
+| Limitations | RNS-300M battery life and MR Unsafe status; infection risk per procedure [1][2][4] |
 | Scaling constraints | Up to 8 electrodes (2 leads x 4) per neurostimulator [1] |
 
 ## Version boundary
@@ -139,3 +139,4 @@ The FDA summary describes the RNS-300M neurostimulator and its lead specificatio
 1. [FDA summary of safety and effectiveness, P100026](https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf).
 2. [Nair et al., Neurology 2020, nine-year prospective results](https://pmc.ncbi.nlm.nih.gov/articles/PMC7538230/).
 3. [Morrell, Neurology 2011, pivotal randomized trial](https://pubmed.ncbi.nlm.nih.gov/21917777/).
+4. [NeuroPace MRI Guidelines for the RNS System: model eligibility](https://www.neuropace.com/wp-content/uploads/2021/02/neuropace-rns-system-mri-guidelines.pdf).

@@ -1,10 +1,24 @@
 ---
+import "../../styles/device-registry.css";
 import Layout from '../../layouts/Layout.astro';
 import { deviceModels } from '../../lib/devices/catalog.js';
+import { hasPlate, getPlateRecord } from '../../lib/registry-plate/records.js';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { getCollection } from 'astro:content';
+const posterUrl = id => existsSync(resolve('public','models','registry-plates',id+'.webp'))
+  ? `/models/registry-plates/${id}.webp` : null;
+const live = (await getCollection('designs')).filter(entry => !entry.data.draft && hasPlate(entry.data.device_id));
+const extra = live.filter(({data})=>!deviceModels[data.device_id]).map(entry => ({
+  ...getPlateRecord(entry.data.device_id), slug:entry.slug,
+  poster: posterUrl(entry.data.device_id)
+}));
+const models = Object.values(deviceModels).filter(model=>live.some(entry=>entry.slug === model.slug));
 ---
 <Layout pageTitle="3D model finder" subtitle="From physical electrodes to simulation geometry." description="Inspect and download dimensioned implanted neural-interface geometries: shanks, contact sheets, cuffs, wires, and segmented leads, with source measurements and reconstruction limits.">
+  <div class="gallery-sheet device-registry-surface">
   <section class="intro">
-    <p>Rotate, inspect and download {Object.keys(deviceModels).length} reference configurations from the implant catalog. Each model includes published dimensions, reference images and explicit reconstruction notes.</p>
+    <p>Rotate and inspect {models.length + extra.length} device configurations, with documented dimensions and stated reconstruction limits. Downloads are available for the models that provide them.</p>
     <p>Full structures, contact-window crops and package envelopes are labeled separately. Documented measurements, reconstruction choices and omitted details are listed on each device page.</p>
     <p>Preview the implanted geometry, then open a model to rotate it, inspect its contacts and compare its sources. Materials follow reference images; the viewer can highlight electrodes or reveal a cuff’s interior. Detail views preserve dimensions and show a scale bar.</p>
   </section>
@@ -15,11 +29,15 @@ import { deviceModels } from '../../lib/devices/catalog.js';
   </section>
   <div class="finder">
     <label>Search 3D models<input id="model-search" type="search" placeholder="Device name, interface type or dimensions…" /></label>
-    <output id="model-count" aria-live="polite">{Object.keys(deviceModels).length} models</output>
+    <output id="model-count" aria-live="polite">{models.length + extra.length} models</output>
   </div>
   <div class="models">
-    {Object.values(deviceModels).map(model => <a class="model-card" href={`/devices/${model.slug}/#model-3d`}>
-      <div class="model-preview"><img src={`/models/devices/${model.id}.webp`} alt={`Rendered geometry of ${model.name}; view and scale marked on the image`} width="720" height="460" loading="lazy" decoding="async" /></div>
+    {extra.map(model => <a class="model-card" href={`/devices/${model.slug}/#instrument-plate`}>
+      {model.poster ? <div class="model-preview"><img src={model.poster} alt={`Rendered reference geometry of ${model.name}`} width="720" height="460" loading="lazy" decoding="async" /></div> : <div class="model-textplate"><span>INTERACTIVE GEOMETRY</span></div>}
+      <div class="model-card-copy"><h2>{model.name}</h2><p>{model.scope}</p><span>Open interactive 3D model →</span></div>
+    </a>)}
+    {models.map(model => <a class="model-card" href={`/devices/${model.slug}/#instrument-plate`}>
+      <div class="model-preview"><img src={posterUrl(model.deviceId) ?? `/models/devices/${model.id}.webp`} alt={`Rendered geometry of ${model.name}; view and scale marked on the image`} width="720" height="460" loading="lazy" decoding="async" /></div>
       <div class="model-card-copy">
       <span class="eyebrow">{model.kind === 'planar-probe' ? 'PENETRATING PROBE' : model.kind === 'cylindrical-lead' ? 'IMPLANTED LEAD CONTACT WINDOW' : ['nerve-cuff', 'flat-cuff'].includes(model.kind) ? 'PERIPHERAL NERVE CUFF' : model.kind === 'exposed-wire' ? 'INTRAFASCICULAR WIRE' : model.kind === 'carbon-row' ? 'INTRACORTICAL FIBER ROW' : model.kind === 'chip-envelope' ? 'WIRELESS CHIP PACKAGE ENVELOPE' : model.kind === 'surface-grid' ? (model.id.startsWith('neuropixels-') ? 'INTRACORTICAL RECORDING WINDOW' : model.deviceId === 'BTSD-0006' ? 'INTRAFASCICULAR CONTACT WINDOW' : 'SURFACE CONTACT PATCH') : model.kind === 'stentrode' ? 'ENDOVASCULAR STENT ARRAY' : model.kind === 'connexus' ? 'CORTICAL MICROWIRE MODULE' : model.kind === 'neuralink' ? 'FLEXIBLE THREAD IMPLANT' : model.kind === 'utah' ? 'PENETRATING ARRAY' : 'CMOS RECORDING SHANK'}</span>
       <h2>{model.name}</h2>
@@ -31,6 +49,7 @@ import { deviceModels } from '../../lib/devices/catalog.js';
   </div>
   <p id="model-empty" hidden>No matching models. Try another device name or dimension.</p>
   <p><a href="/devices/">← All devices</a></p>
+  </div>
   <script>
     const input = document.querySelector<HTMLInputElement>('#model-search');
     const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.model-card'));
@@ -49,6 +68,7 @@ import { deviceModels } from '../../lib/devices/catalog.js';
   </script>
 </Layout>
 <style>
+  .gallery-sheet{border:1px solid var(--border);padding:clamp(14px,3vw,26px);margin-top:20px}
   .finder { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
   .finder label { flex: 1; min-width: min(280px, 100%); font-size: 18px; font-style: italic; }
   .finder input { display: block; width: 100%; margin-top: 8px; border: 1px solid var(--border); border-radius:0; padding: 10px 12px; color: inherit; background: var(--panelStrong); font-size: 18px; font-style: normal; }

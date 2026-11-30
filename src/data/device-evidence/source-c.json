@@ -1,0 +1,1720 @@
+{
+  "05-utah-slanted-electrode-array-usea": {
+    "configuration": "Peripheral USEA, Wendelken 2017: one median- or ulnar-nerve array. Not a cortical Utah array or all Slant Array products.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ],
+        "unit": "sites",
+        "note": "Includes four on-array reference needles."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 96,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ],
+        "unit": "channels",
+        "note": "Wired paths per array; not 96 units or 96 simultaneously informative channels."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 96,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ],
+        "unit": "contacts",
+        "note": "Same signal electrodes as recording, not an additional 96."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 400,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          },
+          {
+            "title": "Blackrock Neurotech · Slant Array product family",
+            "url": "https://blackrockneurotech.com/products/slant-array/",
+            "locator": "Manufacturer product options and technical specifications; not exact study hardware"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center spacing in the 10 × 10 array."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": "0.75–1.5",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          },
+          {
+            "title": "Blackrock Neurotech · Slant Array product family",
+            "url": "https://blackrockneurotech.com/products/slant-array/",
+            "locator": "Manufacturer product options and technical specifications; not exact study hardware"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate graded length range; do not average into a single penetration depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ],
+        "unit": "Hz",
+        "note": "External NeuroPort or Grapevine in this study, 0.3–7,500 Hz acquisition passband."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "30 ksample/s per path in Wendelken 2017; external acquisition, not an on-array ADC.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Sloped needle field",
+        "role": "Progressively different lengths put exposed recording/stimulation tips at different depths in one nerve cross-section."
+      },
+      {
+        "name": "Silicon base",
+        "role": "Carries the 10 × 10 needle lattice at the nerve surface."
+      },
+      {
+        "name": "Four reference needles",
+        "role": "Corner reference sites must not be counted as four more neural signal paths."
+      },
+      {
+        "name": "Wire bundle and connector",
+        "role": "Routes 96 signal paths to external instrumentation; not an implanted decoder."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Field map versus recruitment",
+        "detail": "An electric potential illustration shows neither one fascicle per tip nor the reported number of percepts. The study mapped evoked sensations contact by contact.",
+        "sources": [
+          {
+            "title": "Wendelken et al. · two human peripheral USEAs per participant (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0320-4",
+            "locator": "Methods: USEAs, implantation, impedance testing and neural data collection"
+          }
+        ]
+      }
+    ]
+  },
+  "06-time-transverse-intrafascicular-multichannel-electrode": {
+    "configuration": "TIME-4H folded polyimide array, per implant. Human arm stimulation follow-up and 2026 human tibial-nerve recording are different cohorts.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Guiho et al. · STIMEP driver and TIME-4H (2021)",
+            "url": "https://www.mdpi.com/1424-8220/21/21/7219",
+            "locator": "Methods §2, TIME-4H and Figure 2"
+          }
+        ],
+        "unit": "sites",
+        "note": "Signal sites only; two additional ground sites bring the total interface including grounds to 16. Each ground is a connected cluster of openings."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Guiho et al. · STIMEP driver and TIME-4H (2021)",
+            "url": "https://www.mdpi.com/1424-8220/21/21/7219",
+            "locator": "Methods §2, TIME-4H and Figure 2"
+          }
+        ],
+        "unit": "contacts"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Decoding phantom limb movements from intraneural recordings (2026)",
+            "url": "https://www.nature.com/articles/s41467-026-69297-0",
+            "locator": "Methods: surgical procedure and recording setup"
+          }
+        ],
+        "unit": "channels",
+        "note": "Per TIME-4H; four implants supplied 56 addressable sites per person, not necessarily 56 informative channels."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Decoding phantom limb movements from intraneural recordings (2026)",
+            "url": "https://www.nature.com/articles/s41467-026-69297-0",
+            "locator": "Methods: surgical procedure and recording setup"
+          }
+        ],
+        "unit": "Hz",
+        "note": "2026 transfemoral cohort: intraneural ENG via Grapevine. Not the 20 kHz rat EMG of a different study."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 750,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Guiho et al. · STIMEP driver and TIME-4H (2021)",
+            "url": "https://www.mdpi.com/1424-8220/21/21/7219",
+            "locator": "Methods §2, TIME-4H and Figure 2"
+          }
+        ],
+        "unit": "µm",
+        "note": "Along either face; the opposite face is staggered by 375 µm."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 80,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Guiho et al. · STIMEP driver and TIME-4H (2021)",
+            "url": "https://www.mdpi.com/1424-8220/21/21/7219",
+            "locator": "Methods §2, TIME-4H and Figure 2"
+          }
+        ],
+        "unit": "µm",
+        "note": "Circular opening of one active site."
+      },
+      {
+        "field": "Exposed site area",
+        "value": "≈0.00503 mm² per active site",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Guiho et al. · STIMEP driver and TIME-4H (2021)",
+            "url": "https://www.mdpi.com/1424-8220/21/21/7219",
+            "locator": "Methods §2, TIME-4H and Figure 2"
+          }
+        ],
+        "note": "π × (0.040 mm)². Projected aperture only; SIROF roughness changes real electrochemical area."
+      },
+      {
+        "field": "Follow-up duration",
+        "value": "Up to 6 months in 3 upper-limb amputees (12 TIME implants).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Čvančara et al. · chronic human TIME assessment (2023)",
+            "url": "https://www.nature.com/articles/s41528-023-00284-x",
+            "locator": "Electrochemical characterization of thin-film electrodes in vivo, Fig. 3"
+          }
+        ]
+      },
+      {
+        "field": "Chronic yield",
+        "value": "At study end 50%, 54% and 82% of contacts met the authors’ in-vivo impedance criterion in the three arm participants; sensation yield differs.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Čvančara et al. · chronic human TIME assessment (2023)",
+            "url": "https://www.nature.com/articles/s41528-023-00284-x",
+            "locator": "Electrochemical characterization of thin-film electrodes in vivo, Fig. 3"
+          }
+        ]
+      },
+      {
+        "field": "Revision and explant experience",
+        "value": "Electrode cables were cut for removal. One ground contact remained connected for post-explant EIS; this is not a stimulation-site impedance distribution.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Čvančara et al. · chronic human TIME assessment (2023)",
+            "url": "https://www.nature.com/articles/s41528-023-00284-x",
+            "locator": "Electrochemical characterization of thin-film electrodes in vivo, Fig. 3"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flexible carrier",
+        "role": "Traverses rather than circles nerve fascicles."
+      },
+      {
+        "name": "Two staggered site rows",
+        "role": "Seven stimulation/recording contacts on each side of the folded strip."
+      },
+      {
+        "name": "Two separate ground sites",
+        "role": "Each combines many small openings to increase return area."
+      },
+      {
+        "name": "Traces and lead",
+        "role": "Pass signals along the insulated carrier to the external recorder or stimulator."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Same form factor, different experiments",
+        "detail": "The 2023 arm study tracked contact functionality with stimulation; the 2026 leg study recorded ENG. Do not infer chronic recording stability from the arm impedance curve.",
+        "sources": [
+          {
+            "title": "Čvančara et al. · chronic human TIME assessment (2023)",
+            "url": "https://www.nature.com/articles/s41528-023-00284-x",
+            "locator": "Electrochemical characterization of thin-film electrodes in vivo, Fig. 3"
+          },
+          {
+            "title": "Decoding phantom limb movements from intraneural recordings (2026)",
+            "url": "https://www.nature.com/articles/s41467-026-69297-0",
+            "locator": "Methods: surgical procedure and recording setup"
+          }
+        ]
+      }
+    ]
+  },
+  "10-spiral-nerve-cuff-electrode-helical": {
+    "configuration": "Naples et al. 1988 monopolar button construction and Fig. 2b example; clinical radial cuff is catalogued separately.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ],
+        "unit": "sites",
+        "note": "Single foil button configuration; other members of this family have multiple contacts."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ],
+        "unit": "contacts"
+      },
+      {
+        "field": "Electrode material",
+        "value": "99.9% platinum foil, 25 µm thick; PTFE-insulated 316 stainless-steel lead in the monopolar construction example.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ]
+      },
+      {
+        "field": "Cuff length",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate Fig. 2b specimen length, not the entire family."
+      },
+      {
+        "field": "Nominal inner diameter",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate, Fig. 2b."
+      },
+      {
+        "field": "Wrap thickness",
+        "value": 0.3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate finished wrap, Fig. 2b."
+      },
+      {
+        "field": "Exposed site area",
+        "value": "Not established by the 4 mm² foil-blank area; an insulation window defines the actual aperture.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Self-sizing wrap",
+        "role": "Bonded silicone sheets curl around the nerve without piercing it."
+      },
+      {
+        "name": "Inward-facing foil",
+        "role": "A window exposes the contact toward the epineurium."
+      },
+      {
+        "name": "Flexible lead",
+        "role": "Carries current between the external circuit and embedded metal."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Why a spiral instead of a closed ring?",
+        "detail": "Overlapping layers can open to accommodate a changing nerve diameter. Chronic human results on later cuffs do not establish a lifetime for this original specimen.",
+        "sources": [
+          {
+            "title": "Naples et al. · original spiral cuff, IEEE TBME (1988)",
+            "url": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+            "locator": "pp. 907–909, Fig. 2b and monopolar construction example"
+          },
+          {
+            "title": "Christie et al. · human stimulating spiral cuff series (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0285-3",
+            "locator": "Methods: electrodes; results in multiple nerves and configurations"
+          }
+        ]
+      }
+    ]
+  },
+  "13-cwru-spiral-cuff-radial-nerve-sensory-amputees": {
+    "configuration": "Tan et al. 2015: four-contact spiral cuff on subject 1’s radial nerve, not the median/ulnar FINEs or monopolar Naples prototype.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          }
+        ],
+        "unit": "contacts"
+      },
+      {
+        "field": "Nominal inner diameter",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          }
+        ],
+        "unit": "mm",
+        "note": "Radial cuff in subject 1."
+      },
+      {
+        "field": "Pulse-derived impedance",
+        "value": 2.91,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Mean ±0.22 kΩ; pulse voltage/current estimate, not 1 kHz EIS. Kept off the frequency-matched impedance chart."
+      }
+    ],
+    "components": [
+      {
+        "name": "Self-curling cuff",
+        "role": "Contacts sit outside the radial nerve rather than in a fascicle."
+      },
+      {
+        "name": "Four stimulus contacts",
+        "role": "Select separate circumferential locations; the evoked percept is mapped individually."
+      },
+      {
+        "name": "Percutaneous leads",
+        "role": "Link the clinical research interface to the external stimulator."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Not the FINEs in the same patient",
+        "detail": "The radial implant was a spiral; median and ulnar implants were eight-contact flat cuffs. Their opening dimensions and contact counts are not interchangeable.",
+        "sources": [
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          },
+          {
+            "title": "Christie et al. · human stimulating spiral cuff series (2017)",
+            "url": "https://link.springer.com/article/10.1186/s12984-017-0285-3",
+            "locator": "Methods: electrodes; results in multiple nerves and configurations"
+          }
+        ]
+      }
+    ]
+  },
+  "14-fine-flat-interface-nerve-electrode": {
+    "configuration": "Schiefer et al. eight-contact tibial/common-peroneal FINE, human intraoperative stimulation, not a later high-density recording FINE.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ],
+        "unit": "sites",
+        "note": "Four apertures on each opposing inner face."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ],
+        "unit": "contacts"
+      },
+      {
+        "field": "Inter-contact distance",
+        "value": 2000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate reported distance in the lower-extremity study; not the 510 µm spacing of a separate 2016 design. Center-to-center convention not independently established."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 500,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Diameter exposed through insulation; not the entire foil."
+      },
+      {
+        "field": "Exposed site area",
+        "value": "≈0.196 mm² per round aperture",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ],
+        "note": "π × (0.25 mm)². Geometric aperture for Schiefer’s lower-limb cuff, not all FINEs."
+      },
+      {
+        "field": "Electrode material",
+        "value": "Platinum–iridium in the eight-contact lower-limb FINE.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flattened silicone lumen",
+        "role": "Reshapes the nerve cross-section without placing conductors through fascicles."
+      },
+      {
+        "name": "Opposing contact banks",
+        "role": "Four metal openings face the nerve from each broad side."
+      },
+      {
+        "name": "Lead wires",
+        "role": "Independently address contacts; signals and return path depend on the external setup."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Shallow contacts, broader sensitivity",
+        "detail": "The flat design brings fascicles closer to contacts. The radial spiral and arm FINEs in the separate Tan study must not supply measurements for this tibial/peroneal cuff.",
+        "sources": [
+          {
+            "title": "Schiefer et al. · tibial and common peroneal FINEs (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+            "locator": "Methods, cuff electrode design and Fig. 1"
+          },
+          {
+            "title": "Tan et al. · chronic cuff stimulation in two amputees (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+            "locator": "Methods: implanted cuff electrodes; impedance results, Fig. 5"
+          }
+        ]
+      }
+    ]
+  },
+  "15-life-longitudinal-intrafascicular-electrode": {
+    "configuration": "Individual fine-wire LIFE used in Thota et al. 2015 DIME leads; one active exposure per wire, not a thin-film tf-LIFE array.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per LIFE, not per six-wire distributed lead."
+      },
+      {
+        "field": "Active wire diameter",
+        "value": 25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "unit": "µm",
+        "note": "Metal wire diameter, not a circular planar contact diameter; active surface is cylindrical."
+      },
+      {
+        "field": "Active segment length",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate de-insulated length, distinct from insertion depth."
+      },
+      {
+        "field": "Insulated wire diameter",
+        "value": 37,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "unit": "µm",
+        "note": "25 µm PtIr plus two 6 µm insulation thicknesses."
+      },
+      {
+        "field": "Exposed site area",
+        "value": "≈0.079 mm² cylindrical sidewall",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "note": "π × 0.025 mm × 1 mm; nominal area excludes ends, surface texture and imperfect stripping."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "No fixed pitch",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          }
+        ],
+        "note": "Wires are placed individually along chosen fascicles."
+      }
+    ],
+    "components": [
+      {
+        "name": "Fine PtIr wire",
+        "role": "The continuous conductor runs parallel to the nerve fibers."
+      },
+      {
+        "name": "Insulation window",
+        "role": "A short exposed segment is both the sensing site and the stimulating interface."
+      },
+      {
+        "name": "Removable introducer",
+        "role": "Positions the wire; it is not part of the chronic implanted electrode."
+      },
+      {
+        "name": "DIME routing",
+        "role": "Several independent LIFE wires can share a lead assembly without becoming a six-pad lithographic array."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Local selectivity versus coverage",
+        "detail": "One contact samples a local fascicular population. Wider coverage needs multiple separately positioned wires; human demonstrations with earlier LIFE designs do not validate the whole DIME assembly.",
+        "sources": [
+          {
+            "title": "Thota et al. · multi-LIFE leads (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+            "locator": "Methods: design of LIFE and distributed intrafascicular multi-electrode leads"
+          },
+          {
+            "title": "Dhillon and Horch · human LIFE feedback and control (2005)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/16425828/",
+            "locator": "Human functional demonstration, distinct hardware from DIME"
+          }
+        ]
+      }
+    ]
+  },
+  "16-hyperflexible-regenerative-sieve-electrode-veith-2021": {
+    "configuration": "Veith et al. 2021 mixed-porosity mesh (MPM), not the superseded 100-contact square mesh.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 84,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "unit": "sites",
+        "note": "Fabricated sites, not 84 demonstrated recording or stimulation channels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No connected mesh recording demonstrated",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No through-mesh stimulation demonstrated",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "note": "A separate hook electrode evoked the muscle assay response."
+      },
+      {
+        "field": "Mesh thickness",
+        "value": "0.8–1",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "unit": "µm",
+        "note": "Total film, not a shank thickness."
+      },
+      {
+        "field": "Small pore diameter",
+        "value": 80,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "unit": "µm",
+        "note": "Regeneration opening, not a metal contact."
+      },
+      {
+        "field": "Large pore diameter",
+        "value": 280,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "unit": "µm",
+        "note": "Four enlarged openings in the redesigned mesh."
+      },
+      {
+        "field": "Conduit lumen diameter",
+        "value": 1.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ],
+        "unit": "mm"
+      }
+    ],
+    "components": [
+      {
+        "name": "Mixed-pore sieve",
+        "role": "Thin insulating mesh interrupts the gap while allowing tissue to cross its openings."
+      },
+      {
+        "name": "Gold sites and interconnects",
+        "role": "Patterned electrodes exist, but chronic electrically connected neural readout was not demonstrated."
+      },
+      {
+        "name": "Silicone conduit",
+        "role": "Holds nerve ends and sieve in alignment."
+      },
+      {
+        "name": "Distal hydrogel",
+        "role": "Experimental groups with and without growth-factor delivery must remain separate."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Integration is not electrical yield",
+        "detail": "The change from 100 to 84 sites accompanied larger vascular openings. Recovery in a separate muscle assay does not establish signal quality at a mesh site.",
+        "sources": [
+          {
+            "title": "Veith et al. · hyperflexible regenerative sieve (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/",
+            "locator": "Fabrication methods, design optimization and Figs. 1–3"
+          }
+        ]
+      }
+    ]
+  },
+  "17-macro-sieve-electrode-macewan-2016": {
+    "configuration": "MacEwan et al. 2016 rat sciatic macro-sieve, tested at individual sites before implantation and in a terminal stimulation assay.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "contacts",
+        "note": "Four curved inner and four elongated peripheral sites; not nine, which counts transit zones."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 4.2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Preimplantation 1 kHz mean ±0.9 kΩ (range 2.3–6.3); not a chronic in-vivo figure."
+      },
+      {
+        "field": "Central exposed site area",
+        "value": 33000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Approximate arc-site area."
+      },
+      {
+        "field": "Peripheral exposed site area",
+        "value": 24000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Approximate straight-site area."
+      },
+      {
+        "field": "Transit zones",
+        "value": 9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ],
+        "unit": "openings",
+        "note": "Nominal area ≈0.285 mm² each. Do not map transit openings to independent channels."
+      }
+    ],
+    "components": [
+      {
+        "name": "Perforated polyimide wafer",
+        "role": "Transverse wafer contains one central and eight peripheral transit openings."
+      },
+      {
+        "name": "Platinized stimulating sites",
+        "role": "Inner arcs and outer straight sites surround the regrowing axon bundles."
+      },
+      {
+        "name": "Board and insulated leads",
+        "role": "Route current while adding stiffness to the otherwise thin wafer."
+      },
+      {
+        "name": "Silicone guidance conduit",
+        "role": "Aligns the divided nerve with the wafer."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Electrode geometry shapes the experiment",
+        "detail": "Distinct inner and outer site areas mean a single interchangeable “contact diameter” would be misleading. Muscle and nerve responses were recorded by other electrodes.",
+        "sources": [
+          {
+            "title": "MacEwan et al. · stimulating macro-sieve (2016)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+            "locator": "Microsieve fabrication; Results and Fig. 3"
+          }
+        ]
+      }
+    ]
+  },
+  "18-microchannel-regenerative-scaffold-srinivasan-2015": {
+    "configuration": "Srinivasan et al. 2015, instrumented 150 × 100 µm channel scaffold and rat terminal recording after 20 weeks. Not the unwired histology scaffolds.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ],
+        "unit": "channels",
+        "note": "One wire in each of eight selected lumens per device. Return electrodes excluded."
+      },
+      {
+        "field": "physicalSites",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ],
+        "unit": "recording sites",
+        "note": "Counts only the eight mid-channel sensing exposures; references are separate."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ],
+        "unit": "Hz",
+        "note": "External Cerebus; nearby hook electrodes, not the scaffold, provided evoked-test stimulation."
+      },
+      {
+        "field": "Electrode material",
+        "value": "304 stainless steel sensing microwires.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "value": "Eight individually wired sensing sites per device, plus separately constructed references.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "0.5 mm active length; 100 mm lead, in a 3 mm channel.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "60 µm diameter insulated microwire; a 0.5 mm stripped segment sits near mid-lumen. Bare-core diameter was not separately specified.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "30 ksample/s, external Cerebus; terminal rat recording.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Outside the scaffold: paired end exposures for tripolar reference and a side-wall wire for bipolar reference. The assay also used a distant subcutaneous reference.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Anchoring and fixation",
+        "value": "The silicone sleeve also provided the attachment points for the nerve ends.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Chronic yield",
+        "value": "After 20 weeks, 31 of 40 connected wires remained usable across five interfaces; eight of those 31 captured isolated activity. No continuous recordings were reported.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "Reported isolated spike amplitudes ≈30–80 µV peak-to-peak; this is not an RMS noise floor.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Rolled channel scaffold",
+        "role": "Insulating channels align regrowing fibers and restrict the extracellular current path."
+      },
+      {
+        "name": "Eight sensing microwires",
+        "role": "Each has a short exposed section near the middle of a different lumen."
+      },
+      {
+        "name": "External reference wires",
+        "role": "References on the sleeve or at the ends sample a different potential than the intraluminal sites."
+      },
+      {
+        "name": "Silicone sleeve",
+        "role": "Holds the nerve and scaffold together; external instrumentation reads the contacts."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Two different rat experiments",
+        "detail": "The structural amputee model lacked a distal target. The five instrumented recording implants joined the nerve segments so axons could reach distal targets. Broken leads and absent units are separate outcomes.",
+        "sources": [
+          {
+            "title": "Srinivasan et al. · regenerative microchannel interface (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4324612/",
+            "locator": "§§2.2, 2.7, 3.7–3.9; Figs. 9–11"
+          }
+        ]
+      }
+    ]
+  },
+  "19-teeni-rpni": {
+    "configuration": "Vu 2023 longitudinal upper-limb prosthesis recording; bipolar Synapse leads in both RPNIs and residual muscles. Hardware construction is also documented in Vu 2020.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · longitudinal implanted EMG study (2023)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/37023743/",
+            "locator": "Methods and results; eight bipolar leads split between grafts and residual muscles"
+          },
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ],
+        "unit": "channels",
+        "note": "Bipolar channels per participant across grafts AND residual muscles; two grafts in P1 and three grafts in P2. Not eight channels per RPNI."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · longitudinal implanted EMG study (2023)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/37023743/",
+            "locator": "Methods and results; eight bipolar leads split between grafts and residual muscles"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Raw external EMG acquisition; decoder resampled at 1 kHz."
+      },
+      {
+        "field": "Electrode material",
+        "value": "Paired stainless-steel conductors coiled as a double helix.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Perfluoroalkoxy (PFA) around the implanted lead conductors.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "30.5 cm total indwelling lead length; not a contact length or tissue depth.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ]
+      },
+      {
+        "field": "Manufacturer",
+        "value": "Synapse Biomedical supplied the bipolar recording electrodes. The RPNI itself is a surgically formed muscle graft, not a packaged electronic implant.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vaskov · Implantable neural interfaces for direct control of hand prostheses",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/169798/akvaskov_1.pdf?sequence=1",
+            "locator": "Participant P1/P2 mapping to P3/P4 in Vu 2020; indwelling hardware and sampling"
+          }
+        ]
+      },
+      {
+        "field": "Electrode spacing",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          }
+        ],
+        "unit": "mm",
+        "note": "Reported indwelling bipolar spacing. The same paper distinguishes 1 mm acute fine-wire spacing; neither is array pitch."
+      }
+    ],
+    "components": [
+      {
+        "name": "Residual nerve end",
+        "role": "Its efferent axons reinnervate a detached muscle graft."
+      },
+      {
+        "name": "Reinnervated muscle graft",
+        "role": "Motor-unit action potentials in muscle provide the amplified signal; the system is not measuring isolated nerve spikes."
+      },
+      {
+        "name": "Bipolar recording lead",
+        "role": "Two tissue voltages are differenced to obtain local EMG."
+      },
+      {
+        "name": "External acquisition and decoder",
+        "role": "Combines graft and residual-muscle channels in prosthesis-control demonstrations."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Strong EMG is not direct axon recording",
+        "detail": "The graft is the transducer. Eight bipolar electrodes span both regenerated and native muscle, so decoding accuracy cannot be attributed solely to the grafts.",
+        "sources": [
+          {
+            "title": "Vu et al. · RPNI implanted electrodes (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8082695/",
+            "locator": "Methods: indwelling electrodes in P3/P4; acute fine-wire sessions are distinct"
+          },
+          {
+            "title": "Vu et al. · longitudinal implanted EMG study (2023)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/37023743/",
+            "locator": "Methods and results; eight bipolar leads split between grafts and residual muscles"
+          }
+        ]
+      }
+    ]
+  },
+  "208-itis-33-contact-spiral-cuff": {
+    "configuration": "Rozman et al. 2018 laboratory spiral cuff for isolated porcine vagus; distinct from CWRU clinical cuffs.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 33,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ],
+        "unit": "sites",
+        "note": "Figure 1 and abstract; Methods also describe 13 × 3, an unresolved source inconsistency."
+      },
+      {
+        "field": "Nominal inner diameter",
+        "value": 2.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Cuff length",
+        "value": 17,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Contact dimensions",
+        "value": "2.5 × 0.7",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ],
+        "unit": "mm",
+        "note": "Rectangular contacts, not circular apertures."
+      },
+      {
+        "field": "Foil footprint",
+        "value": "≈1.75 mm²",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ],
+        "note": "2.5 × 0.7; rectangular footprint, not necessarily the fraction exposed after lamination."
+      }
+    ],
+    "components": [
+      {
+        "name": "Self-curling silicone sheet",
+        "role": "The 1.5 resting turns hold metal contacts against the vagus surface."
+      },
+      {
+        "name": "Platinum strips",
+        "role": "Rectangular stimulation elements in rows; the paper disagrees about the exact triplet count."
+      },
+      {
+        "name": "Welded steel leads",
+        "role": "Individual insulated conductors connect the contact matrix to external instrumentation."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Count is stronger than pin mapping",
+        "detail": "A total of 33 is stated and illustrated. The incompatible group count prevents assigning a validated pin order or radial field map.",
+        "sources": [
+          {
+            "title": "Rozman et al. · 33-contact spiral cuff (2018)",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w",
+            "locator": "Abstract, Methods, Figs. 1 and 4, isolated porcine vagus experiment"
+          }
+        ]
+      }
+    ]
+  },
+  "202-siat-ferroelectric-bioelectronic-vagus-cuff": {
+    "configuration": "Zhu et al. 2026 rat vagus ferroelectric interface; optical transduction in a striped film, not a conventional addressable metal-pad array.",
+    "claims": [
+      {
+        "field": "Stripe width",
+        "value": 0.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Inter-stripe edge gap",
+        "value": 0.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Channels, cuff length, strip dimensions",
+        "value": "Stripes 0.5 mm wide, separated by 0.5 mm edge to edge. Total implanted length and independent electrical channel count are not specified by these dimensions.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Process steps",
+        "value": "Pattern ferroelectric film on a silicon mold, pole it, apply a porous photothermal interlayer, then integrate it with alginate and chitosan hydrogel layers.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · authors’ full paper, SIAT",
+            "url": "https://ibmd.siat.ac.cn/uploads/file/2026-04-10/69d879f29b1ae5.39215827.pdf",
+            "locator": "Full text and figures; same study, not independent replication"
+          }
+        ]
+      },
+      {
+        "field": "Quantified outcomes",
+        "value": "Following 60 days in rats, displacement was not observed. Under matched illumination, the cell assay generated about one-sixteenth the reactive oxygen species measured with comparator silicon photodiodes.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          },
+          {
+            "title": "Zhu et al. · authors’ full paper, SIAT",
+            "url": "https://ibmd.siat.ac.cn/uploads/file/2026-04-10/69d879f29b1ae5.39215827.pdf",
+            "locator": "Full text and figures; same study, not independent replication"
+          }
+        ]
+      },
+      {
+        "field": "Optical wavelength",
+        "value": 808,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ],
+        "unit": "nm",
+        "note": "Laboratory near-infrared excitation, not a human treatment recommendation."
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No recording system demonstrated",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Chitosan and functionalized alginate layers",
+        "role": "Different swelling behavior makes the cuff curl; the tissue-facing surface adheres without sutures."
+      },
+      {
+        "name": "Polarized ferroelectric stripes",
+        "role": "Changes in polarization produce a local electrical signal."
+      },
+      {
+        "name": "Porous CNT/polymer layer",
+        "role": "Absorbs near-infrared light and mechanically joins the flexible layers."
+      },
+      {
+        "name": "External near-infrared source",
+        "role": "Supplies the stimulus; the implant is not a conventional wired pulse generator."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Light input is not an electrified pad array",
+        "detail": "A periodic strip pattern does not imply independently wired channels. The reported long-term and cell results come from rodent and laboratory conditions, not a human implant.",
+        "sources": [
+          {
+            "title": "Zhu et al. · ferroelectric vagus interface (2026)",
+            "url": "https://doi.org/10.1002/adma.73023",
+            "locator": "Figs. 2–5; §4.2 device architecture and §4.3 optical characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "218-axonova-tissue-engineered-nerve-graft": {
+    "configuration": "Preclinical living TENG for peripheral-nerve gap repair; 2022 pig long-gap experiment, separate from 2021 GalSafe manufacturing validation.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No electrode array",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          },
+          {
+            "title": "Biomanufacturing of axon-based TENGs using porcine GalSafe neurons (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8610031/",
+            "locator": "Manufacturing and rat repair studies; not the same test as the pig defect experiment"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No implanted recording channels in graft",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation contacts in graft",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          }
+        ]
+      },
+      {
+        "field": "Demonstrated repair gap",
+        "value": 50,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          }
+        ],
+        "unit": "mm",
+        "note": "Five-centimeter motor nerve defect in pigs; not a universal product dimension or total distance to target muscle."
+      },
+      {
+        "field": "Function",
+        "value": "Living axonal scaffold guides host axons across a repair gap; evaluation with external electrophysiology does not make this an electrical stimulator.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          },
+          {
+            "title": "Biomanufacturing of axon-based TENGs using porcine GalSafe neurons (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8610031/",
+            "locator": "Manufacturing and rat repair studies; not the same test as the pig defect experiment"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Living neuronal populations",
+        "role": "Supply the growing donor axons; not electronic contacts."
+      },
+      {
+        "name": "Aligned axon tracts",
+        "role": "Span the repair zone to support host axon guidance."
+      },
+      {
+        "name": "Graft vehicle and conduit",
+        "role": "Protect and position the biological bridge; hardware-specific dimensions are not implied."
+      },
+      {
+        "name": "Host nerve stumps",
+        "role": "Regeneration into the distal nerve is assessed independently of graft length."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Repair distance is not target distance",
+        "detail": "A study can bridge a 5 cm defect yet still require substantially longer host growth to reach muscle. Bench graft fabrication and recovery after a large-animal repair are distinct demonstrations.",
+        "sources": [
+          {
+            "title": "Smith et al. · axon-facilitated repair of 5-cm defects in pigs (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+            "locator": "Large-animal long-gap repair; living guidance vs endpoint electrophysiology"
+          },
+          {
+            "title": "Biomanufacturing of axon-based TENGs using porcine GalSafe neurons (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8610031/",
+            "locator": "Manufacturing and rat repair studies; not the same test as the pig defect experiment"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,11 +2,11 @@
 title: "Science biohybrid cortical engraftment implant (microwell / waffle device)"
 order: 20
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-IMBCI-00SCBH-01"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A surface cortical biohybrid implant: optogenetically enabled neurons seeded in a microwell scaffold on cortex, with neurites integrating into the brain to transmit information via optical stimulation."
 modality: "Cortical surface"
 successRank: 20
@@ -15,7 +15,7 @@ axis: ["cortex"]
 function: ["recording", "stimulation", "bidirectional"]
 form: ["other"]
 origin: "US"
-tags: ["biohybrid", "optogenetics", "cortical surface", "Science Corporation", "ECoG"]
+tags: ["biohybrid", "optogenetics", "cortical surface", "Science Corporation", "optical readout"]
 draft: false
 ---
 

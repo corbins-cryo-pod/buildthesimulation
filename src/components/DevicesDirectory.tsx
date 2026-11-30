@@ -5,7 +5,7 @@ import { groupDeviceCardsForBrowsing } from "../lib/device-browse-groups.js";
 import { groupDeviceEntries } from "../lib/device-families.js";
 import { downloadCatalogCsv } from "../lib/catalog-csv.js";
 
-import { getDeviceModel } from "../lib/devices/catalog.js";
+import { hasPlate } from "../lib/registry-plate/records.js";
 import { getPicturedEntry } from "../lib/device-photos.js";
 
 type DevicePhoto = {
@@ -197,7 +197,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     const q = norm(query);
     return normalizedEntries.filter((e: any) => {
       if (stage && norm(e.status ?? "") !== stage) return false;
-      if (modelsOnly && !getDeviceModel(e.device_id)) return false;
+      if (modelsOnly && !hasPlate(e.device_id)) return false;
       if (photosOnly && !e.photo) return false;
       if (axis && !e._axisSet.has(axis)) return false;
       if (iface && e._iface !== iface && !e._tags.has(iface)) return false;
@@ -267,7 +267,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
         <div class="topRight">
           <label class="model-filter"><input type="checkbox" checked={modelsOnly} onChange={(e) => setModelsOnly((e.target as HTMLInputElement).checked)} /> Has a 3D reference model</label>
 
-          <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.status,e.interface_class,e.modality,getDeviceModel(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
+          <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.status,e.interface_class,e.modality,hasPlate(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
           <div class="srOnly" role="status" aria-live="polite">{visibleEntries.length} records / {grouped.length} cards</div>
           {hasFilters ? (
             <button type="button" class="clear" onClick={clearAll}>
@@ -354,7 +354,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                 </a>
                 {family && <p class="familyNote">{family.summary}</p>}
                 <div class="badges">
-                  {getDeviceModel(e.device_id) && <span class="badge">3D model available</span>}
+                  {hasPlate(e.device_id) && <a class="badge" href={`/devices/${e.slug}/#instrument-plate`}>Open 3D model →</a>}
                   {e._iface && <span class="badge">{toTitleCase(e._iface)}</span>}
                   {e.status && <span class="badge">{toTitleCase(e.status)} evidence</span>}
                 </div>
@@ -365,7 +365,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                 {family && entries.length > 1 && <details class="familyHistory">
                   <summary>{family.recordsLabel ?? 'Past versions and parallel branches'} ({entries.length - 1})</summary>
                   <ul>{entries.filter((p:any) => p.slug !== e.slug).map((p:any) => <li>
-                    <a href={`/devices/${p.slug}/`}>{p.title}</a>
+                    <a href={`/devices/${p.slug}/`}>{p.title}</a>{hasPlate(p.device_id) && <a class="badge" href={`/devices/${p.slug}/#instrument-plate`}>3D model →</a>}
                     <span>{family.changes[p.order]}</span>
                   </li>)}</ul>
                 </details>}

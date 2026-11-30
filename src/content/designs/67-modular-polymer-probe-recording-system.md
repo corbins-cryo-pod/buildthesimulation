@@ -2,11 +2,11 @@
 title: "Modular polymer probe system (UCSF and Lawrence Livermore)"
 order: 67
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0046"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Polyimide arrays with 16 contacts per shank and stackable 64-channel modules, supporting up to 1,024 recording channels in freely behaving rats. Neuron, 2019."
 modality: "Intracortical"
 successRank: 67
@@ -45,12 +45,12 @@ A recording platform built from flexible polymer probes, stackable electronics a
 | Interface type | Flexible polymer shanks inserted with temporary silicon stiffeners [1] |
 | Array layout | Two or four shanks, 16 contacts per shank in a dual-line layout [1] |
 | Electrode count | 32 or 64 channels per array; system up to 1,024 channels [1] |
-| Pitch | 20 µm edge-to-edge contact spacing (not center pitch); four-shank arrays 250 µm edge-to-edge [1] |
+| Pitch | Single-unit array: 20 µm gap between 20 µm disks; nearest centers are 40 µm apart. Across shanks: 250 µm edge gap and 330 µm center pitch. Do not transfer the separate LFP design’s 100 µm axial pitch. [Source: Chung et al. · Neuron (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/). |
 | Electrode lengths |  |
 | Shank width and thickness | Shank thickness 14 µm; stiffener silicon 30 µm thick and 60 µm wide, 25° tip [1] |
 | Tip and exposed site geometry | Circular contacts, 20 µm diameter [1] |
 | Contact coating | Electrodeposited PEDOT:PSS [1] |
-| Insulation |  |
+| Insulation | Four layers of polyimide around three trace-metal layers; finished array thickness 14 µm. [Source: Chung et al. · Neuron (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/). |
 | Insertion method | Serial insertion with silicon stiffeners; multiple arrays per region [1] |
 | Anchoring and fixation |  |
 
@@ -60,7 +60,7 @@ A recording platform built from flexible polymer probes, stackable electronics a
 | --- | --- |
 | Exposed site area | 20 µm diameter circles [1] |
 | Electrode material | Platinum with electrodeposited PEDOT:PSS [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Coated 20 µm disks were typically below 100 kΩ at 1 kHz in PBS (pH 7.5), using Ag/AgCl reference and a Pt counter electrode. This is a reported upper bound, not a mean. [Source: Chung et al. · Neuron (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/). |
 | Noise floor or SNR |  |
 | Recording modality | Single-unit and multi-unit extracellular recording [1] |
 | Sampling rate | 30 kHz per channel [1] |
@@ -72,7 +72,7 @@ A recording platform built from flexible polymer probes, stackable electronics a
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Depth recordings at multiple rat brain sites; individual shanks sample nearby extracellular activity. [Source: Chung et al. · Neuron (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -88,7 +88,7 @@ A recording platform built from flexible polymer probes, stackable electronics a
 | Onboard electronics | 64-channel Intan amplifying, digitizing and multiplexing chip on a custom PCB per module; two stacks of eight modules [1] |
 | Data path | FPGA headstage and HDMI commutator [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 30000 Hz Per-channel experimental acquisition rate, not a cellular firing rate. [Source: Chung et al. · Neuron (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/). |
 | Power |  |
 | Thermal management | Passive aluminum heatsinks [1] |
 | Packaging and hermeticity | Silicone gel, elastomer and a printed casing [1] |

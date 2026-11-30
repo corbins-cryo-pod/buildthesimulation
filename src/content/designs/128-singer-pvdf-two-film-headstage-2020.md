@@ -2,11 +2,11 @@
 title: "PVDF Magnetoelectric Headstage"
 order: 128
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0078"
 interface_class: "dbs"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Discrete 2020 ME stimulator uses two PVDF/Metglas films and a bias magnet for head-mounted rat STN stimulation. It is not the fully implanted PZT configuration."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/"
@@ -45,7 +45,7 @@ Primary affiliations include Rice and UTHealth Houston. The [Rice University, Ro
 | --- | --- |
 | Interface type | Head-mounted stimulator to an implanted commercial array [1] |
 | Array layout |  |
-| Electrode count | Two films drive one phase each of the same output, not two channels [1] |
+| Electrode count | Four implanted PtIr electrodes in a 2 × 2 array. The two films in the separate headstage drive opposite phases of one output, not two neural channels [1] |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness | Whole assembly 500 mm³, 20 mm³ power source, 500 mg (Table 1); broader film tests 28-110 µm piezo layers, 50-150 µm total films [1] |
@@ -61,7 +61,7 @@ Primary affiliations include Rice and UTHealth Houston. The [Rice University, Ro
 | --- | --- |
 | Exposed site area |  |
 | Electrode material |  |
-| Impedance (with measurement frequency) | Calibration load 56 kΩ in parallel with 440 pF approximating electrode-brain impedance [1] |
+| Impedance (with measurement frequency) | 10 kΩ nominal per STN electrode; frequency not specified for this array. The 56 kΩ in parallel with 440 pF load was a stimulation calibration circuit, not measured site impedance [1] |
 | Noise floor or SNR |  |
 | Recording modality |  |
 | Sampling rate |  |
@@ -158,7 +158,7 @@ Saline bubble tests at 2 V and 400 µs/phase found biphasic operation through at
 
 The discussion reports a 14-day, 37°C saline test of polyimide-coated films, about 20% voltage loss in tissue-like agarose and no measured temperature increase in one five-minute pulsed film test. These do not establish chronic implanted assembly survival. Foreign-body response, pressure-wave effects, magnetic-imaging compatibility and wearable transmitter size remain open.
 
-No 3D model is added. Figure 4 shows the headstage on a coin, but the 500-mm³ volume alone does not define its board outline, film placement, magnet geometry or enclosure.
+The 3D plate is a section through the 2 × 2 STN electrode array, not a reconstruction of the headstage. Neither Figure 4 nor its 500-mm³ assembly volume establishes the complete board, magnet, shell or wire-tip geometry.
 
 ## References
 

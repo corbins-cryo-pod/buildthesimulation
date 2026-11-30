@@ -21,7 +21,7 @@ draft: false
 
 # INBRAIN graphene cortical interface
 
-INBRAIN's BCI is a flexible graphene thin film placed on the cortex during tumor surgery. The first four patients showed no device-related adverse events and high-gamma phoneme activity. This sheet uses company releases and the registry ID, so electrode geometry is left blank.
+INBRAIN's BCI is a flexible graphene thin film placed on the cortex during tumor surgery. The first four patients showed no device-related adverse events and high-gamma phoneme activity. The investigators describe two geometries: twelve 1 mm macroscale regions and 48 individual 25 µm microelectrodes. These are not interchangeable sampling scales. [human study investigators, SURG-92](https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922)
 
 Company brief: [INBRAIN Neuroelectronics](/companies/07-inbrain-neuroelectronics-company-brief/).
 

@@ -2,11 +2,11 @@
 title: "Neuropixels 2.0 Quad Base probe"
 order: 104
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0066"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Four-shank, 1,536-channel Neuropixels 2.0 Quad Base: 5,120 TiN sites, larger base/headstage and July 2026 mouse preprint evidence. Not standard 384-channel 2.0 or NXT/NP 3.0."
 modality: "Intracortical"
 website: "https://www.neuropixelscentral.org/technology"
@@ -61,7 +61,7 @@ Quad Base keeps the four-shank Neuropixels 2.0 recording geometry while expandin
 | Impedance (with measurement frequency) | Not given as a Quad Base impedance |
 | Noise floor or SNR | Preprint Supplementary Figure S1: mean noise 7.83, 7.88 and 8.03 µV for three probes, 300 to 10,000 Hz band. Standard 2.0 comparator specification 6.8 µV RMS is not a Quad Base value. Channels under 50% of average gain excluded; low-gain fractions 0.26%, 0.85% and 0.13% for probes A to C; above 10 µV noise 2.08%, 1.30%, 2.41% |
 | Recording modality | Extracellular spikes and local signals |
-| Sampling rate |  |
+| Sampling rate | Four simultaneous wideband streams (384 per shank), each at 30 kS/s per channel; see Open Ephys recording software documentation. |
 | Stimulation capability | Recording only |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -84,9 +84,9 @@ Quad Base keeps the four-shank Neuropixels 2.0 recording geometry while expandin
 | Field | Value and source scope |
 | --- | --- |
 | Onboard electronics | CMOS probe base with 1,536 readout channels |
-| Data path | Probe to headstage to acquisition system; details beyond headstage dimensions not reported |
+| Data path | Dedicated headstage and cable per probe, with OneBox or PXIe; the study configured the channel map with SpikeGLX. |
 | Telemetry bandwidth | Not applicable: wired |
-| Sampling rate |  |
+| Sampling rate | Four simultaneous wideband streams (384 per shank), each at 30 kS/s per channel; see Open Ephys recording software documentation. |
 | Power | Datasheet lists package mass 0.51 to 0.55 g, which excludes cable and acquisition |
 | Thermal management |  |
 | Packaging and hermeticity | Silicon-spacer or metal-cap package alternatives exist per the manufacturer; they are not one universal enclosure |
@@ -133,4 +133,6 @@ Quad Base keeps the four-shank Neuropixels 2.0 recording geometry while expandin
 - [July 27, 2026 preprint full text](https://www.biorxiv.org/content/10.64898/2026.07.23.740388v1.full) and [PDF with Figure 1 and Supplementary Figure S1](https://www.biorxiv.org/content/10.64898/2026.07.23.740388v1.full.pdf).
 - [Neuropixels Central technology page](https://www.neuropixelscentral.org/technology) and [NXT/NP 3.0 access announcement](https://www.neuropixelscentral.org/post/neuropixels-nxt-3-0-probe-access-challenge-pac).
 
-Boundaries: distinct from the [384-channel 2.0 alpha probe](/devices/88-neuropixels-20-alpha-probe/) and from NXT/NP 3.0, whose mapping of up to 912 channels to one shank is a different capability. Related: [mouse recording application](/applications/105-neuropixels-quad-base-mouse-sequences-2026/). No full 3D model is supplied.
+Boundaries: distinct from the [384-channel 2.0 alpha probe](/devices/88-neuropixels-20-alpha-probe/) and from NXT/NP 3.0, whose mapping of up to 912 channels to one shank is a different capability. Related: [mouse recording application](/applications/105-neuropixels-quad-base-mouse-sequences-2026/). The expanded base is not the standard [production NP2013](/devices/36-neuropixels-2-0/) base.
+
+- [Open Ephys: Quad Base streams and 30 kS/s sampling](https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html).

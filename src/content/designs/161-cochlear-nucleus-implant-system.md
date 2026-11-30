@@ -21,7 +21,7 @@ draft: false
 
 # Cochlear Nucleus implant system
 
-The Nucleus system is Cochlear's implant family under PMA P840024. The newest approval read is supplement S096 (decision July 3, 2025), which adds the CI1000 Series implants. This is a thin sheet: electrode and clinical specifications were not found in the sources read and stay blank. MED-EL and Advanced Bionics are separate families.
+The Nucleus system is Cochlear's implant family under PMA P840024. The newest approval read is supplement S096 (decision July 3, 2025), which adds the CI1000 Series implants. Electrode dimensions depend on the selected lead; the family name alone is not a geometry specification. MED-EL and Advanced Bionics are separate families.
 
 Company brief: [Cochlear Corporation](/companies/36-cochlear-corporation-company-brief/).
 
@@ -47,7 +47,7 @@ Company brief: [Cochlear Corporation](/companies/36-cochlear-corporation-company
 | Interface type |  |
 | Array layout | Intracochlear array with 22 contacts in all three electrode options below [3, 4, 5]. The CI1012 sheet also lists an extracochlear electrode on the implant [3] |
 | Electrode count | 22 intracochlear contacts; 50 independent current sources in the implant [3, 4, 5] |
-| Pitch | Contour Advance (CI1012): non-uniform spacing from 0.4 to 0.8 mm; other electrodes not stated as a pitch in the sheets read [3] |
+| Pitch | Contour Advance (CI1012): non-uniform spacing from 0.4 to 0.8 mm; CI1032 Slim Modiolar: nominal 0.6 mm center spacing when curled [8] |
 | Electrode lengths | Active length: Contour Advance (CI1012) 14.25 mm, Slim Straight (CI1022) 19.1 mm, Slim Modiolar (CI1032) 14 mm; implant to array tip 99 mm (CI1012), 105 mm (CI1022), 98 mm (CI1032) when straightened [3, 4, 5] |
 | Shank width and thickness | Apical tip 0.5 mm (CI1012) or 0.3 mm (CI1022); basal diameter 0.8 mm (CI1012) or 0.6 mm (CI1022); Slim Modiolar basal 0.475 x 0.5 mm [5] |
 | Tip and exposed site geometry | Half-banded platinum contacts on CI1012 and CI1022; Softip at the apical end [3, 4] |
@@ -64,7 +64,7 @@ Company brief: [Cochlear Corporation](/companies/36-cochlear-corporation-company
 | Electrode material | Platinum half-banded contacts (CI1012, CI1022); platinum iridium contacts (CI1032) [3, 4, 5] |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
-| Recording modality |  |
+| Recording modality | CI1032: neural response telemetry measures the electrically evoked compound action potential (ECAP); this is diagnostic telemetry, not continuous spontaneous recording [8] |
 | Sampling rate |  |
 | Stimulation capability | Biphasic current pulses; monopolar, bipolar or common ground; amplitude 0 to 1750 µA nominal at 37 C; pulse width 9.6 to 400 µs per phase [3] |
 | Charge injection limit |  |
@@ -143,3 +143,4 @@ S096 covers CI1000 Series implants, the Nucleus 8 and Kanso 3 processors and a s
 5. Cochlear (manufacturer technical specifications). [Nucleus Nexa implant with Slim Modiolar electrode (CI1032)](https://assets.cochlear.com/api/public/content/FUN5453-Nucleus-Nexa-CI1032-Tech-Specs.pdf).
 6. [Cochlear Nucleus Nexa CI1012 technical specifications](https://assets.cochlear.com/api/public/content/FUN5450-Nucleus-Nexa-CI1012-Tech-Specs.pdf), manufacturer document. Applies to the CI1012 implant.
 7. Cochlear (manufacturer labeling). [Addendum to the Physician's Package Insert and Physician's Guide, Cochlear Nucleus implants including the Nexa (CI1000) Series](https://assets.cochlear.com/api/public/content/D874535_7_2025-07-21), July 21, 2025 issue.
+8. [Cochlear CI1032 Physician’s Guide](https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e), pp. 66–68, implant specifications and telemetry.

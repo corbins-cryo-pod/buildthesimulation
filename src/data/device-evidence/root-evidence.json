@@ -1,0 +1,2226 @@
+{
+  "73-bisc-wireless-subdural-cmos-array": {
+    "configuration": "BISC subdural CMOS chip, Jung et al. 2025; two selectable acquisition modes.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 65536,
+        "unit": "sites",
+        "note": "256 × 256 TiN electrode array; groups of 4 share front-end circuitry.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1024,
+        "unit": "channels",
+        "note": "8.475 kS/s mode; 256 channels in the 33.9 kS/s mode.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 8475,
+        "unit": "Hz",
+        "note": "Per-channel in 1,024-channel dynamic mode. 33,900 Hz per channel in 256-channel static mode.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "26.5 × 29",
+        "unit": "µm",
+        "note": "Two axes; not collapsed to a single pitch.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Pitch",
+        "value": "26.5 × 29",
+        "unit": "µm",
+        "note": "Across the two array axes. Two-dimensional pitch, no averaged surrogate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "14 × 14",
+        "unit": "µm",
+        "note": "Square TiN electrode, not a circular contact.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "8,475 / 33,900",
+        "unit": "samples/s",
+        "note": "Per channel at 1,024 / 256 simultaneous channels, respectively.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 196,
+        "unit": "µm²",
+        "note": "14 µm × 14 µm nominal drawn electrode face; excludes nanoscale electrochemical area.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Telemetry bandwidth",
+        "value": 108,
+        "unit": "Mbit/s",
+        "note": "Uncompressed uplink budget in the published design.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Subdural cortical surface",
+        "unit": "",
+        "note": "Published acute recordings over porcine somatosensory cortex and later primate demonstrations.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "TiN electrode matrix",
+        "role": "Contacts cortical surface and routes signals into the CMOS die."
+      },
+      {
+        "name": "In-pixel amplifier",
+        "role": "Four neighboring contacts share one recording pixel circuit."
+      },
+      {
+        "name": "Implanted CMOS die",
+        "role": "Digitization and wireless data path live on the same substrate."
+      },
+      {
+        "name": "External headstage and processor",
+        "role": "Receive and process data; not part of the implanted die."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Dense coverage with bounded streaming",
+        "detail": "Addressability and simultaneity differ by 64× in the highest channel-count mode; selecting higher temporal resolution reduces simultaneous channels fourfold.",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      },
+      {
+        "title": "Evidence boundary",
+        "detail": "Demonstrated neural recordings and feature decoding do not establish a commercial, approved, human assistive BCI.",
+        "sources": [
+          {
+            "title": "Jung et al. · Nature Electronics",
+            "url": "https://doi.org/10.1038/s41928-025-01509-9",
+            "locator": "Figs. 1, 2, 5; ASIC and form factor"
+          },
+          {
+            "title": "Primary data archive",
+            "url": "https://doi.org/10.5281/zenodo.17074065",
+            "locator": "Published figure recordings"
+          }
+        ]
+      }
+    ]
+  },
+  "64-neuroroots-independent-flexible-tendrils": {
+    "configuration": "Ferro et al. NeuroRoots; mechanically independent thin-film recording tendrils.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 32,
+        "unit": "sites",
+        "note": "One pad on each root in the 32-channel demonstrated assembly; larger projected arrays are not verified.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 32,
+        "unit": "channels",
+        "note": "32-channel cerebellar-slice and chronic research configuration; selected traces are not a channel limit.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "value": "32 sites in the demonstrated setup",
+        "unit": "",
+        "note": "Design architecture allows other counts; projected hundreds are not hardware.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Intracortical or other brain parenchyma in research preparations",
+        "unit": "",
+        "note": "CA1 and cerebellar examples are documented, not a universal clinical target.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 10,
+        "unit": "µm",
+        "note": "Approximate diameter of one tip recording pad.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "Approximately 10",
+        "unit": "µm diameter",
+        "note": "One terminal pad per mechanically independent root.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Shank width and thickness",
+        "value": "Approximately 7 × 1.5",
+        "unit": "µm",
+        "note": "Width × thickness of a tendril; not width of an entire array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Polymer/metal/polymer thin-film stack",
+        "unit": "",
+        "note": "The proximal pad and distal recording pad remain exposed.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 79,
+        "unit": "µm²",
+        "note": "Approximate 10 µm circular pad: π(5 µm)² ≈79 µm² projected. Not an electrochemical estimate.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Independent thin-film root",
+        "role": "Compliant insulated lead with a single recording pad."
+      },
+      {
+        "name": "Distal recording site",
+        "role": "One exposed contact on each root."
+      },
+      {
+        "name": "Proximal bond pad",
+        "role": "Connects to external acquisition equipment."
+      },
+      {
+        "name": "Delivery support",
+        "role": "Temporary research insertion support; not an implanted signal conductor."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Mechanical decoupling",
+        "detail": "Separate roots can sample different depths without making one wider multichannel shank.",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "title": "Study boundary",
+        "detail": "Rodent recordings for at least seven weeks are not a human reliability limit.",
+        "sources": [
+          {
+            "title": "Ferro et al. · AIP Advances, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+            "locator": "Fig. 1 and device design"
+          },
+          {
+            "title": "Publisher DOI record",
+            "url": "https://doi.org/10.1063/5.0216979",
+            "locator": "Abstract and Methods"
+          }
+        ]
+      }
+    ]
+  },
+  "24-neurogrid-pedot-pss-surface-array": {
+    "configuration": "NeuroGrid 256-site surface geometry; acquisition procedures do not imply all 256 contacts were always used.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "unit": "sites",
+        "note": "Figure 1 photographed 256-site device.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Khodagholy et al. · Nature Neuroscience",
+            "url": "https://www.nature.com/articles/nn.3905",
+            "locator": "Fig. 1, Methods"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4308485/",
+            "locator": "Technology and recordings"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 30,
+        "unit": "µm",
+        "note": "Reported inter-electrode spacing, interpreted as center pitch in the modeled regular layout.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Khodagholy et al. · Nature Neuroscience",
+            "url": "https://www.nature.com/articles/nn.3905",
+            "locator": "Fig. 1, Methods"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4308485/",
+            "locator": "Technology and recordings"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "note": "External acquisition in the reported experiments; not a built-in per-site digitizer.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Khodagholy et al. · Nature Neuroscience",
+            "url": "https://www.nature.com/articles/nn.3905",
+            "locator": "Fig. 1, Methods"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4308485/",
+            "locator": "Technology and recordings"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 100,
+        "unit": "µm²",
+        "note": "10 µm × 10 µm nominal projected face.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Khodagholy et al. · Nature Neuroscience",
+            "url": "https://www.nature.com/articles/nn.3905",
+            "locator": "Fig. 1, Methods"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4308485/",
+            "locator": "Technology and recordings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "PEDOT:PSS contacts",
+        "role": "Flexible cortical signal-coupling sites."
+      },
+      {
+        "name": "Parylene-C carrier",
+        "role": "Thin substrate supports film on tissue without a penetrating shank."
+      },
+      {
+        "name": "Metal interconnect",
+        "role": "Routes passive channels to acquisition electronics."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "25-neurograins-wireless-microimplant-network": {
+    "configuration": "Lee et al. recording neurograin, per packaged chiplet. Stimulating ASIC is a separate build.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 2,
+        "unit": "sites",
+        "note": "Two gold contact pads on a single recording chip.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lee et al. · Nature Electronics",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8",
+            "locator": "Recording hardware and acute network study"
+          },
+          {
+            "title": "Published neurograin assemblies",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8/figures/1",
+            "locator": "Fig. 1"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1,
+        "unit": "channels",
+        "note": "One differential input per recording chip, not two.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lee et al. · Nature Electronics",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8",
+            "locator": "Recording hardware and acute network study"
+          },
+          {
+            "title": "Published neurograin assemblies",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8/figures/1",
+            "locator": "Fig. 1"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 1000,
+        "unit": "Hz",
+        "note": "Per-node 8-bit digitizer in the recording variant; 48-node experiment is a separate network-level count.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lee et al. · Nature Electronics",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8",
+            "locator": "Recording hardware and acute network study"
+          },
+          {
+            "title": "Published neurograin assemblies",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8/figures/1",
+            "locator": "Fig. 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording chiplet",
+        "role": "Implanted sensing node with its own electronics."
+      },
+      {
+        "name": "Pad pair",
+        "role": "Feeds a single differential channel."
+      },
+      {
+        "name": "Relay coil",
+        "role": "Wireless power and communication; not a recording electrode."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Distributed architecture",
+        "detail": "Independent addresses permit distributed sensing, but node count does not give independently simultaneous recording bandwidth under every configuration.",
+        "sources": [
+          {
+            "title": "Lee et al. · Nature Electronics",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8",
+            "locator": "Recording hardware and acute network study"
+          },
+          {
+            "title": "Published neurograin assemblies",
+            "url": "https://www.nature.com/articles/s41928-021-00631-8/figures/1",
+            "locator": "Fig. 1"
+          }
+        ]
+      }
+    ]
+  },
+  "74-ptnrgrid-platinum-nanorod-surface-arrays": {
+    "configuration": "Tchoe et al. Figure 1C human 1,024-site grid, 1 mm pitch. Not the narrow 1,024-site or large 2,048-site version.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1024,
+        "unit": "sites",
+        "note": "32 × 32 sites in the named 1 mm version.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 1000,
+        "unit": "µm",
+        "note": "Human Figure 1C, not 200 µm narrow layout.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 30,
+        "unit": "µm",
+        "note": "Optical footprint, not nanorod electrochemical surface area.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 11,
+        "unit": "kΩ",
+        "note": "1 kHz; 1,024-channel grid 11 ± 2 kΩ reported. Not the 2,048-channel variant.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 707,
+        "unit": "µm²",
+        "note": "Circular projected aperture from π(15 µm)², rounded. Not true nanorod surface area.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "PtNR contact",
+        "role": "Nanorod surface improves electrode–electrolyte coupling."
+      },
+      {
+        "name": "Parylene carrier",
+        "role": "Thin conformal film contains metal traces."
+      },
+      {
+        "name": "Lead and electronics",
+        "role": "Route the passive contacts to external acquisition hardware."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Surface coverage versus access",
+        "detail": "Patterned high channel density is useful for surface mapping but does not directly resolve activity at specific depth.",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine",
+            "url": "https://doi.org/10.1126/scitranslmed.abj1441",
+            "locator": "Fig. 1 and characterization"
+          },
+          {
+            "title": "Primary full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+            "locator": "Fabrication and recording methods"
+          }
+        ]
+      }
+    ]
+  },
+  "22-neural-dust-ultrasonic-backscatter-mote": {
+    "configuration": "Seo et al. 2016 assembled peripheral recording mote; not the later StimDust.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 2,
+        "unit": "sites",
+        "note": "Two electrically distinct pads on each assembled recording mote.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Seo et al. · Neuron",
+            "url": "https://doi.org/10.1016/j.neuron.2016.06.034",
+            "locator": "Methods and Figure 1"
+          },
+          {
+            "title": "DARPA research announcement",
+            "url": "https://www.darpa.mil/news/2016/implantable-neural-dust",
+            "locator": "Assembled form factor"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1,
+        "unit": "channels",
+        "note": "One differential input, not one channel per pad.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Seo et al. · Neuron",
+            "url": "https://doi.org/10.1016/j.neuron.2016.06.034",
+            "locator": "Methods and Figure 1"
+          },
+          {
+            "title": "DARPA research announcement",
+            "url": "https://www.darpa.mil/news/2016/implantable-neural-dust",
+            "locator": "Assembled form factor"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 10000,
+        "unit": "Hz",
+        "note": "Reconstructed wireless waveform; the bench wired comparator was acquired at 100 kHz.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Seo et al. · Neuron",
+            "url": "https://doi.org/10.1016/j.neuron.2016.06.034",
+            "locator": "Methods and Figure 1"
+          },
+          {
+            "title": "DARPA research announcement",
+            "url": "https://www.darpa.mil/news/2016/implantable-neural-dust",
+            "locator": "Assembled form factor"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Peripheral nerve or muscle",
+        "unit": "",
+        "note": "Rat nerve and muscle recording experiments; not intraneural human implant evidence.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Seo et al. · Neuron",
+            "url": "https://doi.org/10.1016/j.neuron.2016.06.034",
+            "locator": "Methods and Figure 1"
+          },
+          {
+            "title": "DARPA research announcement",
+            "url": "https://www.darpa.mil/news/2016/implantable-neural-dust",
+            "locator": "Assembled form factor"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording pads",
+        "role": "Differential electrical pickup across two gold contacts."
+      },
+      {
+        "name": "Piezoelectric element",
+        "role": "Converts ultrasound for power and provides acoustic backscatter."
+      },
+      {
+        "name": "External ultrasonic transceiver",
+        "role": "Powers and reads the mote; not part of the implanted electrode."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "23-syringe-injectable-mesh-electronics": {
+    "configuration": "Liu et al. 2015 Pt-electrode mesh in acute mouse brain; exclude nanowire-FET variants.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "unit": "sites",
+        "note": "Acute Pt-electrode implementation; not the capacity of the external 32-channel recorder.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Liu et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/nnano.2015.115",
+            "locator": "Fig. 4 and acute electrophysiology"
+          },
+          {
+            "title": "Author-hosted article and Methods",
+            "url": "https://bpb-us-e1.wpmucdn.com/websites.harvard.edu/dist/7/67/files/2022/05/NatNano_2015_10_629-636_Liu.pdf",
+            "locator": "Device methods and sampling"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "note": "Acute recording rate. The separate nanowire strain measurement was not this electrophysiology.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Liu et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/nnano.2015.115",
+            "locator": "Fig. 4 and acute electrophysiology"
+          },
+          {
+            "title": "Author-hosted article and Methods",
+            "url": "https://bpb-us-e1.wpmucdn.com/websites.harvard.edu/dist/7/67/files/2022/05/NatNano_2015_10_629-636_Liu.pdf",
+            "locator": "Device methods and sampling"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 950,
+        "unit": "kΩ",
+        "note": "Approximately 950 kΩ at 1 kHz for the reported electrode implementation, Fig. 4; not a chronic per-channel specification.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Liu et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/nnano.2015.115",
+            "locator": "Fig. 4 and acute electrophysiology"
+          },
+          {
+            "title": "Author-hosted article and Methods",
+            "url": "https://bpb-us-e1.wpmucdn.com/websites.harvard.edu/dist/7/67/files/2022/05/NatNano_2015_10_629-636_Liu.pdf",
+            "locator": "Device methods and sampling"
+          }
+        ],
+        "plot": false
+      }
+    ],
+    "components": [
+      {
+        "name": "Open SU-8 mesh",
+        "role": "Supports address lines while remaining compliant."
+      },
+      {
+        "name": "Platinum sensing sites",
+        "role": "Exposed electrical contacts; not the strain-sensing FET version."
+      },
+      {
+        "name": "Thin-film traces",
+        "role": "Distribute electrode signals to the external readout."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "27-nanoelectronic-thread-net-probes": {
+    "configuration": "Luan et al. NET-50 with a linear set of eight exposed sites; NET-10 differs.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 8,
+        "unit": "sites",
+        "note": "Per NET-50 probe, not the four-contact NET-10 or the 32-channel external headstage.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Luan et al. · Science Advances",
+            "url": "https://doi.org/10.1126/sciadv.1601966",
+            "locator": "Fig. 1 and neural-recording methods"
+          },
+          {
+            "title": "Authors’ archived primary PDF",
+            "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf",
+            "locator": "Materials and Methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "note": "Per-channel extracellular digitization in the reported experiment.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Luan et al. · Science Advances",
+            "url": "https://doi.org/10.1126/sciadv.1601966",
+            "locator": "Fig. 1 and neural-recording methods"
+          },
+          {
+            "title": "Authors’ archived primary PDF",
+            "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf",
+            "locator": "Materials and Methods"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 900,
+        "unit": "µm²",
+        "note": "30 × 30 µm NET-50 nominal square projected area; not NET-10.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Luan et al. · Science Advances",
+            "url": "https://doi.org/10.1126/sciadv.1601966",
+            "locator": "Fig. 1 and neural-recording methods"
+          },
+          {
+            "title": "Authors’ archived primary PDF",
+            "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf",
+            "locator": "Materials and Methods"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Polymer thread",
+        "role": "Supports thin-film leads in a compliant intracortical structure."
+      },
+      {
+        "name": "Exposed recording pad",
+        "role": "Surface opening on the NET-50 contact row."
+      },
+      {
+        "name": "Connector",
+        "role": "Acquisition assembly capacity is separate from physical site count."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "26-carbon-fiber-electrode-arrays-michigan": {
+    "configuration": "Patel et al. 2015 dual-sided carbon-fiber PCB; acute silicon-supported and 2020 flex versions separate.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "unit": "sites",
+        "note": "Nominal carrier capacity, eight per side; not 16 surviving implanted fibers per animal.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Patel et al. · Journal of Neural Engineering",
+            "url": "https://doi.org/10.1088/1741-2560/12/4/046009",
+            "locator": "Chronic-array methods and impedance"
+          },
+          {
+            "title": "Author dissertation · measured coating response",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/111557/parasp_1.pdf",
+            "locator": "Carbon-fiber arrays"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 153.7,
+        "unit": "µm",
+        "note": "Pitch measured for the PCB-mounted fibers; mean ±1 µm, SEM, n=50 distances. The current mesh is one row of eight.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Patel et al. · Journal of Neural Engineering",
+            "url": "https://doi.org/10.1088/1741-2560/12/4/046009",
+            "locator": "Chronic-array methods and impedance"
+          },
+          {
+            "title": "Author dissertation · measured coating response",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/111557/parasp_1.pdf",
+            "locator": "Carbon-fiber arrays"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 118,
+        "unit": "kΩ",
+        "note": "1 kHz, day 0 in PBS accelerated-soak cohort (n=23, ±28 kΩ SEM); not chronic in vivo.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Patel et al. · Journal of Neural Engineering",
+            "url": "https://doi.org/10.1088/1741-2560/12/4/046009",
+            "locator": "Chronic-array methods and impedance"
+          },
+          {
+            "title": "Author dissertation · measured coating response",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/111557/parasp_1.pdf",
+            "locator": "Carbon-fiber arrays"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 25000,
+        "unit": "Hz",
+        "note": "Approximate acquisition rate in the 2015 setup; the 2020 flex setup uses different acquisition.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Patel et al. · Journal of Neural Engineering",
+            "url": "https://doi.org/10.1088/1741-2560/12/4/046009",
+            "locator": "Chronic-array methods and impedance"
+          },
+          {
+            "title": "Author dissertation · measured coating response",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/111557/parasp_1.pdf",
+            "locator": "Carbon-fiber arrays"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "Exposed site area",
+        "value": "Not established",
+        "unit": "",
+        "note": "Exposed dimensions and configuration-dependent PEDOT morphology do not establish electrochemical area.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Patel et al. · Journal of Neural Engineering",
+            "url": "https://doi.org/10.1088/1741-2560/12/4/046009",
+            "locator": "Chronic-array methods and impedance"
+          },
+          {
+            "title": "Author dissertation · measured coating response",
+            "url": "https://deepblue.lib.umich.edu/bitstream/handle/2027.42/111557/parasp_1.pdf",
+            "locator": "Carbon-fiber arrays"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Carbon fiber",
+        "role": "Small conductive core provides the tissue-facing signal path."
+      },
+      {
+        "name": "Parylene sleeve",
+        "role": "Insulates the shaft up to the exposed tip."
+      },
+      {
+        "name": "PEDOT:pTS tip finish",
+        "role": "Changes electrode electrochemistry without fixing a single chronic impedance."
+      },
+      {
+        "name": "Two-sided circuit board",
+        "role": "Supports the nominal 16 fibers; 3D reference shows one documented row."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "28-e-dura-electronic-dura-mater": {
+    "configuration": "Minev et al. spinal subdural e-dura with seven sites and a fluid outlet. Not the nine-site cortical sheet.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 7,
+        "unit": "sites",
+        "note": "Spinal sheet, 3–1–3 array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 7,
+        "unit": "contacts",
+        "note": "Implanted sites on the spinal strip; this is not a count of independent simultaneously driven sources.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 300,
+        "unit": "µm",
+        "note": "Circular platinum–silicone composite faces.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 5.2,
+        "unit": "kΩ",
+        "note": "In vitro, at 1 kHz; 5.2 ± 0.8 kΩ, 28 electrodes.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 70700,
+        "unit": "µm²",
+        "note": "Nominal flat area from π(150 µm)² rounded to three significant figures; not true composite surface area.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Subdural spinal cord",
+        "unit": "",
+        "note": "Preclinical lumbosacral placement in the spinal experiment.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Silicone sheet",
+        "role": "Conformal joint substrate for the electrode and microfluidic layers."
+      },
+      {
+        "name": "Composite electrode sites",
+        "role": "Platinum–silicone contacts supply the electrical interface."
+      },
+      {
+        "name": "Stretchable gold interconnect",
+        "role": "Transfers signals across the compliant carrier."
+      },
+      {
+        "name": "Chemotrode",
+        "role": "Separate fluidic path, not an electrical channel."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Combined electrical and fluidic interface",
+        "detail": "Multiple actuation modes share a flexible footprint but do not establish clinical tolerability or longevity.",
+        "sources": [
+          {
+            "title": "Minev et al. · Science",
+            "url": "https://doi.org/10.1126/science.1260318",
+            "locator": "Fig. 1 and Fig. 3"
+          },
+          {
+            "title": "Author manuscript and supplementary methods",
+            "url": "https://dash.harvard.edu/server/api/core/bitstreams/7312037d-70d8-6bd4-e053-0100007fdf3b/content",
+            "locator": "Physical and electrical characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "29-active-matrix-flexible-ecog-array-viventi": {
+    "configuration": "Viventi et al. 2011 360-site active-matrix cortical array; distinguish passive test contacts and later auditory array.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 360,
+        "unit": "sites",
+        "note": "One exposed electrode at each active-matrix node; two transistors per node.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 500,
+        "unit": "µm",
+        "note": "Centers, along the site grid.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 277,
+        "unit": "Hz",
+        "note": "Approximate per-site rate in used multiplexed acquisition, not fast sample throughput or circuit ceiling.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 90000,
+        "unit": "µm²",
+        "note": "300 × 300 µm projected area of active contact, not passive impedance-test coupon.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "Square electrode geometry.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Gold/Pt contact",
+        "role": "Measures cortical surface potentials."
+      },
+      {
+        "name": "Thin-film transistor matrix",
+        "role": "Multiplexes site signals into fewer connector wires."
+      },
+      {
+        "name": "Foldable polymer carrier",
+        "role": "Allows conformal placement including spaces between tissue surfaces."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Array density versus timing",
+        "detail": "Multiplexing reduces lead count but actual per-site rate is lower than aggregate ADC throughput.",
+        "sources": [
+          {
+            "title": "Viventi et al. · Nature Neuroscience",
+            "url": "https://doi.org/10.1038/nn.2973",
+            "locator": "Device and animal experiments"
+          },
+          {
+            "title": "Author manuscript",
+            "url": "https://www.osti.gov/servlets/purl/1875438",
+            "locator": "Construction and acquisition"
+          }
+        ]
+      }
+    ]
+  },
+  "30-injectable-micro-iled-optoelectronics": {
+    "configuration": "Kim, McCall et al. 2013 multilayer optoelectronic format, Figure 1B/C.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1,
+        "unit": "sites",
+        "note": "One platinum electrophysiology contact in the multilayer example. LEDs and photodetector are not electrical sites.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 1,
+        "unit": "contacts",
+        "note": "Same single Pt site supports electrical interface; optical emission by four separate GaN LEDs.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "20 × 20",
+        "unit": "µm",
+        "note": "Exposed rectangular platinum active region.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 400,
+        "unit": "µm²",
+        "note": "Calculated from 20 × 20 µm exposure; projected area only.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "One electrical active site in this configuration.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Platinum sensing or stimulation site",
+        "role": "Electrical interface; distinct from optical elements."
+      },
+      {
+        "name": "Silicon photodiode",
+        "role": "Microscale light sensing layer."
+      },
+      {
+        "name": "Four GaN micro-LEDs",
+        "role": "Optical output; electrically in parallel in this configuration."
+      },
+      {
+        "name": "Platinum serpentine",
+        "role": "Thermal sensing or heating component in the stack."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Multiple modalities on a flexible strip",
+        "detail": "Optical, electrical and thermal functions are separate layers. This is not evidence that all parameter combinations were experimentally compared.",
+        "sources": [
+          {
+            "title": "Kim et al. · Science",
+            "url": "https://doi.org/10.1126/science.1232437",
+            "locator": "Fig. 1"
+          },
+          {
+            "title": "Author-hosted primary full text",
+            "url": "https://bioelectronics.northwestern.edu/documents/injectable.pdf",
+            "locator": "Multilayer structure"
+          }
+        ]
+      }
+    ]
+  },
+  "68-clear-transparent-graphene-microecog": {
+    "configuration": "Kuzum et al. four-layer CLEAR graphene surface array, not later monolayer/PET builds.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "unit": "sites",
+        "note": "Reported CLEAR layout.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kuzum et al. · Nature Communications",
+            "url": "https://doi.org/10.1038/ncomms6258",
+            "locator": "Array fabrication and characterization"
+          },
+          {
+            "title": "Primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4259424/",
+            "locator": "Impedance and optical tests"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 243.5,
+        "unit": "kΩ",
+        "note": "Graphene measured in saline at 1 kHz (±5.9 kΩ); platinum comparison has a separate result.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kuzum et al. · Nature Communications",
+            "url": "https://doi.org/10.1038/ncomms6258",
+            "locator": "Array fabrication and characterization"
+          },
+          {
+            "title": "Primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4259424/",
+            "locator": "Impedance and optical tests"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "value": "Four-layer graphene",
+        "unit": "",
+        "note": "Sheet resistance for the film is not electrode impedance.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kuzum et al. · Nature Communications",
+            "url": "https://doi.org/10.1038/ncomms6258",
+            "locator": "Array fabrication and characterization"
+          },
+          {
+            "title": "Primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4259424/",
+            "locator": "Impedance and optical tests"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Optical compatibility; not an electrical stimulation rating",
+        "unit": "",
+        "note": "Light can pass through the platform to illuminate tissue; stimulation settings for an electrical applicator are not established here.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kuzum et al. · Nature Communications",
+            "url": "https://doi.org/10.1038/ncomms6258",
+            "locator": "Array fabrication and characterization"
+          },
+          {
+            "title": "Primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4259424/",
+            "locator": "Impedance and optical tests"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Graphene recording contacts",
+        "role": "Permit concurrent optical access and surface electrophysiology."
+      },
+      {
+        "name": "Transparent carrier",
+        "role": "Supports the patterned electrodes and traces."
+      },
+      {
+        "name": "Connector transition",
+        "role": "Routes to a separate electrical recorder."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "76-ieeg-microdisplay-ptnr-led-array": {
+    "configuration": "Tchoe et al. iEEG microdisplay 1,024-recording-contact and 1,024-pixel configuration.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1024,
+        "unit": "sites",
+        "note": "Electrophysiology PtNR contacts; not the separate LED array pixel count.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/",
+            "locator": "Figure 1 and integrated microdisplay"
+          },
+          {
+            "title": "Author institutional copy",
+            "url": "https://escholarship.org/content/qt27c244f6/qt27c244f6_noSplash_a56677b3d26115541411227204451d86.pdf?t=se5d4c",
+            "locator": "Array configurations"
+          }
+        ]
+      },
+      {
+        "field": "Display pixels",
+        "value": 1024,
+        "unit": "pixels",
+        "note": "In the aligned 1,024-site demonstration; a 2,048-LED design is also described, not additional electrodes.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/",
+            "locator": "Figure 1 and integrated microdisplay"
+          },
+          {
+            "title": "Author institutional copy",
+            "url": "https://escholarship.org/content/qt27c244f6/qt27c244f6_noSplash_a56677b3d26115541411227204451d86.pdf?t=se5d4c",
+            "locator": "Array configurations"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "On-device display is an optical indicator, not a validated electrical stimulation output",
+        "unit": "",
+        "note": "Visualizing signals on the implant does not establish stimulation mapping.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Tchoe et al. · Science Translational Medicine, full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/",
+            "locator": "Figure 1 and integrated microdisplay"
+          },
+          {
+            "title": "Author institutional copy",
+            "url": "https://escholarship.org/content/qt27c244f6/qt27c244f6_noSplash_a56677b3d26115541411227204451d86.pdf?t=se5d4c",
+            "locator": "Array configurations"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "PtNRGrid",
+        "role": "Electrophysiology contacts acquire cortical signals."
+      },
+      {
+        "name": "GaN display pixels",
+        "role": "Visual indicators of selected signals over the tissue."
+      },
+      {
+        "name": "External controller",
+        "role": "Processes electrode data and commands the display; not part of the pixel count."
+      }
+    ],
+    "tradeoffs": []
+  },
+  "12-actigait-implantable-drop-foot-stimulator": {
+    "configuration": "ActiGait partially implanted 4-source peroneal stimulator and 12-contact cuff in published clinical studies.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 12,
+        "unit": "sites",
+        "note": "Twelve cuff contacts in four electrical sets; twelve is not independent stimulation-channel count.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 12,
+        "unit": "contacts",
+        "note": "Physical cuff contacts, grouped into four sets.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "Independent stimulation sources",
+        "value": 4,
+        "unit": "channels",
+        "note": "Separate controllable electrical sources in the named implant system.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "Cuff axial envelope",
+        "value": 23,
+        "unit": "mm",
+        "note": "Silicone cuff dimensions in the multiple sclerosis study.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "Trials and registries",
+        "value": "NCT01116466",
+        "unit": "",
+        "note": "Sponsor-registered clinical trial; not presumed identical to the published 27-person or 33-person datasets.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Common peroneal nerve",
+        "unit": "",
+        "note": "Cuff placed around the nerve; the heel switch stays external.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "Gait timing comes from the external heel switch; not neural recording.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Heel switch",
+        "role": "External gait phase sensor triggers timing."
+      },
+      {
+        "name": "Wearable control unit",
+        "role": "Receives heel trigger and couples power and settings through a skin-side antenna."
+      },
+      {
+        "name": "Implanted stimulator",
+        "role": "Four independent sources provide patterned activation."
+      },
+      {
+        "name": "Cuff and lead",
+        "role": "Twelve contacts surround the common peroneal nerve in four sets."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Event-triggered stimulation without neural readout",
+        "detail": "Gait-linked operation depends on the external heel-switch, controller and antenna chain. Controlled comparisons and variant-specific reliability cannot be recovered from small, overlapping follow-ups.",
+        "sources": [
+          {
+            "title": "Martin et al. · Journal of Neurosurgery",
+            "url": "https://thejns.org/downloadpdf/journals/j-neurosurg/124/1/article-p70.pdf",
+            "locator": "Device description and Fig. 1"
+          },
+          {
+            "title": "ActiGait feasibility study · full text",
+            "url": "https://doi.org/10.1186/s12984-015-0096-3",
+            "locator": "FES system"
+          },
+          {
+            "title": "Sponsor-registered ActiGait protocol",
+            "url": "https://clinicaltrials.gov/study/NCT01116466",
+            "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      }
+    ]
+  },
+  "182-shenfu-jianxing-brain-spine-interface-fudan": {
+    "configuration": "Zhongshan/Fudan brain-to-spine proof of concept from March 2025; not Fudan’s later hand-compensation BCI.",
+    "claims": [
+      {
+        "field": "Target tissue",
+        "value": "Intracranial recording and spinal epidural stimulation sites",
+        "unit": "",
+        "note": "The public report identifies two anatomical interfaces but does not release exact contact layouts.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": "Not reported",
+        "unit": "",
+        "note": "Do not substitute contact counts from Fudan’s distinct hand-compensation system.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not reported",
+        "unit": "",
+        "note": "Counts for the cortical input hardware remain unverified.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Not reported",
+        "unit": "",
+        "note": "No exact paddle or lead contact layout publicly established in these sources.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      },
+      {
+        "field": "Human subjects",
+        "value": "Four initial proof-of-concept cases referenced",
+        "unit": "",
+        "note": "Three Zhongshan cases described plus one Huashan case; not a controlled cohort or additive to registry enrollment.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Intracranial electrodes",
+        "role": "Acquire brain signals related to attempted movement."
+      },
+      {
+        "name": "Neural decoder",
+        "role": "Uses intended movement signals to command spinal stimulation rather than an external cursor. Decoder package specifications were not disclosed."
+      },
+      {
+        "name": "Spinal stimulation interface",
+        "role": "Applies electrically triggered patterns at a separate epidural site."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Closed-loop logic versus recovery",
+        "detail": "Reported assisted stepping is not evidence of unaided gait or independently replicated long-term outcomes.",
+        "sources": [
+          {
+            "title": "Fudan Shanghai Medical College · original clinical team report",
+            "url": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+            "locator": "First three Zhongshan cases and additional Huashan case"
+          },
+          {
+            "title": "Fudan institutional regulatory announcement",
+            "url": "https://news.fudan.edu.cn/2025/1212/c235a147745/page.htm",
+            "locator": "Regulatory pathway language; not approval"
+          }
+        ]
+      }
+    ]
+  },
+  "212-bridge-neurotech-fusi-noninvasive-bci": {
+    "configuration": "Bridge Neurotech/Butterfly research platform announced October 2026; non-invasive functional ultrasound imaging.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "No implanted electrode sites; transducer element count is a separate hardware metric, not established here.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Bridge Neurotech technical approach",
+            "url": "https://www.bridgeneurotech.com/approach",
+            "locator": "Mechanism and transcranial limitations"
+          },
+          {
+            "title": "Butterfly official partnership release",
+            "url": "https://www.butterflynetwork.com/press-releases/bridge-neurotech-partnership",
+            "locator": "Research agreement and study announcement"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "Hemodynamic ultrasound image data are not electrophysiology channels.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Bridge Neurotech technical approach",
+            "url": "https://www.bridgeneurotech.com/approach",
+            "locator": "Mechanism and transcranial limitations"
+          },
+          {
+            "title": "Butterfly official partnership release",
+            "url": "https://www.butterflynetwork.com/press-releases/bridge-neurotech-partnership",
+            "locator": "Research agreement and study announcement"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Not applicable",
+        "unit": "",
+        "note": "The announced platform images and decodes; no electrode stimulation assembly is shown.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Bridge Neurotech technical approach",
+            "url": "https://www.bridgeneurotech.com/approach",
+            "locator": "Mechanism and transcranial limitations"
+          },
+          {
+            "title": "Butterfly official partnership release",
+            "url": "https://www.butterflynetwork.com/press-releases/bridge-neurotech-partnership",
+            "locator": "Research agreement and study announcement"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "External transcranial imaging of brain hemodynamics",
+        "unit": "",
+        "note": "No implanted hardware. The skull remains in the acoustic path.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bridge Neurotech technical approach",
+            "url": "https://www.bridgeneurotech.com/approach",
+            "locator": "Mechanism and transcranial limitations"
+          },
+          {
+            "title": "Butterfly official partnership release",
+            "url": "https://www.butterflynetwork.com/press-releases/bridge-neurotech-partnership",
+            "locator": "Research agreement and study announcement"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Programmable ultrasound chip",
+        "role": "External array provides transmit/receive hardware."
+      },
+      {
+        "name": "Functional image processor",
+        "role": "Infers hemodynamic activity from ultrasound measurements."
+      },
+      {
+        "name": "Decoder",
+        "role": "Uses imaging features rather than direct electrode voltage recordings."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "No implant, different physical signal",
+        "detail": "Spatial access and timing depend on acoustic transmission and hemodynamic response; do not rank the platform by electrode count or assume prototype feasibility proves clinical utility.",
+        "sources": [
+          {
+            "title": "Bridge Neurotech technical approach",
+            "url": "https://www.bridgeneurotech.com/approach",
+            "locator": "Mechanism and transcranial limitations"
+          },
+          {
+            "title": "Butterfly official partnership release",
+            "url": "https://www.butterflynetwork.com/press-releases/bridge-neurotech-partnership",
+            "locator": "Research agreement and study announcement"
+          }
+        ]
+      }
+    ]
+  }
+}

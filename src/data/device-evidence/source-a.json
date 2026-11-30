@@ -1,0 +1,3257 @@
+{
+  "01-utah-microelectrode-array": {
+    "configuration": "10 × 10 platinum-tipped NeuroPort array used in participant S3 (BrainGate); manufacturer options are not universal.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 100,
+        "status": "reported",
+        "unit": "electrodes",
+        "sources": [
+          {
+            "title": "Blackrock · NeuroPort Electrode IFU, rev. 3.00",
+            "url": "https://blackrockneurotech.com/wp-content/uploads/2023/04/LB-0612_NeuroPort_Array_IFU.pdf",
+            "locator": "Device description; electrode specifications"
+          }
+        ],
+        "note": "Physical penetrating sites, including sites not connected to the recording system."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 96,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Blackrock · NeuroPort Electrode IFU, rev. 3.00",
+            "url": "https://blackrockneurotech.com/wp-content/uploads/2023/04/LB-0612_NeuroPort_Array_IFU.pdf",
+            "locator": "Device description; electrode specifications"
+          },
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "Per array; not a 1,024-channel multi-array system."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 400,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Blackrock · Utah Array options",
+            "url": "https://blackrockneurotech.com/products/utah-array/",
+            "locator": "Technical specifications; see research/clinical distinctions"
+          },
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "Center-to-center in the square lattice."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 1.5,
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "Human cursor-control study; other Utah array lengths are sold."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "External NeuroPort NSP digitizer, 14-bit, in this study."
+      },
+      {
+        "field": "Array Dimensions",
+        "value": "4.2 × 4.2 mm in S3; nominally 4 × 4 mm in manufacturer overview.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Blackrock · Utah Array options",
+            "url": "https://blackrockneurotech.com/products/utah-array/",
+            "locator": "Technical specifications; see research/clinical distinctions"
+          },
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "Do not derive one from the rounded other."
+      },
+      {
+        "field": "Revision and explant experience",
+        "value": "One trial explant encountered adherent arachnoid; recovered tissue included meninges and superficial cortex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "BrainGate investigators · interim safety profile",
+            "url": "https://doi.org/10.1212/WNL.0000000000201707",
+            "locator": "Results: explant and histology"
+          }
+        ],
+        "note": "Case observation, not a rate or a prediction for other implants."
+      },
+      {
+        "field": "Lattice center span",
+        "value": 3.6,
+        "status": "inferred",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ],
+        "note": "Nine intervals × 0.400 mm. This is the outer-center distance, not the chip width."
+      }
+    ],
+    "components": [
+      {
+        "name": "Silicon base",
+        "role": "Supports the 10 × 10 penetrating shank lattice."
+      },
+      {
+        "name": "Insulated shafts",
+        "role": "Carry traces through cortex; exposed Pt tips are the interface in S3."
+      },
+      {
+        "name": "Wire bundle and pedestal",
+        "role": "Route the connected electrodes to external recording electronics."
+      },
+      {
+        "name": "NeuroPort NSP",
+        "role": "External digitizer; its sample rate is not an intrinsic shank property."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Physical count vs neural coverage",
+        "detail": "The same device has 100 physical sites and 96 wired channels. Neither number describes how many record sortable units on a given day.",
+        "sources": [
+          {
+            "title": "Blackrock · NeuroPort Electrode IFU, rev. 3.00",
+            "url": "https://blackrockneurotech.com/wp-content/uploads/2023/04/LB-0612_NeuroPort_Array_IFU.pdf",
+            "locator": "Device description; electrode specifications"
+          },
+          {
+            "title": "Simeral et al. · human cursor control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3715131/",
+            "locator": "Methods: neural recording"
+          }
+        ]
+      }
+    ]
+  },
+  "02-neuralink-n1": {
+    "configuration": "2024 US PRIME N1 with 64 × 16 electrodes, not the 2019 research platform or the separate GB-PRIME layout.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1024,
+        "status": "reported",
+        "unit": "electrodes",
+        "sources": [
+          {
+            "title": "Neuralink · PRIME progress",
+            "url": "https://neuralink.com/updates/prime-study-progress-update/",
+            "locator": "N1 specification; early clinical experience"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1024,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ],
+        "note": "Acquisition channels described by the engineering team, not chronic usable-channel yield."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 200,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ],
+        "note": "Along an individual thread only; no fixed pitch across threads."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ],
+        "note": "Approximate: engineers describe sampling just below 20 kHz per channel, not downlink frequency."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "Approximately 20 kHz per electrode in the 2024 N1; 10-bit digitization.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ]
+      },
+      {
+        "field": "Electrodes per thread",
+        "value": 16,
+        "status": "reported",
+        "unit": "electrodes",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ]
+      },
+      {
+        "field": "Thread count",
+        "value": 64,
+        "status": "reported",
+        "unit": "threads",
+        "sources": [
+          {
+            "title": "Neuralink · PRIME progress",
+            "url": "https://neuralink.com/updates/prime-study-progress-update/",
+            "locator": "N1 specification; early clinical experience"
+          }
+        ]
+      },
+      {
+        "field": "Active contact span",
+        "value": 3,
+        "status": "inferred",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          }
+        ],
+        "note": "(16 − 1) × 200 µm = 3.0 mm between outer contact centers, not insertion depth."
+      },
+      {
+        "field": "Neuron loss near sites",
+        "value": "Manufacturer preclinical histology reports mean local neuronal density about 98% of unimplanted control density.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink · preclinical tissue assessment",
+            "url": "https://neuralink.com/updates/building-safe-implantable-devices/",
+            "locator": "Figures 4–6; company preclinical histology"
+          }
+        ],
+        "note": "Relative density is not a measured 2% death rate. The company report does not establish human outcomes."
+      },
+      {
+        "field": "Gliosis and encapsulation",
+        "value": "The manufacturer reports no encapsulation in the shown preclinical histology; not a human longitudinal inflammation measurement.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink · preclinical tissue assessment",
+            "url": "https://neuralink.com/updates/building-safe-implantable-devices/",
+            "locator": "Figures 4–6; company preclinical histology"
+          }
+        ]
+      },
+      {
+        "field": "Other documented configuration",
+        "value": "GB-PRIME lists 128 threads with eight electrodes each; that arrangement also totals 1,024, but it is not the reference 64-thread geometry.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "University College London Hospitals · GB-PRIME implant",
+            "url": "https://www.uclh.nhs.uk/news/uclh-evaluate-safety-and-functionality-neuralinks-brain-computer-interface-bci-technology",
+            "locator": "31 July 2025; UK thread layout"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Skull-mounted enclosure",
+        "role": "Houses power, signal processing and wireless telemetry below the scalp."
+      },
+      {
+        "name": "Rechargeable cell and charging coil",
+        "role": "Accept power transcutaneously from an external charger."
+      },
+      {
+        "name": "Front-end ASIC",
+        "role": "Digitizes channel voltages and extracts events for wireless transfer."
+      },
+      {
+        "name": "64 flexible threads",
+        "role": "Carry distributed sites into cortex; thread placements need not form a lattice."
+      },
+      {
+        "name": "Individual recording sites",
+        "role": "A line of 16 contacts samples different locations along each thread."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Sample rate is not wireless throughput",
+        "detail": "The signal is processed on the implant. Multiplying digitizer depth by channels and sampling frequency gives an uncompressed internal stream, not the transmitted data rate.",
+        "sources": [
+          {
+            "title": "Neuralink engineers DJ Seo and Bliss Chapman · firsthand technical interview",
+            "url": "https://lexfridman.com/elon-musk-and-neuralink-team-transcript/",
+            "locator": "02:03:33 onward: thread geometry; 05:21:07: digitization"
+          },
+          {
+            "title": "Neuralink · system architecture",
+            "url": "https://neuralink.com/technology/",
+            "locator": "N1 Implant; threads; charger"
+          }
+        ]
+      },
+      {
+        "title": "Independent placement has a retention cost",
+        "detail": "Some threads retracted in the first PRIME participant, reducing effective electrode count; a nominal count cannot stand in for chronic yield.",
+        "sources": [
+          {
+            "title": "Neuralink · PRIME progress",
+            "url": "https://neuralink.com/updates/prime-study-progress-update/",
+            "locator": "N1 specification; early clinical experience"
+          }
+        ]
+      }
+    ]
+  },
+  "03-stentrode-synchron": {
+    "configuration": "Human endovascular motor-recording Stentrode, first two participants and subsequent SWITCH cohort; not a stimulation implant.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 3000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          }
+        ],
+        "note": "Intercontact spacing reported for SWITCH; a deployed cylindrical scaffold is not a planar grid."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 2000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ],
+        "note": "First-in-human acquisition configuration."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 0.3,
+        "status": "reported",
+        "unit": "mm²",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          }
+        ],
+        "note": "Reported area per Pt contact; do not back-calculate a disk diameter or merge with a separate version."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "37 ± 11 kΩ (mean ± SD), sensing electrode to infraclavicular reference; excitation frequency unspecified.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          }
+        ],
+        "note": "Not comparable to a 1-kHz bench value. 2016 sheep and saline values were not pooled."
+      },
+      {
+        "field": "Power",
+        "value": "Inductively powered implantable telemetry unit; data travels outward over infrared, not the inductive power link.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ]
+      },
+      {
+        "field": "Follow-up duration",
+        "value": 12,
+        "status": "reported",
+        "unit": "months",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          }
+        ],
+        "note": "Four implanted participants in SWITCH; no observed migration or target-vessel occlusion in this interval."
+      },
+      {
+        "field": "First demonstrated",
+        "value": "2016 chronic sheep endovascular recording study; not first human implantation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Oxley et al. · preclinical stent-electrode platform",
+            "url": "https://www.nature.com/articles/nbt.3428",
+            "locator": "2016 sheep study, Fig. 1 and impedance experiments"
+          }
+        ]
+      },
+      {
+        "field": "Scaffold diameter (nominal)",
+        "value": 8,
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ]
+      },
+      {
+        "field": "Scaffold length",
+        "value": 40,
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ]
+      },
+      {
+        "field": "Transvascular lead length",
+        "value": 50,
+        "status": "reported",
+        "unit": "cm",
+        "sources": [
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Self-expanding nitinol scaffold",
+        "role": "Apposes the wall of the superior sagittal sinus adjacent to motor cortex."
+      },
+      {
+        "name": "Circumferential Pt electrodes",
+        "role": "Pick up volume-conducted cortical potentials through the vessel boundary."
+      },
+      {
+        "name": "Transvascular lead",
+        "role": "Connects cranial contacts to the chest implant."
+      },
+      {
+        "name": "Infraclavicular receiver/transmitter",
+        "role": "Carries a remote reference; powered by an external inductive link."
+      },
+      {
+        "name": "External receiver and decoder",
+        "role": "Receives the infrared uplink and maps recorded activity to commands."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Vessel-defined access",
+        "detail": "The contacts do not penetrate cortex; useful coverage depends on venous anatomy and apposition. No observed migration over a year in four people is not proof of lifetime performance.",
+        "sources": [
+          {
+            "title": "Mitchell et al. · SWITCH cohort",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9857731/",
+            "locator": "Methods, Fig. 1 and 12-month safety results"
+          },
+          {
+            "title": "Oxley et al. · first two human participants",
+            "url": "https://doi.org/10.1136/neurintsurg-2020-016862",
+            "locator": "Methods: endovascular motor neuroprosthesis"
+          }
+        ]
+      }
+    ]
+  },
+  "07-wimagine-cea-clinatec-epidural-wireless-ecog": {
+    "configuration": "Human WIMAGINE epidural ECoG recorder in the 2023 brain–spine study. Earlier sheep hardware/contact dimensions are distinguished.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 64,
+        "status": "reported",
+        "unit": "recording sites",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ],
+        "note": "Plus five reference electrodes, not 69 recording sites."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 32,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ],
+        "note": "Simultaneously transmitted per implant at 586 Hz in the human walking experiment; 64 available recording contacts."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 2000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ],
+        "note": "Human system: diameter of the contact opening; earlier sheep study described 2.3 mm contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "4000 × 4500",
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          },
+          {
+            "title": "Sauter-Starace et al. · WIMAGINE sheep study",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2019.00847/full",
+            "locator": "Methods; Fig. 1: construction and contact array"
+          }
+        ],
+        "note": "Rectangular lattice. The 2023 human paper assigns 4 mm anteroposterior and 4.5 mm mediolateral; the 2019 sheep paper reports the reverse axis labeling. Not an isotropic scalar."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 586,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ],
+        "note": "Used in the reported human walking experiment; 1 kHz is another selectable setting."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 3.14,
+        "status": "inferred",
+        "unit": "mm²",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ],
+        "note": "Planar area = π × (2.0 mm / 2)² for the human contact opening. Not electrochemical surface area."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "586 Hz for 32 channels per implant in the human walking experiment; 1 kHz selectable in the device table.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "Input-referred noise <2.5 µV RMS at gain 990 over 0.5–292 Hz (human system table); not in-vivo SNR.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Case diameter",
+        "value": 50,
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Case thickness",
+        "value": "7–12",
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "field": "ADC resolution",
+        "value": 12,
+        "status": "reported",
+        "unit": "bits",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Reference electrodes",
+        "value": 5,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Domed titanium housing",
+        "role": "Occupies the cranial opening with its contact-bearing face toward intact dura."
+      },
+      {
+        "name": "64 PtIr contacts",
+        "role": "Epidural array records population-level potentials over sensorimotor cortex."
+      },
+      {
+        "name": "Reference contacts",
+        "role": "Five extra electrodes are not part of the 64-channel recording count."
+      },
+      {
+        "name": "Acquisition electronics",
+        "role": "Amplify, multiplex and digitize selected channels."
+      },
+      {
+        "name": "Dual antenna system",
+        "role": "One link supplies inductive power; a separate UHF antenna sends data."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "The cortical implant is not the stimulator",
+        "detail": "The separately implanted spinal pulse generator provides stimulation in the brain–spine study. WIMAGINE records cortical intent through dura.",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      },
+      {
+        "title": "Coverage trades against temporal throughput",
+        "detail": "For this experiment, 32 of 64 contacts per implant were transmitted at 586 Hz; do not equate contact count with simultaneous channels.",
+        "sources": [
+          {
+            "title": "Lorach et al. · human brain–spine interface",
+            "url": "https://www.nature.com/articles/s41586-023-06094-5",
+            "locator": "Methods: WIMAGINE devices; Extended Data Table 1"
+          }
+        ]
+      }
+    ]
+  },
+  "08-neurotrophic-electrode-kennedy-cone": {
+    "configuration": "Three-wire/two-channel human speech-cortex neurotrophic electrode; distinguish four-wire bench versions and case-specific electronics.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 3,
+        "status": "reported",
+        "unit": "wire termini",
+        "sources": [
+          {
+            "title": "Bartels et al. · neurotrophic assembly and human recordings",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2574508/",
+            "locator": "Methods: electrode preparation and connection; subject ER"
+          },
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ],
+        "note": "Includes the reference; not three independent differential channels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 2,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Bartels et al. · neurotrophic assembly and human recordings",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2574508/",
+            "locator": "Methods: electrode preparation and connection; subject ER"
+          },
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ],
+        "note": "Two differential channels use the middle gold wire as a shared reference."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ],
+        "note": "External Neuralynx acquisition after the implanted FM link in the phoneme experiment."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "30 kHz at the external digitizer in the human phoneme study.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "≤1,000 kΩ at 1 kHz AC for the prepared exposed wire face in the assembly report.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bartels et al. · neurotrophic assembly and human recordings",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2574508/",
+            "locator": "Methods: electrode preparation and connection; subject ER"
+          }
+        ],
+        "note": "Bench assembly value, not chronic in-vivo impedance; upper limit is not a mean."
+      },
+      {
+        "field": "Reference and ground",
+        "value": "The center of three wires serves as the common reference for the two differential amplifiers in participant ER.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bartels et al. · neurotrophic assembly and human recordings",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2574508/",
+            "locator": "Methods: electrode preparation and connection; subject ER"
+          },
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ]
+      },
+      {
+        "field": "Follow-up duration",
+        "value": "The decade-long subject 5 case ended with postmortem histology showing myelinated axonal processes in the glass cone.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Gearing & Kennedy · human postmortem histology",
+            "url": "https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2020.00111/full",
+            "locator": "Subject 5; Methods and histology"
+          }
+        ],
+        "note": "A single subject, not a population durability guarantee."
+      }
+    ],
+    "components": [
+      {
+        "name": "Open glass cone",
+        "role": "Provides a channel for tissue ingrowth; the cone is not a solid penetrating rod."
+      },
+      {
+        "name": "Gold microwire termini",
+        "role": "Sample nearby ingrown neurites, with the center wire acting as a reference in ER."
+      },
+      {
+        "name": "Coiled compliant leads",
+        "role": "Allow motion between the head-mounted electronics and the cortex."
+      },
+      {
+        "name": "Subscalp amplifiers and FM coils",
+        "role": "Amplify differential signals and transmit them to external electronics."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Histology confirms tissue ingrowth, not one wire per neuron",
+        "detail": "Axonal processes were found in one explanted cone. The same two differential channels can carry several units and cannot count surviving neurons.",
+        "sources": [
+          {
+            "title": "Gearing & Kennedy · human postmortem histology",
+            "url": "https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2020.00111/full",
+            "locator": "Subject 5; Methods and histology"
+          },
+          {
+            "title": "Brumberg et al. · phoneme classification",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/",
+            "locator": "Methods: signal acquisition and differential montage"
+          }
+        ]
+      }
+    ]
+  },
+  "09-paradromics-connexus-acute-first-in-human": {
+    "configuration": "Connexus cortical module; the sheep SfN experiment and the human Connect-One feasibility study are separate evidence.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 421,
+        "status": "reported",
+        "unit": "microelectrodes",
+        "sources": [
+          {
+            "title": "Paradromics · Connexus system",
+            "url": "https://paradromics.com/connexus/",
+            "locator": "Cortical module, transceiver and telemetry"
+          }
+        ]
+      },
+      {
+        "field": "Analyzed electrode count",
+        "value": 420,
+        "status": "reported",
+        "unit": "electrodes",
+        "sources": [
+          {
+            "title": "Paradromics · SfN analysis",
+            "url": "https://paradromics.com/blog/paradromics-sfn-part-2/",
+            "locator": "Electrode count sweep and electrode placement"
+          }
+        ],
+        "note": "SfN count sweep; not an assignment of the remaining site as a reference."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 300,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Paradromics · SfN analysis",
+            "url": "https://paradromics.com/blog/paradromics-sfn-part-2/",
+            "locator": "Electrode count sweep and electrode placement"
+          }
+        ],
+        "note": "Reported lateral spacing; exact two-dimensional channel-to-tip map not published here."
+      },
+      {
+        "field": "Intracortical reach",
+        "value": 1.5,
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Paradromics · Connexus system",
+            "url": "https://paradromics.com/connexus/",
+            "locator": "Cortical module, transceiver and telemetry"
+          },
+          {
+            "title": "Paradromics · SfN analysis",
+            "url": "https://paradromics.com/blog/paradromics-sfn-part-2/",
+            "locator": "Electrode count sweep and electrode placement"
+          }
+        ],
+        "note": "Distance below cortical surface, not proof of the total unexposed wire length."
+      },
+      {
+        "field": "Stability over time",
+        "value": "Company reports >4 years of follow-up on representative electrode modules in two sheep and a separate two-year full-system follow-up.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Paradromics · preclinical durability study",
+            "url": "https://paradromics.com/blog/preclinical-research/",
+            "locator": "Sheep studies: research array vs fully implanted system"
+          }
+        ],
+        "note": "Not equivalent to chronic human functional lifetime."
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "The named clinical system reads activity for communication; a therapeutic stimulation output is not established.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Paradromics · Connexus system",
+            "url": "https://paradromics.com/connexus/",
+            "locator": "Cortical module, transceiver and telemetry"
+          },
+          {
+            "title": "Paradromics · first Connect-One participant report",
+            "url": "https://paradromics.com/news/paradromics-achieves-real-time-speech-connexus-brain-computer-interface/",
+            "locator": "14 September 2026 participant update"
+          }
+        ]
+      },
+      {
+        "field": "Human functional evidence",
+        "value": "Manufacturer reported real-time speech and text in the first implanted Connect-One participant in September 2026.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Paradromics · first Connect-One participant report",
+            "url": "https://paradromics.com/news/paradromics-achieves-real-time-speech-connexus-brain-computer-interface/",
+            "locator": "14 September 2026 participant update"
+          }
+        ],
+        "note": "Company report, not an independently benchmarked cohort-level speech rate."
+      }
+    ],
+    "components": [
+      {
+        "name": "Cortical module",
+        "role": "Holds the array against the cortex and routes signals to implant electronics."
+      },
+      {
+        "name": "421 penetrating microwires",
+        "role": "Contacts sample local activity below the tissue surface."
+      },
+      {
+        "name": "Extension lead",
+        "role": "Joins the head module to the internal chest transceiver."
+      },
+      {
+        "name": "Internal/External transceiver pair",
+        "role": "Power enters inductively and data are transmitted optically through skin."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An impressive number can describe the wrong experiment",
+        "detail": "The sheep acoustic decoding information rate is neither human speech speed nor radio throughput. Human speech evidence should cite the Connect-One participant separately.",
+        "sources": [
+          {
+            "title": "Paradromics · SfN analysis",
+            "url": "https://paradromics.com/blog/paradromics-sfn-part-2/",
+            "locator": "Electrode count sweep and electrode placement"
+          },
+          {
+            "title": "Paradromics · first Connect-One participant report",
+            "url": "https://paradromics.com/news/paradromics-achieves-real-time-speech-connexus-brain-computer-interface/",
+            "locator": "14 September 2026 participant update"
+          }
+        ]
+      }
+    ]
+  },
+  "31-bioresorbable-silicon-brain-sensors": {
+    "configuration": "Small 2016 bioresorbable pressure sensor in the rat intracranial-monitoring study; thermometry and wireless modules are distinct configurations.",
+    "claims": [
+      {
+        "field": "Array Dimensions",
+        "value": "1 × 2 × 0.08 mm; approximately 0.4 mg for the small device.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "A deformable diaphragm spans a sealed trench, with a piezoresistive silicon element along its edge; this is not an ECoG grid.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "value": "Not a neural electrode array: pressure changes the sensor resistance.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Kang et al. · transient brain sensors",
+            "url": "https://www.nature.com/articles/nature16492",
+            "locator": "Figs. 1–4 and Extended Data: sensor and NFC systems"
+          }
+        ]
+      },
+      {
+        "field": "Pitch",
+        "value": "No neural recording-site lattice on this pressure sensor.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Kang et al. · transient brain sensors",
+            "url": "https://www.nature.com/articles/nature16492",
+            "locator": "Figs. 1–4 and Extended Data: sensor and NFC systems"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "The small pressure-sensor reference cavity measures 0.67 × 0.8 × 0.03 mm; not an exposed neural site.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": "Mechanical diaphragm and resistive gauge; no recording-contact area to plot.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ]
+      },
+      {
+        "field": "Pressure calibration slope",
+        "value": 83,
+        "status": "reported",
+        "unit": "Ω/mmHg",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ],
+        "note": "Bench resistance-versus-pressure slope of the sensor described in Fig. 1; not a universal gauge calibration."
+      },
+      {
+        "field": "Membrane thickness",
+        "value": 30,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ],
+        "note": "PLGA membrane; supporting substrate is 60–80 µm."
+      },
+      {
+        "field": "Data path",
+        "value": "The first rat configuration uses insulated leads to an externally mounted wireless module. The separate NFC demonstration uses a partly resorbable implanted module.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kang et al. · transient brain sensors",
+            "url": "https://www.nature.com/articles/nature16492",
+            "locator": "Figs. 1–4 and Extended Data: sensor and NFC systems"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Pressure and temperature transduction; no neural stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Kang et al. · transient brain sensors",
+            "url": "https://www.nature.com/articles/nature16492",
+            "locator": "Figs. 1–4 and Extended Data: sensor and NFC systems"
+          }
+        ]
+      },
+      {
+        "field": "Follow-up duration",
+        "value": 3,
+        "status": "reported",
+        "unit": "days",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ],
+        "note": "Fig. 3e and Supplementary Fig. 26: stable operation of polyanhydride-encapsulated pressure sensor in the rat; not time to full bioresorption."
+      },
+      {
+        "field": "Typical failure modes",
+        "value": "Beyond the tested pressure-monitoring interval, water reached electrically active regions and the air cavity; calibration stability and complete dissolution are different endpoints.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kang et al. · full primary report",
+            "url": "https://cheng.matse.illinois.edu/files/2017/01/2016-Kang-S.-Nature.pdf",
+            "locator": "Fig. 1a–e: reference cavity and pressure calibration; Fig. 2: rat placement"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Diaphragm",
+        "role": "Deflects above a sealed reference cavity."
+      },
+      {
+        "name": "Silicon strain gauge",
+        "role": "Changes resistance when pressure strains the diaphragm edge."
+      },
+      {
+        "name": "Resorbable support",
+        "role": "Nanoporous silicon or magnesium foil supports study-specific variants."
+      },
+      {
+        "name": "Interconnects and readout",
+        "role": "Conduct resistance measurements to the chosen external or implanted telemetry arrangement."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A resorbable sensor is not a fully disappearing radio",
+        "detail": "The experiments include different readout arrangements. The NFC demonstration retained a conventional chip and capacitors; do not present all wireless components as resorbable.",
+        "sources": [
+          {
+            "title": "Kang et al. · transient brain sensors",
+            "url": "https://www.nature.com/articles/nature16492",
+            "locator": "Figs. 1–4 and Extended Data: sensor and NFC systems"
+          }
+        ]
+      }
+    ]
+  },
+  "41-neo-neuracle-tsinghua-epidural-bci": {
+    "configuration": "NEO epidural system in the clinical grasp study: two four-contact strips; do not transfer other NEO generations to this configuration.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 8,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 8,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 8,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ],
+        "note": "Authors state dual-capable contacts; glove grasp in the illustrated mode is actuator driven, not electrical stimulation of the hand."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 8000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ],
+        "note": "Center-to-center along a strip."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 3200,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 1000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ],
+        "note": "Clinical grasp-study recording mode on the two four-contact epidural strips. This is the neural sample rate, not glove actuation rate."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 8.04,
+        "status": "inferred",
+        "unit": "mm²",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ],
+        "note": "Projected area of a 3.2-mm circular contact: π × (1.6 mm)². Not a measurement of electrochemical area."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "1 kHz in the eight-contact clinical prototype.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Medical silicone seals the system; paper does not specify the thickness of insulation on each trace.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Two epidural strips",
+        "role": "Sample cortical activity from above the dura over sensorimotor areas."
+      },
+      {
+        "name": "Eight contacts",
+        "role": "Four contact pads on each flexible strip."
+      },
+      {
+        "name": "Implanted titanium-alloy package and coil",
+        "role": "Supply the recording interface with power through an external coupled coil."
+      },
+      {
+        "name": "Relay and decoder",
+        "role": "Transmit and decode intent for the external pneumatic glove."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Closed loop does not imply electrical actuation",
+        "detail": "The documented grasp experiment used external pneumatic assistance; recording above the dura should not be illustrated as eight penetrating stimulation needles.",
+        "sources": [
+          {
+            "title": "NEO investigators · technical study report (preprint)",
+            "url": "https://doi.org/10.1101/2024.09.05.24313041",
+            "locator": "July 2025 revision, Fig. 1 and device description"
+          },
+          {
+            "title": "Tsinghua Medicine · NEO program",
+            "url": "https://www.med.tsinghua.edu.cn/en/info/1255/2606.htm",
+            "locator": "Clinical demonstration and wireless architecture"
+          }
+        ]
+      }
+    ]
+  },
+  "42-precision-layer-7-cortical-interface": {
+    "configuration": "FDA-cleared Layer 7-T temporary cortical array (K242618). Do not substitute contact sizes from other research geometries.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1024,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 400,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          },
+          {
+            "title": "Developer study · 1,024-site array and pitch",
+            "url": "https://www.nature.com/articles/s41551-025-01501-w",
+            "locator": "Array design, second version; Supplementary Fig. 3"
+          }
+        ],
+        "note": "Spacing of the 1,024-contact Layer 7-T in the FDA comparison table; the authors identify 400 µm uniform center pitch on their 1,024-site design. The 529-site demonstrator is a different geometry."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "50–500",
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ],
+        "note": "FDA range, not one diameter, and not the separate research model range."
+      },
+      {
+        "field": "Array Dimensions",
+        "value": "4.02 cm² electrode body surface area in the 510(k) comparison; this is not the active-region area.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "value": "Platinum contacts as identified in the subject-device column of the 510(k).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Cortical mapping stimulation only; the cleared indication excludes continuous stimulation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ]
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Label specifies maximum stimulation charge density ≤50 µC/cm²; a device limit, not an intrinsic charge-injection capacity measured for all Pt contacts.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Conformable contact film",
+        "role": "Rests on the brain surface beneath the dura without penetrating cortical tissue."
+      },
+      {
+        "name": "Platinum contact array",
+        "role": "Holds 1,024 electrical sites; contact size and pitch are separate dimensions."
+      },
+      {
+        "name": "Routing tail and connectors",
+        "role": "Carry signals to equipment above the sterile field."
+      },
+      {
+        "name": "External acquisition or mapping system",
+        "role": "Provides monitoring or mapping stimulation; the film is not a self-contained radio implant."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Clearance has a precise scope",
+        "detail": "Temporary cortical recording, monitoring and mapping under the cleared indications are distinct from a chronically implanted speech BCI. Published research variants should not be substituted for labeling.",
+        "sources": [
+          {
+            "title": "FDA K242618 · Layer 7-T 510(k) summary",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+            "locator": "Indications for use and substantial-equivalence comparison tables"
+          },
+          {
+            "title": "Hettick et al. · scalable high-density cortical arrays",
+            "url": "https://www.nature.com/articles/s41551-025-01501-w",
+            "locator": "Research configurations and intraoperative experiments"
+          }
+        ]
+      }
+    ]
+  },
+  "63-pmt-high-density-ecog-array-percutaneous-connector": {
+    "configuration": "UCSF 2023 PMT subdural speech ECoG grid in participant Bravo-3; not the 2021 128-contact grid.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 253,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 253,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ],
+        "note": "All 253 contributed signals to the feature pipeline."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 1000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ],
+        "note": "Exposed recording diameter, not the 2 mm overall contact dimension."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 3000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ],
+        "note": "Neighboring-contact center spacing in the 253-disc PMT lattice over Bravo-3’s speech cortex, not the diameter or a measure of functional resolution."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 0.785,
+        "status": "inferred",
+        "unit": "mm²",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ],
+        "note": "Circular exposed disk: π × (0.5 mm)². Not the nominal area of the 2 mm overall disk."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "The 2026 follow-on cohort including Bravo-3 used 30 kHz raw capture. The 2023 pipeline resampled to 1 kHz and extracted 200 Hz decoder features.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          },
+          {
+            "title": "UCSF investigators · simultaneous speech and gesture",
+            "url": "https://www.nature.com/articles/s41593-026-02446-2",
+            "locator": "Methods: Participants Bravo-1r, Bravo-3, Bravo-6, implant and signal acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "High gamma (70–150 Hz) and low frequency (0.3–17 Hz) features derived from surface ECoG.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Common-average re-referencing in digital processing; this does not identify the physical ground.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "UCSF investigators · simultaneous speech and gesture",
+            "url": "https://www.nature.com/articles/s41593-026-02446-2",
+            "locator": "Methods: Participants Bravo-1r, Bravo-3, Bravo-6, implant and signal acquisition"
+          }
+        ],
+        "note": "Raw cortical data in the 2026 follow-on study, including Bravo-3; not the 200 Hz feature stream."
+      }
+    ],
+    "components": [
+      {
+        "name": "Disk contact grid",
+        "role": "Consists of 253 disk-shaped electrodes at 3-mm pitch."
+      },
+      {
+        "name": "Cortical contact opening",
+        "role": "Only the 1-mm opening contacts the tissue, not the entire disk."
+      },
+      {
+        "name": "Percutaneous connector",
+        "role": "Links implant leads to the external recording system."
+      },
+      {
+        "name": "Speech decoder",
+        "role": "Converts group-level cortical signals to study-specific communication outputs."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Two cohorts, two layouts",
+        "detail": "The 2021 128-contact array and 2023 253-contact array have different spacing and coverage. Selecting one geometry avoids inventing a hybrid device.",
+        "sources": [
+          {
+            "title": "Metzger et al. · speech decoding and avatar control",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10826467/",
+            "locator": "Methods: neural implant and processing; Fig. 1"
+          },
+          {
+            "title": "Moses et al. · 2021 speech neuroprosthesis",
+            "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa2027540",
+            "locator": "Earlier 128-electrode speech array, supplementary appendix"
+          }
+        ]
+      }
+    ]
+  },
+  "98-stimnet-ultraflexible-stimulation-thread": {
+    "configuration": "Single 32-contact StimNET thread in the 2023 mouse intracortical recording/stimulation study.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 32,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 32,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ],
+        "note": "All 32 sites on this shank are individually addressable; this is not a count of simultaneously operating stimulation sources."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 24,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 60,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ],
+        "note": "Center-to-center separation of adjacent 24 µm microcontacts on the single StimNET shank; more widely separated site pairs were also tested."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 452.4,
+        "status": "inferred",
+        "unit": "µm²",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ],
+        "note": "Nominal projected area of a circular 24-µm disk, π × 12²; electrochemical effective area differs."
+      },
+      {
+        "field": "Gliosis and encapsulation",
+        "value": "Mouse cortical sections showed little glial scarring around active or passive portions under the tested protocol.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ]
+      },
+      {
+        "field": "Neuron loss near sites",
+        "value": "NeuN-stained sections showed near-contact neuronal density comparable to distant comparison regions in the examined mice.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Lycke et al. · chronic intracortical microstimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+            "locator": "Fig. 1, fabrication; Fig. 5, histology; Fig. 6, chronic electrical results"
+          }
+        ],
+        "note": "Does not establish all-time absence of damage or predict human thresholds."
+      }
+    ],
+    "components": [
+      {
+        "name": "Tapered polyimide thread",
+        "role": "Carries 32 sites along its compliant intracortical shaft."
+      },
+      {
+        "name": "Iridium-oxide contact film",
+        "role": "Interfaces ionic tissue currents with the metal interconnects."
+      },
+      {
+        "name": "Polyimide cap rings",
+        "role": "Reinforce boundaries around the contact openings."
+      },
+      {
+        "name": "Temporary insertion support",
+        "role": "Supports placement; the stiff shuttle is not a permanent part of the implanted thread."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Local evidence, not a universal activation radius",
+        "detail": "Optically observed responses and behavioral detection were measured in mice. Recruitment changes with current, pulse timing and proximity to local cells.",
+        "sources": [
+          {
+            "title": "Lycke et al. · published StimNET results",
+            "url": "https://doi.org/10.1016/j.celrep.2023.112554",
+            "locator": "Mouse imaging, behavior and histology"
+          }
+        ]
+      }
+    ]
+  },
+  "174-axoft-fleuron-ultrasoft-neural-probe": {
+    "configuration": "Fleuron 128-channel acute clinical program; 32 µm electrical characterization and longer-term recordings are separate preclinical/bench evidence.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          },
+          {
+            "title": "FINESSE trial · ClinicalTrials.gov",
+            "url": "https://clinicaltrials.gov/study/NCT06673264",
+            "locator": "Device description and study design"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 39.6,
+        "status": "reported",
+        "unit": "kΩ",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          }
+        ],
+        "note": "Mean ± SD 39.6 ± 8.0 kΩ at 1 kHz; 32-µm Pt-black test contacts across ten fabricated wafers. Not human in-vivo impedance.",
+        "plot": false
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "32-µm-diameter Pt-black contacts were characterized in bench tests. Do not assign this diameter to all human sites.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          }
+        ]
+      },
+      {
+        "field": "Contact coating",
+        "value": "Pt black on the impedance test contacts; separate stimulation endurance tests used TiN.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Acute intracortical unit and field-potential recordings, separately from chronic rodent recording sessions.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Fluorinated elastomer film",
+        "role": "Provides a very compliant insulated carrier for depth-resolved contacts."
+      },
+      {
+        "name": "Contact metallization",
+        "role": "Ends of embedded traces interface with tissue; test coatings vary."
+      },
+      {
+        "name": "Removable tungsten stylet",
+        "role": "Temporarily stiffens the shaft for placement."
+      },
+      {
+        "name": "Headstage",
+        "role": "Receives signals from the flexible contact traces."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Soft after insertion is not soft during placement",
+        "detail": "A stiff removable stylet provides insertion support. Preclinical imaging of probe visibility is not an MR-conditional label for a human system.",
+        "sources": [
+          {
+            "title": "Axoft et al. · Fleuron technical report (preprint)",
+            "url": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+            "locator": "Fig. 1G, wafer-batch electrical characterization; clinical vs chronic animal experiments"
+          },
+          {
+            "title": "FINESSE trial · ClinicalTrials.gov",
+            "url": "https://clinicaltrials.gov/study/NCT06673264",
+            "locator": "Device description and study design"
+          }
+        ]
+      }
+    ]
+  },
+  "176-inbrain-graphene-cortical-interface": {
+    "configuration": "INBRAIN graphene cortical interface for temporary intraoperative tumor mapping in NCT06368310; human GCI architecture, not a chronic deep-brain therapy.",
+    "claims": [
+      {
+        "field": "Electrode count",
+        "value": "12 macroscale contact regions plus 48 separate microelectrodes; constituent microstructures of macrocontacts must not be counted as additional independent channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      },
+      {
+        "field": "Macroscale contacts",
+        "value": 12,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      },
+      {
+        "field": "Independent microelectrodes",
+        "value": 48,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "Nominal diameters: 1.0 mm for macrocontacts, 25 µm for individual microelectrodes. No penetrating shank.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "value": "Nanoporous reduced-graphene-oxide matrices at the contacts.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 490.9,
+        "status": "inferred",
+        "unit": "µm²",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ],
+        "note": "Projected area of ONE 25 µm microelectrode: π × (12.5 µm)². Not internal pore area or macrocontact area."
+      },
+      {
+        "field": "Human subjects",
+        "value": "Eight treated; no device-related adverse events through surgical discharge in the sponsor centre’s completed intraoperative series.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Manchester NIHR research centre · study report",
+            "url": "https://www.manchesterbrc.nihr.ac.uk/news-and-events/study-shows-safety-of-worlds-first-human-graphene-based-brain-computer-interface-operation/",
+            "locator": "22 April 2026; clinical study context and sponsor"
+          }
+        ],
+        "note": "A perioperative observation, not a chronic safety finding."
+      }
+    ],
+    "components": [
+      {
+        "name": "Thin conformable sheet",
+        "role": "Lays graphene contacts on the surgical cortical surface."
+      },
+      {
+        "name": "Macroscale contact regions",
+        "role": "Composite regions address tissue at a different spatial scale than the small contacts."
+      },
+      {
+        "name": "Individual microelectrodes",
+        "role": "48 separate 25-µm electrodes provide small-contact sampling."
+      },
+      {
+        "name": "External acquisition chain",
+        "role": "Connects the temporary array to the intraoperative monitoring system."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A macrocontact is not hundreds of independent channels",
+        "detail": "Reported microstructure within a composite pad increases material interface area; individual electrical addressability is a property of the wiring, not the feature count.",
+        "sources": [
+          {
+            "title": "Manchester investigators · human GCI interim abstract",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+            "locator": "SURG-92; contact layout and interim high-gamma observations"
+          }
+        ]
+      }
+    ]
+  },
+  "210-cortec-brain-interchange-closed-loop-bci": {
+    "configuration": "32-channel Brain Interchange sensing/stimulation platform in the stroke-rehabilitation protocol.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 32,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          },
+          {
+            "title": "Brain Interchange · stroke study protocol",
+            "url": "https://doi.org/10.1227/neuprac.0000000000000323",
+            "locator": "Investigational hardware and study design"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 32,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          }
+        ],
+        "note": "An output can be routed to any of the 32 contacts, not 32 independent simultaneous current sources."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 1000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          },
+          {
+            "title": "Brain Interchange · stroke study protocol",
+            "url": "https://doi.org/10.1227/neuprac.0000000000000323",
+            "locator": "Investigational hardware and study design"
+          }
+        ],
+        "note": "Per-channel acquisition rate in the 32-channel Brain Interchange recording specification, not a stimulation pulse frequency."
+      },
+      {
+        "field": "ADC resolution",
+        "value": 16,
+        "status": "reported",
+        "unit": "bits",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Manufacturer lists one reference and one switchable ground in addition to the 32 neural channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "Manufacturer specifies ≤2.7 µV RMS in 0.1–400 Hz for the recording front end, not in-vivo SNR.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "CorTec · Brain Interchange product specification",
+            "url": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+            "locator": "Recording and stimulation technical specification"
+          }
+        ]
+      },
+      {
+        "field": "Data path",
+        "value": "Cortical electrodes → implanted electronics → external transcutaneous link and computer; the external headpiece supplies inductive power.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "OMNI-BIC research group · hardware and API",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11131587/",
+            "locator": "Brain Interchange System Overview"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Surface contact mats",
+        "role": "Couple cortical field potentials or stimulation currents to tissue."
+      },
+      {
+        "name": "Implant electronics",
+        "role": "Amplify and digitize recordings, and route stimulation to selected contacts."
+      },
+      {
+        "name": "Inductive receiver coil",
+        "role": "Powers the implant under an external headpiece."
+      },
+      {
+        "name": "External headpiece and computer",
+        "role": "Exchange data/programs and implement experiment-specific control logic."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Capability is not the protocol",
+        "detail": "A bidirectional implant can support feedback control, yet the published stroke protocol specifically studies open-loop stimulation.",
+        "sources": [
+          {
+            "title": "Brain Interchange · stroke study protocol",
+            "url": "https://doi.org/10.1227/neuprac.0000000000000323",
+            "locator": "Investigational hardware and study design"
+          },
+          {
+            "title": "OMNI-BIC research group · hardware and API",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11131587/",
+            "locator": "Brain Interchange System Overview"
+          }
+        ]
+      }
+    ]
+  },
+  "211-ability-neurotech-fully-implantable-communication-bci": {
+    "configuration": "ABILITY optical communication BCI in the Utrecht chronic-study design; TUM intraoperative testing is separate evidence.",
+    "claims": [
+      {
+        "field": "Array count",
+        "value": 4,
+        "status": "reported",
+        "unit": "surface arrays",
+        "sources": [
+          {
+            "title": "ABILITY Neurotech · Utrecht clinical study",
+            "url": "https://abilityneuro.com/clinical-trial/",
+            "locator": "Study design and electrode arrays"
+          }
+        ],
+        "note": "Do not convert four arrays into four recording channels or assume a number of contacts per array."
+      },
+      {
+        "field": "Target tissue",
+        "value": "ECoG arrays lie on the cortical surface; this configuration does not use penetrating recording shanks.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "ABILITY Neurotech · Utrecht clinical study",
+            "url": "https://abilityneuro.com/clinical-trial/",
+            "locator": "Study design and electrode arrays"
+          }
+        ]
+      },
+      {
+        "field": "Data path",
+        "value": "Raw neural data cross the skin optically to external processing hardware.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "ABILITY Neurotech · platform",
+            "url": "https://abilityneuro.com/",
+            "locator": "Battery-free optical-link platform and first-in-human acute testing announcement"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "value": "The described implant is battery-free; a battery-life comparison with rechargeable implants is inapplicable.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "ABILITY Neurotech · platform",
+            "url": "https://abilityneuro.com/",
+            "locator": "Battery-free optical-link platform and first-in-human acute testing announcement"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Four surface arrays",
+        "role": "Collect ECoG for communication in the proposed Utrecht study."
+      },
+      {
+        "name": "Implant electronics",
+        "role": "Acquire signals without an implanted battery."
+      },
+      {
+        "name": "Optical transmitter/receiver link",
+        "role": "Transfers neural data through skin for external decoding."
+      },
+      {
+        "name": "Communication decoder",
+        "role": "Maps recorded activity into computer commands."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Acute use is not chronic evidence",
+        "detail": "The TUM operating-room test and Utrecht chronic-study protocol have different exposures and endpoints; a recruiting study is not a completed chronic outcome.",
+        "sources": [
+          {
+            "title": "ABILITY Neurotech · Utrecht clinical study",
+            "url": "https://abilityneuro.com/clinical-trial/",
+            "locator": "Study design and electrode arrays"
+          },
+          {
+            "title": "ABILITY Neurotech · platform",
+            "url": "https://abilityneuro.com/",
+            "locator": "Battery-free optical-link platform and first-in-human acute testing announcement"
+          }
+        ]
+      }
+    ]
+  },
+  "32-brown-implantable-wireless-neural-interface-borton": {
+    "configuration": "Borton 2013 fully implanted, rechargeable 100-channel neurosensor in large animals; not the later external headstage.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 100,
+        "status": "reported",
+        "unit": "sites",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ],
+        "note": "100-element MEA in this design, not a statement that 100 units were isolated."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 100,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ],
+        "note": "Per-channel broadband acquisition in the fully implanted 100-channel Borton architecture, before wireless encoding."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "8.6 µV RMS input-referred preamplifier noise; electronic noise rather than in-vivo neural SNR.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ]
+      },
+      {
+        "field": "Enclosure size",
+        "value": "56 × 42 × 9",
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Brown University · implanted neurosensor overview",
+            "url": "https://archive2.news.brown.edu/2007-2015/articles/2013/02/wireless.html",
+            "locator": "Lab description of sealed enclosure and charging"
+          }
+        ],
+        "note": "Approximate envelope, excluding the array and flexible conductors."
+      },
+      {
+        "field": "Amplifier chip size",
+        "value": "5.2 × 4.9",
+        "status": "reported",
+        "unit": "mm",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ],
+        "note": "Preamplifier ASIC; the 2 × 2 mm controller is a different die."
+      }
+    ],
+    "components": [
+      {
+        "name": "Intracortical array",
+        "role": "Samples signals from neurons in tissue."
+      },
+      {
+        "name": "Hermetic feedthrough and titanium case",
+        "role": "Separate implanted electronics from body fluids."
+      },
+      {
+        "name": "Preamplifier and converters",
+        "role": "Amplify and digitize 100 channels before transmission."
+      },
+      {
+        "name": "Rechargeable cell and coil",
+        "role": "Power the subcutaneous implant."
+      },
+      {
+        "name": "Telemetry radio",
+        "role": "Sends digitized broadband data to the external receiver."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Headstage performance is not tissue performance",
+        "detail": "The 8.6 µV RMS value describes the electronics; electrode coupling, physiological noise and movement also contribute in vivo.",
+        "sources": [
+          {
+            "title": "Borton et al. · chronic implantable wireless recorder",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3638022/",
+            "locator": "Figs. 2–3: implant assembly and active electronics"
+          }
+        ]
+      }
+    ]
+  },
+  "33-wireless-neurosensor-yin-2014": {
+    "configuration": "Yin 2014 removable external wireless neurosensor on a percutaneous connector; the array is implanted but the instrument enclosure is not.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 96,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          }
+        ],
+        "note": "The 100 front-end inputs additionally include three movement channels and a calibration reference."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          }
+        ],
+        "note": "Raw per-channel acquisition at the removable headstage; movement, calibration and neural streams share the data frame."
+      },
+      {
+        "field": "Accelerometer channels",
+        "value": 3,
+        "status": "reported",
+        "unit": "axes",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          }
+        ]
+      },
+      {
+        "field": "Calibration reference",
+        "value": 1,
+        "status": "reported",
+        "unit": "input",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "The headstage is compatible with different implanted probes; its electronics do not define a fixed cortical contact map.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          },
+          {
+            "title": "EPFL · authors’ primary article PDF",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf",
+            "locator": "Head-mounted sensor; wireless receiver network"
+          }
+        ]
+      },
+      {
+        "field": "Thermal management",
+        "value": "This head-mounted enclosure is outside the skin; no temperature rise of a fully implanted radio can be inferred from its operation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "EPFL · authors’ primary article PDF",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf",
+            "locator": "Head-mounted sensor; wireless receiver network"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Implanted array and pedestal",
+        "role": "Carry cortex-derived signals through a percutaneous connector."
+      },
+      {
+        "name": "External headstage",
+        "role": "Houses amplification, battery and radio outside the skin."
+      },
+      {
+        "name": "Three-axis accelerometer",
+        "role": "Uses three inputs to record motion with the neural signals."
+      },
+      {
+        "name": "Receiver network",
+        "role": "Synchronized, distributed antennas limit wireless dropouts as the animal moves."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A 100-input chip does not provide 100 neural traces",
+        "detail": "Head motion and calibration occupy four inputs. The output can align activity with movement but the enclosure is not a sealed chronic neural implant.",
+        "sources": [
+          {
+            "title": "Yin et al. · portable neural headstage",
+            "url": "https://doi.org/10.1016/j.neuron.2014.11.010",
+            "locator": "Fig. 2 and experimental procedures: channel allocations, ADC and enclosure"
+          },
+          {
+            "title": "EPFL · authors’ primary article PDF",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf",
+            "locator": "Head-mounted sensor; wireless receiver network"
+          }
+        ]
+      }
+    ]
+  },
+  "45-beinao-1-cibr-neucyber": {
+    "configuration": "Beinao-1 flexible cortical surface interface in the CIBR/NeuCyber research program; not the penetrating Beinao-2 system.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "CIBR · original Beinao-1 clinical engineering report (Chinese)",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+            "locator": "March 2025: 128 simultaneous channels and signal routing"
+          }
+        ]
+      },
+      {
+        "field": "Data path",
+        "value": "Flexible cortical array → implanted acquisition and processing → wireless transfer → decoder and assistive output.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "CIBR · original Beinao-1 clinical engineering report (Chinese)",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+            "locator": "March 2025: 128 simultaneous channels and signal routing"
+          },
+          {
+            "title": "CIBR · Beinao-1 rehabilitation project",
+            "url": "https://en.cibr.ac.cn/detail/cibrNewsnews/7242523b4fca4549b9443e6b7dc56fa8",
+            "locator": "October 2026: recording, processing and rehabilitation applications"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Cortical population activity for motor or speech decoding; not a count of isolated neurons.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "CIBR · original Beinao-1 clinical engineering report (Chinese)",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+            "locator": "March 2025: 128 simultaneous channels and signal routing"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "The reported brain-controlled muscle stimulation uses a separate actuator; this does not establish cortical stimulation from the recording array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "CIBR · original Beinao-1 clinical engineering report (Chinese)",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+            "locator": "March 2025: 128 simultaneous channels and signal routing"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flexible cortical array",
+        "role": "Couples to broad surface potentials without penetrating shanks."
+      },
+      {
+        "name": "Implanted acquisition unit",
+        "role": "Acquires 128 channels together."
+      },
+      {
+        "name": "Wireless link",
+        "role": "Transfers data for decoding."
+      },
+      {
+        "name": "External actuator",
+        "role": "Depending on study, computer, arm or a peripheral stimulator follows decoded intent."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An effective channel is not a sorted neuron",
+        "detail": "The institute reports postoperative operational-channel yield. That number is neither the accuracy of its decoder nor single-unit yield.",
+        "sources": [
+          {
+            "title": "CIBR · original Beinao-1 clinical engineering report (Chinese)",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+            "locator": "March 2025: 128 simultaneous channels and signal routing"
+          }
+        ]
+      }
+    ]
+  },
+  "178-stairmed-wrs-ultraflexible-wireless-bci": {
+    "configuration": "Chronic WRS01/WRS64 with a separate published uFINE intraoperative research configuration. Numerical microgeometry below belongs only to the acute study.",
+    "claims": [
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "Separate human uFINE intraoperative array: round recording sites, 50 µm diameter, spaced 65 µm apart. Chronic WRS01 geometry is not established by these measurements.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "25 kHz in the external StairPlex system used for the uFINE intraoperative study. Not asserted for the WRS01 wireless implant.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "52.99 ± 0.49 kΩ at 1 kHz across six uFINE recording sites (mean ± SD), preclinical electrical characterization of the acute-study array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 1963.5,
+        "status": "inferred",
+        "unit": "µm²",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          }
+        ],
+        "note": "Nominal flat disk of diameter 50 µm in the intraoperative uFINE probe only: π × 25². Not a WRS01 chronic contact measurement."
+      },
+      {
+        "field": "uFINE configuration",
+        "value": "128 contacts on two shanks in the main acute configuration; the 256-site example is a distinct four-shank array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Chronic wireless module",
+        "role": "Records from the WRS clinical implant and communicates externally."
+      },
+      {
+        "name": "Intracortical flexible electrodes",
+        "role": "Sample local cortical electrical activity."
+      },
+      {
+        "name": "External data and energy transmitter",
+        "role": "Supports the chronic study system."
+      },
+      {
+        "name": "Acute StairPlex equipment (separate)",
+        "role": "Used to characterize uFINE intraoperatively, not a component implanted long-term."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not turn a strong methods section into the wrong datasheet",
+        "detail": "The 25 kHz rate, 50 µm disks and 1 kHz impedance are unusually rich acute uFINE data. The chronic trial does not identify them as WRS01 specifications.",
+        "sources": [
+          {
+            "title": "StairMed investigators · human uFINE intraoperative arrays",
+            "url": "https://www.nature.com/articles/s41467-026-71443-7",
+            "locator": "2026 Methods and Fig. 1: geometry, EIS and StairPlex acquisition"
+          },
+          {
+            "title": "StairMed · chronic RISE trial",
+            "url": "https://clinicaltrials.gov/study/NCT06829212",
+            "locator": "Device and study design; chronic WRS configuration"
+          }
+        ]
+      }
+    ]
+  },
+  "179-neuroxess-flexible-ecog-256-channel-bci": {
+    "configuration": "256-channel ECoG configuration in the 2025 Mandarin speech-decoding study; not the separate 64-channel fully implanted Triple-F.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "status": "reported",
+        "unit": "contacts",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 256,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 15000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ],
+        "note": "Synchronized raw ECoG and audio acquisition."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 3000,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ],
+        "note": "Adjacent contact centers on the cortical surface in the 256-site Mandarin speech study; not a specification for the separate 64-channel system."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 1300,
+        "status": "reported",
+        "unit": "µm",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 1.33,
+        "status": "inferred",
+        "unit": "mm²",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ],
+        "note": "Nominal planar area = π × (1.3 mm / 2)² per disk, not an electrochemical area measurement."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "15 kHz synchronous raw neural/audio capture in this study; later feature sampling is not the ADC rate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flexible ECoG sheet",
+        "role": "Conforms over cortical regions recruited by speech."
+      },
+      {
+        "name": "256 disks",
+        "role": "1.3-mm recording contacts on a 3-mm lattice."
+      },
+      {
+        "name": "Headstage and external acquisition",
+        "role": "Read the array; the study does not establish an all-implanted optical or radio link."
+      },
+      {
+        "name": "Speech decoder",
+        "role": "Associates surface activity with attempted or produced speech under the reported task."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "The shared brand does not imply shared hardware",
+        "detail": "This 256-contact speech array and the battery-powered 64-channel Triple-F are different systems; geometry and radio claims do not transfer between them.",
+        "sources": [
+          {
+            "title": "NeuroXess investigators · Mandarin decoding study",
+            "url": "https://doi.org/10.1126/sciadv.adz9968",
+            "locator": "Methods: ECoG array, task and 15-kHz acquisition"
+          },
+          {
+            "title": "NeuroXess · results of the speech study",
+            "url": "https://en.neuroxess.com/news/worlds-first-neuroxesss/",
+            "locator": "Clinical collaboration and scope"
+          }
+        ]
+      }
+    ]
+  },
+  "180-neuroxess-triple-f-fully-implanted-subdural-bci": {
+    "configuration": "Triple-F fully implanted subdural system with the manufacturer’s 64-channel acquisition ASIC; distinguish 256-channel research ECoG.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 64,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "NeuroXess · clinical platform specifications",
+            "url": "https://en.neuroxess.com/clinical-medicine/",
+            "locator": "Triple-F system section: Neural Recording ASIC and implantable neural processor"
+          }
+        ],
+        "note": "Manufacturer-stated capability, not evidence that all channels retained usable signals in all participants."
+      },
+      {
+        "field": "ADC resolution",
+        "value": 16,
+        "status": "reported",
+        "unit": "bits",
+        "sources": [
+          {
+            "title": "NeuroXess · clinical platform specifications",
+            "url": "https://en.neuroxess.com/clinical-medicine/",
+            "locator": "Triple-F system section: Neural Recording ASIC and implantable neural processor"
+          }
+        ]
+      },
+      {
+        "field": "Onboard electronics",
+        "value": "ASIC includes a low-noise analog front end, 16-bit ADCs, programmable gain (four settings), impedance testing and digital filters.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroXess · clinical platform specifications",
+            "url": "https://en.neuroxess.com/clinical-medicine/",
+            "locator": "Triple-F system section: Neural Recording ASIC and implantable neural processor"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Cortical surface beneath dura, not intracortical penetration.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroXess · second Triple-F case (Chinese)",
+            "url": "https://www.neuroxess.com/news/kejixiangshan/",
+            "locator": "23 April 2026: subdural location and peripheral FES demonstration"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Second clinical demonstration used decoded cortical intent to drive separate functional electrical stimulation of peripheral muscles; no cortical output established by that experiment.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroXess · second Triple-F case (Chinese)",
+            "url": "https://www.neuroxess.com/news/kejixiangshan/",
+            "locator": "23 April 2026: subdural location and peripheral FES demonstration"
+          }
+        ]
+      },
+      {
+        "field": "Data path",
+        "value": "Subdural recording → implanted processing → wireless data → external assistive system; wireless charging serves the internal rechargeable power system.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroXess · clinical platform specifications",
+            "url": "https://en.neuroxess.com/clinical-medicine/",
+            "locator": "Triple-F system section: Neural Recording ASIC and implantable neural processor"
+          },
+          {
+            "title": "NeuroXess · second Triple-F case (Chinese)",
+            "url": "https://www.neuroxess.com/news/kejixiangshan/",
+            "locator": "23 April 2026: subdural location and peripheral FES demonstration"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flexible subdural array",
+        "role": "Records population activity without entering cortex."
+      },
+      {
+        "name": "64-channel recording ASIC",
+        "role": "Digitizes signals with adjustable analog gain."
+      },
+      {
+        "name": "Sealed processor and rechargeable supply",
+        "role": "Power and data cross skin without an external cable."
+      },
+      {
+        "name": "External FES controller (demonstration)",
+        "role": "Uses decoded commands to produce peripheral muscle contraction."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Preserved conductivity is not preserved neural yield",
+        "detail": "ASIC channel capacity, electrode continuity, decoder performance and chronic signal stability are different endpoints. An impedance test does not itself demonstrate all four.",
+        "sources": [
+          {
+            "title": "NeuroXess · clinical platform specifications",
+            "url": "https://en.neuroxess.com/clinical-medicine/",
+            "locator": "Triple-F system section: Neural Recording ASIC and implantable neural processor"
+          },
+          {
+            "title": "NeuroXess · second Triple-F case (Chinese)",
+            "url": "https://www.neuroxess.com/news/kejixiangshan/",
+            "locator": "23 April 2026: subdural location and peripheral FES demonstration"
+          }
+        ]
+      }
+    ]
+  },
+  "181-stairmed-wrs02-256-channel-wireless-bci": {
+    "configuration": "WRS02 second-generation wireless intracortical BCI; do not substitute acute uFINE or WRS01 specifications.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 256,
+        "status": "reported",
+        "unit": "channels",
+        "sources": [
+          {
+            "title": "CEBSIT · WRS01 report and WRS02 upgrade",
+            "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
+            "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          }
+        ],
+        "note": "Generation named at the research team’s announcement; individual channel pitch, sample rate and contact map not specified there."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Invasive wireless acquisition of neural activity; the DBS stimulator in the same product announcement is separate hardware.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "StairMed · WRS02 product unveiling (Chinese)",
+            "url": "https://www.stairmed.com/xinwenzaixian.html",
+            "locator": "5 December 2025 manufacturer release: WRS02 and a separately announced deep-brain stimulator"
+          },
+          {
+            "title": "CEBSIT · WRS01 report and WRS02 upgrade",
+            "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
+            "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Implantable electrode interface",
+        "role": "Provides the WRS02 intracortical recording inputs."
+      },
+      {
+        "name": "Wireless acquisition electronics",
+        "role": "Acquire the second-generation system’s 256 channels."
+      },
+      {
+        "name": "External decoding and control equipment",
+        "role": "Turns the neural data into device-control outputs; exact radio and internal component dimensions are not public in the cited report."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Upgrade does not imply identical internals",
+        "detail": "The 256-channel count belongs to WRS02. It cannot be used to infer that a WRS01, the acute uFINE test arrays or the DBS platform shares its architecture.",
+        "sources": [
+          {
+            "title": "CEBSIT · WRS01 report and WRS02 upgrade",
+            "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
+            "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          },
+          {
+            "title": "StairMed · WRS02 product unveiling (Chinese)",
+            "url": "https://www.stairmed.com/xinwenzaixian.html",
+            "locator": "5 December 2025 manufacturer release: WRS02 and a separately announced deep-brain stimulator"
+          }
+        ]
+      }
+    ]
+  },
+  "184-zhiran-ultra-100-channel-flexible-bci-leap": {
+    "configuration": "Zhiran LEAP intracortical flexible BCI; quantitative acquisition figures attributed to developer presentation, not independently measured rates or later 1,000-channel versions.",
+    "claims": [
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "unit": "Hz",
+        "sources": [
+          {
+            "title": "Song Qi · acquisition system, presentation report (Chinese)",
+            "url": "https://kjj.gz.gov.cn/xydt/content/post_10582974.html",
+            "locator": "December 2025 CEO description of the >100-channel platform"
+          }
+        ],
+        "note": "30-kHz acquisition capability reported by the developer; not Bluetooth transmission or behavioral-loop rate."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "Company describes 30 kHz acquisition; this is not the wireless payload throughput or a clinical accuracy figure.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Song Qi · acquisition system, presentation report (Chinese)",
+            "url": "https://kjj.gz.gov.cn/xydt/content/post_10582974.html",
+            "locator": "December 2025 CEO description of the >100-channel platform"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Intracortical flexible electrodes acquire local neuronal signals; cranial recording electronics are fully implanted.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Beijing Tiantan Hospital · LEAP investigator report",
+            "url": "https://www.bjtth.cn/Html/News/Articles/214568.html",
+            "locator": "18 May 2026; platform, battery and trial design"
+          }
+        ]
+      },
+      {
+        "field": "Micromotion sensitivity",
+        "value": "Developer describes kirigami-like patterned traces that accommodate stretch by bending/twisting. That is a mechanical design goal, not proof of absent tissue motion.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Song Qi · six-month implant design update (Chinese)",
+            "url": "https://www.ncsti.gov.cn/kjdt/scyq/wlkxc/wldt/202611/t20261124_265235.html",
+            "locator": "CEO interview, 24 Nov 2026; mechanical compliance mechanism"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "value": "Implanted rechargeable battery with transcutaneous charging.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Beijing Tiantan Hospital · LEAP investigator report",
+            "url": "https://www.bjtth.cn/Html/News/Articles/214568.html",
+            "locator": "18 May 2026; platform, battery and trial design"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Patterned flexible intracortical contacts",
+        "role": "Record local activity; compliance is intended to accommodate brain motion."
+      },
+      {
+        "name": "Implanted acquisition electronics",
+        "role": "Amplify and digitize neural signals."
+      },
+      {
+        "name": "Rechargeable cell and wireless link",
+        "role": "Allow the system to operate without a permanent external cable."
+      },
+      {
+        "name": "External decoder",
+        "role": "Translates the acquired activity for experimental motor control."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Micromotion mitigation is a design premise",
+        "detail": "An elastically compliant route can limit transmitted load; without participant-level displacement measurements it cannot be called a measured reduction of cortical damage.",
+        "sources": [
+          {
+            "title": "Beijing Tiantan Hospital · LEAP investigator report",
+            "url": "https://www.bjtth.cn/Html/News/Articles/214568.html",
+            "locator": "18 May 2026; platform, battery and trial design"
+          },
+          {
+            "title": "Song Qi · six-month implant design update (Chinese)",
+            "url": "https://www.ncsti.gov.cn/kjdt/scyq/wlkxc/wldt/202611/t20261124_265235.html",
+            "locator": "CEO interview, 24 Nov 2026; mechanical compliance mechanism"
+          }
+        ]
+      }
+    ]
+  },
+  "189-nankai-rongyuan-interventional-bci": {
+    "configuration": "Nankai/Rongyuan intravascular motor-recording system in its first reported human case; the five-month PSD experiment is a separate animal study.",
+    "claims": [
+      {
+        "field": "Target tissue",
+        "value": "Intracranial vessel wall adjacent to the cortical source; access through the neck, not a cortical needle array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Nankai University · human interventional BCI report",
+            "url": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
+            "locator": "Human clinical case: access route, host vessel and rehabilitation"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Vascularly recorded brain potentials used to classify motor intent; no evidence of individual sorted-neuron channels in the human report.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Nankai University · human interventional BCI report",
+            "url": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
+            "locator": "Human clinical case: access route, host vessel and rehabilitation"
+          }
+        ]
+      },
+      {
+        "field": "Stability over time",
+        "value": "Authors report no decline of main-band spectral power over five months in a quadruped. This does not establish the human signal’s five-month stability.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · quadruped interventional recordings",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/40257874/",
+            "locator": "2025 animal study: spectral stability and held-out motion classification"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "value": "The human report identifies a stent-electrode array but does not quantify the contact count.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Nankai University · human interventional BCI report",
+            "url": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
+            "locator": "Human clinical case: access route, host vessel and rehabilitation"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Intravascular scaffold",
+        "role": "Expands to hold its contacts near the intracranial vessel wall."
+      },
+      {
+        "name": "Recording contacts",
+        "role": "Sense volume-conducted brain signals at the vascular interface."
+      },
+      {
+        "name": "Acquisition and decoder",
+        "role": "Extract motor-state features for the study’s assistive task."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not borrow a competing stent’s geometry",
+        "detail": "The human Nankai report describes endovascular sensing without publishing the same dimensions as Synchron. A shared route is not evidence for identical pitch or material.",
+        "sources": [
+          {
+            "title": "Nankai University · human interventional BCI report",
+            "url": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
+            "locator": "Human clinical case: access route, host vessel and rehabilitation"
+          },
+          {
+            "title": "Li et al. · quadruped interventional recordings",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/40257874/",
+            "locator": "2025 animal study: spectral stability and held-out motion classification"
+          }
+        ]
+      }
+    ]
+  }
+}

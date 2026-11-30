@@ -2,11 +2,11 @@
 title: "Axonics sacral neuromodulation"
 order: 160
 pubDate: 2026-10-08
-updatedDate: 2026-11-17
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0011"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-11-17
+last_updated: 2026-11-30
 description: "FDA-approved rechargeable sacral neuromodulation system with a four-contact tined lead. Values come from the 2019 FDA summary for the fecal incontinence indication."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190006b.pdf"
@@ -20,7 +20,7 @@ draft: false
 
 # Axonics sacral neuromodulation
 
-The Axonics system is a rechargeable sacral neuromodulation stimulator. This sheet reads the FDA summary for PMA P190006 (fecal incontinence, approved September 6, 2019). The urinary indication PMA was not read.
+This sheet describes the rechargeable Axonics Model 1101 system and permanent tined sacral lead. Both original PMA summaries inform the hardware description; outcomes for urinary and fecal indications are not interchangeable.
 
 Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-company-brief/), [Axonics, Inc.](/companies/60-axonics-company-brief/).
 
@@ -119,7 +119,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Indications | Chronic fecal incontinence in patients who failed or are not candidates for more conservative treatments (P190006) [1] |
 | Trials and registries | No Axonics-run FI pivotal trial; effectiveness was bridged from five published InterStim studies. ARTISAN-SNM (IDE G170100, urinary urgency incontinence) was leveraged for safety only [1] |
 | Primary outcomes | Effectiveness endpoints in the review: Responder50 rate (at least 50% reduction in FI episodes), weekly FI episodes, St. Mark's and Wexner scores, FIQL and FISI. Hull 2013 (InterStim): 89% Responder50 (64/72) and 36% total continence at 5 years; weekly episodes 9.1 to 1.7; FISI 37.95 to 28.33. ARTISAN-SNM safety: no device- or procedure-related serious adverse events at 6 months; device-related AEs in 13 subjects (10.1%) [1] |
-| Key limitations | No Axonics-run FI trial: effectiveness was bridged from InterStim literature on stated similarity grounds, and the 5-year Hull dataset had 40% loss to follow-up. ARTISAN-SNM treated urinary urgency incontinence, not FI. The urinary indication PMA P180046 was not read for this sheet [1] |
+| Key limitations | No Axonics-run FI trial: effectiveness was bridged from InterStim literature on stated similarity grounds, and the 5-year Hull dataset had 40% loss to follow-up. ARTISAN-SNM treated urinary urgency incontinence, not FI. The urinary PMA supplies component specifications here, not comparative evidence about fecal incontinence [1][2] |
 
 ## Engineering tradeoffs
 

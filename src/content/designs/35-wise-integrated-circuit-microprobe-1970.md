@@ -2,11 +2,11 @@
 title: "Wise Silicon Microprobe"
 order: 35
 pubDate: 2026-10-06
-updatedDate: 2026-10-06
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0014"
 interface_class: "intracortical"
 status: "research"
-last_updated: 2026-10-06
+last_updated: 2026-11-30
 description: "The first multielectrode microprobe made with integrated-circuit fabrication: gold electrodes on a silicon carrier, patterned by photoengraving. Wise, Angell and Starr, 1970. The root of the Michigan probe line."
 modality: "Intracortical"
 successRank: 35
@@ -32,11 +32,11 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 | Interface class | Multielectrode silicon-carrier extracellular microprobe |
 | Origin | Wise, Angell and Starr, "An Integrated-Circuit Approach to Extracellular Microelectrodes" [1] |
 | First demonstrated | 1970 [1] |
-| First human implant | None; recording results are in the paper, not extracted here |
-| Species studied |  |
+| First human implant | No human research cohort in the 1970 report [1]. |
+| Species studied | Cat [1, Fig. 11]. |
 | Regulatory status | Research device; no clearance |
 | Function | Extracellular recording [1] |
-| Target tissue |  |
+| Target tissue | Cat cerebral cortex [1, Fig. 11]. |
 
 ## Geometry and architecture
 
@@ -44,7 +44,7 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 | --- | --- |
 | Interface type | Gold electrodes on a silicon carrier projecting beyond it [1] |
 | Array layout |  |
-| Electrode count |  |
+| Electrode count | Single or double examples in Fig. 8; one electrode in the illustrated single-cell recording in Fig. 11 [1]. |
 | Pitch |  |
 | Electrode lengths | Electrodes project about 50 µm beyond the carrier [1] |
 | Shank width and thickness |  |
@@ -64,7 +64,7 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 | Noise floor or SNR |  |
 | Recording modality | Extracellular recording [1] |
 | Sampling rate |  |
-| Stimulation capability |  |
+| Stimulation capability | Proposed for future multielectrode use; not demonstrated in the reported cortical experiment [1]. |
 | Charge injection limit |  |
 | Reference and ground |  |
 
@@ -72,20 +72,20 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Cat cerebral cortex [1, Fig. 11]. |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
-| Gliosis and encapsulation |  |
+| Gliosis and encapsulation | Not measured histologically in this experiment [1]. |
 | Neuron loss near sites |  |
 | Foreign-body response mitigation |  |
-| Typical failure modes |  |
+| Typical failure modes | Five tip fractures in over 60 brain passes; not a chronic clinical failure rate [1]. |
 
 ## System architecture
 
 | Field | Value and source scope |
 | --- | --- |
-| Onboard electronics |  |
+| Onboard electronics | Passive metal electrodes. The on-chip buffer design in Fig. 12 is a proposal, not part of the working Fig. 11 hardware [1]. |
 | Data path |  |
 | Telemetry bandwidth |  |
 | Sampling rate |  |
@@ -94,7 +94,7 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 | Packaging and hermeticity |  |
 | MRI compatibility |  |
 | Surgical complexity |  |
-| Output connectors |  |
+| Output connectors | Wire-bonded output leads supported by a tapered glass capillary [1, Fig. 6]. |
 
 ## Performance envelope
 
@@ -118,14 +118,14 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes |  |
-| Key limitations | Recording results, channel counts and later probe dimensions are in the paper and its successors, not here [1] |
+| Key limitations | Fragile projecting tips; no histological tissue-damage measurements in the original report [1]. |
 
 ## Engineering tradeoffs
 
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Controlled geometry and batch fabrication in place of hand-made microelectrodes [1] |
-| Limitations |  |
+| Limitations | Working gold probes targeted extracellular spikes, not DC or intracellular recordings [1]. |
 | Scaling constraints |  |
 
 ## Overview
@@ -150,7 +150,7 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 - *Insulation:* 0.4 µm silicon dioxide, opened at the tips by photoengraving
 
 #### Evidence and limits
-- *Not covered here:* recording results, channel counts and later probe dimensions, which are in the paper and its successors
+- *Recording evidence:* single-unit spikes in cat cortex, including an example shown in Fig. 11; a recording was followed for up to 20 minutes, not a chronic lifetime.
 
 ## References
 

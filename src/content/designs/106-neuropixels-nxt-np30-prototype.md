@@ -2,11 +2,11 @@
 title: "Neuropixels NXT / NP3.0 prototype"
 order: 106
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0067"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Official 2026 prototype report: 1,536-channel four-shank NXT, planned NP3.0 name, up to 912 channels mapped to one shank. Access and 2027 sale are forecasts, not completed deliveries."
 modality: "Intracortical"
 website: "https://www.neuropixelscentral.org/technology"
@@ -30,7 +30,7 @@ Neuropixels Central's August 2026 announcement calls NXT the development name an
 | Manufacturer | Johns Hopkins Biomedical Engineering project led by Tim Harris with Dan O'Connor as co-investigator, imec as design and manufacturing partner |
 | Interface class | Penetrating silicon CMOS recording probe |
 | Origin | Johns Hopkins with imec; the Harris lab is distinct from Johns Hopkins APL |
-| First demonstrated | Prototype testing reported; access announcement August 17, 2026, updated August 27 |
+| First demonstrated | Prototype testing reported; access announcement August 17, 2026, updated October 26 |
 | First human implant |  |
 | Species studied | Awake, tethered mice and rats per the access announcement |
 | Regulatory status | Prototype research tool. No clearance; purchase availability expected in 2027 is a forecast |
@@ -133,4 +133,4 @@ Neuropixels Central's August 2026 announcement calls NXT the development name an
 - [Official August 2026 NXT/NP3.0 access announcement](https://www.neuropixelscentral.org/post/neuropixels-nxt-3-0-probe-access-challenge-pac).
 - [Johns Hopkins Harris faculty profile](https://www.bme.jhu.edu/people/faculty/tim-harris/).
 
-Boundaries: not [Neuropixels 2.0 Quad Base](/devices/104-neuropixels-20-quad-base-probe/), which assigns 384 channels to each shank. See the [Harris lab brief](/companies/42-jhu-harris-high-capacity-electrophysiology-lab/). The August 17 announcement proposed sharing complete recording systems with nine laboratories free of charge and anticipated rolling shipments from October or November 2026; a proposed allocation is not evidence that systems arrived. No full model or channel map is supplied.
+Boundaries: not [Neuropixels 2.0 Quad Base](/devices/104-neuropixels-20-quad-base-probe/), which assigns 384 channels to each shank. See the [Harris lab brief](/companies/42-jhu-harris-high-capacity-electrophysiology-lab/). The August 17 announcement proposed sharing complete recording systems with nine laboratories free of charge and anticipated rolling shipments from October or November 2026; a proposed allocation is not evidence that systems arrived. The project does not supply an independently measured package drawing or full numerical channel map in these sources.

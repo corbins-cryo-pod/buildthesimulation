@@ -2,11 +2,11 @@
 title: "NeuroString stretchable neurochemical sensor (Stanford)"
 order: 81
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0055"
 interface_class: "sensing"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Graphene/nanoparticle networks embedded in elastomer for monoamine sensing in brain and gut. Chemical measurements, not spike recording; brain and gut layouts, calibration and clinical limits remain distinct."
 modality: "Other"
 website: "https://www.nature.com/articles/s41586-022-04615-2"
@@ -64,7 +64,7 @@ NeuroString measures chemical dynamics. It is not an intracortical spike-recordi
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
 | Recording modality | Electrochemical sensing; solution calibration and changing pH limit interpretation of estimated in vivo concentrations [1, 3] |
-| Sampling rate |  |
+| Sampling rate | No neural voltage sampling-rate value applies. 400 V/s is scan slew rate; 10 Hz is the stated scan repetition in the example. [Source: Li et al. · Nature (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/). |
 | Stimulation capability | None; not a stimulation implant [1] |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -89,7 +89,7 @@ NeuroString measures chemical dynamics. It is not an intracortical spike-recordi
 | Onboard electronics |  |
 | Data path | Wired to external readout [5] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | No neural voltage sampling-rate value applies. 400 V/s is scan slew rate; 10 Hz is the stated scan repetition in the example. [Source: Li et al. · Nature (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |
@@ -126,7 +126,7 @@ NeuroString measures chemical dynamics. It is not an intracortical spike-recordi
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Soft, stretchable chemical sensing in moving tissue [1] |
-| Limitations | Chemical measurement only, wired, solution-calibrated, no 3D model or full coordinate map [1, 4, 5] |
+| Limitations | Chemical measurement only, wired, solution-calibrated, no complete measured three-dimensional coordinate map [1, 4, 5] |
 | Scaling constraints |  |
 
 ## Fabrication and sensing interface
@@ -139,7 +139,7 @@ The brain version uses a temporary pullulan coating for insertion. Dissolution r
 
 The primary figures show a three-channel brain sensor. Extended Data Figure 1's brain layout labels a 3-5 mm intracerebral segment and ranges of 100-150 µm and 50-150 µm for its lateral dimensions. Its fabrication caption separately describes cutting individual strings to 90 µm width. These are kept as different drawing and process specifications rather than collapsed into one universal dimension.
 
-The gut layout labels a 30-200 mm segment, approximately 200 µm and a 100-200 µm lateral range. Those dimensions are not a brain-implant specification. The full stack thickness and a complete coordinate map are not established by the sources used here, so no 3D model is supplied.
+The gut layout labels a 30-200 mm segment, approximately 200 µm and a 100-200 µm lateral range. Those dimensions are not a brain-implant specification. The full stack thickness and a complete coordinate map are not established by the sources used here; any spatial model must distinguish reconstructed coordinates from measured dimensions.
 
 ## Characterization versus in vivo performance
 

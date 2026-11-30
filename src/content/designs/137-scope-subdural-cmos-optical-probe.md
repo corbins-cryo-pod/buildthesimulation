@@ -2,11 +2,11 @@
 title: "SCOPe subdural CMOS optical probe"
 order: 137
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0082"
 interface_class: "other"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 modality: "Other"
 description: "Wired CMOS fluorescence imager and microLED stimulator with lensless reconstruction. Published abstract, supplement and 2023 preprint are distinguished; no wireless or single-cell claim."
 website: "https://www.nature.com/articles/s41928-024-01209-w"
@@ -60,8 +60,8 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Field | Value and source scope |
 | --- | --- |
 | Exposed site area |  |
-| Electrode material |  |
-| Impedance (with measurement frequency) |  |
+| Electrode material | Not applicable: fluorescence is sensed by photodiodes and light is emitted by LEDs. [Original report](https://www.nature.com/articles/s41928-024-01209-w). |
+| Impedance (with measurement frequency) | Not applicable to neural voltage sensing: no tissue-facing electrodes in this optical device. |
 | Noise floor or SNR |  |
 | Recording modality | Mesoscopic fluorescence imaging with coded-mask computational reconstruction; not single-unit electrophysiology [2, 3] |
 | Sampling rate | 200 fps full array and 400 fps half array (supplement); in-vivo 40 fps; 10-bit global-shutter counters [3] |
@@ -73,7 +73,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Cortical surface in the subdural space; fluorescence encoding and decoding depend on optics and reporter expression. [Source: SCOPe · Nature Electronics (2024)](https://www.nature.com/articles/s41928-024-01209-w). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -89,7 +89,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Onboard electronics | 130 nm high-voltage CMOS, 6.4 × 7.8 mm; flex PCB to FPGA, power board and host computer [2] |
 | Data path | Wired flexible interposer; wireless power and telemetry proposed only; full-array 200 fps raw link 98.3 Mb/s [2, 3] |
 | Telemetry bandwidth | 98.3 Mb/s raw digital link at full array, 200 fps [3] |
-| Sampling rate |  |
+| Sampling rate | Optical frames per second are not neural-voltage samples per second. [Source: SCOPe · Nature Electronics (2024)](https://www.nature.com/articles/s41928-024-01209-w). |
 | Power | Supplement: sensor below 10 mW, below 110 µW per LED generally; Table S5 NHP blue electrical input 123 µW [3] |
 | Thermal management | Slice-overlay test stayed below 1 °C rise at tested powers [3] |
 | Packaging and hermeticity | Chronic containment not established [3] |

@@ -1,0 +1,125 @@
+---
+import '../../styles/device-registry.css';
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import { metrics, metricClaim, valueLabel, plotValue, evidenceStatus } from '../../lib/device-evidence.mjs';
+import { hasPlate } from '../../lib/registry-plate/records.js';
+import { registryEvidence } from '../../lib/device-evidence-index';
+const entries = (await getCollection('designs'))
+  .filter(e => !e.data.draft)
+  .map(e => ({
+    slug: e.slug,
+    title: e.data.title.replace(/^\d+\s*[-—]\s*/, ''),
+    category: e.data.interface_class,
+    hasModel: hasPlate(e.data.device_id),
+    row: Object.fromEntries(Object.keys(metrics).map(key => {
+      const claim = metricClaim(registryEvidence[e.slug], key);
+      return [key, { label: valueLabel(claim), status: claim?.status ?? 'unverified', context: claim?.note ?? '', numeric: plotValue(claim, key) }];
+    })),
+  })).sort((a,b) => a.title.localeCompare(b.title));
+const categories = [...new Set(entries.map(e => e.category))].sort();
+---
+<Layout pageTitle="Devices" subtitle="Engineering comparison" description="Compare sourced neural interface specifications without mixing physical contacts, acquisition channels, or unstated configurations.">
+  <section class="registry-compare" id="registry-compare">
+    <header><p>DEVICE REGISTRY / COMPARISON PLATE</p><h2>Compare devices</h2>
+      <p>Compare against the named configuration. Values that are not yet verified, not applicable or in different units stay visible but are never plotted as zero. Literal asterisks mark an inference. A longer bar is not a measure of effectiveness.</p>
+      <p><a href="/devices/specifications.json" download>Download the source-linked comparison data (JSON) ↓</a></p>
+    </header>
+    <div class="compare-controls">
+      <label>Specification <select data-metric>{Object.entries(metrics).map(([key,m]) => <option value={key}>{m.label}</option>)}</select></label>
+      <label>Interface <select data-family><option value="">All interfaces</option>{categories.map(x => <option value={x}>{x}</option>)}</select></label>
+      <label>Filter by name <input type="search" data-query placeholder="e.g. Neuropixels" /></label>
+      <label class="check"><input type="checkbox" data-show-inferred /> Include inferred values in bars</label>
+      <label class="check"><input type="checkbox" data-logarithmic /> Log scale for large differences</label>
+    </div>
+    <p data-definition></p>
+    <p data-count aria-live="polite"></p>
+    <div class="comparison-scroll" tabindex="0" aria-label="Device comparison table">
+      <table><caption data-caption>Physical contact sites</caption>
+      <thead><tr><th scope="col">Device</th><th scope="col">Value</th><th scope="col">Relative scale</th><th scope="col">Evidence and scope</th></tr></thead>
+      <tbody>{entries.map(({slug,title,category,row,hasModel}) => <tr data-slug={slug} data-title={title} data-class={category} data-row={JSON.stringify(row)}>
+        <th scope="row"><a href={`/devices/${slug}/#engineering-datasheet`}>{title}</a>{hasModel && <> <a aria-label={`3D and components for ${title}`} class="model-link" href={`/devices/${slug}/#instrument-plate`}>3D</a></>}</th>
+        <td data-value>{row.physicalSites.label}</td><td data-bars></td><td data-status>{evidenceStatus[row.physicalSites.status] ?? 'Awaiting review'}</td>
+      </tr>)}</tbody></table>
+    </div>
+  </section>
+</Layout>
+
+<script>
+import {metrics, evidenceStatus} from '../../lib/device-evidence.mjs';
+const scope = document.querySelector<HTMLElement>('#registry-compare');
+if (scope) {
+  const metricsByKey = metrics as Record<string, {label:string; definition:string; unit:string}>;
+  const statusByKey = evidenceStatus as Record<string, string>;
+  const metric = scope.querySelector<HTMLSelectElement>('[data-metric]')!;
+  const family = scope.querySelector<HTMLSelectElement>('[data-family]')!;
+  const query = scope.querySelector<HTMLInputElement>('[data-query]')!;
+  const inferred = scope.querySelector<HTMLInputElement>('[data-show-inferred]')!;
+  const logarithmic = scope.querySelector<HTMLInputElement>('[data-logarithmic]')!;
+  const tableBody = scope.querySelector('tbody')!;
+  const shownDevice = new URLSearchParams(location.search).get('device');
+  const rows = Array.from(tableBody.querySelectorAll<HTMLTableRowElement>('tr')).map(node => ({
+    node, title: node.dataset.title ?? '', slug: node.dataset.slug, category: node.dataset.class, evidence: JSON.parse(node.dataset.row ?? '{}')
+  }));
+  function update() {
+    const key = metric.value;
+    const data = metricsByKey[key];
+    const token = query.value.trim().toLowerCase();
+    const visible = rows.filter(r => (!family.value || r.category === family.value) && (!token || r.title.toLowerCase().includes(token)));
+    const included = new Set(visible);
+    const numeric = (r: typeof rows[number]) => {
+      const item = r.evidence[key];
+      return item && (item.status !== 'inferred' || inferred.checked) ? item.numeric ?? null : null;
+    };
+    const max = Math.max(0, ...visible.map(r => numeric(r) ?? 0));
+    const scale = (value: number) => logarithmic.checked ? Math.log10(value + 1) : value;
+    const n = visible.filter(r => numeric(r) !== null).length;
+    scope!.querySelector('[data-definition]')!.textContent = data.definition;
+    scope!.querySelector('[data-caption]')!.textContent = data.label;
+    scope!.querySelector('[data-count]')!.textContent = n + ' plotted / ' + visible.length + ' listed · Bars are relative to the largest plotted value in this view.' + (logarithmic.checked ? ' Log scale (log₁₀[value + 1]).' : '');
+    for (const r of [...rows].sort((a,b) => Number(b.slug === shownDevice) - Number(a.slug === shownDevice) || (numeric(b) ?? -1) - (numeric(a) ?? -1) || a.title.localeCompare(b.title))) {
+      const item = r.evidence[key];
+      r.node.hidden = !included.has(r);
+      r.node.classList.toggle('selected', r.slug === shownDevice);
+      r.node.querySelector('[data-value]')!.textContent = item.label;
+      r.node.querySelector('[data-status]')!.textContent = [statusByKey[item.status] ?? 'Awaiting review', item.context].filter(Boolean).join(' · ');
+      const bars = r.node.querySelector('[data-bars]')!;
+      bars.replaceChildren();
+      const amount = numeric(r);
+      if (amount !== null && max > 0) {
+        const bar = document.createElement('span');
+        bar.className = item.status === 'inferred' ? 'bar inferred' : 'bar';
+        bar.style.setProperty('--portion', (scale(amount) / scale(max) * 100) + '%');
+        bar.setAttribute('aria-hidden', 'true');
+        bars.append(bar);
+      } else bars.textContent = '—';
+      tableBody.append(r.node);
+    }
+  }
+  [metric,family,inferred,logarithmic,query].forEach(control => control.addEventListener(control === query ? 'input' : 'change', update));
+  update();
+}
+</script>
+
+<style>
+.registry-compare{background:#262422;color:#f3e3c8;border:1px solid #776754;margin-top:22px;padding:clamp(12px,3vw,28px);min-width:0;font-family:var(--font-body)}
+.registry-compare h2{font:clamp(30px,5vw,48px)/1.1 var(--font-heading);margin:.2em 0}
+.registry-compare header p:first-child{color:#dfc092;font:12px var(--font-tech,var(--font-heading));letter-spacing:.1em}
+.registry-compare p{line-height:1.5;text-align:left}.registry-compare header>p{font-size:16px}.registry-compare a{color:#efd5a4;overflow-wrap:anywhere}
+.compare-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:20px 0}
+.compare-controls label{display:flex;flex-direction:column;gap:5px;color:#ebcfa2;min-width:0}
+.compare-controls select,.compare-controls input[type=search]{border:1px solid #978165;background:#302d29;color:#f3e3c8;padding:8px;font:inherit;width:100%;min-width:0}
+.compare-controls label.check{flex-direction:row;align-items:center;grid-column:1/-1}
+.registry-compare [hidden]{display:none}
+.comparison-scroll{overflow:auto;max-width:100%;border-bottom:1px solid #776754}
+.registry-compare table{border-collapse:collapse;width:100%;min-width:625px;font-size:14px;line-height:1.5}
+.registry-compare caption{text-align:left;font-weight:bold;padding:6px 8px;color:#f2d6ab}
+.registry-compare th,.registry-compare td{border-top:1px solid #776754;padding:8px 10px;text-align:left;vertical-align:top}
+.registry-compare th[scope=row]{font-weight:400;min-width:150px;width:29%}
+.registry-compare td[data-bars]{width:130px;vertical-align:middle}
+.registry-compare :global(.bar){width:var(--portion);height:9px;background:#dfba81;display:block;min-width:2px}
+.registry-compare :global(.bar.inferred){background:repeating-linear-gradient(120deg,#dfba81 0 4px,#675343 4px 8px)}
+.registry-compare :global(tr.selected){background:#3c352b}
+.model-link{font:11px var(--font-tech,var(--font-heading));padding:2px 3px;border:1px solid #877254;text-decoration:none;white-space:nowrap}
+@media(max-width:600px){.compare-controls{grid-template-columns:1fr 1fr}.compare-controls label:first-child,.compare-controls label:nth-child(3){grid-column:1/-1}.compare-controls select,.compare-controls input[type=search]{font-size:16px}.registry-compare td,.registry-compare th{padding:7px}.registry-compare td[data-value]{min-width:100px}}
+</style>

@@ -21,7 +21,7 @@ draft: false
 
 # Neuros Altius HFAC nerve block
 
-The Altius System places a cuff electrode on the nerve of an amputated leg and delivers 5 or 10 kHz high-frequency alternating current to block post-amputation pain. This sheet comes from the FDA overview and summary for PMA P230020 (approved August 26, 2024). Arm-level trial numbers were not extracted and stay blank.
+Altius delivers high-frequency alternating current through a bipolar cuff proximal to the amputated nerve terminus. The hardware reference is the medium cuff, and the clinical result is the prespecified QUEST endpoint rather than an assumed conduction-block threshold.
 
 Company brief: [Neuros Medical, Inc.](/companies/61-neuros-medical-company-brief/).
 
@@ -46,7 +46,7 @@ Company brief: [Neuros Medical, Inc.](/companies/61-neuros-medical-company-brief
 | --- | --- |
 | Interface type | Self-sizing silicone nerve cuff wrapped around the nerve, with a lead tunneled to the IPG [2] |
 | Array layout | Cuff sizes 4, 6 and 9 mm minimum diameter; the IPG has two independent channels, A and B [2] |
-| Electrode count | One or two cuff electrodes per system [1][2] |
+| Electrode count | Two bands per cuff; the system may connect one or two cuffs. [2] |
 | Pitch | Electrode band spacing 5 mm (4 mm cuff), 7 mm (6 mm cuff), 11 mm (9 mm cuff) [2] |
 | Electrode lengths | Cuff width 15, 20 and 28 mm for the 4, 6 and 9 mm cuffs, per the SSED table [2] |
 | Shank width and thickness |  |
@@ -119,8 +119,8 @@ Company brief: [Neuros Medical, Inc.](/companies/61-neuros-medical-company-brief
 | Follow-up duration |  |
 | Indications | Aid in the management of chronic intractable phantom and residual lower limb post-amputation pain in adult amputees [2] |
 | Trials and registries | QUEST, IDE G130203: multicenter, prospective, randomized, double-blinded, active-sham controlled [2] |
-| Primary outcomes | Primary endpoint: responder rate in Test versus sham-control arm during months 1 to 3. FDA's overview states studies report a clinically meaningful pain reduction of 50% or greater; arm-level percentages were not extracted here [1][2] |
-| Key limitations | Arm-level responder rates and serious adverse event counts were not extracted from the SSED text read. Indicated only for lower limb post-amputation pain [1][2] |
+| Primary outcomes | QUEST primary analysis: 21/85 (24.7%) active versus 6/85 (7.1%) sham participants achieved ≥50% pain reduction at 30 minutes in ≥50% of sessions during months 1–3. Absolute difference 17.6 percentage points (95% CI 7.0–28.3); one-sided p=0.002 [2]. |
+| Key limitations | The endpoint describes a threshold across repeated pain-treatment sessions, not a universal probability of blocking an axon. The indication concerns lower-limb post-amputation pain [1][2]. |
 
 ## Engineering tradeoffs
 

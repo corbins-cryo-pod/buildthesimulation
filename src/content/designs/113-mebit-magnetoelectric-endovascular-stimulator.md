@@ -2,11 +2,11 @@
 title: "ME-BIT magnetoelectric nerve stimulator, 2022"
 order: 113
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0071"
 interface_class: "endovascular"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "2022 magnetoelectric-powered stimulation ASIC and packaged ME-BIT variants. Rodent direct contact, pig vascular leads and device delivery remain separate; chronic packaging, thrombosis and exposure-standard limits are explicit."
 modality: "Endovascular"
 website: "https://www.nature.com/articles/s41551-022-00873-7"
@@ -164,7 +164,7 @@ Chronic use still requires hermetic packaging, vascular-health studies and asses
 
 ## Model boundary
 
-No full model is supplied. Specified transducer/ASIC dimensions and one package envelope do not establish every variant's internal placement, lead tip, contact map or tissue-fixed orientation.
+The interactive plate reconstructs the direct-contact rat configuration: its square gold electrodes, bilayer receiver and ASIC have published dimensions. The board outline and component registration are illustrative. The longer wire-ended vascular package is a separate configuration and is not shown.
 
 ## References
 

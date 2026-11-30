@@ -2,11 +2,11 @@
 title: "MOTE optical tetherless recorder, 2025"
 order: 135
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0081"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Subnanolitre electrical recorder with AlGaAs optical power and PPM uplink. Mouse evidence uses a cranial window and head fixation; day-365 LFP is weakened and averaged."
 website: "https://www.nature.com/articles/s41928-025-01484-1"
 modality: "Other"
@@ -64,7 +64,7 @@ The [Cornell University, Molnar lab](/companies/44-cornell-mote-neurotechnology-
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR | 14.8 µV rms reported noise [1] |
 | Recording modality | Extracellular voltage, encoded by pulse-position modulation [1] |
-| Sampling rate |  |
+| Sampling rate | Neural voltage is encoded in optical pulse timing. Receiver timestamp resolution is not the neural waveform sampling rate. [Source: MOTE · Nature Electronics (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/). |
 | Stimulation capability | None demonstrated [1] |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -73,7 +73,7 @@ The [Cornell University, Molnar lab](/companies/44-cornell-mote-neurotechnology-
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Shallow cortex in awake mice (roughly 100–400 µm studied). A modeled deeper optical link is not comparable to an implanted-depth measurement. [Source: MOTE · Nature Electronics (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -89,7 +89,7 @@ The [Cornell University, Molnar lab](/companies/44-cornell-mote-neurotechnology-
 | Onboard electronics | TSMC 180 nm mixed-signal CMOS, 97 circuits per die; amplifier 500 nW, below 10 Hz to above 10 kHz; 186 transistors (conclusion) versus 307 (Figure 3, Extended Data Table 2, Supplement), both kept [1, 2, 3] |
 | Data path | 825 nm pulse-position-modulated optical uplink decoded by an external photodetector, oscilloscope and computer; 12.8 ns timing interval is not a neural sample interval [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | Neural voltage is encoded in optical pulse timing. Receiver timestamp resolution is not the neural waveform sampling rate. [Source: MOTE · Nature Electronics (2025)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/). |
 | Power | External 623 nm LED; nominal 1 µW (about 1 V, 1 µA); diode harvests for 93.4% of time and emits for 0.06%; irradiance below 70 mW/mm² [1] |
 | Thermal management | Reported setup irradiance is not a general human limit [1] |
 | Packaging and hermeticity | Thin-film ALD encapsulation; day-365 limits discussed in the Supplement [3] |

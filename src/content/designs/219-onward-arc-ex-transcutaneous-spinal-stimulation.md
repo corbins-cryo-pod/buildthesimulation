@@ -2,11 +2,11 @@
 title: "ONWARD ARC-EX transcutaneous spinal stimulation"
 order: 219
 pubDate: 2026-11-10
-updatedDate: 2026-11-10
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0025"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-10
+last_updated: 2026-11-30
 description: "Non-invasive transcutaneous cervical spinal cord stimulation system for hand strength and sensation after chronic cervical spinal cord injury. FDA De Novo DEN240014 (December 19, 2024, clinic use), home use added by 510(k) K251821 (November 14, 2025); CE mark under EU MDR announced September 8, 2025. Hardware specifications are not published in the sources read."
 modality: "Other"
 website: "https://www.onwd.com/therapy/arc-ex/"
@@ -20,7 +20,7 @@ draft: false
 
 # ONWARD ARC-EX transcutaneous spinal stimulation
 
-ARC-EX is ONWARD's non-invasive spinal cord stimulation system: an external stimulator delivering programmed electrical pulses to the cervical spinal cord through electrodes placed on the skin at the back of the neck, used together with functional task practice. It holds an FDA De Novo marketing authorization (DEN240014, December 19, 2024) for improving hand strength and sensation after chronic cervical spinal cord injury - the first US authorization of a non-invasive spinal cord stimulation system for chronic SCI. Home use was added by FDA 510(k) K251821 in November 2025, and a CE mark under the EU MDR was announced in September 2025. Hardware dimensions, electrode counts and stimulation parameters are left blank because the sources read do not give them. The implanted ARC-IM system is a separate device.
+ARC-EX is ONWARD's non-invasive spinal cord stimulation system: an external stimulator delivering programmed electrical pulses to the cervical spinal cord through electrodes placed on the skin at the back of the neck, used together with functional task practice. It holds an FDA De Novo marketing authorization (DEN240014, December 19, 2024) for improving hand strength and sensation after chronic cervical spinal cord injury - the first US authorization of a non-invasive spinal cord stimulation system for chronic SCI. Home use was added by FDA 510(k) K251821 in November 2025, and a CE mark under the EU MDR was announced in September 2025. The original FDA De Novo review specifies round active and rectangular return surface electrodes and describes the output waveforms [8]. The implanted ARC-IM system is a separate device.
 
 Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/). The [Up-LIFT pivotal trial (NCT04697472)](/applications/187-onward-uplift-arc-ex-pivotal/) page covers the registry record and the peer-reviewed results behind the authorization.
 
@@ -92,3 +92,4 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 5. [MassDevice (December 19, 2024, FDA authorization coverage with company statements)](https://www.massdevice.com/onward-fda-clearance-non-invasive-spinal-cord-stim/).
 6. [ONWARD Medical press release (November 17, 2025, FDA 510(k) clearance expanding ARC-EX to home use)](https://ir.onwd.com/static-files/cb47b7af-6775-469f-b4f4-cb660b8731c3) and the [FDA 510(k) database record K251821](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K251821) (decision date November 14, 2025).
 7. [ONWARD Medical press release (September 8, 2025, CE Mark for ARC-EX under the EU MDR)](https://ir.onwd.com/static-files/a535cfdb-3cdf-4e12-b0fb-a22805640da0). Company announcement.
+8. [FDA De Novo review DEN240014: device description, Table 1, and compatible surface electrodes](https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf).

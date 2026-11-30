@@ -7,7 +7,7 @@ device_id: "BTSD-FDA-0019"
 interface_class: "cochlear"
 status: "human"
 last_updated: 2026-10-11
-description: "FDA-approved cochlear implant family with SYNCHRONY 2 as the current implant, indications expanded in October 2024. Values come from the FDA summary of safety and effectiveness; electrode specs are not on this sheet yet."
+description: "FDA-approved cochlear implant family with SYNCHRONY 2 as the current implant, indications expanded in October 2024. FLEX28 geometry distinguishes 19 physical platinum contacts from 12 stimulation channels."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S129B.pdf"
 axis: ["cochlea"]
@@ -21,7 +21,7 @@ draft: false
 
 # MED-EL cochlear implant system
 
-The MED-EL Cochlear Implant System is an FDA-approved cochlear implant family. This sheet uses the FDA summary for supplement S129 (approved October 3, 2024) and MED-EL's SYNCHRONY 2 page. It is thin on hardware: electrode geometry and implant dimensions are left blank.
+The MED-EL Cochlear Implant System is an FDA-approved cochlear implant family. This sheet uses the FDA summary for supplement S129 (approved October 3, 2024) and MED-EL's SYNCHRONY 2 page. The FLEX28 specification below separates carrier length, active span, contact count and channel spacing.
 
 Company brief: [MED-EL](/companies/65-med-el-company-brief/).
 
@@ -47,10 +47,10 @@ Company brief: [MED-EL](/companies/65-med-el-company-brief/).
 | Interface type | A variant of an active electrode array in the cochlea; the SSED notes hearing preservation claims for the FLEX electrode series [1] |
 | Array layout | SYNCHRONY 2 (Mi1250) arrays are straight and flexible; 12 channels, with FLEX34 laid out as 5 single contacts at the apical end and 7 contact pairs at the base, 2.6 mm between channels [4] |
 | Electrode count | Varies by array: FLEX34, FLEX28 and FLEX24 variants list 19 platinum contacts; arrays listed with 24 platinum contacts include a 26.4 mm, a 20.9 mm and a 12.1 mm stimulation range. 12 independent electrode channels, driven by 24 independent current sources [4] |
-| Pitch |  |
+| Pitch | FLEX28: 2.1 mm axial spacing between stimulation channels. Five apical single contacts and seven basal pairs divide 19 surfaces into 12 channel positions [6] |
 | Electrode lengths | FLEX34 is 34 mm long (28.6 mm stimulation range); FLEX28 is 28 mm and FLEX24 is 24 mm long per the MED-EL surgical guideline. Other arrays list stimulation ranges of 26.4, 20.9, 15.4 and 12.1 mm [4] |
 | Shank width and thickness | Basal end diameter 1.3 mm and FLEX-Tip apical end 0.5 x 0.4 mm on the FLEX34 array; the 24-contact 20.9 mm array lists 0.8 mm basal and 0.5 mm apical diameter [4] |
-| Tip and exposed site geometry |  |
+| Tip and exposed site geometry | FLEX28: 0.8 mm basal diameter; apical carrier 0.5 × 0.4 mm [5, 6] |
 | Contact coating |  |
 | Insulation | Medical grade silicone carrier; wires are platinum/iridium (90/10). Parylene C is listed among the materials in direct tissue contact [4] |
 | Insertion method | Array inserted through a cochleostomy or round window opening; FLEX-Tip design is stated by MED-EL to reduce insertion force. A marker ring on the lead (for FLEX34, 34 mm from the tip) indicates the deepest insertion [4] |
@@ -120,7 +120,7 @@ Company brief: [MED-EL](/companies/65-med-el-company-brief/).
 | Indications | Adults 18 and older with bilateral moderate to profound sensorineural hearing loss and limited benefit from appropriately fit hearing aids (CNC 50% or less in the implant ear) [1] |
 | Trials and registries | IDE G170111, multicenter, prospective, open-label, single-arm, US and Canada [1] |
 | Primary outcomes | CNC words in quiet: baseline 26.5 +/- 12.4 (n=44), 6 months 52.0 +/- 19.9 (n=43), change 25.6 +/- 22.8 (n=43), p<.01. AzBio sentences in noise: 23.5 +/- 17.3 (n=44), 47.0 +/- 22.8 (n=43), change 24.1 +/- 25.3 (n=43), p<.01 [1] |
-| Key limitations | Single-arm study of 44 participants. Electrode contact counts, lengths and implant dimensions are not in the SSED text read, so they are left blank. Many models and processors are covered by one PMA; this sheet follows the SYNCHRONY 2 family [1] |
+| Key limitations | Single-arm study of 44 participants. The SSED is not a geometry reference; use the named array’s technical data [5, 6]. Many models and processors are covered by one PMA; this sheet follows the SYNCHRONY 2 family [1] |
 
 ## Engineering tradeoffs
 
@@ -141,3 +141,4 @@ SYNCHRONY 2 (Mi1250) is the newest implant in the S129 component list alongside 
 3. [FDA PMA record, P000025/S110](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P000025S110).
 4. [MED-EL SYNCHRONY 2 Mi1250 surgical guideline](https://audio-tec.ru/upload/iblock/bfe/3k3bgxgyycd8zdalylkrjksiebnkegbf/KHirurgicheskoe-rukovodstvo-Mi1250-SYNCHRONY-2.pdf), a MED-EL document hosted on a distributor site.
 5. [MED-EL SYNCHRONY 2 technical data](https://www.medel.com/hearing-solutions/cochlear-implants/synchrony2). Values are for the SYNCHRONY 2 implant (Mi1250); whether every figure matches the exact variant in P000025/S129 is not confirmed.
+6. [FDA-hosted MED-EL technical description](https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf), Figure 2, FLEX28 array geometry.

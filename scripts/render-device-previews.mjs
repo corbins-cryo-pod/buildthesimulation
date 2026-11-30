@@ -55,7 +55,7 @@ function rasterize(model, group, pose) {
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = (y * W + x) * 3, glow = Math.max(0, 1 - Math.hypot((x / W - .43) * 1.25, (y / H - .4) * 1.1));
-    pixels[k] = 16 + glow * 10; pixels[k+1] = 24 + glow * 12; pixels[k+2] = 35 + glow * 15;
+    pixels[k] = 35 + glow * 12; pixels[k+1] = 32 + glow * 10; pixels[k+2] = 29 + glow * 8;
   }
   const target = vector(pose.target), direction = vector(pose.direction), right = vector(pose.up).cross(direction).normalize(), up = direction.clone().cross(right).normalize();
   const key = right.clone().multiplyScalar(-.7).addScaledVector(up, 1).addScaledVector(direction, 1.2).normalize();
@@ -143,7 +143,7 @@ for (const model of Object.values(deviceModels)) {
     pose = {...fitModelView(bounds,[.35,-.6,1.5],[0,1,0],W/H),bounds,view:'detail',detail:true,cutaway:false,label:'Single recording contact'};
   }
   const pixels=rasterize(model,group,pose), scale=modelScaleBar(pose.distance,height,88), label=pose.detail?`${pose.label} · camera crop`:pose.label;
-  const overlay=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#111a26" stop-opacity="0"/><stop offset="1" stop-color="#111a26" stop-opacity=".95"/></linearGradient></defs><rect y="${height-68}" width="${width}" height="68" fill="url(#fade)"/><g font-family="Arial,sans-serif" font-size="13" fill="#c5d1dd"><text x="20" y="${height-20}">${escapeXml(label)}</text><text x="${width-20}" y="${height-34}" text-anchor="end">${escapeXml(scale.label)}</text><path d="M${width-20-scale.pixels},${height-26}v7m0,-3.5h${scale.pixels}m0,-3.5v7" stroke="#c5d1dd" stroke-width="1.5" fill="none"/></g></svg>`);
+  const overlay=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#231f1b" stop-opacity="0"/><stop offset="1" stop-color="#231f1b" stop-opacity=".95"/></linearGradient></defs><rect y="${height-68}" width="${width}" height="68" fill="url(#fade)"/><g font-family="Arial,sans-serif" font-size="13" fill="#ead2ac"><text x="20" y="${height-20}">${escapeXml(label)}</text><text x="${width-20}" y="${height-34}" text-anchor="end">${escapeXml(scale.label)}</text><path d="M${width-20-scale.pixels},${height-26}v7m0,-3.5h${scale.pixels}m0,-3.5v7" stroke="#ead2ac" stroke-width="1.5" fill="none"/></g></svg>`);
   const file=`${model.id}.webp`;
   await sharp(Buffer.from(pixels),{raw:{width:W,height:H,channels:3}}).resize(width,height).composite([{input:overlay}]).webp({quality:92,effort:5}).toFile(path.join(output,file));
   disposeDeviceMesh(group);

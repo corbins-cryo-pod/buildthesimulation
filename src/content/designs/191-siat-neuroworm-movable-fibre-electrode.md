@@ -20,7 +20,7 @@ draft: false
 
 # SIAT NeuroWorm movable fibre electrode
 
-A multichannel fibre electrode that can be moved after implantation. It was built by Liu Zhiyuan and Han Fei's group with Xu Tiantian's magnetic-microrobot group at the Shenzhen Institute of Advanced Technology (SIAT, CAS), and Yan Wei at Donghua University. Facts here come from SIAT's Chinese release (18 September 2025) and the Nature abstract (Europe PMC, PMID 40962980). The Nature full text was not read, so the electrode material stack and per-channel impedance are blank.
+A multichannel fibre electrode that can be moved after implantation. It was built by Liu Zhiyuan and Han Fei's group with Xu Tiantian's magnetic-microrobot group at the Shenzhen Institute of Advanced Technology (SIAT, CAS), and Yan Wei at Donghua University. The SIAT report describes the experiments; Nature's extended data identify the conductor and elastomer in the 60-channel version [1, 2].
 
 ## Identity
 
@@ -40,7 +40,7 @@ A multichannel fibre electrode that can be moved after implantation. It was buil
 | Diameter | 196 µm [1] |
 | Construction | Ultrathin film (hundreds of nanometers thick) patterned with conductive traces, then rolled into a fibre [1][2] |
 | Steering | A small magnetic head at one end; a precision magnetic control system with real-time image tracking sets direction [1] |
-| Electrode material and insulation |  |
+| Electrode material and insulation | Patterned gold on thin styrene–ethylene–butylene–styrene (SEBS) film; the 60-channel stretch test identifies a 30 nm Au conductor [2, extended data] |
 | Site size and pitch |  |
 
 ## Performance envelope
@@ -59,4 +59,4 @@ Animal only. The release and abstract do not give per-channel impedance, signal 
 ## References
 
 1. SIAT (Chinese), [Nature | 深圳先进院发明动态"神经蠕虫"功能纤维电极, 18 September 2025](https://www.siat.ac.cn/siatxww/kyjz/202509/t20250918_7969644.html).
-2. A movable long-term implantable soft microfibre for dynamic bioelectronics, Nature (2025), DOI 10.1038/s41586-025-09344-w, PMID 40962980 (abstract via Europe PMC).
+2. [A movable long-term implantable soft microfibre for dynamic bioelectronics, Nature (2025)](https://doi.org/10.1038/s41586-025-09344-w), extended data on the 60-channel fibre.

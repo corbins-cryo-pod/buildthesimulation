@@ -2,11 +2,11 @@
 title: "CWRU/Ardiem self-sizing spiral nerve cuff"
 order: 10
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0001"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A foundational, non-penetrating, self-sizing peripheral nerve cuff electrode design family (spiral/helical cuff) widely used for chronic stimulation and sometimes low-SNR recording."
 modality: "Peripheral nerve"
 successRank: 6
@@ -49,11 +49,11 @@ Every field follows the shared implant-device template. Values belong to a named
 | Array layout | Self-curling polymer sheath wraps nerve twice, Christie 2017; contacts distributed around circumference |
 | Electrode count | One to four independent stimulation contacts per cuff in Christie 2017; monopolar versions connect four contacts in series |
 | Pitch | Configuration dependent; no universal pitch |
-| Electrode lengths | Not applicable to penetrating shanks; cuff axial length not reported in audited descriptions |
+| Electrode lengths | This family has no penetrating shank. Naples 1988 Fig. 2b illustrates a monopolar specimen about 20 mm long; not the length of every clinical cuff. |
 | Shank width and thickness | Not applicable; cuff diameter selected intraoperatively from 2-10 mm inventory, Christie 2017 |
 | Tip and exposed site geometry | Configuration dependent; Tan 2015 radial spiral: four contacts, 4 mm cuff diameter; exposed area not reported |
 | Contact coating |  |
-| Insulation | Self-curling polymer sheath, Christie 2017; composition and thickness not established in audited Methods |
+| Insulation | Original Naples monopolar example: two bonded silicone sheets; laminate about 0.3 mm thick. The later clinical series did not establish the identical layer stack. |
 | Insertion method | Surgical nerve exposure and wrapping around nerve, without epineurial penetration |
 | Anchoring and fixation | Self-sizing wrap can secure without sutures, Christie 2017; redundant lead length matters for strain relief |
 
@@ -61,8 +61,8 @@ Every field follows the shared implant-device template. Values belong to a named
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
-| Electrode material |  |
+| Exposed site area | Original monopolar foil blank: 4 mm² before insulation. The tissue-facing window determines exposed area; the two are not interchangeable. |
+| Electrode material | 99.9% platinum foil, 25 µm thick; PTFE-insulated 316 stainless-steel lead in the monopolar construction example. |
 | Impedance (with measurement frequency) | Tan 2015 radial spiral in subject 1: 2.91 ± 0.22 kΩ. Derived from voltage drop with 0.3 mA, 50 µs pulses at 20/100 Hz, not 1 kHz spectroscopy |
 | Noise floor or SNR |  |
 | Recording modality | Recording capability not reported in reviewed deployments; these are stimulation studies |
@@ -135,3 +135,4 @@ Every field follows the shared implant-device template. Values belong to a named
 
 - Christie et al. 2017. [Long-term stability of stimulating spiral nerve cuff electrodes on human peripheral nerves](https://link.springer.com/article/10.1186/s12984-017-0285-3). Full Methods and Results.
 - Tan et al. 2015. [Stability and selectivity of a chronic, multi-contact cuff electrode for sensory stimulation in human amputees](https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/). Spiral cuff distinguished from FINE.
+- [Naples et al., original self-sizing cuff (1988), Figs. 2–3 and monopolar example](https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf).

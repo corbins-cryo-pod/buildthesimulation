@@ -2,11 +2,11 @@
 title: "CWRU self-sizing spiral nerve cuff (upper-limb sensory stimulation research deployments)"
 order: 13
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0003"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A research-grade self-sizing spiral cuff electrode implementation used in chronic human peripheral nerve stimulation studies, including sensory stimulation in upper-limb amputees."
 modality: "Peripheral nerve"
 successRank: 12
@@ -36,10 +36,10 @@ Every field follows the shared implant-device template. Values belong to a named
 | Origin | Naples, Mortimer, Scheiner and Sweeney design; cited in Christie 2017 |
 | First demonstrated | 1988 design publication cited in Christie 2017; earliest implant date not established here |
 | First human implant | Human implants since 2005 in Christie 2017 cohort; not claimed as first-ever human implantation |
-| Species studied | Human in Christie 2017 and Tan 2015; earlier animal evidence cited, not re-audited here |
+| Species studied | The named radial deployment is human; broader animal and clinical studies are not pooled here. |
 | Regulatory status | Research implants; Tan 2015 reports FDA Investigational Device Exemption, not commercial approval |
 | Function | Motor and sensory peripheral nerve stimulation |
-| Target tissue | Peripheral nerve surface outside epineurium |
+| Target tissue | Epineurial surface of the radial nerve in subject 1 (Tan et al.). |
 
 ## Geometry and architecture
 
@@ -47,7 +47,7 @@ Every field follows the shared implant-device template. Values belong to a named
 | --- | --- |
 | Interface type | Non-penetrating self-curling spiral cuff |
 | Array layout | Self-curling polymer sheath wraps nerve twice, Christie 2017; contacts distributed around circumference |
-| Electrode count | One to four independent stimulation contacts per cuff in Christie 2017; monopolar versions connect four contacts in series |
+| Electrode count | Subject 1 radial cuff: four stimulation contacts. The eight-contact implants on his median and ulnar nerves were FINEs, not spiral cuffs. |
 | Pitch | Configuration dependent; no universal pitch |
 | Electrode lengths | Not applicable to penetrating shanks; cuff axial length not reported in audited descriptions |
 | Shank width and thickness | Not applicable; cuff diameter selected intraoperatively from 2-10 mm inventory, Christie 2017 |
@@ -75,7 +75,7 @@ Every field follows the shared implant-device template. Values belong to a named
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue | Extraneural peripheral nerve surface |
+| Target tissue | Epineurial surface of the radial nerve in subject 1 (Tan et al.). |
 | Insertion trauma and BBB disruption | BBB: not applicable; cuff does not breach epineurium, Christie 2017. Quantitative surgical nerve injury not reported |
 | Vascular disruption risk | Quantitative risk not reported; proper fit and accommodation of nerve size are design concerns, not a validated low-risk rating |
 | Micromotion sensitivity | Lead tension implicated in one cuff pulling off thoracodorsal nerve, Christie 2017 |

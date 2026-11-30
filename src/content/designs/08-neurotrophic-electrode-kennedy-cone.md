@@ -64,10 +64,10 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR | 2020 subject 5: neural amplitude 12-80 µV peak-to-peak, system noise reported as 10 µV without a standardized RMS bandwidth qualification |
 | Recording modality | Single-unit and continuous neural recordings, 2020 Methods |
-| Sampling rate | Not given as a single hardware sampling rate; 2020 describes digital filtering and approximately 1 ms spike windows |
+| Sampling rate | External Neuralynx acquisition at 30 kHz in the human phoneme-classification study. Acquisition rate is not a property of the wire. [2011 phoneme study, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/) |
 | Stimulation capability | Not used for stimulation in 2020 configuration |
 | Charge injection limit | Not applicable to reviewed recording configuration |
-| Reference and ground | Three wires feed two differential recording channels in 2020; pin-level reference assignment not reported |
+| Reference and ground | Three wires form two differential channels; the center wire was the shared reference in participant ER. [2011 phoneme study, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3096823/) |
 
 ## Tissue interface and bioresponse
 

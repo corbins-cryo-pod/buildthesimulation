@@ -2,12 +2,12 @@
 title: "SetPoint vagus nerve stimulation for rheumatoid arthritis"
 order: 159
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0010"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
-description: "FDA-approved vagus nerve stimulator for rheumatoid arthritis, approved July 2025. Values come from the FDA summary of safety and effectiveness; trial efficacy numbers were not extracted."
+last_updated: 2026-11-30
+description: "FDA-approved leadless cervical vagus stimulator for rheumatoid arthritis. Includes the integrated implant, positioning pod and sham-controlled RESET-RA results."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf"
 axis: ["peripheral-nerve"]
@@ -20,7 +20,7 @@ draft: false
 
 # SetPoint vagus nerve stimulation for rheumatoid arthritis
 
-The SetPoint System is an FDA-approved vagus nerve stimulator for rheumatoid arthritis, approved by PMA P240039 on July 30, 2025. This sheet comes from the FDA summary of safety and effectiveness. Efficacy results and some electrical specifications were not extracted and stay blank.
+The SetPoint System integrates stimulation electrodes and the generator in a small assembly at the left cervical vagus. The evidence below distinguishes the sham-controlled week-12 endpoint from later open-label follow-up.
 
 Company brief: [SetPoint Medical](/companies/59-setpoint-medical-company-brief/).
 
@@ -113,13 +113,13 @@ Company brief: [SetPoint Medical](/companies/59-setpoint-medical-company-brief/)
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | SPM-008: 14 patients with highly drug-refractory RA (IDE G170231, 4 US sites, randomized, blinded, sham controlled). SPM-011: long-term extension. SPM-020 (RESET-RA): randomized, sham-controlled, double-blind, 41 US sites; enrollment not extracted here [1] |
+| Human subjects | The RESET-RA primary efficacy groups comprised 122 treatment and 120 sham participants; SPM-008 was an earlier 14-participant study [1]. |
 | Preclinical cohort | Twelve canines implanted on the left vagus nerve (cohorts of 6 to day 42 and day 180); study 111-20 in 16 canines tested output escalation and explant safety [1] |
 | Follow-up duration |  |
 | Indications | Adults with moderately to severely active rheumatoid arthritis who had inadequate response, loss of response or intolerance to one or more b/tsDMARDs [1] |
-| Trials and registries | IDE G170231 (SPM-008), SPM-011, SPM-020 (RESET-RA); registry IDs not extracted here [1] |
-| Primary outcomes |  |
-| Key limitations | Efficacy results of RESET-RA were not extracted from the SSED text read here and stay blank. Contraindicated in patients who cannot safely have surgery or use the Charger [1] |
+| Trials and registries | RESET-RA (SPM-020), NCT04539964; SPM-008 and SPM-011 are distinct studies [1][4]. |
+| Primary outcomes | RESET-RA at week 12: ACR20 response in 43/122 (35.2%) active versus 29/120 (24.2%) sham. Later follow-up was open label. [1] |
+| Key limitations | Controlled efficacy at week 12 is not evidence of a sustained between-group difference throughout the open-label follow-up. Contact dimensions are not established by the rounded package envelope [1]. |
 
 ## Engineering tradeoffs
 
@@ -138,3 +138,4 @@ There is one approved system configuration. The SSED reports that the system had
 1. [FDA summary of safety and effectiveness data, P240039](https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf).
 2. [FDA PMA P240039 record](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P240039).
 3. [SetPoint System MRI Safety Information Manual](https://setpointmedical.com/wp-content/uploads/2025/07/DWG_65172_SetPoint_System_Magnetic_Resonance_Imaging__MRI__Safety_Information_Manual.pdf). Manufacturer document.
+4. [RESET-RA trial record, NCT04539964](https://clinicaltrials.gov/study/NCT04539964/).

@@ -2,11 +2,11 @@
 title: "MIT graphite-polymer multifunctional fiber, 2017"
 order: 146
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0086"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Graphite-doped polymer electrodes, one optical waveguide and two fluidic channels within a drawn fiber. The selected experimental section was 200 micrometers despite a less-than-200 claim elsewhere in the paper."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/nn.4510"
@@ -62,7 +62,7 @@ Park and colleagues' 2017 paper changes the conductive composite and cross-secti
 | Impedance (with measurement frequency) | At 1 kHz: 1.31 ± 0.27 MΩ falling to 0.62 ± 0.23 MΩ after overnight saline soak; 0.67 ± 0.12 MΩ at three days and 0.71 ± 0.13 MΩ at three months in vivo [2] |
 | Noise floor or SNR |  |
 | Recording modality | Extracellular recording; unit counts are example-specific [2] |
-| Sampling rate |  |
+| Sampling rate | 50 kS/s, band-limited to 0.3–5 kHz for the reported recordings. [Source: Park et al. · Nature Neuroscience (2017)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/). |
 | Stimulation capability |  |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -71,7 +71,7 @@ Park and colleagues' 2017 paper changes the conductive composite and cross-secti
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Mouse brain, including medial prefrontal cortex; electrically recorded spike waveforms are distinct from the optical input. [Source: Park et al. · Nature Neuroscience (2017)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -87,7 +87,7 @@ Park and colleagues' 2017 paper changes the conductive composite and cross-secti
 | Onboard electronics |  |
 | Data path | Optical ferrules, electrical pins and fluid tubing; requires external recorder, light source and pump [2] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 50 kS/s, band-limited to 0.3–5 kHz for the reported recordings. [Source: Park et al. · Nature Neuroscience (2017)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity | Assembled probe 0.3-0.5 g [2] |

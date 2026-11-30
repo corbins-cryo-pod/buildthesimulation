@@ -1,4 +1,5 @@
 ---
+import "../../styles/device-registry.css";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { compareDeviceEntries } from "../../lib/device-order.js";
@@ -39,12 +40,15 @@ const normalized = entries.map((p) => ({
   subtitle="See the hardware. Explore neural interfaces and inspect their 3D models."
   description="Explore implanted neural interfaces through source-credited hardware photographs, searchable specification sheets, and 3D reference models."
 >
+  <div class="device-registry-surface">
   <section class="catalog-heading">
+    <h3><a href="/devices/compare/">Compare specifications</a></h3>
     <h3><a href="/devices/models/">3D Model Gallery</a></h3>
     <h3><a href="/recordings/">Recording Library</a></h3>
     <h3><a href="/simulations/foundry/atlas/">Manufacturing Workflow Atlas</a></h3>
   </section>
   <DevicesDirectory client:load entries={normalized} />
+  </div>
 </Layout>
 
 <style>

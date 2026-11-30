@@ -2,11 +2,11 @@
 title: "StimDust ultrasonic nerve stimulator,2020"
 order: 111
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0070"
 interface_class: "pni"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Published 1.7-mm³ battery-free stimulation mote, ultrasound-powered with backscatter status. Acute rat sciatic-nerve stimulation and 55-mm ex-vivo tissue link, not chronic clinical safety or neural recording."
 modality: "Peripheral nerve"
 website: "https://www.nature.com/articles/s41551-020-0518-9"
@@ -45,7 +45,7 @@ This is stimulation hardware, not the earlier [neural-dust recording mote](/devi
 | --- | --- |
 | Interface type | Mote with sciatic-nerve cuff [1] |
 | Array layout |  |
-| Electrode count | Published sources reviewed do not extract a contact count |
+| Electrode count | Two contacts: working and return on the tissue-facing board surface [1][6] |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness | Mote volume 1.7 mm³; envelope and electrode map not derived from volume alone [1] |
@@ -119,7 +119,7 @@ This is stimulation hardware, not the earlier [neural-dust recording mote](/devi
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Acute sciatic stimulation; link benchmarks kept separate from physiology [1] |
-| Key limitations | Main full text not accessible in this pass; no chronic lifetime, hermetic qualification or clinical efficacy [1] |
+| Key limitations | No chronic implanted lifetime, hermetic qualification or clinical efficacy [1] |
 
 ## Engineering tradeoffs
 
@@ -153,12 +153,13 @@ No chronic implanted lifetime, hermetic-package qualification or clinical effica
 
 ## Model boundary
 
-No full model is supplied. The fetched published abstract and supplements do not supply a complete assembled CAD/contact map. An earlier preprint's dimensions are not silently promoted to a fabrication-ready published model.
+The 3D plate shows the published tissue-facing electrode pair and board section. The cuff, ultrasound transmitter and complete IC are not reconstructed. Dimensions from earlier prototypes are not promoted into fabrication CAD for the 2020 mote.
 
 ## References
 
-1. [Published primary article](https://www.nature.com/articles/s41551-020-0518-9),February19,2020. Public abstract and figure titles were accessible; the main full text was not.
+1. [Published primary article](https://www.nature.com/articles/s41551-020-0518-9), February 19, 2020.
 2. [Published supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41551-020-0518-9/MediaObjects/41551_2020_518_MOESM1_ESM.pdf),including recruitment,charge balance and controls.
 3. [Published reporting summary](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41551-020-0518-9/MediaObjects/41551_2020_518_MOESM2_ESM.pdf),including sample scope and exclusions.
 4. [Muller lab publication list](https://www.rikkymuller.com/publications),which links the paper and separate earlier StimDust report.
 5. [Earlier/updated preprint record](https://arxiv.org/abs/1807.07590).
+6. [Author-shared published text: piezoelectric stimulator materials and electrode methods](https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication).

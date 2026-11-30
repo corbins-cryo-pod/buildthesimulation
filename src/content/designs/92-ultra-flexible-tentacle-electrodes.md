@@ -2,11 +2,11 @@
 title: "Ultra-Flexible Tentacle Electrodes (UFTE)"
 order: 92
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0060"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Swiss secondary coverage: 256 contacts on independent polyimide fibers in four bundles. Mechanical loop tethering separates shuttle removal from glue dissolution; the separate 512-channel logger stores data on SD rather than transmitting it."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41467-024-49226-9"
@@ -44,7 +44,7 @@ The 2024 UFTE paper reports independently flexible polyimide electrode fibers, b
 | Interface type | Independent fibers, one contact per fiber, bundled and released inside the brain [1] |
 | Array layout | Four bundles of 64 contacts. Mouse variant with four contacts per fiber (tetrode) kept separate [1] |
 | Electrode count | 256 recording contacts in the main rat array [1] |
-| Pitch |  |
+| Pitch | No fixed histological site lattice after independent fibers are implanted. [Source: Yaşar et al. · Nature Communications (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/). |
 | Electrode lengths | Other fibers extend 500 µm beyond contacts; the discussion describes a version intended to reach 3 cm into the human brain [1] |
 | Shank width and thickness | Fiber 7 µm wide, 2.4 µm thick [1] |
 | Tip and exposed site geometry | Recording contact 13 × 13 µm exposed area; primary tether loop 25 µm inner diameter on the longest fiber [1] |
@@ -60,7 +60,7 @@ The 2024 UFTE paper reports independently flexible polyimide electrode fibers, b
 | Exposed site area | 13 × 13 µm [1] |
 | Electrode material | Gold contacts with Ti/Au conductors, PEDOT:PSS coating [1] |
 | Impedance (with measurement frequency) | Mean 54 ± 16 kΩ (s.d., n = 243 contacts) at 1 kHz for PEDOT:PSS-coated functional contacts [1] |
-| Noise floor or SNR |  |
+| Noise floor or SNR | High-SNR examples are individual sorted units: the paper gives 89.2 for one dorsal hippocampal unit, not the median SNR or a guaranteed system rating. [Source: Yaşar et al. · Nature Communications (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/). |
 | Recording modality | Broadband extracellular recording [1] |
 | Sampling rate | 20 kHz per channel, 16-bit [1] |
 | Stimulation capability |  |

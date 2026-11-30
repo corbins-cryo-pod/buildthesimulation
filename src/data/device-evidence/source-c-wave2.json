@@ -1,0 +1,982 @@
+{
+  "20-science-biohybrid-cortical-engraftment-microwell": {
+    "configuration": "Brown 2024 mouse surface microwell scaffold, transparent glass and external optics, not the envisioned integrated electronics.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No electronic electrodes in this construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No implanted electronic recording channels",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulus contacts in the construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ]
+      },
+      {
+        "field": "Microwell count",
+        "value": 118000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "wells",
+        "note": "Approximately, for the 5 × 5 mm die; wells are not independently addressable channels."
+      },
+      {
+        "field": "Microwell pitch",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "µm",
+        "note": "Hexagonal scaffold spacing, not electrical-contact pitch."
+      },
+      {
+        "field": "Microwell inside diameter",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Microwell depth",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Optical frame rate",
+        "value": 30,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Single-plane calcium imaging rate, not bandwidth of a recording electrode."
+      },
+      {
+        "field": "Well occupancy at 3 weeks",
+        "value": 52,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ],
+        "unit": "%",
+        "note": "Mean ±23 percentage points SD; this is occupancy in sampled wells, not cell survival or stimulation yield per channel."
+      }
+    ],
+    "components": [
+      {
+        "name": "Glass cranial window",
+        "role": "Provides a clear path for external illumination and microscopy."
+      },
+      {
+        "name": "SU-8 microwells",
+        "role": "Hold donor cell bodies adjacent to the cortical surface."
+      },
+      {
+        "name": "Neurites",
+        "role": "Biological projections link the cellular graft and host; individual synaptic paths were not mapped site by site."
+      },
+      {
+        "name": "External optics",
+        "role": "A fiber-coupled LED writes input and a microscope images calcium, without an implanted electrode array."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A successful behavioral response is not a pixel count",
+        "detail": "Mice reported light activation of the graft. This experiment did not electrically record from 118,000 contacts or independently drive one emitter per microwell.",
+        "sources": [
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          },
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          }
+        ]
+      }
+    ]
+  },
+  "21-science-biohybrid-neuronal-embedded-penetrating-probe": {
+    "configuration": "Science Corporation proposed integrated biohybrid architecture. Do not use the dimensions or stimulation source of Brown’s separate transparent proof-of-concept.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No demonstrated count for a complete cell-seeded electronic assembly",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          },
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Simultaneous recording capacity not established for a functioning integrated device",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          },
+          {
+            "title": "Science Corporation · Biohybrid neural interfaces (2024)",
+            "url": "https://science.xyz/news/biohybrid-neural-interfaces/",
+            "locator": "Company concept and associated microwell proof-of-concept, not a clinical device specification"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Concept depicts optical emitters, not current-injecting electrical contacts",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "Company diagram places a donor neuron between a proposed recording electrode and an optical emitter. A fabricated layout with pitch and channel map is not provided.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          }
+        ]
+      },
+      {
+        "field": "First human implant",
+        "value": "No human use of the complete cell-seeded electronic architecture is documented by the cited sources.",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          },
+          {
+            "title": "Science Corporation · Biohybrid neural interfaces (2024)",
+            "url": "https://science.xyz/news/biohybrid-neural-interfaces/",
+            "locator": "Company concept and associated microwell proof-of-concept, not a clinical device specification"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording electrode (proposed)",
+        "role": "Would sense a device-associated cell locally rather than probe a distant axon directly."
+      },
+      {
+        "name": "MicroLED (proposed)",
+        "role": "Would activate a light-sensitive cell. Light emission is not an injected electrical field."
+      },
+      {
+        "name": "Device-associated neuron",
+        "role": "Its neurites would provide the biological connection to host tissue."
+      },
+      {
+        "name": "Base electronics",
+        "role": "Commercial-level routing, multiplexing, usable channel counts and power are not disclosed in these sources."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Architecture and experiment are different",
+        "detail": "The integrated diagram is a proposal. In Brown’s mouse study, light came from an external source and calcium imaging used a microscope; neither an electrode yield nor a clinical outcome follows.",
+        "sources": [
+          {
+            "title": "Science Corporation · Biohybrid architecture",
+            "url": "https://science.xyz/technologies/biohybrid/",
+            "locator": "Company technology schematic; distinguishes stimulation microLED, sensing electrode and embedded neuron"
+          },
+          {
+            "title": "Brown et al. · cortical microwell implant (2024, preprint)",
+            "url": "https://doi.org/10.1101/2024.11.22.624907",
+            "locator": "Figs. 1–3; mouse surface scaffold, optical methods and behavioral results"
+          }
+        ]
+      }
+    ]
+  },
+  "209-tu-delft-transfer-free-multilayer-graphene-mea": {
+    "configuration": "TU Delft rigid fused-silica, 60-site 10 µm graphene MEA; acute mouse cerebellar slice. Other site diameters and pitches are separate layouts.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ],
+        "unit": "sites",
+        "note": "8 × 8 grid with 60 electrodes in this layout, not 64 active channels."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ],
+        "unit": "µm",
+        "note": "Pitch of the 10 µm electrode design; do not apply 200 µm spacing of the 50 µm layout."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          },
+          {
+            "title": "TU Delft repository · published graphene MEA paper",
+            "url": "https://repository.tudelft.nl/file/File_8d94842b-acf4-40fc-8e79-a485d17487a4?preview=1",
+            "locator": "MEA-to-Intan acquisition, Experimental Section; same paper, not independent replication"
+          }
+        ],
+        "unit": "Hz",
+        "note": "External Intan interface during slice recordings."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 5680,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Mean ±1370 kΩ (n=42), 1 kHz, three-electrode EIS in 1× PBS at pH 7.4; 10 mV sinusoid, 10 µm graphene sites."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "20 ksample/s on the external slice acquisition chain.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "TU Delft repository · published graphene MEA paper",
+            "url": "https://repository.tudelft.nl/file/File_8d94842b-acf4-40fc-8e79-a485d17487a4?preview=1",
+            "locator": "MEA-to-Intan acquisition, Experimental Section; same paper, not independent replication"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": "≈78.5 µm² per circular aperture",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ],
+        "note": "π × (5 µm)²; calculated geometric opening, not true electrochemical area."
+      }
+    ],
+    "components": [
+      {
+        "name": "Rigid transparent carrier",
+        "role": "Supports an excised slice. It is not a shank implanted in a living brain."
+      },
+      {
+        "name": "Graphene sites",
+        "role": "Record extracellular spikes; transparency also permits optical observation."
+      },
+      {
+        "name": "Inner tracks and outer pads",
+        "role": "Graphene/Mo in the imaging zone transitions to Ti/Au interconnects."
+      },
+      {
+        "name": "Insulation and interface PCB",
+        "role": "Parylene-C limits exposed area; the board connects to external acquisition."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Density, signal and transparency",
+        "detail": "At 1 kHz the 10 µm electrode group had much higher impedance than the 50 µm group (263 kΩ). Smaller sites still recorded spikes. Diameter, tissue contact and measurement conditions matter more than a single pooled score.",
+        "sources": [
+          {
+            "title": "Transparent transfer-free ultrasmall multilayer graphene microelectrodes (2026)",
+            "url": "https://doi.org/10.1002/advs.202517524",
+            "locator": "Device architecture, study of relative diameter; three-electrode EIS in PBS; slice recording Methods"
+          }
+        ]
+      }
+    ]
+  },
+  "214-tum-256-microelectrode-custom-bci-implant": {
+    "configuration": "TUM participant MM, traumatic spinal cord injury, four Blackrock Utah arrays covering left grasp-related cortex. Not participant MB’s stroke/language study.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          },
+          {
+            "title": "TUM · Brain-computer interface for a patient with quadriplegia (2025)",
+            "url": "https://www.tum.de/en/news-and-events/all-news/press-releases/details/brain-computer-interface-for-a-patient-with-quadriplegia",
+            "locator": "Institutional participant-specific report, cuff-free cortical recording setup"
+          }
+        ],
+        "unit": "sites",
+        "note": "Four 8 × 8 arrays, 64 penetrating electrodes each; does not imply one isolatable cell per electrode."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 1.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          }
+        ],
+        "unit": "mm",
+        "note": "Silicon microneedle length, not a measured insertion depth for every site."
+      },
+      {
+        "field": "Arrays per participant",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          },
+          {
+            "title": "TUM · Controlling movements with the mind (2026)",
+            "url": "https://www.tum.de/en/news-and-events/all-news/press-releases/details/controlling-movements-with-the-mind",
+            "locator": "Four functional target areas, external decoding and session-specific signal variation"
+          }
+        ],
+        "unit": "arrays"
+      },
+      {
+        "field": "Sites per array",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "Electrode material",
+        "value": "Iridium oxide-coated silicon microneedles.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          }
+        ]
+      },
+      {
+        "field": "Anatomical coverage",
+        "value": "Left hemisphere: dorsal premotor cortex, hand region of primary motor cortex and posterior parietal cortex; four implanted arrays across this grasp network.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          },
+          {
+            "title": "TUM · Controlling movements with the mind (2026)",
+            "url": "https://www.tum.de/en/news-and-events/all-news/press-releases/details/controlling-movements-with-the-mind",
+            "locator": "Four functional target areas, external decoding and session-specific signal variation"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "Precisely one percutaneous titanium pedestal connects the four electrode arrays to the external recording headstage.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": "No MM-specific sampling rate verified from these reports",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          }
+        ],
+        "note": "Do not import MB’s sampling rate from a separate stroke analysis."
+      }
+    ],
+    "components": [
+      {
+        "name": "Four cortical arrays",
+        "role": "Each has 64 silicon shanks. The arrays sample movement preparation, execution and parietal processing."
+      },
+      {
+        "name": "Iridium oxide tips",
+        "role": "Local extracellular signals are sensed near the tips; the clinical record does not establish electric stimulation here."
+      },
+      {
+        "name": "Braided wire bundles",
+        "role": "Join the four arrays to one recording port."
+      },
+      {
+        "name": "Titanium pedestal and external decoder",
+        "role": "The percutaneous port connects to session hardware; trained external software estimates intended movement."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Participant identity matters",
+        "detail": "The technical note includes a second person with post-stroke aphasia. The left grasp-network hardware belongs to MM, not the right-hemisphere language targets or recording outcomes from MB.",
+        "sources": [
+          {
+            "title": "Wagner et al. · TUM intracortical implant technical note (2026)",
+            "url": "https://doi.org/10.1227/ons.0000000000002067",
+            "locator": "Hardware, Fig. 1, results, participant MM with spinal cord injury. MB was the separate stroke participant."
+          },
+          {
+            "title": "TUM · Controlling movements with the mind (2026)",
+            "url": "https://www.tum.de/en/news-and-events/all-news/press-releases/details/controlling-movements-with-the-mind",
+            "locator": "Four functional target areas, external decoding and session-specific signal variation"
+          }
+        ]
+      }
+    ]
+  },
+  "215-upenn-cullen-living-electrodes-axonal-tracts": {
+    "configuration": "Optically controlled UPenn living-electrode constructs: separately validated in-vitro two-ended signal transmission and in-vivo rat-cortex calcium readout.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No electronic electrodes in this construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No implanted electronic recording channels",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulus contacts in the construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      },
+      {
+        "field": "Transduction",
+        "value": "Graft neurons provide a synaptic relay; the reported readout is optical fluorescence, not voltage measured through an embedded metallic shank.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Serruya et al. · engineered axonal tracts as living electrodes (2018 issue)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/34045935/",
+            "locator": "Proposed surface-to-depth architecture and biological mechanism"
+          },
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      },
+      {
+        "field": "Construct architecture",
+        "value": "One or two cell aggregates joined to aligned axons in a tubular hydrogel; “bidirectional” can describe two-ended anatomy and does not prove closed-loop performance.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      },
+      {
+        "field": "Placement",
+        "value": "Cortical implant in a rat; the accessible aggregate supplies the optical readout surface while the axon tract extends into tissue.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Superficial cell aggregate",
+        "role": "An optically accessible population provides readout or activation in the reported configuration."
+      },
+      {
+        "name": "Aligned axon bundle",
+        "role": "Propagates biological activity between neural populations."
+      },
+      {
+        "name": "Hydrogel conduit",
+        "role": "Supports a long narrow construct; it is not metal insulation over a wire."
+      },
+      {
+        "name": "External microscope/light source",
+        "role": "Controls or observes suitable constructs without electrical field injection."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Keep bench and animal readouts separate",
+        "detail": "Simultaneous optical input and output were shown in vitro; implantation, survival and optical recording were shown in rat cortex. Those findings do not demonstrate a chronic implanted bidirectional electronic BCI.",
+        "sources": [
+          {
+            "title": "Adewole et al. · optically controlled living electrodes (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+            "locator": "Results: all-optical control and readout in vitro; separate rodent implantation and optic readout"
+          },
+          {
+            "title": "Serruya et al. · engineered axonal tracts as living electrodes (2018 issue)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/34045935/",
+            "locator": "Proposed surface-to-depth architecture and biological mechanism"
+          }
+        ]
+      }
+    ]
+  },
+  "216-upenn-micro-tenn-living-neural-networks": {
+    "configuration": "UPenn general micro-TENN platform: 2015 rat corticothalamic transplant example. In-vitro length and two-ended connectivity experiments are separately identified.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No electronic electrodes in this construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          },
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No implanted electronic recording channels",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          },
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulus contacts in the construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          },
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ]
+      },
+      {
+        "field": "Implanted construct length",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          }
+        ],
+        "unit": "mm",
+        "note": "2015 rat transplant bridging cortex and thalamus; not a shank or an insertion instruction."
+      },
+      {
+        "field": "In vitro tract length",
+        "value": "Up to 10 mm for cortical neuron constructs; 20 mm in the dorsal-root-ganglion group.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          }
+        ]
+      },
+      {
+        "field": "Bidirectional in-vitro tube dimensions",
+        "value": "345 µm outside, 180 µm inside",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ],
+        "note": "Separate optical connectivity experiment, not dimensions assigned to every transplanted construct."
+      },
+      {
+        "field": "Readout",
+        "value": "Calcium imaging of two connected cell populations was used to examine functional coupling in vitro. Cell regions are not electronic channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Cell body region(s)",
+        "role": "One or two ends contain a neuronal population, depending on the experiment."
+      },
+      {
+        "name": "ECM lumen",
+        "role": "Provides the central path for long aligned axons."
+      },
+      {
+        "name": "Hydrogel microcolumn",
+        "role": "Maintains the elongated tissue architecture during handling and placement."
+      },
+      {
+        "name": "Host connections",
+        "role": "Biological connectivity at the ends is the intended interface, not a wired connector."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Avoid a family-wide geometry",
+        "detail": "In-vitro tract lengths depend on cell type. The 4 mm rat cortex-to-thalamus example is a different measurement from the longest benchtop axon tract.",
+        "sources": [
+          {
+            "title": "Struzyna et al. · reconstruction with micro-TENNs (2015)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+            "locator": "Implanted 4-mm rat corticothalamic constructs vs longer in-vitro constructs"
+          },
+          {
+            "title": "Calcium imaging across engineered tracts (2018)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6999858/",
+            "locator": "Bidirectional in-vitro constructs, outer/inner diameters, length groups and optical readout"
+          }
+        ]
+      }
+    ]
+  },
+  "217-innervace-tissue-engineered-nigrostriatal-pathway": {
+    "configuration": "Innervace program with UPenn preclinical TE-NSP precursor studies; 2022 and 2026 rodent evidence, not a commercial clinical implant specification.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No electronic electrodes in this construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          },
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "No implanted electronic recording channels",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          },
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulus contacts in the construct",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          },
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      },
+      {
+        "field": "Biological target",
+        "value": "Dopaminergic cell bodies in the substantia nigra region, axonal projections toward the striatum.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          },
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      },
+      {
+        "field": "Functional readout",
+        "value": "In the 2022 rat study, a separate probe detected ≈95 nM evoked dopamine in an ex-vivo striatal measurement at one month. Not continuous telemetry.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          }
+        ]
+      },
+      {
+        "field": "Follow-up duration",
+        "value": "Evoked dopamine detected in ex-vivo brain slices at 3 and 6 months in a 2026 rat model using human iPSC-derived neurons.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      },
+      {
+        "field": "Species studied",
+        "value": "Recipient animals were rats in the 2026 human-cell study. Human-derived donor material is not a human implantation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Dopaminergic cell aggregate",
+        "role": "Provides the donor neuronal cell bodies at the nigral end."
+      },
+      {
+        "name": "Axon-filled scaffold",
+        "role": "Organizes the long projection toward the striatum."
+      },
+      {
+        "name": "Striatal terminal region",
+        "role": "Host-side site of dopamine release and evaluation."
+      },
+      {
+        "name": "External assay probes (not implanted components)",
+        "role": "Study electrodes stimulate and measure dopamine in harvested slices; they are not a built-in graft feature."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "What the evidence establishes",
+        "detail": "Rodent structural preservation and dopamine-release measurements do not establish symptom improvement in people. The commercial program, rodent grafts and ex-vivo measurement system are distinct.",
+        "sources": [
+          {
+            "title": "Penn Center for Innovation · Innervace program",
+            "url": "https://pci.upenn.edu/innervace-launches-with-40m-to-repair-the-brain/",
+            "locator": "Program origin and intended pathway; not proof of efficacy or commercial product dimensions"
+          },
+          {
+            "title": "Axonal tract reconstruction with a TE-NSP in rats (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+            "locator": "§§2.7–2.8; 1-month ex-vivo comparison and Fig. 11"
+          },
+          {
+            "title": "Gordián-Vélez et al. · human-cell TE-NSPs in rats (2026)",
+            "url": "https://doi.org/10.1002/adhm.71775",
+            "locator": "3- and 6-month ex-vivo functional endpoints, not a human recipient"
+          }
+        ]
+      }
+    ]
+  }
+}

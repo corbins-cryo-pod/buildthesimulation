@@ -2,11 +2,11 @@
 title: "Sewn Polymer Electrode Array"
 order: 66
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0045"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "A 2019 preprint system with 64 individually inserted polyimide-platinum threads, 16 µm shanks and one site per thread. Rat recordings exposed implant durability and tissue-response limits."
 modality: "Intracortical"
 successRank: 66
@@ -45,7 +45,7 @@ A thin-film electrode system paired with a robotic inserter. A stiff needle enga
 | Interface type | Flexible thread with a loop engaged by a stiff needle; some threads have barbs [1] |
 | Array layout | 64 individual threads fabricated; individually chosen insertion locations [1] |
 | Electrode count | 64 threads with one site each (fabricated; not all implanted in every animal) [1] |
-| Pitch |  |
+| Pitch | No fixed inter-thread pitch after placement. Independent threads are positioned individually; pitch on the release substrate is not anatomical pitch. [Source: Hanson et al. · sewn threads (2019 preprint)](https://doi.org/10.1101/578542). |
 | Electrode lengths | Thread length 27.25 mm in Figure 2; bondpad region 4.2 × 7.7 mm [1] |
 | Shank width and thickness | Shank width 16 µm; conductor trace width 4 µm; thickness not stated [1] |
 | Tip and exposed site geometry |  |
@@ -60,9 +60,9 @@ A thin-film electrode system paired with a robotic inserter. A stiff needle enga
 | --- | --- |
 | Exposed site area |  |
 | Electrode material | Platinum conductor on polyimide [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | About 100 kΩ after platinum-black plating before implantation. Fig. 9 describes one rat with 24 implanted sites; test frequency for that figure is not verified, so no 1 kHz plot point is assigned. [Source: Hanson et al. · sewn threads (2019 preprint)](https://doi.org/10.1101/578542). |
 | Noise floor or SNR |  |
-| Recording modality | Extracellular activity; single units on 39% of implanted electrodes overall (3 of 22, 2 of 13, 7 of 12, 16 of 24) [1] |
+| Recording modality | Extracellular spikes on 28 of 71 implanted threads across four rats, about 39% overall. This proportion is not the yield of all 64 fabricated sites on each device. [Original preprint, Fig. 9](https://doi.org/10.1101/578542). |
 | Sampling rate |  |
 | Stimulation capability |  |
 | Charge injection limit |  |
@@ -72,7 +72,7 @@ A thin-film electrode system paired with a robotic inserter. A stiff needle enga
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Penetrating rat brain contacts; the implant trajectory, not a lithographic grid, sets the sampled location. [Source: Hanson et al. · sewn threads (2019 preprint)](https://doi.org/10.1101/578542). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |

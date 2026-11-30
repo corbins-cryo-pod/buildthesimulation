@@ -1,0 +1,3225 @@
+{
+  "04-neuropixels-probe": {
+    "configuration": "Commercial Neuropixels 1.0 single-shank recording probe (24 µm silicon). Jun 2017 prototype and thick-shank human research configurations are distinguished.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 960,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "sites",
+        "note": "Physical, individually switchable TiN electrodes on one shank."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          },
+          {
+            "title": "Jun et al. · Nature (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5955206/",
+            "locator": "Figs. 1–3; integrated probe design and animal recordings"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          },
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, action-potential stream. The separate LFP data stream samples at 2,500 Hz."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 150,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate manufacturer value; 1 kHz, phosphate-buffered saline (PBS). Not a chronic in-vivo estimate."
+      },
+      {
+        "field": "LFP sampling rate",
+        "value": 2500,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Independent low-frequency data stream on the same selected sites."
+      },
+      {
+        "field": "Insulation",
+        "value": "Silicon nitride on the front, silicon dioxide on the back; sidewalls expose silicon and oxide.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Large tip, three internal sites, or external reference input; distinct REF and GND pads on the flex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "5.9 µV RMS AP (0.3–10 kHz); 9.2 µV RMS LFP (0.5–500 Hz).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "note": "Manufacturer typical input-referred electronic values, not in-vivo SNR."
+      },
+      {
+        "field": "Output connectors",
+        "value": "45-pin ZIF at the headstage; 4-pin Omnetics for the system cable.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ],
+        "unit": "mW",
+        "note": "Typical probe consumption in recording mode; not total acquisition system draw."
+      },
+      {
+        "field": "First human implant",
+        "value": "Acute intraoperative studies of the 1.0 family exist, including thick-shank NHP-short probes. Do not assign those recordings or a chronic indication to this 24 µm commercial research model.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Paulk et al. · Nature Neuroscience (2022)",
+            "url": "https://www.nature.com/articles/s41593-021-00997-0",
+            "locator": "Methods and Supplementary Table 1; intraoperative use, thin and thick shanks"
+          },
+          {
+            "title": "Chung et al. · Neuron (2022)",
+            "url": "https://doi.org/10.1016/j.neuron.2022.05.007",
+            "locator": "Methods: 10 mm, thick-shank NHP-short research configuration for human cortex"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Penetrating rodent brain track; a demonstrated trajectory crossed visual cortex, hippocampus and thalamus.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jun et al. · Nature (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5955206/",
+            "locator": "Figs. 1–3; integrated probe design and animal recordings"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Action potentials and local field potentials relative to the selected reference.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jun et al. · Nature (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5955206/",
+            "locator": "Figs. 1–3; integrated probe design and animal recordings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Staggered shank sites",
+        "role": "Two contacts per row pick up local extracellular voltage."
+      },
+      {
+        "name": "On-shank switches",
+        "role": "Select a permitted subset of 960 sites for the 384 recording paths."
+      },
+      {
+        "name": "CMOS base",
+        "role": "Amplifies, independently filters AP and LFP paths, then digitizes them."
+      },
+      {
+        "name": "Shield and flex",
+        "role": "Light shield protects base; flex takes digital data to the headstage."
+      },
+      {
+        "name": "Reference electrode",
+        "role": "Defines the comparison potential; not a stimulating return."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Same sites, two bands",
+        "detail": "The LFP stream adds spectral coverage, not 384 more spatial recording positions.",
+        "sources": [
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          },
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ]
+      },
+      {
+        "title": "What 960 actually buys",
+        "detail": "Software can move the sampled interval along the shaft, but cannot record all 960 sites in independent channels at once.",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          },
+          {
+            "title": "Jun et al. · Nature (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5955206/",
+            "locator": "Figs. 1–3; integrated probe design and animal recordings"
+          }
+        ]
+      }
+    ]
+  },
+  "36-neuropixels-2-0": {
+    "configuration": "Production Neuropixels 2.0 NP2013: four shanks, silicon cap, one standard 384-channel base. The single-shank option has 1,280 sites. Alpha and Quad Base have separate records.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 5120,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ],
+        "unit": "sites",
+        "note": "Four × 1,280 electrodes; not 5,120 digital channels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, wideband (0.5 Hz–10 kHz). AP/LFP analysis may be derived from this stream."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 150,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate, 1 kHz in PBS; not an in-vivo value."
+      },
+      {
+        "field": "Insulation",
+        "value": "Silicon nitride front face; silicon dioxide back face; silicon/oxide sidewalls.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "Shank spacing",
+        "value": 250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center-to-center, unlike the 32 µm separation of electrode columns within one shank."
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "175 µm chisel taper, about 20° in plan. Two aligned columns 32 µm apart.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "6.8 µV RMS AP and 5 µV RMS LFP; manufacturer typicals.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "note": "These describe band-specific noise of the 12-bit production readout, not separate sampled streams."
+      },
+      {
+        "field": "ADC resolution",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "bits",
+        "note": "Production v4 spec; do not substitute the 14-bit alpha prototype."
+      },
+      {
+        "field": "Power",
+        "value": 22,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "mW",
+        "note": "Typical production probe in recording mode; not whole-system power."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "30 kS/s full band (0.5 Hz–10 kHz). Offline AP/LFP filtering is not a second hardware sampling frequency.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Internal large tip per shank or external REF; flex exposes separate GND pads.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "Two 17-pin probe ZIF sockets on the headstage; one 4-pin Omnetics cable connector.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ]
+      },
+      {
+        "field": "Outer shank center span",
+        "value": 0.75,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "mm",
+        "note": "Three gaps × 250 µm. Not edge-to-edge tissue footprint or depth."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Intracerebral research recordings; exact anatomical target depends on the experimental track.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Wideband extracellular potential relative to a reference, not a drive current.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Four silicon shanks",
+        "role": "Parallel tracks with 250 µm centers."
+      },
+      {
+        "name": "Paired TiN site columns",
+        "role": "Two aligned columns on each shank sample similar lateral positions at adjacent depths."
+      },
+      {
+        "name": "Shared readout base",
+        "role": "Only 384 channels across the four shanks."
+      },
+      {
+        "name": "Silicon cap and flex",
+        "role": "Shields the chip and routes power and data."
+      },
+      {
+        "name": "Two-probe headstage",
+        "role": "Accepts a second probe independently; it does not double the channels of the first."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Model the right four-shank part",
+        "detail": "The 384-channel production base and the 1,536-channel Quad Base can share the tissue-facing geometry while sampling different maps.",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          },
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ]
+      },
+      {
+        "title": "Depth motion versus lateral drift",
+        "detail": "Vertical electrode alignment supports registration along the shank; correction does not guarantee that every unit remains recognizable.",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      }
+    ]
+  },
+  "88-neuropixels-20-alpha-probe": {
+    "configuration": "Neuropixels 2.0 alpha, four-shank prototype reported in 2021. Electrical characterization is alpha-specific, not the 12-bit commercial product.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 5120,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "sites",
+        "note": "Four × 1,280; a different alpha version has one shank."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, wideband (0.5 Hz–10 kHz). AP/LFP analysis may be derived from this stream."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 148,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Reported 148 ± 8 kΩ at 1 kHz for porous TiN sites. Measurement medium not specified in the cited design paragraph."
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "Each shank is 10 mm long; the occupancy of a selected recording bank is shorter.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "ADC resolution",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "bits"
+      },
+      {
+        "field": "Power",
+        "value": 36.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ],
+        "unit": "mW",
+        "note": "Published alpha base, not the commercial ~22 mW figure."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "7.2 µV RMS for the channel alone; 8.2 µV RMS including electrode noise in the 300 Hz–10 kHz AP band.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Option of large triangular tip reference or external reference; small optional shank references have higher impedance.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "Two probe flexes attach to a shared, lightweight headstage.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse cortex and subcortical structures; penetration follows the experiment’s trajectory.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Broadband 0.5 Hz–10 kHz across 384 independently sampled channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Aligned four-shank lattice",
+        "role": "Each shank has two 15 µm-pitch columns."
+      },
+      {
+        "name": "Tip reference",
+        "role": "Optional larger electrode at the triangular tip."
+      },
+      {
+        "name": "CMOS base",
+        "role": "Amplifies, filters and digitizes signals for selected sites."
+      },
+      {
+        "name": "Rigid PCB and flex",
+        "role": "Transfers signals to a headstage serving up to two probes."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Stable identity requires software",
+        "detail": "Longitudinal tracking was demonstrated with motion correction plus between-session matching, not by permanently tethering a channel number to a cell.",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      },
+      {
+        "title": "Sampling region trades breadth for density",
+        "detail": "Sharing 384 channels across four shanks samples a plane; assigning them to one shank samples a longer dense strip.",
+        "sources": [
+          {
+            "title": "Steinmetz et al. · Science (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+            "locator": "Fig. 1 and Methods: alpha probe design, performance and site mapping"
+          }
+        ]
+      }
+    ]
+  },
+  "83-neuropixels-ultra-high-density-probe": {
+    "configuration": "Programmable Neuropixels Ultra / 1.0 HD NP1110, 6,144-site version only. Not the earlier fixed 384-site array or another prototype layout.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 6144,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          },
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 6,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, action-potential stream. The separate LFP data stream samples at 2,500 Hz."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 25,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 5 µm × 5 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 700,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate manufacturer rating at 1 kHz in PBS for NP1110; the paper’s ≈500 kΩ test-structure estimate is a different evidence type."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "5.9 µV RMS AP and 9.2 µV RMS LFP are manufacturer typical channel specifications, not whole-probe in-brain SNR.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "AP 30 kS/s/channel; LFP 2.5 kS/s/channel. The 384 sites in each stream are the same selections.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Silicon nitride front; silicon dioxide back; silicon/oxide sidewalls.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "10 mm full shank; dense sites occupy only its distal part (about 4.5 mm in the brochure).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "45-pin ZIF connects the flex to the headstage; 4-pin Omnetics cable connector.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          }
+        ],
+        "unit": "mW",
+        "note": "Typical recording-mode probe power, not laser power or total headstage power."
+      },
+      {
+        "field": "Dense window axial center span",
+        "value": 282,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ],
+        "unit": "µm",
+        "note": "48 rows have 47 intervals × 6 µm; this is center-to-center, not full site field length."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Penetrating brain recordings in animal research; the paper tests multiple brain regions, not a single fixed cortical depth.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Spatial sampling of extracellular action potential waveforms on neighboring microcontacts.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Distal eight-column array",
+        "role": "5 µm square TiN contacts, arranged on a 6 µm lattice."
+      },
+      {
+        "name": "Programmable grouping",
+        "role": "Selects geometry including dense 48 × 8 or elongated 384 × 1 maps."
+      },
+      {
+        "name": "Shank and base",
+        "role": "One 10 mm shank routes analog signals to 384 dual-band channels."
+      },
+      {
+        "name": "Metal cap and headstage",
+        "role": "Protect the electronics and carry digitized signals to acquisition."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Footprint versus reach",
+        "detail": "A 48 × 8 map resolves compact waveform shapes; a 384 × 1 arrangement samples a longer strip at the cost of lateral detail.",
+        "sources": [
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ]
+      },
+      {
+        "title": "Impedance is not noise",
+        "detail": "Smaller sites have higher interface impedance. Manufacturer readout noise and in-vivo waveform detectability are different measurements.",
+        "sources": [
+          {
+            "title": "imec · NP1110 1.0 HD technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+            "locator": "pp. 1–4; electrode, shank, readout and packaging tables"
+          },
+          {
+            "title": "Ye et al. · Neuron (2025)",
+            "url": "https://doi.org/10.1016/j.neuron.2025.08.030",
+            "locator": "Figs. 1–2 and S1; programmable Ultra"
+          }
+        ]
+      }
+    ]
+  },
+  "85-neuropixels-10-nhp-long-shank": {
+    "configuration": "45 mm Neuropixels 1.0 NHP research version from Trautmann et al. (2025), staggered layout. Do not substitute the production aligned columns, 25 mm model, or 10 mm human-research short variant.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 4416,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          },
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 45,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, action-potential stream. The separate LFP data stream samples at 2,500 Hz."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 125,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 90,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "LFP sampling rate",
+        "value": 2500,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "Hz"
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 150,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate nominal TiN site impedance at 1 kHz. The paper prints “±150 kΩ” with no central value or independent error bound; not an in-vivo dispersal statistic."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "5.7 µV mean input-referred noise in the AP band.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ],
+        "note": "Methods; not the mean of every site in the bank-swapping experiment."
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Study recordings used the large tip electrode, a chamber reference wire, or the stainless-steel guide tube.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "40 mm flex PCB to a ZIF headstage; a wired cable links the headstage to PXIe.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "value": "20° plan-view taper, with the study tips beveled to 25° in side view. Contacts are square, 12 µm per side.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Typical failure modes",
+        "value": "Long, stiff shanks can break when the drive and shank axes are misaligned; the paper discusses alignment fixtures, guides and bending.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute penetrations along macaque cortical and deep-brain trajectories. Neither 45 mm length nor a study trajectory is a clinical placement prescription.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Wired acquisition of action potentials and local field potentials; each band uses a 10-bit ADC path.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Beveled tip",
+        "role": "Extends the shank to deep targets; this study altered the side-plane tip bevel."
+      },
+      {
+        "name": "Staggered TiN rows",
+        "role": "Transmit local potentials to selectable channels on the base."
+      },
+      {
+        "name": "Stitched silicon shaft",
+        "role": "Monolithic long shaft spans multiple lithographic fields."
+      },
+      {
+        "name": "Base and PCB",
+        "role": "On-chip signal conditioning; rigid board to a flexible PCB."
+      },
+      {
+        "name": "Drive and headstage",
+        "role": "The experimental mount aligns the shaft; the headstage transfers data."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Reach costs cross-section",
+        "detail": "Relative to small-brain NP1.0, the long NHP model uses a wider, thicker shank. Longer reach does not imply a proportional increase in concurrent coverage.",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          },
+          {
+            "title": "imec · Neuropixels 1.0 specification",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_c5e4d31e8a974962b5eb8ec975408c9f.pdf",
+            "locator": "pp. 3–4; electrodes, shank, recording and package tables"
+          }
+        ]
+      },
+      {
+        "title": "Study versus purchase geometry",
+        "detail": "The macaque paper uses a staggered array. Commercial long probes moved to aligned rows for drift correction, so the two layouts are not interchangeable.",
+        "sources": [
+          {
+            "title": "Trautmann et al. · Nature Neuroscience (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/",
+            "locator": "Fig. 1 and Methods, “Probe design and recording system”"
+          }
+        ]
+      }
+    ]
+  },
+  "104-neuropixels-20-quad-base-probe": {
+    "configuration": "Neuropixels 2.0 Quad Base, four fixed readout banks, one for each 10 mm shank. Chang et al. animal results are preprint evidence.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 5120,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1536,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          },
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, wideband (0.5 Hz–10 kHz). AP/LFP analysis may be derived from this stream."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ],
+        "note": "Voltage sensing does not itself inject a stimulation field."
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Not an electrical stimulation output.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Channels per shank",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ],
+        "unit": "channels",
+        "note": "Each shank owns its bank: spreading or pooling all 1,536 onto one shank is not possible."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "Four separate 384-channel wideband streams at 30 kS/s per channel.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ]
+      },
+      {
+        "field": "Shank spacing",
+        "value": 250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "imec · Neuropixels 2.0 Quad Base technical brochure",
+            "url": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+            "locator": "Electrodes, probe shank and package specifications"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Base width",
+        "value": 10.2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ],
+        "unit": "mm",
+        "note": "Study hardware; its enlarged base accommodates four readout blocks."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "7.83, 7.88 and 8.03 µV mean noise for three test probes (300 Hz–10 kHz).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ],
+        "note": "Preprint supplementary Fig. S1; not a guaranteed tolerance or population SNR."
+      },
+      {
+        "field": "Output connectors",
+        "value": "Independent probe headstages and cables to the OneBox or PXIe acquisition hardware in the preprint.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Simultaneously instrumented fraction",
+        "value": 30,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ],
+        "unit": "%",
+        "note": "1,536 independent channels / 5,120 addressable sites for one probe, not neuronal detection yield."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Penetrating multi-region recordings in head-fixed mice; demonstrated paired-probe recordings during a licking task.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Simultaneous extracellular potentials, four independent wideband streams.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Four shanks",
+        "role": "Each carries 1,280 selectable sites."
+      },
+      {
+        "name": "Four base sections",
+        "role": "Map 384 sites on each shank to its own readout, independent of its neighbors."
+      },
+      {
+        "name": "Larger base and headstage",
+        "role": "Additional electronics increase the footprint outside the tissue."
+      },
+      {
+        "name": "Acquisition streams",
+        "role": "The four streams must be selected separately in downstream processing."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Fewer comparisons lost to time",
+        "detail": "Compared with 384 total channels, recording 384 on each shank captures timing across all four tracks at once; acquisition volume and footprint rise.",
+        "sources": [
+          {
+            "title": "Chang et al. · Quad Base characterization (2026, preprint)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13483804/",
+            "locator": "Figs. 1 and S1; Results: probe architecture; Methods: data acquisition"
+          },
+          {
+            "title": "Open Ephys · Neuropixels PXI",
+            "url": "https://open-ephys.github.io/gui-docs/User-Manual/Plugins/Neuropixels-PXI.html",
+            "locator": "Data streams; 1.0, NHP, Ultra, 2.0 and Quad Base"
+          }
+        ]
+      },
+      {
+        "title": "Not the NXT mapper",
+        "detail": "The per-shank channel budget is fixed at 384; NXT’s reported 912-channel single-shank allocation is not a Quad Base feature.",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ]
+      }
+    ]
+  },
+  "106-neuropixels-nxt-np30-prototype": {
+    "configuration": "Neuropixels NXT/NP3.0 development prototype. Only project-reported architecture is treated as reported; quantities transferred from NP2 geometry are explicit inferences.",
+    "claims": [
+      {
+        "field": "recordingChannels",
+        "value": 1536,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "Neuropixels Central · NXT/3.0 access announcement",
+            "url": "https://www.neuropixelscentral.org/post/neuropixels-nxt-3-0-probe-access-challenge-pac",
+            "locator": "17 August 2026 announcement; research cohort and prototype status"
+          }
+        ],
+        "unit": "channels",
+        "note": "Total per four-shank prototype."
+      },
+      {
+        "field": "Maximum channels mapped to one shank",
+        "value": 912,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "unit": "channels",
+        "note": "A routing maximum, not a count available independently on each shank."
+      },
+      {
+        "field": "physicalSites",
+        "value": 5120,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 product configurations",
+            "url": "https://www.neuropixels.org/probe2-0",
+            "locator": "Single-shank and multi-shank; cap and readout variants"
+          }
+        ],
+        "unit": "sites",
+        "note": "Project says shank geometry and site layout are identical to NP2. Standard four-shank NP2 has 4 × 1,280 sites; no independent NXT die map is cited."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 15,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial spacing transferred from NP2 on the project’s explicit identical-layout statement. NXT-specific dimensions were not tabulated."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "mm",
+        "note": "Shape equivalence with NP2; not a measurement from an NXT drawing."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm",
+        "note": "NP2 shank envelope used only because the project states equal shape and size."
+      },
+      {
+        "field": "Shank thickness",
+        "value": 24,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          },
+          {
+            "title": "imec · Neuropixels 2.0 technical brochure (v4)",
+            "url": "https://neuronlab.cn/wp-content/uploads/2021/09/2023-NEUROPIXELS-2.0_DATASHEET_v4.pdf",
+            "locator": "Manufacturer datasheet, pp. 3–4; electrode, shank, ADC and package tables (distributor-hosted copy)"
+          }
+        ],
+        "unit": "µm",
+        "note": "Inherited envelope, not a measured NXT cross section."
+      },
+      {
+        "field": "Species studied",
+        "value": "Awake, tethered mice and rats during prototype evaluation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · NXT/3.0 access announcement",
+            "url": "https://www.neuropixelscentral.org/post/neuropixels-nxt-3-0-probe-access-challenge-pac",
+            "locator": "17 August 2026 announcement; research cohort and prototype status"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": "Not reported for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "note": "Geometry equivalence is not electrical equivalence: digital sample rate is not established here."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "Not reported for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "note": "No quantitative NXT impedance and measurement frequency provided in the project release."
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Not reported for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ],
+        "note": "Described as a recording prototype; no electrical stimulation subsystem, pulse specification or validation is presented."
+      },
+      {
+        "field": "Output / availability",
+        "value": "Access program for nine research labs announced; a distribution plan is not evidence of shipment or clinical approval.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Central · NXT/3.0 access announcement",
+            "url": "https://www.neuropixelscentral.org/post/neuropixels-nxt-3-0-probe-access-challenge-pac",
+            "locator": "17 August 2026 announcement; research cohort and prototype status"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Four-shank probe",
+        "role": "Has the stated NP2 site layout."
+      },
+      {
+        "name": "Reconfigurable base",
+        "role": "Allocates up to 912 of the simultaneous inputs to a single shank."
+      },
+      {
+        "name": "Prototype recording system",
+        "role": "Announced for rodent research; package details are not yet a finished-product specification."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Flexible channel concentration",
+        "detail": "Compared with the Quad Base, NXT can put more of its channel budget on one track. Complete legal channel maps are needed to infer specific combinations.",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ]
+      },
+      {
+        "title": "Know what has not been measured",
+        "detail": "Qualitative lower-noise claims do not define RMS noise, bandwidth or between-probe variability; they should not enter a quantitative comparison.",
+        "sources": [
+          {
+            "title": "Neuropixels Central · probe generations",
+            "url": "https://www.neuropixelscentral.org/technology",
+            "locator": "Technology; per-generation architecture"
+          }
+        ]
+      }
+    ]
+  },
+  "107-neuropixels-opto-photonic-prototype": {
+    "configuration": "Peer-reviewed 2026 Neuropixels Opto electrically recording and optically stimulating prototype. Archived entry 140 is not a second device.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 960,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 384,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          },
+          {
+            "title": "UCL · Neuropixels Opto",
+            "url": "https://www.ucl.ac.uk/brain-sciences/neuropixels/neuropixels-opto",
+            "locator": "Participating laboratory overview of optical and electrical paths"
+          }
+        ],
+        "unit": "channels",
+        "note": "Simultaneous per probe; not the number of addressable contacts."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing; not lateral pitch, not gap between metal edges."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "mm",
+        "note": "Length of one shank, not simultaneous recording span or recommended depth."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per selected channel, action-potential stream. The separate LFP data stream samples at 2,500 Hz."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 12,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square, exposed side length; not a diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contacts; see contact edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 144,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Nominal planar area = 12 µm × 12 µm. It is not the porous electrochemical area."
+      },
+      {
+        "field": "Shank width",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 33,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation contacts; optical emitters counted separately.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Charge injection limit",
+        "value": "Optical stimulation rather than electrode charge injection.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Optical emitters",
+        "value": 28,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "emitters",
+        "note": "14 red and 14 blue; at most one selected emitter per color at a time."
+      },
+      {
+        "field": "Emitter pitch",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Along-shank optical port spacing, not the electrical site pitch."
+      },
+      {
+        "field": "Optical wavelengths",
+        "value": "450 nm blue; 638 nm red, supplied by external lasers.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          },
+          {
+            "title": "UCL · Neuropixels Opto",
+            "url": "https://www.ucl.ac.uk/brain-sciences/neuropixels/neuropixels-opto",
+            "locator": "Participating laboratory overview of optical and electrical paths"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "138 ± 27 kΩ mean recording-site impedance in bench characterization.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "note": "Electrical characterization and Extended Data Fig. 3. The test frequency for this impedance statistic was not verified; do not graph it as a 1 kHz measurement."
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "AP 5.45 ± 0.02 µV RMS; LFP 5.33 ± 0.03 µV RMS, mean ± SE, in saline.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "note": "957 sites × 21 probes (20,097 site measurements); not in-vivo SNR."
+      },
+      {
+        "field": "Photonic stack and shielding",
+        "value": "Silicon-nitride photonic waveguides are distinct from the TiN recording contacts; an additional metal light shield protects the electronics.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ],
+        "note": "See Extended Data Fig. 1; waveguide material is not the electrode material."
+      },
+      {
+        "field": "Output connectors",
+        "value": "External fiber-coupled lasers feed the photonic circuit; electrical flex and headstage return digitized neural data.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "AP 30 kS/s; LFP 2.5 kS/s at the selected electrical sites.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Animal brain parenchyma; studies include mouse cortex. The optical target depends on emitter location and opsin expression.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Extracellular electrical recording, while selectable grating emitters deliver light; there is no electrical stimulation field.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording columns",
+        "role": "Two straight TiN columns are 48 µm apart and flank the optical axis."
+      },
+      {
+        "name": "Fiber couplers",
+        "role": "Accept externally generated blue and red light."
+      },
+      {
+        "name": "Thermo-optic switches",
+        "role": "Route each color to one addressable grating at a time."
+      },
+      {
+        "name": "Shank waveguides and gratings",
+        "role": "Guide laser light and release it from selected apertures; not on-shank LEDs."
+      },
+      {
+        "name": "CMOS and shield",
+        "role": "Amplify and digitize voltage while shielding electronics from scattered optical power."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Irradiance is not activation",
+        "detail": "Measured optical spread quantifies delivered light; whether a neuron responds depends on expression and the targeted processes. No tissue activation radius follows from emitter pitch.",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      },
+      {
+        "title": "Color-dependent leakage",
+        "detail": "High blue input can destabilize routing; the paper reports unwanted illumination and constrained blue operating conditions. Optical delivery and raw electrical artifacts should be inspected separately.",
+        "sources": [
+          {
+            "title": "Neuropixels Opto · Nature Methods (2026)",
+            "url": "https://doi.org/10.1038/s41592-026-03076-z",
+            "locator": "Figs. 1–2, Extended Data Figs. 1–3; optical and electrical characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "213-neuronexus-silicon-probe-array-families": {
+    "configuration": "Representative catalog configuration: NeuroNexus A-Series A1x16-3mm-100-177, 15 µm silicon, A16 package. Not a claim about all NeuroNexus designs.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          },
+          {
+            "title": "NeuroNexus · penetrating probe catalog v2.1",
+            "url": "https://solutions.neuronexus.com/hubfs/Penetrating_Probe_Catalog_V2.1.pdf",
+            "locator": "A1x16-3mm-100-177 geometry, not the 703 µm² revision"
+          }
+        ],
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "channels",
+        "note": "Corresponding wired recording paths when connected to a compatible 16-channel acquisition system."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "µm",
+        "note": "A 50 µm option is distinct."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "µm",
+        "note": "Single linear column, center-to-center."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · penetrating probe catalog v2.1",
+            "url": "https://solutions.neuronexus.com/hubfs/Penetrating_Probe_Catalog_V2.1.pdf",
+            "locator": "A1x16-3mm-100-177 geometry, not the 703 µm² revision"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular site diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 177,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          },
+          {
+            "title": "NeuroNexus · penetrating probe catalog v2.1",
+            "url": "https://solutions.neuronexus.com/hubfs/Penetrating_Probe_Catalog_V2.1.pdf",
+            "locator": "A1x16-3mm-100-177 geometry, not the 703 µm² revision"
+          }
+        ],
+        "unit": "µm²"
+      },
+      {
+        "field": "Electrode material",
+        "value": "Iridium on a silicon probe.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "A16, 16-channel package selected. Other packages and optical attachments are separate configurations.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      },
+      {
+        "field": "Site span edge to edge",
+        "value": 1515,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "µm",
+        "note": "Catalog vertical span includes site extent."
+      },
+      {
+        "field": "Outer contact center span",
+        "value": 1500,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "unit": "µm",
+        "note": "(16 − 1) × 100 µm; not entire shank length or tissue activation radius."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "200–1,000 kΩ at 1 kHz is a manufacturer typical range for 177 µm² sites, not a per-probe or coating-specific measurement.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · thin-film electrode characterization",
+            "url": "https://www.neuronexus.com/resources/docs/what-makes-a-thin-film-electrode-good",
+            "locator": "177 µm² sites: typical impedance range at 1 kHz; not a test of this specimen"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": "Passive probe: digitization rate set by the connected headstage/acquisition hardware.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Not reported for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ],
+        "note": "The broader catalog includes stimulation-capable configurations. Do not equate 16 recording sites with 16 independently validated current sources."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Superficial cortical laminar recording, subject to chosen track; this 3 mm silicon probe is not an indication for human implantation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Local extracellular voltage at 16 fixed lithographic sites spanning the cortical depth axis.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Single silicon shank",
+        "role": "15 µm substrate variant carries the linear array."
+      },
+      {
+        "name": "Sixteen iridium sites",
+        "role": "100 µm pitch along the shank."
+      },
+      {
+        "name": "Passive traces",
+        "role": "Route separate contacts to the external recording system."
+      },
+      {
+        "name": "A16 package",
+        "role": "Selects connector arrangement; not an integrated 16-channel ADC."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A family is not a data point",
+        "detail": "A1x16-3mm-100-177 has comparable geometry. Neighboring entries can change site area, pitch, substrate thickness, package or shank count; never apply its impedance to them.",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          },
+          {
+            "title": "NeuroNexus · penetrating probe catalog v2.1",
+            "url": "https://solutions.neuronexus.com/hubfs/Penetrating_Probe_Catalog_V2.1.pdf",
+            "locator": "A1x16-3mm-100-177 geometry, not the 703 µm² revision"
+          }
+        ]
+      },
+      {
+        "title": "Signal path versus site count",
+        "detail": "This is a passive array; the recording system supplies filtering, conversion and a sample clock. A probe drawing alone gives no sampling frequency.",
+        "sources": [
+          {
+            "title": "NeuroNexus · A1x16-3mm-100-177",
+            "url": "https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177",
+            "locator": "Specifications and 15 µm A16 configuration"
+          }
+        ]
+      }
+    ]
+  },
+  "35-wise-integrated-circuit-microprobe-1970": {
+    "configuration": "1970 Wise–Angell–Starr single-electrode extracellular recording in Fig. 11. Separate Fig. 8 single/double fabrication examples are not the simultaneously recorded channels of Fig. 11.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ],
+        "unit": "site",
+        "note": "Figure 11 single-electrode recording example, not a limit of the photolithographic method."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ],
+        "unit": "channel",
+        "note": "One extracellular recording trace shown in Fig. 11."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ],
+        "unit": "µm",
+        "note": "Reported tip diameter for the two best-performing probes, not the area of stripped metal."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Single-site Fig. 11 example has no intersite pitch.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ],
+        "note": "Other masks permitted multi-tip layouts."
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "50 µm electrode projection beyond the carrier on the single-unit examples; not total implanted shank length.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Shank width and thickness",
+        "value": "60 µm carrier width 50 µm behind the recording site in the best-performing examples; thickness was not reported for these specimens.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Species studied",
+        "value": "Cat.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Cat cerebral cortex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Extracellular spike discharges; Fig. 11 shows a single-cell recording.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Approximately 0.4 µm of SiO₂ except at the exposed recording tip, with additional lacquer around proximal structures.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Onboard electronics",
+        "value": "Passive recording conductors; integrated buffer amplifiers are proposed in Fig. 12, not implemented in the Fig. 11 probe.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation capability",
+        "value": "Multielectrode stimulation was proposed as future use, not demonstrated in the reported cortical experiment.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "Thermocompression-bonded output leads, lacquer insulation and a tapered glass-capillary support.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Typical failure modes",
+        "value": "Five broken tips in over 60 brain passes in the report. This is a historical test observation, not a clinical failure probability.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "field": "Gliosis and encapsulation",
+        "value": "The investigators did not perform histology for these experiments; recorded injury-like discharges are not quantified gliosis.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Gold microelectrode",
+        "role": "Projects beyond the silicon carrier to sample local extracellular voltage."
+      },
+      {
+        "name": "Photo-defined oxide window",
+        "role": "Limits electrolyte exposure to the electrode tip."
+      },
+      {
+        "name": "Silicon carrier",
+        "role": "Controls relative geometry and supports the thin projection."
+      },
+      {
+        "name": "Glass capillary and bonded wires",
+        "role": "Mechanically support the probe and route signals to external electronics."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Integrated fabrication, not an integrated amplifier",
+        "detail": "The same silicon processing approach could define different arrays, but the paper distinguishes working electrodes from its future buffer circuit.",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      },
+      {
+        "title": "Fragile tip is the limiting structure",
+        "detail": "The authors observed tip breakage and could not push the projecting contacts through intact dura even though the carrier itself could tolerate it.",
+        "sources": [
+          {
+            "title": "Wise, Angell & Starr · IEEE Transactions on Biomedical Engineering (1970)",
+            "url": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+            "locator": "pp. 238–247; Figs. 6–8; electrical model and cat cortex recording"
+          }
+        ]
+      }
+    ]
+  }
+}

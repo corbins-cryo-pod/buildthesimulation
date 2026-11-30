@@ -2,11 +2,11 @@
 title: "Neuropixels 2.0 alpha single/four-shank probes"
 order: 88
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0058"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "The 2021 alpha hardware has 1,280 sites per shank, one or four shanks and 384 channels per probe. Vertical alignment and miniaturized packaging support motion correction and small-animal chronic recording."
 modality: "Intracortical"
 website: "https://www.science.org/doi/10.1126/science.abf4588"
@@ -44,7 +44,7 @@ Steinmetz and colleagues' 2021 paper reports the alpha version of Neuropixels 2.
 | Array layout | One or four shanks; two vertically aligned columns of sites per shank; arrow-shaped rigid PCB and 43.5 mm flex cable |
 | Electrode count | 1,280 sites per shank: 1,280 on single-shank, 5,120 on four-shank. 384 channels per probe. Two four-shank probes give 10,240 sites and 768 simultaneous channels |
 | Pitch | 15 µm along the shank, 32 µm between the two columns, 250 µm center spacing between shanks on the four-shank probe |
-| Electrode lengths | Site field about 10 mm along the shank (two columns, 15 µm pitch, 1,280 sites per shank, four-shank plane stated as about 1 x 10 mm). Full shank length not reported in the reviewed full text |
+| Electrode lengths | 10 mm per shank as stated in Methods. Physical shank length is not the selected recording span. |
 | Shank width and thickness | Shank section 70 x 24 µm. Base 2.2 x 8.7 mm2. PCB about 14 mm long, 3.5 mm wide at the thin end and 6.9 mm at the thick end, about 1.2 mm thick. Flex cable 43.5 mm x 4.0 mm x 80 µm |
 | Tip and exposed site geometry | As-fabricated tip taper 175 µm long at about 20 degrees in the shank plane. The triangular tip area is one large electrode site configurable as internal reference |
 | Contact coating | Porous titanium nitride on the sites |
@@ -133,4 +133,4 @@ Steinmetz and colleagues' 2021 paper reports the alpha version of Neuropixels 2.
 
 Related: [motion-corrected chronic rodent study](/applications/89-neuropixels-20-chronic-tracking-2021/); compare [Neuropixels 1.0](/devices/04-neuropixels-probe/).
 
-No full 3D model is supplied. The paper grounds shank, site and taper dimensions, but first-site origin, base-to-shank joins, reference geometry and package construction need separate reconstruction. The 1.0 model is not relabeled as 2.0.
+The paper grounds shank, site and taper dimensions; first-site origin, base-to-shank joins, reference geometry and package construction require separate reconstruction. Compare the distinct [12-bit production NP2013](/devices/36-neuropixels-2-0/).

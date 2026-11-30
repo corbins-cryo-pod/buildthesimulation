@@ -2,12 +2,12 @@
 title: "ONWARD ARC-IM implantable spinal stimulation"
 order: 167
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0018"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-10-08
-description: "Investigational implantable epidural spinal stimulation system for blood pressure instability after spinal cord injury, in the Empower BP pivotal study. Hardware specifications are not published in the sources read."
+last_updated: 2026-11-30
+description: "Investigational thoracic epidural stimulation for hemodynamic instability after SCI. The purpose-built ARC-IM system has a 16-contact thoracic paddle and 16-channel rechargeable generator."
 modality: "Other"
 website: "https://clinicaltrials.gov/study/NCT07147296"
 axis: ["spinal-cord"]
@@ -20,7 +20,7 @@ draft: false
 
 # ONWARD ARC-IM implantable spinal stimulation
 
-ARC-IM is ONWARD's investigational implanted spinal cord stimulation system, an IPG with a thoracic epidural lead, being tested for blood pressure instability after spinal cord injury. It is not approved. Hardware dimensions and contact counts are left blank because the sources read do not give them. The external ARC-EX system is out of scope.
+The ARC-IM feasibility system combines a purpose-built thoracic paddle with a rechargeable current-controlled generator. It is distinct from the earlier off-label paddle in the research program and from the external ARC-EX. Device geometry does not establish pivotal efficacy.
 
 Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/). The [Empower BP pivotal study (NCT07147296)](/applications/176-onward-empower-bp-arc-im-pivotal/) page covers the registry record and the feasibility evidence.
 
@@ -119,7 +119,7 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 | Indications | Investigational use: symptomatic blood pressure instability secondary to chronic spinal cord injury [3][5] |
 | Trials and registries | NCT07147296, Empower BP: randomized, double-blinded, sham-controlled; start 2025-10-17; primary completion 2026-11 [2][3] |
 | Primary outcomes | Primary effectiveness: participant-reported ADFSCI and seated blood pressure assessments at 3 months. Earlier feasibility results were published in Nature Medicine 2025 (Phillips et al.); numeric results were not extracted here [1][3] |
-| Key limitations | Investigational. Lead contact count, dimensions, IPG size and battery are not in the sources read. The external ARC-EX system is not covered by this sheet [1] |
+| Key limitations | The system remains investigational. The published feasibility hardware supports a 16-contact lead and rechargeable IPG; exact production tolerances and pivotal outcomes are not established by this report [3][6]. |
 
 ## Engineering tradeoffs
 
@@ -140,3 +140,4 @@ The system as named in the 2025 IDE and the Empower BP registry record. Earlier 
 3. [ClinicalTrials.gov NCT07147296](https://clinicaltrials.gov/study/NCT07147296).
 4. [ONWARD, FDA Breakthrough Device Designation release](https://ir.onwd.com/node/6341/pdf).
 5. [ONWARD, Empower BP](https://onwd.com/empower-bp/).
+6. [Phillips et al., Nature Medicine: purpose-built paddle, pulse generator, and Extended Data Figure 2](https://www.nature.com/articles/s41591-025-03614-w).

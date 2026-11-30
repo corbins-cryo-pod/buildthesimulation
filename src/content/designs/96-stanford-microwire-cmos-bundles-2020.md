@@ -2,11 +2,11 @@
 title: "Stanford microwire-CMOS bundles, 2020"
 order: 96
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0062"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "A modular wire-to-chip interface with 135-251-wire mouse bundles, a 138-wire retina experiment and separate 8,640-wire connectivity demonstration. Chip pixels, readout capacity and implanted wires stay distinct."
 modality: "Intracortical"
 website: "https://www.science.org/doi/10.1126/sciadv.aay2789"
@@ -58,7 +58,7 @@ Obaid and colleagues' 2020 paper joins three-dimensional microwire bundles to pl
 | --- | --- |
 | Exposed site area |  |
 | Electrode material | Demonstrated Au, W, PtIr and PtW; mouse bundles PtIr [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Fig. 4C reports 1 kHz impedance before/after functionalization on 150 gold wires. That assay is not a measurement of this PtIr bundle. [Source: Obaid et al. · Science Advances (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/). |
 | Noise floor or SNR | 251-wire PtIr bundle in saline: bare-chip 5.0 ± 1.5 µV RMS (10 Hz-10 kHz); at most 5.97 ± 2.2 µV after mating in text, 6.0 ± 2.2 µV in the Figure 4 caption. Includes electrode-solution interface [1] |
 | Recording modality | CMOS-MEA readout of extracellular activity [1] |
 | Sampling rate | 20 kHz, 1,024 channels addressable simultaneously [1] |
@@ -116,7 +116,7 @@ Obaid and colleagues' 2020 paper joins three-dimensional microwire bundles to pl
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Retina and awake-mouse recording through the wire-to-chip interface [1] |
-| Key limitations | Wire count, contacted pixels and independent signals differ; multiple wires per pixel mix signals; no full bundle model [1] |
+| Key limitations | Wire count, contacted pixels and independent signals differ; multiple wires per pixel mix signals; distal positions are not resolved by the nominal wire pitch [1] |
 
 ## Engineering tradeoffs
 

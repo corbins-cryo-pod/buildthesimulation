@@ -7,7 +7,7 @@ device_id: "BTSD-ACAD-0034"
 interface_class: "brainstem"
 status: "human"
 last_updated: 2026-10-11
-description: "A paddle electrode array placed on the cochlear nucleus of the brainstem to restore sound awareness when a cochlear implant cannot work. First implanted 1979, FDA approved in 2000 for NF2. The current US device has 21 platinum contacts on an 8.5 by 3.0 mm paddle."
+description: "A paddle electrode array placed on the cochlear nucleus of the brainstem to restore sound awareness when a cochlear implant cannot work. First implanted 1979, FDA approved in 2000 for NF2. The ABI541 has 21 platinum sites; its 2025 French device assessment specifies a 9.9 by 3.5 mm carrier."
 modality: "Other"
 successRank: 55
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6438789/"
@@ -39,12 +39,12 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Multielectrode surface paddle array [1] |
-| Array layout |  |
+| Array layout | ABI541: three rows of seven stimulation sites on the brainstem-facing carrier [6] |
 | Electrode count | ABI541: 21 platinum contacts; earlier Nucleus version 8 electrodes; Wurzburg 1997 array 12 electrodes [1, 3] |
 | Pitch |  |
 | Electrode lengths |  |
-| Shank width and thickness | ABI541 paddle 8.5 by 3.0 mm; paddle thickness not covered [1] |
-| Tip and exposed site geometry | Contact diameter not covered here [1] |
+| Shank width and thickness | ABI541 carrier: 9.9 × 3.5 × 0.7 mm (length × width × thickness) [6]; FDA describes a 3 × 8.5 mm ABI24M carrier [7]. An earlier clinical study reports that backing size for both models [8]; the displayed model follows [6]. |
+| Tip and exposed site geometry | ABI541 circular contacts are 0.7 mm in diameter; reported stimulation surface is 0.38 mm² per site [6] |
 | Contact coating |  |
 | Insulation |  |
 | Insertion method | Placed during or after tumor surgery into the lateral recess of the fourth ventricle [1, 3] |
@@ -114,7 +114,7 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 | Indications | Profound sensorineural hearing loss when cochlear nerves or cochleae are not intact, such as NF2 [1] |
 | Trials and registries |  |
 | Primary outcomes |  |
-| Key limitations | Paddle thickness and contact diameter not covered here [1] |
+| Key limitations | Paddle dimensions describe the carrier, not the footprint of excited brainstem tissue; electrode-to-electrode pitch is not specified in the device table [6] |
 
 ## Engineering tradeoffs
 
@@ -138,7 +138,7 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 - 2000: FDA approved a multichannel ABI for patients 12 and older with NF2.
 - 2013: FDA approved clinical trials of ABIs in children (per Wikipedia, not a primary source).
 
-*Current device:* The only FDA-approved ABI is from Cochlear Corporation. The latest model, ABI541, has 21 platinum contacts on a paddle measuring 8.5 by 3.0 mm and works with the Nucleus 6 sound processor. MED-EL and Oticon Medical make ABIs used outside the US.
+*Current device:* The only FDA-approved ABI is from Cochlear Corporation. The latest model, ABI541, has 21 platinum contacts on a 9.9 × 3.5 × 0.7 mm carrier [6] and works with the Nucleus 6 sound processor. MED-EL and Oticon Medical make ABIs used outside the US.
 
 *Limits:* The sources describe outcomes as sound awareness and improved pattern recognition for most users, with closed-set word recognition above chance. They are not a substitute for cochlear implant results.
 
@@ -146,7 +146,7 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 
 #### Hardware (ABI541)
 - *Contacts:* 21, platinum
-- *Paddle:* 8.5 x 3.0 mm
+- *Paddle (ABI541):* 9.9 × 3.5 × 0.7 mm; HAS carrier specification [6]. Clinical imaging literature also reports an 8.5 × 3 mm backing; those conventions have not been reconciled [7, 8]
 - *Target:* cochlear nucleus, via the lateral recess of the fourth ventricle
 - *Processor:* Nucleus 6
 
@@ -156,7 +156,7 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 
 #### Evidence and limits
 - *Over one thousand ABIs* placed worldwide, per one review
-- *Not covered here:* paddle thickness and contact diameter; no 3D model yet
+- *Not documented in the ABI541 table:* center-to-center contact spacing [6]
 
 ## References
 
@@ -165,3 +165,6 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 3. History of cochlear implants and auditory brainstem implants. <https://pubmed.ncbi.nlm.nih.gov/16891833/>
 4. Auditory brainstem implant (Wikipedia, for the 2013 pediatric trial note only). <https://en.wikipedia.org/wiki/Auditory_brainstem_implant>
 5. [Cochlear MRI Guidelines: Nucleus, Osia, Baha](https://www.cochlear.com/us/en/professionals/resources-and-training/mri-guidelines). Manufacturer page; the full guideline document was not read.
+6. [Haute Autorité de santé, Nucleus ABI541, 2025](https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf), section 3.2 device-characteristics table.
+7. [FDA P000015, Nucleus 24 ABI](https://www.accessdata.fda.gov/cdrh_docs/pdf/P000015B.pdf), p. 2; predecessor ABI24M only.
+8. [Auditory Brainstem Implant Array Position Varies Widely Among Adult and Pediatric Patients (2017)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5659929/), mixed ABI24/ABI541 cohort, device description.

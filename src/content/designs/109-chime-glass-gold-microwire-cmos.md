@@ -2,11 +2,11 @@
 title: "CHIME glass-gold microwire CMOS interface, 2020"
 order: 109
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0069"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "CHIME's glass-insulated gold wires and electroplated contacts coupled to MEA1k or camera-derived CMOS. Demonstrated bundles and connected pixels are separate from327,680 amplifier capacity; chronic validation remains open."
 modality: "Intracortical"
 website: "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full"
@@ -72,7 +72,7 @@ The broader wire-to-chip approach overlaps with the [Stanford 2020 bundle interf
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Mouse main olfactory bulb; glass-insulated wires convert a planar readout into depth recordings. [Source: Kollo et al. · Frontiers in Neuroscience (2020)](https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -88,7 +88,7 @@ The broader wire-to-chip approach overlaps with the [Stanford 2020 bundle interf
 | Onboard electronics | Commodity CMOS (MEA1k, camera-derived) with reference-voltage electronics; camera lacks MEA offset compensation and filtering, so drifts saturate pixels [1] |
 | Data path | Wired acquisition equipment; untethered electronics not demonstrated [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | The separate camera readout runs at 1.7 kHz full frame to 200 kHz in its smallest window. Those are not MEA1k recording rates. [Source: Kollo et al. · Frontiers in Neuroscience (2020)](https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |

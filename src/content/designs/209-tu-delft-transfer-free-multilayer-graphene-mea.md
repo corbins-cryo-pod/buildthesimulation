@@ -2,11 +2,11 @@
 title: "TU Delft transfer-free multilayer graphene MEA (DBI2 TS4)"
 order: 209
 pubDate: 2026-10-14
-updatedDate: 2026-10-14
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0110"
 interface_class: "other"
 status: "research"
-last_updated: 2026-10-14
+last_updated: 2026-11-30
 description: "Transparent multilayer graphene microelectrode arrays grown directly on fused silica, with 10, 30 and 50 µm electrodes, tested on acute mouse cerebellar slices. From the Delft group of Vasiliki Giagka within the Dutch Brain Interface Initiative; the DBI2 annual report credits a collaboration with the Battaglia lab at Radboud."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13067786/"
@@ -56,7 +56,8 @@ A transparent microelectrode array whose recording sites are multilayer graphene
 
 | Field | Value and source scope |
 | --- | --- |
-| Impedance | 5.68 ± 1.37 MΩ at 1 kHz for 10 µm electrodes (n = 42); other sizes in the paper's supplementary table, not extracted here [1] |
+| Impedance | At 1 kHz: 5.68 ± 1.37 MΩ for 10 µm sites (n = 42), versus 263 kΩ for 50 µm sites. Three-electrode EIS in 1× PBS (pH 7.4), 10 mV sinusoid [1]. |
+| Sampling rate | External MEA-to-Intan acquisition at 20 ksample/s during slice recording; not an integrated implant ADC [1]. |
 | Noise | Baseline rms noise 2 to 7 µV [1] |
 | Spike amplitude | Up to about 140 µV [1] |
 | Signal to noise | Published article: 18.6 ± 2.7 dB (10 µm), 24.4 ± 6.2 dB (30 µm), 24.2 ± 4.3 dB (50 µm); abstract states up to about 25 dB. The 2025 preprint abstract states up to 30 to 40 dB [1][2] |

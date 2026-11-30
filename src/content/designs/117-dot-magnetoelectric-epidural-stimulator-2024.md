@@ -2,11 +2,11 @@
 title: "DOT magnetoelectric epidural stimulator, 2024"
 order: 117
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0073"
 interface_class: "other"
 status: "research"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Published 9 × 9 × 11-mm glass-packaged, battery-free DOT cortical stimulator. Voltage-controlled proof of concept with diagnostic backscatter, two acute human studies and separate chronic pig evidence."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11014439/"
@@ -159,7 +159,7 @@ Methods describes sequential stimulation of the two contacts as maintaining char
 
 The authors explicitly did not use fully hermetic encapsulation. Multi-year packaging, biocompatibility, durability, electrode optimization and higher-bandwidth authenticated/error-checked communication remain future work. The paper expects MRI artifacts from the bias magnet and expects MRI safety, but does not supply completed MRI qualification here. IrOx would need further testing for a commercial human device.
 
-No full model is supplied. Figure 1 establishes the assembly and scale, but exact cap outline, wall thickness, PCB geometry, internal routing and fixation details are not fully specified. A model built from the outer box alone would not be the manufactured implant.
+The plate illustrates the research DOT assembly described in Figure 1. The cap outline, wall thickness, circuit layout and fixture geometry are not recoverable as exact manufacturing CAD from the published envelope.
 
 ## References
 

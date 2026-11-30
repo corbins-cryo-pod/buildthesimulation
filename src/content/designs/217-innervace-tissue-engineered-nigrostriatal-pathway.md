@@ -2,17 +2,17 @@
 title: "Innervace tissue-engineered nigrostriatal pathway"
 order: 217
 pubDate: 2026-10-22
-updatedDate: 2026-10-22
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0115"
 interface_class: "other"
 status: "preclinical"
-last_updated: 2026-10-22
+last_updated: 2026-11-30
 description: "Innervace (UPenn spin-out co-founded by Kacy Cullen and Douglas Smith): implantable biofabricated neural pathway combining dopaminergic-phenotype cells with a scaffold pathway, in development to reconstruct the lost nigrostriatal pathway in Parkinson's disease."
 modality: "Other"
 website: "https://pci.upenn.edu/innervace-launches-with-40m-to-repair-the-brain/"
 axis: ["deep-brain"]
-function: ["stimulation"]
-form: ["other"]
+function: []
+form: ["regenerative"]
 origin: "US"
 tags: ["Innervace", "nigrostriatal pathway", "Parkinson's disease", "tissue engineering", "UPenn", "cell therapy"]
 draft: false
@@ -33,8 +33,18 @@ Innervace, a regenerative medicine startup co-founded by Penn Medicine's Kacy Cu
 | Function | Reconstruction of the nigrostriatal pathway for Parkinson's disease [1] |
 | Stage | Preclinical/development; axonal tract reconstruction demonstrated in preclinical work [3] |
 
+## Device operation and evidence
+
+| Field | Value and source scope |
+| --- | --- |
+| Anatomical target | Cell bodies occupy the nigral end of the pathway; axon tracts project toward striatum. This is a living biological graft rather than a DBS lead. |
+| Functional readout | 2022 rat experiment: about 95 nM evoked striatal dopamine in an ex-vivo slice at one month. External electrodes performed the assay; the graft contains no stimulator or voltammetry chip. |
+| Chronic findings | A 2026 academic study found evoked dopamine in ex-vivo slices at three and six months after human-cell TE-NSP implantation in rats. The recipients were not human, and this is not a tested commercial specification. |
+| Interpretation | Measured dopamine and histological innervation are different endpoints from clinical symptom improvement. |
+
 ## Primary sources
 
 - [Penn Center for Innovation: Innervace $40M Series A](https://pci.upenn.edu/innervace-launches-with-40m-to-repair-the-brain/)
 - [Tissue engineered nigrostriatal pathway for treatment of Parkinson's disease (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6416379/)
 - [Axonal Tract Reconstruction Using a Tissue-Engineered Nigrostriatal Pathway (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/)
+- [Gordián-Vélez et al. (2026): human donor-cell TE-NSPs in a rat Parkinsonian model](https://doi.org/10.1002/adhm.71775).

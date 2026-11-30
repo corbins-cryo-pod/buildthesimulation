@@ -48,11 +48,11 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 | Interface type | Crystalline silicon array implanted subretinally within the atrophic lesion [1] |
 | Array layout | 378 photovoltaic pixels, each 100 um [1] |
 | Electrode count | 378 photovoltaic pixels, each with a central active electrode; the surrounding returns form a connected mesh. Pixel count is not the total number of independent electrical terminals [1][5] |
-| Pitch | Pixel size 100 um (pitch not separately stated in the text read) [1] |
+| Pitch | 100 µm pixel pitch in the clinical planar PRIMA array [1, 6] |
 | Electrode lengths |  |
 | Shank width and thickness | Implant 2 x 2 mm wide and 30 um thick [1] |
-| Tip and exposed site geometry |  |
-| Contact coating |  |
+| Tip and exposed site geometry | Planar active electrode in each hexagonal pixel, bounded by return metal; pillar electrodes belong to a separate investigational design [6] |
+| Contact coating | Sputtered iridium oxide film (SIROF) on active and return interfaces; the surrounding returns connect as a mesh [6] |
 | Insulation |  |
 | Insertion method | Subretinal implantation through vitrectomy and a retinal bleb with retinotomy, placed within the atrophic lesion. The paper notes advanced intraoperative imaging could help [1] |
 | Anchoring and fixation |  |

@@ -2,12 +2,12 @@
 title: "Abbott Liberta RC DBS system"
 order: 152
 pubDate: 2026-10-08
-updatedDate: 2026-11-19
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0003"
 interface_class: "dbs"
 status: "human"
-last_updated: 2026-11-19
-description: "FDA-approved rechargeable DBS system from Abbott, approved by supplement S087 of PMA P140009 in January 2024. Many fields stay blank because the FDA record and company pages do not give them."
+last_updated: 2026-11-30
+description: "Rechargeable Liberta RC 62400 DBS generator with a documented compatible 6172 directional lead. Lead geometries are distinct from IPG capabilities and trial-level outcomes."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P140009S087"
 axis: ["deep-brain"]
@@ -21,7 +21,7 @@ draft: false
 
 # Abbott Liberta RC DBS system
 
-The Liberta RC is Abbott's rechargeable DBS pulse generator, approved under PMA P140009 supplement S087 with a decision date of January 24, 2024. This is the thinnest-sourced of the DBS sheets: the FDA supplement record gives model numbers and software versions, and Abbott's page adds charging claims. Unknown values stay blank.
+Abbott’s Liberta RC is a rechargeable DBS generator approved in January 2024. For hardware comparisons this sheet pairs it with the 6172 directional lead listed in Abbott’s compatibility table. The lead and generator are independently identified components, not a claim about what every kit contains.
 
 Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 
@@ -44,9 +44,9 @@ Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Interface type | Not stated for the Liberta RC IPG itself. The Abbott Infinity DBS leads in the same PMA, per the S039 SSED, are 4- or 8-contact leads; 8-contact leads use a 1-3-3-1 layout with segmented middle rings. Whether Liberta RC ships with these leads was not confirmed [3] |
+| Interface type | The Liberta RC 62400 is compatible with the 6172 directional lead. Its segmented architecture is specified by the component’s own FDA record [3][6]. |
 | Array layout |  |
-| Electrode count | 4 or 8 contacts per Infinity lead (predecessor system, S039) [3] |
+| Electrode count | Eight on the selected 6172 lead, not eight independent recording channels [3][6]. |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -120,7 +120,7 @@ Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 | Indications | Bilateral STN or GPi stimulation as adjunct for advanced levodopa-responsive Parkinson's disease; unilateral or bilateral VIM stimulation for disabling upper-extremity tremor in adult essential tremor [4] |
 | Trials and registries | S087 is a normal 180-day supplement for design, components, specifications and material changes [1]. No Liberta RC trial; S039 relied on the Brio STN randomized study and on Activa bridging data [3] |
 | Primary outcomes | Activa study, 12-month diary results: 'on' time increased 6.7 hours (GPi) and 6.1 hours (STN); 'on' time with dyskinesia decreased 4.2 hours (GPi) and 2.8 hours (STN); UPDRS motor scores improved for 102/117 patients off medication and 56/117 on medication. Brio study safety: no significant AE difference between stimulation and control groups in the first 90 days; 5 intracranial hemorrhages (3 during microelectrode recording); 3 deaths, all device-unrelated [3] |
-| Key limitations | No clinical study was run on the Liberta RC or Infinity hardware; effectiveness rests on technological-similarity bridging to the Brio and Medtronic Activa systems. Lead geometry, sensing and clinical data specific to the Liberta RC were not located in a primary Abbott or FDA document [1][2][3] |
+| Key limitations | The clinical evidence cited for the platform includes bridging data from other hardware. Compatibility supports the 6172 lead geometry, not transfer of predecessor IPG sensing or output specifications [1][3][6]. |
 
 ## Engineering tradeoffs
 
@@ -132,7 +132,7 @@ Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 
 ## Version boundary
 
-The sheet covers the Liberta RC IPG (model 62400) and charger kit (model 66000) named in S087. Earlier Infinity IPGs in the same PMA family, and the Abbott DBS leads, are not described here. The S087 order statement also covers a separate Abbott spinal cord stimulation PMA (P010032/S202) for software and MRI-mode changes, which is outside this sheet.
+The sheet covers the Liberta RC IPG (model 62400) and charger kit (model 66000) named in S087. Earlier Infinity IPGs are not the 62400. The geometry of the compatible 6172 lead is included using its own regulatory evidence. The S087 order statement also covers a separate Abbott spinal cord stimulation PMA (P010032/S202) for software and MRI-mode changes, which is outside this sheet.
 
 ## References
 

@@ -21,7 +21,7 @@ draft: false
 
 # Axoft Fleuron ultrasoft neural probe
 
-Axoft's Fleuron probe is an ultrasoft depth electrode that recorded single-neuron activity for about 20 minutes in four patients having tumor tissue removed in Panama. This sheet uses the company release, the ClinicalTrials.gov record and the preprint, so results are company-reported and unreviewed. Dimensions and impedance are left blank.
+Axoft's Fleuron probe is an ultrasoft depth electrode that recorded single-neuron activity for about 20 minutes in four patients having tumor tissue removed in Panama. This sheet uses the company release, the ClinicalTrials.gov record and the preprint, so results are company-reported and unreviewed. Dimensions and bench impedance below are tied to the test article; they are not measurements of chronic human contacts.
 
 Company brief: [Axoft](/companies/08-axoft-company-brief/). The [FINESSE first-in-human study](/applications/173-axoft-finesse-fih-soft-probe-2025/) covers the registry record and the company-reported results.
 
@@ -120,7 +120,7 @@ Company brief: [Axoft](/companies/08-axoft-company-brief/). The [FINESSE first-i
 | Indications |  |
 | Trials and registries | NCT06673264, FINESSE: First-In-Human Trial Using a NovEl Soft Neural Probe, single site (Panama City) [3] |
 | Primary outcomes | Company-reported: safe insertion and explantation at about 1 cm depth, immediate single-neuron recordings without drift correction over the 20-minute window, and detection of a consciousness biomarker under a sensory task. Not peer reviewed (preprint) [1][2] |
-| Key limitations | Acute resection-tissue study only; not a chronic implant in humans. Company and preprint claims; probe dimensions, impedance and material properties were not extracted [1][2] |
+| Key limitations | Acute resection-tissue study only; not a chronic implant in humans. The named wafer, rodent and large-animal measurements do not establish chronic human performance or a single human probe geometry [1, 2, 4]. |
 
 ## Engineering tradeoffs
 

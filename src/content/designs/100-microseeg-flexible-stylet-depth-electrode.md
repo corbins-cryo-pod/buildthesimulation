@@ -2,11 +2,11 @@
 title: "µSEEG flexible stylet-guided depth electrode"
 order: 100
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0064"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "UC San Diego-led 2024 thin-film depth-electrode family: 32/64/128-contact variants, removable stylet, separate PEDOT human and PtNR primate configurations, and polymer/contact failure evidence."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41467-023-43727-9"
@@ -59,10 +59,10 @@ Published in January 2024, this UC San Diego-led design forms a flexible depth e
 | --- | --- |
 | Exposed site area | Not stated beyond the 20 and 30 µm contact diameters [3] |
 | Electrode material | Chromium/gold traces, 520 nm total, 3 µm width and spacing on the narrow section; PEDOT:PSS or PtNR contacts [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Separate stylet robustness test: 1 kHz, 33.0 ± 2.5 kΩ before and 35.0 ± 3.7 kΩ after stylet insertion. Not represented as the in-vivo human 64-site impedance or evidence of safe chronic stimulation. [Source: Flexible µSEEG · Nature Communications (2024)](https://www.nature.com/articles/s41467-023-43727-9). |
 | Noise floor or SNR |  |
 | Recording modality | Depth field and unit recording [1] |
-| Sampling rate | Custom board feeding an Intan 1,024-channel system; per-channel rate not extracted [1] |
+| Sampling rate | 30 kS/s raw with acquisition filter cutoffs of 1 Hz and 7.5 kHz; 1 kS/s downstream analysis is not the acquisition sample rate. [Source: Flexible µSEEG · Nature Communications (2024)](https://www.nature.com/articles/s41467-023-43727-9). |
 | Stimulation capability | Saline characterization of separate 1 mm PtNR contacts only; not shown safe through the 20 µm human recording contacts [1] |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -87,7 +87,7 @@ Published in January 2024, this UC San Diego-led design forms a flexible depth e
 | Onboard electronics | Custom acquisition board to an Intan 1,024-channel system; no implanted electronics [1] |
 | Data path | Wired through a non-clinical connector [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 30 kS/s raw with acquisition filter cutoffs of 1 Hz and 7.5 kHz; 1 kS/s downstream analysis is not the acquisition sample rate. [Source: Flexible µSEEG · Nature Communications (2024)](https://www.nature.com/articles/s41467-023-43727-9). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |

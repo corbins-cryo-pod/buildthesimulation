@@ -1,12 +1,13 @@
 // Editorial relationships, grounded in the primary sources on each device page.
 // A family is not a claim that its records are duplicates or interchangeable.
 export const deviceFamilies = [
-  { id: 'neuropixels', title: 'Neuropixels', featured: 106, members: [106,107,104,83,85,88,4], kind: 'Generations and parallel branches', summary: 'NXT / NP3.0 is the latest announced generation, still a prototype. Opto, Ultra and NHP solve different problems and remain separate branches.', changes: {
+  { id: 'neuropixels', title: 'Neuropixels', featured: 106, members: [106,107,104,36,83,85,88,4], kind: 'Generations and parallel branches', summary: 'NXT / NP3.0 is the latest announced generation, still a prototype. Opto, Ultra and NHP solve different problems and remain separate branches.', changes: {
     106: 'Prototype: 1,536 channels, with up to 912 assigned to one shank. Purchase availability is a forecast.',
     107: 'Optical branch: electrical recording plus waveguides and 28 optical emitters.',
     104: 'Quad Base: four shanks, 1,536 simultaneous channels, 384 per shank.',
     83: 'Ultra: 6,144 small, densely packed sites, with 384 simultaneous recording channels.',
     85: 'NHP: 45-mm shank, thicker mechanics and 4,416 selectable sites for deep primate access.',
+    36: 'Production 2.0 NP2013: one 12-bit standard base with 384 full-band channels across four shanks.',
     88: '2.0 alpha: aligned dense sites, one/four-shank options and 384 channels per probe.',
     4: '1.0 baseline: 960 selectable sites and 384 simultaneous channels.'
   } },

@@ -2,11 +2,11 @@
 title: "Self-Rectifying ME Implant"
 order: 122
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0075"
 interface_class: "pni"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Rice-led semiconductor-coated ME laminates for millisecond-timed peripheral stimulation. Schottky and p-Si/ZnO variants, low fabrication yield, short encapsulation life and external trigger hardware remain explicit."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/"
@@ -154,7 +154,7 @@ A 37°C saline soak retained voltage and bias up to five days before fluid-ingre
 
 The lead-containing PZT and encapsulation that can damp ME performance remain chronic-use concerns. The authors call for improved packaging and possible alternative piezoelectric materials. Cell viability in a short HEK-cell assay is not full chronic biocompatibility qualification.
 
-No full model is supplied. Sample footprints and layer thicknesses do not define the complete contact mask, epoxy, doubled closed-wound stack, nerve clip or lead routing. Micro/nanoscale variants and chronic human therapy remain proposals.
+The 3D plate depicts the documented laminate sample, not an entire experimental assembly. Sample footprints and layer thicknesses do not define the contact mask, epoxy, doubled closed-wound stack, nerve clip or lead routing. Micro/nanoscale variants and chronic human therapy remain proposals.
 
 ## References
 

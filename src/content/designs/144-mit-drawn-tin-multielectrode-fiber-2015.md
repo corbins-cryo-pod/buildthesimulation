@@ -2,11 +2,11 @@
 title: "MIT thermally drawn tin multielectrode fiber, 2015"
 order: 144
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0085"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Tin electrodes in a polymer fiber, with sacrificial-cladding removal reducing the demonstrated cross-section from 416 to 85 micrometers. Recording-only architecture is distinct from the all-polymer optical/fluidic fiber."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/nbt.3093"
@@ -59,10 +59,10 @@ The same 2015 MIT paper separately reports a polymer-metal recording fiber. A tw
 | --- | --- |
 | Exposed site area |  |
 | Electrode material | Tin [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Published mean magnitude 892 ± 313 kΩ for the tin recording electrodes; Fig. 3f gives frequency dependence. Not the 0.5–2.5 MΩ CPE Design I distribution from another fiber. [Source: Canales et al. · multielectrode metal fibers](https://www.nature.com/articles/nbt.3093/figures/3). |
 | Noise floor or SNR |  |
 | Recording modality | Single-neuron recording with separable units and multiple active electrodes; optically evoked activity shown in the linked study [1] |
-| Sampling rate |  |
+| Sampling rate | 50000 Hz Per-channel experimental acquisition rate, not a cellular firing rate. [Source: Canales et al. · multielectrode metal fibers](https://www.nature.com/articles/nbt.3093/figures/3). |
 | Stimulation capability |  |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -71,7 +71,7 @@ The same 2015 MIT paper separately reports a polymer-metal recording fiber. A tw
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Mouse medial prefrontal cortex, extracellular recording from multiple nearby sites. [Source: Canales et al. · multielectrode metal fibers](https://www.nature.com/articles/nbt.3093/figures/3). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -87,7 +87,7 @@ The same 2015 MIT paper separately reports a polymer-metal recording fiber. A tw
 | Onboard electronics |  |
 | Data path | Externally wired [4] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 50000 Hz Per-channel experimental acquisition rate, not a cellular firing rate. [Source: Canales et al. · multielectrode metal fibers](https://www.nature.com/articles/nbt.3093/figures/3). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |

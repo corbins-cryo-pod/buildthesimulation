@@ -20,7 +20,7 @@ draft: false
 
 # SINANO neuron-scale all-hydrogel fibre electrode array
 
-Penetrating electrodes made entirely of conductive hydrogel fibres thinned to the size of a single neuron. From Zhang Ting's group at the Suzhou Institute of Nano-Tech and Nano-Bionics (SINANO, CAS). Paper: "A neuron-scale all-hydrogel electrode array for chronic brain activity recording", Matter, 2026; first author Wang Mingxu. The source is SINANO's Chinese release of 29 April 2026. The paper was not found in Europe PMC and its text was not read, so DOI, fibre count per channel, insulation and numeric impedance and SNR are blank.
+Penetrating electrodes made entirely of conductive hydrogel fibres thinned to the size of a single neuron. From Zhang Ting's group at the Suzhou Institute of Nano-Tech and Nano-Bionics (SINANO, CAS). Paper: "A neuron-scale all-hydrogel electrode array for chronic brain activity recording", Matter, 2026; first author Wang Mingxu. The original study and SINANO report describe a tunable fibre platform, not one uniform electrode diameter [1, 2].
 
 ## Identity
 
@@ -36,7 +36,7 @@ Penetrating electrodes made entirely of conductive hydrogel fibres thinned to th
 | Field | Value and source scope |
 | --- | --- |
 | Channels | 16, implanted in mouse motor cortex by minimally invasive surgery [1] |
-| Fibre diameter | 0.94 to 20 um, stated as the current limit of one-dimensional hydrogel processing [1] |
+| Fibre diameter | Approximately 1.0–20 µm tunable geometric diameter in the original paper [2]; the institute gives a 0.94 µm lower bound [1] |
 | Design basis | Size, modulus, water content and 3D topology matched to neurons; the group compared foreign-body response to rigid electrodes [1] |
 
 ## Materials and fabrication
@@ -58,8 +58,9 @@ Penetrating electrodes made entirely of conductive hydrogel fibres thinned to th
 
 ## Limits
 
-Mouse only, 16 channels. Single-source summary from the institute's own release.
+The mouse motor-cortex result is a 16-channel demonstration. The all-hydrogel fibres' achievable diameter range should not be mistaken for a measured value at every implanted site [1, 2].
 
 ## References
 
 1. SINANO (Chinese), [苏州纳米所张珽团队Matter: 神经元尺度的全凝胶电极阵列实现长期脑电信息记录, 29 April 2026](https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html).
+2. [Wang et al., A neuron-scale all-hydrogel electrode array for chronic brain activity recording, Matter (2026)](https://doi.org/10.1016/j.matt.2026.102798).

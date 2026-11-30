@@ -2,11 +2,11 @@
 title: "Neuropixels Opto photonic prototype"
 order: 107
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0068"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 modality: "Intracortical"
 description: "960-site, 384-channel electrical probe with two sets of 14 laser-fed photonic emitters. Prototype blue-light leakage and tethered operation remain explicit."
 website: "https://www.nature.com/articles/s41592-026-03076-z"
@@ -58,7 +58,7 @@ Lakunina, Socha, Ladd and colleagues combine electrical recording with dual-colo
 | --- | --- |
 | Exposed site area | 12 x 12 µm (144 µm2) per recording site |
 | Electrode material | Titanium nitride |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Bench mean 138 ± 27 kΩ (electrical characterization, Extended Data Fig. 3). The impedance-test frequency was not verified and should not be assumed to be 1 kHz. |
 | Noise floor or SNR | Mean AP/LFP noise 5.45/5.33 µV RMS across tested sites. Red-onset electrical artifact about 30 µV, reduced by common-average referencing and tapered pulses |
 | Recording modality | Extracellular spikes (0.3 to 10 kHz AP band) and LFP below 1 kHz |
 | Sampling rate | AP 30 kHz; LFP 2.5 kHz |
@@ -135,4 +135,4 @@ Lakunina, Socha, Ladd and colleagues combine electrical recording with dual-colo
 
 Related: [paper-level application overview](/applications/108-neuropixels-opto-mouse-optotagging-2026/), [cortical activation and inhibition](/applications/141-neuropixels-opto-cortical-activation-inhibition/), [parallel optotagging](/applications/142-neuropixels-opto-parallel-optotagging/), [Allen Institute](/companies/46-allen-ucl-neuropixels-opto-collaboration/), [University College London, Carandini lab](/companies/50-ucl-carandini-lab/), [IMEC](/companies/51-imec/).
 
-The interactive 3D model covers only the electrical recording window: 960 contacts, 20 µm along-shank pitch, 48 µm column spacing, 12 x 12 µm contacts and 33 µm thickness; the 9.6 mm length is a half-pitch-margin crop with the origin at the crop center. No optical emitters, waveguides, tip, package base, fibers or cables are modeled. No human implant, chronic lifetime or therapy outcome is established.
+The legacy recording-window detail covers only the electrical array: 960 contacts, 20 µm along-shank pitch, 48 µm column spacing, 12 x 12 µm contacts and 33 µm thickness; the 9.6 mm length is a half-pitch-margin crop with the origin at the crop center. No optical emitters, waveguides, tip, package base, fibers or cables are modeled. No human implant, chronic lifetime or therapy outcome is established.

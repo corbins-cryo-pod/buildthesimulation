@@ -20,7 +20,7 @@ draft: false
 
 # SIAT laser-induced graphene multimodal electrodes
 
-Two complementary devices made by laser-writing graphene into a flexible substrate, from Lu Yi's group at the Institute of Brain Cognition and Brain Disorders, Shenzhen Institute of Advanced Technology (SIAT, CAS), with the Shenzhen-Hong Kong Institute of Brain Science (SIBS). Paper: "Laser-Induced Graphene Bioelectronics for Flexible Multimodal Physiological-Electrophysiological Monitoring", Advanced Functional Materials, 2026. The source is SIBS's Chinese release of 5 May 2026. The paper text and DOI were not reached, so geometry, substrate, laser settings and coating thickness are blank.
+Two complementary devices made by laser-writing graphene into a flexible substrate, from Lu Yi's group at the Institute of Brain Cognition and Brain Disorders, Shenzhen Institute of Advanced Technology (SIAT, CAS), with the Shenzhen-Hong Kong Institute of Brain Science (SIBS). Paper: "Laser-Induced Graphene Bioelectronics for Flexible Multimodal Physiological-Electrophysiological Monitoring", Advanced Functional Materials, 2026. The original paper and institutional account identify two distinct devices: an implanted neural interface and a wearable physiological sensor [1, 2].
 
 ## Identity
 
@@ -52,7 +52,7 @@ Two complementary devices made by laser-writing graphene into a flexible substra
 
 | Field | Value and source scope |
 | --- | --- |
-| Impedance | IntE-LIG impedance at 1 kHz reduced by 98.5% with the coating; absolute value blank [1] |
+| Impedance | Up to 98.5% relative reduction after surface modification; the institute specifies 1 kHz. This percentage is not an absolute electrode impedance [1, 2] |
 | Recording duration | At least 4 weeks stable electrophysiology in macaque; 12 weeks in mouse [1] |
 | Wearable sensing | Radial pulse wave in humans from rest to high-intensity exercise; heart and respiration rate in anesthetized macaque and in mouse [1] |
 | Closed loop | Mouse acute seizure model: cortical LFP and heart rate recorded together; when both pass thresholds a micro-injection pump delivers lamotrigine and both return to baseline [1] |
@@ -64,3 +64,4 @@ Concept proof in an acute mouse seizure model only. Recording stability is repor
 ## References
 
 1. Shenzhen-Hong Kong Institute of Brain Science (Chinese), [Advanced Functional Materials | 鲁艺团队研发激光诱导石墨烯生物电子器件, 5 May 2026](https://www.shibs.cn/news/detail-488).
+2. [Laser-Induced Graphene Bioelectronics for Flexible Multimodal Physiological-Electrophysiological Monitoring, Advanced Functional Materials (2026)](https://doi.org/10.1002/adfm.202531604).

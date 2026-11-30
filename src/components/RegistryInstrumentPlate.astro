@@ -1,0 +1,97 @@
+---
+import {makeIndexRecord} from '../lib/registry-plate/symbols.js';
+import {getPlateRecord} from '../lib/registry-plate/records.js';
+const {deviceId, title, placement, components = []} = Astro.props;
+const physicalRecord = getPlateRecord(deviceId);
+const systemParts = (Array.isArray(components)?components:[]).map(c=>typeof c==='string'?{label:c,detail:''}:{label:c.name||c.title||c.label||c.component,detail:c.role||c.detail||c.description||c.function||'',sources:c.sources||[]}).filter(c=>c.label);
+const record = physicalRecord ?? makeIndexRecord(deviceId,title,systemParts,placement);
+const scope = record?.scope;
+const relatedAnatomy = ['ci1032','flex28','slimj'].includes(record?.kind)?{href:'/simulations/cochlear-implant/',label:'Open the cochlear implant anatomy laboratory'}:record?.kind==='prima'?{href:'/simulations/retinal-implant/prima/',label:'Explore the PRIMA array and local return field'}:record?.kind==='argus'?{href:'/simulations/retinal-implant/',label:'Compare retinal interface placements in the retina laboratory'}:null;
+const selectedPlacement=record?.placement || (typeof placement==='string'?placement:'');
+const modelTitle=record?.name || title || deviceId;
+const plateNumber=(n)=>String(n+1).padStart(2,'0');
+---
+<section id="instrument-plate" class="reg-instrument" data-plate-id={deviceId} data-plate-model={physicalRecord?'yes':record?'symbols':'no'} aria-label="Structure and component inspection">
+ <header class="reg-header">
+   <div class="reg-overline"><span>Plate B / Structure</span><span>{deviceId}</span></div>
+   <h3>{physicalRecord?'Interactive 3D structure':record?'Interactive component atlas':'Device architecture'}</h3>
+   <p class="reg-name" data-record-name>{modelTitle}</p>
+ </header>
+ {record ? <>
+ <p class="reg-scope">{scope}</p>
+ <div class="reg-stage" data-stage>
+   {physicalRecord&&<img class="reg-poster" data-poster src={`/models/registry-plates/${deviceId}.webp`} loading="lazy" alt={`Preview of ${modelTitle}; open the inspector for an interactive view.`} />}
+   <div class="reg-canvas" data-canvas></div>
+   <svg class="reg-lines" data-lines aria-hidden="true"></svg>
+   <div class="reg-pins" data-pins></div>
+   <div class="reg-start" data-start>
+    <span class="reg-drawing" aria-hidden="true">Fig. B / 01</span>
+    <button type="button" data-load><span aria-hidden="true">▶</span> {record.conceptual?'Open 3D component atlas':'Inspect 3D model'}</button>
+    <small>Loads only when opened</small>
+   </div>
+   <div class="reg-stage-id" aria-hidden="true">{record.conceptual?'Symbols only · no physical scale':record.unscaled||record.kind==='arc'?'Unscaled topology':record.license?'Licensed lead mesh':record.kind==='npx-assembly'?'Reference assembly':'Geometry reference'}</div>
+   <div class="reg-scale" data-scale hidden><span></span><small></small></div>
+ </div>
+ <p class="reg-status" data-status role="status" aria-live="polite">Rotate, zoom, isolate a part, or inspect a single feature. The component index is also available without WebGL.</p>
+ <div class="reg-controls" data-controls hidden>
+  <fieldset><legend>Camera</legend>
+   <button type="button" data-act="home">Whole model</button><button type="button" data-act="front">Front</button><button type="button" data-act="side">Side</button>
+   <button type="button" data-act="expand" aria-pressed="false">Expand view</button><button type="button" data-act="in" aria-label="Zoom in">＋</button><button type="button" data-act="out" aria-label="Zoom out">−</button>
+  </fieldset>
+  <fieldset><legend>Overlays</legend><button type="button" data-act="labels" aria-pressed="true">Floating labels</button>{!record.conceptual && record.parts.length>1&&<button type="button" data-act="explode" aria-pressed="false">Explode assembly*</button>}<button type="button" data-act="context" hidden aria-pressed="false">Tissue context*</button></fieldset>
+ </div>
+ <div class="reg-index"><p class="reg-subheading">Component index / Select to locate</p><ol>
+  {record.parts.map(([key,label,detail],i)=><li><button type="button" data-part={key} aria-pressed="false"><span class="reg-count">{plateNumber(i)}</span><span><b>{label}</b><small>{detail}</small></span></button></li>)}
+ </ol></div>
+ <div data-inspector hidden class="reg-inspector">
+  <p data-readout></p><div class="reg-actions"><button type="button" data-act="focus">Single feature</button><button type="button" data-act="isolate" aria-pressed="false">Isolate component</button><button type="button" data-act="clear">Clear selection</button></div>
+ </div>
+ {selectedPlacement && <p class="reg-placement"><b>Placement.</b> {selectedPlacement}{relatedAnatomy&&<><br/><a href={relatedAnatomy.href}>{relatedAnatomy.label} →</a></>}</p>}
+ <details class="reg-evidence"><summary>{record.conceptual?'Reading the component symbols':'Geometry evidence, scope and omissions'}</summary>
+ {record.documented&&<p><b>Documented:</b> {record.documented}</p>}
+ {record.assumptions&&<p class="reg-inferred"><b>Reconstruction:</b> {'*'+record.assumptions+'*'}</p>}
+ {record.omitted&&<p><b>Not modeled:</b> {record.omitted}</p>}
+ {record.license&&<p><b>Mesh credit:</b> <a href={record.license.url}>{record.license.source}</a> · {record.license.meshName} · {record.license.license}. Render grouping is for inspection, not a channel map.</p>}
+ <ul>{record.sources.map(s=><li><a href={s.url}>{s.label}</a></li>)}</ul>
+ <p>{record.conceptual?'Symbol shapes and lighting are illustrative. Source-linked documentation below identifies the actual device configuration.':'Local reference geometry, not supplier CAD unless explicitly identified. Color and lighting are illustrative.'} No surgical planning, validated field calculation or patient-specific implant position is implied.</p>
+ </details>
+ </>:<>
+ <p class="reg-scope"><strong>No verified device-specific mesh in this edition.</strong> {systemParts.length?'Inspect the documented components below. Their order is an index, not a wiring diagram or spatial arrangement.':'A complete exterior or internal layout cannot be reconstructed from the evidence indexed here.'}</p>
+ {systemParts.length>0&&<div class="reg-index"><p class="reg-subheading">Functional components / Evidence index</p><ol>{systemParts.map((p,i)=><li><details><summary><span class="reg-count">{plateNumber(i)}</span> {p.label}</summary>{p.detail&&<p>{p.detail}</p>}{p.sources?.length>0&&<ul>{p.sources.map(s=><li><a href={s.url}>{s.title||s.label||'Component reference'}</a></li>)}</ul>}</details></li>)}</ol></div>}
+ {selectedPlacement&&<p class="reg-placement"><b>Placement.</b> {selectedPlacement}{relatedAnatomy&&<><br/><a href={relatedAnatomy.href}>{relatedAnatomy.label} →</a></>}</p>}
+ </>}
+</section>
+<script>
+ import { bindPlate } from '../lib/registry-plate/bind.js';
+ const bindAll=()=>document.querySelectorAll('[data-plate-model]:not([data-plate-model="no"])').forEach(bindPlate);
+ bindAll();document.addEventListener('astro:page-load',bindAll);
+</script>
+<style>
+ .reg-instrument{--plate-ink:#eee2ce;--plate-tan:#e1c79d;--plate-muted:#c5b6a0;--plate-rule:#766650;--plate-deep:#242320;color:var(--plate-ink);background:#302e29;border:1px solid var(--plate-rule);padding:clamp(14px,3vw,26px);margin:24px 0;font-family:var(--font-body,Georgia,serif);scroll-margin-top:12px;overflow-wrap:anywhere}
+ .reg-instrument *{box-sizing:border-box}.reg-overline,.reg-subheading,.reg-drawing,.reg-stage-id,.reg-count,.reg-instrument button,.reg-instrument legend,.reg-scale,.reg-name{font-family:var(--font-label,var(--font-heading,Arial,sans-serif))}
+ .reg-overline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--plate-rule);padding-bottom:.55rem;text-transform:uppercase;font-size:.69rem;letter-spacing:.14em;color:var(--plate-tan)}
+ .reg-header h3{font:400 clamp(1.7rem,4vw,2.5rem)/1.05 var(--font-heading,Georgia,serif);color:var(--plate-ink);margin:.72rem 0 .32rem}
+ .reg-instrument p{line-height:1.55;margin:.55rem 0}.reg-scope,.reg-name{font-size:.94rem}.reg-name{color:var(--plate-tan)}.reg-stage{background:#292824;position:relative;isolation:isolate;height:clamp(335px,48vw,480px);overflow:hidden;border:1px solid var(--plate-rule);margin-top:1rem}
+ .reg-poster{position:absolute;inset:0;display:block;object-fit:contain;width:100%;height:100%;pointer-events:none;opacity:.92}.reg-stage:has(.reg-poster:not([hidden])) .reg-start{place-content:end start;justify-items:start;padding:0 0 1rem 1rem;background:linear-gradient(0deg,#242320cc,transparent 45%)}.reg-stage:has(.reg-poster:not([hidden])) .reg-start .reg-drawing,.reg-stage:has(.reg-poster:not([hidden])) .reg-start small{display:none}.reg-instrument.reg-expanded{position:fixed;z-index:3000;inset:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));margin:0;max-width:none;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 0 0 20px #22211f}.reg-instrument.reg-expanded .reg-stage{height:clamp(285px,62dvh,84dvh)}
+ .reg-stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#e1c79d0a 1px,transparent 1px),linear-gradient(90deg,#e1c79d0a 1px,transparent 1px);background-size:36px 36px;pointer-events:none}
+ .reg-canvas,.reg-lines,.reg-pins,.reg-start{position:absolute;inset:0;width:100%;height:100%}.reg-canvas{z-index:1}.reg-canvas :global(canvas){display:block;width:100%;height:100%;touch-action:none;outline-offset:-3px}
+ .reg-lines,.reg-pins{pointer-events:none;z-index:2;overflow:hidden}.reg-lines :global(path){fill:none;stroke:#dfceaa;stroke-width:1.1;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 1px 1px #171614)}
+ .reg-lines :global(circle){stroke:#2d2823;fill:#f5daaa;stroke-width:1}.reg-pins :global(button){position:absolute;pointer-events:auto;font-size:.67rem;line-height:1.18;text-align:left;max-width:clamp(72px,20%,145px);padding:.26rem .32rem;background:#2b2822ec;border:1px solid #b7a386;color:#edddb9;white-space:normal;box-shadow:0 0 0 1px #221f1a}
+ .reg-pins :global(button[aria-pressed=true]){background:#ead5af;color:#24221e}
+ .reg-start{display:grid;place-content:center;gap:.65rem;justify-items:center;z-index:3;background:radial-gradient(circle at 50% 50%,#403b32ad,transparent 68%)}.reg-start small{font-size:.8rem;color:var(--plate-muted)}
+ .reg-instrument button{border:1px solid var(--plate-rule);border-radius:0;background:#36332d;color:var(--plate-ink);font-size:.84rem;cursor:pointer;padding:.43rem .62rem;line-height:1.3}
+ .reg-instrument button:hover,.reg-instrument summary:hover{border-color:var(--plate-tan);color:white}.reg-instrument button:focus-visible,.reg-instrument a:focus-visible,.reg-instrument summary:focus-visible{outline:2px solid #f1d397;outline-offset:2px}
+ .reg-start button{font-size:1rem;padding:.65rem 1rem;background:var(--plate-tan);color:#27251f;border:0}.reg-start button:hover{background:#f2dcb6;color:#27251f}.reg-start button span{margin-right:.45rem}
+ .reg-drawing,.reg-stage-id,.reg-subheading,.reg-instrument legend{text-transform:uppercase;letter-spacing:.09em;font-size:.69rem;color:var(--plate-tan)}.reg-stage-id{position:absolute;left:.55rem;top:.45rem;z-index:3;pointer-events:none;background:#2b2822d9;padding:.18rem .35rem;font-size:.61rem}
+ .reg-scale{position:absolute;bottom:.6rem;right:.65rem;color:#f4e1bd;z-index:3;pointer-events:none;text-align:center;background:#292720da;padding:.2rem .4rem}
+ .reg-scale span{display:block;border:1px solid currentColor;border-top:0;height:5px;margin:auto}.reg-scale small{display:block;font-size:.67rem;margin-top:2px}
+ .reg-status,.reg-placement,.reg-evidence{font-size:.88rem;color:var(--plate-muted)}.reg-instrument strong,.reg-instrument b{color:var(--plate-ink)}.reg-controls,.reg-actions{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+ .reg-controls{margin:.65rem 0}.reg-controls fieldset{display:flex;align-items:center;gap:.26rem;flex-wrap:wrap;border:0;margin:0 .7rem 0 0;padding:0}.reg-controls legend{padding:0 0 .28rem}.reg-instrument [aria-pressed=true]{border-color:#e5cda2}
+ .reg-index{border-top:1px solid var(--plate-rule);margin-top:.9rem;padding-top:.35rem}.reg-index ol{padding:0;margin:.5rem 0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:0 .85rem}
+ .reg-index li{border-top:1px solid #625849}.reg-index button,.reg-index summary{display:flex;width:100%;gap:.6rem;align-items:baseline;text-align:left;border:0;padding:.62rem .2rem;background:transparent}.reg-index button[aria-pressed=true]{background:#443d30;box-shadow:inset 2px 0 #e5cda2}
+ .reg-index b,.reg-index small{display:block}.reg-index small{font:400 .84rem/1.4 var(--font-body,Georgia,serif);color:var(--plate-muted);margin-top:.2rem}.reg-count{font-size:.71rem;letter-spacing:.06em;color:var(--plate-tan);padding-left:.25rem}
+ .reg-inspector{padding:.55rem .7rem;border-left:2px solid var(--plate-tan);background:#282723;font-size:.86rem}.reg-inspector p{margin:.05rem 0 .45rem}.reg-instrument a{color:var(--plate-tan);text-underline-offset:3px}.reg-instrument summary{cursor:pointer;color:var(--plate-tan)}
+ .reg-evidence{margin-top:.75rem;padding-top:.55rem;border-top:1px solid var(--plate-rule)}.reg-evidence ul{padding-left:1.25rem}.reg-evidence li{margin:.25rem 0}.reg-inferred{color:#e8d7bc}
+ .reg-instrument [hidden]{display:none!important}
+ @media(max-width:540px){.reg-instrument{padding:12px}.reg-stage{height:355px}.reg-controls,.reg-controls fieldset{gap:4px}.reg-controls button{font-size:.78rem;padding:.48rem}.reg-index ol{gap:0}}
+</style>

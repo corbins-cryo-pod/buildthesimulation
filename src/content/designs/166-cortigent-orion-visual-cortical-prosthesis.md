@@ -21,7 +21,7 @@ draft: false
 
 # Cortigent Orion visual cortical prosthesis
 
-Orion is an investigational visual cortical prosthesis: a 60-electrode array on the medial occipital lobe driven by a wirelessly powered implant and camera glasses. It is not FDA approved. This sheet comes from the ClinicalTrials.gov record and company releases, so results are company-reported and electrode geometry is left blank.
+Orion is an investigational visual cortical prosthesis: a 60-electrode array on the medial occipital lobe driven by a wirelessly powered implant and camera glasses. It is not FDA approved. Human experiments give the site geometry and phosphene responses; sponsor follow-up and early feasibility registry data are identified separately.
 
 Company brief: [Cortigent](/companies/24-cortigent-company-brief/). The [Orion early feasibility study (NCT03344848)](/applications/175-cortigent-orion-early-feasibility-study/) covers the registry record and the reported results.
 
@@ -47,11 +47,11 @@ Company brief: [Cortigent](/companies/24-cortigent-company-brief/). The [Orion e
 | Interface type | Array of micro-electrodes designed for implantation on the brain surface of the visual cortex [1] |
 | Array layout | Subdural electrode array of 60 electrodes on the medial occipital surface, connected to a skull-mounted electronics package with a receiving antenna [5] |
 | Electrode count | 60 micro-electrodes (Vivani/Cortigent description); fewer than 4% of electrodes lost functionality over the study [1] |
-| Pitch |  |
+| Pitch | Nearest-neighbor diagonal: 3 mm center-to-center; within-row: 4.2 mm [6, 7] |
 | Electrode lengths |  |
 | Shank width and thickness |  |
-| Tip and exposed site geometry |  |
-| Contact coating |  |
+| Tip and exposed site geometry | 2 mm diameter stimulation site made of 37 electrically connected microcontacts, each 0.2 mm across [6] |
+| Contact coating | Sputtered platinum gray on silicone [6] |
 | Insulation |  |
 | Insertion method | Subdural array implanted through a posterior interhemispheric approach; the electronics are skull mounted [5] |
 | Anchoring and fixation |  |
@@ -120,7 +120,7 @@ Company brief: [Cortigent](/companies/24-cortigent-company-brief/). The [Orion e
 | Indications |  |
 | Trials and registries | NCT03344848, Early Feasibility Study of the Orion Visual Cortical Prosthesis System. The registry lists ACTIVE_NOT_RECRUITING while the 2026 press release says the study concluded in March 2025 [1][3] |
 | Primary outcomes | Company-reported: all subjects improved with the system on versus off in square localization and motion detection, and all had positive or mild positive final FLORA scores. No numeric scores given [1] |
-| Key limitations | Six subjects; company-reported results; no electrode geometry, stimulation parameters or implant dimensions in the sources read. MRI, diathermy, ECT and TMS are contraindicated while implanted per the registry [1][3] |
+| Key limitations | Six participants in the feasibility cohort; the long-term outcomes summarized here are company-reported. The electrode cluster geometry is documented separately [6]. MRI, diathermy, ECT and TMS are contraindicated while implanted per the registry [1][3] |
 
 ## Engineering tradeoffs
 
@@ -141,3 +141,5 @@ One early feasibility configuration is described. A larger pivotal trial is plan
 3. [ClinicalTrials.gov NCT03344848](https://clinicaltrials.gov/study/NCT03344848).
 4. [Cortigent, Orion](https://www.cortigent.com/orion).
 5. [Early feasibility study of a neurostimulator to create artificial vision, Neurosurgery 66(Supplement_1), September 2019 (conference abstract)](https://journals.lww.com/neurosurgery/fulltext/2019/09001/early_feasibility_study_of_a_neurostimulator_to.51.aspx).
+6. [Multi-electrode stimulation evokes consistent spatial patterns of phosphenes (2021)](https://doi.org/10.1016/j.brs.2021.08.024), implanted-system geometry.
+7. [Beauchamp et al., Cell (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7331799/), Orion participant and dynamic stimulation.

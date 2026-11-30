@@ -2,11 +2,11 @@
 title: "Networked Magnetoelectric Spinal Stimulators"
 order: 115
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0072"
 interface_class: "scs"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "2025 network's spinal configuration: roughly 1-cm³ wireless battery-free IPGs, one electrode pair per node, six bench devices and up to four in acute pigs. LED/power/pacing demonstrations are not merged into that cohort."
 modality: "Other"
 website: "https://www.nature.com/articles/s41551-025-01489-3"
@@ -51,8 +51,8 @@ The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectr
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness | Packaged IPG about 1 × 1 × 1 cm per node; ME film 7.5 × 3 mm [1] |
-| Tip and exposed site geometry | Adjacent stainless-steel cylinders, 1.33 mm diameter, 3 mm length [1] |
-| Contact coating | Stainless-steel cylinders [1] |
+| Tip and exposed site geometry | Research text: 1.33 mm diameter, 3 mm length. Named Infinion 16 commercial lead: 1.3 mm nominal diameter and 3 mm contact length [1][4] |
+| Contact coating | No separate surface treatment is specified in the Infinion 16 table [4] |
 | Insulation | 3D-printed box and epoxy; temporary, not proven chronic hermetic [1] |
 | Insertion method |  |
 | Anchoring and fixation |  |
@@ -62,7 +62,7 @@ The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectr
 | Field | Value and source scope |
 | --- | --- |
 | Exposed site area |  |
-| Electrode material | Stainless steel [1] |
+| Electrode material | Source conflict: the experiment describes steel [1]; the manufacturer specifies platinum-iridium contacts on the named Infinion 16 lead [4]. The model uses the manufacturer dimensions. |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
 | Recording modality |  |
@@ -141,7 +141,7 @@ The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectr
 | Stimulation | Voltage-controlled, 250-µs pulses, up to 14.5 V |
 | Addressing | 3-bit node ID, up to eight IDs; six devices built for bench demonstration |
 | Lead contacts per node | One pair on a commercial percutaneous SCS lead |
-| Contact geometry | Adjacent stainless-steel cylinders, 1.33-mm diameter, 3-mm length |
+| Contact geometry | See source conflict above. The manufacturer lists 16 contacts on the lead, 3 mm long, with 1 mm edge gaps [4]; the experiment connected only the two terminal contacts [1][2]. |
 | Temporary enclosure | 3D-printed box and epoxy, not proven chronic hermetic packaging |
 
 Only two then four devices were placed in the two animal experiments. The paper's six-device bench trace, 12-node LED demonstration and six-film power experiment are not six or 12 implanted spinal nodes.
@@ -162,10 +162,11 @@ Lead placement changed activation thresholds between animal experiments. Lead-co
 
 ## Model boundary
 
-No full model is supplied. The approximately 1-cm enclosure and contact dimensions do not recover PCB placement, film placement, wire routing, lead spacing or an exact assembly drawing.
+The interactive distal lead section distinguishes its two connected contacts from the fourteen physical contacts not wired to the node. The separate research IPG is not reconstructed; its roughly 1-cm enclosure does not determine the PCB, film or wire layout.
 
 ## References
 
 1. [Published2025 paper](https://www.nature.com/articles/s41551-025-01489-3).
 2. [Full primary manuscript archive](https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/),Figure3 and spinal Methods.
 3. [Rice institutional report](https://news.rice.edu/news/2025/wireless-implant-network-could-transform-cardiac-neurological-care),used only as program context,not additional animal data.
+4. [Boston Scientific percutaneous leads instructions: Infinion 16 part specifications, p. 6](https://www.bostonscientific.com/content/dam/elabeling/nm/92395560-02_Rev_A_Percutaneous_Leads_IFU_US_EN_s.pdf).

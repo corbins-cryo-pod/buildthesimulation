@@ -2,17 +2,17 @@
 title: "Hyperflexible Regenerative Sieve"
 order: 16
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0009-01"
 interface_class: "pni"
 status: "research"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A hyperflexible regenerative sieve electrode designed to promote neurovascular integration across a transected peripheral nerve interface (rat sciatic model)."
 modality: "Peripheral nerve"
 successRank: 17
 website: "https://pubmed.ncbi.nlm.nih.gov/34147716/"
 axis: ["peripheral-nerve"]
-function: ["stimulation"]
+function: []
 form: ["regenerative"]
 tags: ["nerve transection"]
 draft: false

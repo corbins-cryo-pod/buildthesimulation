@@ -2,11 +2,11 @@
 title: "FINE (Flat Interface Nerve Electrode)"
 order: 14
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0005"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "An extraneural cuff electrode that intentionally flattens/reshapes a peripheral nerve to bring fascicles closer to contacts, improving functional selectivity without penetrating the nerve."
 modality: "Peripheral nerve"
 successRank: 8
@@ -59,8 +59,8 @@ Every field follows the shared implant-device template. Values belong to a named
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
-| Electrode material | Platinum/10% iridium contacts, Dweiri 2016; human clinical contact material not reported in audited Tan Methods |
+| Exposed site area | A separate lower-limb FINE used 0.5 mm circular openings: \*≈0.196 mm²\* of projected area per aperture (πr²). The estimate does not assign a contact area to the Tan upper-limb cuff. |
+| Electrode material | Eight PtIr contacts in the Schiefer lower-limb cuff; Dweiri 2016 reports Pt/10%Ir for its separate high-density design. Neither establishes a material for all FINE generations. |
 | Impedance (with measurement frequency) | Dweiri 2016: 2.55 ± 0.25 kΩ at 7.5 months, measurement frequency not reported in audited abstract. Tan 2015 pairwise pulse-derived values about 2.66-3.12 kΩ, measured with 0.3 mA/50 µs pulses at 20/100 Hz; not one 1 kHz rating |
 | Noise floor or SNR | 2016 protocol: chronic recording SNR 5.10 ± 0.81 dB at 7.5 months; not a device-wide noise floor |
 | Recording modality | Peripheral electroneurogram in 2016 fabrication report; Tan 2015 concerns stimulation |
@@ -133,3 +133,4 @@ Every field follows the shared implant-device template. Values belong to a named
 
 - Dweiri et al. 2016. [Fabrication of High Contact-Density, Flat-Interface Nerve Electrodes for Recording and Stimulation Applications](https://www.jove.com/t/54388/fabrication-high-contact-density-flat-interface-nerve-electrodes-for). Protocol, not a universal clinical specification.
 - Tan et al. 2015. [Stability and selectivity of a chronic, multi-contact cuff electrode for sensory stimulation in human amputees](https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/). Human FINE and spiral configurations separated.
+- [Schiefer et al., Fig. 1 and Methods, eight-contact human tibial/common peroneal FINE](https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/).

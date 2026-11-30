@@ -7,7 +7,7 @@ device_id: "BTSD-ACAD-0096"
 interface_class: "other"
 status: "preclinical"
 last_updated: 2026-10-09
-description: "Wet-spun fibre electrode in which MXene nanosheets are aligned in a nematic liquid-crystal state, with an MXene/PEDOT:PSS composite version. Du Zhanhong's lab at SIAT: 43.16 ohm mm2 at 1 kHz, 11.81 mC/cm2 charge injection, cortical recording in mouse and deep brain stimulation in rat."
+description: "Wet-spun fibre electrode in which MXene nanosheets are aligned in a nematic liquid-crystal state, with an MXene/PEDOT:PSS composite version. Du Zhanhong's lab at SIAT: 30 µm conductive fibres, cortical recording in mouse and deep brain stimulation in rat."
 modality: "Other"
 website: "https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html"
 axis: ["cortex", "deep-brain"]
@@ -20,7 +20,7 @@ draft: false
 
 # SIAT liquid-crystal MXene/PEDOT:PSS fibre electrode
 
-A carbon-nitride (Ti3C2 MXene) fibre electrode from the Bioelectronic Interface Engineering lab (Du Zhanhong, Institute of Brain Cognition and Brain Disorders, Shenzhen Institute of Advanced Technology, CAS). First author Gou Shuchun; Bi Guoqiang (USTC/SIAT) is a collaborator. Everything here is from SIAT's Chinese release (1 April 2025), which reports the work as published in Advanced Functional Materials. The paper itself was not read, so fibre diameter, length, insulation and animal numbers are blank.
+A titanium-carbide (Ti₃C₂ MXene) fibre electrode from the Bioelectronic Interface Engineering lab (Du Zhanhong, Institute of Brain Cognition and Brain Disorders, Shenzhen Institute of Advanced Technology, CAS). First author Gou Shuchun; Bi Guoqiang (USTC/SIAT) is a collaborator. The study distinguishes unmodified MXene (MX) fibres from MXene/PEDOT:PSS (MPP) fibres. The paper reports a 30 µm diameter for the composite fibres [2].
 
 ## Identity
 
@@ -38,7 +38,7 @@ A carbon-nitride (Ti3C2 MXene) fibre electrode from the Bioelectronic Interface 
 | --- | --- |
 | Form | Fibre; 30 µm interface in the mouse cortical recordings [1] |
 | Recording site, skin version | 0.0047 cm2, stated as 1/700 of a commercial Ag/AgCl electrode [1] |
-| Fibre diameter and length |  |
+| Fibre diameter and length | 30 µm nominal MPP fibre diameter [2]. Length is not a fixed geometry in the cited abstract. |
 | Insulation and channel count |  |
 
 ## Materials and fabrication
@@ -52,7 +52,7 @@ A carbon-nitride (Ti3C2 MXene) fibre electrode from the Bioelectronic Interface 
 
 | Field | Value and source scope |
 | --- | --- |
-| Impedance | MPP 43.16 ohm mm2 at 1 kHz [1] |
+| Impedance | The institute lists 43.16 with an area-normalized unit at 1 kHz [1]. This is not an absolute impedance in ohms or kilohms; the normalization convention must be checked before cross-device comparison. |
 | Charge storage and injection | Cathodic charge storage and injection about two orders of magnitude above platinum-iridium; 11.81 mC/cm2 injection, described as about 200 times conventional electrodes [1] |
 | Durability | Stable after 100,000 deep-brain stimulation pulses; 93% charge storage retained after 1,000 extreme-voltage cycles [1] |
 | Skin recording | 25.78 dB signal-to-noise ratio with EMG, EEG and ECG captured [1] |
@@ -61,8 +61,9 @@ A carbon-nitride (Ti3C2 MXene) fibre electrode from the Bioelectronic Interface 
 
 ## Limits
 
-All figures are SIAT's own statements of its result. No chronic implant duration, tissue response or comparison table was available without the paper.
+The article reports composite-fibre conductivity and the institution reports experimental in vivo uses [1, 2]. Neither an area-normalized impedance nor bulk conductivity is an absolute per-contact impedance.
 
 ## References
 
 1. SIAT Brain Institute (Chinese), [Advanced Functional Materials | 深圳先进院脑所都展宏团队研发电学性能突破新高的液晶MXene神经电极, 1 April 2025](https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html).
+2. [High-Performance MXene/PEDOT-PSS Microscale Fiber Electrodes for Neural Recording and Stimulation, Advanced Functional Materials (2025)](https://doi.org/10.1002/adfm.202424236).

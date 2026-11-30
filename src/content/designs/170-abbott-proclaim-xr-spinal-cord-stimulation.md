@@ -2,12 +2,12 @@
 title: "Abbott Proclaim XR spinal cord stimulation"
 order: 170
 pubDate: 2026-10-08
-updatedDate: 2026-11-24
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0021"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-24
-description: "FDA-approved Abbott spinal cord stimulation family (Prodigy, Proclaim XR, Proclaim Plus, Externa), indications expanded to diabetic neuropathy and non-surgical back pain in 2023. Thin: hardware specs not in the FDA summary read."
+last_updated: 2026-11-30
+description: "Abbott Proclaim XR spinal cord stimulation with a primary-cell IPG and compatible Octrode 3186. Distinguishes lead geometry from outcomes pooled across SCS systems."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf/P010032S189B.pdf"
 axis: ["spinal-cord"]
@@ -20,7 +20,7 @@ draft: false
 
 # Abbott Proclaim XR spinal cord stimulation
 
-Abbott's SCS family is approved under PMA P010032 and delivers epidural stimulation from a rechargeable or non-rechargeable IPG. This sheet uses the FDA summary for supplement S189 and the S191 record. Hardware specs and trial numbers are left blank because the FDA text read does not give them.
+Abbott’s Proclaim XR uses a nonrechargeable generator. For the selected XR 5 and 60 cm Octrode 3186, compare contact geometry to the manufacturer’s lead table. The broader PMA contains other generator models, not all rechargeable or interchangeable.
 
 Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 
@@ -90,7 +90,7 @@ Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 | Data path |  |
 | Telemetry bandwidth |  |
 | Sampling rate |  |
-| Power | Rechargeable IPG models use a patient recharger charged by a plug-in charger [1] |
+| Power | The selected Proclaim XR 5 uses a primary battery. Rechargeable-family IPG instructions do not apply to this model. [4][5] |
 | Thermal management |  |
 | Packaging and hermeticity | Titanium case with silicone rubber, hermetically sealed; Proclaim XR 5 (model 3660) 5.55 cm high, 4.95 cm long, 1.34 cm thick, 48.9 g, 30.4 cm3; Proclaim XR 7 (model 3662) 6.68 cm high, 5.02 cm long, 1.35 cm thick, 58.3 g, 38.6 cm3 [4] |
 | MRI compatibility | Models 3660 and 3662 (Proclaim XR 5 and 7) are listed as MR Conditional; models 3661, 3663, 3665 and 3667 are listed as MR Unsafe. Scan conditions depend on the whole implanted system and are in Abbott's MRI labeling [4] |
@@ -119,7 +119,7 @@ Company brief: [Abbott Medical](/companies/54-abbott-company-brief/).
 | Indications | Chronic intractable pain of the trunk and/or limbs, including failed back surgery syndrome, intractable low back and leg pain, and diabetic peripheral neuropathy of the lower extremities (S189 wording) [1] |
 | Trials and registries | S189 rested mainly on a systematic review of the published literature (1984-2022), two randomized controlled trials in diabetic peripheral neuropathy and Medicare claims data [1] |
 | Primary outcomes | Meta-analysis of the two RCTs: pooled 6-month responder rate (at least 50% pain reduction, intent-to-treat) was 62.9% with SCS; fixed-effects group difference 55.3% (95% CI 40.8-69.9); odds ratio 24.8 in favor of SCS. The Medicare claims analysis characterized safety events through 12 months after implantation [1] |
-| Key limitations | The SSED text read gives no lead contact counts, IPG dimensions, battery figures or trial numbers. IPG dimensions, operating ranges and battery figures here come from Abbott's own manual and product page, not the SSED; lead geometry remains blank. Systems covered by one PMA span several generations; this sheet follows the Proclaim family as named in S191. The primary RCT evidence comes from published studies of other manufacturers' systems, leveraged by the FDA across commercially available SCS [1][2] |
+| Key limitations | The 3186 hardware dimensions apply to that lead only [6][7]. The clinical evidence for S189 includes studies using other manufacturers’ SCS systems and does not isolate the benefit of this particular lead [1][2]. |
 
 ## Engineering tradeoffs
 
@@ -140,3 +140,5 @@ S191 (decision May 10, 2023) is the latest supplement record read, naming Prodig
 3. [FDA overview, Abbott SCS Systems P010032/S191](https://www.fda.gov/medical-devices/recently-approved-devices/abbott-spinal-cord-stimulation-scs-systems-p010032s191).
 4. Abbott Medical (manufacturer labeling). [Proclaim IPG clinician's manual, models 3660, 3661, 3662, 3663, 3665, 3667](https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/FI/en/ARTEN600080779_A.PDF), Appendix A product specifications.
 5. Abbott (manufacturer page). [Proclaim XR SCS System ordering information and battery notes](https://www.neuromodulation.abbott/int/en/healthcare-professionals/hcp-chronic-pain/recharge-free-scs.html).
+6. [Abbott percutaneous lead kit manual, Table 3 (Octrode 3186)](https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF).
+7. [Abbott full-system compatibility table, Proclaim XR with Octrode](https://www.neuromodulation.abbott/int/en/healthcare-professionals/mri-support.html).

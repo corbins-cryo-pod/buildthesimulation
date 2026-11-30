@@ -1,0 +1,34 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { getPlateRecord } from '../src/lib/registry-plate/records.js';
+import { metrics, metricClaim, plotValue, tableClaim } from '../src/lib/device-evidence.mjs';
+import { registryEvidenceData as evidence } from '../src/lib/registry-evidence-data.mjs';
+const root = new URL('../src/content/designs/', import.meta.url);
+const summary = { total: 0, published: 0, canonical: 0, sourceBacked: 0, models: 0, emptySourceCells: 0, evidenceClaims: 0, inferredClaims: 0, sourceLinkedFills: 0, metricCounts: Object.fromEntries(Object.keys(metrics).map(x => [x, 0])) };
+const config = readFileSync(new URL('../astro.config.mjs', import.meta.url), 'utf8');
+const aliases = new Set([...config.matchAll(/['"]\/devices\/([^/'"]+)['"]\s*:/g)].map(result => result[1]));
+const rows = [];
+for (const name of readdirSync(root).filter(name => name.endsWith('.md'))) {
+  const md = readFileSync(new URL(name, root), 'utf8');
+  const slug = name.slice(0, -3);
+  const section = md.split('---')[1] ?? '';
+  const id = section.match(/^device_id:\s*["']?([\w-]+)/m)?.[1];
+  const title = section.match(/^title:\s*(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '');
+  const draft = /^(?:draft):\s*true/m.test(section);
+  const empty = [...md.matchAll(/^\|\s*([^|\n]+?)\s*\|\s*\|\s*$/gm)].map(match => match[1]);
+  const record = evidence[slug];
+  summary.total++;
+  if (draft) continue;
+  summary.published++;
+  if (!aliases.has(slug)) summary.canonical++;
+  if (record?.claims.some(c => c.sources?.length && ['reported','inferred'].includes(c.status))) summary.sourceBacked++;
+  const model = getPlateRecord(id);
+  if (model) summary.models++;
+  summary.evidenceClaims += record?.claims?.length ?? 0;
+  summary.inferredClaims += record?.claims?.filter(c => c.status === 'inferred').length ?? 0;
+  summary.sourceLinkedFills += empty.filter(field => tableClaim(record, field)?.sources?.length).length;
+  summary.emptySourceCells += empty.length;
+  const plotted = Object.keys(metrics).filter(key => plotValue(metricClaim(record, key), key) !== null);
+  for (const key of plotted) summary.metricCounts[key]++;
+  rows.push({ slug, id, title, alias: aliases.has(slug), existingEmptyFields: empty, evidenceClaims: record?.claims.length ?? 0, modelScope: model?.name ?? null, plotted });
+}
+console.log(JSON.stringify(process.argv.includes('--rows') ? { summary, rows } : summary, null, 2));

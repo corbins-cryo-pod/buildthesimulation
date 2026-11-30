@@ -1,0 +1,600 @@
+{
+  "description": "Actual local 3D viewer. For very thin probes, the main view is a contact-neighborhood crop with the whole model in the inset. Other entries show the whole modeled structure and, where present, a magnified feature. No shared scale. No tissue or electrical field rendered. Photos, anatomy and dimensions are not inferred from these previews.",
+  "records": [
+    {
+      "id": "BTSD-0001",
+      "name": "Utah Array · 10 × 10 · 1.5 mm",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://blackrockneurotech.com/products/utah-array/",
+      "file": "BTSD-0001.webp"
+    },
+    {
+      "id": "BTSD-0002",
+      "name": "Neuralink N1 · 64 × 16 · 2024 reference",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://neuralink.com/updates/prime-study-progress-update/",
+      "file": "BTSD-0002.webp"
+    },
+    {
+      "id": "BTSD-0003",
+      "name": "Synchron Stentrode · 16-contact reference",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11956166/",
+      "file": "BTSD-0003.webp"
+    },
+    {
+      "id": "BTSD-0004",
+      "name": "Neuropixels 1.0 · full reference assembly",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.neuropixels.org/_files/ugd/832f20_4a14406ba1204e60ae8534b09e201b49.pdf",
+      "file": "BTSD-0004.webp"
+    },
+    {
+      "id": "BTSD-0005",
+      "name": "Utah Slanted Array · 0.5–1.5 mm",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://blackrockneurotech.com/products/slant-array/",
+      "file": "BTSD-0005.webp"
+    },
+    {
+      "id": "BTSD-0006",
+      "name": "TIME-4H · one-side seven-contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8587292/",
+      "file": "BTSD-0006.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0001",
+      "name": "Neural Dust · 2016 recording mote",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1016/j.neuron.2016.06.034",
+      "file": "BTSD-ACAD-0001.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0003",
+      "name": "NeuroGrid · 256-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4308485/",
+      "file": "BTSD-ACAD-0003.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0004",
+      "name": "Neurograin · packaged chip envelope",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/s41928-021-00631-8/figures/1",
+      "file": "BTSD-ACAD-0004.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0005",
+      "name": "Carbon fiber · eight-fiber row",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4789140/",
+      "file": "BTSD-ACAD-0005.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0006",
+      "name": "NET-50 · one recording site and thread section",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.science.org/doi/10.1126/sciadv.1601966",
+      "file": "BTSD-ACAD-0006.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0007",
+      "name": "e-dura · seven-site spinal strip",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1126/science.1260318",
+      "file": "BTSD-ACAD-0007.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0008",
+      "name": "Viventi 2011 · 360-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3235709/",
+      "file": "BTSD-ACAD-0008.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0010",
+      "name": "Transient ICP sensor · cavity and strain gauge",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/nature16492",
+      "file": "BTSD-ACAD-0010.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0011",
+      "name": "Brown · implanted wireless neurosensor",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1088/1741-2560/10/2/026010",
+      "file": "BTSD-ACAD-0011.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0012",
+      "name": "Brown · removable external headstage",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf",
+      "file": "BTSD-ACAD-0012.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0015",
+      "name": "Neuropixels 2.0 · NP2013 four-shank reference",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.neuropixels.org/probe2-0",
+      "file": "BTSD-ACAD-0015.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0020",
+      "name": "NEO · epidural strips and cranial receiver",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1101/2024.09.05.24313041",
+      "file": "BTSD-ACAD-0020.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0034",
+      "name": "ABI541 · brainstem interface and receiver",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf",
+      "file": "BTSD-ACAD-0034.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0042",
+      "name": "PMT speech grid · 2021 128-contact envelope",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nejm.org/doi/full/10.1056/NEJMoa2027540",
+      "file": "BTSD-ACAD-0042.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0044",
+      "name": "Active micro-ECoG · 196-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4137255/",
+      "file": "BTSD-ACAD-0044.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0047",
+      "name": "CLEAR · rat-size 2016 protocol contact patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/nprot.2016.127",
+      "file": "BTSD-ACAD-0047.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0048",
+      "name": "UCSD transparent graphene · 256-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+      "file": "BTSD-ACAD-0048.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0049",
+      "name": "Modular NET · Type I, 128-channel active region",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+      "file": "BTSD-ACAD-0049.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0050",
+      "name": "BISC · 65,536-site integrated cortex chip",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1038/s41928-025-01509-9",
+      "file": "BTSD-ACAD-0050.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0051",
+      "name": "PtNRGrid · 1,024-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/",
+      "file": "BTSD-ACAD-0051.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0054",
+      "name": "Hydrogel hybrid fiber · functional cross section",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/s41467-021-23802-9",
+      "file": "BTSD-ACAD-0054.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0056",
+      "name": "Neuropixels Ultra · NP1110 HD",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf",
+      "file": "BTSD-ACAD-0056.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0057",
+      "name": "Neuropixels NHP · NP1032 long linear shank",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.neuropixels.org/_files/ugd/328966_4228a68261964794ad55f98d80ac3f45.pdf",
+      "file": "BTSD-ACAD-0057.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0058",
+      "name": "Neuropixels 2.0 alpha · four implanted shanks",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8244810/",
+      "file": "BTSD-ACAD-0058.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0066",
+      "name": "Neuropixels Quad Base · four implanted shanks",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.neuropixels.org/_files/ugd/328966_4e39ab2e46424dc9b3efa446d286ab0f.pdf",
+      "file": "BTSD-ACAD-0066.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0067",
+      "name": "Neuropixels NXT · four implanted shanks",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.neuropixelscentral.org/technology",
+      "file": "BTSD-ACAD-0067.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0068",
+      "name": "Neuropixels Opto · electrical recording window",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.nature.com/articles/s41592-026-03076-z",
+      "file": "BTSD-ACAD-0068.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0070",
+      "name": "StimDust · tissue-facing stimulation assembly",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/s41551-020-0518-9",
+      "file": "BTSD-ACAD-0070.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0071",
+      "name": "ME-BIT · direct-contact rat assembly",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9213237/",
+      "file": "BTSD-ACAD-0071.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0072",
+      "name": "Networked SCS · Infinion 16 distal array",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1038/s41551-025-01489-3",
+      "file": "BTSD-ACAD-0072.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0073",
+      "name": "DOT · 2024 epidural research implant",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11014439/",
+      "file": "BTSD-ACAD-0073.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0075",
+      "name": "Magnetoelectric nonlinear metamaterial · laminate section",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+      "file": "BTSD-ACAD-0075.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0078",
+      "name": "PVDF headstage · STN electrode array section",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+      "file": "BTSD-ACAD-0078.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0079",
+      "name": "Implanted PZT stimulator · resonant pair and bipolar stereotrode",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+      "file": "BTSD-ACAD-0079.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0080",
+      "name": "MEND · single nanodisc cutaway",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11750723/",
+      "file": "BTSD-ACAD-0080.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0081",
+      "name": "MOTE · differential optoelectronic recorder",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+      "file": "BTSD-ACAD-0081.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0087",
+      "name": "MERF · paired intracortical recording shanks",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10667845/",
+      "file": "BTSD-ACAD-0087.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0090",
+      "name": "SIMIT 2025 · 256-site recording patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12677598/",
+      "file": "BTSD-ACAD-0090.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0092",
+      "name": "Nurotron WH-01A · cochlear-nucleus paddle",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://nurotron.com/news/560.html",
+      "file": "BTSD-ACAD-0092.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0094",
+      "name": "NeuroCam · 4,096-site active sensing field",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1016/j.scib.2025.11.030",
+      "file": "BTSD-ACAD-0094.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0099",
+      "name": "CIBR aGel-µECoG · 1,024-site bare contact patch",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12713035/",
+      "file": "BTSD-ACAD-0099.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0100",
+      "name": "MNIS · insulated multimodal cortical sheet",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1002/advs.202512114",
+      "file": "BTSD-ACAD-0100.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0112",
+      "name": "NeuroNexus · A1x16-3mm-100-177",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://solutions.neuronexus.com/hubfs/Penetrating_Probe_Catalog_V2.1.pdf#page=15",
+      "file": "BTSD-ACAD-0112.webp"
+    },
+    {
+      "id": "BTSD-FDA-0001",
+      "name": "NeuroPace DL-330-10 · depth-contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+      "file": "BTSD-FDA-0001.webp"
+    },
+    {
+      "id": "BTSD-FDA-0002",
+      "name": "SenSight B33005 · directional contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+      "file": "BTSD-FDA-0002.webp"
+    },
+    {
+      "id": "BTSD-FDA-0003",
+      "name": "Abbott 6172 · directional contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+      "file": "BTSD-FDA-0003.webp"
+    },
+    {
+      "id": "BTSD-FDA-0004",
+      "name": "Vercise Cartesia DB-2202 · directional window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S028B.pdf",
+      "file": "BTSD-FDA-0004.webp"
+    },
+    {
+      "id": "BTSD-FDA-0005",
+      "name": "Vectris SureScan 977A2 · compact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.medtronic.com/content/dam/medtronic-wide/public/united-states/products/neurological/2024-product-performance-report-neuromodulation.pdf",
+      "file": "BTSD-FDA-0005.webp"
+    },
+    {
+      "id": "BTSD-FDA-0006",
+      "name": "Nevro LEAD1058 · percutaneous contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf13/P130022B.pdf",
+      "file": "BTSD-FDA-0006.webp"
+    },
+    {
+      "id": "BTSD-FDA-0007",
+      "name": "Saluda Evoke · 12-contact percutaneous window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+      "file": "BTSD-FDA-0007.webp"
+    },
+    {
+      "id": "BTSD-FDA-0008",
+      "name": "SenTiva M1000 · generator and 302-20 interface",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.livanova.com/getcontentasset/0dbf2b2e-59cb-4547-a376-db811aa11225/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/tis-sentiva-spec-sheet.pdf",
+      "file": "BTSD-FDA-0008.webp"
+    },
+    {
+      "id": "BTSD-FDA-0009",
+      "name": "Inspire IV · 4063 stimulation cuff",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+      "file": "BTSD-FDA-0009.webp"
+    },
+    {
+      "id": "BTSD-FDA-0012",
+      "name": "CI1032 · Slim Modiolar intracochlear array",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://assets.cochlear.com/api/public/content/D2070154_5_2025-06-13?v=0bbabf4e",
+      "file": "BTSD-FDA-0012.webp"
+    },
+    {
+      "id": "BTSD-FDA-0013",
+      "name": "Altius · medium two-band cuff",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+      "file": "BTSD-FDA-0013.webp"
+    },
+    {
+      "id": "BTSD-FDA-0014",
+      "name": "Revi · implant with fixation wings",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+      "file": "BTSD-FDA-0014.webp"
+    },
+    {
+      "id": "BTSD-FDA-0016",
+      "name": "Argus II · epiretinal contact field",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://jamanetwork.com/journals/jamaophthalmology/fullarticle/1375731",
+      "file": "BTSD-FDA-0016.webp"
+    },
+    {
+      "id": "BTSD-FDA-0017",
+      "name": "Orion · 60-node visual cortex array",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1016/j.brs.2021.08.024",
+      "file": "BTSD-FDA-0017.webp"
+    },
+    {
+      "id": "BTSD-FDA-0018",
+      "name": "ARC-IM · thoracic paddle topology",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/s41591-025-03614-w",
+      "file": "BTSD-FDA-0018.webp"
+    },
+    {
+      "id": "BTSD-FDA-0019",
+      "name": "SYNCHRONY 2 · FLEX28 contact array",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P000025S084C.pdf",
+      "file": "BTSD-FDA-0019.webp"
+    },
+    {
+      "id": "BTSD-FDA-0020",
+      "name": "HiRes Ultra 3D · HiFocus SlimJ",
+      "framing": "Contact-neighborhood crop; whole structure inset",
+      "source": "https://www.advancedbionics.com/content/dam/advancedbionics/documents/regional/en-us/professionals/HiRes-Ultra-3D-Surgeons-Manual-FDA.pdf",
+      "file": "BTSD-FDA-0020.webp"
+    },
+    {
+      "id": "BTSD-FDA-0021",
+      "name": "Proclaim XR · Octrode 3186 distal array",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+      "file": "BTSD-FDA-0021.webp"
+    },
+    {
+      "id": "BTSD-FDA-0022",
+      "name": "Avista MRI SC-2408 · eight-contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+      "file": "BTSD-FDA-0022.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0004",
+      "name": "WIMAGINE · epidural ECoG implant",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10232367/",
+      "file": "BTSD-IMBCI-0004.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0009",
+      "name": "Kennedy neurotrophic electrode · hollow cone",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2020.00111/full",
+      "file": "BTSD-IMBCI-0009.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0010",
+      "name": "Paradromics Connexus · 421-site reference",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://paradromics.com/connexus/",
+      "file": "BTSD-IMBCI-0010.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0013",
+      "name": "TUM grasp-network BCI · four-array assembly",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1227/ons.0000000000002067",
+      "file": "BTSD-IMBCI-0013.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-00SCBH-01",
+      "name": "Science optical scaffold · die to single well",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1101/2024.11.22.624907",
+      "file": "BTSD-IMBCI-00SCBH-01.webp"
+    },
+    {
+      "id": "BTSD-PNI-0001",
+      "name": "Naples self-sizing spiral · original monopolar example",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.ece.uvic.ca/~bctill/papers/neurimp/Naples_etal_1988_00008670.pdf",
+      "file": "BTSD-PNI-0001.webp"
+    },
+    {
+      "id": "BTSD-PNI-0002",
+      "name": "ActiGait · implanted gait stimulator",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://fccid.io/m/9bed2c8fde431a965c33b4e243be7c961d89de70b3282cd5a5e2a141b04dcbec.pdf",
+      "file": "BTSD-PNI-0002.webp"
+    },
+    {
+      "id": "BTSD-PNI-0003",
+      "name": "CWRU radial sensory cuff · four inner contacts",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5517311/",
+      "file": "BTSD-PNI-0003.webp"
+    },
+    {
+      "id": "BTSD-PNI-0004",
+      "name": "LIFE · 2015 DIME single-wire contact window",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4312748/",
+      "file": "BTSD-PNI-0004.webp"
+    },
+    {
+      "id": "BTSD-PNI-0005",
+      "name": "FINE · 2013 eight-contact lumen reference",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/",
+      "file": "BTSD-PNI-0005.webp"
+    },
+    {
+      "id": "BTSD-PNI-0009-01",
+      "name": "Veith mixed-porosity sieve · 84 patterned sites",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9939235/#F3",
+      "file": "BTSD-PNI-0009-01.webp"
+    },
+    {
+      "id": "BTSD-PNI-0009-02",
+      "name": "MacEwan macro-sieve · nine transit zones",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2016.00557/full",
+      "file": "BTSD-PNI-0009-02.webp"
+    },
+    {
+      "id": "BTSD-PNI-0009-03",
+      "name": "Regenerative scaffold · three-channel construction detail",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://bpb-us-e1.wpmucdn.com/sites.gatech.edu/dist/6/32/files/2015/04/1-s2.0-S0142961214012046-main.pdf",
+      "file": "BTSD-PNI-0009-03.webp"
+    },
+    {
+      "id": "BTSD-PNI-0010",
+      "name": "RPNI · one graft and a bipolar contact pair",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9133017/",
+      "file": "BTSD-PNI-0010.webp"
+    },
+    {
+      "id": "BTSD-PNI-0012",
+      "name": "ITIS spiral cuff · single-triplet reference",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://www.nature.com/articles/s41598-018-19318-w",
+      "file": "BTSD-PNI-0012.webp"
+    },
+    {
+      "id": "BTSD-STUP-0003",
+      "name": "INBRAIN GCI · two contact scales",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922",
+      "file": "BTSD-STUP-0003.webp"
+    },
+    {
+      "id": "BTSD-STUP-0004",
+      "name": "PRIMA · photovoltaic implant",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/32249038/",
+      "file": "BTSD-STUP-0004.webp"
+    }
+  ]
+}

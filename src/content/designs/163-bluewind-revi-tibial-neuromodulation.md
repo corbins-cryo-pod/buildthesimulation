@@ -2,12 +2,12 @@
 title: "BlueWind Revi tibial neuromodulation"
 order: 163
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0014"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
-description: "FDA-authorized wirelessly powered tibial nerve stimulator for urgency incontinence, from the De Novo review and 2024 510(k). Trial result values were not extracted."
+last_updated: 2026-11-30
+description: "Tibial nerve stimulator with two unequal Pt/Ir contacts and a battery-free implant; clinical outcomes are scoped to the OASIS cohort."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf"
 axis: ["peripheral-nerve"]
@@ -20,7 +20,7 @@ draft: false
 
 # BlueWind Revi tibial neuromodulation
 
-The Revi System is a battery-less implant near the tibial nerve at the ankle, powered by a wearable unit, for urgency incontinence. This sheet comes from the FDA De Novo review (DEN220073) and the 2024 510(k) record. Clinical result percentages were not extracted and stay blank.
+Revi places a battery-free stimulator near the tibial nerve. Its paired leg wearable supplies power, and the two implant contacts have different lengths. The six-month OASIS outcome below is distinct from subsequent post-hoc follow-up.
 
 Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/).
 
@@ -117,9 +117,9 @@ Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/)
 | Preclinical cohort | Ovine study: 9 ewes, two devices each (one on the vagal, one on the tibial nerve), 2, 30, 90 or 180 days of stimulation; no effect on vital signs, well-being or neurological condition [1] |
 | Follow-up duration | Visits at activation (4 weeks plus or minus 2 weeks after implant), then 1, 3, 6 and 12 months after activation [1] |
 | Indications | Urgency incontinence alone or combined with urinary urgency [1] |
-| Trials and registries | OASIS (OverActive Bladder Stimulation System Study); registry ID not extracted here [1] |
-| Primary outcomes | Primary effectiveness endpoint: proportion of responders at 6 months after activation, defined as at least 50% improvement in average urge urinary incontinence episodes on a 7-day diary, against a 50% performance goal. The responder result was not extracted here [1] |
-| Key limitations | Result percentages and adverse event rates from the De Novo review were not extracted; use of the Revi name versus RENOVA iStim in the review text is the same sponsor system per the context but the review's own naming is mixed [1] |
+| Trials and registries | OASIS, NCT03596671; implanted cohort of 151. [1][3] |
+| Primary outcomes | At six months, 76.4% were responders (95% CI 68.7–82.6), defined as at least 50% fewer urgency incontinence episodes, against a 50% performance goal. The 12-month 78.4% result was post hoc [1]. |
+| Key limitations | OASIS used a performance goal rather than a concurrent randomized sham arm. The FDA review sometimes refers to the study device as RENOVA iStim [1]. |
 
 ## Engineering tradeoffs
 
@@ -137,3 +137,4 @@ The De Novo review calls the sponsor's system Revi in its description and RENOVA
 
 1. [FDA De Novo review, DEN220073](https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf).
 2. [FDA 510(k) K240037 record, Revi System](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K240037).
+3. [OASIS trial registration, NCT03596671](https://clinicaltrials.gov/study/NCT03596671).

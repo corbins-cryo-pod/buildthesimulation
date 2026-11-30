@@ -2,18 +2,18 @@
 title: "Utah Slanted Electrode Array (USEA)"
 order: 5
 pubDate: 2026-02-03
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-0005"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Slanted silicon peripheral-nerve arrays: 100 physical needles with 96 recording/stimulation electrodes in the 2017 human study; current manufacturer options and investigational-use limits remain separate."
 website: "https://blackrockneurotech.com/products/slant-array/"
 modality: "Peripheral nerve"
 successRank: 7
 axis: ["peripheral-nerve"]
 function: ["recording", "stimulation", "bidirectional"]
-form: ["intrafascicular", "array", "microelectrode", "regenerative"]
+form: ["intrafascicular", "array", "microelectrode"]
 regulatory: "investigational"
 origin: "US"
 tags: ["prosthetics", "sensory feedback"]
@@ -83,7 +83,7 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | Impedance (with measurement frequency) | Manufacturer: platinum 20-800 kΩ, SIROF/IrOx 1-80 kΩ, frequency not stated [1]. Study check at 1 kHz; 500 kΩ or more classified as failed for that analysis, not a universal threshold [2] |
 | Noise floor or SNR | System dependent; no array-level noise specification |
 | Recording modality | Intrafascicular peripheral-nerve recording; single-fiber and multi-unit selectivity claims are study-specific [2] |
-| Sampling rate | Set by the external recording/stimulation system; configuration dependent |
+| Sampling rate | 30 ksample/s per path in Wendelken 2017; external acquisition, not an on-array ADC. |
 | Stimulation capability | Yes; the 2017 study used biphasic stimulation; waveform limits not inferred here [2] |
 | Charge injection limit | No universal material charge limit assigned; requires configuration-specific instructions and evidence |
 | Reference and ground | 2017: four on-array corner references plus two looped platinum wires as off-array reference and ground [2]. Current page: ground source and selectable reference wires [1] |
@@ -108,7 +108,7 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | Onboard electronics | None on the array; passive electrodes routed through percutaneous wires |
 | Data path | Percutaneous wires to a custom PCB and ZIF-Clip-96 connection, 2017 study [2] |
 | Telemetry bandwidth | Not applicable; wired |
-| Sampling rate | Set by the external recording/stimulation system; configuration dependent |
+| Sampling rate | 30 ksample/s per path in Wendelken 2017; external acquisition, not an on-array ADC. |
 | Power | External recording/stimulation hardware, not an autonomous wireless implant |
 | Thermal management | External |
 | Packaging and hermeticity | Percutaneous research assembly, not a hermetic implant |

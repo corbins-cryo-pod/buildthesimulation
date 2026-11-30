@@ -2,11 +2,11 @@
 title: "PZT Magnetoelectric Stimulator"
 order: 129
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0079"
 interface_class: "dbs"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Two PZT/Metglas films, discrete rectifiers and a bias magnet in a 175-mm³ package drive rat MFB place preference. Acute behavioral evidence is separate from the PVDF Parkinson headstage."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/"
@@ -155,7 +155,7 @@ The general two-film circuit characterization reports less than 1 nC residual ch
 
 The paper's 14-day saline lifetime experiment concerns coated films. Methods say skin sutures held for at least one month; intact sutures are not evidence of a month of functional stimulation or histological tolerance. The discussion calls for chronic packaging and foreign-body-response tests and notes magnetic-imaging and possible pressure-wave limits. PZT is lead-containing; this study does not establish lifetime containment of that material.
 
-No 3D model is added. Figure 5 confirms the separate films, compact circuit and buried assembly, but the published film rectangles and total volume do not define the rounded case, magnet, contact spacing or component arrangement closely enough.
+The open 3D component plate separates the two documented film footprints from the bipolar stereotrode. Figure 5 and the reported volume do not fix case geometry, magnet position, interwire pitch or the actual component placement.
 
 ## References
 

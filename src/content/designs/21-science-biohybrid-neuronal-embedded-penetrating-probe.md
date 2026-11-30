@@ -2,11 +2,11 @@
 title: "Science neuronal-embedded electronic biohybrid interface (architecture concept)"
 order: 21
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-IMBCI-00SCBH-02"
 interface_class: "other"
 status: "theoretical"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A company-described biohybrid architecture with neurons embedded in electronics; hardware geometry and complete-system performance remain not reported."
 modality: "Other"
 successRank: 21
@@ -132,3 +132,4 @@ All rows follow the shared implant-device template. Measurements belong to the n
 
 - [Science Corporation, Biohybrid neural interfaces, November 2024](https://science.xyz/news/biohybrid-neural-interfaces/). Company architecture description and illustration; future-scale examples are not measured specifications.
 - Brown et al. [Separate surface microwell study](https://www.biorxiv.org/content/10.1101/2024.11.22.624907v1) and [full manuscript](https://science.xyz/papers/science-biohybrid-microwell-manuscript.pdf). Context only; evidence belongs to its surface scaffold, not this unspecified electronic probe architecture.
+- [Science’s architecture schematic](https://science.xyz/technologies/biohybrid/): a light emitter and sensing electrode face a proposed donor neuron; no measured pin map or channel count.

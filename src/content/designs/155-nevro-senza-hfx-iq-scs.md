@@ -2,12 +2,12 @@
 title: "Nevro Senza HFX iQ SCS"
 order: 155
 pubDate: 2026-10-08
-updatedDate: 2026-11-13
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0006"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-13
-description: "FDA-approved 10 kHz spinal cord stimulation system with a 16-channel rechargeable IPG, approved October 2022. Values rest on the FDA supplement record and Nevro's prescriber information; the SSED and clinical data were not read."
+last_updated: 2026-11-30
+description: "Rechargeable HFX iQ spinal cord stimulator with 16 IPG outputs; the selected LEAD1058 percutaneous lead has eight contacts and 5 mm spacing."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P130022S044"
 axis: ["spinal-cord"]
@@ -20,7 +20,7 @@ draft: false
 
 # Nevro Senza HFX iQ SCS
 
-Senza HFX iQ is Nevro's current spinal cord stimulation system, approved by PMA supplement S044 on October 12, 2022. Its IPG has 16 output channels and can deliver 10 kHz therapy. This sheet is thinly sourced from the FDA record and Nevro's prescriber information; unknown cells stay blank.
+Senza HFX iQ is Nevro’s 16-output spinal cord stimulator. This sheet separates the HFX iQ labeling, the selected LEAD1058 lead and the original SENZA-RCT evidence, which did not test every subsequent hardware revision.
 
 Company brief: [Nevro Corp.](/companies/56-nevro-company-brief/). The SENZA-RCT pivotal trial (NCT01609972) page covers the registry record and the peer-reviewed results behind the original PMA.
 
@@ -45,7 +45,7 @@ Company brief: [Nevro Corp.](/companies/56-nevro-company-brief/). The SENZA-RCT 
 | --- | --- |
 | Interface type | Two lead ports on the IPG header; compatible Nevro and competitor leads are listed in the prescriber information, not extracted here [2] |
 | Array layout | Nevro lead kits listed for the HFX iQ system: percutaneous 1x8 leads with 5 mm spacing (50, 70, 90 cm), Surpass surgical paddle 2x8 (50, 70, 90 cm) and Surpass-C surgical paddle 2x5 (70, 90 cm). Adaptors connect Medtronic (M8) and Abbott (S8) leads [2] |
-| Electrode count | 16 output channels on the IPG; contacts per lead not extracted here [2] |
+| Electrode count | Eight contacts per specified lead; 16 output channels is an IPG capacity. [2] |
 | Pitch | Edge-to-edge electrode spacing 1 to 9 mm (original percutaneous leads) [4] |
 | Electrode lengths | Electrode span 3.1 to 8.7 cm; lead length 30 to 90 cm in 5 cm steps [4] |
 | Shank width and thickness | Lead diameter 1.4 mm [4] |
@@ -119,7 +119,7 @@ Company brief: [Nevro Corp.](/companies/56-nevro-company-brief/). The SENZA-RCT 
 | Indications | Original approval: chronic intractable pain of the trunk and/or limbs, including failed back surgery syndrome, intractable low back pain and leg pain [4] |
 | Trials and registries | Prospective, randomized, multi-center, non-inferiority trial, unblinded; planned 77 per group (154 total) plus at least 60 Senza subjects programmed to 10 kHz [4] |
 | Primary outcomes | Responder defined as 50% or greater back pain reduction with no stimulation-related neurological deficit; non-inferiority then superiority testing. At 3 months: back pain responders 84.5% (10 kHz) vs 43.8% (traditional SCS), leg pain 83.1% vs 55.5% (P < 0.001 for both); superiority sustained at 12 months. At 24 months: back 76.5% vs 49.3% (P < 0.001), leg 72.9% vs 49.3% (P = 0.003 for superiority) [5][6] |
-| Key limitations | The FDA record read is a supplement for the new IPG system; pivotal 10 kHz clinical data and SSED were not read. Lead dimensions, battery life and channel mapping are left blank here [1][2] |
+| Key limitations | The HFX iQ supplement is distinct from the original Senza PMA. The randomized clinical evidence concerns the earlier stimulation platform; working dimensions derived from it are not independent measurements of the LEAD1058 revision [1][2][4][5][6]. |
 
 ## Engineering tradeoffs
 

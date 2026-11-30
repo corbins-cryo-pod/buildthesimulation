@@ -2,11 +2,11 @@
 title: "Neuropixels 1.0 NHP long-shank probe"
 order: 85
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0057"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "45 mm silicon shank with 4,416 selectable sites and 384 simultaneous channels, engineered for acute recordings in nonhuman primates. Reticle stitching, stress compensation and insertion geometry are part of the hardware."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41593-025-01976-5"
@@ -59,12 +59,12 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Exposed site area | 12 x 12 µm (144 µm2) per site, geometric |
 | Electrode material | Titanium nitride on a silicon CMOS shank |
 | Impedance (with measurement frequency) | Approximately 150 kΩ at 1 kHz (the extracted text prints a plus-minus sign before 150 kΩ; read as approximate) |
-| Noise floor or SNR | Noise measured across banks 0 to 11 with a distribution of mean plus or minus SD per readout channel; one tested probe had three sites with noise more than 2 µV above the channel mean. Absolute RMS value is not reported in the reviewed text. Neuropixels 1.0 circuits are reused |
+| Noise floor or SNR | Mean input-referred AP noise 5.7 µV (Methods, “Probe design and recording system”). Bank-specific noise maps are separate measurements. |
 | Recording modality | Extracellular spikes and local field potentials (10-bit resolution); raw 384-channel traces shown from macaque motor cortex |
-| Sampling rate | Same signal-conditioning circuits and acquisition system as Neuropixels 1.0 with SpikeGLX or OpenEphys |
+| Sampling rate | AP 30 kS/s and LFP 2.5 kS/s; both 10-bit per Methods. |
 | Stimulation capability | Recording only |
 | Charge injection limit |  |
-| Reference and ground | Referenced to the large tip electrode or an external reference wire placed in the recording chamber |
+| Reference and ground | Tip electrode, external chamber wire or stainless-steel guide tube, depending on the experiment (Methods). |
 
 ## Tissue interface and bioresponse
 
@@ -86,13 +86,13 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Onboard electronics | Same signal-conditioning circuits as Neuropixels 1.0: 384 low-noise channels with programmable gain and 10-bit resolution, 130 nm SOI CMOS, with wider shank wires and power wires and larger decoupling capacitors |
 | Data path | Base on a 2 x 40 mm flexible PCB into a ZIF connector on a 15 x 16 mm2, 900 mg headstage, then PXIe controller; SpikeGLX |
 | Telemetry bandwidth | Not applicable: wired |
-| Sampling rate |  |
+| Sampling rate | AP 30 kS/s and LFP 2.5 kS/s; both 10-bit per Methods. |
 | Power | Not given beyond the base electronics, headstage, cable and PXIe system being identical to Neuropixels 1.0 |
 | Thermal management |  |
 | Packaging and hermeticity | Acute use only. No hermetic chronic packaging described |
 | MRI compatibility |  |
 | Surgical complexity | Craniotomy and dura penetration through guide tubes in monkeys, reaching 42 mm for deep targets. Human workflow not applicable |
-| Output connectors | ZIF connector on the headstage; headstage to PXIe |
+| Output connectors | Flex PCB to a ZIF headstage, twisted-wire cable to the PXIe controller (Methods). |
 
 ## Performance envelope
 
@@ -132,4 +132,4 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 
 Related: [macaque recording experiments](/applications/86-neuropixels-nhp-macaque-recordings-2025/).
 
-Stitching note: reticle boundaries overlap to preserve electrical continuity, with locally narrower metal wires in stitching regions. The mask design has a 5 mm tip segment, two 20 mm middle segments and a base segment, which describe fabrication rather than extra length. No full 3D model is supplied here.
+Stitching note: reticle boundaries overlap to preserve electrical continuity, with locally narrower metal wires in stitching regions. The mask design has a 5 mm tip segment, two 20 mm middle segments and a base segment, which describe fabrication rather than extra length. These fabrication segments do not specify the interior geometry of the sealed package.

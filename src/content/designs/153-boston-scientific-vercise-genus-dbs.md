@@ -2,11 +2,11 @@
 title: "Boston Scientific Vercise Genus DBS"
 order: 153
 pubDate: 2026-10-08
-updatedDate: 2026-11-14
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0004"
 interface_class: "dbs"
 status: "human"
-last_updated: 2026-11-14
+last_updated: 2026-11-30
 description: "FDA-approved Vercise Genus DBS family with 8-contact and 16-contact directional leads and Multiple Independent Current Control. Values rest on the FDA overview, the 2017 SSED and company pages; clinical results come from the peer-reviewed INTREPID reports."
 modality: "Other"
 website: "https://www.fda.gov/medical-devices/recently-approved-devices/vercise-pc-vercise-gevia-and-vercise-genus-deep-brain-stimulation-systems-p150031s064"
@@ -48,7 +48,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Array layout |  |
 | Electrode count | 8 contacts (DB-2201, DB-2202) or 16 contacts (Cartesia X and HX) [2][3] |
 | Pitch | 2.0 mm center to center (original DB-2201 lead) [4] |
-| Electrode lengths | Contact length 1.5 mm; contact span 15.5 mm; overall lead length 30 or 45 cm (DB-2201) [4] |
+| Electrode lengths | For DB-2202: 1.5 mm contact length, 7.5 mm end-to-end contact span, 30 or 45 cm lead. The 15.5 mm span in the original DB-2201 table is a different lead [10]. |
 | Shank width and thickness | Lead diameter 1.3 mm (DB-2201) [4] |
 | Tip and exposed site geometry |  |
 | Contact coating |  |
@@ -94,7 +94,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Power | Original IPG has a rechargeable battery charged by an RF charging device [4] |
 | Thermal management |  |
 | Packaging and hermeticity |  |
-| MRI compatibility | The 2017 SSED says patients implanted with the Vercise DBS System should not have MRI; later labeling is not described here [4] |
+| MRI compatibility | Do not apply original 2017 Vercise restrictions to every Genus configuration. Eligible Vercise Genus systems are MR Conditional only when all component and imaging conditions in ImageReady labeling are met [2][10]. The device name alone does not establish eligibility. |
 | Surgical complexity | Lead kit and extension kit with an IPG; mixed systems can connect to existing Medtronic or Abbott leads through adapters [1][5] |
 | Output connectors |  |
 
@@ -145,3 +145,5 @@ Values cited [4] describe the original 2017 approval configuration (IPG DB-1110-
 7. [ClinicalTrials.gov, NCT01839396 (INTREPID)](https://clinicaltrials.gov/study/NCT01839396). Verified November 14, 2026.
 8. [Vitek JL, Jain R, Chen L, et al., Subthalamic nucleus deep brain stimulation with a multiple independent constant current-controlled device in Parkinson's disease (INTREPID), The Lancet Neurology 2020;19(6):491-501](https://pubmed.ncbi.nlm.nih.gov/32470421/). Peer reviewed; PMID 32470421.
 9. [Starr PA, Shivacharan RS, Goldberg E, et al., Five-Year Outcomes from Deep Brain Stimulation of the Subthalamic Nucleus for Parkinson Disease, JAMA Neurology 2025;82(11):1181-1190](https://pubmed.ncbi.nlm.nih.gov/40952750/). Peer reviewed; PMID 40952750; open access PMC12439180.
+10. [FDA P150031/S064, device description and Table 2: DB-2202 versus DB-2201](https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf).
+10. [Boston Scientific ImageReady MRI Guidelines for DBS Systems: system eligibility and conditions](https://www.bostonscientific.com/content/dam/elabeling/nm/vercise/92692006-05A_IMAGEREADY_MRI_GUIDELINES_DBS_IFU_ML_s.pdf).

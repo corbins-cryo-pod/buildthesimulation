@@ -2,18 +2,18 @@
 title: "LIFE (Longitudinal Intrafascicular Electrode)"
 order: 15
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-11-30
 device_id: "BTSD-PNI-0004"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-06
+last_updated: 2026-11-30
 description: "A classic fine-wire intrafascicular peripheral nerve interface placed longitudinally within a fascicle for selective stimulation and compound action potential (CAP) recording."
 modality: "Peripheral nerve"
 successRank: 11
 website: "https://pubmed.ncbi.nlm.nih.gov/16425828/"
 axis: ["peripheral-nerve"]
 function: ["recording", "stimulation", "bidirectional"]
-form: ["intrafascicular", "film"]
+form: ["intrafascicular", "microwire"]
 tags: []
 draft: false
 ---
@@ -57,7 +57,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area | Not given as measured area; 25 µm core and approximately 1 mm exposure specified for DIME, not converted to an exact exposed area |
+| Exposed site area | \*≈0.079 mm²\* lateral area per DIME wire, estimated from a 25 µm diameter and ≈1 mm stripped length (πdL). No end faces, surface texture or stripping irregularities included. |
 | Electrode material | Pt/Ir wire in Thota 2015 |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |

@@ -50,10 +50,10 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 | Interface type | Epiretinal array on a polymer cable, secured over the fovea by a spring retinal tack, with an electronics case and antenna fixed to the outer surface of the eye [2][4] |
 | Array layout | Thin-film electrode array in a 6 x 10 pattern on the retinal surface, connected by a thin-film cable to the electronics package [3] |
 | Electrode count | 60 exposed platinum electrodes, of which 55 are enabled for use [3]; the physician labeling describes 55 enabled platinum electrodes [4] |
-| Pitch |  |
+| Pitch | 525 µm center spacing in the 6 × 10 Argus II arrays of study participants 2–4; not a universal specification for every prototype [7] |
 | Electrode lengths |  |
 | Shank width and thickness |  |
-| Tip and exposed site geometry |  |
+| Tip and exposed site geometry | 200 µm diameter flat platinum disks; an epiretinal surface array, not penetrating tips [7] |
 | Contact coating |  |
 | Insulation | Implant coil wire encased in silicone; polymer cable carries the electrode wires, with silicone over much of the array to buffer the polymer from retinal tissue [3] |
 | Insertion method | Array carried through a pars plana incision, grasped by a handle at its distal end with intraocular forceps, positioned over the fovea and fixed with a retinal tack; case and coil sutured to the sclera and held by a scleral band. A 5 mm wide sclerotomy is made at a setback set by axial length [3] |
@@ -156,7 +156,7 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 - *External:* camera glasses with RF coils, video processing unit
 
 #### Evidence and limits
-- *Not covered here:* implant dimensions and electrode diameter, which are in the FDA labeling figures; no 3D model yet
+- *Geometry boundary:* the grid geometry comes from the Argus II subjects in [7]; the HDE enabled-site count comes from FDA labeling [3].
 - *Approval note:* the label says the device's effectiveness for this use has not been demonstrated, as is standard for a humanitarian device
 
 ## Version boundary
@@ -171,3 +171,4 @@ The HDE has 33 supplements (S001 to S033) listed on the FDA record; the sheet de
 4. FDA. *Argus II Retinal Prosthesis System, surgeon manual (physician labeling).* [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf)
 5. IEEE Spectrum. *Their Bionic Eyes Are Now Obsolete and Unsupported.* 15 Feb 2022. <https://spectrum.ieee.org/bionic-eye-obsolete>
 6. [Assessment of MRI issues for the Argus II retinal prosthesis, PubMed 22260934](https://pubmed.ncbi.nlm.nih.gov/22260934/). Peer-reviewed bench study abstract.
+7. [Beyeler et al., Scientific Reports (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/), Methods: implant geometry in subjects 2–4.

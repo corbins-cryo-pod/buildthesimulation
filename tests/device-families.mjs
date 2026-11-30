@@ -6,13 +6,16 @@ const entries=fs.readdirSync('src/content/designs').filter(f=>f.endsWith('.md'))
   const text=fs.readFileSync(`src/content/designs/${f}`,'utf8');
   return {slug:f.slice(0,-3),order:Number(text.match(/^order: (\d+)/m)[1]),draft:/^draft: true/m.test(text)};
 }).filter(e=>!e.draft);
-test('families preserve twenty-two independently addressable records, eight explicit groups',()=>{
+test('families preserve twenty-three independently addressable records, eight explicit groups',()=>{
   const seen=new Set();assert.equal(deviceFamilies.length,8);
   for(const family of deviceFamilies){
     assert(family.members.includes(family.featured));
     for(const order of family.members){assert(!seen.has(order));seen.add(order);assert(entries.some(e=>e.order===order));assert(family.changes[order]);}
   }
-  assert.equal(seen.size,22);assert.equal(groupDeviceEntries(entries).length,entries.length-14);
+  assert.equal(seen.size,23);assert.equal(groupDeviceEntries(entries).length,entries.length-15);
+  assert.equal(getDeviceFamily(36),getDeviceFamily(88));
+  assert.match(getDeviceFamily(36).changes[36], /NP2013/);
+  assert.match(getDeviceFamily(88).changes[88], /alpha/);
   assert.equal(getDeviceFamily(109),null);assert.equal(getDeviceFamily(111),null);
 });
 test('filter matching an older sheet does not lose its result',()=>{

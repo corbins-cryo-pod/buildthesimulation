@@ -21,7 +21,7 @@ draft: false
 
 # Advanced Bionics HiRes Ultra 3D cochlear implant
 
-The HiRes Ultra 3D is Advanced Bionics' current FDA-approved cochlear implant, with a choice of SlimJ or Mid-Scala 16-contact electrodes. Hardware values come from the manufacturer's surgeon manual, so they are manufacturer-stated. Clinical trial values are left blank pending a deeper pass.
+The HiRes Ultra 3D is Advanced Bionics' current FDA-approved cochlear implant, with a choice of SlimJ or Mid-Scala 16-contact electrodes. Hardware values come from the manufacturer's surgeon manual, so they are manufacturer-stated. The study outcomes below are specific to the cited SSD/AHL cohorts, not every recipient.
 
 Company brief: [Advanced Bionics](/companies/66-advanced-bionics-company-brief/).
 
@@ -45,7 +45,7 @@ Company brief: [Advanced Bionics](/companies/66-advanced-bionics-company-brief/)
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | HiFocus SlimJ (lateral wall) or HiFocus Mid-Scala electrode array [1] |
-| Array layout |  |
+| Array layout | SlimJ is a straight lateral-wall array; Mid-Scala is a distinct precurved design. Both have 16 contacts [1] |
 | Electrode count | 16 platinum contacts [1] |
 | Pitch | Contact spacing 1.3 mm (SlimJ) and 0.975 mm (Mid-Scala) [1] |
 | Electrode lengths | Active length about 20 mm (SlimJ) and about 15 mm (Mid-Scala) [1] |

@@ -52,11 +52,15 @@ for (const record of records.applications) {
   }
 }
 const visibleDevices = records.designs.filter(r => field(r, 'draft') !== 'true');
-const archivedNp2 = records.designs.find(r => r.slug === '36-neuropixels-2-0');
-assert.equal(field(archivedNp2, 'draft'), 'true', 'Original Neuropixels 2.0 summary must not duplicate the detailed alpha hardware in the visible catalog');
-assert(visibleDevices.some(r => r.slug === '88-neuropixels-20-alpha-probe'), 'Canonical Neuropixels 2.0 hardware must remain visible');
-assert(fs.readFileSync('astro.config.mjs', 'utf8').includes("'/devices/36-neuropixels-2-0': '/devices/88-neuropixels-20-alpha-probe/'"), 'Archived Neuropixels 2.0 route must redirect');
-console.log(`Visible hardware catalog: ${visibleDevices.length} devices; archived duplicate excluded.`);
+const productionNp2 = visibleDevices.find(r => r.slug === '36-neuropixels-2-0');
+const alphaNp2 = visibleDevices.find(r => r.slug === '88-neuropixels-20-alpha-probe');
+assert(productionNp2 && alphaNp2, 'Separate production NP2013 and historical alpha pages must be visible');
+assert.equal(field(productionNp2,'device_id'), 'BTSD-ACAD-0015', 'Retain stable registry ID');
+assert.match(productionNp2.text, /NP2013/);
+assert.match(productionNp2.text, /12-bit/);
+assert.match(alphaNp2.text, /14[- ]bit/i);
+assert(!fs.readFileSync('astro.config.mjs', 'utf8').includes("'/devices/36-neuropixels-2-0':"), 'Production NP2 must not redirect to the prototype');
+console.log(`Visible hardware catalog: ${visibleDevices.length} devices; NP2 prototype and production distinguished.`);
 console.log(`Content integrity: ${records.designs.length} devices, ${records.applications.length} applications and ${records.companies.length} atlas briefs; IDs, orders, relationships and catalog links verified.`);
 
 const optoCanonical = records.designs.find(r=>r.slug === '107-neuropixels-opto-photonic-prototype');

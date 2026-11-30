@@ -2,11 +2,11 @@
 title: "Motif DOT magnetoelectric brain stimulator"
 order: 175
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-STUP-0002"
 interface_class: "other"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-11-30
 description: "Pea-sized, battery-free wireless cortical stimulator from Motif Neurotech, shown acutely in a human in 2023 and now in an early feasibility study for treatment-resistant depression."
 modality: "Other"
 website: "https://clinicaltrials.gov/study/NCT07594483"
@@ -18,7 +18,7 @@ draft: false
 
 # Motif DOT magnetoelectric brain stimulator
 
-Motif's DOT is a roughly 9 mm, battery-free stimulator powered through the magnetoelectric effect, shown on a human motor cortex in 2023. The XCS System is now in an early feasibility study for treatment-resistant depression. Specs beyond size and voltage are left blank. The [XCS early feasibility study in treatment-resistant depression](/applications/178-motif-xcs-trd-early-feasibility-study/) page covers the registry record.
+Motif's DOT is a roughly 9 mm, battery-free stimulator powered through the magnetoelectric effect, shown on a human motor cortex in 2023. The XCS System is now in an early feasibility study for treatment-resistant depression. Geometry reported for the 2024 research prototype is distinguished from the clinical XCS hardware; dimensions are not transferred between them. The [XCS early feasibility study in treatment-resistant depression](/applications/178-motif-xcs-trd-early-feasibility-study/) page covers the registry record.
 
 Company brief: [Motif Neurotech](/companies/69-motif-neurotech-company-brief/).
 
@@ -111,7 +111,7 @@ Company brief: [Motif Neurotech](/companies/69-motif-neurotech-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | Prototype: one patient intraoperatively. XCS study enrollment not extracted [1][2] |
+| Human subjects | Published prototype: two acute intraoperative participants, first tested directly over cortex and second above the dura [4]. These are not XCS trial participants. |
 | Preclinical cohort | Pigs: four cohorts of two animals, 8 animals and 10 implants; motor responses over the full chronic experiment in 3 animals implanted 20 to 35 days, with sham implants used for pathology comparison [4] |
 | Follow-up duration | Pig chronic stimulation up to 30 days in the headline claim, 20 to 35 days implanted. Human tests were acute, during tumor resection surgery [4] |
 | Indications |  |
@@ -129,7 +129,7 @@ Company brief: [Motif Neurotech](/companies/69-motif-neurotech-company-brief/).
 
 ## Version boundary
 
-Hardware values come from the 2023 prototype. The XCS clinical configuration may differ.
+The 2023 first-human announcement and 2024 research paper describe prototype work. Hardware values for the research DOT do not automatically apply to the separately registered XCS clinical system.
 
 ## References
 

@@ -1,0 +1,4025 @@
+{
+  "150-neuropace-rns-system": {
+    "configuration": "RNS-300M cranial neurostimulator with DL-330-10 depth lead; quantities per lead unless noted.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          },
+          {
+            "title": "FDA • original NeuroPace RNS approval",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf",
+            "locator": "Device description; Table 2, depth versus cortical strip"
+          }
+        ],
+        "unit": "sites",
+        "note": "One DL-330-10; the system accepts up to two four-contact leads."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          },
+          {
+            "title": "FDA • original NeuroPace RNS approval",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf",
+            "locator": "Device description; Table 2, depth versus cortical strip"
+          }
+        ],
+        "unit": "sites",
+        "note": "One DL-330-10; the system accepts up to two four-contact leads."
+      },
+      {
+        "field": "recordingChannels",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          }
+        ],
+        "unit": "channels",
+        "note": "Maximum number of simultaneous amplifier channels per generator, not per lead."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "status": "reported",
+        "value": 250,
+        "sources": [
+          {
+            "title": "Bilateral responsive amygdala stimulation pilot",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10209131/",
+            "locator": "Methods, device and iEEG acquisition; Supplementary Table 1"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Bipolar intracranial recordings, demonstrated with RNS-300M/320; not the stimulation frequency."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "reported",
+        "value": 10000,
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          },
+          {
+            "title": "Henin et al. • human RNS memory recordings",
+            "url": "https://www.nature.com/articles/s41598-018-37561-z",
+            "locator": "Methods: electrode contacts, center-to-center distance"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center pitch on DL-330-10. DL-330-3.5 is a distinct option."
+      },
+      {
+        "field": "Sampling rate",
+        "status": "reported",
+        "value": "250 samples/s for each bipolar ECoG channel.",
+        "sources": [
+          {
+            "title": "Bilateral responsive amygdala stimulation pilot",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10209131/",
+            "locator": "Methods, device and iEEG acquisition; Supplementary Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "status": "reported",
+        "value": "7.9 mm² nominal per depth contact (0.079 cm²).",
+        "sources": [
+          {
+            "title": "FDA • original NeuroPace RNS approval",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf",
+            "locator": "Device description; Table 2, depth versus cortical strip"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "One line of four rings on a 300 mm depth lead with a 1.27 mm body.",
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          },
+          {
+            "title": "FDA • original NeuroPace RNS approval",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf10/P100026b.pdf",
+            "locator": "Device description; Table 2, depth versus cortical strip"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Depth lead",
+        "role": "Four circumferential Pt/Ir contacts record or stimulate near a seizure focus."
+      },
+      {
+        "name": "Cranial generator",
+        "role": "Detects specified intracranial patterns and triggers responsive stimulation; stores selected ECoG snippets."
+      },
+      {
+        "name": "Telemetry wand",
+        "role": "Transfers stored recordings and device events to an external programmer."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Continuous detection, selective archive",
+        "detail": "The implant monitors continuously, but the RNS-300M stores selected segments, not an uninterrupted long-term raw recording.",
+        "sources": [
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          }
+        ]
+      }
+    ]
+  },
+  "151-medtronic-percept-sensight-dbs": {
+    "configuration": "Percept PC with one SenSight B33005 lead (0.5 mm axial gaps); not the B33015 or the rechargeable Percept RC.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          },
+          {
+            "title": "Medtronic • SenSight directional lead specifications",
+            "url": "https://www.medtronic.com/en-sg/healthcare-professionals/products/neurological/deep-brain-stimulation/dbs-therapy-leads/sensight-directional-lead.html",
+            "locator": "B33005 versus B33015; technical characteristics"
+          }
+        ],
+        "unit": "sites",
+        "note": "Count per B33005 lead, across four axial levels."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          },
+          {
+            "title": "Medtronic • SenSight directional lead specifications",
+            "url": "https://www.medtronic.com/en-sg/healthcare-professionals/products/neurological/deep-brain-stimulation/dbs-therapy-leads/sensight-directional-lead.html",
+            "locator": "B33005 versus B33015; technical characteristics"
+          }
+        ],
+        "unit": "sites",
+        "note": "Count per B33005 lead, across four axial levels."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "status": "reported",
+        "value": 250,
+        "sources": [
+          {
+            "title": "Thenaisie et al. • Percept PC signals recorded in patients",
+            "url": "https://infoscience.epfl.ch/bitstreams/146a61e0-afda-41d5-a49e-1cfc4c42630a/download",
+            "locator": "BrainSense data acquisition and artefacts; time-domain signal"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Time-domain LFP stream on Percept PC; not the rate of stored band-power trends."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 2000,
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial between adjacent tiers = 1.5 mm band length + 0.5 mm gap. Three segments at a given tier have the same axial coordinate."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "1.5 mm axial contact length; compatible B33005 lead bodies are 33 or 42 cm.",
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "1–3–3–1 contact pattern; B33005 body diameter 1.36 mm.",
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          },
+          {
+            "title": "Medtronic • SenSight directional lead specifications",
+            "url": "https://www.medtronic.com/en-sg/healthcare-professionals/products/neurological/deep-brain-stimulation/dbs-therapy-leads/sensight-directional-lead.html",
+            "locator": "B33005 versus B33015; technical characteristics"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Platinum–iridium; the other listed exposed lead material is polyurethane.",
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          },
+          {
+            "title": "Medtronic • SenSight directional lead specifications",
+            "url": "https://www.medtronic.com/en-sg/healthcare-professionals/products/neurological/deep-brain-stimulation/dbs-therapy-leads/sensight-directional-lead.html",
+            "locator": "B33005 versus B33015; technical characteristics"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "not-reported",
+        "value": "The ≤100 Ω specification is conductor resistance, not electrode–tissue impedance. An in-vivo value with measurement frequency was not established.",
+        "sources": [
+          {
+            "title": "Medtronic • SenSight B33005/B33015 implant manual",
+            "url": "https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf",
+            "locator": "Manufacturer manual, Figures 1–3; Table 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "B33005 lead",
+        "role": "Terminal rings flank two tiers of three directional contacts."
+      },
+      {
+        "name": "Orientation markers",
+        "role": "Identify the angular orientation of the segmented contacts on imaging."
+      },
+      {
+        "name": "Percept PC",
+        "role": "Delivers DBS and senses bipolar local field potentials; the same physical sites do not represent eight independent LFP streams."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Sensing is differential",
+        "detail": "Signals depend on contact pair and stimulation artefact; a site count does not determine how many independent recordings or isolated neurons are available.",
+        "sources": [
+          {
+            "title": "Thenaisie et al. • Percept PC signals recorded in patients",
+            "url": "https://infoscience.epfl.ch/bitstreams/146a61e0-afda-41d5-a49e-1cfc4c42630a/download",
+            "locator": "BrainSense data acquisition and artefacts; time-domain signal"
+          }
+        ]
+      }
+    ]
+  },
+  "152-abbott-liberta-rc-dbs": {
+    "configuration": "Abbott Liberta RC 62400 with compatible 6172 directional lead; compatibility does not imply every Liberta system ships with this lead.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          },
+          {
+            "title": "Abbott • compatible DBS full systems",
+            "url": "https://www.neuromodulation.abbott/us/en/healthcare-professionals/mri-support.html",
+            "locator": "Liberta RC 62400: approved lead configurations including 6172"
+          }
+        ],
+        "unit": "sites",
+        "note": "One 6172 directional lead, not an IPG channel capacity."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          },
+          {
+            "title": "Abbott • compatible DBS full systems",
+            "url": "https://www.neuromodulation.abbott/us/en/healthcare-professionals/mri-support.html",
+            "locator": "Liberta RC 62400: approved lead configurations including 6172"
+          }
+        ],
+        "unit": "sites",
+        "note": "One 6172 directional lead, not an IPG channel capacity."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 2000,
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial pitch of adjacent levels, from 1.5 mm band length + 0.5 mm edge gap. Segments on the same tier have no axial separation."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "1 ring, 3 segments, 3 segments, 1 ring; 7.5 mm contact-array length.",
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "1.5 mm axial contact length, 0.5 mm between levels, 1.295 mm lead diameter.",
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "status": "reported",
+        "value": "6.20 mm² per ring; 1.79 mm² per segment (5.38 mm² combined per segmented level, as published).",
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "90% platinum / 10% iridium.",
+        "sources": [
+          {
+            "title": "Abbott • DBS lead materials",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/AT/en/ARTEN600237278_A.pdf",
+            "locator": "Table 6, models 6172 and 6173"
+          },
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "6172 lead",
+        "role": "Four axial levels, including two three-sector levels."
+      },
+      {
+        "name": "Extension",
+        "role": "Links the contact-bearing lead to the implanted pulse generator."
+      },
+      {
+        "name": "62400 generator",
+        "role": "Rechargeable DBS generator; distinct from predecessor Infinity pulse generators."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Lead data are transferable; IPG specifications are not",
+        "detail": "Abbott lists the same 6172 lead with Liberta RC. Geometry is specific to that component; this does not establish Infinity sensing, output settings or outcome data for Liberta.",
+        "sources": [
+          {
+            "title": "FDA • Abbott Infinity directional lead",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf14/P140009S039B.pdf",
+            "locator": "Tables 2 and 10; Figure 1"
+          },
+          {
+            "title": "Abbott • compatible DBS full systems",
+            "url": "https://www.neuromodulation.abbott/us/en/healthcare-professionals/mri-support.html",
+            "locator": "Liberta RC 62400: approved lead configurations including 6172"
+          }
+        ]
+      }
+    ]
+  },
+  "153-boston-scientific-vercise-genus-dbs": {
+    "configuration": "Vercise Genus with Cartesia DB-2202 eight-contact lead, not DB-2201 or the 16-contact X/HX.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ],
+        "unit": "sites",
+        "note": "Physical contacts on one DB-2202. Do not substitute the 16-site X/HX."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ],
+        "unit": "sites",
+        "note": "Physical contacts on one DB-2202. Do not substitute the 16-site X/HX."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 2000,
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial tier-to-tier pitch from 1.5 mm band length + 0.5 mm interlevel gap; not circumferential segment spacing."
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "status": "reported",
+        "value": "Conductive dome tip, two three-segment tiers, and proximal ring. Each segment subtends 90°.",
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "status": "reported",
+        "value": "1.5 mm² per directional sector; 6.0 mm² for either the dome or the complete ring.",
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "1.5 mm axial contact length; 7.5 mm span for DB-2202, not the 15.5 mm DB-2201 window.",
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "status": "reported",
+        "value": "Polyurethane outer tubing; lead diameter 1.3 mm.",
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Distal tip contact",
+        "role": "Conductive dome is a contact, not an insulated tip."
+      },
+      {
+        "name": "Directional tiers",
+        "role": "Six contacts across two levels each cover a quarter turn."
+      },
+      {
+        "name": "Proximal ring",
+        "role": "One circumferential contact completes the eight-site array."
+      },
+      {
+        "name": "Generator",
+        "role": "Current is allocated among the selected contacts."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Directionality is local",
+        "detail": "Only the two middle rows are segmented. Treating every contact as a directional sector misrepresents both the tip and proximal ring.",
+        "sources": [
+          {
+            "title": "FDA • Vercise Genus DBS",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf15/P150031S064B.pdf",
+            "locator": "Device description, Table 2, DB-2202-xx column"
+          },
+          {
+            "title": "Boston Scientific • Vercise implant manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92495783-04_RevA_Surgical_Implant_Manual_multi-OUS_s.pdf",
+            "locator": "Table 17, 8-contact DB-2202 directional lead"
+          }
+        ]
+      }
+    ]
+  },
+  "154-medtronic-inceptiv-closed-loop-scs": {
+    "configuration": "Inceptiv closed-loop SCS with one 60 cm Vectris 977A260 Compact lead, not the subcompact 977A160.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          },
+          {
+            "title": "Medtronic • U.S. SCS product list",
+            "url": "https://www.medtronic.com/content/dam/medtronic-wide/public/united-states/products/neurological/scs-us-product-list.pdf",
+            "locator": "Vectris SureScan MRI 1×8 Compact, Inceptiv compatibility"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per 60 cm Compact lead, not system-wide."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          },
+          {
+            "title": "Medtronic • U.S. SCS product list",
+            "url": "https://www.medtronic.com/content/dam/medtronic-wide/public/united-states/products/neurological/scs-us-product-list.pdf",
+            "locator": "Vectris SureScan MRI 1×8 Compact, Inceptiv compatibility"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per 60 cm Compact lead, not system-wide."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 7000,
+        "sources": [
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          }
+        ],
+        "unit": "µm",
+        "note": "One axial period = 3 mm contact length + 4 mm edge gap; 52 mm total contact window independently agrees."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Eight in-line cylindrical bands on a 1.3 mm body, spanning 52 mm.",
+        "sources": [
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "not-reported",
+        "value": "Lead conductor specification is 1.6 Ω/cm. This is not an electrode–tissue impedance magnitude.",
+        "sources": [
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "Evoked compound action potential (ECAP) feedback: a stimulus-locked population response, not single-unit spikes.",
+        "sources": [
+          {
+            "title": "Mohabbati et al. • Inceptiv ECAP study",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/40378232/",
+            "locator": "Methods, flexible ECAP control, in-clinic versus at-home assessments"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Vectris 977A260",
+        "role": "One epidural lead has eight cylindrical stimulation/sensing sites."
+      },
+      {
+        "name": "Closed-loop electronics",
+        "role": "Measures evoked neural responses and adjusts stimulation output."
+      },
+      {
+        "name": "Rechargeable IPG",
+        "role": "Powers implanted stimulation and telemetry."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "ECAP feedback versus spike recording",
+        "detail": "Closed-loop operation uses an evoked population response; the number of physical contacts is not a count of independent continuously sampled neural channels.",
+        "sources": [
+          {
+            "title": "Mohabbati et al. • Inceptiv ECAP study",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/40378232/",
+            "locator": "Methods, flexible ECAP control, in-clinic versus at-home assessments"
+          },
+          {
+            "title": "Medtronic • Vectris lead implant manual",
+            "url": "https://imda.moh.gov.vn/documents/10182/28433564/upload_00042379_1648476485194.pdf?fileId=28483583&version=1.0",
+            "locator": "M939859A012 Rev A, Tables 1 and 2; 977A2 column"
+          }
+        ]
+      }
+    ]
+  },
+  "155-nevro-senza-hfx-iq-scs": {
+    "configuration": "HFX iQ with one LEAD1058-xx(B) 1×8 percutaneous lead; original Senza geometry is not automatically a dimensioned drawing of this revision.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per LEAD1058; not the 16-output-channel IPG specification."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per LEAD1058; not the 16-output-channel IPG specification."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "One row of eight contacts, nominal 5 mm spacing for LEAD1058. Other spacings and paddle formats are separate SKUs.",
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "Eight contacts per specified lead; 16 output channels is an IPG capacity.",
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 8000,
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          },
+          {
+            "title": "FDA • original Senza",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf13/P130022B.pdf",
+            "locator": "Table 2, original percutaneous lead configurations; family comparison only"
+          }
+        ],
+        "unit": "µm",
+        "note": "Assumes LEAD1058 retains the original family’s 3 mm equal-length bands. Original spans yield (31−7×1)/8 = 3 mm. Adding the 5 mm model-specific edge spacing yields 8 mm; not a measured pitch for this revision."
+      }
+    ],
+    "components": [
+      {
+        "name": "LEAD1058",
+        "role": "Linear epidural array with eight physical contacts."
+      },
+      {
+        "name": "HFX iQ IPG",
+        "role": "Rechargeable implanted generator; output channels belong to the generator, not to a single lead."
+      },
+      {
+        "name": "External charger",
+        "role": "Transfers energy to the implanted generator. The trial device is separate."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not graph the therapy frequency as a sampling rate",
+        "detail": "10 kHz describes a stimulation waveform. It does not establish that the implanted device records the dorsal columns at 10,000 samples/s.",
+        "sources": [
+          {
+            "title": "Nevro • HFX iQ Information for Prescribers",
+            "url": "https://www.nevro.com/app/uploads/2025/02/10001223_Information_For_Prescribers_Rev_D_Clean.pdf",
+            "locator": "Revision D, p. 11, model/accessory table"
+          },
+          {
+            "title": "FDA • original Senza",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf13/P130022B.pdf",
+            "locator": "Table 2, original percutaneous lead configurations; family comparison only"
+          }
+        ]
+      }
+    ]
+  },
+  "156-saluda-evoke-closed-loop-scs": {
+    "configuration": "Original FDA P190002 Evoke closed-loop system; one cylindrical 12-contact epidural lead, not a paddle.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 12,
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ],
+        "unit": "sites",
+        "note": "One lead. A complete two-lead system has 24 epidural contacts; the case is excluded."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 12,
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ],
+        "unit": "sites",
+        "note": "One lead. A complete two-lead system has 24 epidural contacts; the case is excluded."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 7000,
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ],
+        "unit": "µm",
+        "note": "Uniform rings: (80 mm span − 11×4 mm gaps)/12 = 3 mm length; 3 + 4 = 7 mm axial pitch."
+      },
+      {
+        "field": "Exposed site area",
+        "status": "reported",
+        "value": "12.44 mm² per cylindrical epidural contact.",
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "Lead options 60 or 90 cm; 80 mm end-to-end contact span, 4 mm edge gaps and 1.32 mm lead diameter.",
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "One axial line of 12 circumferential contacts per lead.",
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Epidural lead",
+        "role": "Twelve Pt/Ir rings, with unused stimulation sites available to sense ECAPs."
+      },
+      {
+        "name": "Closed-loop generator",
+        "role": "Controls output against a measured evoked response; accepts two leads."
+      },
+      {
+        "name": "Generator case",
+        "role": "Available as a recording reference; it is not a 25th epidural stimulating electrode."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Feedback depends on a reference",
+        "detail": "Non-stimulating contacts measure the evoked signal. The case may be used for recording, so “25 channels” must not be read as 25 stimulating sites in tissue.",
+        "sources": [
+          {
+            "title": "FDA • original Evoke system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190002B.pdf",
+            "locator": "Device description; Tables 1 and 2"
+          },
+          {
+            "title": "EVOKE randomized trial • primary publication",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/31870766/",
+            "locator": "Architecture and trial methods, closed-loop versus open-loop SCS"
+          }
+        ]
+      }
+    ]
+  },
+  "157-livanova-vns-therapy-sentiva": {
+    "configuration": "SenTiva Model 1000 with single-pin VNS Therapy Model 302 lead (not Model 1000-D).",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "FDA • VNS Therapy system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P970003S207B.pdf",
+            "locator": "Section V.B, Model 302 lead"
+          },
+          {
+            "title": "LivaNova • SenTiva M1000 technical sheet",
+            "url": "https://www.livanova.com/getcontentasset/0dbf2b2e-59cb-4547-a376-db811aa11225/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/tis-sentiva-spec-sheet.pdf",
+            "locator": "M1000 specifications; compatibility and AutoStim"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two active helices, not two recording channels."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "FDA • VNS Therapy system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P970003S207B.pdf",
+            "locator": "Section V.B, Model 302 lead"
+          },
+          {
+            "title": "LivaNova • SenTiva M1000 technical sheet",
+            "url": "https://www.livanova.com/getcontentasset/0dbf2b2e-59cb-4547-a376-db811aa11225/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/tis-sentiva-spec-sheet.pdf",
+            "locator": "M1000 specifications; compatibility and AutoStim"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two active helices, not two recording channels."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Two helical platinum ribbon electrodes, with a single proximal connector.",
+        "sources": [
+          {
+            "title": "FDA • VNS Therapy system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf/P970003S207B.pdf",
+            "locator": "Section V.B, Model 302 lead"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "43 cm lead length, not the length of either exposed helical ribbon.",
+        "sources": [
+          {
+            "title": "LivaNova • VNS Therapy system labeling",
+            "url": "https://www.livanova.co.jp/info/wp-content/uploads/2025/06/695d7c506ef0d663c4fcb527852fec7e.pdf",
+            "locator": "Lead specifications table, Model 302"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "Cardiac-event sensing for relative heart-rate changes. Do not interpret this as direct neural recording from the vagus.",
+        "sources": [
+          {
+            "title": "LivaNova • SenTiva M1000 technical sheet",
+            "url": "https://www.livanova.com/getcontentasset/0dbf2b2e-59cb-4547-a376-db811aa11225/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/tis-sentiva-spec-sheet.pdf",
+            "locator": "M1000 specifications; compatibility and AutoStim"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Model 302 helical lead",
+        "role": "Two flexible platinum ribbon contacts on the left cervical vagus; insulated quadrifilar conductors connect to the generator."
+      },
+      {
+        "name": "M1000 generator",
+        "role": "Chest-positioned pulse generator; detects relative heart-rate increases for optional AutoStim."
+      },
+      {
+        "name": "Programming interface",
+        "role": "Configures and reviews the device; no vagal spike recording stream is described."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Physiological proxy, not a seizure trace",
+        "detail": "AutoStim reacts to qualifying heart-rate increases. It is distinct from electrographic seizure-pattern detection used by cranial RNS.",
+        "sources": [
+          {
+            "title": "LivaNova • SenTiva M1000 technical sheet",
+            "url": "https://www.livanova.com/getcontentasset/0dbf2b2e-59cb-4547-a376-db811aa11225/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/tis-sentiva-spec-sheet.pdf",
+            "locator": "M1000 specifications; compatibility and AutoStim"
+          },
+          {
+            "title": "NeuroPace • RNS-300M system manual",
+            "url": "https://www.neuropace.com/wp-content/uploads/2021/02/rns-system-manual-300m.pdf",
+            "locator": "RNS Neurostimulator (p. 21); Depth Leads; Specifications"
+          }
+        ]
+      }
+    ]
+  },
+  "158-inspire-upper-airway-stimulation": {
+    "configuration": "Inspire IV: 3028 generator, 4063 stimulation cuff, 4340 respiratory sensing lead. Inspire V has a different sensing design.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 3,
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ],
+        "unit": "sites",
+        "note": "Physical cuff contacts, not three independent output channels; the two outer contacts are wired together."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 3,
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ],
+        "unit": "sites",
+        "note": "Physical cuff contacts, not three independent output channels; the two outer contacts are wired together."
+      },
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "Three physical electrodes; the two outer electrodes are electrically connected.",
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "45 cm lead; cuff is 9.9 mm long with a nominal 3.0 mm opening. These are not an insertion depth or a measured nerve diameter.",
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Platinum–iridium; manufacturer also lists polyurethane, silicone elastomer, silicone adhesive and polyether urethane among tissue-contacting materials.",
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "Respiratory pressure sensing via the separate Model 4340; no neural recording channel is established by the sensor.",
+        "sources": [
+          {
+            "title": "Inspire • Inspire IV system implant manual",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?NTI1fDF8MQ=%3D",
+            "locator": "Models 3028, 4063, 4340: system components and sensing principle"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "4063 hypoglossal cuff",
+        "role": "Three conducting surfaces on the nerve-facing cuff; the two outer surfaces are electrically connected."
+      },
+      {
+        "name": "4340 pressure-sensing lead",
+        "role": "Converts respiratory pressure changes into timing information; not a neural electrode."
+      },
+      {
+        "name": "3028 generator",
+        "role": "Uses the respiratory waveform to time hypoglossal stimulation."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Three contact surfaces do not mean three channels",
+        "detail": "Joining the outer contacts changes which independent electrode configurations are possible; an unconstrained three-source field illustration would be misleading.",
+        "sources": [
+          {
+            "title": "Inspire • stimulation lead 4063",
+            "url": "https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D",
+            "locator": "Lead specifications, p. 6"
+          }
+        ]
+      }
+    ]
+  },
+  "159-setpoint-vagus-nerve-stimulation-ra": {
+    "configuration": "SetPoint leadless left cervical vagus stimulation system, approved configuration under P240039 (2025).",
+    "claims": [
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Integrated contacts lie in the nerve-facing groove of a leadless implant held by a silicone pod. An exact count was not established in the cited clinical text.",
+        "sources": [
+          {
+            "title": "RESET-RA • initial device and clinical safety report",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10935935/",
+            "locator": "Device and treatment; Figure 2"
+          },
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          }
+        ]
+      },
+      {
+        "field": "Packaging and hermeticity",
+        "status": "reported",
+        "value": "Ceramic capsule with titanium endcaps around the electronics; a flexible silicone pod holds the assembly. Implant approximately 25 mm long and 3 g (FDA rounded values).",
+        "sources": [
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          },
+          {
+            "title": "CMS • SetPoint technology description",
+            "url": "https://www.cms.gov/files/document/spring-2026-icd-10-pcs-update-materials.pdf",
+            "locator": "March 2026 meeting materials, pp. 25–26; manufacturer technology description"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "status": "reported",
+        "value": "The silicone positioning pod isolates the nerve-facing implant from surrounding tissue. This is not a coating specification for the electrodes.",
+        "sources": [
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          },
+          {
+            "title": "RESET-RA • initial device and clinical safety report",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10935935/",
+            "locator": "Device and treatment; Figure 2"
+          }
+        ]
+      },
+      {
+        "field": "Primary outcomes",
+        "status": "reported",
+        "value": "RESET-RA at week 12: ACR20 response in 43/122 (35.2%) active versus 29/120 (24.2%) sham. Later follow-up was open label.",
+        "sources": [
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "status": "not-reported",
+        "value": "Not reported for this released configuration in the cited clinical description.",
+        "sources": [
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          },
+          {
+            "title": "RESET-RA • initial device and clinical safety report",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10935935/",
+            "locator": "Device and treatment; Figure 2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Sealed microstimulator",
+        "role": "Electrode-bearing unit with electronics and rechargeable battery; no separate thoracic IPG or tunneled lead."
+      },
+      {
+        "name": "Silicone positioning pod",
+        "role": "Holds the device against the cervical vagus and separates it from nearby tissue."
+      },
+      {
+        "name": "External charger and programmer",
+        "role": "Recharge the implant and exchange settings/status; a charging log is not a neural recording."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Leadless architecture",
+        "detail": "Placing the IPG and contacts in one pod avoids a separate lead; its outline is therefore not interchangeable with an epilepsy VNS helix and chest generator.",
+        "sources": [
+          {
+            "title": "FDA • SetPoint System PMA P240039",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/P240039B.pdf",
+            "locator": "Device description Figures 1–4; RESET-RA effectiveness (Tables 20, 23)"
+          },
+          {
+            "title": "RESET-RA • initial device and clinical safety report",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10935935/",
+            "locator": "Device and treatment; Figure 2"
+          }
+        ]
+      }
+    ]
+  },
+  "160-axonics-sacral-neuromodulation": {
+    "configuration": "Axonics rechargeable SNM system; 30 cm tined lead supplied in Model 1201 kit (not the temporary monopolar PNE lead).",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          },
+          {
+            "title": "FDA • Axonics sacral neuromodulation",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190006b.pdf",
+            "locator": "Device description and tined-lead specifications"
+          }
+        ],
+        "unit": "sites",
+        "note": "On the permanent tined lead. Neither the tines nor the external generator count as contacts."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          },
+          {
+            "title": "FDA • Axonics sacral neuromodulation",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190006b.pdf",
+            "locator": "Device description and tined-lead specifications"
+          }
+        ],
+        "unit": "sites",
+        "note": "On the permanent tined lead. Neither the tines nor the external generator count as contacts."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "Four 3 mm axial rings on a 1.3 mm-diameter, 300 mm-long lead.",
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          },
+          {
+            "title": "FDA • Axonics sacral neuromodulation",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf19/P190006b.pdf",
+            "locator": "Device description and tined-lead specifications"
+          }
+        ]
+      },
+      {
+        "field": "Anchoring and fixation",
+        "status": "reported",
+        "value": "16 polyurethane tines, distinct from the four stimulation electrodes.",
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "not-reported",
+        "value": "≤135 Ω is the labeled lead impedance, not an in-vivo electrode–tissue measurement at a specified frequency.",
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Tined lead",
+        "role": "Four Pt/Ir rings beside a sacral nerve; 16 anchoring tines stabilize the lead."
+      },
+      {
+        "name": "Conductors",
+        "role": "Four MP35N conductors carry current within fluoropolymer insulation and a polyurethane jacket."
+      },
+      {
+        "name": "Implanted generator",
+        "role": "Powers stimulation; separate temporary external hardware is used in trial configurations."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Fixation can look like a much denser array",
+        "detail": "The retention geometry and conducting rings serve different functions; only four structures carry stimulation to tissue.",
+        "sources": [
+          {
+            "title": "FDA • Axonics urinary SNM",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+            "locator": "Section V, Table 2: Model 1201/2201 tined lead"
+          }
+        ]
+      }
+    ]
+  },
+  "162-neuros-altius-hfac-nerve-block": {
+    "configuration": "Neuros Altius with one medium (nominal 6 mm minimum ID) bipolar cuff; smaller/larger cuffs have different spacing.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per medium bipolar cuff; one cuff is one lead, but contains two active bands."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per medium bipolar cuff; one cuff is one lead, but contains two active bands."
+      },
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "Two bands per cuff; the system may connect one or two cuffs.",
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "90% platinum / 10% iridium bands; silicone rubber cuff and cable.",
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "Medium cuff width 20 mm; nominal band spacing 7 mm; 100 cm cable. The 20 mm dimension belongs to the cuff, not either band.",
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Bipolar pair on a self-sizing cuff; medium size spans 6–9 mm target nerve diameter.",
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Silicone cuff",
+        "role": "Self-sizing insulation surrounds a peripheral nerve in an amputated lower limb."
+      },
+      {
+        "name": "Two conductive bands",
+        "role": "90/10 platinum–iridium bands carry high-frequency alternating current."
+      },
+      {
+        "name": "Implanted generator",
+        "role": "Two independent channels can serve up to two cuffs, separate from the two bands per cuff."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Nerve block is not excitatory recruitment",
+        "detail": "The stated aim is high-frequency conduction block; a qualitative field display cannot by itself demonstrate block or establish a patient-specific threshold.",
+        "sources": [
+          {
+            "title": "FDA • Altius HFAC system",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf",
+            "locator": "Section V, Tables 1–4; QUEST clinical study"
+          },
+          {
+            "title": "FDA • Altius approval overview",
+            "url": "https://www.fda.gov/medical-devices/recently-approved-devices/altius-direct-electrical-nerve-stimulation-system-p230020",
+            "locator": "How the system works"
+          }
+        ]
+      }
+    ]
+  },
+  "163-bluewind-revi-tibial-neuromodulation": {
+    "configuration": "U.S. BlueWind Revi battery-free tibial implant and paired wearable, not a wired multisite tibial cuff.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two physical electrodes on the implant. The wearable antenna is not a neural contact."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two physical electrodes on the implant. The wearable antenna is not a neural contact."
+      },
+      {
+        "field": "contactDiameterUm",
+        "status": "reported",
+        "value": 2700,
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          }
+        ],
+        "unit": "µm",
+        "note": "Diameter explicitly specified for both electrodes in Table 4, not inferred from capsule diameter."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "1.7 mm (small) and 4.0 mm (large); both 2.7 mm in diameter.",
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Platinum–iridium. The capsule’s parylene coating should not be attributed to the exposed contacts.",
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          },
+          {
+            "title": "BlueWind • U.S. Revi patient guide",
+            "url": "https://bluewindmedical.com/wp-content/uploads/2025/12/G02-CLU-0133-Rev-10-Revi-Patient-Therapy-Guide-US_CM.pdf",
+            "locator": "Technical data, Table 5, implant envelope and constituent materials"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "status": "reported",
+        "value": "Zirconia ceramic separates the electrodes; the implant includes silicone suture wings.",
+        "sources": [
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          },
+          {
+            "title": "BlueWind • U.S. Revi patient guide",
+            "url": "https://bluewindmedical.com/wp-content/uploads/2025/12/G02-CLU-0133-Rev-10-Revi-Patient-Therapy-Guide-US_CM.pdf",
+            "locator": "Technical data, Table 5, implant envelope and constituent materials"
+          }
+        ]
+      },
+      {
+        "field": "Packaging and hermeticity",
+        "status": "reported",
+        "value": "With silicone: 30 × 13 × 3.5 mm and 0.9 g. Capsule diameter alone: 2.7 mm.",
+        "sources": [
+          {
+            "title": "BlueWind • U.S. Revi patient guide",
+            "url": "https://bluewindmedical.com/wp-content/uploads/2025/12/G02-CLU-0133-Rev-10-Revi-Patient-Therapy-Guide-US_CM.pdf",
+            "locator": "Technical data, Table 5, implant envelope and constituent materials"
+          },
+          {
+            "title": "BlueWind • Revi clinical programmer manual (manufacturer/FCC filing)",
+            "url": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
+            "locator": "Technical Information; Table 4, Revi implant/electrodes"
+          }
+        ]
+      },
+      {
+        "field": "Trials and registries",
+        "status": "reported",
+        "value": "OASIS, NCT03596671; implanted cohort of 151.",
+        "sources": [
+          {
+            "title": "FDA • Revi De Novo DEN220073",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf",
+            "locator": "Device description; Table 1; OASIS primary endpoint"
+          },
+          {
+            "title": "OASIS study registration",
+            "url": "https://clinicaltrials.gov/study/NCT03596671",
+            "locator": "Trial registration and enrolled population"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Unequal Pt/Ir electrodes",
+        "role": "Two cylindrical conductors flank the implant; their axial lengths differ."
+      },
+      {
+        "name": "Implant and silicone wings",
+        "role": "Ceramic/metal capsule, silicone fixation wings, and no internal battery."
+      },
+      {
+        "name": "Paired leg wearable",
+        "role": "Magnetically couples power and data to the implant; the battery resides in the wearable."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Power without an implanted battery",
+        "detail": "The low-profile implanted component depends on the paired wearable for power. Telemetry or device-use logs are not a recording of tibial nerve activity.",
+        "sources": [
+          {
+            "title": "FDA • Revi De Novo DEN220073",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf",
+            "locator": "Device description; Table 1; OASIS primary endpoint"
+          },
+          {
+            "title": "BlueWind • U.S. Revi patient guide",
+            "url": "https://bluewindmedical.com/wp-content/uploads/2025/12/G02-CLU-0133-Rev-10-Revi-Patient-Therapy-Guide-US_CM.pdf",
+            "locator": "Technical data, Table 5, implant envelope and constituent materials"
+          }
+        ]
+      }
+    ]
+  },
+  "164-spr-sprint-percutaneous-pns": {
+    "configuration": "SPRINT MicroLead, single-lead K223306 configuration; two-lead configuration also cleared.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 1,
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          }
+        ],
+        "unit": "sites",
+        "note": "One implanted active site in the single-MicroLead configuration. Surface return is separately excluded."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 1,
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          }
+        ],
+        "unit": "sites",
+        "note": "One implanted active site in the single-MicroLead configuration. Surface return is separately excluded."
+      },
+      {
+        "field": "Reference and ground",
+        "status": "reported",
+        "value": "The single-lead configuration has one percutaneous fine-wire electrode plus a separate surface return; the clearance also includes a two-lead configuration.",
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "status": "reported",
+        "value": "Peripheral nerves associated with the pain territory; no single neuraxis coordinate is intrinsic to the lead.",
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          },
+          {
+            "title": "Gilmore et al. • randomized PNS study",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/30954936/",
+            "locator": "Postamputation pain study, design and primary endpoint"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation waveforms",
+        "status": "reported",
+        "value": "Charge-balanced asymmetric biphasic output, distinct from any continuous neural recording.",
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "MicroLead",
+        "role": "A single percutaneous fine-wire electrode is the implanted active site; retained only for a limited treatment period."
+      },
+      {
+        "name": "Skin return",
+        "role": "Surface pad completes the circuit without adding a second active implanted lead."
+      },
+      {
+        "name": "External pulse generator",
+        "role": "Body-worn, rechargeable source drives the circuit."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Temporary interface",
+        "detail": "The device is labeled for up to 60 days per lead. It cannot be treated as a permanently implanted cuff or its long-term encapsulation outcome.",
+        "sources": [
+          {
+            "title": "FDA • SPRINT 510(k) K223306",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+            "locator": "Device description and substantial-equivalence technical table, pp. 7–8"
+          }
+        ]
+      }
+    ]
+  },
+  "167-onward-arc-im-implantable-spinal-stimulation": {
+    "configuration": "Purpose-built investigational ONWARD ARC-IM Thoracic Lead and ARC-IM IPG in human feasibility studies, not the earlier Specify 5–6–5 or the external ARC-EX.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 16,
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ],
+        "unit": "sites",
+        "note": "Sixteen sites on the purpose-built thoracic paddle, independently supported by its 16-channel generator."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 16,
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ],
+        "unit": "sites",
+        "note": "Sixteen sites on the purpose-built thoracic paddle, independently supported by its 16-channel generator."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Two parallel columns, each with eight evenly spaced contacts (2 × 8).",
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Hemodynamic neuroprosthesis • authors’ full technical report",
+            "url": "https://www.medrxiv.org/content/10.1101/2024.05.10.24306826v2.full",
+            "locator": "Extended Data Figure 2d, lead layout and system for BP feedback; precursor to peer-reviewed paper"
+          }
+        ]
+      },
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "16 contacts on the purpose-built thoracic lead; the first off-label feasibility configuration used a different paddle.",
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "status": "reported",
+        "value": "Rechargeable cell within a hermetically sealed pulse generator. The header includes coils for external charging and communication.",
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "status": "reported",
+        "value": "Two eight-contact lead connectors on the 16-channel IPG.",
+        "sources": [
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ]
+      },
+      {
+        "field": "Pitch",
+        "status": "not-reported",
+        "value": "A 64.2 mm anatomical coverage target is not a measured electrode pitch or a verified paddle length. A manufacturing pitch was not established here.",
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Thoracic epidural paddle",
+        "role": "Two columns of eight contacts for selective stimulation near lower thoracic dorsal-root entry zones."
+      },
+      {
+        "name": "Implanted controller",
+        "role": "16-channel current-controlled rechargeable generator. Header contains two 8-contact connectors and charging/communication coils."
+      },
+      {
+        "name": "Hemodynamic feedback",
+        "role": "An external blood-pressure measurement can close the control loop; these contacts are not a blood-pressure transducer."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "External sensing, implanted stimulation",
+        "detail": "The feedback variable is blood pressure, not an epidurally recorded action potential. Distinguish the external sensor and control arrangement from the 16 stimulation outputs.",
+        "sources": [
+          {
+            "title": "Phillips et al. • purpose-built ARC-IM system",
+            "url": "https://www.nature.com/articles/s41591-025-03614-w",
+            "locator": "Methods: Purpose-built paddle lead; purpose-built IPG; Extended Data Figure 2"
+          },
+          {
+            "title": "Autonomic dysreflexia • primary study",
+            "url": "https://doi.org/10.1038/s41586-025-09487-w",
+            "locator": "Methods: purpose-built IPG, communication ecosystem, and distinction between paddle lead generations"
+          }
+        ]
+      }
+    ]
+  },
+  "170-abbott-proclaim-xr-spinal-cord-stimulation": {
+    "configuration": "Abbott Proclaim XR 5 (3660) with one Octrode percutaneous lead (3186, 60 cm), not a rechargeable Prodigy IPG.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          },
+          {
+            "title": "Abbott • Proclaim XR system compatibility",
+            "url": "https://www.neuromodulation.abbott/int/en/healthcare-professionals/mri-support.html",
+            "locator": "Proclaim XR models 3660/3662 with Octrode 3186; do not use this sheet for scanning guidance"
+          }
+        ],
+        "unit": "sites",
+        "note": "One 3186 lead, not the maximum number of electrodes on a complete system."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          },
+          {
+            "title": "Abbott • Proclaim XR system compatibility",
+            "url": "https://www.neuromodulation.abbott/int/en/healthcare-professionals/mri-support.html",
+            "locator": "Proclaim XR models 3660/3662 with Octrode 3186; do not use this sheet for scanning guidance"
+          }
+        ],
+        "unit": "sites",
+        "note": "One 3186 lead, not the maximum number of electrodes on a complete system."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "reported",
+        "value": 7000,
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center-to-center spacing expressly listed in Table 3; the edge spacing is 4 mm."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "3 mm bands, 52 mm contact span, 1.4 mm lead-body diameter, 60 cm lead length.",
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Single axial line of eight circumferential contacts.",
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          }
+        ]
+      },
+      {
+        "field": "Power",
+        "status": "reported",
+        "value": "The selected Proclaim XR 5 uses a primary battery. Rechargeable-family IPG instructions do not apply to this model.",
+        "sources": [
+          {
+            "title": "Abbott • Proclaim clinician manual",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/FI/en/ARTEN600080779_A.PDF",
+            "locator": "Appendix A, Proclaim XR 5 (3660)"
+          },
+          {
+            "title": "Abbott • Proclaim XR system compatibility",
+            "url": "https://www.neuromodulation.abbott/int/en/healthcare-professionals/mri-support.html",
+            "locator": "Proclaim XR models 3660/3662 with Octrode 3186; do not use this sheet for scanning guidance"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Octrode 3186",
+        "role": "Eight in-line cylindrical contacts in the epidural space."
+      },
+      {
+        "name": "Lead connector",
+        "role": "Links the lead to the pulse generator; the generator capacity is not the contact count per lead."
+      },
+      {
+        "name": "Proclaim XR 5",
+        "role": "Primary-cell, nonrechargeable implant; no transcutaneous charger is required for this selected IPG."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "True pitch, not separation",
+        "detail": "The 4 mm insulating interval is smaller than the 7 mm center pitch. Using 4 mm as the pitch would shrink the model’s 52 mm active span.",
+        "sources": [
+          {
+            "title": "Abbott • Octrode percutaneous lead kit",
+            "url": "https://manuals.eifu.abbott/content/dam/av/manuals-eifu/global/CL/en/ARTEN600003651_A.PDF",
+            "locator": "Table 3, 60 cm Octrode Model 3186"
+          }
+        ]
+      }
+    ]
+  },
+  "171-boston-scientific-wavewriter-spinal-cord-stimulation": {
+    "configuration": "WaveWriter Alpha system with an Avista MRI SC-2408 percutaneous lead; not an Infinion or CoverEdge paddle.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          },
+          {
+            "title": "Boston Scientific • WaveWriter Alpha/Prime IPG manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92959607-02_A_WaveWriter_Alpha_WW_Alpha_Prime_IPG_IFU_multi-OUS_s.pdf",
+            "locator": "Compatible Leads, model configurations and IPG variants"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per Avista lead, not the maximum 16 or 32 contacts of the IPG."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          },
+          {
+            "title": "Boston Scientific • WaveWriter Alpha/Prime IPG manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92959607-02_A_WaveWriter_Alpha_WW_Alpha_Prime_IPG_IFU_multi-OUS_s.pdf",
+            "locator": "Compatible Leads, model configurations and IPG variants"
+          }
+        ],
+        "unit": "sites",
+        "note": "Per Avista lead, not the maximum 16 or 32 contacts of the IPG."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 4000,
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          }
+        ],
+        "unit": "µm",
+        "note": "3 mm ring length + 1 mm insulating gap equals 4 mm axial pitch."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "3 mm contact length, 1 mm gap, 1.6 mm lead-body diameter.",
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Platinum–iridium.",
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "status": "reported",
+        "value": "Polyurethane on the Avista lead.",
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Eight circumferential contacts in one axial row.",
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Avista lead",
+        "role": "One cylindrical eight-electrode array on a polyurethane-insulated cable."
+      },
+      {
+        "name": "IPG",
+        "role": "Delivers stimulation through connected leads; Alpha is rechargeable, whereas Alpha Prime is a primary-cell variant."
+      },
+      {
+        "name": "External programming equipment",
+        "role": "Exchanges settings with the implant, not a spinal-cord electrophysiology recorder."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "The lead defines the field geometry",
+        "detail": "One IPG family accepts different arrays. An Avista contact window must not be presented as the geometry of the 16- or 32-contact paddle alternatives.",
+        "sources": [
+          {
+            "title": "Boston Scientific • Avista MRI lead DFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/91063583-01_RevC_Avista_MRI_Lead_DFU_en-USA_S.pdf",
+            "locator": "Physical Characteristics, p. 12 (PDF p. 16); SC-2408"
+          },
+          {
+            "title": "Boston Scientific • WaveWriter Alpha/Prime IPG manual",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92959607-02_A_WaveWriter_Alpha_WW_Alpha_Prime_IPG_IFU_multi-OUS_s.pdf",
+            "locator": "Compatible Leads, model configurations and IPG variants"
+          }
+        ]
+      }
+    ]
+  },
+  "172-nalu-neurostimulation-system-pns": {
+    "configuration": "Nalu PNS single eight-contact lead, 40 cm option in K183579; note dual-lead and SCS configurations are separate.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Nalu 510(k) K183579",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+            "locator": "510(k) summary, pp. 10–11; subject-device lead column, not predicates"
+          }
+        ],
+        "unit": "sites",
+        "note": "Single lead. A two-lead system must not be graphed as the contact count of one array."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 8,
+        "sources": [
+          {
+            "title": "FDA • Nalu 510(k) K183579",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+            "locator": "510(k) summary, pp. 10–11; subject-device lead column, not predicates"
+          }
+        ],
+        "unit": "sites",
+        "note": "Single lead. A two-lead system must not be graphed as the contact count of one array."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 7000,
+        "sources": [
+          {
+            "title": "FDA • Nalu 510(k) K183579",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+            "locator": "510(k) summary, pp. 10–11; subject-device lead column, not predicates"
+          }
+        ],
+        "unit": "µm",
+        "note": "3 mm equal bands plus 4 mm gaps give 7 mm pitch. Verified by 8×3 + 7×4 = 52 mm total span."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Eight contacts in a straight row; 52 mm active span on the 1.30 mm diameter lead.",
+        "sources": [
+          {
+            "title": "FDA • Nalu 510(k) K183579",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+            "locator": "510(k) summary, pp. 10–11; subject-device lead column, not predicates"
+          }
+        ]
+      },
+      {
+        "field": "Primary outcomes",
+        "status": "reported",
+        "value": "COMFORT at 3 months: ≥50% pain reduction in 36/43 active participants versus 1/29 controls, comparing PNS plus conventional care against conventional care alone; p < 0.001.",
+        "sources": [
+          {
+            "title": "COMFORT randomized controlled trial",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/",
+            "locator": "Device description; study population; Figure 2, 3-month results"
+          }
+        ]
+      },
+      {
+        "field": "Follow-up duration",
+        "status": "reported",
+        "value": "The primary randomized endpoint was at 3 months; the same report includes 6-month active-arm follow-up.",
+        "sources": [
+          {
+            "title": "COMFORT randomized controlled trial",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/",
+            "locator": "Device description; study population; Figure 2, 3-month results"
+          }
+        ]
+      },
+      {
+        "field": "Human subjects",
+        "status": "reported",
+        "value": "Three-month primary endpoint analysis: 43 in the active arm and 29 controls; these are endpoint denominators, not total enrolled.",
+        "sources": [
+          {
+            "title": "COMFORT randomized controlled trial",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/",
+            "locator": "Device description; study population; Figure 2, 3-month results"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "PNS lead",
+        "role": "Eight Pt/Ir electrodes on the tissue-facing portion."
+      },
+      {
+        "name": "Battery-free micro-IPG",
+        "role": "Receives power from a wearable disc and drives the lead."
+      },
+      {
+        "name": "Wearable Therapy Disc",
+        "role": "External rechargeable source, coupled to the implant; removal stops that energy pathway."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Power link, not a chronic recorder",
+        "detail": "Bidirectional telemetry is for programming/status; it does not imply the eight stimulation contacts simultaneously stream nerve recordings.",
+        "sources": [
+          {
+            "title": "FDA • Nalu 510(k) K183579",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+            "locator": "510(k) summary, pp. 10–11; subject-device lead column, not predicates"
+          },
+          {
+            "title": "COMFORT randomized controlled trial",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/",
+            "locator": "Device description; study population; Figure 2, 3-month results"
+          }
+        ]
+      }
+    ]
+  },
+  "173-bioness-stimrouter-pns": {
+    "configuration": "StimRouter with 15 cm receiver-to-stimulation lead unchanged in K211965; counts refer to distal neural interface only.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 3,
+        "sources": [
+          {
+            "title": "FDA • StimRouter K211965",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+            "locator": "Technical comparison, receiver versus stimulating end of unchanged implanted lead"
+          },
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          }
+        ],
+        "unit": "sites",
+        "note": "Distal sites only. The 12 mm proximal receiver is not a fourth neural stimulating site."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 3,
+        "sources": [
+          {
+            "title": "FDA • StimRouter K211965",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+            "locator": "Technical comparison, receiver versus stimulating end of unchanged implanted lead"
+          },
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          }
+        ],
+        "unit": "sites",
+        "note": "Distal sites only. The 12 mm proximal receiver is not a fourth neural stimulating site."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "inferred",
+        "value": 2000,
+        "sources": [
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          }
+        ],
+        "unit": "µm",
+        "note": "Three 1 mm distal electrodes with 1 mm edge spacing imply 2 mm center-to-center pitch; the receiver electrode is excluded."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "Each distal contact is 1 mm long; the proximal energy pickup is 12 mm long; full lead length 150 mm.",
+        "sources": [
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          },
+          {
+            "title": "FDA • StimRouter K211965",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+            "locator": "Technical comparison, receiver versus stimulating end of unchanged implanted lead"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "status": "reported",
+        "value": "Silicone insulation on the lead body; silicone four-pronged anchor.",
+        "sources": [
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Three coiled-wire contacts at the distal end; one separate receiver at the other end.",
+        "sources": [
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          },
+          {
+            "title": "FDA • StimRouter K211965",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+            "locator": "Technical comparison, receiver versus stimulating end of unchanged implanted lead"
+          }
+        ]
+      },
+      {
+        "field": "Primary outcomes",
+        "status": "reported",
+        "value": "At 3 months, 17/45 active versus 5/49 control patients met the responder definition (≥30% pain reduction, no upward titration of pain medication); p=0.0048.",
+        "sources": [
+          {
+            "title": "Deer et al. • randomized StimRouter trial",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/26799373/",
+            "locator": "Methods, three-month responder endpoint and 94 randomized patients"
+          },
+          {
+            "title": "Deer et al. • complete clinical report",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/PNS-Clinical-Evidence-min.pdf",
+            "locator": "Neuromodulation 2016; 19:91–100; Table 3, efficacy responder definition"
+          }
+        ]
+      },
+      {
+        "field": "Human subjects",
+        "status": "reported",
+        "value": "94 implanted and randomized in the partial-crossover multicenter trial.",
+        "sources": [
+          {
+            "title": "Deer et al. • randomized StimRouter trial",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/26799373/",
+            "locator": "Methods, three-month responder endpoint and 94 randomized patients"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Distal contacts",
+        "role": "Three 1 mm Pt/Ir wire electrodes deliver current near the peripheral target."
+      },
+      {
+        "name": "Proximal receiver",
+        "role": "Separate conductive coil picks up energy transferred through the skin from the external unit."
+      },
+      {
+        "name": "Anchor and body",
+        "role": "Four silicone prongs retain the distal end; the cable is silicone insulated."
+      },
+      {
+        "name": "Skin-mounted transmitter",
+        "role": "External unit energizes the implanted lead; no IPG battery sits beside the nerve."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not count the receiver as a stimulating electrode",
+        "detail": "It is deliberately conductive and exposed, but its role is to pick up externally supplied energy rather than target the peripheral nerve.",
+        "sources": [
+          {
+            "title": "FDA • StimRouter K211965",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+            "locator": "Technical comparison, receiver versus stimulating end of unchanged implanted lead"
+          },
+          {
+            "title": "Bioness • StimRouter procedure manual",
+            "url": "https://stimrouter.com/wp-content/uploads/2020/07/MP612-00755-001-Rev.-G-efile.pdf",
+            "locator": "Table 1 and Figures 3–4, StimRouter Lead Specifications"
+          }
+        ]
+      }
+    ]
+  },
+  "219-onward-arc-ex-transcutaneous-spinal-stimulation": {
+    "configuration": "External ARC-EX system in DEN240014: compatible skin electrodes and a splitter, not an implant or the ARC-IM paddle.",
+    "claims": [
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "Configuration dependent. The external system can use up to eight extension cables. Do not conflate maximum connected pads with eight implanted electrodes.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Separate round active and rectangular return skin electrodes, not a permanently pitched array.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      },
+      {
+        "field": "Stimulation waveforms",
+        "status": "reported",
+        "value": "The labeled output supports monophasic or biphasic stimulation and a carrier-enabled burst structure.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      },
+      {
+        "field": "Charge balancing",
+        "status": "reported",
+        "value": "The monophasic mode includes a separate balance pulse, with amplitude automatically set by the device.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "not-applicable",
+        "value": "Not a manufactured array: electrode positions are not fixed relative to one another.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "status": "not-applicable",
+        "value": "No implanted shank; the contacts sit on intact skin.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Round active electrodes",
+        "role": "Surface contacts on intact skin; no electrode penetrates the spinal cord."
+      },
+      {
+        "name": "Rectangular returns",
+        "role": "Return current through separate external pads."
+      },
+      {
+        "name": "Stimulator and splitter",
+        "role": "External electronics route programmed pulses through extension cables to selected pads."
+      },
+      {
+        "name": "Programmer",
+        "role": "Tablet communicates with the stimulator; this is not an implanted recording link."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Surface fields are not a spinal implant field map",
+        "detail": "Current crosses skin and intervening tissues before reaching the relevant spinal structures. Contact location alone does not identify which structures receive a given field.",
+        "sources": [
+          {
+            "title": "FDA • ARC-EX De Novo review",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+            "locator": "Device description pp. 3–4; Table 1; biocompatibility/electrodes pp. 5–6"
+          },
+          {
+            "title": "Up-LIFT investigators • transcutaneous spinal cord stimulation",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/38769431/",
+            "locator": "Prospective clinical study; population, task practice, and outcomes"
+          }
+        ]
+      }
+    ]
+  },
+  "111-stimdust-ultrasonic-nerve-stimulator": {
+    "configuration": "Final 2020 StimDust 1.7 mm³ acoustic mote, cuff-mounted on the rat sciatic nerve. Do not substitute the 2018 6.5 mm³ revision.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ],
+        "unit": "sites",
+        "note": "One working and one return pad in the published final device, on the 100 µm polyimide PCB."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ],
+        "unit": "sites",
+        "note": "One working and one return pad in the published final device, on the 100 µm polyimide PCB."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "reported",
+        "value": 1000,
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ],
+        "unit": "µm",
+        "note": "Explicit pad center-to-center spacing, not the gap."
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "status": "reported",
+        "value": "Two square pads, each 0.55 × 0.55 mm, on the board underside.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Gold coated with PEDOT:PSS.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ]
+      },
+      {
+        "field": "Contact coating",
+        "status": "reported",
+        "value": "Electroplated PEDOT:PSS on the gold electrode surface.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "reported",
+        "value": "Approximately 2 kΩ after coating versus 9 kΩ before coating at 2 kHz in PBS, using the two device electrodes as working and reference; a two-electrode, in-vitro measurement.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "status": "reported",
+        "value": "The return electrode is on the same board face as the working electrode; no remote reference is assumed.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          },
+          {
+            "title": "Piech et al. • author-hosted text of the published article",
+            "url": "https://www.researchgate.net/publication/339369461_A_wireless_millimetre-scale_implantable_neural_stimulator_with_ultrasonically_powered_bidirectional_communication",
+            "locator": "Published 1.7 mm³ device, not the earlier 2.2 mm³ preprint; Methods and Supplementary Fig. 8"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Working and return pads",
+        "role": "A pair of gold squares coated with PEDOT:PSS sits on the underside of the flex PCB against the nerve."
+      },
+      {
+        "name": "Cuff and flex substrate",
+        "role": "Holds the contact face against the nerve; the pads themselves are not circumferential rings."
+      },
+      {
+        "name": "Piezoceramic, ASIC and capacitor",
+        "role": "Receive acoustic power, store charge, and create stimuli; acoustic backscatter reports stimulation status."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Backscatter is not a neural recording",
+        "detail": "The mote communicates stimulation state. The separately recorded physiological responses in the experiment are not a second communication mode of the implant.",
+        "sources": [
+          {
+            "title": "Piech et al. • final StimDust article",
+            "url": "https://www.nature.com/articles/s41551-020-0518-9",
+            "locator": "Fig. 2e and Methods, fabrication and characterization of stimulation electrodes"
+          }
+        ]
+      }
+    ]
+  },
+  "113-mebit-magnetoelectric-endovascular-stimulator": {
+    "configuration": "ME-BIT, 6.2 mm³ direct-contact rat variant with underside gold pads; not the separately packaged, lead-equipped porcine vascular device.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          },
+          {
+            "title": "ME-BIT • open full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9213237/",
+            "locator": "Direct nerve stimulation and endovascular experiments"
+          }
+        ],
+        "unit": "sites",
+        "note": "Direct-contact rat revision only."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          },
+          {
+            "title": "ME-BIT • open full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9213237/",
+            "locator": "Direct nerve stimulation and endovascular experiments"
+          }
+        ],
+        "unit": "sites",
+        "note": "Direct-contact rat revision only."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Two adjacent 1 × 1 mm pads, spaced 2 mm apart as reported. The text does not specify whether this is edge-to-edge or center-to-center.",
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "status": "inferred",
+        "value": 1,
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          }
+        ],
+        "unit": "mm²",
+        "note": "Geometric face area per square = 1 mm × 1 mm; not electrochemically active area."
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "The demonstrated implant sends stimulation; observed motor/EMG responses were not an implanted neural recording stream.",
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Two gold pads",
+        "role": "Square contacts on the lower face of the direct-contact PCB."
+      },
+      {
+        "name": "ME transducer",
+        "role": "Converts external oscillating magnetic energy to an electrical supply."
+      },
+      {
+        "name": "ASIC and capacitor",
+        "role": "Receive commands and deliver a controlled stimulus; the vascular variant adds a different lead geometry."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A separate lead changes where current enters tissue",
+        "detail": "The two onboard squares describe direct nerve contact in rats. They should not be placed inside the pig vessel when depicting the endovascular lead demonstration.",
+        "sources": [
+          {
+            "title": "ME-BIT primary study",
+            "url": "https://www.nature.com/articles/s41551-022-00873-7",
+            "locator": "Fig. 4 and Methods, direct rat stimulation; Fig. 5, distinct vascular configuration"
+          },
+          {
+            "title": "ME-BIT • open full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9213237/",
+            "locator": "Direct nerve stimulation and endovascular experiments"
+          }
+        ]
+      }
+    ]
+  },
+  "115-magnetoelectric-network-spinal-stimulators-2025": {
+    "configuration": "Spinal-stimulation arm, 2025 ME network: one single-channel laboratory node wired to two distal contacts of a commercial 16-contact Infinion lead.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 16,
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          },
+          {
+            "title": "Boston Scientific • percutaneous leads IFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92395560-02_Rev_A_Percutaneous_Leads_IFU_US_EN_s.pdf",
+            "locator": "Specifications and Technical Data, Infinion 16"
+          }
+        ],
+        "unit": "sites",
+        "note": "Full Infinion 16 lead. Fourteen of its contacts were not used by this node."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          }
+        ],
+        "unit": "sites",
+        "note": "One connected bipolar pair per node; not 16 independently driven sites."
+      },
+      {
+        "field": "Electrode lengths",
+        "status": "reported",
+        "value": "Both research methods and the component IFU give 3 mm contact length. The commercial lead IFU gives 1 mm gaps.",
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          },
+          {
+            "title": "Boston Scientific • percutaneous leads IFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92395560-02_Rev_A_Percutaneous_Leads_IFU_US_EN_s.pdf",
+            "locator": "Specifications and Technical Data, Infinion 16"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Unresolved variant conflict: the study calls the contacts stainless steel; Boston Scientific specifies platinum–iridium for the Infinion 16 named in the same study. Neither source verifies the exact metal on each implanted specimen.",
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          },
+          {
+            "title": "Boston Scientific • percutaneous leads IFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92395560-02_Rev_A_Percutaneous_Leads_IFU_US_EN_s.pdf",
+            "locator": "Specifications and Technical Data, Infinion 16"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "Recorded muscle responses came from separate EMG instrumentation, not an implant neural-data uplink.",
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Lead and connected pair",
+        "role": "Commercial lead has 16 physical contacts; only two adjacent terminal contacts were wired to each node."
+      },
+      {
+        "name": "Wireless IPG node",
+        "role": "Magnetoelectric receiver, storage and voltage-controlled output."
+      },
+      {
+        "name": "External coil and command source",
+        "role": "Addresses independent nodes; separate EMG instrumentation captures motor responses."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Physical count and connected count diverge",
+        "detail": "One lead can possess sixteen sites yet serve a single bipolar output. Six nodes in the bench demonstration are also distinct from the four-node animal demonstration.",
+        "sources": [
+          {
+            "title": "Distributed magnetoelectric implants • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12557647/",
+            "locator": "Figure 3 and spinal Methods; Infinion 16 and two connected contacts"
+          },
+          {
+            "title": "Boston Scientific • percutaneous leads IFU",
+            "url": "https://www.bostonscientific.com/content/dam/elabeling/nm/92395560-02_Rev_A_Percutaneous_Leads_IFU_US_EN_s.pdf",
+            "locator": "Specifications and Technical Data, Infinion 16"
+          }
+        ]
+      }
+    ]
+  },
+  "117-dot-magnetoelectric-epidural-stimulator-2024": {
+    "configuration": "2024 research DOT, later pseudo-monopolar top/bottom geometry, not the early two-contacts-on-lower-cap pig version.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "Rice • published research article",
+            "url": "https://repository.rice.edu/server/api/core/bitstreams/76c27a0e-d88e-47c9-b205-b8891c25e131/content",
+            "locator": "Human configuration vs early pig cohorts, electrode fabrication and PBS tests"
+          }
+        ],
+        "unit": "sites",
+        "note": "One lower contact and one upper return; not two separately addressable channels."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "Rice • published research article",
+            "url": "https://repository.rice.edu/server/api/core/bitstreams/76c27a0e-d88e-47c9-b205-b8891c25e131/content",
+            "locator": "Human configuration vs early pig cohorts, electrode fabrication and PBS tests"
+          }
+        ],
+        "unit": "sites",
+        "note": "One lower contact and one upper return; not two separately addressable channels."
+      },
+      {
+        "field": "contactDiameterUm",
+        "status": "reported",
+        "value": 1500,
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "Rice • published research article",
+            "url": "https://repository.rice.edu/server/api/core/bitstreams/76c27a0e-d88e-47c9-b205-b8891c25e131/content",
+            "locator": "Human configuration vs early pig cohorts, electrode fabrication and PBS tests"
+          }
+        ],
+        "unit": "µm",
+        "note": "Diameter of each circular cap contact."
+      },
+      {
+        "field": "Exposed site area",
+        "status": "inferred",
+        "value": 1.77,
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          }
+        ],
+        "unit": "mm²",
+        "note": "Ideal disk face = π(1.5 mm / 2)²; does not include microscopic electrode roughness."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "One contact on each opposing glass cap. The two same-side contacts used in earlier animal testing are a different field geometry.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "status": "reported",
+        "value": "Upper contact serves as the return in the later pseudo-monopolar arrangement; a distant electrical ground is not required to explain the geometry.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "reported",
+        "value": "Bench pair on one glass cap: 250–400 Ω at 1 kHz in saline over 22 days. This is not a measurement of the top/bottom system’s chronic in-vivo electrode–tissue impedance.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "Rice • published research article",
+            "url": "https://repository.rice.edu/server/api/core/bitstreams/76c27a0e-d88e-47c9-b205-b8891c25e131/content",
+            "locator": "Human configuration vs early pig cohorts, electrode fabrication and PBS tests"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Dura-facing contact",
+        "role": "Circular IrOx contact on the lower glass face."
+      },
+      {
+        "name": "Upper return",
+        "role": "Second contact on the opposite cap establishes a different return path than the early coplanar design."
+      },
+      {
+        "name": "ME receiver and control electronics",
+        "role": "Drive cortical stimulation and return diagnostic data; not a neural recorder."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not transplant a bench field into a human configuration",
+        "detail": "The saline endurance pair was coplanar; later human stimulation used contacts on opposing faces. Their current paths are different.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "Rice • published research article",
+            "url": "https://repository.rice.edu/server/api/core/bitstreams/76c27a0e-d88e-47c9-b205-b8891c25e131/content",
+            "locator": "Human configuration vs early pig cohorts, electrode fabrication and PBS tests"
+          }
+        ]
+      }
+    ]
+  },
+  "120-endocisternal-catheter-me-interface": {
+    "configuration": "Sheep endocisternal interface; two-channel flexible catheter described in the preprint, with separate stimulation, wireless sensing and benchtop recording arrangements.",
+    "claims": [
+      {
+        "field": "Interface type",
+        "status": "reported",
+        "value": "An endocisternal electrode accesses cerebrospinal-fluid spaces; it is not an endovascular stent or an intraparenchymal shank.",
+        "sources": [
+          {
+            "title": "Endocisternal interfaces • final primary study",
+            "url": "https://www.nature.com/articles/s41551-024-01281-9",
+            "locator": "Figures 2–4, sheep stimulation/recording hardware"
+          },
+          {
+            "title": "Endocisternal interfaces • full preprint",
+            "url": "https://www.biorxiv.org/content/10.1101/2023.10.12.562145v1.full",
+            "locator": "Two-channel catheter; distinction between ME backscatter and benchtop recordings"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "The preprint shows a two-channel catheter; the stated 0.6 mm dimension is catheter diameter, not site size or separation.",
+        "sources": [
+          {
+            "title": "Endocisternal interfaces • full preprint",
+            "url": "https://www.biorxiv.org/content/10.1101/2023.10.12.562145v1.full",
+            "locator": "Two-channel catheter; distinction between ME backscatter and benchtop recordings"
+          }
+        ]
+      },
+      {
+        "field": "Data availability",
+        "status": "reported",
+        "value": "The authors’ correction identifies openly deposited study data (DOI 10.6084/m9.figshare.27616083).",
+        "sources": [
+          {
+            "title": "Authors’ primary data access correction",
+            "url": "https://www.nature.com/articles/s41551-025-01356-1",
+            "locator": "Open study data location corrected in 2025"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "status": "not-reported",
+        "value": "A two-channel catheter does not establish two simultaneous wireless neural recording channels; no such count was verified.",
+        "sources": [
+          {
+            "title": "Endocisternal interfaces • final primary study",
+            "url": "https://www.nature.com/articles/s41551-024-01281-9",
+            "locator": "Figures 2–4, sheep stimulation/recording hardware"
+          },
+          {
+            "title": "Endocisternal interfaces • full preprint",
+            "url": "https://www.biorxiv.org/content/10.1101/2023.10.12.562145v1.full",
+            "locator": "Two-channel catheter; distinction between ME backscatter and benchtop recordings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Endocisternal catheter",
+        "role": "Flexible electrode-bearing shaft follows CSF spaces rather than blood vessels."
+      },
+      {
+        "name": "Implanted ME module",
+        "role": "Receives power/commands, with backscatter in the wireless sensing configuration."
+      },
+      {
+        "name": "Acquisition equipment",
+        "role": "Separate wired instruments recorded lower-amplitude signals that were not resolved by the wireless link."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Two demonstrations, two signal paths",
+        "detail": "The study’s brain/spinal recordings and demonstrations of ME telemetry must not be joined into a fictitious broadband wireless EEG specification.",
+        "sources": [
+          {
+            "title": "Endocisternal interfaces • final primary study",
+            "url": "https://www.nature.com/articles/s41551-024-01281-9",
+            "locator": "Figures 2–4, sheep stimulation/recording hardware"
+          },
+          {
+            "title": "Endocisternal interfaces • full preprint",
+            "url": "https://www.biorxiv.org/content/10.1101/2023.10.12.562145v1.full",
+            "locator": "Two-channel catheter; distinction between ME backscatter and benchtop recordings"
+          }
+        ]
+      }
+    ]
+  },
+  "122-self-rectifying-magnetoelectric-metamaterial": {
+    "configuration": "Passive self-rectifying laminate with two silver-epoxy contact pads used in direct peripheral stimulation; not a CMOS pulse generator.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          },
+          {
+            "title": "NSF archive • authors’ primary manuscript",
+            "url": "https://par.nsf.gov/servlets/purl/10547993",
+            "locator": "Stimulation electrode geometry and in-vivo testing"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two physical pads per stimulation sample; not two independent stimulation channels."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          },
+          {
+            "title": "NSF archive • authors’ primary manuscript",
+            "url": "https://par.nsf.gov/servlets/purl/10547993",
+            "locator": "Stimulation electrode geometry and in-vivo testing"
+          }
+        ],
+        "unit": "sites",
+        "note": "Two physical pads per stimulation sample; not two independent stimulation channels."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Both stimulation pads face the same side of the film. The opposite electrical terminal is brought around the insulated edge with conductive epoxy.",
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          },
+          {
+            "title": "NSF archive • authors’ primary manuscript",
+            "url": "https://par.nsf.gov/servlets/purl/10547993",
+            "locator": "Stimulation electrode geometry and in-vivo testing"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "External equipment recorded responses; the passive laminate does not acquire neural voltage recordings.",
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          }
+        ]
+      },
+      {
+        "field": "Scaling constraints",
+        "status": "reported",
+        "value": "Sample geometry, encapsulation and magnetic coupling influence transduction. Evidence from one tested laminate should not be treated as a general implant calibration.",
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Magnetoelectric laminate",
+        "role": "Strain coupling between magnetic and piezoelectric layers converts a magnetic drive into voltage."
+      },
+      {
+        "name": "Rectifying interface",
+        "role": "Semiconductor heterostructure alters the electrical output of the material."
+      },
+      {
+        "name": "Silver-epoxy contacts",
+        "role": "Both contact faces lie in one plane; one electrical connection wraps around the insulated edge."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Rectification is built into the material",
+        "detail": "A comparable virtual model should distinguish the two conducting pads from the rectifying heterostructure; they do not share the same function.",
+        "sources": [
+          {
+            "title": "Self-rectifying ME metamaterial • primary study",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10972531/",
+            "locator": "Figures 1 and 3; Methods: electrode preparation and sciatic nerve studies"
+          }
+        ]
+      }
+    ]
+  },
+  "124-puf-addressed-magnetoelectric-multisite-stimulator": {
+    "configuration": "2021–22 individually addressable stimulation node with 0.8 mm² CMOS die and 6 mm² ME film; do not expand the address space into fictitious electrodes.",
+    "claims": [
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Multisite operation comes from separately addressed implants, not a dense fixed-pitch electrode array on one implant.",
+        "sources": [
+          {
+            "title": "PUF-addressable ME nodes • primary JSSC article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+            "locator": "System architecture; Figures 19–26, Tables I–II"
+          },
+          {
+            "title": "Rice SIMS Lab • PUF-addressable ME publication",
+            "url": "https://vlsi.rice.edu/publication/yu-magnetoelectric-2021/",
+            "locator": "Authors’ project publication and system summary"
+          }
+        ]
+      },
+      {
+        "field": "Onboard electronics",
+        "status": "reported",
+        "value": "0.8 mm² control ASIC with an eight-bit physical unclonable function (PUF) identifier and separate energy-storage capacitor.",
+        "sources": [
+          {
+            "title": "PUF-addressable ME nodes • primary JSSC article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+            "locator": "System architecture; Figures 19–26, Tables I–II"
+          },
+          {
+            "title": "Rice SIMS Lab • PUF-addressable ME publication",
+            "url": "https://vlsi.rice.edu/publication/yu-magnetoelectric-2021/",
+            "locator": "Authors’ project publication and system summary"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "No implanted neural-signal uplink in the reported stimulator. An external recording of evoked muscle activity is not a sensing channel.",
+        "sources": [
+          {
+            "title": "PUF-addressable ME nodes • primary JSSC article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+            "locator": "System architecture; Figures 19–26, Tables I–II"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "status": "not-reported",
+        "value": "The lab article does not establish a coordinate map for a fixed neural array; the number of available device identifiers is not a site count.",
+        "sources": [
+          {
+            "title": "PUF-addressable ME nodes • primary JSSC article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+            "locator": "System architecture; Figures 19–26, Tables I–II"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "ME film",
+        "role": "Magnetic-to-electric power/command conversion."
+      },
+      {
+        "name": "PUF identity and CMOS controller",
+        "role": "Selects which node responds to the shared transmitter; does not specify how many physical contacts are on a nerve."
+      },
+      {
+        "name": "Output and storage",
+        "role": "Drives the stimulation output from stored energy; EMG measurements are external."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Addressability is not spatial resolution",
+        "detail": "Independent IDs distinguish recipients of a command. The number or spacing of stimulated neural populations still depends on physical nodes, contacts and field spread.",
+        "sources": [
+          {
+            "title": "PUF-addressable ME nodes • primary JSSC article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+            "locator": "System architecture; Figures 19–26, Tables I–II"
+          },
+          {
+            "title": "Rice SIMS Lab • PUF-addressable ME publication",
+            "url": "https://vlsi.rice.edu/publication/yu-magnetoelectric-2021/",
+            "locator": "Authors’ project publication and system summary"
+          }
+        ]
+      }
+    ]
+  },
+  "126-magni-current-controlled-magnetoelectric-implant": {
+    "configuration": "MagNI 8.2 mm³ current-controlled ME prototype: gold onboard stimulation electrodes with porous platinum coating in the PBS characterization.",
+    "claims": [
+      {
+        "field": "Contact coating",
+        "status": "reported",
+        "value": "Porous platinum over the gold test electrodes; distinguish bare controls from final coating.",
+        "sources": [
+          {
+            "title": "MagNI • IEEE primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+            "locator": "Figures 3, 22–25; PBS impedance characterization"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "status": "reported",
+        "value": "1 mm² nominal on-board electrode footprint. This geometric area is not the effective electrochemical area of the porous coating.",
+        "sources": [
+          {
+            "title": "MagNI • IEEE primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+            "locator": "Figures 3, 22–25; PBS impedance characterization"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "status": "reported",
+        "value": "PBS bench comparison at 2 kHz: bare gold 2.10 kΩ, porous-platinum-coated 0.170 kΩ. These values should not be transferred to a 1 kHz in-vivo comparison.",
+        "sources": [
+          {
+            "title": "MagNI • IEEE primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+            "locator": "Figures 3, 22–25; PBS impedance characterization"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "This is a stimulation system, not a wireless neural recorder.",
+        "sources": [
+          {
+            "title": "MagNI • IEEE primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+            "locator": "Figures 3, 22–25; PBS impedance characterization"
+          },
+          {
+            "title": "Rice SIMS Lab • MagNI publication",
+            "url": "https://vlsi.rice.edu/publication/yu-magni-2020/",
+            "locator": "Design and electromechanical transduction"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "ME receiver film",
+        "role": "4 × 2 × 0.12 mm; powers a current-controlled stimulating circuit."
+      },
+      {
+        "name": "ASIC and storage",
+        "role": "1.5 mm², 180 nm CMOS system-on-chip and discrete energy-storage capacitor."
+      },
+      {
+        "name": "Onboard electrodes",
+        "role": "1 mm² nominal gold pads on polyimide; plated contacts compared with uncoated controls."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A coating changes impedance without enlarging the pad outline",
+        "detail": "A substantial PBS impedance reduction followed platinum coating. Matching outline dimensions alone therefore does not specify electrode performance.",
+        "sources": [
+          {
+            "title": "MagNI • IEEE primary article",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+            "locator": "Figures 3, 22–25; PBS impedance characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "128-singer-pvdf-two-film-headstage-2020": {
+    "configuration": "Head-mounted PVDF/Metglas stimulator coupled to Microprobes 2 × 2 Pt/Ir microelectrode array, rat STN rotation study.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 4,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "sites",
+        "note": "2 × 2 Microprobes array. Four independently addressable channels were not demonstrated."
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "reported",
+        "value": 600,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "µm",
+        "note": "Microelectrode spacing along both array axes, rat STN experiment."
+      },
+      {
+        "field": "Electrode count",
+        "status": "reported",
+        "value": "Four physical electrodes on the 2 × 2 array; two ME films generate opposite phases of a single output.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "2 × 2, with 600 µm spacing in each direction; the paper describes 75 µm electrodes, not a 75 µm exposed tip length.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ]
+      },
+      {
+        "field": "Electrode material",
+        "status": "reported",
+        "value": "Platinum–iridium Microprobes array.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Two resonant films",
+        "role": "Respond to different carrier frequencies to create the two phases of one bipolar output."
+      },
+      {
+        "name": "Headstage rectifier",
+        "role": "Discrete circuit coupled to the electrode array; not the fully implanted PZT device."
+      },
+      {
+        "name": "STN microelectrode array",
+        "role": "Four physical electrodes arranged in a square. Their number is independent of the number of films."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Calibrating a load is not measuring an individual electrode",
+        "detail": "The bench resistance/capacitance combination approximates a biological load. It cannot supply a single-site in-tissue impedance value at a specified frequency.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          }
+        ]
+      }
+    ]
+  },
+  "129-singer-pzt-fully-implanted-stimulator-2020": {
+    "configuration": "Fully implanted PZT/Metglas stimulator used in the rat medial forebrain bundle place-preference experiment; not the PVDF STN assembly.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "sites",
+        "note": "Bipolar stereotrode; these are not two independent output channels."
+      },
+      {
+        "field": "stimulationContacts",
+        "status": "reported",
+        "value": 2,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "sites",
+        "note": "Bipolar stereotrode; these are not two independent output channels."
+      },
+      {
+        "field": "shankLengthMm",
+        "status": "reported",
+        "value": 9,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "mm",
+        "note": "Nominal physical length of the commercial stereotrode, not insertion depth or package dimension."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "status": "reported",
+        "value": 10,
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Nominal stereotrode impedance at 1 kHz stated in Methods; not an independently measured chronic in-vivo value. Source gives no measurement medium."
+      },
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Single bipolar stereotrode, distinct from the 2 × 2 Microprobes array in the PVDF experiment.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ]
+      },
+      {
+        "field": "Data path",
+        "status": "reported",
+        "value": "External alternating magnetic fields select film resonances; the reported device did not transmit neural recordings.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Pair of resonant films",
+        "role": "Two film resonances supply opposite stimulus phases via separate rectifier branches."
+      },
+      {
+        "name": "Implanted assembly",
+        "role": "Electronics and films packaged with a fixed bias magnet."
+      },
+      {
+        "name": "Bipolar stereotrode",
+        "role": "9 mm long Pt/Ir stereotrode connects the output to the medial forebrain bundle."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Two related prototypes answer different questions",
+        "detail": "The 175 mm³ PZT assembly demonstrated reward-pathway stimulation. Do not transfer electrode pitch, behavioral outcome or package size from the head-mounted STN system.",
+        "sources": [
+          {
+            "title": "Singer et al. • ME neural stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
+            "locator": "Methods: Parkinsonian rotation versus conditioned place preference; Figures 4–5; Table 1"
+          },
+          {
+            "title": "Rice Neural Engineering Lab • complete published paper",
+            "url": "https://rnel.rice.edu/pubs/Singer%20et%20al.%20-%202020%20-%20Magnetoelectric%20Materials%20for%20Miniature%2C%20Wireless%20.pdf",
+            "locator": "STAR Methods: rat STN microarray and separate MFB stereotrode"
+          }
+        ]
+      }
+    ]
+  },
+  "132-mend-magnetoelectric-nanodiscs-2024": {
+    "configuration": "Injected core–double-shell magnetoelectric nanodiscs in the reported mouse study. No implanted electrode array or shank.",
+    "claims": [
+      {
+        "field": "Array layout",
+        "status": "reported",
+        "value": "Distributed particles, not a lithographically patterned contact array. Nominal disc diameter 250 nm and thickness 50 nm.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • primary study",
+            "url": "https://www.nature.com/articles/s41565-024-01798-9",
+            "locator": "Fig. 1 and Methods, particle characterization; animal results"
+          },
+          {
+            "title": "Magnetoelectric nanodiscs • open manuscript",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11750723/",
+            "locator": "Abstract, data availability and characterization"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "status": "not-applicable",
+        "value": "No discrete wired sites. A particle count is not a neural contact count.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • primary study",
+            "url": "https://www.nature.com/articles/s41565-024-01798-9",
+            "locator": "Fig. 1 and Methods, particle characterization; animal results"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "status": "not-applicable",
+        "value": "No registered site pitch in the tissue distribution.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • primary study",
+            "url": "https://www.nature.com/articles/s41565-024-01798-9",
+            "locator": "Fig. 1 and Methods, particle characterization; animal results"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "Experimental readouts assess biological responses; the nanodiscs neither digitize nor transmit neural signals.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • primary study",
+            "url": "https://www.nature.com/articles/s41565-024-01798-9",
+            "locator": "Fig. 1 and Methods, particle characterization; animal results"
+          }
+        ]
+      },
+      {
+        "field": "Data availability",
+        "status": "reported",
+        "value": "Study data: DOI 10.6084/m9.figshare.26771680.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • open manuscript",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11750723/",
+            "locator": "Abstract, data availability and characterization"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Magnetite core",
+        "role": "Central magnetic disc supporting the composite architecture."
+      },
+      {
+        "name": "Cobalt ferrite shell",
+        "role": "Magnetostrictive layer couples magnetic excitation to strain."
+      },
+      {
+        "name": "Barium titanate outer shell",
+        "role": "Piezoelectric material participates in electric-potential generation; it is not a wired recording site."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A particle’s potential is not a single-cell activation threshold",
+        "detail": "The authors report ensemble responses despite estimated individual-particle potentials below threshold. No single-particle recruitment radius is demonstrated.",
+        "sources": [
+          {
+            "title": "Magnetoelectric nanodiscs • primary study",
+            "url": "https://www.nature.com/articles/s41565-024-01798-9",
+            "locator": "Fig. 1 and Methods, particle characterization; animal results"
+          },
+          {
+            "title": "Magnetoelectric nanodiscs • open manuscript",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11750723/",
+            "locator": "Abstract, data availability and characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "175-motif-dot-magnetoelectric-brain-stimulator": {
+    "configuration": "Motif XCS/RESONATE clinical program. The two-contact Woods research DOT is a separately identified predecessor; technical dimensions are not automatically attributed to the XCS study implant.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "status": "not-reported",
+        "value": "Exact released trial-device contact count was not confirmed in the public registry. Two contacts are documented for the 2024 predecessor, not silently imported.",
+        "sources": [
+          {
+            "title": "RESONATE • clinical trial of the Motif XCS System",
+            "url": "https://clinicaltrials.gov/study/NCT07594483",
+            "locator": "Device under investigation and trial endpoints; not production drawings"
+          },
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          }
+        ]
+      },
+      {
+        "field": "Primary outcomes",
+        "status": "reported",
+        "value": "RESONATE is designed to assess safety, tolerability and preliminary effects in treatment-resistant depression. A trial endpoint is not a published efficacy result.",
+        "sources": [
+          {
+            "title": "RESONATE • clinical trial of the Motif XCS System",
+            "url": "https://clinicaltrials.gov/study/NCT07594483",
+            "locator": "Device under investigation and trial endpoints; not production drawings"
+          },
+          {
+            "title": "UTHealth • RESONATE study site",
+            "url": "https://med.uth.edu/psychiatry/2026/11/16/resonate-trial-brain-stimulation-depression-recruitment/",
+            "locator": "XCS study recruitment and investigational status, 16 November 2026"
+          }
+        ]
+      },
+      {
+        "field": "Tip and exposed site geometry",
+        "status": "reported",
+        "value": "Reference prototype only: opposing 1.5 mm circular contacts. The trial registration does not establish identical dimensions for the XCS clinical system.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "RESONATE • clinical trial of the Motif XCS System",
+            "url": "https://clinicaltrials.gov/study/NCT07594483",
+            "locator": "Device under investigation and trial endpoints; not production drawings"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "status": "reported",
+        "value": "The research prototype’s backscatter transmits device diagnostics; it does not establish neural recording capability for the clinical XCS device.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "RESONATE • clinical trial of the Motif XCS System",
+            "url": "https://clinicaltrials.gov/study/NCT07594483",
+            "locator": "Device under investigation and trial endpoints; not production drawings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "DOT implant",
+        "role": "The trial describes an externally powered implanted cortical stimulator."
+      },
+      {
+        "name": "External wearable transmitter",
+        "role": "Supplies magnetic energy to the implant."
+      },
+      {
+        "name": "Published reference prototype",
+        "role": "Opposed circular contacts on glass caps are documented for the research prototype, not confirmed current clinical geometry."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Acute motor activation is not treatment of depression",
+        "detail": "The acute cortical response was a feasibility demonstration using research hardware. It does not establish antidepressant efficacy, nor does study recruitment constitute an outcome.",
+        "sources": [
+          {
+            "title": "Woods et al. • miniature epidural cortical stimulators",
+            "url": "https://doi.org/10.1126/sciadv.adn0858",
+            "locator": "Results, Methods: electrode configurations and impedance; Supplementary Fig. S3"
+          },
+          {
+            "title": "RESONATE • clinical trial of the Motif XCS System",
+            "url": "https://clinicaltrials.gov/study/NCT07594483",
+            "locator": "Device under investigation and trial endpoints; not production drawings"
+          },
+          {
+            "title": "UTHealth • RESONATE study site",
+            "url": "https://med.uth.edu/psychiatry/2026/11/16/resonate-trial-brain-stimulation-depression-recruitment/",
+            "locator": "XCS study recruitment and investigational status, 16 November 2026"
+          }
+        ]
+      }
+    ]
+  }
+}

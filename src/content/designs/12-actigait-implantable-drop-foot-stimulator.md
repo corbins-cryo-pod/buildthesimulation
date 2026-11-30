@@ -115,7 +115,7 @@ Every field follows the shared implant-device template. Values belong to a named
 | Preclinical cohort |  |
 | Follow-up duration | Later study evaluates baseline and 36 months |
 | Indications | Central drop foot after stroke or MS with response to surface stimulation |
-| Trials and registries | Prospective clinical studies; registry identifier not reported in audited sources |
+| Trials and registries | Sponsor-registered trial [NCT01116466](https://clinicaltrials.gov/study/NCT01116466); not identified here as the same cohort as the two published follow-ups |
 | Primary outcomes | Gait speed, endurance, timed up-and-go and quality of life |
 | Key limitations | Selected surface-stimulation responders; small uncontrolled cohorts; current product status not established |
 

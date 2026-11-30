@@ -155,7 +155,7 @@ A clinical-style surface grid, laid on the pial surface and wired out through th
 - *Registration:* ClinicalTrials.gov NCT03698149, as cited in the paper
 
 #### Evidence and limits
-- *Not covered here:* the 2023 array's overall dimensions; electrode material; no 3D model yet
+- *Not covered here:* the 2023 array's overall dimensions; electrode material; check the device viewer for asset provenance
 
 ## References
 

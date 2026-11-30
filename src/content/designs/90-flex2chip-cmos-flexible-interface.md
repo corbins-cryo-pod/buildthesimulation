@@ -2,11 +2,11 @@
 title: "Flex2Chip flexible-array CMOS interface"
 order: 90
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0059"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Capillary-assembled suspended pads connect flexible neural arrays to a CMOS-MEA. Published 720/2,200-connection layouts, 1,024 simultaneous chip channels and acute 504-site ECoG use are kept distinct."
 modality: "Cortical surface"
 website: "https://www.science.org/doi/10.1126/sciadv.adf9524"
@@ -58,10 +58,10 @@ Zhao and colleagues' 2023 paper reports a flexible thin-film electrode array joi
 | --- | --- |
 | Exposed site area | 20 µm diameter contacts [1, 2] |
 | Electrode material | Platinum leads [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Interconnect-only measurement: 76.7 ± 20.0 Ω at 1 kHz (64 pads). This is **not** the electrode–electrolyte impedance. [Fig. 2E](https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/). |
 | Noise floor or SNR |  |
 | Recording modality | CMOS-MEA readout of ECoG and slice activity [1] |
-| Sampling rate |  |
+| Sampling rate | 20000 Hz Per-channel experimental acquisition rate, not a cellular firing rate. [Source: Zhao et al. · Science Advances (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/). |
 | Stimulation capability |  |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -86,7 +86,7 @@ Zhao and colleagues' 2023 paper reports a flexible thin-film electrode array joi
 | Onboard electronics | CMOS-MEA with 26,400 active pixels and a switch matrix selecting connected pixels [1] |
 | Data path | Wired CMOS readout; 1,024 simultaneous channels maximum [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 20000 Hz Per-channel experimental acquisition rate, not a cellular firing rate. [Source: Zhao et al. · Science Advances (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity | Unencapsulated interface is delicate under external forces; silicone encapsulation lowered channel yield by 9.38% ± 14.6% [1] |

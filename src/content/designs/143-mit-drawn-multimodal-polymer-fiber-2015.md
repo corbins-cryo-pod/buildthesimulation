@@ -2,11 +2,11 @@
 title: "MIT thermally drawn multimodal polymer fiber, 2015"
 order: 143
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0084"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "All-polymer fibers integrate optical waveguides, conductive-polymer electrodes and fluidic channels. Two published cross-section designs precede the distinct 2021 hydrogel-hybrid assembly."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/nbt.3093"
@@ -59,10 +59,10 @@ Canales, Jia and colleagues' 2015 paper reports flexible polymer probes made by 
 | --- | --- |
 | Exposed site area |  |
 | Electrode material | Conductive polyethylene composite (not the tin of fiber 144) [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Design I: 0.5–2.5 MΩ at 1 kHz; distinct Design II: 3–5 MΩ at 1 kHz. Do not replace either range with a nominal mean. [Source: Canales et al. · Nature Biotechnology (2015)](https://www.nature.com/articles/nbt.3093). |
 | Noise floor or SNR |  |
 | Recording modality | Optoelectrophysiology through two months after implantation (Figure 2) [3] |
-| Sampling rate |  |
+| Sampling rate | Approximately 50 kS/s with 0.3–5 kHz signal filtering in the research electrophysiology system. [Source: Canales et al. · Nature Biotechnology (2015)](https://www.nature.com/articles/nbt.3093). |
 | Stimulation capability |  |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -71,7 +71,7 @@ Canales, Jia and colleagues' 2015 paper reports flexible polymer probes made by 
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Rodent brain, including mouse medial prefrontal cortex. Electrical sensing, illumination and fluid delivery coexist at the fiber tip. [Source: Canales et al. · Nature Biotechnology (2015)](https://www.nature.com/articles/nbt.3093). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -87,7 +87,7 @@ Canales, Jia and colleagues' 2015 paper reports flexible polymer probes made by 
 | Onboard electronics |  |
 | Data path | External: copper wires with silver paint to a PCB, fluidic tubing and an optical ferrule; not wireless [4] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | Approximately 50 kS/s with 0.3–5 kHz signal filtering in the research electrophysiology system. [Source: Canales et al. · Nature Biotechnology (2015)](https://www.nature.com/articles/nbt.3093). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |

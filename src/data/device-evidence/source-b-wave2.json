@@ -1,0 +1,4247 @@
+{
+  "66-sewing-machine-polymer-electrode-threads": {
+    "configuration": "Sewing-machine 64-thread fabricated array in the 2019 preprint; one Pt contact per thread, not a 64-contact implant in every animal.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "27.25 mm free-standing thread design length, not insertion depth.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ]
+      },
+      {
+        "field": "Shank width",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "unit": "µm",
+        "note": "Pt conductor trace 4 µm wide within the polymer ribbon."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "No fixed inter-thread pitch after placement.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "note": "Independent threads are positioned individually; pitch on the release substrate is not anatomical pitch."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "About 100 kΩ after platinum-black plating before implantation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "note": "Fig. 9 describes one rat with 24 implanted sites; test frequency for that figure is not verified, so no 1 kHz plot point is assigned."
+      },
+      {
+        "field": "Acute yield",
+        "value": "Spike waveforms observed on 28/71 implanted sites across four animals (39% as reported).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "note": "Recordings by animal: 3/22, 2/13, 7/12 and 16/24. This is not 39% of all fabricated threads."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Penetrating rat brain contacts; the implant trajectory, not a lithographic grid, sets the sampled location.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ]
+      },
+      {
+        "field": "Typical failure modes",
+        "value": "Three of the four highlighted recording animals lost their head implant prematurely.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ],
+        "note": "The fourth carried 24 implanted contacts for two months; performance need not survive connector failure."
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording head and loop",
+        "role": "One tissue-facing Pt site and a loop for temporary insertion-tool engagement."
+      },
+      {
+        "name": "Flexible ribbon",
+        "role": "Carries an insulated conductor from each independent site."
+      },
+      {
+        "name": "Bond-pad region",
+        "role": "Packages the traces for the wired recorder; outside the recording field."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Custom placement, uncertain final geometry",
+        "detail": "Individual threads can follow different insertion paths; the sewn array is not a fixed-coordinate 64-site grid.",
+        "sources": [
+          {
+            "title": "Hanson et al. · sewn threads (2019 preprint)",
+            "url": "https://doi.org/10.1101/578542",
+            "locator": "§2 and Figs. 2, 8–9; platinum traces, recordings, implant retention"
+          },
+          {
+            "title": "Hanson et al. · full primary manuscript",
+            "url": "https://www.biorxiv.org/content/10.1101/578542v1.full",
+            "locator": "Fig. 2: thread geometry; Fig. 9: longitudinal impedance"
+          }
+        ]
+      }
+    ]
+  },
+  "67-modular-polymer-probe-recording-system": {
+    "configuration": "Four-shank, 64-channel single-unit polymer array. The total animal system could combine sixteen such arrays; LFP-specific variants use a different geometry.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular contact, not wire bundle diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 314.2,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Projected circular opening: π × (nominal diameter/2)²; not electrochemical area."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Pitch",
+        "value": "Single-unit array: 20 µm gap between 20 µm disks; nearest centers are 40 µm apart. Across shanks: 250 µm edge gap and 330 µm center pitch. Do not transfer the separate LFP design’s 100 µm axial pitch.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      },
+      {
+        "field": "Shank thickness",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "unit": "µm",
+        "note": "Three trace-metal layers among four polyimide layers. The thicker temporary silicon stiffener is not retained as the active shaft."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Coated 20 µm disks were typically below 100 kΩ at 1 kHz in PBS (pH 7.5), using Ag/AgCl reference and a Pt counter electrode. This is a reported upper bound, not a mean.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Depth recordings at multiple rat brain sites; individual shanks sample nearby extracellular activity.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 40,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ],
+        "note": "Nearest-neighbor Euclidean distance on the dual-line shank: 20 µm circle diameter + 20 µm edge separation. Not pure axial spacing or the published 330 µm between shanks.",
+        "unit": "µm"
+      },
+      {
+        "field": "Silicon shuttle dimensions",
+        "value": "Removable 60 µm-wide, 30 µm-thick silicon stiffener with a 25° tip, compared with 80 µm-wide array shanks and a 45° tip. The stiffener is not left in situ.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "Four layers of polyimide around three trace-metal layers; finished array thickness 14 µm.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Four polyimide shanks",
+        "role": "Each carries 16 circular contacts in the single-unit design."
+      },
+      {
+        "name": "PEDOT:PSS electrodes",
+        "role": "Reduce electrode–electrolyte impedance over the metal sites."
+      },
+      {
+        "name": "Removable stiffener",
+        "role": "Provides rigidity during insertion only."
+      },
+      {
+        "name": "Stacking acquisition board",
+        "role": "One 64-channel digitizer per module; a 1,024-channel system combines modules."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Modularity does not multiply local density",
+        "detail": "Stacking modules expands simultaneous regional coverage; it does not increase contact density along an existing shank.",
+        "sources": [
+          {
+            "title": "Chung et al. · Neuron (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+            "locator": "Fig. 1 and STAR Methods: four-shank single-unit array; fabrication and recording"
+          },
+          {
+            "title": "Chung et al. · author-deposited primary paper",
+            "url": "https://escholarship.org/content/qt56f814hz/qt56f814hz_noSplash_b1b84cd63a56844e0f72254d990815ff.pdf",
+            "locator": "STAR Methods: in-vitro PEDOT:PSS electrode check"
+          }
+        ]
+      }
+    ]
+  },
+  "69-ucsd-high-density-transparent-graphene-array": {
+    "configuration": "The 64-contact array actually used for simultaneous electrical and two-photon measurements in mice. The paper also reports a fabricated 256-contact array. The 3D contact patch on this page depicts the 256-site design, not the 64-contact experiment.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ],
+        "note": "The Fig. 3 mouse recording array, not the larger 256-site demonstrator.",
+        "unit": "sites"
+      },
+      {
+        "field": "recordingChannels",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ],
+        "note": "Fig. 3c shows simultaneous surface-voltage traces; individual electrodes could be excluded from later analysis.",
+        "unit": "channels"
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 350,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ],
+        "note": "Regular 8 × 8 surface grid, measured along either in-plane axis.",
+        "unit": "µm"
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          },
+          {
+            "title": "UC San Diego · primary team research account",
+            "url": "https://today.ucsd.edu/story/transparent-brain-implant-can-read-deep-neural-activity-from-the-surface",
+            "locator": "Surface electrode recordings and optical ground truth"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular contact, not wire bundle diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 314.2,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          },
+          {
+            "title": "UC San Diego · primary team research account",
+            "url": "https://today.ucsd.edu/story/transparent-brain-implant-can-read-deep-neural-activity-from-the-surface",
+            "locator": "Surface electrode recordings and optical ground truth"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Projected circular opening: π × (nominal diameter/2)²; not electrochemical area."
+      },
+      {
+        "field": "Active imaging window",
+        "value": "6.4 × 6.1 mm clear area on the 256-channel variant; 3.1 × 2.8 mm for the 64-channel version.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "After Pt nanoparticles: 250 ± 56 kΩ at 1 kHz, mean ± SD across 64 sites in 1× PBS. Before: 5.4 ± 1.1 MΩ. Three-electrode bench measurement (Fig. 2c).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Electrical surface potentials plus simultaneous optical imaging for training or validation. Calcium at depth is predicted from patterns; it is not a direct electrical unit recording at the imaged depth.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          },
+          {
+            "title": "UC San Diego · primary team research account",
+            "url": "https://today.ucsd.edu/story/transparent-brain-implant-can-read-deep-neural-activity-from-the-surface",
+            "locator": "Surface electrode recordings and optical ground truth"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation output demonstrated for this array configuration.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          },
+          {
+            "title": "UC San Diego · primary team research account",
+            "url": "https://today.ucsd.edu/story/transparent-brain-implant-can-read-deep-neural-activity-from-the-surface",
+            "locator": "Surface electrode recordings and optical ground truth"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "8 × 8 sites in the in-vivo array; Fig. 4a spans 2.45 mm between the outer centers on each axis. The fabricated 256-site variant is shown separately in Fig. 1.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ],
+        "note": "1 kHz, 1× PBS, three-electrode EIS; 64 PtNP-coated sites, mean ± SD 250 ± 56 kΩ. Before coating: 5.4 ± 1.1 MΩ. Not the impedance of the leads or in-vivo tissue.",
+        "unit": "kΩ"
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ],
+        "note": "Per electrical channel on the Intan RHD2000. The calcium camera ran at about 29 frames/s, not 20 kHz.",
+        "unit": "Hz"
+      },
+      {
+        "field": "Sampling rate",
+        "value": "20 kS/s per electrophysiology channel (Intan RHD2000); roughly 29 optical frames/s. The multimodal decoder aligned signals at the optical rate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Insulation",
+        "value": "14 µm parylene-C base; 2 µm parylene-C passivation opened above each contact.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "Two stainless-steel screws over the olfactory bulb provided electrical reference and ground in the mouse experiments. The Ag/AgCl reference and Pt counter electrode were the separate bench EIS setup.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Preclinical cohort",
+        "value": "Three adult mice (reported for the study).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Cortical surface under a glass window, dura removed. V1 was the target; the array also covered adjacent S1, posterior parietal and retrosplenial cortex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      },
+      {
+        "field": "Key limitations",
+        "value": "Reported decoding used a bidirectional LSTM and a symmetric temporal window that included 1.5 s after the predicted time. That offline experiment does not demonstrate causal real-time detection at the implanted site.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Transparent conductors",
+        "role": "Two-layer doped graphene routes the surface signals."
+      },
+      {
+        "name": "Pt nanoparticle regions",
+        "role": "Lower the interfacial impedance at the 20 µm openings."
+      },
+      {
+        "name": "Optical access",
+        "role": "A microscope looks through the clear substrate and traces."
+      },
+      {
+        "name": "External decoder",
+        "role": "Relates surface features to cellular calcium responses; not an implanted electrode at depth."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Observation versus reconstruction",
+        "detail": "The array measures the surface voltage. A prediction at 250 µm depth depends on the trained relation to imaging and cannot establish a universal electrical sensing radius.",
+        "sources": [
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
+            "locator": "Fig. 1 and Results: high-density transparent electrode arrays and calcium prediction"
+          },
+          {
+            "title": "UC San Diego · primary team research account",
+            "url": "https://today.ucsd.edu/story/transparent-brain-implant-can-read-deep-neural-activity-from-the-surface",
+            "locator": "Surface electrode recordings and optical ground truth"
+          }
+        ]
+      },
+      {
+        "title": "A successful reconstruction is not a live control loop",
+        "detail": "The fitted bidirectional model used 1.5 s of future data as well as prior data. A decoder required to respond immediately cannot use the same inputs at the same prediction time.",
+        "sources": [
+          {
+            "title": "Ramezani et al. · author manuscript and figures",
+            "url": "https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf",
+            "locator": "Figs. 1–4; Methods: array preparation, electrochemical measurements, animal procedures, electrophysiology and decoding"
+          },
+          {
+            "title": "Ramezani et al. · Nature Nanotechnology",
+            "url": "https://www.nature.com/articles/s41565-023-01576-z",
+            "locator": "Figs. 2c, 3c and 4a; Methods"
+          }
+        ]
+      }
+    ]
+  },
+  "71-modular-net-high-density-arrays": {
+    "configuration": "Type I NET recording module: eight shanks, 16 sites per shank. Not the Type II/III four-shank designs or the aggregate channel count of a multi-module implant.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square opening, not a contact diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contact; use the edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 625,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Planar opening: 25 × 25 µm. Does not include coating roughness."
+      },
+      {
+        "field": "Shank spacing",
+        "value": 150,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center-to-center."
+      },
+      {
+        "field": "Shank thickness",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ],
+        "unit": "µm",
+        "note": "Overall NET device thickness; exclude temporary shuttle."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Gold sites were PEDOT:PSS-coated until each measured below 100 kΩ at 1 kHz.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          }
+        ],
+        "note": "A process acceptance threshold, not an average measured impedance."
+      },
+      {
+        "field": "Other configurations",
+        "value": "Type II: four shanks, 20 µm square sites on 35 µm centers in two columns. Type III: four shanks, 15 µm square sites at 20 µm axial pitch, one column.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Intracortical rodent recordings, including primary visual cortex. The full study employed up to 18 128-channel modules, not one 2,304-contact probe.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Eight shanks",
+        "role": "Distribute Type I recording sites over parallel tracks."
+      },
+      {
+        "name": "Flexible printed circuit",
+        "role": "Separates the compliant implanted structure from stackable electronics."
+      },
+      {
+        "name": "Microtrenches and temporary wires",
+        "role": "Align temporary shuttle wires; the wires are not recording contacts."
+      },
+      {
+        "name": "Headstage module",
+        "role": "Digitizes signals for the 128-site module."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Compare like with like",
+        "detail": "The Type I 60 µm pitch is not the 150 µm inter-shank distance; quasi-3D coverage quoted for an animal also depends on separation between modules.",
+        "sources": [
+          {
+            "title": "Zhao et al. · Nature Biomedical Engineering",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
+            "locator": "Methods: three NET designs, packaging, PEDOT:PSS screening and implantation"
+          },
+          {
+            "title": "Zhao et al. · modular architecture",
+            "url": "https://www.nature.com/articles/s41551-022-00941-y/figures/1",
+            "locator": "Fig. 1; module assembly and placement"
+          }
+        ]
+      }
+    ]
+  },
+  "77-flexible-neurochemical-recording-probe": {
+    "configuration": "Single 16-recording-contact, two-release-site parylene-C shank. The release electrode is a chemically loaded actuator, not a seventeenth recording channel.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 18,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 50,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 33,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square opening, not a contact diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contact; use the edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 1089,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Planar opening: 33 × 33 µm. Does not include coating roughness."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Shank width",
+        "value": 350,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Shank thickness",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 16.18,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Coated sites, 1 kHz, electrochemical bench characterization: 16.18 ± 0.14 kΩ (mean ± SE, 128 contacts). Pre-coating: 387.64 ± 9.04 kΩ. Not either drug-release pad."
+      },
+      {
+        "field": "Chemical release electrodes",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ],
+        "unit": "sites",
+        "note": "Each 40 × 400 µm. Their electrical drive changes local drug delivery; this is not a conventional electrical neural-stimulation field."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute rat barrel cortex recordings during controlled local neurochemical modulation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording contacts",
+        "role": "Sixteen PEDOT:PSS-coated sites transduce extracellular potential."
+      },
+      {
+        "name": "Release sites",
+        "role": "Two larger pads host the electrochemically actuated drug reservoir."
+      },
+      {
+        "name": "Parylene laminate",
+        "role": "Carries separate traces for release and for readout."
+      },
+      {
+        "name": "Flex-to-headstage adapter",
+        "role": "Routes sensing and release circuits to separate external instruments."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Why release and recording need separate overlays",
+        "detail": "During the five-second release stimulus, artifacts prevent reliable interpretation of neural activity. The post-release response is evidence of local modulation, not a mapped current field.",
+        "sources": [
+          {
+            "title": "Flexible neural probe with chemical release · Microsystems & Nanoengineering (2024)",
+            "url": "https://doi.org/10.1038/s41378-024-00685-6",
+            "locator": "Fig. 2, electrochemical impedance; Results, release and recording"
+          },
+          {
+            "title": "Device design and packaging · Fig. 1",
+            "url": "https://www.nature.com/articles/s41378-024-00685-6/figures/1",
+            "locator": "Recording and chemical release electrode layout"
+          }
+        ]
+      }
+    ]
+  },
+  "79-hydrogel-hybrid-multifunctional-fiber-probe": {
+    "configuration": "Hydrogel-hybrid probe with three electrode fibers, each collectively wiring seven tin microwires. A drawing of 21 wire ends is not a 21-channel readout.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 21,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "Electrode material",
+        "value": "Tin microwires in polyetherimide insulation. Individual tin wires average 4.75 ± 2.22 µm diameter.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Each group of seven wires shares one signal lead. A nearby unit may appear on more than one group.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Fig. 1i measures tip impedance at 1 kHz in the straight and 90° bent states; bending did not significantly alter it (paired p = 0.5232).",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ],
+        "note": "This is a fiber-electrode measurement, not 21 independent wire spectra."
+      },
+      {
+        "field": "Optical waveguide diameter",
+        "value": 105.9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Mean ± 8.0 µm; not the whole probe diameter."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse brain, with shank-tip electrical recording and colocated optical/fluidic access.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No electrical stimulation-contact count in the characterized mode; optical and chemical delivery use separate structures.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Grouped tin conductors",
+        "role": "Seven microwires form each collectively connectorized electrode fiber."
+      },
+      {
+        "name": "Central waveguide",
+        "role": "Guides light from a remote source."
+      },
+      {
+        "name": "Fluid channels",
+        "role": "Deliver compounds separately from the optical and electrical paths."
+      },
+      {
+        "name": "Hydrogel matrix",
+        "role": "Binds component fibers mechanically and changes compliance with hydration."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Mechanical compliance versus spatial information",
+        "detail": "Tying wires together simplifies connectorization; it also collapses seven tissue contacts into one potential. Wire count does not establish localization precision.",
+        "sources": [
+          {
+            "title": "Hydrogel-hybrid probes · Nature Communications (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/",
+            "locator": "Fig. 1; construction, shared wire connections and bending test"
+          },
+          {
+            "title": "Primary laboratory PDF · MIT",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
+            "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      }
+    ]
+  },
+  "81-neurostring-neurochemical-sensor": {
+    "configuration": "Three-channel NeuroString brain configuration for electrochemical monoamine sensing. Its outputs are chemical-dependent currents, not extracellular AP channels.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Electrochemical sensing, not a count of extracellular-voltage recording channels.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ]
+      },
+      {
+        "field": "Chemical sensing channels",
+        "value": 3,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ],
+        "unit": "channels"
+      },
+      {
+        "field": "Voltammetry sweep repetition",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Triangular FSCV scans used in the optogenetic test; not an electrophysiology sampling rate."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": "No neural voltage sampling-rate value applies.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ],
+        "note": "400 V/s is scan slew rate; 10 Hz is the stated scan repetition in the example."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No tissue-stimulation contacts.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ],
+        "note": "The electrochemical measuring waveform is not a clinical stimulation waveform."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Oxidation/reduction currents at a nanocarbon–electrolyte interface. Compare calibrated voltammograms for analyte identification, rather than labeling a potential as a neuron spike.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "The three-channel brain configuration samples local monoamine changes. Distinct elongated versions were developed for the gut.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Elastic strings",
+        "role": "Accommodate deformation of moving tissue."
+      },
+      {
+        "name": "Electroactive tips",
+        "role": "A nanostructured carbon composite senses redox-active molecules."
+      },
+      {
+        "name": "SEBS enclosure",
+        "role": "Passivates the leads while exposing the tip."
+      },
+      {
+        "name": "External potentiostat",
+        "role": "Applies a scan waveform and records electrochemical current."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Chemical specificity is not automatic",
+        "detail": "Catecholamines can have similar response shapes and pH can affect calibration. An example labeled catecholamine is not proof of dopamine alone.",
+        "sources": [
+          {
+            "title": "Li et al. · Nature (2022)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+            "locator": "Fig. 2 and Methods: electrochemical calibration and in-vivo FSCV"
+          },
+          {
+            "title": "Stanford · NeuroString research account",
+            "url": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
+            "locator": "Distinct brain and gut sensing use cases"
+          }
+        ]
+      }
+    ]
+  },
+  "90-flex2chip-cmos-flexible-interface": {
+    "configuration": "504-site Flex2Chip ECoG grid on mouse cortex, connected to a separate rigid CMOS-MEA. The 720-site slice array and 2,200-site connector are different demonstrators.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 504,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular contact, not wire bundle diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 314.2,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Projected circular opening: π × (nominal diameter/2)²; not electrochemical area."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Data path",
+        "value": "A CMOS switch matrix routes up to 1,024 of 26,400 pixels. The selected ECoG array only has 504 physical sites; contact yield affects usable channels.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not established for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "note": "The 1,024-channel chip capacity is not an experimental count of working ECoG sites. The matching yield for every one of these particular sites was not established here."
+      },
+      {
+        "field": "Contact footprint",
+        "value": "760 × 760 µm active ECoG area. Connector pitch (50 µm), CMOS pixel pitch (17.5 µm) and the 90 µm slice-array pitch do not establish a pitch for this ECoG variant.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ]
+      },
+      {
+        "field": "Connector impedance",
+        "value": 76.7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ],
+        "unit": "Ω",
+        "note": "76.7 ± 20 Ω at 1 kHz across 64 interconnects (Fig. 2E); this measures the dry chip-to-flex connection, not electrode-to-electrolyte impedance."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute recordings from the exposed mouse motor/somatosensory cortical surface; the compliant array, not the CMOS die, contacts the cortex.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Distal recording pads",
+        "role": "The flexible 504-site ECoG interface contacts tissue."
+      },
+      {
+        "name": "Polyimide cable",
+        "role": "Insulated platinum leads connect the tissue-facing array to the proximal contact field."
+      },
+      {
+        "name": "Suspended contact pads",
+        "role": "Conform to their rigid CMOS mating pads."
+      },
+      {
+        "name": "CMOS matrix",
+        "role": "Selects which pixels are read concurrently."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Connector success is not cortical recording yield",
+        "detail": "A passing ohmic interconnect does not establish low tissue-interface impedance. Do not plot the 76.7 Ω connector test as an electrode value.",
+        "sources": [
+          {
+            "title": "Zhao et al. · Science Advances (2023)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+            "locator": "Fig. 2E, cortical ECoG demonstration, and Methods: CMOS-MEA"
+          },
+          {
+            "title": "Institutional copy · original Flex2Chip paper",
+            "url": "https://open.metu.edu.tr/bitstream/handle/11511/111087/sciadv.adf9524.pdf",
+            "locator": "Connector, flexible array and readout geometry"
+          }
+        ]
+      }
+    ]
+  },
+  "92-ultra-flexible-tentacle-electrodes": {
+    "configuration": "256-contact rat UFTE: four 64-fiber bundles, one mechanically independent contact per fiber. Not the separate tetrode configuration.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Contact edge length",
+        "value": 13,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square opening, not a contact diameter."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square contact; use the edge length.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": 169,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Planar opening: 13 × 13 µm. Does not include coating roughness."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 54,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Electrode–electrolyte test, PEDOT:PSS coated electrodes: 54 ± 16 kΩ (mean ± SD), 1 kHz, 243 functional contacts; not all 256 sites."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "No fixed histological site lattice after independent fibers are implanted.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ]
+      },
+      {
+        "field": "Fiber width",
+        "value": 7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Fiber thickness",
+        "value": 2.4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "High-SNR examples are individual sorted units: the paper gives 89.2 for one dorsal hippocampal unit, not the median SNR or a guaranteed system rating.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Rodent cortical and hippocampal tracks, including medial prefrontal cortex, retrosplenial cortex and dorsal/intermediate hippocampus.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Independent fibers",
+        "role": "Each Ti/Au trace is encapsulated between polyimide layers."
+      },
+      {
+        "name": "PEDOT:PSS tips",
+        "role": "Single localized opening per fiber in this array."
+      },
+      {
+        "name": "Primary tether loop",
+        "role": "Mechanically engages the temporary insertion tool."
+      },
+      {
+        "name": "Four electronics banks",
+        "role": "256 acquisition paths, four 64-channel chips; one headstage can serve the full array."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Mechanical independence, uncertain position",
+        "detail": "Separating fibers reduces shared mechanical constraint but removes a simple fixed post-implant site grid. Neither high-SNR unit examples nor 256 printed contacts guarantee 256 sorted neurons.",
+        "sources": [
+          {
+            "title": "Yaşar et al. · Nature Communications (2024)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+            "locator": "Fig. 2b and Methods: 256-site UFTE, 1 kHz test and 20 kS/s readout"
+          },
+          {
+            "title": "ETH Zürich · original UFTE publication",
+            "url": "https://ethz.ch/content/dam/ethz/special-interest/itet/biomedical-engineering/yaniklab-dam/documents/Yasar24_UFTE%20technology.pdf",
+            "locator": "Design, rat experiments and contact-specific performance"
+          }
+        ]
+      }
+    ]
+  },
+  "94-argo-microwire-cmos-recording-system": {
+    "configuration": "Rat penetrating Argo array, 1,300 microwires, not the high-channel-count sheep surface experiment. Underlying 256 × 256 CMOS readout is common infrastructure.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1300,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 32000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "unit": "mm",
+        "note": "Study wire free length, not depth of every recording."
+      },
+      {
+        "field": "Microwire diameter",
+        "value": 18,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "unit": "µm",
+        "note": "PtIr wire body; not exposed contact diameter of the sharpened tip."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "300–500 kΩ at 1 kHz in saline, typical electrode range.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "note": "Not a per-array mean, an impedance drift measurement or the 10 MΩ amplifier compatibility limit."
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not established for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ],
+        "note": "Counts of chip pixels (65,536), wires (1,300) and detected single units (791) are not interchangeable. Actual usable independent wire signals depend on connectivity."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute penetrating rat cortical recording; a separate flat-tip array recorded field potentials from the sheep cortical surface.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ]
+      },
+      {
+        "field": "CMOS readout dimensions",
+        "value": "256 × 256 pixels, 50 µm pixel pitch; transport and wire bonding determine usable connected signals.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Penetrating PtIr wires",
+        "role": "Insulated wire bodies lead to exposed sharpened tips."
+      },
+      {
+        "name": "Bundle spacers",
+        "role": "Establish nominal spacing prior to distal release."
+      },
+      {
+        "name": "CMOS pixel array",
+        "role": "Many amplifier pixels interface with the proximal bundle."
+      },
+      {
+        "name": "External readout",
+        "role": "Collects digitized voltages for analysis; no implanted wireless transmitter in this study."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Count three separate things",
+        "detail": "Argo’s 65,536 electronics pixels, 1,300 wires and 791 detected single units are each meaningful, but none is a substitute for another.",
+        "sources": [
+          {
+            "title": "Argo · Journal of Neural Engineering (2021)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+            "locator": "Methods, Table 1 and Figs. 2, 5–6"
+          },
+          {
+            "title": "Argo · publisher record",
+            "url": "https://doi.org/10.1088/1741-2552/abd0ce",
+            "locator": "Rat penetrating array versus sheep surface demonstration"
+          }
+        ]
+      }
+    ]
+  },
+  "96-stanford-microwire-cmos-bundles-2020": {
+    "configuration": "251-wire glass-insulated PtIr mouse-size bundle / high-resolution CMOS-MEA configuration. Distinct 138-wire retinal and 8,640-wire connectivity examples are not pooled.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 251,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Microwire diameter",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ],
+        "unit": "µm",
+        "note": "PtIr core of the mouse bundle, with 1 µm glass; not the exposed aperture area."
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Not established for this configuration",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ],
+        "note": "Up to 1,024 CMOS readout channels can be selected, but this attached bundle has only 251 wires. Number of distinct functioning wires cannot be inferred from pixel count."
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "1–2 mm released length for mouse bundles. Different wire materials and free lengths have different buckling limits.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "Bare CMOS: 5.0 ± 1.5 µV RMS; after coupling the 251-wire bundle in saline: 6.0 ± 2.2 µV RMS, Fig. 4D, 10 Hz–10 kHz.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Fig. 4C reports 1 kHz impedance before/after functionalization on 150 gold wires. That assay is not a measurement of this PtIr bundle.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute penetrating mouse recordings; the rat retinal preparation uses a separate 138-wire bundle on a surface.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Metal core and glass insulation",
+        "role": "Define each fine penetrating conductor."
+      },
+      {
+        "name": "Released wire ends",
+        "role": "Separate distally to enter tissue."
+      },
+      {
+        "name": "Proximal bundle face",
+        "role": "Presses onto a dense array of chip pads."
+      },
+      {
+        "name": "CMOS readout and mapping",
+        "role": "Assigns connected pixels; multiple pixels may land on one wire."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Geometry on the chip is not geometry in tissue",
+        "detail": "Recording from multiple pads that touch one wire provides redundant pathways, not multiple independent spatial measurements.",
+        "sources": [
+          {
+            "title": "Obaid et al. · Science Advances (2020)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+            "locator": "Figs. 3–5; 251-wire noise measurement, pressure interface and mouse/retina experiments"
+          },
+          {
+            "title": "Stanford · published paper",
+            "url": "https://med.stanford.edu/content/dam/sm/chichilnisky/documents/publications/Obaid2020b.pdf",
+            "locator": "Fig. 4; 150-wire Au impedance versus 251-wire PtIr noise test"
+          }
+        ]
+      }
+    ]
+  },
+  "100-microseeg-flexible-stylet-depth-electrode": {
+    "configuration": "Short 64-contact PEDOT:PSS µSEEG used for acute human cortical recording. Not the 128-contact long version or separate 1 mm PtNR stimulation contacts.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 64,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular contact, not wire bundle diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 314.2,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Projected circular opening: π × (nominal diameter/2)²; not electrochemical area."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "30 kS/s raw with acquisition filter cutoffs of 1 Hz and 7.5 kHz; 1 kS/s downstream analysis is not the acquisition sample rate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ]
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "Short 64 recording span is 3.80 mm (supplementary table), not the complete lead length.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ]
+      },
+      {
+        "field": "Human subjects",
+        "value": "Two acute intraoperative participants; short 64-contact PEDOT:PSS versions. The cross-section/insulation depends on subject and variant.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Separate stylet robustness test: 1 kHz, 33.0 ± 2.5 kΩ before and 35.0 ± 3.7 kΩ after stylet insertion.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "note": "Not represented as the in-vivo human 64-site impedance or evidence of safe chronic stimulation."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No independently established stimulation contact count for this short human recording configuration.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ],
+        "note": "The paper’s separate large PtNR bench test does not transfer to small PEDOT recording contacts."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Acute human cortical trajectories sampled depth-resolved voltage; other species and long leads were separate experiments.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Linear microcontacts",
+        "role": "Tissue-facing polymer ribbon carries 20 µm PEDOT:PSS sites in the short 64-site layout."
+      },
+      {
+        "name": "Stylet channel",
+        "role": "Temporarily accommodates a stiff support, separate from signal traces."
+      },
+      {
+        "name": "Flexible interconnect",
+        "role": "Insulates the signal routes to the connector."
+      },
+      {
+        "name": "External electronics",
+        "role": "Intan readout records raw signals; offline filtering, referencing and downsampling occur later."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A long lead is not a long active array",
+        "detail": "Contact span, physical cable length, shaft width and permissible stimulation area vary separately between versions. A depth path alone establishes none of them.",
+        "sources": [
+          {
+            "title": "Flexible µSEEG · Nature Communications (2024)",
+            "url": "https://www.nature.com/articles/s41467-023-43727-9",
+            "locator": "Human short 64-contact recording, separate large PtNR stimulation test and Methods"
+          },
+          {
+            "title": "UC San Diego · published paper and supplement",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-01/Flexible%2CScalable%2CHigh%20Channel%20Count%20Stereo-Electrode%20for%20Recording%20in%20the%20Human%20Brain-Reduced.pdf",
+            "locator": "Acquisition at 30 kHz; supplementary Tables 2–3 identify variants"
+          }
+        ]
+      }
+    ]
+  },
+  "102-neurotassel-elastocapillary-filament-arrays": {
+    "configuration": "16-channel Neurotassel used for longitudinal mouse medial prefrontal recordings; distinguish the 1,024-channel fabrication demonstration.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal circular contact, not wire bundle diameter."
+      },
+      {
+        "field": "Exposed site area",
+        "value": 78.5,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ],
+        "unit": "µm²",
+        "note": "Projected circular opening: π × (nominal diameter/2)²; not electrochemical area."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 40000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "No single preserved three-dimensional site pitch after bundling and release.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Platinization reduced the recording-site impedance from above 1 MΩ to roughly 50 kΩ at 1 kHz in the cited preparation; Fig. 6J aggregates multiple designs.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      },
+      {
+        "field": "Shank width and thickness",
+        "value": "Individual 16-channel-version filaments were 12 × 3 µm in section; the assembled bundle was about 55 µm in diameter.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      },
+      {
+        "field": "Reference and ground",
+        "value": "The chronic experiments reserved a microelectrode as an internal reference fallback if the external reference failed.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse medial prefrontal cortex; chronic recordings and learning-task example use 16-channel arrays.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "PI/metal filaments",
+        "role": "Compliant polymer ribbons with electrical leads."
+      },
+      {
+        "name": "Plated contacts",
+        "role": "Ten-micrometer nominal contact diameter in the 16-site design."
+      },
+      {
+        "name": "Dissolvable assembly matrix",
+        "role": "Temporarily gathers/stiffens the fibers; not part of the long-term electrical interface."
+      },
+      {
+        "name": "Flexible circuit",
+        "role": "Routes recording channels to external amplification and digitization."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Capacity versus demonstrated use",
+        "detail": "Large fabricated bundles show that many traces can be manufactured; enduring single-unit recordings in the selected experiment used 16 channels.",
+        "sources": [
+          {
+            "title": "Elastocapillary Neurotassels · Science Advances (2019)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+            "locator": "Figs. 1, 5–6; Methods: electrophysiological data acquisition"
+          },
+          {
+            "title": "Original publication · Neurotassels",
+            "url": "https://doi.org/10.1126/sciadv.aav2842",
+            "locator": "Elastocapillary assembly and multiple fabricated channel counts"
+          }
+        ]
+      }
+    ]
+  },
+  "109-chime-glass-gold-microwire-cmos": {
+    "configuration": "CHIME glass–gold microwires with MEA1k readout in the mouse main olfactory bulb. The camera-chip demonstration has different sampling rules.",
+    "claims": [
+      {
+        "field": "Electrode count",
+        "value": "200–500 wires in tested bundles; 86 channels carried spike events in the published MEA1k olfactory-bulb example. Not every fabricated wire is demonstrated to carry a distinct spike signal.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate mean interwire spacing in the insertion tests; not a fixed ordered three-dimensional lattice."
+      },
+      {
+        "field": "Electrode lengths",
+        "value": "The Results describe exposing the last 2 mm; Methods report a roughly 2–5 mm released range. Neither is measured depth for every wire.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      },
+      {
+        "field": "Readout capacity",
+        "value": 1024,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ],
+        "unit": "selectable pixels",
+        "note": "Of 26,400 MEA1k pixels, not necessarily 1,024 distinct tissue contacts."
+      },
+      {
+        "field": "Sampling rate",
+        "value": "The separate camera readout runs at 1.7 kHz full frame to 200 kHz in its smallest window. Those are not MEA1k recording rates.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      },
+      {
+        "field": "Noise floor or SNR",
+        "value": "MEA1k saline RMS 24.2 ± 7.7 µV before correlated-noise subtraction; residual 6.5 ± 2.6 µV afterward. Do not compare a processed value against a raw comparator.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse main olfactory bulb; glass-insulated wires convert a planar readout into depth recordings.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Glass–gold microwire",
+        "role": "Thin gold core in a glass sheath."
+      },
+      {
+        "name": "Distal electrode",
+        "role": "Electrodeposited layers couple tissue potential into the wire."
+      },
+      {
+        "name": "Gold bump interface",
+        "role": "Pressure contacts on the chip side connect wires to pixels."
+      },
+      {
+        "name": "CMOS acquisition",
+        "role": "Pixel-to-wire mapping and signal conditioning depend on the chosen chip."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Camera speed is window dependent",
+        "detail": "Higher camera sampling rates require fewer pixels per frame. Neither the sensor’s nominal pixel count nor its fastest readout mode describes the olfactory-bulb MEA1k experiment.",
+        "sources": [
+          {
+            "title": "Kollo et al. · Frontiers in Neuroscience (2020)",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+            "locator": "Methods and Figs. 3–6: CHIME, two readout architectures"
+          },
+          {
+            "title": "CHIME · primary manuscript archive",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432274/",
+            "locator": "Microwire attachment, acute recordings and noise processing"
+          }
+        ]
+      }
+    ]
+  },
+  "135-mote-optoelectronic-tetherless-recorder-2025": {
+    "configuration": "One MOTE: two different-sized platinum contacts form one differential recording channel. Optical power and pulse-position uplink are not optogenetic stimulation.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 294.25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal tissue-contact center spacing; not the readout or connector pitch."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "The two Pt contacts are rectangular and unequal.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      },
+      {
+        "field": "Recording contact dimensions",
+        "value": "28.5 × 30.5 µm and 12.5 × 23 µm; each electrode measures a local potential, and the amplifier takes their difference.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      },
+      {
+        "field": "Exposed site area",
+        "value": "869.25 µm² and 287.5 µm² nominal rectangular areas.",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ],
+        "note": "28.5 × 30.5 and 12.5 × 23. These are separate planar pads, not interchangeable effective areas."
+      },
+      {
+        "field": "Signal bandwidth",
+        "value": "Front-end designed for a low-frequency corner below 10 Hz and an upper corner above 10 kHz; 14.8 µV RMS reported noise.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No stimulation output in the demonstrated MOTE recorder.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "Neural voltage is encoded in optical pulse timing. Receiver timestamp resolution is not the neural waveform sampling rate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Shallow cortex in awake mice (roughly 100–400 µm studied). A modeled deeper optical link is not comparable to an implanted-depth measurement.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Asymmetric contact pair",
+        "role": "Couples the differential extracellular voltage."
+      },
+      {
+        "name": "Low-power CMOS amplifier",
+        "role": "Conditioning precedes pulse-position encoding."
+      },
+      {
+        "name": "Photovoltaic LED",
+        "role": "Harvests incident light and transmits optical pulses."
+      },
+      {
+        "name": "External receiver",
+        "role": "Recovers the timing code and reconstructs neural voltage."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Optical range constrains a tetherless implant",
+        "detail": "Removing a wire trades cable artifacts for dependence on optical coupling, tissue attenuation and receiver placement; the 6 mm figure is hypothetical.",
+        "sources": [
+          {
+            "title": "MOTE · Nature Electronics (2025)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12727521/",
+            "locator": "Fig. 1, signal path, amplifier and animal results"
+          },
+          {
+            "title": "MOTE · primary engineering table",
+            "url": "https://www.nature.com/articles/s41928-025-01484-1/tables/2",
+            "locator": "Extended Data Table 2; system power and device reporting"
+          }
+        ]
+      }
+    ]
+  },
+  "137-scope-subdural-cmos-optical-probe": {
+    "configuration": "SCOPe subdural bidirectional optical CMOS interface: LEDs for light delivery and SPADs for fluorescence detection; no neural-voltage electrodes.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": "No tissue-facing electrical recording contacts.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Optical image pixels, not neural-voltage channels.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Optical output, no drive-current contacts.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": "Optical frames per second are not neural-voltage samples per second.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "No electrode-electrolyte interface.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "LED areas and photosensitive areas are not electrode openings.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Use optical pixel pitch rather than an electrode pitch.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      },
+      {
+        "field": "Optical pixel pitch",
+        "value": 25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ],
+        "unit": "µm",
+        "note": "SPAD pitch in the cited design."
+      },
+      {
+        "field": "Optical frame rate",
+        "value": 40,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ],
+        "unit": "frames/s",
+        "note": "In-vivo reconstruction example. Published hardware maximum: 200 full-array fps or 400 half-array fps (supplement); not the animal recording rate."
+      },
+      {
+        "field": "Optical stimulation emitters",
+        "value": 48,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ],
+        "unit": "LEDs",
+        "note": "24 blue and 24 red. These are optical, not electrical stimulation channels."
+      },
+      {
+        "field": "Optical resolution",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ],
+        "unit": "µm",
+        "note": "Reported spatial resolution; not the 25 µm detector pitch."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Cortical surface in the subdural space; fluorescence encoding and decoding depend on optics and reporter expression.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "μLED pairs",
+        "role": "Deliver patterned colored light."
+      },
+      {
+        "name": "SPAD array",
+        "role": "Detects photons rather than extracellular current."
+      },
+      {
+        "name": "Coded optical stack",
+        "role": "Encodes light for computational reconstruction."
+      },
+      {
+        "name": "Flex interposer",
+        "role": "Tethers power and data to FPGA/readout hardware."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not draw an electrical field around an optical imager",
+        "detail": "Illumination, photon transport, indicator response and computational reconstruction jointly set the observable field. An LED is not a tissue-return electrode.",
+        "sources": [
+          {
+            "title": "SCOPe · Nature Electronics (2024)",
+            "url": "https://www.nature.com/articles/s41928-024-01209-w",
+            "locator": "Subdural mouse and macaque optical measurements"
+          },
+          {
+            "title": "SCOPe · published engineering supplement",
+            "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf",
+            "locator": "Tables S1–S6; photon counting, dimensions and image frame rates"
+          }
+        ]
+      }
+    ]
+  },
+  "143-mit-drawn-multimodal-polymer-fiber-2015": {
+    "configuration": "All-polymer fiber Design I (two conductive-polyethylene electrodes). Design II had four electrodes and a different impedance. The seven-wire tin architecture is a separate device.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 50000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Design I: 0.5–2.5 MΩ at 1 kHz; distinct Design II: 3–5 MΩ at 1 kHz. Do not replace either range with a nominal mean.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "Approximately 50 kS/s with 0.3–5 kHz signal filtering in the research electrophysiology system.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Rodent brain, including mouse medial prefrontal cortex. Electrical sensing, illumination and fluid delivery coexist at the fiber tip.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Optical delivery is a separate modality; conductive recording regions are not demonstrated independent electrical stimulators.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "Output connectors",
+        "value": "Electrical PCB connections are separate from the optical ferrule and fluidic tubing; passive fiber needs external instruments.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Conductive-polyethylene electrodes",
+        "role": "Run along the drawn fiber to the exposed tip."
+      },
+      {
+        "name": "Polymer waveguide",
+        "role": "Guides externally generated light."
+      },
+      {
+        "name": "Fluid channel",
+        "role": "Transfers infusion from an external reservoir."
+      },
+      {
+        "name": "Multimodal backend",
+        "role": "Separates the optical, electrical and fluid connections."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Co-location is not identical spread",
+        "detail": "Optical irradiance, chemical diffusion and the extracellular electrical sensitivity all extend differently from the same tip. One activation radius does not describe them.",
+        "sources": [
+          {
+            "title": "Canales et al. · Nature Biotechnology (2015)",
+            "url": "https://www.nature.com/articles/nbt.3093",
+            "locator": "Figs. 1–2: Design I and II; optoelectrophysiology"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      }
+    ]
+  },
+  "144-mit-drawn-tin-multielectrode-fiber-2015": {
+    "configuration": "Seven-electrode tin/PEI fiber arrangement; not a 36-electrode drawing demonstration, not the separate all-polymer waveguide/fluidic device.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 50000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Electrode material",
+        "value": "Tin conductors inside polyetherimide insulation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "Fiber diameter",
+        "value": 85,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "µm",
+        "note": "After outer-cladding removal in Fig. 3; unetched example about 416 µm."
+      },
+      {
+        "field": "Microwire diameter",
+        "value": 5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate tin-wire diameter in the scaled seven-electrode structure; not a 5 µm diameter whole fiber."
+      },
+      {
+        "field": "Impedance (with measurement frequency)",
+        "value": "Published mean magnitude 892 ± 313 kΩ for the tin recording electrodes; Fig. 3f gives frequency dependence.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ],
+        "note": "Not the 0.5–2.5 MΩ CPE Design I distribution from another fiber."
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse medial prefrontal cortex, extracellular recording from multiple nearby sites.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Selected seven-wire recording geometry does not incorporate the light-delivery pathway of the separate multimodal polymer probe.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Tin conductors",
+        "role": "Metal microwires terminate at the fiber cross section."
+      },
+      {
+        "name": "PEI insulation",
+        "role": "Separates parallel electrical pathways."
+      },
+      {
+        "name": "Reduced outer cladding",
+        "role": "Shrinks the implanted cross-sectional envelope."
+      },
+      {
+        "name": "External acquisition",
+        "role": "Collects electrode voltages for filtering and digitization."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An optical experiment is not an on-fiber light guide",
+        "detail": "The work used light-evoked recordings, but that does not establish that the seven-tin-electrode cross-section generates or routes light itself.",
+        "sources": [
+          {
+            "title": "Canales et al. · multielectrode metal fibers",
+            "url": "https://www.nature.com/articles/nbt.3093/figures/3",
+            "locator": "Fig. 3: seven-wire tin geometry and impedance spectrum"
+          },
+          {
+            "title": "MIT · primary Canales paper",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
+            "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      }
+    ]
+  },
+  "146-mit-graphite-polymer-multifunctional-fiber-2017": {
+    "configuration": "2017 graphite-doped polymer multifunctional fiber, six recording electrodes, one optical waveguide, two fluidic channels; nominal 200 µm test configuration.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 6,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ],
+        "unit": "sites",
+        "note": "Tissue-facing contacts in the named configuration; excludes connector pads and readout pixels."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 6,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ],
+        "unit": "channels",
+        "note": "Named configuration; not the number of distinct isolated units."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 50000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Per-channel experimental acquisition rate, not a cellular firing rate."
+      },
+      {
+        "field": "Fiber diameter",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ],
+        "unit": "µm",
+        "note": "Nominal experimental configuration in the reported 180–220 µm fabrication range."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 620,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "1 kHz after overnight saline soak, 0.62 ± 0.23 MΩ. Before soaking: 1.31 ± 0.27 MΩ. This row uses bench impedance, not a chronic in-vivo reading."
+      },
+      {
+        "field": "Longitudinal contact impedance",
+        "value": "At 1 kHz in vivo: 0.67 ± 0.12 MΩ at day 3 and 0.71 ± 0.13 MΩ at three months. Do not pool with the saline measurement.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ]
+      },
+      {
+        "field": "Sampling rate",
+        "value": "50 kS/s, band-limited to 0.3–5 kHz for the reported recordings.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Mouse brain, including medial prefrontal cortex; electrically recorded spike waveforms are distinct from the optical input.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "Waveguide delivers externally generated optical stimulation; the six electrode regions are identified as recording sites.",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Six composite electrodes",
+        "role": "Graphite-doped conductive polymer carries signals to pins."
+      },
+      {
+        "name": "Central waveguide",
+        "role": "Guides light from the fiber connector."
+      },
+      {
+        "name": "Two fluid channels",
+        "role": "Carry independent fluid delivery."
+      },
+      {
+        "name": "External interface",
+        "role": "Separate recording, optical and fluid connectors enable each operation."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Hydration changes the bench result",
+        "detail": "The 1 kHz impedance falls after a saline soak; chemical environment and elapsed time belong beside any graph point.",
+        "sources": [
+          {
+            "title": "Park et al. · Nature Neuroscience (2017)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+            "locator": "Fig. 1 and Methods: electrophysiology and impedance in saline and in vivo"
+          },
+          {
+            "title": "MIT McGovern · primary published paper",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2019/01/One-step-optogenetics-with-multifunctional-flexible-polymer-fibers.pdf",
+            "locator": "Cross section, recording system and optical path"
+          }
+        ]
+      }
+    ]
+  }
+}

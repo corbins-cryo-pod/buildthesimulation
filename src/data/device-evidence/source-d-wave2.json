@@ -1,0 +1,2293 @@
+{
+  "185-merf-ultraflexible-nhp-array-cebsit": {
+    "configuration": "MERF two-shank 128-site device used in macaque cortex, not the total across implants.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 30,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ],
+        "unit": "µm",
+        "note": "Axial center spacing."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 25,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ],
+        "unit": "mm",
+        "note": "Full shank length; the active recording span in this configuration was 1.9 mm."
+      },
+      {
+        "field": "activeArrayLengthMm",
+        "value": 1.9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "Array layout",
+        "value": "Two polyimide shanks with 64 edge-mounted circular recording sites per shank.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://cebsit.cas.cn/yjz/zzt/xw/202310/t20231030_6910915.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "Contact coating",
+        "value": "Iridium oxide or PEDOT:PSS, as distinct surface treatments.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Ultraflexible shanks",
+        "role": "Two narrow polyimide carriers hold the recording sites."
+      },
+      {
+        "name": "Edge pads",
+        "role": "Circular electrodes protrude slightly beyond the shank margin."
+      },
+      {
+        "name": "Shuttle interface",
+        "role": "A small hole accepts a temporary mechanical guide; it is not a recording site."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Active span differs from lead length",
+        "detail": "The cortex is sampled over a 1.9 mm window, not the full 20 mm length of the flexible carrier. Multiple nearby sites can observe the same unit.",
+        "sources": [
+          {
+            "title": "MERF nonhuman-primate study, Advanced Science (2023)",
+            "url": "https://doi.org/10.1002/advs.202302333",
+            "locator": "Figure 1; device structure and animal recordings"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://cebsit.cas.cn/yjz/zzt/xw/202310/t20231030_6910915.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "186-simit-mosquito-mouthpart-bionic-neural-probe": {
+    "configuration": "Four-shank, 128-contact flexible mouse preparation; not the temporary guide module.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "shankThicknessUm",
+        "value": 2.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "shankWidthUm",
+        "value": 105,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate mean width."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Intan RHD neural recording, not the slower tactile sensor output."
+      },
+      {
+        "field": "Array layout",
+        "value": "Four flexible shanks each carry 32 gold recording sites.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.sim.ac.cn/xwzx2016/kyjz/202307/t20230713_6809952.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "Contact coating",
+        "value": "Electrodeposited PEDOT over the gold base reduces the interface impedance.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Flexible electrode shanks",
+        "role": "Retained carriers sense extracellular signals."
+      },
+      {
+        "name": "Guide and shuttles",
+        "role": "Position the soft shanks during implantation; not chronic sensing contacts."
+      },
+      {
+        "name": "Tactile module",
+        "role": "Separate mechanical sensing channel monitors the guide."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not count animal totals as a single array",
+        "detail": "The 194 recording channels in the authors’ fourth-week analysis were pooled across recordings; the four-shank array itself contains 128.",
+        "sources": [
+          {
+            "title": "A mosquito mouthpart-like bionic neural probe (2023)",
+            "url": "https://doi.org/10.1038/s41378-023-00565-5",
+            "locator": "Device design; Methods: Recording of neural signals; Figure 4"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.sim.ac.cn/xwzx2016/kyjz/202307/t20230713_6809952.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "187-simit-silk-intraventricular-interface": {
+    "configuration": "Silk-enabled deformable intraventricular MEA; long-term sheep configuration with compact flip-chip bonding.",
+    "claims": [
+      {
+        "field": "carrierThicknessUm",
+        "value": 14,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          }
+        ],
+        "unit": "µm",
+        "note": "The patterned electrode laminate, excluding the thicker transient silk scaffold."
+      },
+      {
+        "field": "bondPadPitchUm",
+        "value": 160,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          }
+        ],
+        "unit": "µm",
+        "note": "Compact flip-chip connector pad spacing; not the tissue-facing contact pitch."
+      },
+      {
+        "field": "smallCenterWidthMm",
+        "value": 1.27,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          }
+        ],
+        "unit": "mm",
+        "note": "Compact square dMEA center; distinct from full expanded array coverage."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Ventricular-wall extracellular field potentials in sheep; shielded and unshielded versions were compared.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          }
+        ]
+      },
+      {
+        "field": "testedSitesPerDevice",
+        "value": 16,
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          }
+        ],
+        "note": "48 tested sites over 3 devices in Figure 3e–f implies 16 per test device if equally sampled. Not an independently documented acquisition-channel total."
+      },
+      {
+        "field": "Implant target",
+        "value": "Inner wall of the cerebral ventricle; the soft scaffold deploys the array in CSF.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://sim.cas.cn/xwzx2016/kyjz/202510/t20251030_7999550.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Electrode laminate",
+        "role": "Two metal layers within three polyimide layers."
+      },
+      {
+        "name": "Silk scaffold",
+        "role": "Regains its expanded shape in CSF and brings the array against the ventricular wall."
+      },
+      {
+        "name": "Shield and bond pads",
+        "role": "Shield guards traces; back-side pads form the cable interface."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Package dimensions are not the sensory lattice",
+        "detail": "The 160 µm value describes flip-chip pads, not the interelectrode spacing. The conventional and miniaturized packaging footprints also differ.",
+        "sources": [
+          {
+            "title": "Silk-enabled conformal intraventricular interfaces, Nature Communications (2025)",
+            "url": "https://doi.org/10.1038/s41467-025-64397-9",
+            "locator": "Figures 1–4 and Methods; test geometries and connector pad dimensions"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://sim.cas.cn/xwzx2016/kyjz/202510/t20251030_7999550.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "188-simit-256-channel-high-density-uecog": {
+    "configuration": "16 × 16 micro-ECoG mesh, human motor decoding and separate canine long-term validation.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 1250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          }
+        ],
+        "unit": "µm",
+        "note": "Regular center pitch of the 16 × 16 SIMIT motor-recording array."
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 850,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 4000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          }
+        ],
+        "unit": "Hz",
+        "note": "Reported neural data acquisition; high-gamma filtering is a separate processing stage."
+      },
+      {
+        "field": "Array layout",
+        "value": "16 × 16 cortical-surface sites spanning approximately 2 × 2 cm.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.sim.ac.cn/kybm2016/cgjslhgjzdsys2016/kyjz2016/202509/t20250915_7968499.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording mesh",
+        "role": "Light conformable area follows the cortical surface."
+      },
+      {
+        "name": "Reinforced leads",
+        "role": "Thicker routing sections connect the mesh to the acquisition system."
+      },
+      {
+        "name": "Decoder",
+        "role": "Extracts cortical frequency features for motor control."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Human and canine evidence are separate",
+        "detail": "The 203-day recording period concerns the dog, not the duration of the human trial. Reported task performance depends on training and decoder choice.",
+        "sources": [
+          {
+            "title": "Chronically stable micro-ECoG motor decoding (2025)",
+            "url": "https://doi.org/10.1002/advs.202506663",
+            "locator": "Array geometry; electrophysiological acquisition and motor decoding methods"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.sim.ac.cn/kybm2016/cgjslhgjzdsys2016/kyjz2016/202509/t20250915_7968499.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "191-siat-neuroworm-movable-fibre-electrode": {
+    "configuration": "60-channel rolled NeuroWorm fibre described by SIAT; movable component and electrical sensing sites are distinct.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 60,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          }
+        ]
+      },
+      {
+        "field": "fibreDiameterUm",
+        "value": 196,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.siat.ac.cn/siatxww/kyjz/202509/t20250918_7969644.html",
+            "locator": "Named research device and study context"
+          }
+        ],
+        "unit": "µm",
+        "note": "SIAT’s 60-channel configuration, not a diameter universal to all fibres in the article."
+      },
+      {
+        "field": "Electrode material and insulation",
+        "value": "Thin gold conductor patterns on elastomeric SEBS films rolled into a fibre.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "Independent longitudinal channels are patterned on film before it becomes a cylindrical body.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Rolled film",
+        "role": "Preserves individually routed signal paths around a soft cylindrical body."
+      },
+      {
+        "name": "Gold traces",
+        "role": "Carry each local biopotential to readout."
+      },
+      {
+        "name": "Magnetic end element",
+        "role": "Responds to an externally applied magnetic field for repositioning."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "The coordinates can change",
+        "detail": "Movement shifts the same physical electrode relative to tissue. Signals before and after repositioning need not come from the same population.",
+        "sources": [
+          {
+            "title": "A movable long-term implantable soft microfibre, Nature (2025)",
+            "url": "https://doi.org/10.1038/s41586-025-09344-w",
+            "locator": "Figure 1 and Extended Data: 60-channel NeuroWorm and film electrode patterns"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.siat.ac.cn/siatxww/kyjz/202509/t20250918_7969644.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "192-tsinghua-neurocam-4096-channel-tft-ecog": {
+    "configuration": "NeuroCam 64 × 64 Ln-IZO active TFT array used for rabbit cortical field mapping.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 4096,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "note": "Multiplexed recording sites, not 4096 separate external wires."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 4096,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "note": "Multiplexed recording sites, not 4096 separate external wires."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 150,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "unit": "µm",
+        "note": "Square unit cell."
+      },
+      {
+        "field": "padWidthUm",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "padLengthUm",
+        "value": 135,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Approximate impedance in PBS across 1–100 kHz, including 1 kHz."
+      },
+      {
+        "field": "Thickness",
+        "value": "Less than 30 µm for the complete array, including a 25 µm polyimide substrate.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ]
+      },
+      {
+        "field": "Site size and pitch",
+        "value": "Rectangular gold sensing pads, 70 × 135 µm, on a square 150 µm lattice.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ]
+      },
+      {
+        "field": "activeWidthMm",
+        "value": 9.6,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          }
+        ],
+        "unit": "mm",
+        "note": "Square active field."
+      }
+    ],
+    "components": [
+      {
+        "name": "Sensing pad",
+        "role": "Rectangular gold pad samples cortical surface voltage."
+      },
+      {
+        "name": "TFT switch",
+        "role": "Ln-IZO transistor selects a pixel for time-multiplexed readout."
+      },
+      {
+        "name": "Row/column routing",
+        "role": "128 connections address the 64 × 64 array."
+      },
+      {
+        "name": "Flexible substrate",
+        "role": "Polyimide carries the multilayer backplane."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Pitch and exposed pad size are different",
+        "detail": "150 µm is the spatial sampling interval, not a circular contact diameter. A transistor-gated 2D field map is also not a 4096-neuron spike raster.",
+        "sources": [
+          {
+            "title": "Xie et al., Science Bulletin (2025)",
+            "url": "https://doi.org/10.1016/j.scib.2025.11.030",
+            "locator": "Figure 1 and Supplementary Figure S2; NeuroCam architecture and impedance tests"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.tsinghua.edu.cn/info/1175/123501.htm",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "193-tsinghua-sz-chip-hydrogel-ecog": {
+    "configuration": "128-channel all-organic CHIP ECoG over rabbit cortex.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 128,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ]
+      },
+      {
+        "field": "carrierThicknessUm",
+        "value": 9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximate total laminate thickness."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 8.9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Tissue–electrode impedance at 1 kHz, reported 8.9 ± 1.2 kΩ."
+      },
+      {
+        "field": "channelDensityPerCm2",
+        "value": 853,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ],
+        "unit": "channels/cm²"
+      },
+      {
+        "field": "interconnectLineWidthUm",
+        "value": 40,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          }
+        ],
+        "unit": "µm",
+        "note": "Printed CHIP line width; do not equate routing dimensions to sensory-site center pitch."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Flexible cortical-surface ECoG; the electrically active network and wiring are conductive hydrogel.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.tsinghua.edu.cn/info/1182/126869.htm",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "CHIP conductors",
+        "role": "Conductive hydrogel forms both the sites and interconnects."
+      },
+      {
+        "name": "Encapsulation",
+        "role": "Protects and electrically separates the patterned conductors."
+      },
+      {
+        "name": "Tissue-facing contact",
+        "role": "Soft hydrated interface couples extracellular voltages into the conductor."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Area density is not pitch",
+        "detail": "The publication separates electrode routing and usable contact area. Dividing the gross footprint among 128 channels does not recover exact contact coordinates.",
+        "sources": [
+          {
+            "title": "Zhu et al., PNAS (2026)",
+            "url": "https://doi.org/10.1073/pnas.2532840123",
+            "locator": "Array architecture, patterned conductor geometry and electrical properties"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.tsinghua.edu.cn/info/1182/126869.htm",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "194-siat-liquid-crystal-mxene-pedot-fibre-electrode": {
+    "configuration": "30-µm Ti₃C₂ MXene/PEDOT:PSS (MPP) fibre; distinct from bare MXene and PtIr comparators.",
+    "claims": [
+      {
+        "field": "fibreDiameterUm",
+        "value": 30,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "conductivitySPerM",
+        "value": 216000,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          }
+        ],
+        "unit": "S/m",
+        "note": "Reported mean with ±146,000 S/m spread."
+      },
+      {
+        "field": "Fibre diameter and length",
+        "value": "30 µm nominal fibre diameter; the length is not a fixed catalog specification.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Extracellular recordings in mouse visual cortex; recording and stimulation experiments used distinct preparations.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          }
+        ],
+        "note": "The institution gives a normalized impedance, not an absolute single-contact impedance in kΩ; the exposed area and normalization convention must be verified."
+      }
+    ],
+    "components": [
+      {
+        "name": "Conductive fibre",
+        "role": "Stacked Ti₃C₂ sheets provide an aligned conductive scaffold."
+      },
+      {
+        "name": "PEDOT:PSS phase",
+        "role": "Forms conducting paths between sheets."
+      },
+      {
+        "name": "Exposed interface",
+        "role": "Exchanges charge with the electrolyte; its area matters for impedance comparisons."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Bulk conductivity is not electrode impedance",
+        "detail": "Conductivity is a material property in S/m. It cannot be used as the magnitude of the frequency-dependent electrode–electrolyte impedance.",
+        "sources": [
+          {
+            "title": "High-performance MXene/PEDOT-PSS microscale fiber electrodes (2025)",
+            "url": "https://doi.org/10.1002/adfm.202424236",
+            "locator": "MPP geometry, electrochemical comparisons, neural recording and stimulation"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "195-cibr-umbrella-type-stretchable-electrode-array": {
+    "configuration": "240-channel umbrella-type array for mouse recordings; 120-channel layout is a separate option.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 240,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 240,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 30,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ],
+        "unit": "µm",
+        "note": "Within each recording filament of the 240-channel array. The 120-channel version uses 50 µm."
+      },
+      {
+        "field": "filamentWidthUm",
+        "value": 70,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "referenceDiameterUm",
+        "value": 210,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center reference, not a recording-site diameter."
+      },
+      {
+        "field": "filamentCount",
+        "value": 8,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ]
+      },
+      {
+        "field": "footprintDiameterMm",
+        "value": 5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ],
+        "unit": "mm",
+        "note": "Approximate recording-zone diameter."
+      },
+      {
+        "field": "contactImpedanceRange",
+        "value": "Effective channels: approximately 50–60 kΩ at 1 kHz. A single average is not supplied.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Serpentine sections",
+        "role": "Allow deformation without requiring the recording segments to stretch equally."
+      },
+      {
+        "name": "Straight recording sections",
+        "role": "Support the patterned sites on each of eight filaments."
+      },
+      {
+        "name": "Central reference",
+        "role": "The larger common central structure is not one more neuronal recording channel."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Keep geometries paired",
+        "detail": "The 50 µm spacing and 38 µm filament width describe the 120-channel design; the 240-channel design uses 30 µm spacing and 70 µm width.",
+        "sources": [
+          {
+            "title": "Bai et al., Nature Communications (2026)",
+            "url": "https://doi.org/10.1038/s41467-026-77145-4",
+            "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://kw.beijing.gov.cn/xwdt/kcyx/xwdtkjqy/202609/t20260903_4848585.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "196-aircas-multitransm-dopamine-electrophysiology-mea": {
+    "configuration": "Bilateral MultiTransm MEA for mouse nucleus accumbens; numeric pitch and diameter below refer only to electrophysiology contacts.",
+    "claims": [
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 90,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Reported electrophysiology-site pitch; not the separation of chemical electrodes or between the bilateral arrays."
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 5.7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "shankSeparationMm",
+        "value": 1.65,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "mm"
+      },
+      {
+        "field": "dopamineContactDiameterUm",
+        "value": 180,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "µm",
+        "note": "Working electrode of three-electrode chemical system."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 1.48,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Final PtNP/PEDOT:PSS electrophysiology sites at 1 kHz, 1.48 ± 0.61 kΩ. Bare and PtNP-only sites are separate comparators."
+      }
+    ],
+    "components": [
+      {
+        "name": "Recording microcontacts",
+        "role": "Capture local spikes and field potentials."
+      },
+      {
+        "name": "Dopamine working site",
+        "role": "Larger coated electrode transduces electrochemical current."
+      },
+      {
+        "name": "Reference and counter",
+        "role": "Complete the chemical measurement circuit, not two additional spike channels."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Two sensors, two signal units",
+        "detail": "Voltage on a 20 µm recording electrode and chemical current at the 180 µm working electrode are different measurements. A concentration trace is not a spike channel.",
+        "sources": [
+          {
+            "title": "Jia et al., Research (2025)",
+            "url": "https://doi.org/10.34133/research.0944",
+            "locator": "Figure 1: recording and chemical sites; electrochemical characterization"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://e3.eurekalert.org/news-releases/1111572?language=chinese",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "197-cibr-agel-hydrogel-micro-ecog": {
+    "configuration": "1024-channel adhesive-hydrogel µECoG for acute spatial mapping; chronic tests used a separate 64-channel array.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 1024,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1024,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 200,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ],
+        "unit": "µm",
+        "note": "Center pitch in the named 1,024-site acute array; the 64-site chronic recording configuration is separate."
+      },
+      {
+        "field": "hydrogelThicknessUm",
+        "value": 10,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ],
+        "unit": "µm",
+        "note": "Approximately; selected conductive overlay, not total carrier thickness."
+      },
+      {
+        "field": "Contact coating",
+        "value": "Gold sites coated with PEDOT:PSS; an additional adhesive hydrogel overlays the recording array.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Base array",
+        "role": "Polyimide film supports gold sites and routing."
+      },
+      {
+        "name": "Conductive surface",
+        "role": "PEDOT:PSS and hydrated adhesive couple the surface field into each site."
+      },
+      {
+        "name": "Flexible cable",
+        "role": "Routes sites to off-array amplification."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Hydrogel thickness trades adhesion against detail",
+        "detail": "The reported 100 µm model layer attenuated amplitude and spatial contrast relative to the selected thinner layer. The 64-channel chronic result is not a chronic 1024-channel result.",
+        "sources": [
+          {
+            "title": "Chen et al., Advanced Science (2025)",
+            "url": "https://doi.org/10.1002/advs.202515453",
+            "locator": "Design and electrodes; hydrogel thickness comparisons; chronic versus acute experiments"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/331d2f30987041c8a6b47fd1e7c5cf10",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "198-fudan-mnis-silicon-transistor-multimodal-ecog": {
+    "configuration": "4 × 4 multifunctional neural interface system (MNIS) in rat cortical experiments.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ],
+        "note": "16 PMOS sensing nodes on the demonstrated chip."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ],
+        "note": "16 PMOS sensing nodes on the demonstrated chip."
+      },
+      {
+        "field": "nodeWidthUm",
+        "value": 220,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "nodeLengthUm",
+        "value": 300,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ],
+        "unit": "µm"
+      },
+      {
+        "field": "activeAreaDimensions",
+        "value": "3.28 × 3.36 mm; this is neither single-node size nor inter-node pitch.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Capacitive electrical sensing through an oxide barrier; thermal and optical responses are distinct transduction mechanisms.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          }
+        ],
+        "note": "Rectangular capacitively coupled sensing nodes, not exposed circular metal electrodes."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 1020,
+        "unit": "µm",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Results §2.1, Figure 1c: chip overview, PMOS gate area, measured design pitch"
+          }
+        ],
+        "note": "Center-to-center separation of the sensing nodes. Spacing follows the reported geometry and is not derived from number of nodes divided into die width."
+      },
+      {
+        "field": "pmosGateWidthUm",
+        "value": 220,
+        "unit": "µm",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Results §2.1, Figure 1c: chip overview, PMOS gate area, measured design pitch"
+          }
+        ],
+        "note": "Rectangular PMOS top gate beneath the biofluid barrier; not an exposed contact."
+      },
+      {
+        "field": "pmosGateLengthUm",
+        "value": 200,
+        "unit": "µm",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Results §2.1, Figure 1c: chip overview, PMOS gate area, measured design pitch"
+          }
+        ],
+        "note": "Rectangular PMOS top gate, smaller than the complete 220 × 300 µm sensing node."
+      }
+    ],
+    "components": [
+      {
+        "name": "Thermal oxide",
+        "role": "Separates the electrical sensing structures from biofluid."
+      },
+      {
+        "name": "PMOS node",
+        "role": "Single-crystal silicon active element transduces local changes."
+      },
+      {
+        "name": "Gold resistor",
+        "role": "Provides a temperature-sensitive readout."
+      },
+      {
+        "name": "Polyimide support",
+        "role": "Supports the flexible layered laminate."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Measure three signals without tripling the array count",
+        "detail": "Electrical, thermal and optical measurements address distinct physical phenomena; do not report 48 neural recording sites for this 16-node chip.",
+        "sources": [
+          {
+            "title": "Li et al., Advanced Science (2026)",
+            "url": "https://doi.org/10.1002/advs.202512114",
+            "locator": "Figure 1: architecture and active area; electrical, thermal and optical sensing"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://iiinn.fudan.edu.cn/dc/1d/c46029a777245/page.psp",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "199-cibr-kirigami-microelectrode-array-ki-mea": {
+    "configuration": "256-channel single ki-MEA for macaque cortex; not the multi-array system or 120-channel rodent variant.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 256,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          }
+        ]
+      },
+      {
+        "field": "Array layout",
+        "value": "Spiral kirigami threads are patterned in-plane, then deform out of plane into depth-sampling helical structures.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Intracortical extracellular recordings; the 250-day macaque observation is not a human result.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          }
+        ]
+      },
+      {
+        "field": "longitudinalRecordingDays",
+        "value": 250,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          }
+        ],
+        "unit": "days",
+        "note": "Macaque observation interval. Does not mean the same neurons were identified on all days."
+      }
+    ],
+    "components": [
+      {
+        "name": "Planar spiral",
+        "role": "Initial flexible trace geometry."
+      },
+      {
+        "name": "Deployed thread",
+        "role": "Out-of-plane extension forms the final compliant depth interface."
+      },
+      {
+        "name": "Transfer support",
+        "role": "Temporary water-soluble support decouples mounting and final electrode shape."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Count per array, not per animal",
+        "detail": "The ~1000-channel experiment combined arrays. The individual macaque array carries 256 and the rodent array 120.",
+        "sources": [
+          {
+            "title": "Fang et al., Nature Electronics (2026)",
+            "url": "https://doi.org/10.1038/s41928-025-01560-6",
+            "locator": "Study architecture, rodent/macaque configurations and extended data"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://cibr.ac.cn/detail/researchAchievementpaper/1fbe986ad2f942dd8b7adccd5a05ffde",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "200-siat-laser-induced-graphene-multimodal-electrode": {
+    "configuration": "IntE-LIG implanted electrophysiology electrodes; wearable BiL-LIG strain sensors form a separate companion subsystem.",
+    "claims": [
+      {
+        "field": "impedanceReductionPercent",
+        "value": 98.5,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Laser-induced graphene bioelectronics, Advanced Functional Materials (2026)",
+            "url": "https://doi.org/10.1002/adfm.202531604",
+            "locator": "IntE-LIG and BiL-LIG designs; comparison with unmodified LIG"
+          }
+        ],
+        "unit": "%",
+        "note": "Maximum reported relative decrease after interface modification, at 1 kHz; not an absolute impedance."
+      },
+      {
+        "field": "Contact coating",
+        "value": "Conductive polymer–gold composite improves the neural LIG interface.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Laser-induced graphene bioelectronics, Advanced Functional Materials (2026)",
+            "url": "https://doi.org/10.1002/adfm.202531604",
+            "locator": "IntE-LIG and BiL-LIG designs; comparison with unmodified LIG"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.shibs.cn/news/detail-488",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Implant records electrophysiological voltage; the separate wearable sensor detects mechanical deformation.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Laser-induced graphene bioelectronics, Advanced Functional Materials (2026)",
+            "url": "https://doi.org/10.1002/adfm.202531604",
+            "locator": "IntE-LIG and BiL-LIG designs; comparison with unmodified LIG"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "Not reported",
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Laser-induced graphene bioelectronics, Advanced Functional Materials (2026)",
+            "url": "https://doi.org/10.1002/adfm.202531604",
+            "locator": "IntE-LIG and BiL-LIG designs; comparison with unmodified LIG"
+          }
+        ],
+        "note": "Relative impedance reduction is not sufficient to recover an absolute site impedance in kΩ without the relevant baseline."
+      }
+    ],
+    "components": [
+      {
+        "name": "Laser-induced graphene conductor",
+        "role": "Patterned flexible conductor for the neural contact."
+      },
+      {
+        "name": "Composite coating",
+        "role": "Modifies charge exchange at the tissue contact."
+      },
+      {
+        "name": "BiL-LIG wearable",
+        "role": "Tracks mechanical physiological rhythms; not an implanted brain channel."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Do not transfer a wearable metric to the cortical contact",
+        "detail": "The reported strain gauge factor belongs to BiL-LIG, while the 1 kHz impedance reduction refers to the modified IntE-LIG neural electrodes.",
+        "sources": [
+          {
+            "title": "Laser-induced graphene bioelectronics, Advanced Functional Materials (2026)",
+            "url": "https://doi.org/10.1002/adfm.202531604",
+            "locator": "IntE-LIG and BiL-LIG designs; comparison with unmodified LIG"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://www.shibs.cn/news/detail-488",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "201-semi-cas-silicon-microneedle-array-local-deinsulation": {
+    "configuration": "4 × 4 rat recording array; wafer-level geometric uniformity evaluated on separately fabricated 10 × 10 arrays.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 33.2,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "Platinum-black surface at 1 kHz in electrochemical testing; bare Au was 1.36 MΩ."
+      },
+      {
+        "field": "exposedTipLengthUm",
+        "value": 50,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ],
+        "unit": "µm",
+        "note": "Mean of the tested samples, reported 50 ± 0.77 µm. This is not whole-needle length."
+      },
+      {
+        "field": "channelsWithSpikes",
+        "value": 15,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ],
+        "note": "15 of the 16 implanted recording channels."
+      },
+      {
+        "field": "Contact coating",
+        "value": "Platinum black over gold; Parylene-C insulates the remainder of each needle.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Silicon needles",
+        "role": "Rigid three-dimensional pillars are electrically isolated at the base."
+      },
+      {
+        "name": "Insulating film",
+        "role": "Leaves only a localized tip exposed."
+      },
+      {
+        "name": "Platinum-black interface",
+        "role": "Lowers impedance relative to unmodified gold."
+      },
+      {
+        "name": "Wire-bonded PCB",
+        "role": "Connects the chip to acquisition hardware."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Yield depends on what was tested",
+        "detail": "One hundred fabricated pillars in a process test are not one hundred simultaneously implanted channels. The rat array had 16 channels; spikes were reported on 15.",
+        "sources": [
+          {
+            "title": "A local de-insulation method and its application, Microsystems & Nanoengineering (2025)",
+            "url": "https://doi.org/10.1038/s41378-025-00922-6",
+            "locator": "Figures 3–5 and Table 2: device geometry, EIS and in vivo recording"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://semi.cas.cn/xwdt/zhxw/202506/t20250617_7870922.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "204-sinano-neuron-scale-all-hydrogel-fibre-array": {
+    "configuration": "16-channel all-hydrogel fibre array for mouse motor cortex.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          }
+        ]
+      },
+      {
+        "field": "fibreDiameterRange",
+        "value": "Approximately 1.0–20 µm tunable conductors in the paper; not the exposed site diameter or pitch.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Extracellular neural activity measured with hydrated PEDOT:PSS fibres; separate traces in different behavioral states.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          }
+        ]
+      },
+      {
+        "field": "Implant target",
+        "value": "Motor cortex in mouse.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Hydrogel fibre",
+        "role": "Conductive, hydrated PEDOT:PSS forms a compliant signal path."
+      },
+      {
+        "name": "Fibre array",
+        "role": "Multiple fibres make up the 16-channel recording assembly."
+      },
+      {
+        "name": "Tissue contact",
+        "role": "Delivers a local extracellular voltage to the readout."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "A tunable diameter is not a nominal geometry for every contact",
+        "detail": "The fabrication range spans about twentyfold. Selecting a single 10 µm diameter as though measured on every implanted fibre would invent precision.",
+        "sources": [
+          {
+            "title": "Wang et al., Matter (2026)",
+            "url": "https://doi.org/10.1016/j.matt.2026.102798",
+            "locator": "Abstract and paper: neuron-scale conductor dimensions; chronic recordings"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "205-sjtu-implantable-nanoscale-neural-probe-innp": {
+    "configuration": "Single-neuron intracellular INNP demonstrated in mice; not a multi-site cortical surface grid.",
+    "claims": [
+      {
+        "field": "tipDiameterNm",
+        "value": 100,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+            "locator": "Named research device and study context"
+          }
+        ],
+        "unit": "nm",
+        "note": "Approximate outer tip diameter, not electrode diameter of a uniform recording disk."
+      },
+      {
+        "field": "minimumExposedLengthNm",
+        "value": 40,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+            "locator": "Named research device and study context"
+          }
+        ],
+        "unit": "nm",
+        "note": "Approximate minimum sensing-region length."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Intracellular action potentials and postsynaptic electrical signals in a mouse neuron.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Du et al., IEEE MEMS 2026 conference program",
+            "url": "https://mems26.org/files/MEMS2026_Program.pdf",
+            "locator": "Implantable Nanoscale Neural Probe for Single-Neuron Intracellular Electrophysiological Analysis In Vivo; geometry from SJTU project report"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "Geometry boundary",
+        "value": "Single-cell targeting describes the scale of one sensing location, not an independently established readout channel count.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Du et al., IEEE MEMS 2026 conference program",
+            "url": "https://mems26.org/files/MEMS2026_Program.pdf",
+            "locator": "Implantable Nanoscale Neural Probe for Single-Neuron Intracellular Electrophysiological Analysis In Vivo; geometry from SJTU project report"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+            "locator": "Named research device and study context"
+          }
+        ],
+        "note": "The source illustrates a single nanotip rather than a periodically pitched array."
+      }
+    ],
+    "components": [
+      {
+        "name": "Nanotip",
+        "role": "Crosses the membrane and presents an extremely short sensing region."
+      },
+      {
+        "name": "Insulated surrounding shaft",
+        "role": "Limits pickup outside the selected tip region."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Intracellular amplitude is a different measurement",
+        "detail": "Tens-of-millivolts spikes at a tip inside one cell should not be compared directly with microvolt extracellular waveforms or a brain-surface field map.",
+        "sources": [
+          {
+            "title": "Du et al., IEEE MEMS 2026 conference program",
+            "url": "https://mems26.org/files/MEMS2026_Program.pdf",
+            "locator": "Implantable Nanoscale Neural Probe for Single-Neuron Intracellular Electrophysiological Analysis In Vivo; geometry from SJTU project report"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "206-sjtu-opto-electrophysiology-nanotube-probe": {
+    "configuration": "Multilayer opto-electrophysiology nanotube, cell-scale mouse hippocampal neuron preparation; not a demonstrated human implant.",
+    "claims": [
+      {
+        "field": "Electrode material",
+        "value": "An outer iridium oxide electrical conductor surrounds a nano-optical fibre; the optical and electrical paths have separate functions.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xu et al., ACS Nano (2024)",
+            "url": "https://doi.org/10.1021/acsnano.4c07379",
+            "locator": "Device architecture, optical isolation and single-cell experiments"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20240909/201670.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "Recording modality",
+        "value": "Electrical recording and localized optical stimulation at the cell or subcellular scale. Optical stimulation is not current injection by an electrode.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xu et al., ACS Nano (2024)",
+            "url": "https://doi.org/10.1021/acsnano.4c07379",
+            "locator": "Device architecture, optical isolation and single-cell experiments"
+          }
+        ]
+      },
+      {
+        "field": "Optical isolation",
+        "value": "Total internal reflection helps suppress photoelectric artifact; results from the demonstrated test cannot guarantee zero artifact at all wavelengths or operating conditions.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Xu et al., ACS Nano (2024)",
+            "url": "https://doi.org/10.1021/acsnano.4c07379",
+            "locator": "Device architecture, optical isolation and single-cell experiments"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Not applicable",
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Xu et al., ACS Nano (2024)",
+            "url": "https://doi.org/10.1021/acsnano.4c07379",
+            "locator": "Device architecture, optical isolation and single-cell experiments"
+          }
+        ],
+        "note": "A concentric single-tip hybrid probe does not have a periodic electrode lattice."
+      }
+    ],
+    "components": [
+      {
+        "name": "Optical core",
+        "role": "Delivers and collects light through the tip."
+      },
+      {
+        "name": "Optical-isolation layer",
+        "role": "Confines light and reduces its leakage into the electrical interface."
+      },
+      {
+        "name": "Outer IrOx electrical path",
+        "role": "Contacts the cell for electrophysiology."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "An optical field is not an electrical stimulation map",
+        "detail": "The modeled optical field confinement describes light transport. Plotting it as extracellular voltage or neural pickup would misrepresent the experiment.",
+        "sources": [
+          {
+            "title": "Xu et al., ACS Nano (2024)",
+            "url": "https://doi.org/10.1021/acsnano.4c07379",
+            "locator": "Device architecture, optical isolation and single-cell experiments"
+          },
+          {
+            "title": "Research group or institution: project description",
+            "url": "https://news.sjtu.edu.cn/jdzh/20240909/201670.html",
+            "locator": "Named research device and study context"
+          }
+        ]
+      }
+    ]
+  },
+  "207-fudan-pedot-pss-mri-compatible-fiber-electrode": {
+    "configuration": "Four-channel PEDOT:PSS fibre implant for rat recordings and stimulation; bench impedance is specific to the 20 µm comparison fibre.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ],
+        "note": "Four-channel device in Figure 1."
+      },
+      {
+        "field": "recordingChannels",
+        "value": 4,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ],
+        "note": "Four-channel device in Figure 1."
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 11.9,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ],
+        "unit": "kΩ",
+        "note": "20 µm fibre, 1 kHz; comparator PtIr of same diameter was 148 kΩ. This value is not for every fibre diameter."
+      },
+      {
+        "field": "magneticSusceptibilityPpm",
+        "value": -9.23,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ],
+        "unit": "ppm"
+      },
+      {
+        "field": "testFieldStrengthT",
+        "value": 11.7,
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ],
+        "unit": "T",
+        "note": "Preclinical MRI experiment, not an MR Conditional label."
+      },
+      {
+        "field": "Recording modality",
+        "value": "Rat local field potentials with synchronized stimulation/MRI; fMRI is a distinct hemodynamic rather than electrode-recording signal.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Conductive polymer fibre",
+        "role": "PEDOT:PSS path closely matches tissue magnetic susceptibility."
+      },
+      {
+        "name": "Insulating sleeve",
+        "role": "PDMS limits the exposed tissue interface."
+      },
+      {
+        "name": "Flexible PCB",
+        "role": "Collects the fibre connections into a four-channel device."
+      }
+    ],
+    "tradeoffs": [
+      {
+        "title": "Low artifacts do not imply clinical MRI safety",
+        "detail": "Small susceptibility effects in this rat and phantom setup at 11.7 T do not establish a human scanning indication or absence of heating for other sequences, routing and scanner geometries.",
+        "sources": [
+          {
+            "title": "Li et al., National Science Review (2026)",
+            "url": "https://doi.org/10.1093/nsr/nwag325",
+            "locator": "Figures 1–3: four-channel device, MRI and electrochemical comparison"
+          }
+        ]
+      }
+    ]
+  }
+}

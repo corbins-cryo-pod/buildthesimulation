@@ -2001,6 +2001,15 @@
    "notes": "Published source-credited image; see photo manifest for version, provenance and changes.",
    "image": "/images/devices/btsd-acad-0057.webp"
   },
+  "BTSD-ACAD-0015": {
+   "title": "Neuropixels 2.0 production · four-shank NP2013",
+   "order": 36,
+   "url": "https://buildthesimulation.com/devices/36-neuropixels-2-0/",
+   "status": "pending",
+   "researchStatus": "manufacturer reference; redistribution not established",
+   "sourceUrl": "https://www.neuropixels.org/probe2-0",
+   "notes": "Official commercial documentation identifies this production variant. Photograph redistribution rights were not established. Do not repurpose the four-shank alpha gallery or label a 3D render as a manufacturer photograph."
+  },
   "BTSD-ACAD-0058": {
    "title": "Neuropixels 2.0 alpha single/four-shank probes",
    "order": 88,

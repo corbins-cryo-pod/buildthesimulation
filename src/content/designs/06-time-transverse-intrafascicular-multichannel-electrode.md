@@ -2,18 +2,18 @@
 title: "TIME (Transverse Intrafascicular Multichannel Electrode)"
 order: 6
 pubDate: 2026-02-03
-updatedDate: 2026-02-03
+updatedDate: 2026-11-30
 device_id: "BTSD-0006"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-02-03
+last_updated: 2026-11-30
 description: "A flexible thin-film intrafascicular peripheral nerve interface inserted transversely through a nerve to access multiple fascicles, trading surgical complexity for selectivity."
-website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5702130/"
+website: "https://pubmed.ncbi.nlm.nih.gov/20627510/"
 modality: "Peripheral nerve"
 successRank: 10
 axis: ["peripheral-nerve"]
 function: ["recording", "stimulation", "bidirectional"]
-form: ["intrafascicular", "film", "regenerative"]
+form: ["intrafascicular", "film"]
 tags: ["prosthetics", "sensory feedback"]
 draft: false
 ---
@@ -34,7 +34,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | First human implant |  |
 | Species studied | Rats in Boretius 2010 and STIMEP 2021; human amputee in Raspopovic 2014 |
 | Regulatory status | Research device; 2021 design for human trials is not commercial approval |
-| Function | Selective peripheral nerve stimulation; original 2010 report also characterizes recording transfer behavior |
+| Function | Selective stimulation and peripheral ENG recording through TIME-4H contacts (separate study cohorts). |
 | Target tissue | Peripheral nerve fascicles; sciatic nerve in reviewed rat experiments |
 
 ## Geometry and architecture
@@ -57,12 +57,12 @@ The tables use the same field framework as the other implant-device sheets. Valu
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area | TIME-4H active-site diameter 80 µm; ground aggregate about 0.55 mm², 2021 Methods. Active area not separately reported |
+| Exposed site area | The active aperture is 80 µm in diameter, giving \*≈0.00503 mm²\* projected area per site (πr² approximation). This does not give the SIROF electrochemical surface area. The reported aggregate for each ground is about 0.55 mm². |
 | Electrode material | Platinum tracks, silicon carbide adhesion promoter, SIROF active contacts, TIME-4H 2021 |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | One separate ground contact measured by 1 kHz EIS was 508 Ω before implant and 355 Ω after explant (Čvančara 2023, Fig. 3b). Do not assign that value to the stimulation sites. |
 | Noise floor or SNR |  |
-| Recording modality | Original 2010 report characterizes recording transfer; 2021 study measures muscle CMAP with separate EMG electrodes, not TIME neural recording |
-| Sampling rate | Configuration dependent; 20 kHz in 2021 is external EMG acquisition, not a TIME implant sampling spec |
+| Recording modality | Human tibial-nerve ENG in the 2026 transfemoral study; this differs from the 2021 external muscle CMAP assay. |
+| Sampling rate | 2026 human ENG: 30 ksample/s per site on an external Grapevine system; four TIME-4Hs provide 56 signal sites per participant. The 20 kHz in the 2021 study refers to external EMG. |
 | Stimulation capability | Selective stimulation demonstrated in rat sciatic nerve, 2010 and 2021 |
 | Charge injection limit |  |
 | Reference and ground | Two ground sites, each formed from 109 interconnected openings, TIME-4H 2021 |
@@ -87,7 +87,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Onboard electronics | Passive thin-film electrode connected to external stimulator, 2021 Methods |
 | Data path | Wired, 10 cm cable with 16 helically wound MP35N wires, TIME-4H 2021 |
 | Telemetry bandwidth | Not applicable to the passive wired electrode |
-| Sampling rate | Configuration dependent, external acquisition system |
+| Sampling rate | 2026 human ENG: 30 ksample/s per site on an external Grapevine system; four TIME-4Hs provide 56 signal sites per participant. The 20 kHz in the 2021 study refers to external EMG. |
 | Power | External STIMEP stimulator in 2021 experiment |
 | Thermal management | Not applicable to passive onboard electronics; tissue heating characterization not reported |
 | Packaging and hermeticity | Thin film, ceramic interconnection, silicone-protected lead; no hermetic package qualification in reviewed Methods |
@@ -100,10 +100,10 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Field | Value and source scope |
 | --- | --- |
 | Acute yield |  |
-| Chronic yield |  |
+| Chronic yield | At study end 50%, 54% and 82% of contacts met the authors’ in-vivo impedance criterion in the three arm participants; sensation yield differs. |
 | Stability over time | Chronic stability not reported in reviewed acute studies |
-| Longevity |  |
-| Revision and explant experience |  |
+| Longevity | Up to six months’ human arm stimulation follow-up in Čvančara et al.; not a maximum service life or a chronic ENG guarantee. |
+| Revision and explant experience | Electrode cables were cut for removal. One ground contact remained connected for post-explant EIS; this is not a stimulation-site impedance distribution. |
 | Adverse events |  |
 | Notable demonstrations | Graded fascicle recruitment in 2010; prosthetic force, shape and stiffness perception in one amputee, Raspopovic 2014; multi-TIME recruitment in 2021 |
 
@@ -113,7 +113,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | --- | --- |
 | Human subjects | One amputee participant in Raspopovic 2014; not a combined cohort count |
 | Preclinical cohort | Two female Sprague-Dawley rats in STIMEP 2021; separate original 2010 rat study |
-| Follow-up duration |  |
+| Follow-up duration | Up to 6 months in 3 upper-limb amputees (12 TIME implants). |
 | Indications | Peripheral nerve functional restoration and human prosthetic sensory feedback research |
 | Trials and registries |  |
 | Primary outcomes | Stimulation selectivity and muscle recruitment curves |
@@ -133,3 +133,5 @@ The tables use the same field framework as the other implant-device sheets. Valu
 - [New Stimulation Device to Drive Multiple Transverse Intrafascicular Electrodes and Achieve Highly Selective and Rich Neural Responses](https://pmc.ncbi.nlm.nih.gov/articles/PMC8587292/). Sensors, 2021, sections 2.2.1 and 2.2.2.
 
 - Raspopovic et al. 2014. [Restoring natural sensory feedback in real-time bidirectional hand prostheses](https://pubmed.ncbi.nlm.nih.gov/24500407/). Human functional demonstration; abstract does not establish a generic chronic lifetime.
+- [Human TIME-4H ENG study (2026), Methods: recording setup](https://www.nature.com/articles/s41467-026-69297-0).
+- [Čvančara et al. (2023), six-month electrical and materials assessment of TIME in human arms](https://www.nature.com/articles/s41528-023-00284-x).

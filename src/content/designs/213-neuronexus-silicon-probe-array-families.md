@@ -2,11 +2,11 @@
 title: "NeuroNexus silicon probe and array families"
 order: 213
 pubDate: 2026-10-22
-updatedDate: 2026-10-22
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0112"
 interface_class: "intracortical"
 status: "research"
-last_updated: 2026-10-22
+last_updated: 2026-11-30
 description: "NeuroNexus Technologies' configurable microelectrode probe and array families for extracellular recording and stimulation, including silicon shank arrays and Intan-compatible X-Series probes, with supporting electrophysiology systems."
 modality: "Intracortical"
 website: "https://www.neuronexus.com/"
@@ -32,6 +32,10 @@ NeuroNexus Technologies (Ann Arbor, founded 2004) supplies configurable microele
 | Regulatory status | Research tools; no clearance stated in the sources used here |
 | Function | Extracellular recording and stimulation [1] |
 | Channel counts / form factors | Varying by product line (company catalog) [3] |
+
+## A comparable example, not a family-wide specification
+
+The accompanying evidence plate uses the [A1x16-3mm-100-177 with a 15 µm shank and A16 package](https://www.neuronexus.com/products/electrodes/probe/prb_acl--a1x16_3mm_100_177). It has one 3 mm shank, 16 circular iridium sites of nominal 15 µm diameter and 100 µm center pitch. The catalog gives a 1,515 µm overall site span (including the contact edges). Other NeuroNexus probes and coatings have different electrical and mechanical properties.
 
 ## Primary sources
 

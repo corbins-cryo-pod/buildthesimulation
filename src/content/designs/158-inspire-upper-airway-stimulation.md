@@ -2,12 +2,12 @@
 title: "Inspire upper airway stimulation"
 order: 158
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0009"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
-description: "FDA-approved hypoglossal nerve stimulator for obstructive sleep apnea, newest version Inspire V approved August 2024. Thinly sourced from the FDA overview and supplement record; many cells stay blank."
+last_updated: 2026-11-30
+description: "Hypoglossal stimulation for obstructive sleep apnea. The detailed configuration is Inspire IV with a 4063 stimulation cuff and a separate 4340 respiratory sensor, not Inspire V."
 modality: "Peripheral nerve"
 website: "https://www.fda.gov/medical-devices/recently-approved-devices/inspire-upper-airway-stimulation-p130008s090"
 axis: ["peripheral-nerve"]
@@ -20,7 +20,7 @@ draft: false
 
 # Inspire upper airway stimulation
 
-Inspire is an implanted hypoglossal nerve stimulator with a sensing lead that tracks breathing. This sheet uses the FDA overview for the June 2023 indication expansion and the supplement record for the Inspire V IPG (Model 3150, decision August 1, 2024). Lead and electrode specifications are not in those sources and stay blank.
+Inspire IV separates the stimulation and sensing functions: a cuff on the hypoglossal nerve delivers current while a dedicated lead senses respiration. The device detail uses the 3028/4063/4340 combination. Inspire V is listed as a later design, not as the source of these dimensions.
 
 Company brief: [Inspire Medical Systems, Inc.](/companies/58-inspire-medical-systems-company-brief/).
 
@@ -47,7 +47,7 @@ The [STAR pivotal trial](/applications/186-inspire-star-trial-upper-airway-stimu
 | --- | --- |
 | Interface type | Original 2014 approval configuration: Model 4063 stimulation lead with a cuff electrode in a guarded bipolar configuration around the hypoglossal nerve; Model 4323 sensing lead with a piezoelectric differential pressure sensor placed in the intercostal space [4] |
 | Array layout | Stimulation lead (Model 4063 in the Inspire IV system) has a flexible, self-sizing cuff with the stimulating electrodes on its inner surface; the respiratory sensing lead (Model 4340 or 4323) has a pressure-sensitive membrane [5] |
-| Electrode count | Bipolar guarded cuff (contact count per lead not stated in the SSED text read) [4] |
+| Electrode count | Three physical electrodes; the two outer electrodes are electrically connected. [6] |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -121,7 +121,7 @@ The [STAR pivotal trial](/applications/186-inspire-star-trial-upper-airway-stimu
 | Indications | Moderate to severe obstructive sleep apnea (AHI 15 to 100), age 22 and older, unable to use or tolerate PAP or BiPAP, and without complete concentric collapse of the soft palate; S090 raised the AHI limit from 65 to 100 and the BMI limit from 32 to 40 [1] |
 | Trials and registries | STAR (G080122 / S28), multi-center, prospective, pivotal, 2010; feasibility study G950075 [4] |
 | Primary outcomes | Co-primary endpoints were at least a 50% responder rate for AHI and for oxygen desaturation index at 12 months; the SSED states both were achieved along with all secondary endpoints. In the withdrawal study the first 46 responders were randomized 1:1 (23 ON, 23 OFF) [4] |
-| Key limitations | The FDA overview and supplement record carry no lead geometry, electrode count, battery or trial outcome data. The 2014 SSED was read for the original configuration; the Inspire V (Model 3150) was not described in it. The Inspire V soft launch was targeted for late 2024 with full launch in 2025 per the company [1][2][3] |
+| Key limitations | The 4063 lead manual gives cuff dimensions and wiring for the Inspire IV configuration. The original STAR evidence and later Inspire V supplement do not make the implanted sensing architecture interchangeable [2][4][5][6]. |
 
 ## Engineering tradeoffs
 
@@ -142,3 +142,4 @@ Inspire V Model 3150 is the new version of the Model 3028 IPG. The FDA overview 
 3. [Inspire Medical Systems announcement, August 2, 2024](https://investors.inspiresleep.com/news/news-details/2024/Inspire-Medical-Systems-Inc.-Announces-FDA-Approval-of-the-Inspire-V-System/default.aspx).
 4. [FDA summary of safety and effectiveness data, P130008 (original approval April 30, 2014)](https://www.accessdata.fda.gov/cdrh_docs/pdf13/P130008b.pdf).
 5. [Inspire IV physician manual, IPG Model 3028, stimulation lead 4063, sensing lead 4340](https://manuals.inspiresleep.com/content/widgets/manual.php?NTI1fDF8MQ=%3D), manufacturer labeling. Describes Inspire IV, not Inspire V.
+6. [Inspire Medical Systems, Model 4063 lead specifications, p. 6](https://manuals.inspiresleep.com/content/widgets/manual.php?Mzk2fDF8MQ=%3D).

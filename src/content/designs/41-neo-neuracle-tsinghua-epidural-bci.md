@@ -53,7 +53,7 @@ NEO (Neural Electronic Opportunity) is a battery-free epidural ECoG implant for 
 | Contact coating |  |
 | Insulation |  |
 | Insertion method | Minimally invasive epidural implantation, implant seated in the skull [1]. The company prospectus states only about 2 mm of deep bone grinding is needed [9]. Tsinghua reports the first patient left hospital 10 days after surgery [10] |
-| Anchoring and fixation | Implant fits in the skull [1]; electrode fixation not described |
+| Anchoring and fixation | Implant fits in the skull [1]. In the reported research case the two surface strips were sutured onto dura. [NEO investigator preprint, Fig. 1](https://doi.org/10.1101/2024.09.05.24313041) |
 
 ## Electrode and channel physics
 
@@ -126,7 +126,7 @@ NEO (Neural Electronic Opportunity) is a battery-free epidural ECoG implant for 
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Battery-free, intact cortical tissue, market approval reported in China [1, 2, 3] |
-| Limitations | Electrode count, spacing and signal quality not reported; epidural recording versus penetrating arrays not compared in this catalog [1] |
+| Limitations | The clinical prototype has eight contacts at 8 mm spacing along the strips; this spacing does not quantify selectivity or represent the distance across the two arrays. [NEO investigator preprint, Fig. 1](https://doi.org/10.1101/2024.09.05.24313041) |
 | Scaling constraints |  |
 
 ## References

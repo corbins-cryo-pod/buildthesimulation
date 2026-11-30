@@ -2,11 +2,11 @@
 title: "Neurotassel elastocapillary filament arrays"
 order: 102
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0065"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "China-secondary coverage: 2019 polyimide filaments self-assembled in dissolvable PEG; 16-channel chronic mouse evidence is separate from 128-1,024-channel fabrication and preliminary recording claims."
 modality: "Intracortical"
 website: "https://www.science.org/doi/10.1126/sciadv.aav2842"
@@ -62,16 +62,16 @@ Guan and colleagues' March 2019 Science Advances paper reports flexible filament
 | Impedance (with measurement frequency) | Greater than 1 MΩ before and about 50 kΩ after platinum at 1 kHz in the reported recording preparation; 54 ± 15 kΩ average across channel counts after platinum [1] |
 | Noise floor or SNR |  |
 | Recording modality | Extracellular recording; learning and weeks-long mouse recording with 16 channels [1] |
-| Sampling rate |  |
+| Sampling rate | 40 kS/s for the 16-channel mouse learning and chronic recordings (OmniPlex; 250 Hz high-pass for units). [Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/). |
 | Stimulation capability |  |
 | Charge injection limit |  |
-| Reference and ground |  |
+| Reference and ground | The chronic experiments reserved a microelectrode as an internal reference fallback if the external reference failed. [Source: Elastocapillary Neurotassels · Science Advances (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/). |
 
 ## Tissue interface and bioresponse
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Mouse medial prefrontal cortex; chronic recordings and learning-task example use 16-channel arrays. [Source: Elastocapillary Neurotassels · Science Advances (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -87,7 +87,7 @@ Guan and colleagues' March 2019 Science Advances paper reports flexible filament
 | Onboard electronics | None implanted; on-chip amplification/multiplexing listed as future work [1] |
 | Data path | Flip-chip-bonded flexible circuits with an Omnetics connector (16-ch); 61-channel flexible circuit/PCB for the optical variant [1] |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 40 kS/s for the 16-channel mouse learning and chronic recordings (OmniPlex; 250 Hz high-pass for units). [Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |

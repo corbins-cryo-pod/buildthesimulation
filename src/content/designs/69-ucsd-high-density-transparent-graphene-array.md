@@ -2,11 +2,11 @@
 title: "High-density transparent graphene array (UC San Diego)"
 order: 69
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0048"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Transparent graphene surface arrays up to 256 channels with 20 µm contacts and platinum nanoparticles. Combined electrical and calcium imaging in mouse visual cortex, 2024."
 modality: "Cortical surface"
 successRank: 69
@@ -36,21 +36,21 @@ A transparent cortical-surface array with cell-scale contacts. The 2024 paper re
 | Species studied | Mouse visual cortex [1, 2] |
 | Regulatory status | Research device; no clearance |
 | Function | Recording, combined with two-photon calcium imaging [1, 2] |
-| Target tissue | Cortical surface; imaged neurons to 250 µm depth [2] |
+| Target tissue | Cortical surface under a glass window, dura removed. V1 was the target; the array also covered adjacent S1, posterior parietal and retrosplenial cortex. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 
 ## Geometry and architecture
 
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Thin transparent flexible polymer strip, no gold trace extensions in the field of view [2] |
-| Array layout |  |
+| Array layout | 8 × 8 sites in the in-vivo array; Fig. 4a spans 2.45 mm between the outer centers on each axis. The fabricated 256-site variant is shown separately in Fig. 1. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Electrode count | Up to 256 channels, a design capability not used in every experiment [1] |
-| Pitch |  |
+| Pitch | 350 µm Nominal tissue-contact center spacing; not the readout or connector pitch. [Source: Ramezani et al. · Nature Nanotechnology (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/). |
 | Electrode lengths |  |
 | Shank width and thickness |  |
 | Tip and exposed site geometry | 20 µm contact diameter [1] |
 | Contact coating | Platinum nanoparticles [1] |
-| Insulation |  |
+| Insulation | 14 µm parylene-C base; 2 µm parylene-C passivation opened above each contact. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Insertion method |  |
 | Anchoring and fixation |  |
 
@@ -58,21 +58,21 @@ A transparent cortical-surface array with cell-scale contacts. The 2024 paper re
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
+| Exposed site area | \*314.2 µm² Projected circular opening: π × (nominal diameter/2)²; not electrochemical area.\* [Source: Ramezani et al. · Nature Nanotechnology (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/). |
 | Electrode material | Interlayer-doped double-layer graphene traces; platinum-nanoparticle contacts [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | After Pt nanoparticles: 250 ± 56 kΩ at 1 kHz, mean ± SD across 64 sites in 1× PBS. Before: 5.4 ± 1.1 MΩ. Three-electrode bench measurement (Fig. 2c). [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Noise floor or SNR |  |
 | Recording modality | Surface potentials; multiunit-band power related to cellular calcium activity; neural networks predict calcium activity, an inference not a deep electrical recording [1, 2] |
-| Sampling rate |  |
+| Sampling rate | 20 kS/s per electrophysiology channel (Intan RHD2000); roughly 29 optical frames/s. The multimodal decoder aligned signals at the optical rate. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Stimulation capability |  |
 | Charge injection limit |  |
-| Reference and ground |  |
+| Reference and ground | Two stainless-steel screws over the olfactory bulb provided electrical reference and ground in the mouse experiments. The Ag/AgCl reference and Pt counter electrode were the separate bench EIS setup. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 
 ## Tissue interface and bioresponse
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Cortical surface under a glass window, dura removed. V1 was the target; the array also covered adjacent S1, posterior parietal and retrosplenial cortex. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -88,7 +88,7 @@ A transparent cortical-surface array with cell-scale contacts. The 2024 paper re
 | Onboard electronics |  |
 | Data path |  |
 | Telemetry bandwidth |  |
-| Sampling rate |  |
+| Sampling rate | 20 kS/s per electrophysiology channel (Intan RHD2000); roughly 29 optical frames/s. The multimodal decoder aligned signals at the optical rate. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Power |  |
 | Thermal management |  |
 | Packaging and hermeticity |  |
@@ -113,12 +113,12 @@ A transparent cortical-surface array with cell-scale contacts. The 2024 paper re
 | Field | Value and source scope |
 | --- | --- |
 | Human subjects | None |
-| Preclinical cohort | Mice [1] |
+| Preclinical cohort | Three adult mice (reported for the study). [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 | Follow-up duration |  |
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Prediction of single-cell and population calcium activity from surface potentials [1] |
-| Key limitations | Mouse only; film thickness, contact map and full outline not grounded; longer-duration and BCI aims are not demonstrations [2] |
+| Key limitations | Reported decoding used a bidirectional LSTM and a symmetric temporal window that included 1.5 s after the predicted time. That offline experiment does not demonstrate causal real-time detection at the implanted site. [Source: Ramezani et al. · author manuscript and figures](https://escholarship.org/content/qt9bc4637h/qt9bc4637h.pdf). |
 
 ## Engineering tradeoffs
 
@@ -149,7 +149,7 @@ Neural networks and dimensionality reduction were used to predict single-cell an
 
 ## Evidence limits
 
-The reported experiments are in mice. No human implantation or clinical BCI result is asserted. The institutional article discusses future longer-duration experiments and BCI possibilities; those aims are separate from the paper's demonstrations. A full 3D device model is deliberately omitted until the remaining geometry is checked.
+The reported experiments are in mice. No human implantation or clinical BCI result is asserted. The institutional article discusses future longer-duration experiments and BCI possibilities; those aims are separate from the paper's demonstrations. The electrode layout does not determine tissue curvature, connector geometry or the depth of each cell represented in the decoder.
 
 ## References
 

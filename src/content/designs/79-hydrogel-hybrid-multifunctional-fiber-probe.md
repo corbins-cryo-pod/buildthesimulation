@@ -2,11 +2,11 @@
 title: "Hydrogel-hybrid multifunctional fiber probe (MIT)"
 order: 79
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-11-30
 device_id: "BTSD-ACAD-0054"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-11-30
 description: "Thermally drawn optical, electrical and fluidic fibers integrated in a soft hydrogel matrix. Dry insertion and hydrated compliance, with six-month mouse recordings and a connectorization limit that prevents independent readout of every microwire."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41467-021-23802-9"
@@ -59,7 +59,7 @@ Park and colleagues' 2021 device integrates multiple thermally drawn polymer fib
 | --- | --- |
 | Exposed site area |  |
 | Electrode material | Tin microwires [1] |
-| Impedance (with measurement frequency) |  |
+| Impedance (with measurement frequency) | Fig. 1i measures tip impedance at 1 kHz in the straight and 90° bent states; bending did not significantly alter it (paired p = 0.5232). This is a fiber-electrode measurement, not 21 independent wire spectra. [Source: Hydrogel-hybrid probes · Nature Communications (2021)](https://pmc.ncbi.nlm.nih.gov/articles/PMC8187649/). |
 | Noise floor or SNR |  |
 | Recording modality | Extracellular electrophysiology; about one or two isolated units per electrode fiber, two to six recordable units per probe after accounting for overlap [1] |
 | Sampling rate |  |

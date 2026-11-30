@@ -1868,5 +1868,15 @@
   "source": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/denovo.cfm?knumber=DEN240014&start_search=1",
   "note": "Primary grouping follows the manufacturer named in the De Novo record and device identity; it does not imply sole ownership.",
   "relatedOrganizations": []
+ },
+ "36-neuropixels-2-0": {
+  "primaryOrganization": "51-imec",
+  "status": "assigned",
+  "identityEvidence": [
+   "Commercially documented NP2013 silicon-capped four-shank probe from imec."
+  ],
+  "source": "https://www.neuropixels.org/probe2-0",
+  "note": "Production probe; distinct from the 2021 multi-laboratory alpha hardware.",
+  "relatedOrganizations": []
  }
 }
