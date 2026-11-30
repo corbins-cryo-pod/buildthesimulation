@@ -2,11 +2,11 @@
 title: "Argus II retinal prosthesis"
 order: 165
 pubDate: 2026-10-06
-updatedDate: 2026-10-14
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0016"
 interface_class: "retinal"
 status: "human"
-last_updated: 2026-10-14
+last_updated: 2026-11-30
 description: "An epiretinal implant that sends camera-derived stimulation to a platinum electrode array tacked over the fovea. FDA humanitarian device approval in 2013; discontinued by its maker in 2019, leaving more than 350 users with an unsupported implant."
 successRank: 38
 modality: "Other"
@@ -166,7 +166,7 @@ The HDE has 33 supplements (S001 to S033) listed on the FDA record; the sheet de
 ## References
 
 1. [FDA HDE record, H110002](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfhde/hde.cfm?id=h110002).
-2. [Cortigent Argus II page](https://www.cortigent.com/argus-ii).
+2. [Cortigent legacy technology page](https://cortigent.com/technology-legacy/).
 3. FDA HDE H110002, Summary of Safety and Probable Benefit (Second Sight Medical Products, Argus II Retinal Prosthesis System), original HDE configuration. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002B.pdf)
 4. FDA. *Argus II Retinal Prosthesis System, surgeon manual (physician labeling).* [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf)
 5. IEEE Spectrum. *Their Bionic Eyes Are Now Obsolete and Unsupported.* 15 Feb 2022. <https://spectrum.ieee.org/bionic-eye-obsolete>
