@@ -2,11 +2,11 @@
 title: "Neuros Altius HFAC nerve block"
 order: 162
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0013"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-11-30
 description: "FDA-approved implanted nerve cuff system that blocks pain from an amputated limb with 5 or 10 kHz alternating current, approved August 2024. Values come from the FDA summary of safety and effectiveness."
 modality: "Peripheral nerve"
 website: "https://www.fda.gov/medical-devices/recently-approved-devices/altius-direct-electrical-nerve-stimulation-system-p230020"
@@ -138,4 +138,4 @@ One approved configuration is described: IPG with two channels and 4, 6 or 9 mm 
 
 1. [FDA overview, Altius Direct Electrical Nerve Stimulation System, P230020](https://www.fda.gov/medical-devices/recently-approved-devices/altius-direct-electrical-nerve-stimulation-system-p230020).
 2. [FDA summary of safety and effectiveness data, P230020](https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf).
-3. [Altius Patient Manual LB-0196 Rev C](https://www.neurosmedical.com/wp-content/uploads/2024/10/LB-0196-Rev-C-Altius-Patient-Manual.pdf). Manufacturer document.
+3. [Altius Patient Manual LB-0196 Rev C](https://www.neurosmedical.com/instructions-for-use/). Manufacturer document, hosted on the manufacturer's instructions-for-use page.

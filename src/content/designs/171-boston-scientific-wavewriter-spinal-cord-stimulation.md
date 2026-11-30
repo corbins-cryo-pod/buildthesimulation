@@ -2,11 +2,11 @@
 title: "Boston Scientific WaveWriter spinal cord stimulation"
 order: 171
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0022"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-11-30
 description: "FDA-approved Boston Scientific spinal cord stimulation family (Spectra WaveWriter, WaveWriter Alpha, Alpha Prime), with the SOLIS trial for patients without prior back surgery. Lead contact counts and IPG dimensions are not in the FDA summary read."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030017S363B.pdf"
@@ -138,5 +138,5 @@ S363 covers Spectra WaveWriter, WaveWriter Alpha and WaveWriter Alpha Prime. The
 1. [FDA summary of safety and effectiveness, P030017/S363](https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030017S363B.pdf).
 2. [FDA PMA record, P030017/S363](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P030017S363).
 3. [Boston Scientific WaveWriter Alpha and Alpha Prime IPG instructions for use](https://www.bostonscientific.com/content/dam/elabeling/nm/92959607-02_A_WaveWriter_Alpha_WW_Alpha_Prime_IPG_IFU_multi-OUS_s.pdf).
-4. [Boston Scientific WaveWriter Alpha and Alpha Prime implantable pulse generator manual](https://www.bostonscientific.com/content/dam/elabeling/nm/92469342-02_WaveWriter_Alpha_and_WaveWriter_Alpha_Prime_Implantable_Pulse_Generator_multi-OUS_s.pdf).
+4. [Boston Scientific WaveWriter Alpha and Alpha Prime implantable pulse generator manual](https://web.archive.org/web/20241123073928/https://www.bostonscientific.com/content/dam/elabeling/nm/92469342-02_WaveWriter_Alpha_and_WaveWriter_Alpha_Prime_Implantable_Pulse_Generator_multi-OUS_s.pdf).
 5. [Boston Scientific WaveWriter Alpha SCS product page](https://www.bostonscientific.com/en-US/medical-specialties/pain-management/wavewriter-alpha-scs.html).
