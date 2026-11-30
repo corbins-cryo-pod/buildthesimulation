@@ -61,8 +61,7 @@ A research probe system from the State Key Laboratory of Transducer Technology, 
 | Field | Value and source scope |
 | --- | --- |
 | Dura penetration force | About 3.8 mN for the sharpened 40 µm shuttle versus about 18.9 mN for a flat tip [1] |
-| Recording sample rate | 30 kHz on the Intan RHD system, distinct from LFP and spike analysis filter bands [1] |
-| Acute recording | Single-unit spikes within 12 hours of implantation in awake mice [1][2] |
+| Acute recording | Single-unit spikes within 12 hours of implantation in awake mice [1][2]. 30 kHz on the Intan RHD system, distinct from LFP and spike analysis filter bands [1] |
 | Chronic recording | 16 weeks; at week 4, 99 isolated units from 194 channels in motor cortex, striatum and hippocampus (about 0.51 units per channel); at week 12, 95 units [1] |
 | Tissue response | Less glial scarring and microglial aggregation than a 100 µm stainless steel wire at 4 weeks [1] |
 

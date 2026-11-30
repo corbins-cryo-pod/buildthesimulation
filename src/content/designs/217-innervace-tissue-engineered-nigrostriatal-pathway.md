@@ -33,14 +33,7 @@ Innervace, a regenerative medicine startup co-founded by Penn Medicine's Kacy Cu
 | Function | Reconstruction of the nigrostriatal pathway for Parkinson's disease [1] |
 | Stage | Preclinical/development; axonal tract reconstruction demonstrated in preclinical work [3] |
 
-## Device operation and evidence
-
-| Field | Value and source scope |
-| --- | --- |
-| Anatomical target | Cell bodies occupy the nigral end of the pathway; axon tracts project toward striatum. This is a living biological graft rather than a DBS lead. |
-| Functional readout | 2022 rat experiment: about 95 nM evoked striatal dopamine in an ex-vivo slice at one month. External electrodes performed the assay; the graft contains no stimulator or voltammetry chip. |
-| Chronic findings | A 2026 academic study found evoked dopamine in ex-vivo slices at three and six months after human-cell TE-NSP implantation in rats. The recipients were not human, and this is not a tested commercial specification. |
-| Interpretation | Measured dopamine and histological innervation are different endpoints from clinical symptom improvement. |
+In the 2022 rat experiment, an ex-vivo slice assay measured about 95 nM evoked striatal dopamine at one month [3]. A separate 2026 study reported evoked dopamine at three and six months after human donor-cell grafts in rats [4]. These are preclinical readouts, not human outcomes or electrical specifications of the graft.
 
 ## Primary sources
 

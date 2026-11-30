@@ -57,11 +57,10 @@ A transparent microelectrode array whose recording sites are multilayer graphene
 | Field | Value and source scope |
 | --- | --- |
 | Impedance | At 1 kHz: 5.68 ± 1.37 MΩ for 10 µm sites (n = 42), versus 263 kΩ for 50 µm sites. Three-electrode EIS in 1× PBS (pH 7.4), 10 mV sinusoid [1]. |
-| Sampling rate | External MEA-to-Intan acquisition at 20 ksample/s during slice recording; not an integrated implant ADC [1]. |
 | Noise | Baseline rms noise 2 to 7 µV [1] |
-| Spike amplitude | Up to about 140 µV [1] |
+| Spike amplitude | 10 µm sites captured spikes up to about 140 µV; across tested site sizes the reported upper amplitudes ranged from 100 to 270 µV [1]. |
 | Signal to noise | Published article: 18.6 ± 2.7 dB (10 µm), 24.4 ± 6.2 dB (30 µm), 24.2 ± 4.3 dB (50 µm); abstract states up to about 25 dB. The 2025 preprint abstract states up to 30 to 40 dB [1][2] |
-| Recording result | Spontaneous extracellular spiking from acute mouse cerebellar slices, which the authors attribute to Purkinje cells; the paper says signal quality was limited more by electrode-tissue coupling than by the MEA technology [1] |
+| Recording result | External MEA-to-Intan acquisition at 20 ksample/s, not an integrated implant ADC [1]. Spontaneous extracellular spiking from acute mouse cerebellar slices, which the authors attribute to Purkinje cells; the paper says signal quality was limited more by electrode-tissue coupling than by the MEA technology [1] |
 | First claimed | The published abstract says it is the first demonstration that transparent graphene electrodes as small as 10 µm record extracellular spiking at these signal-to-noise ratios [1] |
 | Annual-report status | Year 2 report: graphene MEAs with 30 µm electrodes on transparent substrates recorded spikes from brain slices; two-photon tests confirmed graphene sheet transparency [3] |
 

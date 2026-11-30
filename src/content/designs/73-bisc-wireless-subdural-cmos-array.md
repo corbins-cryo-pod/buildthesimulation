@@ -46,10 +46,10 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Interface type | Single CMOS substrate with electrodes, processing and wireless telemetry [1] |
 | Array layout | 256 × 256 array [1] |
 | Electrode count | 65,536 recording electrodes; up to 1,024 simultaneously selectable channels; 256 channels used in Figures 2 and 3 [1, 3, 4] |
-| Pitch |  |
+| Pitch | 26.5 × 29 µm center to center; active array footprint 6.8 × 7.4 mm [1, Fig. 1d–e]. |
 | Electrode lengths |  |
 | Shank width and thickness | No penetrating shank; die envelope 12 × 12 mm and total passivated thickness less than 50 µm [1] |
-| Tip and exposed site geometry |  |
+| Tip and exposed site geometry | Square, 14 × 14 µm TiN surface electrodes; no penetrating tip [1, Fig. 1e]. |
 | Contact coating | Titanium nitride [2] |
 | Insulation |  |
 | Insertion method | Placed below the dura [1] |
@@ -59,12 +59,12 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
+| Exposed site area | \*196 µm²\* projected area (14 × 14 µm); does not measure microscopic TiN surface area [1, Fig. 1e]. |
 | Electrode material | Titanium nitride (TiN) [2] |
-| Impedance (with measurement frequency) |  |
-| Noise floor or SNR |  |
+| Impedance (with measurement frequency) | 205 kΩ magnitude at 1 kHz on a 14 × 14 µm TiN site, bench EIS [1, Extended Data Fig. 1a]. |
+| Noise floor or SNR | Input-referred bench noise (10 Hz–4 kHz, mean ± SD): 7.68 ± 3.11 µV RMS in 256-channel mode; 16.51 ± 6.85 µV RMS in 1,024-channel mode [1, Extended Data Fig. 1f]. |
 | Recording modality | Micro-ECoG; porcine somatosensory-evoked potentials and primate motor activity [3, 4] |
-| Sampling rate | 33.9 kS/s on 256 channels in Figures 2 and 3 [3, 4] |
+| Sampling rate | 33.9 kS/s per channel with 256 channels (Figs. 2–3); 8.475 kS/s per channel with 1,024 [1, 3, 4]. |
 | Stimulation capability | Stimulation circuitry on chip; therapeutic outcome not established [2] |
 | Charge injection limit |  |
 | Reference and ground |  |
@@ -73,7 +73,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Pial surface beneath the dura; porcine somatosensory and primate motor/visual cortex experiments [1]. |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -88,14 +88,14 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | --- | --- |
 | Onboard electronics | Analog front end for recording and stimulation, inductive power link, bidirectional transceiver and controller [2] |
 | Data path | Wireless link to an external relay headstage, HDMI to a computer-controlled processor module [2] |
-| Telemetry bandwidth |  |
-| Sampling rate |  |
-| Power | Inductive wireless power from the external relay [2] |
+| Telemetry bandwidth | 108.48 Mbit/s uplink and 54.24 Mbit/s downlink (link data rates, not raw neural throughput) [1, Fig. 1b and Methods]. |
+| Sampling rate | 33.9 kS/s per channel with 256 channels; 8.475 kS/s per channel with 1,024 [1]. |
+| Power | Inductive wireless power from the external relay; reported implant consumption below 64 mW [1, 2]. |
 | Thermal management |  |
 | Packaging and hermeticity |  |
 | MRI compatibility |  |
 | Surgical complexity |  |
-| Output connectors |  |
+| Output connectors | No implant connector; HDMI cable connects the external relay headstage and processor [1, Fig. 1b]. |
 
 ## Performance envelope
 

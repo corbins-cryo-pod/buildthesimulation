@@ -1,5 +1,4 @@
 ---
-import "../../styles/device-registry.css";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection, render } from "astro:content";
 import RecordingLibrary from "../../components/recordings/RecordingLibrary.jsx";
@@ -15,11 +14,7 @@ import { buildDeviceCodes } from "../../lib/device-code.js";
 import NeuropixelsEngineering from "../../components/NeuropixelsEngineering.astro";
 import RegistryInstrumentPlate from "../../components/RegistryInstrumentPlate.astro";
 import { hasPlate } from "../../lib/registry-plate/records.js";
-import RegistryFieldPlate from "../../components/RegistryFieldPlate.astro";
 import { AXIS, resolveFacets } from "../../lib/device-facets.js";
-import RegistryEvidenceSheet from "../../components/RegistryEvidenceSheet.astro";
-import { electricalModes } from "../../lib/registry-reference-field.mjs";
-import { metricClaim, plotValue } from "../../lib/device-evidence.mjs";
 import { registryEvidence } from "../../lib/device-evidence-index";
 import DevicePhotoGallery from "../../components/DevicePhotoGallery.astro";
 
@@ -47,27 +42,17 @@ const measuredRecordings = recordingsForDevice(entry.data.device_id);
 const evidence = registryEvidence[entry.slug];
 const placement = evidence?.claims?.find(c => /^(Target tissue|Anatomical placement|Tissue interface|Placement|Anatomical target)$/i.test(c.field) && c.status === 'reported' && typeof c.value === 'string')?.value;
 const facets = resolveFacets(entry.data);
-const operation = facets.function.map(value => value.replaceAll('-', ' ')).join(' / ');
-const pitch = metricClaim(evidence, 'sitePitchUm');
-const fieldSpacing = plotValue(pitch,'sitePitchUm') === null ? null : pitch;
 const target = facets.axis.map(value => AXIS.find(([key]) => key === value)?.[1]).filter(value => value && value !== 'Other').join(' / ');
-const modes = electricalModes(entry.data, facets.function, entry.data.order === 219);
-const labLinks = {
-  cochlear: {url:'/simulations/cochlear-implant/',title:'Cochlear implant laboratory'},
-  ecog: {url:'/simulations/cortical-stimulation/',title:'Cortical interface laboratory'},
-  intracortical: {url:'/cortex/finite-contact/',title:'Finite-contact cortical laboratory'},
-};
 const photo = getDevicePhoto(entry.data.device_id);
 const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
 <Layout pageTitle="Devices" subtitle={subtitle} description={entry.data.description}>
-  <article class="post device-registry-surface">
+  <article class="post">
     <header class="postHead">
       <div class="kicker">Catalog specification sheet - {entry.data.modality}</div>
       <h2 class="title">{titleNoPrefix}</h2>
 
-      <p class="siteLink"><a class="siteBtn" href="#engineering-datasheet">Engineering datasheet ↓</a><a class="siteBtn" href="#instrument-plate">{hasPlate(entry.data.device_id) ? "3D & components ↓" : "Component evidence ↓"}</a></p>
       <p class="siteLink"><a class="siteBtn" href={`/simulations/foundry/atlas/#device=${encodeURIComponent(entry.slug)}`}>Manufacturing workflow →</a></p>
 
       {entry.data.website ? (
@@ -77,8 +62,6 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       ) : null}
 
     </header>
-
-    <RegistryEvidenceSheet evidence={evidence} placement={placement ?? (target || undefined)} deviceClass={entry.data.interface_class} operation={operation} slug={entry.slug} />
 
     {photo && <DevicePhotoGallery photo={photo} title={titleNoPrefix} deviceId={entry.data.device_id} />}
     {photoReference && <aside class="photoReference" aria-label="Implant photograph reference">
@@ -110,19 +93,15 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </details>
     </section>}
 
-    {outline.length > 0 && <nav class="sheetOutline" aria-label="Specification sheet sections">
-      <a href="#field-reference">Electrical reference</a>
+    <nav class="sheetOutline" aria-label="Specification sheet sections">
       {measuredRecordings.length > 0 && <a href="#measured-recordings">Measured recordings</a>}
       {outline.map(h => <a href={`#${h.slug}`}>{h.text.replaceAll("—", "-")}</a>)}
-    </nav>}
-
-    <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />
-
-    <RegistryFieldPlate modes={modes} spacing={fieldSpacing} labLink={labLinks[entry.data.interface_class]} />
+      <a href="#instrument-plate">{hasPlate(entry.data.device_id) ? "Interactive 3D model" : "Component diagram"}</a>
+    </nav>
 
     {entry.slug === "04-neuropixels-probe" && <NeuropixelsEngineering />}
 
-    <section class="content"><Content /></section>
+    <section class="content" id="engineering-datasheet"><Content /></section>
 
     {measuredRecordings.length > 0 && <section id="measured-recordings" aria-label="Measured recordings for this interface"><RecordingLibrary entries={measuredRecordings} deviceId={entry.data.device_id} client:visible /></section>}
 
@@ -145,6 +124,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </section>
     ) : null}
 
+    <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />
 
   </article>
 </Layout>

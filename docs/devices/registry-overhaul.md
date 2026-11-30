@@ -1,6 +1,6 @@
 # Device Registry: evidence and 3D plates
 
-The registry treats a device, a material variant, a study configuration, and a chart point as different things. The original device URLs and source narratives remain the reference. The engineering datasheet adds a consistent quantitative layer; it does not turn a paper or manufacturer announcement into an independent validation.
+The registry treats a device, a material variant, a study configuration, and a chart point as different things. The original device URLs and source narratives remain the reference. The original datasheet layout, headings, and table rows remain the public view. The evidence index supports those cells and the comparison tools; it does not turn a paper or manufacturer announcement into an independent validation.
 
 ## Record format
 Data live in `src/data/device-evidence/` as JSON keyed by the already-published device slug. A record selects a named configuration, not an average of a family. `claims` retain an exact value or reported range, units, source links (with locator where possible), and study/variant context. Additional components and engineering tradeoffs have separate fields.
@@ -13,14 +13,14 @@ Data live in `src/data/device-evidence/` as JSON keyed by the already-published 
 
 Keep physical sites separate from sampled channels, enabled stimulation outputs, return electrodes, diagnostic telemetry, optical pixels, and connector pins. Missing assay details can preclude comparison even when a number is documented. `plot:false` preserves a number on the sheet without normalizing an incompatible context. A range or biaxial pitch may appear as text without a fabricated single chart point.
 
-The Markdown formatter only resolves covered field/value table rows. It does not overwrite existing prose, manufacturer tables or nonblank values unless a precise matching old phrase is explicitly supplied. Existing source paragraphs and application links are retained. Unverified material, dimensions, chronic response, or surgical parameters must not be invented.
+The Markdown formatter only resolves covered field/value table rows with directly cited values or explicit, cited derivations. Unresolved cells stay blank. It does not overwrite existing prose, manufacturer tables or nonblank values unless a precise matching old phrase is explicitly supplied. Existing source paragraphs and application links are retained. Unverified material, dimensions, chronic response, or surgical parameters must not be invented.
 
-## Plates on each page
-- **A, data and evidence:** normalized fields, context, source locators, original tables, and device-level tradeoffs. `/devices/compare/` adds accessible filtered tables and bars. The JSON export is versioned by schema and uses `null` for missing values.
+## Supplemental viewers and comparison tools
+- **Datasheet:** the existing tables contain cell-level values and citations. There is no duplicate summary plate. `/devices/compare/` adds accessible filtered tables and bars. The JSON export is versioned by schema and uses `null` for missing values.
 - **B, structure:** an on-demand 3D rendering where source evidence supports geometry, with anchored labels, camera presets, components and isolation. Distinguish licensed assets, literal envelopes, local crops, and reconstructed assemblies. For no verified geometry, name only known parts; a clearly labeled symbolic component diagram is not a physical model or anatomical registration. Keep representative anatomy separate and non-metric.
-- **C, electrical reference:** in a homogeneous unbounded conductor, the reciprocal recording sensitivity is signed and proportional to potential, while the stimulation view is the magnitude of the spatial gradient. These are educational comparisons, not device-specific electrical validation or settings. A documented pitch may set the distance scale without assigning a real return or current. Existing focused laboratories are linked where relevant.
+- **Electrical fields:** no standalone Plate C is shown on a device sheet. The dedicated simulations remain the place to explore electrical fields. Any future device-model overlay should start with a selected electrode and distinguish recording sensitivity from stimulation spread, with its return geometry and assumptions visible.
 
-The catalogue uses charcoal/tan plates and the original site typefaces. No shading, trace rendering, channel numbering or package pose overrides the source scope. Editing a batch must not change the existing licensed mesh or attribute it to a different configuration.
+The supplemental viewers use charcoal/tan; the datasheets use the original site theme and typefaces. No shading, trace rendering, channel numbering or package pose overrides the source scope. Editing a batch must not change the existing licensed mesh or attribute it to a different configuration.
 
 ## Verification
 1. `node scripts/audit-device-registry.mjs --rows` inventories routes, exact source table gaps, reviewed claims, and model coverage.

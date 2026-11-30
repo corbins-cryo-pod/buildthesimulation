@@ -18,9 +18,15 @@ export function reviseDeviceTables(tree, record) {
       const claim = tableClaim(record, text(property), heading);
       if (text(value).trim() && !claim?.replaces) continue;
       if (claim?.replaces && key(text(value)) !== key(claim.replaces)) continue;
-      if (!claim) { value.children = [t('Not yet verified')]; continue; }
+      if (!claim || !['reported', 'inferred'].includes(claim.status) || !claim.sources?.length || claim.value == null || String(claim.value).trim() === '' || (claim.status === 'inferred' && !claim.note)) continue;
       value.children = [t(valueLabel(claim)), ...(claim.note ? [t(' · ' + claim.note)] : [])];
-      for (const source of claim.sources ?? []) value.children.push(t(' · '), { type: 'link', url: source.url, children: [t(source.locator ? source.title + ' (' + source.locator + ')' : source.title)] });
+      claim.sources.forEach((source, i) => {
+        const title = source.locator ? source.title + ' (' + source.locator + ')' : source.title;
+        value.children.push(t(i === 0 ? ' · ' : ', '), {
+          type: 'link', url: source.url, title, children: [t(claim.sources.length === 1 ? 'Source' : 'Source ' + (i + 1))],
+          data: { hProperties: { 'aria-label': title } },
+        });
+      });
     }
   }
 }

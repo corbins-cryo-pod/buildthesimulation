@@ -33,14 +33,7 @@ Micro-tissue engineered neural networks (micro-TENNs) are the Cullen Lab's impla
 | Function | Nervous system reconstruction, modulation and modeling [1] |
 | Transplant into brain | Preformed micro-TENNs transplanted with biomaterial delivery strategies, preclinical [2] |
 
-## Geometry, readout and limits
-
-| Field | Value and source scope |
-| --- | --- |
-| Implanted construct | 4.0 mm in the 2015 rat corticothalamic example; not a universal tract length. |
-| In-vitro comparisons | 2015: up to 10 mm cortical tracts and 20 mm dorsal-root-ganglion tracts. Do not confuse either with a 20 mm cortical implant. |
-| Connectivity assay | Separate in-vitro two-ended preparations had a 345 µm outer diameter and 180 µm lumen; calcium imaging measured activity at the two ends. |
-| Electrical field | No metal sites in the living construct; external optical assessment is not an onboard electrical recorder. |
+The 2015 rat corticothalamic example used a 4.0 mm implant. The same paper reports longer tracts in vitro, not longer cortical implants. A separate two-ended in-vitro study used a 345 µm outer diameter and 180 µm lumen, with optical calcium readout rather than an onboard recorder [4].
 
 ## Primary sources
 

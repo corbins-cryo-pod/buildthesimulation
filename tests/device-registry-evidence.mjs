@@ -46,13 +46,16 @@ test('normalized recording potential is signed and antisymmetric, while gradient
 test('settled source fields resolve existing table gaps without overwriting unrelated cells', async () => {
   const {reviseDeviceTables} = await import('../src/lib/remark-device-sheets.mjs');
   const row = (a,b) => ({type:'tableRow',children:[a,b].map(value=>({type:'tableCell',children:value ? [{type:'text',value}] : []}))});
-  const fields = {type:'root',children:[{type:'heading',depth:2,children:[{type:'text',value:'Geometry'}]}, {type:'table',children:[row('Field','Value and source scope'),row('Pitch',''),row('Gyro',''),row('Notes','original')]}, {type:'table',children:[row('Variant','Unit'),row('test','')]}]};
-  reviseDeviceTables(fields,{claims:[{field:'sitePitchUm',value:29,unit:'µm',status:'inferred',note:'From drawing.',sources:[{title:'Drawing',url:'https://example.com/'}]}]});
+  const fields = {type:'root',children:[{type:'heading',depth:2,children:[{type:'text',value:'Geometry'}]}, {type:'table',children:[row('Field','Value and source scope'),row('Pitch',''),row('Gyro',''),row('Notes','original'),row('Supply',''),row('Protocol',''),row('Prior','incorrect')]}, {type:'table',children:[row('Variant','Unit'),row('test','')]}]};
+  reviseDeviceTables(fields,{claims:[{field:'sitePitchUm',value:29,unit:'µm',status:'inferred',note:'From drawing.',sources:[{title:'Drawing',url:'https://example.com/'}]},{field:'Supply',status:'not-reported'},{field:'Protocol',status:'reported',value:'uncited'},{field:'Prior',status:'reported',value:'corrected',replaces:'incorrect',sources:[{title:'Primary report',url:'https://example.com/'}]}]});
   const get = (table,no) => fields.children[table].children[no].children[1].children;
   assert.equal(get(1,1)[0].value,'*29 µm*');
   assert.ok(get(1,1).some(node => node.type === 'link'));
-  assert.equal(get(1,2)[0].value,'Not yet verified');
+  assert.deepEqual(get(1,2),[]);
   assert.equal(get(1,3)[0].value,'original');
+  assert.deepEqual(get(1,4),[]);
+  assert.deepEqual(get(1,5),[]);
+  assert.equal(get(1,6)[0].value,'corrected');
   assert.deepEqual(get(2,1),[]);
 });
 test('BISC mesh preserves the full physical contact grid and measured die envelope', async () => {

@@ -42,7 +42,7 @@ export default defineConfig({
   site: "https://buildthesimulation.com",
   integrations: [preact(), equipmentRevisions, technicalPublication],
   // Bump a formatter version on logic changes so Astro invalidates cached Markdown.
-  markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }], [remarkDeviceSheets, { version: 1 }]] },
+  markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }], [remarkDeviceSheets, { version: 2 }]] },
   redirects: {
     '/simulations/membrane': '/simulations/cellular-electrophysiology/#membrane',
     '/simulations/current-clamp': '/simulations/cellular-electrophysiology/#current-clamp',

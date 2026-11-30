@@ -33,14 +33,7 @@ The Cullen Lab at the University of Pennsylvania develops biohybrid interfaces i
 | Function | Synaptic-based modulation of neural circuitry [1] |
 | Species studied | Preclinical [1] |
 
-## Geometry, readout and limits
-
-| Field | Value and source scope |
-| --- | --- |
-| Target tissue | An accessible surface aggregate and long axonal projection provide a route to deeper cortical circuitry. |
-| Interface structure | One-ended and two-ended tissue constructs enclose neuronal aggregates and aligned axons in a hydrogel lumen; these are not multi-contact metal probes. |
-| Readout | Calcium fluorescence in transplanted rat-cortex constructs; simultaneous optical activation and measurement were demonstrated separately in vitro. |
-| Electrical field | No implanted current-injecting contact field in the all-optical demonstration. A depicted synaptic path is not a measured field distribution. |
+The reported constructs have aligned axons linking neuronal aggregates. Experiments used calcium fluorescence for readout; simultaneous optical activation and measurement were demonstrated separately in vitro. These are not arrays of metal contacts or measurements of a current-injection field [3].
 
 ## Primary sources
 

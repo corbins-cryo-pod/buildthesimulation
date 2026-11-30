@@ -49,10 +49,11 @@ A cortical-surface array from Zhou Zhitao's group at the Shanghai Institute of M
 | Layers | 7 µm PI-2610 on a silicon wafer; Cr 50 angstrom and Au 150 nm by e-beam evaporation with lift-off; 13 µm PI encapsulation [1] |
 | Openings | Aluminum etch mask, aluminum etched, oxygen plasma dry etch for site openings and perfusion holes [1] |
 | Release | Hydrofluoric acid etch from the wafer [1] |
-| Recording sample rate | 4 kHz in the reported µECoG acquisition; not the high-gamma band used for features [1] |
 | Pre-implant test | More than 95% of electrodes under 1 MΩ at 1 kHz; RMS noise under 2 µV in PBS [1] |
 
 ## Performance envelope
+
+The study acquired µECoG at 4 kHz. This is distinct from the high-gamma band used for features [1].
 
 | Field | Value and source scope |
 | --- | --- |

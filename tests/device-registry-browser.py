@@ -29,14 +29,14 @@ with sync_playwright() as p:
   assert page.locator('td[data-bars] .bar:visible').count() >= 1
   page.locator('[data-logarithmic]').check()
   assert 'log₁₀' in page.locator('[data-count]').inner_text()
-  page.goto(ROOT+'/devices/23-syringe-injectable-mesh-electronics/',wait_until='networkidle')
-  section=page.locator('#field-reference')
-  canvas=section.locator('canvas')
-  canvas.scroll_into_view_if_needed()
-  page.wait_for_function('document.querySelector("[data-field-key]").textContent.includes("sensitivity")')
-  section.locator('[data-field-return]').select_option('remote')
-  assert 'idealized distant reference' in canvas.get_attribute('aria-label')
   page.goto(ROOT+'/devices/04-neuropixels-probe/',wait_until='domcontentloaded')
+  sheet=page.locator('article.post section.content#engineering-datasheet')
+  assert sheet.locator('table').count() >= 6
+  assert sheet.locator('td').evaluate_all('(cells) => cells.some(cell => cell.textContent.trim() === "")')
+  assert page.locator('.device-registry-surface').count()==0
+  assert page.locator('#field-reference').count()==0
+  assert page.locator('a[href="#field-reference"]').count()==0
+  assert page.locator('article.post').evaluate('(post) => !!(post.querySelector(".content table").compareDocumentPosition(post.querySelector("#instrument-plate")) & Node.DOCUMENT_POSITION_FOLLOWING)')
   plate=page.locator('#instrument-plate')
   plate.locator('[data-load]').scroll_into_view_if_needed()
   assert plate.locator('canvas').count()==0
@@ -53,6 +53,8 @@ with sync_playwright() as p:
   assert plate.locator('[data-act=isolate]').get_attribute('aria-pressed')=='true'
   if width == 390:
    page.goto(ROOT+'/devices/73-bisc-wireless-subdural-cmos-array/#instrument-plate',wait_until='domcontentloaded')
+   assert '7.68 ± 3.11' in page.locator('#engineering-datasheet table tr').filter(has_text='Noise floor or SNR').inner_text()
+   assert '108.48 Mbit/s' in page.locator('#engineering-datasheet table tr').filter(has_text='Telemetry bandwidth').inner_text()
    plate=page.locator('#instrument-plate')
    plate.locator('[data-load]').click()
    plate.locator('canvas').wait_for(timeout=20000)
@@ -66,10 +68,8 @@ with sync_playwright() as p:
    diagram.locator('[data-load]').click()
    diagram.locator('canvas').wait_for(timeout=20000)
    assert diagram.locator('[data-scale]').is_hidden()
-   page.goto(ROOT+'/devices/107-neuropixels-opto-photonic-prototype/#field-reference',wait_until='domcontentloaded')
-   assert page.locator('[data-field-mode] option').all_text_contents()==['Recording sensitivity']
   print(f'Browser layout and interactive controls passed at {width}px',flush=True)
   page.close()
  assert not messages,messages
  b.close()
-print('3 desktop/mobile viewports: registry, compare, model finder, device routes, lazy 3D, focus/isolate/callouts, and field switch passed')
+print('3 desktop/mobile viewports: registry, compare, model finder, device routes, original tables, blank cells, and lazy 3D controls passed')

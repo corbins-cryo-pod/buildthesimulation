@@ -38,8 +38,7 @@ Fudan's own news page (2026) lists a "whole-brain amplifying microelectrode arra
 
 | Field | Value and source scope |
 | --- | --- |
-| Array | 4 x 4 sensing nodes (16 PMOS transistors), each node 220 x 300 µm2, over a 3.28 x 3.36 mm2 active area [1] |
-| Center pitch and gate | Nodes are 1.02 mm apart, center to center. Each top gate is 220 × 200 µm, not the full 220 × 300 µm node and not an exposed metal recording contact [1, Fig. 1c]. |
+| Array | 4 x 4 sensing nodes (16 PMOS transistors), each node 220 x 300 µm2, over a 3.28 x 3.36 mm2 active area [1]. Nodes are 1.02 mm apart, center to center. Each top gate is 220 × 200 µm, not the full 220 × 300 µm node and not an exposed metal recording contact [1, Fig. 1c]. |
 | Layer stack, top to bottom | Thermal SiO2 bio-fluid barrier (0.3 to 2 µm selectable), 220 nm single-crystal silicon PMOS channel, 50 nm SiO2 plus 15 nm Al2O3 gate oxide, 50 nm Au interconnects and resistors, 6 µm polyimide encapsulation [1] |
 | Total thickness | About 31 µm including a commercial Kapton film used during processing [1] |
 | Readout | Each transistor is read separately in the reported setup (a PXI data acquisition system on 16 outputs); no on-probe multiplexing is described for this 16-node chip [1] |
