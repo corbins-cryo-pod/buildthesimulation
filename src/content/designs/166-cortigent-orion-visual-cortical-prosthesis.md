@@ -2,11 +2,11 @@
 title: "Cortigent Orion visual cortical prosthesis"
 order: 166
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-11-30
 device_id: "BTSD-FDA-0017"
 interface_class: "ecog"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-11-30
 description: "Investigational 60-electrode cortical surface visual prosthesis from Cortigent, tested in a six-subject early feasibility study. Not FDA approved. Separate from the discontinued Argus II retinal implant."
 modality: "Cortical surface"
 website: "https://clinicaltrials.gov/study/NCT03344848"
@@ -137,7 +137,7 @@ One early feasibility configuration is described. A larger pivotal trial is plan
 ## References
 
 1. [Vivani press release, January 29, 2026](https://investors.vivani.com/investors/news-events/press-releases/detail/212/vivani-subsidiary-cortigent-presents-promising-6-year-early).
-2. [Cortigent, Orion clinical trial](https://www.cortigent.com/orion-clinical-trial).
+2. [Cortigent, Orion visual cortical prosthesis system](https://cortigent.com/orion-visual-cortical-prosthesis-system/).
 3. [ClinicalTrials.gov NCT03344848](https://clinicaltrials.gov/study/NCT03344848).
 4. [Cortigent, Orion](https://www.cortigent.com/orion).
 5. [Early feasibility study of a neurostimulator to create artificial vision, Neurosurgery 66(Supplement_1), September 2019 (conference abstract)](https://journals.lww.com/neurosurgery/fulltext/2019/09001/early_feasibility_study_of_a_neurostimulator_to.51.aspx).
