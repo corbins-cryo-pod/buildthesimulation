@@ -8,6 +8,7 @@ The same site toggle controls the stage matte, inspector surfaces and focus labe
 | Native Three.js model and simulation components | The viewer adapter wraps native renderer construction during compilation |
 | Equipment prototypes, phase 4 and revised instruments, and legacy standalone simulations | The static publication pass connects the inlined or packaged renderer to the same theme; downloadable source packs are not rewritten |
 | Foundry walkthrough and split inspection views | The host requests a complete redraw on the theme event, including the split gutter; only the matte and viewer chrome change |
+| Finger Pathway Atlas | V3 composites the matte after bloom and tone mapping; V4 redraws both cortical panes and their shared gutter, even when idle |
 | Raw WebGL Neuropixels studio and Neurotissue | Explicit display-clear integration; Neurotissue's software fallback uses the same background |
 | Cochlear anatomy fallback | The software rasterizer uses the same theme matte as its WebGL backend |
 

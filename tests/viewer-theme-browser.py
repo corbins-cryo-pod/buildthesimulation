@@ -14,6 +14,8 @@ SCENES = [
  ('revised equipment bundle', '/equipment-revised/07-14/', 'canvas[data-bts-3d]', None),
  ('phase-4 equipment bundle', '/equipment-phase4/03-08/', 'canvas[data-bts-3d]', None),
  ('Foundry walkthrough', '/simulations/neuropixels-foundry/', 'canvas.cr-world-canvas[data-bts-3d]', None),
+ ('Finger Atlas V3', '/simulations/finger-pathway-atlas/v3-viewer/', '#viewport[data-bts-3d]', None),
+ ('Finger Atlas V4', '/simulations/finger-pathway-atlas/viewer/', '#viewport[data-bts-3d]', None),
  ('standalone Neuropixels', '/models/neuropixels-engineering/neuropixels-3d-viewer.html', '#gl[data-bts-3d]', None),
 ]
 
@@ -47,6 +49,10 @@ with sync_playwright() as p:
         if page.locator('html').get_attribute('data-theme') != 'light':
             page.locator('[data-theme-toggle]').first.click()
         if opener: page.locator(opener).click()
+        if label=='Finger Atlas V3':
+            page.wait_for_function('window.atlas?.ready',timeout=90000)
+        if label=='Finger Atlas V4':
+            page.wait_for_function('window.fingerAtlasV4?.diagnostics.scaffoldLoaded',timeout=90000)
         if label.startswith('Foundry'):
             page.get_by_role('button',name='Play workflow',exact=True).first.click()
             button=page.locator('[data-cr-view="inspect"]').first
@@ -63,6 +69,18 @@ with sync_playwright() as p:
         toggle.click()
         check(sel,page,'light')
         print(label+': continuous canvas changed ivory → graphite → ivory',flush=True)
+        if label=='Finger Atlas V4':
+            page.evaluate("window.fingerAtlasV4.goRegion('cortex', {animate:false})")
+            page.locator('#cortical-sections').wait_for(state='visible')
+            for mode in ('dark','light'):
+                toggle.click()
+                check(sel,page,mode)
+                panes=page.locator('#cortical-sections .cortical-pane')
+                assert panes.count()==2
+                for pane in panes.all():
+                    image=Image.open(BytesIO(pane.screenshot(timeout=12000))).convert('RGB')
+                    assert count_matte(image,MATTE[mode]) > image.width*image.height*.011, (mode, Counter(image.getdata()).most_common(4))
+            print('Finger Atlas V4: both cortical panes redraw in both themes',flush=True)
     if os.environ.get('VIEWER_FILTER'):
         browser.close()
         raise SystemExit(0)

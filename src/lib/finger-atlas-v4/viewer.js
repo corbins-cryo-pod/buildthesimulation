@@ -41,6 +41,7 @@ function start(){
   let raf=0,dirty=true,tween=null,hidden=false,frameMs=0,detailPending=false,lastDetailKey='',currentDetails=[],contextLost=false;
   let buildTime=performance.now(),lastPointer=null,lastFiberKey='',scaffoldLoaded=false,lastMove=0,settleTimer;
   function requestDraw(){dirty=true;if(!raf&&!hidden&&!contextLost)raf=requestAnimationFrame(draw);}
+  window.addEventListener('bts:viewer-theme', requestDraw);
   controls.addEventListener('change',()=>{lastMove=performance.now();clearTimeout(settleTimer);settleTimer=setTimeout(requestDraw,150);requestDraw();});controls.addEventListener('start',()=>{tween=null;focusRequest++;});controls.addEventListener('end',()=>{lastDetailKey='';requestDraw();});
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;fail(new Error('The graphics context was lost. Close other graphics-heavy tabs, then try again.'));});
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
@@ -270,7 +271,7 @@ function start(){
   function draw(now){
     raf=0;if(hidden||contextLost)return;const start=performance.now();
     if(tween){const t=Math.min(1,(now-tween.start)/650),e=t*t*(3-2*t);camera.position.lerpVectors(tween.from,tween.to,e);controls.target.lerpVectors(tween.targetFrom,tween.targetTo,e);if(t>=1)tween=null;else requestDraw();}
-    if(corticalSections.state.active){if(dirty){renderer.clear();corticalSections.render();dirty=false;frameMs=performance.now()-start;}return;}
+    if(corticalSections.state.active){if(dirty){renderer.setClearColor(globalThis.BTSViewer?.color() ?? 0x302f2d);renderer.clear();corticalSections.render();dirty=false;frameMs=performance.now()-start;}return;}
     controls.update();camera.updateMatrixWorld();
     if(!tween&&performance.now()-lastMove>125){refreshDetails();refreshFibers();anatomyLOD.update();}
     if(dirty){const floor=camera.position.distanceTo(controls.target)*2*Math.tan(T.MathUtils.degToRad(camera.fov/2))/stage.clientHeight*.65;for(const g of [globalGroup,highlightGroup,sourceLineGroup])g.traverse(o=>o.userData.setMinimumRadius?.(floor));renderer.render(scene,camera);updateLabels();updateStats();dirty=false;frameMs=performance.now()-start;}

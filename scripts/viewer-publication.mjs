@@ -39,7 +39,46 @@ function addBundleHook(code, file) {
   return {code,bundled:inserts.length};
 }
 
+// The legacy atlas renders its anatomy through bloom and tone mapping to an
+// offscreen buffer. Composite only the viewing matte after those passes so it
+// neither blooms nor goes through the anatomical color transform.
+const fingerV3Script = 'assets/finger-pathway-atlas/v3/viewer.js';
+function adaptFingerV3Composer(code) {
+  const output = 'composer.addPass(new T.OutputPass());';
+  const draw = 'renderer.setScissorTest(false);composer.render();';
+  if (!code.includes(output) || !code.includes(draw)) {
+    throw new Error('Recheck the Finger Atlas V3 display composer');
+  }
+  return code.replace(output, `const outputPass = new T.OutputPass();
+ const viewerMatte = new T.Vector3();
+ if (globalThis.BTSViewer) {
+   renderPass.clearColor = new T.Color(0);
+   renderPass.clearAlpha = 0;
+   outputPass.uniforms.btsMatte = {value: viewerMatte};
+   outputPass.material.fragmentShader =
+     'uniform vec3 btsMatte;\\n' + outputPass.material.fragmentShader
+       .replace('gl_FragColor = texture2D( tDiffuse, vUv );', \`
+          gl_FragColor = texture2D( tDiffuse, vUv );
+          gl_FragColor.rgb /= max(gl_FragColor.a, 0.0001);
+       \`)
+       .replace(/}\\s*$/, \`
+          gl_FragColor.rgb = mix(btsMatte, gl_FragColor.rgb, gl_FragColor.a);
+          gl_FragColor.a = 1.0;
+       }\`);
+   window.addEventListener('bts:viewer-theme', () => { needsRender = true; });
+ }
+ composer.addPass(outputPass);`)
+    .replace(draw, `renderer.setScissorTest(false);
+ const originalBackground = scene.background;
+ if (globalThis.BTSViewer) {
+   viewerMatte.set(...globalThis.BTSViewer.rgb());
+   scene.background = null;
+ }
+ try { composer.render(); } finally { scene.background = originalBackground; }`);
+}
+
 export function adaptStaticScript(code,file) {
+  if (file === fingerV3Script) code = adaptFingerV3Composer(code);
   // These two oversized, empty support slabs are display mats, not equipment.
   // Keep this explicit; never guess a model's scientific material by its color.
   const mats={
@@ -78,7 +117,7 @@ export function adaptStaticDocument(html,file) {
     return open+result.code+close;
   }),file).replace(/(<script\b[^>]*?\bsrc\s*=\s*)(["'])([^"'?]+\.m?js)\2/gi, (tag,pre,q,src)=>{
     if (/^(?:https?:)?\/\//.test(src) || src.startsWith('/vendor/')) return tag;
-    return pre+q+src+v+q;
+    return pre+q+src+(src === '/'+fingerV3Script ? '?viewer-theme=2' : v)+q;
   }).replaceAll('/simulations/foundry/cleanroom-player.js"', '/simulations/foundry/cleanroom-player.js'+v+'"')
     .replaceAll("/simulations/foundry/cleanroom-player.js'", "/simulations/foundry/cleanroom-player.js"+v+"'");
   const siteTheme = out.includes(darkBoot) || /src=["']\/scripts\/theme\.js/.test(out) ? '' : '<script src="/scripts/theme.js?v=3"></script>';
