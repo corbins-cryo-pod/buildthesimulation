@@ -47,7 +47,9 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
     <meta name="generator" content={Astro.generator} />
 
     <link rel="stylesheet" href="/styles/theme.css?v=2" />
-    <script is:inline src="/scripts/theme.js"></script>
+    <script is:inline src="/scripts/theme.js?v=3"></script>
+    <link rel="stylesheet" href="/styles/viewer-theme.css" />
+    <script is:inline src="/scripts/viewer-theme.js"></script>
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

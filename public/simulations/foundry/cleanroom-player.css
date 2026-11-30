@@ -53,14 +53,14 @@
 .cr-room{overflow-anchor:none}
 .cr-room .cr-controls dl{max-height:16rem;overflow-y:auto;scrollbar-gutter:stable}
 
-/* The scene and material/state cues keep their authored colors. The surrounding
-   instrument panel uses the same graphite, ivory, square rules and brass as BTS. */
-.cr-room{--cr-ink:#eee5d5;--cr-mute:#d2c5af;--cr-panel:#302f2d;--cr-line:#746a59;--cr-amber:#e2c895;background:#232321;border-radius:0;box-shadow:none}
-.cr-room :is(header,.cr-viewbar,.cr-phases,.cr-dialog){background:#262523;border-color:var(--cr-line)}
+/* Match site chrome in both themes. Specimen materials and state cues stay authored. */
+.cr-room{--cr-ink:var(--viewer-ink,#eee5d5);--cr-mute:var(--viewer-muted,#d2c5af);--cr-panel:var(--viewer-control,#302f2d);--cr-line:var(--viewer-rule,#746a59);--cr-amber:var(--viewer-accent,#e2c895);background:var(--viewer-shell,#232321);color-scheme:inherit;border-radius:0;box-shadow:none}
+.cr-room :is(header,.cr-viewbar,.cr-phases,.cr-dialog){background:var(--viewer-shell,#262523);border-color:var(--cr-line)}
 .cr-room :is(.cr-machine,.cr-controls,.cr-compare,.cr-dialog){border-radius:0}
-.cr-room :is(.cr-model-toggle,.cr-viewbar button,.cr-speed select){background:#302f2d;color:var(--cr-ink);border-color:var(--cr-line);border-radius:0}
-.cr-room :is(.cr-model-toggle:hover,.cr-viewbar button[aria-pressed=true],.cr-phases .cr-active){background:var(--cr-amber);color:#111;border-color:var(--cr-amber)}
-.cr-room :is(.cr-source a,.cr-speed,.cr-loading){color:var(--cr-mute)}
-.cr-room .cr-controls dl div{background:#262523;border-left-color:var(--cr-line)}
-.cr-room .cr-controls dl .cr-entered{background:#41392d;border-left-color:var(--cr-amber)}
-.cr-room :is(.cr-retry,.cr-inspect-labels span,.cr-inset-label,.cr-artifact-label,.cr-cutaway-label){background:#262523;color:var(--cr-amber);border-radius:0}
+.cr-room .cr-visual{background:var(--viewer-bg,#302f2d)}
+.cr-room :is(.cr-model-toggle,.cr-viewbar button,.cr-speed select){background:var(--cr-panel);color:var(--cr-ink);border-color:var(--cr-line);border-radius:0}
+.cr-room :is(.cr-model-toggle:hover,.cr-viewbar button[aria-pressed=true],.cr-phases .cr-active){background:var(--viewer-hover,#e2c895);color:var(--cr-ink);border-color:var(--cr-amber)}
+.cr-room :is(.cr-source a,.cr-speed,.cr-loading,.cr-reticle-key){color:var(--cr-mute)}
+.cr-room .cr-controls dl div{background:var(--viewer-shell,#262523);border-left-color:var(--cr-line)}
+.cr-room .cr-controls dl .cr-entered{background:var(--viewer-hover,#41392d);border-left-color:var(--cr-amber)}
+.cr-room :is(.cr-retry,.cr-inspect-labels span,.cr-inset-label,.cr-artifact-label,.cr-cutaway-label,.cr-reticle-key,.cr-caption){background:var(--viewer-control,#262523);color:var(--cr-ink);border-radius:0}

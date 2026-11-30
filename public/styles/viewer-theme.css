@@ -1,0 +1,37 @@
+/* Display surfaces only. Materials, scientific colors and images are not theme tokens. */
+:root {
+  --viewer-bg: #e8dfce;
+  --viewer-shell: #f5f1e6;
+  --viewer-control: #f0e8da;
+  --viewer-hover: #ded4c3;
+  --viewer-ink: #211e19;
+  --viewer-muted: #51483e;
+  --viewer-rule: #897b67;
+  --viewer-grid: #72614a25;
+  --viewer-accent: #684e29;
+  --viewer-line: #6e5637;
+  --viewer-scrim: #e8dfceeb;
+}
+html[data-theme="dark"] {
+  --viewer-bg: #302f2d;
+  --viewer-shell: #262523;
+  --viewer-control: #37332d;
+  --viewer-hover: #494237;
+  --viewer-ink: #eee5d5;
+  --viewer-muted: #d2c5af;
+  --viewer-rule: #8d795e;
+  --viewer-grid: #d5c4a529;
+  --viewer-accent: #e5cda2;
+  --viewer-line: #dfceaa;
+  --viewer-scrim: #282522ed;
+}
+canvas[data-bts-3d]:not([data-bts-preserve-backdrop]) { background-color: var(--viewer-bg) !important; }
+.model-stage, .model-preview { background-color: var(--viewer-bg) !important; }
+/* Contain overlay contrast overrides to viewports that actually host a model. */
+:is(.cx-stage,.atlas-stage,.tm-viewport,.ci-view,.cs-viewport,#sceneWrap,.cr-visual):has(canvas[data-bts-3d]) {
+  --scene-bg: var(--viewer-bg);
+  --scene-panel: var(--viewer-control);
+  --scene-text: var(--viewer-ink);
+  --scene-muted: var(--viewer-muted);
+  --scene-rule: var(--viewer-rule);
+}

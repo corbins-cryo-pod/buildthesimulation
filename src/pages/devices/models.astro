@@ -1,5 +1,4 @@
 ---
-import "../../styles/device-registry.css";
 import Layout from '../../layouts/Layout.astro';
 import { deviceModels } from '../../lib/devices/catalog.js';
 import { hasPlate, getPlateRecord } from '../../lib/registry-plate/records.js';
@@ -7,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getCollection } from 'astro:content';
 const posterUrl = id => existsSync(resolve('public','models','registry-plates',id+'.webp'))
-  ? `/models/registry-plates/${id}.webp` : null;
+  ? `/models/registry-plates/${id}.webp?matte=1` : null;
 const live = (await getCollection('designs')).filter(entry => !entry.data.draft && hasPlate(entry.data.device_id));
 const extra = live.filter(({data})=>!deviceModels[data.device_id]).map(entry => ({
   ...getPlateRecord(entry.data.device_id), slug:entry.slug,
@@ -16,7 +15,7 @@ const extra = live.filter(({data})=>!deviceModels[data.device_id]).map(entry => 
 const models = Object.values(deviceModels).filter(model=>live.some(entry=>entry.slug === model.slug));
 ---
 <Layout pageTitle="3D model finder" subtitle="From physical electrodes to simulation geometry." description="Inspect and download dimensioned implanted neural-interface geometries: shanks, contact sheets, cuffs, wires, and segmented leads, with source measurements and reconstruction limits.">
-  <div class="gallery-sheet device-registry-surface">
+  <div class="gallery-sheet">
   <section class="intro">
     <p>Rotate and inspect {models.length + extra.length} device configurations, with documented dimensions and stated reconstruction limits. Downloads are available for the models that provide them.</p>
     <p>Full structures, contact-window crops and package envelopes are labeled separately. Documented measurements, reconstruction choices and omitted details are listed on each device page.</p>
@@ -77,7 +76,7 @@ const models = Object.values(deviceModels).filter(model=>live.some(entry=>entry.
   .intro{max-width:800px;line-height:1.8}.intro p{opacity:.8}
   .models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:28px 0}
   .model-card{overflow:hidden;border:1px solid var(--border);border-radius:0;background:var(--panel);text-decoration:none;color:inherit;transition:border-color .16s,background .16s}
-  .model-preview{aspect-ratio:720/460;background:var(--scene-bg);border-bottom:1px solid var(--border);overflow:hidden}.model-preview img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .25s}.model-card:hover .model-preview img{transform:scale(1.025)}
+  .model-preview{aspect-ratio:720/460;background:var(--viewer-bg);border-bottom:1px solid var(--border);overflow:hidden}.model-preview img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .25s}.model-card:hover .model-preview img{transform:scale(1.025)}
   .model-card-copy{padding:22px}.model-card-copy>span:last-child{font-size:17px;font-style:italic}.model-measurement{font-size:14px}.model-card:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   .model-card:hover{background:var(--panelHover);border-color:var(--borderStrong)}
   .model-card h2{font-size:var(--title-card);line-height:1.15;margin:14px 0}.model-card p{line-height:1.7;opacity:.75}

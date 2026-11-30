@@ -18,7 +18,7 @@ const module=path.join(root,'src/lib/registry-plate/bind.js');
 await build({absWorkingDir:root,stdin:{contents:`import {bindPlate} from ${JSON.stringify(module)};bindPlate(document.querySelector('[data-plate-id]'));`,resolveDir:root,loader:'js'},minify:true,bundle:true,splitting:true,platform:'browser',target:'es2022',format:'esm',outdir:out+'/js',entryNames:'open',chunkNames:'chunks/[hash]',logLevel:'silent'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=(await fs.readFile(root+'/src/components/RegistryInstrumentPlate.astro','utf8')).split('<style>')[1].split('</style>')[0].replace(/:global\(([^)]+)\)/g,'$1');
-await fs.writeFile(out+'/plate.css',css);
+await fs.writeFile(out+'/plate.css',(await fs.readFile(root+'/public/styles/viewer-theme.css','utf8'))+'\n'+css);
 await fs.mkdir(out+'/models',{recursive:true});
 for(const dir of ['neuropixels-engineering','dbs-leads']){
  try{await fs.symlink(root+'/public/models/'+dir,out+'/models/'+dir,'dir');}catch(e){if(e.code!=='EEXIST')throw e;}

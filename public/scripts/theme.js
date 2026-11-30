@@ -15,8 +15,10 @@
     });
   };
   const apply = theme => {
+    const changed = document.documentElement.dataset.theme !== theme;
     document.documentElement.dataset.theme = theme;
     label();
+    if (changed) window.dispatchEvent(new Event("bts:themechange"));
   };
   const sync = () => {
     const saved = savedTheme();

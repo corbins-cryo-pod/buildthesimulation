@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { unpack as unpackEquipmentRevisions } from "./scripts/unpack-equipment-revisions.mjs";
 import { unpack as unpackPhase4 } from "./scripts/unpack-phase4-static.mjs";
 import { brandTechnicalPublication } from "./scripts/technical-publication.mjs";
+import {nativeViewerTheme, publishViewerThemes} from "./scripts/viewer-publication.mjs";
 import remarkDeviceSheets from "./src/lib/remark-device-sheets.mjs";
 import remarkCompanyBriefs from "./src/lib/remark-company-briefs.mjs";
 
@@ -14,6 +15,8 @@ const technicalPublication = {
   hooks: {
     "astro:build:done": async ({ dir, logger }) => {
       const count = await brandTechnicalPublication(fileURLToPath(new URL("./", import.meta.url)), fileURLToPath(dir));
+      const viewer = await publishViewerThemes(fileURLToPath(new URL("./", import.meta.url)), fileURLToPath(dir));
+      logger.info("3D publication: " + JSON.stringify(viewer));
       logger.info(`Applied site formatting to ${count} standalone technical files.`);
     },
   },
@@ -74,6 +77,7 @@ export default defineConfig({
     '/devices/designer/guide': '/simulations/interface-designer/guide/',
   },
   vite: {
+    plugins: [nativeViewerTheme(fileURLToPath(new URL("./", import.meta.url)))],
     // Explicit host for the managed development preview; production is static.
     server: { allowedHosts: ['terminal.local'] },
     // Prevent Vite from inlining built assets as data: URLs.

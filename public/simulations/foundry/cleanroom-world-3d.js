@@ -692,7 +692,7 @@ export function createCleanroomWorld(host,{onFailure=()=>{},onState=()=>{}}={}){
       layerCounts=[a?.layerCount||0,b?.layerCount||0];
       canExplode=Boolean(a?.canExplode||b?.canExplode);
       renderer.setScissorTest(true);renderer.setViewport(0,0,width,height);renderer.setScissor(0,0,width,height);
-      renderer.setClearColor(0x172722,1);renderer.clear();
+      renderer.setClearColor(globalThis.BTSViewer?.color() ?? 0x172722,1);renderer.clear();
       const sideBySide=width>=520;
       const gap=width>400?4:2;
       if(sideBySide){
@@ -826,6 +826,8 @@ export function createCleanroomWorld(host,{onFailure=()=>{},onState=()=>{}}={}){
   canvas.addEventListener('dblclick',resetCamera);
   const lost=e=>{e.preventDefault();onFailure(new Error('WebGL context lost'));};
   canvas.addEventListener('webglcontextlost',lost);
+  const themeChange=()=>queue(true);
+  window.addEventListener('bts:viewer-theme',themeChange);
   const resize=new ResizeObserver(queue);resize.observe(host);
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(a=>{
     visible=a.at(-1)?.isIntersecting??true;
@@ -852,6 +854,7 @@ export function createCleanroomWorld(host,{onFailure=()=>{},onState=()=>{}}={}){
       if(reticleBundle){reticleBundle.worldReticle.dispose();reticleBundle.detail.dispose();reticleBundle.mat.dispose();reticleScene.clear();reticleBundle=null;}
       decor.dispose();carrier.dispose();fork.dispose();supportField.dispose();operator.dispose();processCue.geometry.dispose();processCue.material.dispose();workpiece.dispose();inStack.dispose();outStack.dispose();
       canvas.removeEventListener('webglcontextlost',lost);
+      window.removeEventListener('bts:viewer-theme',themeChange);
       renderer.dispose();renderer.forceContextLoss();canvas.remove();
     }
   };

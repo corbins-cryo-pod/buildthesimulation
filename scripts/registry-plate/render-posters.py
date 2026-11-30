@@ -8,7 +8,7 @@ import asyncio, io, json, os, re, pathlib, subprocess, sys
 from PIL import Image
 from playwright.async_api import async_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[2]
-OUT=ROOT/'public/models/registry-plates'
+OUT=pathlib.Path(os.getenv('BTS_POSTER_OUTPUT',ROOT/'public/models/registry-plates'))
 BASE=os.getenv('BTS_BASE_URL','http://127.0.0.1:4321').rstrip('/')
 IDS=set(sys.argv[1:])
 WIDTH,HEIGHT=800,468
@@ -41,9 +41,9 @@ async def run():
      await plate.locator('[data-controls]').wait_for(state='visible',timeout=60000)
      assert await plate.locator('canvas').count()>=1, row['slug']
      await plate.locator('[data-act=labels]').click()
-     await page.add_style_tag(content=f"""#instrument-plate [data-stage]{{width:{WIDTH}px!important;height:{HEIGHT}px!important;margin:0!important;border:none!important}}#instrument-plate .reg-stage-id,#instrument-plate [data-scale]{{display:none!important}}""")
+     await page.add_style_tag(content=f"""html,body,#instrument-plate,#instrument-plate [data-stage],#instrument-plate canvas{{background:transparent!important}}#instrument-plate [data-stage]::before{{display:none!important}}#instrument-plate [data-stage]{{width:{WIDTH}px!important;height:{HEIGHT}px!important;margin:0!important;border:none!important}}#instrument-plate .reg-stage-id,#instrument-plate [data-scale]{{display:none!important}}""")
      stage=plate.locator('[data-stage]');await stage.scroll_into_view_if_needed();await page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-     main=Image.open(io.BytesIO(await stage.screenshot())).convert('RGB')
+     main=Image.open(io.BytesIO(await stage.screenshot(omit_background=True))).convert('RGBA')
      # Inset photograph of the same geometry at its own camera scale, not a crop
      # fabricated from a stock icon. Skip for non-metric and single-part models.
      pref=['contacts','pixels','pads','pairs','single','electrodes','tips','walls','wires','shank']
@@ -58,14 +58,14 @@ async def run():
        await stage.scroll_into_view_if_needed();bb=await stage.bounding_box();cx=bb['x']+bb['width']*.5;cy=bb['y']+bb['height']*.5
        await page.mouse.move(cx,cy);await page.keyboard.down('Shift');await page.mouse.down();await page.mouse.move(cx,cy+pan*bb['height'],steps=5);await page.mouse.up();await page.keyboard.up('Shift')
       for _ in range(clicks):await plate.locator('[data-act=in]').evaluate('(b)=>b.click()')
-      await page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');main=Image.open(io.BytesIO(await stage.screenshot())).convert('RGB')
+      await page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');main=Image.open(io.BytesIO(await stage.screenshot(omit_background=True))).convert('RGBA')
      elif feature and row['kind'] not in ['arc','component-index'] and len(row['parts'])>1:
       await plate.locator('[data-part="'+feature+'"]').click(); await plate.locator('[data-act=focus]').click();await page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-      detail=Image.open(io.BytesIO(await stage.screenshot())).convert('RGB')
+      detail=Image.open(io.BytesIO(await stage.screenshot(omit_background=True))).convert('RGBA')
      if detail is not None:
       # Captions and scales inside this inset are omitted intentionally: no shared
       # scale between views. A fine rule physically separates the two framings.
-      sw,sh=178,112;d=detail.resize((sw,sh),Image.Resampling.LANCZOS);main.paste((164,141,107),(WIDTH-sw-15,HEIGHT-sh-15,WIDTH-10,HEIGHT-10));main.paste((49,46,40),(WIDTH-sw-14,HEIGHT-sh-14,WIDTH-11,HEIGHT-11));main.paste(d,(WIDTH-sw-12,HEIGHT-sh-12))
+      sw,sh=178,112;d=detail.resize((sw,sh),Image.Resampling.LANCZOS);main.paste((164,141,107,210),(WIDTH-sw-15,HEIGHT-sh-15,WIDTH-10,HEIGHT-10));main.paste((0,0,0,0),(WIDTH-sw-14,HEIGHT-sh-14,WIDTH-11,HEIGHT-11));main.alpha_composite(d,(WIDTH-sw-12,HEIGHT-sh-12))
      dest=path.with_suffix('.rendering.webp'); main.save(dest,'WEBP',quality=88,method=5); dest.replace(path)
      print('OK',row['id'],row['slug'],flush=True)
     except Exception as e:

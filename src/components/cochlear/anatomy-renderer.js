@@ -292,7 +292,8 @@ export class AnatomyCanvasRenderer {
       this.frame = this.context.createImageData(pixelWidth, pixelHeight);
       this.background = new Uint8ClampedArray(pixelWidth * pixelHeight * 4);
       this.depth = new Float32Array(pixelWidth * pixelHeight);
-      const a = theme === 'dark' ? [39, 50, 55] : [241, 238, 229], b = theme === 'dark' ? [23, 34, 39] : [222, 221, 211];
+      const base = globalThis.BTSViewer?.rgb()?.map(v => Math.round(v*255));
+      const a = base ?? (theme === 'dark' ? [48,47,45] : [232,223,206]), b = a;
       for (let y = 0; y < pixelHeight; y++) for (let x = 0; x < pixelWidth; x++) {
         const t = clamp((.35 * x / pixelWidth + y / pixelHeight) / 1.35, 0, 1), index = (y * pixelWidth + x) * 4;
         this.background[index] = a[0] + (b[0] - a[0]) * t; this.background[index + 1] = a[1] + (b[1] - a[1]) * t; this.background[index + 2] = a[2] + (b[2] - a[2]) * t; this.background[index + 3] = 255;
