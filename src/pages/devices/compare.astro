@@ -102,24 +102,26 @@ if (scope) {
 </script>
 
 <style>
-.registry-compare{background:#262422;color:#f3e3c8;border:1px solid #776754;margin-top:22px;padding:clamp(12px,3vw,28px);min-width:0;font-family:var(--font-body)}
+.registry-compare{--rc-bg:var(--paper);--rc-text:var(--text);--rc-line:var(--viewer-rule);--rc-kicker:var(--viewer-accent);--rc-link:var(--viewer-accent);--rc-label:var(--muted);--rc-fline:var(--viewer-rule);--rc-field:var(--panelStrong);--rc-cap:var(--text);--rc-bar:#684e29;--rc-bar2:#d8cbb4;--rc-sel:var(--panelHover);--rc-mline:var(--viewer-rule)}
+:global(html[data-theme="dark"]) .registry-compare{--rc-bg:#262422;--rc-text:#f3e3c8;--rc-line:#776754;--rc-kicker:#dfc092;--rc-link:#efd5a4;--rc-label:#ebcfa2;--rc-fline:#978165;--rc-field:#302d29;--rc-cap:#f2d6ab;--rc-bar:#dfba81;--rc-bar2:#675343;--rc-sel:#3c352b;--rc-mline:#877254}
+.registry-compare{background:var(--rc-bg);color:var(--rc-text);border:1px solid var(--rc-line);margin-top:22px;padding:clamp(12px,3vw,28px);min-width:0;font-family:var(--font-body)}
 .registry-compare h2{font:clamp(30px,5vw,48px)/1.1 var(--font-heading);margin:.2em 0}
-.registry-compare header p:first-child{color:#dfc092;font:12px var(--font-tech,var(--font-heading));letter-spacing:.1em}
-.registry-compare p{line-height:1.5;text-align:left}.registry-compare header>p{font-size:16px}.registry-compare a{color:#efd5a4;overflow-wrap:anywhere}
+.registry-compare header p:first-child{color:var(--rc-kicker);font:12px var(--font-tech,var(--font-heading));letter-spacing:.1em}
+.registry-compare p{line-height:1.5;text-align:left}.registry-compare header>p{font-size:16px}.registry-compare a{color:var(--rc-link);overflow-wrap:anywhere}
 .compare-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin:20px 0}
-.compare-controls label{display:flex;flex-direction:column;gap:5px;color:#ebcfa2;min-width:0}
-.compare-controls select,.compare-controls input[type=search]{border:1px solid #978165;background:#302d29;color:#f3e3c8;padding:8px;font:inherit;width:100%;min-width:0}
+.compare-controls label{display:flex;flex-direction:column;gap:5px;color:var(--rc-label);min-width:0}
+.compare-controls select,.compare-controls input[type=search]{border:1px solid var(--rc-fline);background:var(--rc-field);color:var(--rc-text);padding:8px;font:inherit;width:100%;min-width:0}
 .compare-controls label.check{flex-direction:row;align-items:center;grid-column:1/-1}
 .registry-compare [hidden]{display:none}
-.comparison-scroll{overflow:auto;max-width:100%;border-bottom:1px solid #776754}
+.comparison-scroll{overflow:auto;max-width:100%;border-bottom:1px solid var(--rc-line)}
 .registry-compare table{border-collapse:collapse;width:100%;min-width:625px;font-size:14px;line-height:1.5}
-.registry-compare caption{text-align:left;font-weight:bold;padding:6px 8px;color:#f2d6ab}
-.registry-compare th,.registry-compare td{border-top:1px solid #776754;padding:8px 10px;text-align:left;vertical-align:top}
+.registry-compare caption{text-align:left;font-weight:bold;padding:6px 8px;color:var(--rc-cap)}
+.registry-compare th,.registry-compare td{border-top:1px solid var(--rc-line);padding:8px 10px;text-align:left;vertical-align:top}
 .registry-compare th[scope=row]{font-weight:400;min-width:150px;width:29%}
 .registry-compare td[data-bars]{width:130px;vertical-align:middle}
-.registry-compare :global(.bar){width:var(--portion);height:9px;background:#dfba81;display:block;min-width:2px}
-.registry-compare :global(.bar.inferred){background:repeating-linear-gradient(120deg,#dfba81 0 4px,#675343 4px 8px)}
-.registry-compare :global(tr.selected){background:#3c352b}
-.model-link{font:11px var(--font-tech,var(--font-heading));padding:2px 3px;border:1px solid #877254;text-decoration:none;white-space:nowrap}
+.registry-compare :global(.bar){width:var(--portion);height:9px;background:var(--rc-bar);display:block;min-width:2px}
+.registry-compare :global(.bar.inferred){background:repeating-linear-gradient(120deg,var(--rc-bar) 0 4px,var(--rc-bar2) 4px 8px)}
+.registry-compare :global(tr.selected){background:var(--rc-sel)}
+.model-link{font:11px var(--font-tech,var(--font-heading));padding:2px 3px;border:1px solid var(--rc-mline);text-decoration:none;white-space:nowrap}
 @media(max-width:600px){.compare-controls{grid-template-columns:1fr 1fr}.compare-controls label:first-child,.compare-controls label:nth-child(3){grid-column:1/-1}.compare-controls select,.compare-controls input[type=search]{font-size:16px}.registry-compare td,.registry-compare th{padding:7px}.registry-compare td[data-value]{min-width:100px}}
 </style>
