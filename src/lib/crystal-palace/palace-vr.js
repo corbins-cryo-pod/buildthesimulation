@@ -1,0 +1,415 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { createNavigation } from './palace-navigation.js';
+import './palace-vr.css';
+
+const interfaceHTML = "<div class=\"palace-stage\">\n  <canvas tabindex=\"0\" aria-label=\"Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag to look around.\"></canvas>\n  <div class=\"palace-touch\" aria-label=\"Movement controls\">\n    <button type=\"button\" data-step=\"forward\" aria-label=\"Walk forward\">↑</button>\n    <button type=\"button\" data-step=\"left\" aria-label=\"Step left\">←</button>\n    <button type=\"button\" data-step=\"back\" aria-label=\"Walk back\">↓</button>\n    <button type=\"button\" data-step=\"right\" aria-label=\"Step right\">→</button>\n  </div>\n</div>\n<div class=\"palace-actions\">\n  <button type=\"button\" class=\"palace-vr-enter\" disabled>Enter VR</button>\n  <label class=\"palace-destination\">Location <select disabled aria-label=\"Move to location\"></select></label>\n  <button type=\"button\" class=\"palace-fullscreen\">Full screen</button>\n  <button type=\"button\" class=\"palace-retry\" hidden>Retry loading</button>\n</div>\n<p class=\"palace-status\" role=\"status\" aria-live=\"polite\">Preparing the palace…</p>\n<p class=\"palace-controls\"><span>Walk with WASD or the arrows. Drag to look.</span><span> Drag to look. Hold an arrow to walk.</span> In VR, walk with the left stick, snap-turn with the right, and aim and release the trigger to teleport. Press A to visit the next location.</p>";
+const instances = new WeakMap();
+const UP = new THREE.Vector3(0, 1, 0);
+const keyMoves = new Map([
+  ['KeyW','forward'], ['ArrowUp','forward'], ['KeyS','back'], ['ArrowDown','back'],
+  ['KeyA','left'], ['ArrowLeft','left'], ['KeyD','right'], ['ArrowRight','right'],
+]);
+const clamp = THREE.MathUtils.clamp;
+const DEADZONE = .15;
+const smoothAxis = value => Math.abs(value) < DEADZONE ? 0
+  : Math.sign(value) * (Math.min(1,Math.abs(value)) - DEADZONE) / (1-DEADZONE);
+
+function disposeModel(object) {
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  object.traverse(child => {
+    if (child.geometry) geometries.add(child.geometry);
+    if (child.material) for (const material of [].concat(child.material)) materials.add(material);
+  });
+  for (const material of materials) {
+    for (const property of Object.values(material)) if (property?.isTexture) textures.add(property);
+    material.dispose();
+  }
+  for (const geometry of geometries) geometry.dispose();
+  for (const texture of textures) {
+    texture.dispose();
+    texture.source?.data?.close?.();
+  }
+}
+
+// Returns a cleanup handle immediately, including while GLBs are loading.
+export default function initPalaceVR(root) {
+  if (!root) return () => {};
+  if (instances.has(root)) return instances.get(root);
+  let closed = false;
+  const abort = new AbortController();
+  const listen = (target, event, handler, options = {}) =>
+    target.addEventListener(event, handler, { ...options, signal: abort.signal });
+  const base = new URL((root.dataset.assets || './').replace(/\/?$/, '/'), document.baseURI).href;
+  root.innerHTML = interfaceHTML;
+  const stage = root.querySelector('.palace-stage');
+  const canvas = stage.querySelector('canvas');
+  const poster = document.createElement('img');
+  poster.className='palace-poster';
+  poster.alt='The glass dome of the Crystal Palace surrounded by tropical forest';
+  poster.src=new URL('palace-exterior.webp',base).href;
+  poster.decoding='async';
+  poster.fetchPriority='high';
+  stage.insertBefore(poster, canvas.nextSibling);
+  const enterButton = root.querySelector('.palace-vr-enter');
+  const placeMenu = root.querySelector('select');
+  const fullButton = root.querySelector('.palace-fullscreen');
+  const retry = root.querySelector('.palace-retry');
+  const announce = message => { if (!closed) root.querySelector('.palace-status').textContent = message; };
+
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:'high-performance' }); }
+  catch {
+    announce('A WebGL 2 browser is required to draw the palace. Open this page in Meta Quest Browser, Chrome, Edge, Firefox, or Safari with hardware graphics enabled.');
+    for (const button of root.querySelectorAll('button, select')) button.disabled = true;
+    return () => { root.replaceChildren(); };
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local-floor');
+  renderer.xr.setFramebufferScaleFactor(.86);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xc1cec2);
+  scene.add(new THREE.HemisphereLight(0xfff5df, 0xb2ae8c, 1.7));
+  const sun = new THREE.DirectionalLight(0xfff4db, 2.05);
+  sun.position.set(-24,45,18);
+  scene.add(sun);
+
+  // The rig carries the XR controllers too. Its origin is always on the walkable floor.
+  const rig = new THREE.Group();
+  scene.add(rig);
+  const camera = new THREE.PerspectiveCamera(66, 1, .045, 420);
+  camera.rotation.order = 'YXZ';
+  camera.position.y = 1.62;
+  rig.add(camera);
+
+  let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
+  let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, locationIndex = 0;
+  let isVisible = true, lastFrameTime, freeYaw = 0, pitch = 0;
+  const localHead = new THREE.Vector3();
+  const headRotation = new THREE.Quaternion();
+  const headForward = new THREE.Vector3();
+  const trackedHead = new THREE.Vector3();
+  const tempForward = new THREE.Vector3();
+  const heldKeys = new Set(), heldTouches = new Map();
+  const preview = new THREE.Mesh(
+    new THREE.RingGeometry(.22,.265,36),
+    new THREE.MeshBasicMaterial({color:0x74f6bf, side:THREE.DoubleSide, transparent:true, opacity:.94, depthWrite:false})
+  );
+  preview.rotation.x = -Math.PI/2;
+  preview.visible = false;
+  scene.add(preview);
+
+  function place(label, point) {
+    if (!point || ![point.x,point.y,point.z].every(Number.isFinite)) return;
+    feet = {x:point.x, y:point.y, z:point.z};
+    const yaw = Number.isFinite(point.yaw) ? point.yaw : null;
+    if (renderer.xr.isPresenting) {
+      if (yaw !== null) {
+        const headLocal = tempForward.set(0,0,-1).applyQuaternion(headRotation);
+        const trackedYaw = Math.atan2(-headLocal.x, -headLocal.z);
+        rig.rotation.y = yaw - trackedYaw;
+      }
+      rig.position.copy(localHead).applyAxisAngle(UP,rig.rotation.y).multiplyScalar(-1);
+      rig.position.set(rig.position.x+feet.x,feet.y,rig.position.z+feet.z);
+    } else {
+      if (yaw !== null) freeYaw=yaw;
+      pitch=0;
+      rig.rotation.y=freeYaw;
+      rig.position.set(feet.x,feet.y,feet.z);
+      camera.position.set(0,1.62,0);
+      camera.rotation.set(0,0,0,'YXZ');
+    }
+    if (label) announce(label);
+  }
+  function jumpTo(index) {
+    const point = nav?.landmarks[index];
+    if (!point) return;
+    locationIndex=index;
+    placeMenu.value=String(index);
+    place('At ' + point.label + '.', point);
+  }
+  listen(placeMenu,'change',() => jumpTo(Number(placeMenu.value)));
+
+  function move(side, forward, dt) {
+    if (!feet || (!side && !forward)) return;
+    const len = Math.hypot(side,forward);
+    if (len>1) { side/=len; forward/=len; }
+    const yaw = renderer.xr.isPresenting ? Math.atan2(-headForward.x,-headForward.z) : freeYaw;
+    const speed = renderer.xr.isPresenting ? 1.65 : 2.1;
+    const dx = (side*Math.cos(yaw)-forward*Math.sin(yaw))*speed*dt;
+    const dz = (-side*Math.sin(yaw)-forward*Math.cos(yaw))*speed*dt;
+    const next=nav.move(feet,dx,dz);
+    if (!next) return;
+    rig.position.x+=next.x-feet.x; rig.position.z+=next.z-feet.z; rig.position.y=next.y;
+    feet=next;
+  }
+  function turnAtHead(angle) {
+    trackedHead.copy(localHead).applyAxisAngle(UP,rig.rotation.y);
+    rig.position.x+=trackedHead.x; rig.position.z+=trackedHead.z;
+    rig.rotation.y+=angle;
+    trackedHead.copy(localHead).applyAxisAngle(UP,rig.rotation.y);
+    rig.position.x-=trackedHead.x; rig.position.z-=trackedHead.z;
+  }
+  function look(dx,dy) {
+    if (renderer.xr.isPresenting) return;
+    freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
+    rig.rotation.y=freeYaw; camera.rotation.x=pitch;
+  }
+  let dragId=null, lastX=0, lastY=0;
+  listen(canvas,'pointerdown',e => {
+    if (!ready || e.button!==0 || dragId!==null) return;
+    canvas.focus({preventScroll:true}); dragId=e.pointerId; lastX=e.clientX; lastY=e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  listen(canvas,'pointermove',e => {
+    if (document.pointerLockElement===canvas) { look(e.movementX,e.movementY); return; }
+    if (e.pointerId!==dragId) return;
+    look(e.clientX-lastX,e.clientY-lastY); lastX=e.clientX; lastY=e.clientY;
+  });
+  listen(canvas,'lostpointercapture',()=>{dragId=null;});
+  listen(canvas,'dblclick',() => {
+    if (ready && !renderer.xr.isPresenting && canvas.requestPointerLock) {
+      try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
+    }
+  });
+  listen(canvas,'keydown',e => {if (ready && keyMoves.has(e.code)) {e.preventDefault();heldKeys.add(e.code);}});
+  listen(window,'keyup',e=>heldKeys.delete(e.code));
+  function resetInput(){heldKeys.clear();heldTouches.clear();dragId=null;}
+  listen(canvas,'blur',resetInput);listen(window,'blur',resetInput);listen(document,'visibilitychange',resetInput);
+  for (const button of root.querySelectorAll('[data-step]')) {
+    listen(button,'pointerdown',e=>{
+      if (!ready) return;
+      e.preventDefault();button.setPointerCapture(e.pointerId);heldTouches.set(e.pointerId,button.dataset.step);
+    });
+    listen(button,'lostpointercapture',e=>heldTouches.delete(e.pointerId));
+  }
+
+  fullButton.hidden=!root.requestFullscreen;
+  listen(fullButton,'click',async()=>{
+    try { if(document.fullscreenElement===root) await document.exitFullscreen();else await root.requestFullscreen(); }
+    catch { announce('Full screen is unavailable in this browser.'); }
+  });
+  listen(document,'fullscreenchange',()=>{fullButton.textContent=document.fullscreenElement===root?'Exit full screen':'Full screen';});
+  const resize=new ResizeObserver(()=>{
+    if (renderer.xr.isPresenting) return;
+    const w=stage.clientWidth,h=stage.clientHeight;
+    if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  });
+  resize.observe(stage);
+  const observer = new IntersectionObserver(entries=>{isVisible=entries[0].isIntersecting;});
+  observer.observe(stage);
+  const controllers = [0,1].map(i=>{
+    const controller=renderer.xr.getController(i);
+    const positions=new Float32Array([0,0,0,0,0,-1]);
+    const line=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(positions,3)),
+      new THREE.LineBasicMaterial({color:0x90eac0,transparent:true,opacity:.82,depthWrite:false}));
+    line.visible=false;controller.add(line);rig.add(controller);
+    return {controller,line,aiming:false};
+  });
+  const rayOrigin=new THREE.Vector3(), rayDirection=new THREE.Vector3(), rayQuat=new THREE.Quaternion();
+  function landing(item) {
+    if (!nav || !feet || !item.controller.visible) return null;
+    item.controller.getWorldPosition(rayOrigin);item.controller.getWorldQuaternion(rayQuat);
+    rayDirection.set(0,0,-1).applyQuaternion(rayQuat);
+    const target=nav.raycastLanding(rayOrigin,rayDirection);
+    if (!target) return null;
+    const distance=Math.hypot(target.x-rayOrigin.x,target.y-rayOrigin.y,target.z-rayOrigin.z);
+    return distance<=18 ? {target,distance} : null;
+  }
+  for (const item of controllers) {
+    item.controller.addEventListener('selectstart',()=>{item.aiming=true;});
+    item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
+    item.controller.addEventListener('selectend',()=>{
+      if (!item.aiming || !renderer.xr.isPresenting) return;
+      const hit=landing(item);item.aiming=false;item.line.visible=false;preview.visible=false;
+      if(hit){ const p=nav.teleport(feet,hit.target.x,hit.target.z,hit.target.y); if(p)place(null,p); }
+    });
+  }
+  function updateAim(){
+    preview.visible=false;
+    for(const item of controllers){
+      item.line.visible=item.aiming && item.controller.visible;
+      if(!item.line.visible) continue;
+      const hit=landing(item);
+      item.line.scale.z=hit?hit.distance:5;
+      item.line.material.color.setHex(hit?0x88f4bb:0xc07d6c);
+      if(hit){preview.position.set(hit.target.x,hit.target.y+.025,hit.target.z);preview.visible=true;}
+    }
+  }
+  function xrMovement(frame,dt) {
+    const space=renderer.xr.getReferenceSpace(),pose=space && frame?.getViewerPose(space);
+    if(!pose || !feet) return;
+    const {position,orientation}=pose.transform;
+    localHead.set(position.x,position.y,position.z);
+    headRotation.set(orientation.x,orientation.y,orientation.z,orientation.w);
+    if(firstHeadPose){
+      // Enter at the previous viewing direction even when a headset's local origin
+      // is off-centre, rotated, or seated. Floor space supplies actual eye height.
+      firstHeadPose=false;
+      place(null,{...feet,yaw:freeYaw});
+    } else {
+      trackedHead.copy(localHead).applyAxisAngle(UP,rig.rotation.y).add(rig.position);
+      const dx=trackedHead.x-feet.x,dz=trackedHead.z-feet.z;
+      if(dx || dz) {
+        const next=nav.move(feet,dx,dz);
+        if(next){rig.position.x+=next.x-trackedHead.x;rig.position.z+=next.z-trackedHead.z;rig.position.y=next.y;feet=next;}
+      }
+    }
+    headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
+    let side=0,forward=0,turn=0,next=false;
+    for (const source of frame.session.inputSources) {
+      const pad=source.gamepad;
+      if(!pad)continue;
+      const axes=pad.axes,n=axes.length>=4?2:0;
+      if(source.handedness==='right'){
+        turn=axes[n]||0;next=!!pad.buttons[4]?.pressed;
+      } else {side=smoothAxis(axes[n]||0);forward=-smoothAxis(axes[n+1]||0);}
+    }
+    if(Math.abs(turn)>.72 && !wasTurning){turnAtHead(-Math.sign(turn)*Math.PI/6);wasTurning=true;}
+    else if(Math.abs(turn)<.32)wasTurning=false;
+    if(next && !nextPlaceHeld && nav.landmarks.length)jumpTo((locationIndex+1)%nav.landmarks.length);
+    nextPlaceHeld=next;
+    move(side,forward,dt);
+    updateAim();
+  }
+
+  let sessionRequested = null;
+  function syncButtons() {
+    enterButton.disabled=!ready || !xrAvailable || startingXR;
+    enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
+    placeMenu.disabled=!ready;
+  }
+  if (navigator.xr && window.isSecureContext) {
+    navigator.xr.isSessionSupported('immersive-vr').then(yes=>{
+      if(closed)return;xrAvailable=yes;syncButtons();
+      if(!yes)enterButton.title='Open on a WebXR headset to enter VR.';
+    }).catch(()=>{enterButton.title='VR access is unavailable on this device.';});
+  } else enterButton.title='Open on a WebXR headset to enter VR.';
+  listen(enterButton,'click',async()=>{
+    if(!ready || startingXR)return;
+    if(renderer.xr.isPresenting){await renderer.xr.getSession()?.end();return;}
+    startingXR=true;syncButtons();
+    try{
+      document.exitPointerLock?.();
+      // Call requestSession in the button's activation task. Requesting local-floor
+      // allows seated and standing users to keep the height reported by the headset.
+      const session=await navigator.xr.requestSession('immersive-vr',{
+        requiredFeatures:['local-floor'], optionalFeatures:['bounded-floor','layers']
+      });
+      sessionRequested=session;
+      if(closed){await session.end();return;}
+      await renderer.xr.setSession(session);
+    }catch(error){
+      if(sessionRequested && !renderer.xr.isPresenting)await sessionRequested.end().catch(()=>{});
+      announce(error?.name==='NotAllowedError'?'VR permission was declined. You can still walk on screen.':
+        'Could not enter VR. Open this page directly in Meta Quest Browser and try again.');
+    }finally{startingXR=false;syncButtons();}
+  });
+  renderer.xr.addEventListener('sessionstart',()=>{
+    resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;
+    camera.position.set(0,0,0);camera.rotation.set(0,0,0,'YXZ');syncButtons();
+    announce('VR session active.');
+  });
+  renderer.xr.addEventListener('sessionend',()=>{
+    sessionRequested=null;if(closed)return;
+    const yaw=Math.atan2(-headForward.x,-headForward.z);
+    if(feet)place(null,{...feet,yaw:Number.isFinite(yaw)?yaw:freeYaw});
+    firstHeadPose=true;preview.visible=false;
+    for(const item of controllers){item.aiming=false;item.line.visible=false;}
+    renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+    camera.aspect=stage.clientWidth/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();
+    syncButtons();announce('VR session ended. Continue exploring on screen.');
+  });
+
+  renderer.setAnimationLoop((time,frame)=>{
+    if(closed)return;
+    const dt=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.05);
+    lastFrameTime=time;
+    if(renderer.xr.isPresenting)xrMovement(frame,dt);
+    else {
+      if(!isVisible || document.hidden)return;
+      if(ready){
+        let forward=0,side=0;
+        const motions=new Set(heldTouches.values());
+        for(const key of heldKeys)motions.add(keyMoves.get(key));
+        for(const value of motions){
+          if(value==='forward')forward++;else if(value==='back')forward--;
+          else if(value==='left')side--;else if(value==='right')side++;
+        }
+        move(side,forward,dt);
+      }
+    }
+    renderer.render(scene,camera);
+    if(ready && !poster.hidden)poster.hidden=true;
+  });
+
+  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  const loaded=new Set();
+  const modelFiles={palace:'palace.glb',machines:'machines.glb',forest:'forest.glb'};
+  const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
+  async function fetchModel(id) {
+    if(loaded.has(id))return;
+    const url=new URL(configured[id]||modelFiles[id],base);
+    const response=await fetch(url,{signal:abort.signal});
+    if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
+    const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
+    if(closed){disposeModel(gltf.scene);return;}
+    gltf.scene.name='Crystal Palace | '+id;
+    scene.add(gltf.scene);loaded.add(id);
+  }
+  async function load(){
+    retry.hidden=true;announce('Loading the palace and walkable floor…');
+    try{
+      if(!nav)nav=await createNavigation(base);
+      await fetchModel('palace'); if(closed)return;
+      if(!ready){
+        nav.landmarks.forEach((p,index)=>{
+          const option=document.createElement('option');option.value=String(index);option.textContent=p.label;placeMenu.append(option);
+        });
+        if(nav.landmarks.length){
+          const match=nav.landmarks.findIndex(p=>Math.hypot(p.x-nav.spawn.x,p.y-nav.spawn.y,p.z-nav.spawn.z)<.15);
+          locationIndex=Math.max(0,match);placeMenu.value=String(locationIndex);
+        }
+        place(null,nav.spawn);ready=true;syncButtons();
+      }
+      announce('Palace open. Loading the laboratory and forest…');
+      // Avoid concurrent geometry decompression on a standalone headset.
+      const missing=[];
+      for(const id of ['machines','forest']){
+        try{await fetchModel(id);}catch(error){if(!closed){console.warn('Palace '+id,error);missing.push(id);}}
+      }
+      if(closed)return;
+      if(missing.length){
+        announce('Palace open. Could not load '+missing.map(k=>k==='machines'?'the equipment':'the jungle').join(' and ')+'.');retry.hidden=false;
+      }else{
+        announce(renderer.xr.isPresenting?'VR session active.':xrAvailable?'Ready to walk. Select Enter VR to use your headset.':'Ready to walk. Open this page in Meta Quest Browser to enter VR.');
+      }
+    }catch(error){
+      if(closed)return;
+      console.warn('Palace walkthrough',error);announce('The walkthrough could not load. Check your connection and retry.');retry.hidden=false;
+    }
+  }
+  listen(retry,'click',load);
+  listen(canvas,'webglcontextlost',()=>{ready=false;poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
+  const dispose=()=>{
+    if(closed)return;closed=true;abort.abort();
+    resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
+    renderer.xr.getSession()?.end()?.catch(()=>{});
+    if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+    disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
+  };
+  instances.set(root,dispose);
+  listen(document,'astro:before-swap',dispose);
+  listen(window,'pagehide',e=>{if(!e.persisted)dispose();});
+  load();
+  return dispose;
+}
+
+export { initPalaceVR };
+
