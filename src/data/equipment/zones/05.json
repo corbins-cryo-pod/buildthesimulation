@@ -20,14 +20,6 @@
     "integrationStatus": "Dedicated simulator, 04-04 ion-mill handoff and JSON/CSV export",
     "simulator": "/simulations/equipment/05-01/simulator/",
     "related": [
-      [
-        "Neural Interface Studio",
-        "/simulations/neural-interface-studio/"
-      ],
-      [
-        "Microfabrication Laboratory",
-        "/simulations/microfabrication/"
-      ]
     ]
   },
   {
