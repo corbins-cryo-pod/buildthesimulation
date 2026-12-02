@@ -52,6 +52,7 @@ export default defineConfig({
     '/simulations/membrane': '/simulations/cellular-electrophysiology/#membrane',
     '/simulations/current-clamp': '/simulations/cellular-electrophysiology/#current-clamp',
     '/simulations/cable': '/simulations/cellular-electrophysiology/#cable',
+    '/simulations/crystal-palace': '/simulations/simulation-laboratory/',
 
     '/biology': '/simulations/',
     '/biology/membrane': '/simulations/cellular-electrophysiology/#membrane',
