@@ -4,7 +4,7 @@ import Layout from '../../../layouts/Layout.astro';
 <Layout pageTitle="Crystal Palace" compactHeader={true} wide={true} description="Walk through the Crystal Palace laboratory, look out into the jungle, and visit the balcony in VR or on screen.">
   <div class="walkthrough-heading">
     <h1>Crystal Palace</h1>
-    <a href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fbuildthesimulation.com%2Fsimulations%2Fcrystal-palace%2F">Send to Meta Quest</a>
+    <a data-send-palace href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fbuildthesimulation.com%2Fsimulations%2Fcrystal-palace%2F">Send to Meta Quest</a>
   </div>
   <div data-palace-vr data-assets="/models/crystal-palace-vr/"></div>
   <noscript>Enable JavaScript to open the Crystal Palace walkthrough.</noscript>
@@ -13,6 +13,18 @@ import Layout from '../../../layouts/Layout.astro';
   import initPalaceVR from '../../../lib/crystal-palace/palace-vr.js';
   const host = document.querySelector('[data-palace-vr]');
   if (host) initPalaceVR(host);
+  const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
+  if (send) {
+    const page = new URL('https://buildthesimulation.com/simulations/crystal-palace/');
+    const current = new URL(window.location.href);
+    for (const key of ['location', 'detail']) {
+      const value = current.searchParams.get(key);
+      if (value) page.searchParams.set(key, value);
+    }
+    const launcher = new URL(send.href);
+    launcher.searchParams.set('url', page.href);
+    send.href = launcher.href;
+  }
 </script>
 <style>
   .walkthrough-heading { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; margin: .4rem 0 .85rem; }

@@ -1,0 +1,282 @@
+{
+  "02-01": {
+    "mask_holder": {
+      "label": "Mask holder",
+      "type": "slide",
+      "pivot": [
+        2.7673631,
+        1.104,
+        -13.9634142
+      ],
+      "axis": [
+        0.1944056,
+        -0.0,
+        -0.9809212
+      ],
+      "min": 0,
+      "max": 0.12
+    }
+  },
+  "02-02": {
+    "mask_holder": {
+      "label": "Mask holder",
+      "type": "slide",
+      "pivot": [
+        1.8970738,
+        1.0948,
+        -10.54692
+      ],
+      "axis": [
+        -0.9809212,
+        -0.0,
+        -0.1944056
+      ],
+      "min": 0,
+      "max": 0.12
+    },
+    "contact_lever": {
+      "label": "Contact lever",
+      "type": "hinge",
+      "pivot": [
+        1.8019244,
+        0.995,
+        -10.5657774
+      ],
+      "axis": [
+        0.9809212,
+        0.0,
+        0.1944056
+      ],
+      "min": 0,
+      "max": 3.1415927
+    },
+    "separation_lever": {
+      "label": "Separation lever",
+      "type": "hinge",
+      "pivot": [
+        1.8095063,
+        1.011,
+        -10.6040333
+      ],
+      "axis": [
+        -0.9809212,
+        -0.0,
+        -0.1944056
+      ],
+      "min": 0,
+      "max": 0.45
+    }
+  },
+  "02-03": {
+    "loading_window": {
+      "label": "Loading window",
+      "type": "slide",
+      "pivot": [
+        -3.197603,
+        0.0,
+        -7.5705481
+      ],
+      "axis": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "min": 0,
+      "max": 0.72
+    }
+  },
+  "02-04": {
+    "Viewport_lift": {
+      "label": "Inspection window",
+      "type": "slide",
+      "pivot": [
+        -5.6053036,
+        1.0504999,
+        -12.701289
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min": 0,
+      "max": 0.63
+    }
+  },
+  "02-08": {
+    "spin_lid": {
+      "label": "Spin module lid",
+      "type": "hinge",
+      "pivot": [
+        -4.7175725,
+        1.174,
+        -6.2817834
+      ],
+      "axis": [
+        -0.7859648,
+        -0.0,
+        0.6182712
+      ],
+      "min": 0,
+      "max": 1.31
+    },
+    "bake_lid": {
+      "label": "Bake module lid",
+      "type": "hinge",
+      "pivot": [
+        -4.9950808,
+        1.195,
+        -6.0749352
+      ],
+      "axis": [
+        -0.7859648,
+        -0.0,
+        0.6182712
+      ],
+      "min": 0,
+      "max": 1.31
+    }
+  },
+  "02-09": {
+    "door_hinge": {
+      "label": "Chamber door",
+      "type": "hinge",
+      "pivot": [
+        -5.8227244,
+        0.36,
+        -6.4994842
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min": 0,
+      "max": 1.7453293
+    }
+  },
+  "02-10": {
+    "loading_door": {
+      "label": "Loading door",
+      "type": "slide",
+      "pivot": [
+        2.1172718,
+        0.885,
+        -12.0400004
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min": 0,
+      "max": 0.44
+    }
+  },
+  "05-01": {
+    "hood_hinge": {
+      "label": "Instrument hood",
+      "type": "hinge",
+      "pivot": [
+        -2.2131585,
+        1.325,
+        -4.6618812
+      ],
+      "axis": [
+        0.9205669,
+        -0.0,
+        -0.390585
+      ],
+      "min": 0,
+      "max": 1.1170107
+    },
+    "stylus_tower": {
+      "label": "Stylus tower",
+      "type": "slide",
+      "pivot": [
+        -2.2944002,
+        1.202,
+        -4.8533591
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min": 0,
+      "max": 0.044
+    }
+  },
+  "05-06": {
+    "shield_hinge": {
+      "label": "Probe shield",
+      "type": "hinge",
+      "pivot": [
+        -3.9628127,
+        1.141,
+        -3.3873283
+      ],
+      "axis": [
+        0.6167124,
+        -0.0,
+        -0.7871885
+      ],
+      "min": 0,
+      "max": 1.7
+    }
+  },
+  "05-10": {
+    "door_hinge": {
+      "label": "Sample cover",
+      "type": "hinge",
+      "pivot": [
+        10.4352975,
+        1.3100001,
+        2.7957849
+      ],
+      "axis": [
+        0.2903682,
+        -0.0,
+        -0.956915
+      ],
+      "min": 0,
+      "max": 1.0821041
+    }
+  },
+  "05-11": {
+    "sample_lid_hinge": {
+      "label": "Sample lid",
+      "type": "hinge",
+      "pivot": [
+        10.5603702,
+        1.152,
+        2.0477104
+      ],
+      "axis": [
+        0.1710694,
+        -0.0,
+        -0.985259
+      ],
+      "min": 0,
+      "max": 1.32
+    }
+  },
+  "09-02": {
+    "probe_travel": {
+      "label": "Fixture probe",
+      "type": "slide",
+      "pivot": [
+        8.2278207,
+        0.995,
+        -6.5430444
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "min": 0,
+      "max": 0.014
+    }
+  }
+}

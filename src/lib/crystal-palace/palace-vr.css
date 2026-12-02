@@ -17,7 +17,7 @@
 }
 .palace-actions button:disabled,.palace-actions select:disabled {opacity:.55; cursor:default;}
 .palace-actions .palace-vr-enter {background:#274739; color:#fff8e6; border-color:#274739; font-weight:650;}
-.palace-destination,.palace-quality {display:flex; gap:.5rem; align-items:center;}
+.palace-destination,.palace-quality,.palace-target {display:flex; gap:.5rem; align-items:center;}
 .palace-actions select {color:inherit; background:var(--bg, Canvas); max-width: min(75vw, 23rem);}
 .palace-status,.palace-controls {margin:.35rem 0; line-height:1.5; font-size:.93rem;}
 .palace-controls {opacity:.85;}

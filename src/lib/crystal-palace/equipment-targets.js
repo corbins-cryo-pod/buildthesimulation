@@ -1,0 +1,291 @@
+import { Box3, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import jointDefinitions from './equipment-parts.json' with { type: 'json' };
+
+const IDENTITY = new Matrix4();
+
+function aroundPivot(pivot, rotation) {
+  const offset = new Vector3().copy(pivot).applyMatrix4(rotation).negate().add(pivot);
+  return rotation.setPosition(offset);
+}
+
+// The GLBs store meters in the original room frame. Each tier can have different
+// quantization transforms below its named nodes. Preserve the authored matrices
+// when applying a shared world-space displacement to any version of a node.
+function captureNode(node) {
+  const parentInverse = node.parent ? node.parent.matrixWorld.clone().invert() : new Matrix4();
+  return { node, parentInverse, originalWorld: node.matrixWorld.clone() };
+}
+
+function applyDisplacement(binding, displacement) {
+  const { node, parentInverse, originalWorld } = binding;
+  node.matrixAutoUpdate = false;
+  node.matrix.multiplyMatrices(parentInverse, displacement).multiply(originalWorld);
+  node.matrixWorldNeedsUpdate = true;
+}
+
+function visible(node) {
+  for (let current = node; current; current = current.parent) {
+    if (!current.visible) return false;
+  }
+  return true;
+}
+
+function createStation(node) {
+  const data = node.userData;
+  const native = data.equipmentBounds;
+  if (!Array.isArray(native) || native.length !== 6 || !native.every(Number.isFinite)) return null;
+  const home = new Box3(new Vector3().fromArray(native), new Vector3().fromArray(native, 3));
+  return {
+    id: data.equipmentId, label: data.equipmentLabel || data.equipmentId, native,
+    home, center: home.getCenter(new Vector3()), bounds: home.clone(), delta: new Matrix4(), overview: null,
+    parts: new Map(), representations: new Set(), holds: new Set(),
+  };
+}
+
+function createPart(def) {
+  const pivot = new Vector3().fromArray(def.pivot), axis = new Vector3().fromArray(def.axis).normalize();
+  return { def, pivot, axis, value: 0, delta: new Matrix4(), home: new Box3(), bounds: new Box3() };
+}
+
+function updateBounds(station) {
+  station.bounds.copy(station.home).applyMatrix4(station.delta);
+  for (const part of station.parts.values()) {
+    part.bounds.copy(part.home).applyMatrix4(part.delta).applyMatrix4(station.delta);
+    station.bounds.union(part.bounds);
+  }
+}
+
+function applyStation(station) {
+  for (const rep of station.representations) applyDisplacement(rep.binding, station.delta);
+  updateBounds(station);
+}
+
+function applyPart(station, id, value) {
+  const p = station.parts.get(id);
+  p.value = MathUtils.clamp(value, p.def.min, p.def.max);
+  if (p.def.type === 'slide') p.delta.makeTranslation(p.axis.clone().multiplyScalar(p.value));
+  else aroundPivot(p.pivot, p.delta.makeRotationAxis(p.axis, p.value));
+  for (const rep of station.representations) {
+    for (const binding of rep.parts.get(id) ?? []) applyDisplacement(binding, p.delta);
+  }
+  updateBounds(station);
+}
+
+function setPivot(object, matrix) {
+  object.matrix.copy(matrix);
+  matrix.decompose(object.position, object.quaternion, object.scale);
+  object.updateMatrixWorld(true);
+}
+
+function partValue(part, startValue, first, current, orientationDelta) {
+  if (part.def.type === 'slide') return startValue + current.clone().sub(first).dot(part.axis);
+  const a = first.clone().sub(part.pivot).projectOnPlane(part.axis);
+  const b = current.clone().sub(part.pivot).projectOnPlane(part.axis);
+  if (a.lengthSq() > .0004 && b.lengthSq() > .0004) {
+    return startValue + Math.atan2(new Vector3().crossVectors(a, b).dot(part.axis), a.dot(b));
+  }
+  // A grip on the hinge pin has no usable lever arm. Use the twist of the
+  // controller around the authored axis when the visitor turns their wrist.
+  const v = new Vector3(orientationDelta.x, orientationDelta.y, orientationDelta.z);
+  const twist = 2 * Math.atan2(v.dot(part.axis), orientationDelta.w);
+  return startValue + Math.atan2(Math.sin(twist), Math.cos(twist));
+}
+
+export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform,
+  constrainRelease, occluded } = {}) {
+  const stations = new Map(), registrations = new Map(), sessions = new Set();
+  const intersection = new Vector3();
+  const homeMatrix = new Matrix4();
+  const changed = (station, phase) => onStationTransform?.(station.id, station.native, station.delta, phase);
+
+  function register(group) {
+    if (!group || registrations.has(group)) return;
+    group.updateWorldMatrix(true, true);
+    const registered = [];
+    group.traverse(node => {
+      const id = node.userData.equipmentId;
+      if (!id) return;
+      const station = stations.get(id) ?? createStation(node);
+      if (!station) return;
+      stations.set(id, station);
+      const rep = { binding: captureNode(node), meshes: [], parts: new Map() };
+      for (let parent = node.parent; parent; parent = parent.parent) {
+        if (parent.userData.equipmentCell) { station.overview = rep; break; }
+        if (parent === group) break;
+      }
+      function visit(child, partId) {
+        const key = child.userData.equipmentPart;
+        const def = key && definitions[id]?.[key];
+        if (def) {
+          partId = key;
+          if (!station.parts.has(key)) station.parts.set(key, createPart(def));
+          if (!rep.parts.has(key)) rep.parts.set(key, []);
+          rep.parts.get(key).push(captureNode(child));
+        }
+        if (child.isMesh) {
+          if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
+          if (partId) {
+            station.parts.get(partId).home.union(child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld));
+          }
+          rep.meshes.push({ mesh: child, partId });
+        }
+        for (const sub of child.children) visit(sub, partId);
+      }
+      visit(node, null);
+      station.representations.add(rep);
+      // Capture all authored matrices before restoring any current visitor edits.
+      applyDisplacement(rep.binding, station.delta);
+      for (const [key, bindings] of rep.parts) {
+        for (const binding of bindings) applyDisplacement(binding, station.parts.get(key).delta);
+      }
+      updateBounds(station);
+      registered.push({ station, rep });
+    });
+    registrations.set(group, registered);
+  }
+
+  function unregister(group) {
+    for (const { station, rep } of registrations.get(group) ?? []) {
+      station.representations.delete(rep);
+      if (station.overview === rep) station.overview = null;
+    }
+    registrations.delete(group);
+  }
+
+  function pick(raycaster, { wholeStation = false, preview = false } = {}) {
+    const { ray, near, far } = raycaster;
+    const candidates = [];
+    for (const station of stations.values()) {
+      if (!ray.intersectBox(station.bounds, intersection)) continue;
+      const distance = station.bounds.containsPoint(ray.origin) ? 0 : ray.origin.distanceTo(intersection);
+      if (distance <= far) candidates.push({ station, distance });
+    }
+    candidates.sort((a,b) => a.distance - b.distance);
+    const hits = [];
+    let best = null;
+    for (const { station, distance } of candidates) {
+      if (best && distance > best.distance) break;
+      const displayed = Array.from(station.representations).find(rep => visible(rep.binding.node));
+      if (!displayed) continue;
+      // Hand cursors only identify the whole tool for nonarticulated equipment.
+      // Test the smaller, registered copy for that preview. The actual grab and
+      // all hover checks on instruments with moving controls use the visible mesh.
+      const rep = preview && !station.parts.size && station.overview ? station.overview : displayed;
+      rep.binding.node.updateWorldMatrix(true, true);
+      for (const { mesh, partId } of rep.meshes) {
+        if ((rep === displayed && !visible(mesh)) || !mesh.layers.test(raycaster.layers)) continue;
+        hits.length = 0;
+        mesh.raycast(raycaster, hits);
+        for (const h of hits) {
+          if (h.distance < near || h.distance > far || (best && best.distance <= h.distance)) continue;
+          const part = wholeStation ? null : station.parts.get(partId);
+          best = { id: part ? station.id + '/' + partId : station.id, stationId: station.id,
+            partId: part ? partId : null, label: part ? station.label + ' · ' + part.def.label : station.label,
+            point: h.point.clone(), distance: h.distance, bounds: part?.bounds ?? station.bounds };
+        }
+      }
+    }
+    if (best && occluded?.(ray.origin, ray.direction, best.distance, best.stationId)) return null;
+    return best;
+  }
+
+  function begin(hit) {
+    const station = stations.get(hit?.stationId);
+    if (!station) return null;
+    const partId = hit.partId ?? null;
+    const part = station.parts.get(partId);
+    if ((partId && !part) || station.holds.has(null) || station.holds.has(partId) ||
+        (!part && station.holds.size)) return null;
+    station.holds.add(partId);
+    const object = new Object3D();
+    object.matrixAutoUpdate = false;
+    const startDelta = station.delta.clone();
+    const inverseStation = startDelta.clone().invert();
+    const startPoint = hit.point.clone().applyMatrix4(inverseStation);
+    const pivot = part?.pivot ?? station.center;
+    const fromPivot = new Matrix4().makeTranslation(pivot.clone().negate());
+    const startValue = part?.value ?? 0;
+    const pose = () => station.delta.clone().multiply(part?.delta ?? IDENTITY).multiply(homeMatrix.makeTranslation(pivot));
+    setPivot(object, pose());
+    const startRotation = new Quaternion().setFromRotationMatrix(object.matrixWorld);
+    const stationRotation = new Quaternion().setFromRotationMatrix(startDelta);
+    const localHit = hit.point.clone().applyMatrix4(object.matrixWorld.clone().invert());
+    let ended = false, lastRawAngle = 0, totalAngle = 0;
+
+    const session = { object, update, release: () => finish(false), cancel: () => finish(true) };
+    sessions.add(session);
+    if (!part) changed(station, 'begin');
+    return session;
+
+    function update(worldMatrix, worldGrabPoint) {
+      if (ended || !worldMatrix.elements.every(Number.isFinite)) return;
+      if (part) {
+        const point = worldGrabPoint ?? localHit.clone().applyMatrix4(worldMatrix);
+        const current = point.clone().applyMatrix4(inverseStation);
+        const q = new Quaternion().setFromRotationMatrix(worldMatrix).multiply(startRotation.clone().invert());
+        q.premultiply(stationRotation.clone().invert()).multiply(stationRotation);
+        let value = partValue(part, startValue, startPoint, current, q);
+        if (part.def.type === 'hinge') {
+          // Unwrap the hand angle before applying the physical travel stops.
+          // This keeps a 180-degree lever open when a wrist passes through 181.
+          const raw = value - startValue, step = raw - lastRawAngle;
+          totalAngle += Math.atan2(Math.sin(step), Math.cos(step));
+          lastRawAngle = raw;
+          value = startValue + totalAngle;
+        }
+        applyPart(station, partId, value);
+      } else {
+        station.delta.copy(worldMatrix).multiply(fromPivot);
+        applyStation(station);
+        changed(station, 'update');
+      }
+      setPivot(object, pose());
+    }
+
+    function finish(cancelled) {
+      if (ended) return false;
+      ended = true;
+      let accepted = !cancelled;
+      sessions.delete(session);
+      station.holds.delete(partId);
+      if (part) {
+        if (cancelled) applyPart(station, partId, startValue);
+      } else {
+        const result = cancelled ? false : constrainRelease?.(station.id, station.native, station.delta);
+        if (result === false) { station.delta.copy(startDelta); accepted = false; }
+        else if (result?.isMatrix4) station.delta.copy(result);
+        applyStation(station);
+        changed(station, result === false ? 'cancel' : 'release');
+      }
+      setPivot(object, pose());
+      return accepted;
+    }
+  }
+
+  function reset(id) {
+    const [stationId, partId] = id?.split('/') ?? [];
+    const entries = stationId ? [stations.get(stationId)].filter(Boolean) : stations.values();
+    let restored = false;
+    for (const station of entries) {
+      if (station.holds.size) continue;
+      if (partId) {
+        if (!station.parts.has(partId)) continue;
+        applyPart(station, partId, 0);
+      } else {
+        for (const key of station.parts.keys()) applyPart(station, key, 0);
+        station.delta.identity();
+        applyStation(station);
+        changed(station, 'reset');
+      }
+      restored = true;
+    }
+    return restored;
+  }
+
+  function dispose() {
+    for (const session of sessions) session.cancel();
+    registrations.clear();
+    stations.clear();
+  }
+  return { register, unregister, pick, begin, reset, dispose };
+}

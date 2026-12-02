@@ -20,6 +20,53 @@ function boundsDistanceSquared(x, z, box) {
   return u * u + v * v;
 }
 
+// Rectangles use the same clockwise-on-plan yaw as the native equipment register.
+function planBox([cx, cz, hx, hz, yaw, top = 2.1, bottom = 0]) {
+  return { cx, cz, hx, hz, cos: Math.cos(yaw), sin: Math.sin(yaw), bottom, top };
+}
+
+function corners(box) {
+  return [[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v]) => [
+    box.cx + u * box.hx * box.cos + v * box.hz * box.sin,
+    box.cz - u * box.hx * box.sin + v * box.hz * box.cos,
+  ]);
+}
+
+function isHomePose(delta) {
+  return !delta || delta.elements.every((v,i) => Math.abs(v - (i%5===0 ? 1 : 0)) < 1e-6);
+}
+
+function overlaps(a,b) {
+  const dx = b.cx - a.cx, dz = b.cz - a.cz;
+  const cosine = Math.abs(a.cos*b.cos + a.sin*b.sin);
+  const sine = Math.abs(a.cos*b.sin - a.sin*b.cos);
+  return Math.abs(dx*a.cos - dz*a.sin) < a.hx + b.hx*cosine + b.hz*sine
+    && Math.abs(dx*a.sin + dz*a.cos) < a.hz + b.hx*sine + b.hz*cosine
+    && Math.abs(dx*b.cos - dz*b.sin) < b.hx + a.hx*cosine + a.hz*sine
+    && Math.abs(dx*b.sin + dz*b.cos) < b.hz + a.hx*sine + a.hz*cosine;
+}
+
+function wallBox([ax,az,bx,bz,top,thickness = .05], ground) {
+  return planBox([(ax+bx)/2,(az+bz)/2,Math.hypot(bx-ax,bz-az)/2 + thickness,
+    thickness, Math.atan2(az-bz,bx-ax),top,ground]);
+}
+
+function rayIntersectsBox(origin, dir, end, box) {
+  const x = origin.x - box.cx, z = origin.z - box.cz;
+  let near = 0, far = end;
+  for (const [o,d,low,high] of [
+    [x*box.cos-z*box.sin, dir.x*box.cos-dir.z*box.sin,-box.hx,box.hx],
+    [x*box.sin+z*box.cos, dir.x*box.sin+dir.z*box.cos,-box.hz,box.hz],
+    [origin.y,dir.y,box.bottom,box.top],
+  ]) {
+    if (Math.abs(d)<1e-9) { if (o<low || o>high) return false; continue; }
+    const a=(low-o)/d, b=(high-o)/d;
+    near=Math.max(near,Math.min(a,b)); far=Math.min(far,Math.max(a,b));
+    if (near>far) return false;
+  }
+  return true;
+}
+
 function roofPlane(poly) {
   const [a,b,c] = poly;
   const u = b.map((n,i) => n-a[i]), v = c.map((n,i) => n-a[i]);
@@ -57,18 +104,42 @@ export function navigationFromData(layout, footprints) {
   const cellSize = 2.4;
   const cells = new Map();
   const key = (x,z) => x + 64*z;
-  for (const [cx, cz, hx, hz, yaw, top = 2.1] of footprints) {
-    const cos = Math.cos(yaw), sin = Math.sin(yaw);
-    const box = { cx, cz, hx, hz, cos, sin, top };
+  const benches = (Array.isArray(footprints) ? footprints : footprints.benches).map(planBox);
+  const stations = new Map(Object.entries(footprints.stations ?? {}).map(([id,row]) =>
+    [id, { home: planBox(row), current: null, reserved: null }]));
+  const wallBoxes = walls.map(wall => wallBox(wall, groundY));
+  const entries = [...(footprints.doorways ?? [])];
+  for (const side of [-groundRadius,groundRadius]) {
+    entries.push([-layout.doorHalfWidth,side,layout.doorHalfWidth,side],
+      [side,-layout.doorHalfWidth,side,layout.doorHalfWidth]);
+  }
+  const doorways = entries.map(([x0,z0,x1,z1]) => wallBox([x0,z0,x1,z1,2.3,BODY_RADIUS],groundY));
+  function indexBox(box) {
+    const {cx, cz, cos, sin, hx, hz} = box;
     const ex = Math.abs(cos) * hx + Math.abs(sin) * hz + BODY_RADIUS;
     const ez = Math.abs(sin) * hx + Math.abs(cos) * hz + BODY_RADIUS;
+    box.cells = [];
     for (let i = Math.floor((cx-ex)/cellSize); i <= Math.floor((cx+ex)/cellSize); i++) {
       for (let j = Math.floor((cz-ez)/cellSize); j <= Math.floor((cz+ez)/cellSize); j++) {
         const k = key(i,j);
-        if (!cells.has(k)) cells.set(k,[]);
-        cells.get(k).push(box);
+        if (!cells.has(k)) cells.set(k,new Set());
+        cells.get(k).add(box);
+        box.cells.push(k);
       }
     }
+  }
+  function unindexBox(box) {
+    if (!box) return;
+    for (const k of box.cells) {
+      const group = cells.get(k);
+      group.delete(box);
+      if (!group.size) cells.delete(k);
+    }
+  }
+  for (const bench of benches) indexBox(bench);
+  for (const record of stations.values()) {
+    record.current = record.home;
+    indexBox(record.current);
   }
   const noBoxes = [];
   const nearby = (x,z) => cells.get(key(Math.floor(x/cellSize),Math.floor(z/cellSize))) ?? noBoxes;
@@ -91,10 +162,15 @@ export function navigationFromData(layout, footprints) {
   function clearAt(x,z,y,cushion = BODY_RADIUS) {
     if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(y)) return false;
     const r = apothem(x,z);
-    if (y === balconyY) return r >= balconyInner + cushion && r <= balconyOuter - cushion;
-    if (y !== groundY || (r > groundRadius - cushion && !onLanding(x,z,cushion))) return false;
-    for (const w of walls) if (wallDistanceSquared(x,z,w) < (cushion + (w[5] ?? .05)) ** 2) return false;
-    for (const box of nearby(x,z)) if (boundsDistanceSquared(x,z,box) <= cushion * cushion) return false;
+    if (y === balconyY) {
+      if (r < balconyInner + cushion || r > balconyOuter - cushion) return false;
+    } else {
+      if (y !== groundY || (r > groundRadius - cushion && !onLanding(x,z,cushion))) return false;
+      for (const w of walls) if (wallDistanceSquared(x,z,w) < (cushion + (w[5] ?? .05)) ** 2) return false;
+    }
+    for (const box of nearby(x,z)) {
+      if (box.top > y + .001 && box.bottom < y + 1.8 && boundsDistanceSquared(x,z,box) <= cushion*cushion) return false;
+    }
     return true;
   }
   function move(current,dx,dz) {
@@ -120,7 +196,9 @@ export function navigationFromData(layout, footprints) {
     for (const w of walls) {
       if (y >= groundY && y <= w[4] && wallDistanceSquared(x,z,w) < ((w[5] ?? .05)+.035) ** 2) return true;
     }
-    if (y >= groundY && nearby(x,z).some(b => y < b.top && boundsDistanceSquared(x,z,b) <= .0001)) return true;
+    for (const b of nearby(x,z)) {
+      if (y >= b.bottom && y < b.top && boundsDistanceSquared(x,z,b) <= .0001) return true;
+    }
     return false;
   }
   function raycastLanding(origin,direction) {
@@ -155,15 +233,117 @@ export function navigationFromData(layout, footprints) {
     const floor = nearestFloor(preferredY);
     return clearAt(x,z,floor) ? floor : null;
   }
+  // A hit on an instrument behind a cleanroom pane must not select it, even
+  // though transparent window geometry is deliberately excluded from equipment picking.
+  function blocksGrab(origin, direction, distance) {
+    if (!Number.isFinite(distance)) return true;
+    const end = distance - .003;
+    if (end <= 0) return false;
+    if (wallBoxes.some(wall => rayIntersectsBox(origin,direction,end,wall))) return true;
+    const dy = direction.y * end;
+    if (Math.max(origin.y,origin.y+dy) >= layout.roofY-.12 &&
+        Math.min(origin.y,origin.y+dy) <= layout.roofY+.12 &&
+        roof.some(p => intersectsRoof(origin,direction.x,direction.y,direction.z,end,p))) return true;
+    if (Math.abs(direction.y) > 1e-8) {
+      const t = (balconyY-origin.y)/direction.y;
+      if (t>0 && t<end && onDeck(origin.x+t*direction.x,origin.z+t*direction.z)) return true;
+    }
+    // The convex lower facade is solid except for its four open doorways. A
+    // segment with both endpoints inside cannot cross any exterior window.
+    const tx=origin.x+direction.x*end, tz=origin.z+direction.z*end;
+    if (apothem(origin.x,origin.z) > groundRadius || apothem(tx,tz) > groundRadius) {
+      for (let i=0;i<36;i++) {
+        const a=(layout.facetNormal ?? 0)+i*sector, nx=Math.cos(a), nz=Math.sin(a);
+        const dot=direction.x*nx+direction.z*nz;
+        if (Math.abs(dot)<1e-8) continue;
+        const t=(groundRadius-origin.x*nx-origin.z*nz)/dot;
+        if (t<=0 || t>=end) continue;
+        const x=origin.x+t*direction.x, z=origin.z+t*direction.z;
+        if (Math.abs(z*nx-x*nz) > groundRadius*Math.tan(sector/2)+.002) continue;
+        const y=origin.y+t*direction.y;
+        if (y<groundY || y>3 || !onLanding(x,z,0)) return true;
+      }
+    }
+    return false;
+  }
+
+  function transformedStation(home,m) {
+    const x=home.cx, y=(home.bottom+home.top)/2, z=home.cz;
+    const dx=m[0]*x+m[4]*y+m[8]*z+m[12];
+    const dy=m[1]*x+m[5]*y+m[9]*z+m[13];
+    const dz=m[2]*x+m[6]*y+m[10]*z+m[14];
+    // Project the station's own horizontal X axis to retain its authored yaw.
+    const ux=m[0]*home.cos-m[8]*home.sin, uz=m[2]*home.cos-m[10]*home.sin;
+    const yaw=Math.hypot(ux,uz) > 1e-7 ? Math.atan2(-uz,ux) : Math.atan2(home.sin,home.cos);
+    const halfHeight=(home.top-home.bottom)/2;
+    return planBox([dx,dz,home.hx,home.hz,yaw,dy+halfHeight,dy-halfHeight]);
+  }
+  function setStationPose(id, nativeBounds, delta, phase) {
+    const record=stations.get(id);
+    if (!record || phase==='update') return;
+    unindexBox(record.current);
+    if (phase==='begin') {
+      record.reserved = record.current;
+      record.current = null;
+      return;
+    }
+    record.reserved = null;
+    record.current = phase==='reset' || isHomePose(delta) ? record.home : transformedStation(record.home,delta.elements);
+    indexBox(record.current);
+  }
+
+  // The hand can rotate freely during inspection. On release the instrument
+  // stands on its original base, snapped to the floor, mezzanine or a worktop.
+  function constrainStationPlacement(id, nativeBounds, delta, feet) {
+    const record=stations.get(id);
+    if (!record) return false;
+    const home=record.home, proposed=transformedStation(home,delta.elements);
+    // Releasing a freshly picked station without moving it preserves its exact
+    // authored pose, including legacy placements close to a door jamb.
+    if (record.reserved === home && isHomePose(delta)) {
+      return delta;
+    }
+    const {cx,cz}=proposed;
+    if (![cx,cz,proposed.bottom].every(Number.isFinite)) return false;
+    const outline=corners(proposed);
+    let bottom=nearestFloor(proposed.bottom);
+    if (bottom===balconyY) {
+      if (outline.some(([x,z]) => !onDeck(x,z))) return false;
+    } else {
+      if (outline.some(([x,z]) => apothem(x,z)>groundRadius-.06)) return false;
+      if (wallBoxes.some(wall => overlaps(proposed,wall)) ||
+          doorways.some(door => overlaps(proposed,door))) return false;
+      for (const bench of benches) {
+        if (!overlaps(proposed,bench)) continue;
+        if (outline.some(([x,z]) => boundsDistanceSquared(x,z,bench)>.015**2)) return false;
+        bottom=bench.top;
+      }
+    }
+    const top=bottom+home.top-home.bottom;
+    if (feet && feet.y+1.8>bottom && feet.y<top &&
+        boundsDistanceSquared(feet.x,feet.z,proposed)<BODY_RADIUS**2) return false;
+    if (landmarks.some(p => p.y+1.8>bottom && p.y<top &&
+        boundsDistanceSquared(p.x,p.z,proposed)<BODY_RADIUS**2)) return false;
+    for (const [otherId,other] of stations) {
+      const box=other.current ?? other.reserved;
+      if (id!==otherId && box && box.bottom<top-.002 && box.top>bottom+.002 && overlaps(proposed,box)) return false;
+    }
+    const yaw=Math.atan2(proposed.sin,proposed.cos)-Math.atan2(home.sin,home.cos);
+    const pose=delta.clone().makeRotationY(yaw), m=pose.elements;
+    m[12]=cx-m[0]*home.cx-m[8]*home.cz;
+    m[13]=bottom-home.bottom;
+    m[14]=cz-m[2]*home.cx-m[10]*home.cz;
+    return pose;
+  }
   const valid = landmarks.filter(p=>clearAt(p.x,p.z,nearestFloor(p.y)));
   const spawn = valid.find(p=>p.id==='hall') ?? valid[0];
   if (!spawn) throw new Error('The palace has no walkable entry point.');
-  return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding };
+  return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, setStationPose, constrainStationPlacement };
 }
 
 export async function createNavigation(assetBase) {
   const base = String(assetBase || '/assets/crystal-palace-vr').replace(/\/?$/, '/');
-  const [layout,footprints] = await Promise.all(['navigation.json','obstacles.json'].map(async file => {
+  const [layout,footprints] = await Promise.all(['navigation.json','equipment-footprints.json'].map(async file => {
     const response = await fetch(base+file);
     if (!response.ok) throw new Error('Unable to load palace navigation ('+response.status+').');
     return response.json();

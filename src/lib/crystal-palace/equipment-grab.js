@@ -1,0 +1,380 @@
+import {
+  BufferGeometry, CanvasTexture, Group, Line, LineBasicMaterial, Matrix4,
+  Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Sprite, SpriteMaterial,
+  SRGBColorSpace, Vector2, Vector3
+} from 'three';
+
+const REACH = 4;
+const HOVER_INTERVAL = 90;
+const HOVER_COLOR = 0xb0ffdf;
+const HELD_COLOR = 0xffcb83;
+const WORLD_UP = new Vector3(0, 1, 0);
+
+// A depth-tested marker identifies the actual surface under the pointer in both eyes.
+function makeIndicator(scene, name, controller) {
+  const group = new Group();
+  group.name = name;
+  group.visible = false;
+  const dot = new Mesh(new SphereGeometry(1, 10, 8), new MeshBasicMaterial({
+    color: HOVER_COLOR, toneMapped: false
+  }));
+  group.add(dot);
+
+  const card = document.createElement('canvas');
+  card.width = 768;
+  card.height = 64;
+  const context = card.getContext('2d');
+  const texture = new CanvasTexture(card);
+  texture.colorSpace = SRGBColorSpace;
+  const caption = new Sprite(new SpriteMaterial({
+    map: texture, toneMapped: false, transparent: true, depthWrite: false
+  }));
+  group.add(caption);
+  scene.add(group);
+
+  const beam = controller && new Line(
+    new BufferGeometry().setFromPoints([new Vector3(), new Vector3(0, 0, -1)]),
+    new LineBasicMaterial({color: HOVER_COLOR, opacity: .58, transparent: true, depthWrite: false, toneMapped: false})
+  );
+  if (beam) {
+    beam.visible = false;
+    controller.add(beam);
+  }
+  let shownLabel = '', cropWidth = card.width;
+  return {
+    show(point, distance, label, held, direction) {
+      if (context && label !== shownLabel) {
+        shownLabel = label;
+        context.clearRect(0, 0, card.width, card.height);
+        context.font = '500 32px sans-serif';
+        cropWidth = Math.min(card.width, Math.ceil(context.measureText(label).width + 36));
+        context.fillStyle = 'rgba(17,32,30,.95)';
+        context.fillRect(0, 3, cropWidth, 58);
+        context.fillStyle = '#f5f4e6';
+        context.textBaseline = 'middle';
+        context.fillText(label, 18, 32, cropWidth - 36);
+        texture.repeat.x = cropWidth / card.width;
+        texture.needsUpdate = true;
+      }
+      const scale = Math.min(4, Math.max(.45, distance));
+      group.visible = true;
+      group.position.copy(point).addScaledVector(direction, -.012);
+      dot.scale.setScalar(.006 * scale);
+      dot.material.color.setHex(held ? HELD_COLOR : HOVER_COLOR);
+      const height = .034 * scale;
+      caption.position.y = height;
+      caption.scale.set(height * cropWidth / card.height, height, 1);
+      if (beam) {
+        beam.visible = !held;
+        beam.scale.z = distance;
+      }
+    },
+    hide() {
+      group.visible = false;
+      if (beam) beam.visible = false;
+    },
+    dispose() {
+      if (beam) {
+        beam.removeFromParent();
+        beam.geometry.dispose();
+        beam.material.dispose();
+      }
+      group.removeFromParent();
+      dot.geometry.dispose();
+      dot.material.dispose();
+      caption.material.dispose();
+      texture.dispose();
+    }
+  };
+}
+
+/**
+ * targets.pick(raycaster, {wholeStation}) returns the first selectable mesh hit.
+ * targets.begin(hit) reserves its station and returns {object, update, release, cancel}.
+ * update takes an absolute pivot matrix and the new world-space contact point.
+ */
+export function createEquipmentGrab({
+  canvas, camera, scene, renderer, controllers, targets, announce = () => {},
+  wholeStation = () => false, enabled = () => true
+}) {
+  const abort = new AbortController();
+  const previousCursor = canvas.style.cursor;
+  const disposers = [];
+  const raycaster = new Raycaster();
+  raycaster.far = REACH;
+  const ndc = new Vector2(), viewDirection = new Vector3();
+  const desired = new Matrix4(), relative = new Matrix4(), rotation = new Matrix4();
+  const point = new Vector3(), translation = new Vector3();
+  const pointer = {x: 0, y: 0, inside: false, pointerId: null, shift: false,
+    indicator: makeIndicator(scene, 'Equipment pointer', null), hold: null};
+  const hands = controllers.map(({controller}, i) => ({
+    controller, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
+  }));
+  let lastHover = -Infinity, disposed = false, lastReleased = null;
+
+  function listen(target, event, fn, options = {}) {
+    target.addEventListener(event, fn, {...options, signal: abort.signal});
+  }
+  function listenThree(target, event, fn) {
+    target.addEventListener(event, fn);
+    disposers.push(() => target.removeEventListener(event, fn));
+  }
+  function aimMouse() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    if (document.pointerLockElement === canvas) ndc.set(0, 0);
+    else ndc.set((pointer.x - rect.left) / rect.width * 2 - 1, 1 - (pointer.y - rect.top) / rect.height * 2);
+    camera.updateWorldMatrix(true, false);
+    raycaster.setFromCamera(ndc, camera);
+    return true;
+  }
+  function aimHand(hand) {
+    const controller = hand.controller;
+    controller.updateWorldMatrix(true, false);
+    raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+    raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
+  }
+  function pick(whole, preview = false) {
+    return enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
+  }
+  function acquire(input, hit) {
+    if (!hit || !enabled()) return null;
+    const action = targets.begin(hit);
+    if (!action) return null;
+    action.object.updateWorldMatrix(true, false);
+    const hold = {hit, action, initial: action.object.matrixWorld.clone(), contact: hit.point.clone()};
+    hold.lastDesired = hold.initial.clone();
+    hold.lastPoint = hold.contact.clone();
+    hold.localContact = hold.contact.clone().applyMatrix4(new Matrix4().copy(hold.initial).invert());
+    input.hold = hold;
+    announce('Holding ' + hit.label + '.');
+    return hold;
+  }
+  function finish(input, cancel = false) {
+    const hold = input.hold;
+    if (!hold) return;
+    input.hold = null;
+    let accepted = false;
+    if (cancel) hold.action.cancel();
+    else {
+      accepted = hold.action.release() !== false;
+      if (accepted) lastReleased = hold.hit;
+    }
+    input.indicator.hide();
+    if (input === pointer) {
+      const id = pointer.pointerId;
+      pointer.pointerId = null;
+      if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+      canvas.style.cursor = previousCursor;
+    }
+    if (!cancel && !accepted) announce('Placement blocked. Returned ' + hold.hit.label + '.');
+    else announce((cancel ? 'Returned ' : 'Released ') + hold.hit.label + '.');
+    lastHover = -Infinity;
+  }
+  function setPointer(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.shift = e.shiftKey;
+    pointer.inside = true;
+  }
+  function claim(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  function showHeld(input) {
+    const hold = input.hold;
+    if (!hold.lastDesired.equals(desired) || hold.lastPoint.distanceToSquared(point) > 1e-12) {
+      hold.lastDesired.copy(desired);
+      hold.lastPoint.copy(point);
+      hold.action.update(desired, point);
+    }
+    // Reflect mechanical stops in the indicator position while dragging a hinge or slide.
+    hold.action.object.updateWorldMatrix(true, false);
+    point.copy(hold.localContact).applyMatrix4(hold.action.object.matrixWorld);
+    input.indicator.show(point, point.distanceTo(raycaster.ray.origin), hold.hit.label, true, raycaster.ray.direction);
+  }
+  function dragMouse() {
+    const hold = pointer.hold;
+    if (!hold || !aimMouse()) return;
+    camera.getWorldDirection(viewDirection);
+    // Intersect the cursor ray with a plane at a fixed camera-space depth. This
+    // preserves the clicked point even on large instruments or wide-angle views.
+    const distance = hold.depth / Math.max(.05, raycaster.ray.direction.dot(viewDirection));
+    raycaster.ray.at(distance, point);
+    rotation.makeRotationAxis(WORLD_UP, hold.yaw);
+    translation.copy(hold.contact).applyMatrix4(rotation);
+    rotation.setPosition(translation.negate().add(point));
+    desired.multiplyMatrices(rotation, hold.initial);
+    showHeld(pointer);
+  }
+  listen(canvas, 'pointerdown', e => {
+    if (renderer.xr.isPresenting || e.button !== 0 || pointer.hold) return;
+    setPointer(e);
+    if (!aimMouse()) return;
+    const hold = acquire(pointer, pick(e.shiftKey || wholeStation()));
+    if (!hold) return;
+    camera.getWorldDirection(viewDirection);
+    hold.depth = translation.subVectors(hold.contact, raycaster.ray.origin).dot(viewDirection);
+    hold.yaw = 0;
+    pointer.pointerId = e.pointerId;
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+    claim(e);
+    dragMouse();
+  }, {capture:true});
+  listen(canvas, 'pointermove', e => {
+    if (renderer.xr.isPresenting || (pointer.hold && pointer.pointerId !== e.pointerId)) return;
+    setPointer(e);
+    if (pointer.hold) {
+      claim(e);
+      dragMouse();
+    } else if (e.buttons && !document.pointerLockElement) {
+      pointer.inside = false;
+      pointer.indicator.hide();
+      canvas.style.cursor = previousCursor;
+    }
+  }, {capture:true});
+  listen(canvas, 'pointerleave', () => {
+    pointer.inside = false;
+    if (!pointer.hold) {
+      pointer.indicator.hide();
+      canvas.style.cursor = previousCursor;
+    }
+  });
+  listen(canvas, 'pointerup', e => {
+    if (!pointer.hold || pointer.pointerId !== e.pointerId) return;
+    setPointer(e);
+    if (e.pointerType === 'touch') pointer.inside = false;
+    dragMouse();
+    finish(pointer);
+    claim(e);
+  }, {capture:true});
+  for (const event of ['pointercancel', 'lostpointercapture']) {
+    listen(canvas, event, e => {
+      if (pointer.pointerId === e.pointerId) finish(pointer, true);
+    });
+  }
+  listen(canvas, 'wheel', e => {
+    if (!pointer.hold) return;
+    claim(e);
+    const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1);
+    pointer.hold.depth = Math.min(REACH, Math.max(.18, pointer.hold.depth * Math.exp(Math.max(-1, Math.min(1, pixels * .0018)))));
+    dragMouse();
+  }, {capture:true, passive:false});
+  listen(canvas, 'keydown', e => {
+    if (!pointer.hold) return;
+    if (e.code === 'Escape') {
+      finish(pointer, true);
+    } else if (e.code === 'KeyQ' || e.code === 'KeyE') {
+      pointer.hold.yaw += (e.code === 'KeyQ' ? 1 : -1) * Math.PI / 18;
+      dragMouse();
+    } else return;
+    claim(e);
+  }, {capture:true});
+  listen(canvas, 'dblclick', e => {
+    setPointer(e);
+    if (aimMouse() && pick(e.shiftKey || wholeStation())) claim(e);
+  }, {capture:true});
+
+  function dragHand(hand) {
+    const hold = hand.hold;
+    aimHand(hand);
+    relative.multiplyMatrices(hand.controller.matrixWorld, hold.inverseHand);
+    desired.multiplyMatrices(relative, hold.initial);
+    point.copy(hold.contact).applyMatrix4(relative);
+    showHeld(hand);
+  }
+  for (const hand of hands) {
+    const controller = hand.controller;
+    listenThree(controller, 'connected', e => { hand.source = e.data; });
+    listenThree(controller, 'disconnected', () => {
+      finish(hand, true);
+      hand.source = null;
+      hand.restorePressed = false;
+      hand.hit = null;
+      hand.indicator.hide();
+    });
+    listenThree(controller, 'squeezestart', e => {
+      if (e.data) hand.source = e.data;
+      if (!renderer.xr.isPresenting || !controller.visible || hand.hold) return;
+      aimHand(hand);
+      const hold = acquire(hand, pick(wholeStation()));
+      if (hold) {
+        hold.inverseHand = controller.matrixWorld.clone().invert();
+        dragHand(hand);
+      }
+    });
+    listenThree(controller, 'squeezeend', () => {
+      if (hand.hold) {
+        dragHand(hand);
+        finish(hand);
+      }
+    });
+  }
+  function finishAll(cancel) {
+    finish(pointer, cancel);
+    pointer.inside = false;
+    pointer.indicator.hide();
+    canvas.style.cursor = previousCursor;
+    for (const hand of hands) {
+      finish(hand, cancel);
+      hand.hit = null;
+      hand.indicator.hide();
+    }
+  }
+  listen(window, 'blur', () => finishAll(true));
+  listen(document, 'visibilitychange', () => { if (document.hidden) finishAll(true); });
+  listenThree(renderer.xr, 'sessionstart', () => finishAll(true));
+  listenThree(renderer.xr, 'sessionend', () => finishAll(false));
+  return {
+    update(time = performance.now()) {
+      if (disposed || !enabled()) return;
+      const refresh = time - lastHover >= HOVER_INTERVAL || time < lastHover;
+      if (refresh) lastHover = time;
+      if (renderer.xr.isPresenting) {
+        for (const [i, hand] of hands.entries()) {
+          const restore = !!hand.source?.gamepad?.buttons[5]?.pressed;
+          if (restore && !hand.restorePressed) {
+            if (hand.hold) finish(hand, true);
+            else if (lastReleased && targets.reset(lastReleased.id)) {
+              announce('Reset ' + lastReleased.label + '.');
+              lastReleased = null;
+            }
+          }
+          hand.restorePressed = restore;
+          if (hand.hold) {
+            dragHand(hand);
+          } else if (!hand.controller.visible || controllers[i].aiming) {
+            hand.hit = null;
+            hand.indicator.hide();
+          } else {
+            aimHand(hand);
+            if (refresh) hand.hit = pick(wholeStation(), true);
+            if (hand.hit) {
+              hand.indicator.show(hand.hit.point, hand.hit.distance, hand.hit.label, false, raycaster.ray.direction);
+            } else hand.indicator.hide();
+          }
+        }
+      } else if (pointer.hold) {
+        dragMouse();
+      } else if (refresh && (pointer.inside || document.pointerLockElement === canvas) && aimMouse()) {
+        const hit = pick(pointer.shift || wholeStation(), true);
+        if (hit) pointer.indicator.show(hit.point, hit.distance, hit.label, false, raycaster.ray.direction);
+        else pointer.indicator.hide();
+        canvas.style.cursor = hit ? 'pointer' : previousCursor;
+      }
+    },
+    isHolding(controller) { return !!hands.find(hand => hand.controller === controller)?.hold; },
+    releaseAll() { finishAll(false); },
+    cancelAll() { finishAll(true); },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      finishAll(true);
+      abort.abort();
+      for (const off of disposers) off();
+      for (const {indicator} of [pointer, ...hands]) indicator.dispose();
+    }
+  };
+}

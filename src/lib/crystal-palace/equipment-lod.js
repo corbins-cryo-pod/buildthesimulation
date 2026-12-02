@@ -15,7 +15,7 @@ function distanceToTile(tile, eye) {
   );
 }
 
-export function createEquipmentLOD({ overview, base, loader, signal, disposeModel }) {
+export function createEquipmentLOD({ overview, base, loader, signal, disposeModel, targets }) {
   const requests = new AbortController();
   const tiles = [];
   const stats = { active: 0, cached: 0, triangles: 0 };
@@ -29,6 +29,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
   let queue = [];
 
   function release(tile) {
+    targets.unregister(tile.high);
     tile.high.removeFromParent();
     disposeModel(tile.high);
     tile.high = null;
@@ -66,7 +67,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
     if (!tile) return;
     fetching = true;
     try {
-      const url = new URL(`equipment-detail/${tile.code}.glb`, base);
+      const url = new URL(`equipment-grab/${tile.code}.glb`, base);
       const response = await fetch(url, { signal: requests.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();
@@ -76,6 +77,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
       scene.name = `Equipment detail ${tile.code}`;
       tile.high = scene;
       overview.add(scene);
+      targets.register(scene);
       showAvailable();
     } catch (error) {
       if (!stopped) {
