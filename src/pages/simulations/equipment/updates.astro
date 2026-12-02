@@ -10,11 +10,11 @@ import '../../../styles/crystal-update.css';
 const registered=Object.fromEntries(equipment.map(row=>[row.id,row]));
 const counts=Object.fromEntries(Object.keys(scopes).map(key=>[key,updates.filter(r=>r.fidelity===key).length]));
 ---
-<Layout pageTitle="Crystal Palace lab updates" subtitle="" compactHeader={true} description="Open the latest equipment experiments, data handoffs, and room review files from the Crystal Palace virtual laboratory.">
+<Layout pageTitle="Simulation Laboratory updates" subtitle="" compactHeader={true} description="Open the latest equipment experiments, data handoffs, and room review files from the Simulation Laboratory.">
  <section class="equipment rev-pilot crystal-update" aria-labelledby="update-title">
-  <nav class="eq-nav" aria-label="Lab navigation"><a href={base}>← Equipment register</a><a href="/simulations/shared-virtual-lab/">Shared virtual lab</a><a href="/simulations/crystal-palace/">Walk through the palace in VR</a></nav>
+  <nav class="eq-nav" aria-label="Lab navigation"><a href={base}>← Equipment register</a><a href="/simulations/shared-virtual-lab/">Shared virtual lab</a><a href="/simulations/simulation-laboratory/">Walk through the Simulation Laboratory in VR</a></nav>
   <header class="rev-heading">
-   <p class="rev-cap">Crystal Palace virtual laboratory</p>
+   <p class="rev-cap">Simulation Laboratory</p>
    <h1 id="update-title">Lab updates</h1>
    <p>Open the newest virtual equipment previews, run a verified station-to-station workflow, or inspect the updated Blender room. The earlier previews and the original room remain unchanged.</p>
   </header>
@@ -32,9 +32,9 @@ const counts=Object.fromEntries(Object.keys(scopes).map(key=>[key,updates.filter
    <p class="rev-cap">Optional native Blender review</p>
    <h2 id="room-heading">Four equipment updates in the room</h2>
    <p>The Nikon SMZ25, FLIR E95, Ney Vulcan and freezer were checked in one separate copy. Only the Vulcan changed position. The original room is untouched.</p>
-   {room.image && <img src={room.image} alt="Overhead Blender view of the Crystal Palace showing the four updated equipment positions" width="880" height="880" loading="lazy" />}
+   {room.image && <img src={room.image} alt="Overhead Blender view of the Simulation Laboratory showing the four updated equipment positions" width="880" height="880" loading="lazy" />}
    <div class="rev-actions"><a class="rev-button" href={room.href} download>Download Blender overlay</a></div>
-   <p class="rev-note">Requires the linked <code>models/</code> folder from the original Crystal Palace Modular Lab archive. It is not a standalone room download. The included guide explains where the folder goes.</p>
+   <p class="rev-note">Requires the linked <code>models/</code> folder from the original Simulation Laboratory Modular Lab archive. It is not a standalone room download. The included guide explains where the folder goes.</p>
   </section>}
   <section class="crystal-devices" aria-labelledby="new-devices">
    <h2 id="new-devices">Equipment previews</h2>
