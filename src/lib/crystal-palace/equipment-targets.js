@@ -345,5 +345,10 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     registrations.clear();
     stations.clear();
   }
-  return { register, unregister, pick, begin, reset, restore, snapshot: () => structuredClone(saved), dispose };
+  function visitMoved(visit) {
+    for (const station of stations.values()) {
+      if (!station.delta.equals(IDENTITY)) visit(station.id,station.native,station.delta);
+    }
+  }
+  return { register, unregister, pick, begin, reset, restore, visitMoved, snapshot: () => structuredClone(saved), dispose };
 }

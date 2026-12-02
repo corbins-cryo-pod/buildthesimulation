@@ -185,7 +185,7 @@ export default function initPalaceVR(root) {
       targetHour = state.hour ?? PRESET_HOURS[state.time];
       if (!worldEnvironment) {
         worldEnvironment = {time:state.time,weather:state.weather,lamps:state.lamps,clock:true,hour:targetHour,anchor:worldNow()};
-      } else if (userGesture && ['time','hour','clock','weather','lamps'].includes(key)) {
+      } else if (userGesture && ['time','hour','clock','weather','lamps','lightning','sound'].includes(key)) {
         if (key === 'time' || key === 'hour' || key === 'clock') {
           const anchor=worldNow();
           worldEnvironment.hour = key === 'clock' ? hoursAt(worldEnvironment,anchor) : targetHour;
@@ -193,6 +193,7 @@ export default function initPalaceVR(root) {
           lastClockMinute=-1;
         }
         Object.assign(worldEnvironment,{time:state.time,clock:state.clock,weather:state.weather,lamps:state.lamps});
+        if (key==='lightning' || key==='sound') worldEnvironment[key]=state[key];
         if (commit) worldSession?.edited();
       }
       targetClouds = cloudCover[state.weather];
@@ -361,6 +362,7 @@ export default function initPalaceVR(root) {
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   const initialEnvironment = {...worldEnvironment};
+  const localEffects = {lightning:settings.lightning,sound:settings.sound};
   const sessionStatus = root.querySelector('[data-world-status]');
   const signIn = root.querySelector('[data-lab-signin]'), signOut = root.querySelector('[data-signout]');
   const retryWorld = root.querySelector('[data-world-retry]');
@@ -377,7 +379,9 @@ export default function initPalaceVR(root) {
         worldEnvironment.anchor=Date.UTC(2026,0,1,19,30);
       }
       lastClockMinute=-1;
-      environmentControls.restore({...worldEnvironment,hour:hoursAt(worldEnvironment,worldNow())});
+      const effects={...localEffects,...worldEnvironment};
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) effects.lightning=false;
+      environmentControls.restore({...effects,hour:hoursAt(worldEnvironment,worldNow())});
       if (ready && feet && nav.floorAt(feet.x,feet.z,feet.y)===null) {
         const open=destinations.findIndex(p=>nav.floorAt(p.x,p.z,p.y)!==null);
         if(open>=0) jumpTo(open);
@@ -405,7 +409,7 @@ export default function initPalaceVR(root) {
   });
   listen(document,'visibilitychange',()=>{if(!document.hidden) worldSession.tick();});
   listen(window,'pageshow',()=>worldSession.tick());
-  let sharedLoadStarted=false;
+  const openingWorld=worldSession.start();
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
     wholeStation: () => targetMenu.value === 'station',
@@ -631,7 +635,10 @@ export default function initPalaceVR(root) {
         applyFloorLighting(gltf.scene, floorLight);
         createEquipmentFloorShadows(floorLight, base).then(helper => {
           if (closed) helper.dispose();
-          else floorShadows = helper;
+          else {
+            floorShadows = helper;
+            targets.visitMoved((id,bounds,delta)=>helper.update(id,bounds,delta,'restore'));
+          }
         }).catch(error => { if (!closed) console.warn('Equipment floor shadows', error); });
       } catch (error) {
         if (closed) { disposeModel(gltf.scene); return; }
@@ -695,12 +702,9 @@ export default function initPalaceVR(root) {
         try{await fetchModel(id);}catch(error){if(!closed){console.warn('Palace '+id,error);missing.push(id);}}
       }
       if(closed)return;
+      await openingWorld;
+      if(closed)return;
       ready = loaded.has('palace') && loaded.has('machines') && loaded.has('forest');
-      if(ready && !sharedLoadStarted) {
-        sharedLoadStarted=true;
-        await worldSession.start();
-        if(closed)return;
-      }
       syncButtons();
       if(missing.length){
         const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
