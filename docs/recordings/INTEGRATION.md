@@ -10,9 +10,9 @@ The deployed site and current main branch contained three device-level data inte
 
 Those viewers and their payloads remain unchanged. Device geometry viewers and engineering assets also remain unchanged. Existing Cortex/Allen/H01 and laboratory model data are morphology, fitted parameters, numerical fixtures or simulation outputs; this addition does not relabel them as implanted-device recordings.
 
-## New integration
+## Device-page integration
 
-`/recordings/` hosts seven lazily loaded dataset views. Device pages mount the same shared components via `client:visible`, with an explicit `Measured recordings` jump link. Device and Simulations directories link to the library. Dataset selection is addressable with `?dataset=<id>` and supports browser back/forward.
+Each dataset appears on its associated device pages under **Measured recordings**, with a shareable `#recording-<id>` anchor. Each viewer loads when visible. The Utah and Neuropixels pages also group their existing data viewers here. The device catalog has a **Has measured recordings** filter at `/devices/?recordings=1` and links to each sheet. Old `/recordings/?dataset=<id>` bookmarks open the dataset on its first listed device. The bare and unknown-dataset URLs open the filtered device catalog.
 
 | Dataset | Payload | Device association |
 |---|---|---|

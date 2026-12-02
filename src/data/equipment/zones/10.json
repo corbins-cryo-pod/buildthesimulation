@@ -218,8 +218,8 @@
     "integrationStatus": "Linked: channel picker, JSON/CSV and scope handoff",
     "related": [
       [
-        "Measured recording datasets",
-        "/recordings/"
+        "Device pages with measured recordings",
+        "/devices/?recordings=1"
       ]
     ],
     "simulator": "/simulations/equipment/10-09/simulator/"
@@ -247,8 +247,8 @@
     "integrationStatus": "Built",
     "related": [
       [
-        "Measured recording datasets",
-        "/recordings/"
+        "Device pages with measured recordings",
+        "/devices/?recordings=1"
       ],
       [
         "Gen 3 visual model and synthetic counter checks",
@@ -327,8 +327,8 @@
         "/models/neuropixels-engineering/neuropixels-3d-viewer.html"
       ],
       [
-        "Measured recordings",
-        "/recordings/"
+        "Neuropixels 1.0 recordings",
+        "/devices/04-neuropixels-probe/#measured-recordings"
       ]
     ]
   },
@@ -352,8 +352,8 @@
     "simulator": "/simulations/equipment/10-14/simulator/",
     "related": [
       [
-        "Measured recording datasets",
-        "/recordings/"
+        "Related cuff ENG and EMG experiment",
+        "/devices/10-spiral-nerve-cuff-electrode-helical/#recording-sparc-cuff"
       ]
     ]
   },

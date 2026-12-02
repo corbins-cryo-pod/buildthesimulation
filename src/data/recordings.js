@@ -51,9 +51,4 @@ export const recordingDatasets=[
     ],
   },
 ];
-export const existingRecordingIntegrations=[
- {title:'Utah · attempted handwriting',href:'/devices/01-utah-microelectrode-array/#real-recordings',signal:'10 ms threshold-crossing counts',description:'Three BrainGate T5 excerpts, array/channel selection and a rate raster. Original integer counts are retained; no raw voltage is implied.'},
- {title:'Neuropixels · brain-wide activity',href:'/devices/04-neuropixels-probe/#neuropixels-recordings',signal:'Sorted spikes & stimulus-aligned rates',description:'IBL mouse spikes by estimated depth, trial events and stimulus-aligned firing rates. Preserved alongside the new raw-voltage viewer.'},
- {title:'Utah · handwriting decoder',href:'/devices/01-utah-microelectrode-array/#handwriting-decoder',signal:'Derived decoder output',description:'Existing FALCON H2 demonstration with character scores from measured features. Model predictions remain separate from recorded samples.'},
-];
 export function recordingsForDevice(id){return recordingDatasets.filter(d=>d.devices.some(device=>device.id===id));}

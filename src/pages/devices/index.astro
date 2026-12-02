@@ -6,6 +6,7 @@ import { compareDeviceEntries } from "../../lib/device-order.js";
 import DevicesDirectory from "../../components/DevicesDirectory";
 import { resolveFacets } from "../../lib/device-facets.js";
 import { buildDeviceCodes } from "../../lib/device-code.js";
+import { recordingsForDevice } from "../../data/recordings.js";
 import { getDeviceCardPhoto } from "../../lib/device-photos.js";
 
 function stripPrefix(title) {
@@ -31,6 +32,7 @@ const normalized = entries.map((p) => ({
   last_updated: p.data.last_updated?.toISOString().slice(0,10) ?? "",
   tags: p.data.tags ?? [],
   facets: resolveFacets(p.data),
+  hasRecordings: recordingsForDevice(p.data.device_id).length > 0,
   photo: getDeviceCardPhoto(p.data.device_id),
 }));
 ---
@@ -44,7 +46,6 @@ const normalized = entries.map((p) => ({
   <section class="catalog-heading">
     <h3><a href="/devices/compare/">Compare specifications</a></h3>
     <h3><a href="/devices/models/">3D Model Gallery</a></h3>
-    <h3><a href="/recordings/">Recording Library</a></h3>
     <h3><a href="/simulations/foundry/atlas/">Manufacturing Workflow Atlas</a></h3>
   </section>
   <DevicesDirectory client:load entries={normalized} />

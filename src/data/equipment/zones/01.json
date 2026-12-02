@@ -115,8 +115,8 @@
     "integrationStatus": "Built",
     "related": [
       [
-        "Recording Library",
-        "/recordings/"
+        "Device pages with measured recordings",
+        "/devices/?recordings=1"
       ],
       [
         "Console model, method and references",

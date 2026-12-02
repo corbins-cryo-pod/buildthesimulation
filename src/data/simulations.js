@@ -87,10 +87,6 @@ export const simulationGroups = [
   {
     title: "Laboratory Equipment",
     entries: [{href: "/simulations/equipment/", title: "Laboratory Equipment Register", desc: "Browse instruments by research zone, with original records, simulators and revised 3D previews together."}]
-  },
-  {
-    title: "Measured Recordings",
-    entries: [{href: "/recordings/", title: "Neural Interface Recording Library", desc: "Inspect measured Neuropixels, Utah-array, WIMAGINE, peripheral nerve, RPNI and retinal data. Select channels, zoom through real samples and follow source events; published observations remain distinct from simulation predictions."}]
   }
 ];
 
@@ -127,7 +123,6 @@ export const homeRankByHref = {
   "/simulations/cortical-stimulation/": 12,
   "/cortex/population/": 13,
   "/simulations/biohybrid-interface/": 14,
-  "/recordings/": 17,
   "/simulations/optogenetics/": 18,
   "/simulations/cellular-electrophysiology/": 19,
   "/cells/": 20,

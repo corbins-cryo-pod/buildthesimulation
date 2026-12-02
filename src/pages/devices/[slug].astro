@@ -1,7 +1,9 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { getCollection, render } from "astro:content";
-import RecordingLibrary from "../../components/recordings/RecordingLibrary.jsx";
+import RecordingExplorer from "../../components/recordings/RecordingExplorer.jsx";
+import LongitudinalExplorer from "../../components/recordings/LongitudinalExplorer.jsx";
+import "../../styles/recordings.css";
 import { recordingsForDevice } from "../../data/recordings.js";
 import RealRecordingExplorer from "../../components/RealRecordingExplorer";
 import HandwritingDecoder from "../../components/HandwritingDecoder";
@@ -39,6 +41,8 @@ const subtitle = entry.data.description ?? "BCI device entry.";
 const titleNoPrefix = entry.data.title.replace(/^\d+\s*—\s*/, "");
 const deviceCodes = buildDeviceCodes(await getCollection("companies"), await getCollection("designs"), await getCollection("applications"));
 const measuredRecordings = recordingsForDevice(entry.data.device_id);
+const hasHandwriting = entry.data.device_id === "BTSD-0001";
+const hasSpikeRaster = entry.data.device_id === "BTSD-0004";
 const evidence = registryEvidence[entry.slug];
 const placement = evidence?.claims?.find(c => /^(Target tissue|Anatomical placement|Tissue interface|Placement|Anatomical target)$/i.test(c.field) && c.status === 'reported' && typeof c.value === 'string')?.value;
 const facets = resolveFacets(entry.data);
@@ -103,17 +107,32 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     <section class="content" id="engineering-datasheet"><Content /></section>
 
-    {measuredRecordings.length > 0 && <section id="measured-recordings" aria-label="Measured recordings for this interface"><RecordingLibrary entries={measuredRecordings} deviceId={entry.data.device_id} client:visible /></section>}
+    {measuredRecordings.length > 0 && <section id="measured-recordings" aria-labelledby="measured-recordings-title">
+      <h2 id="measured-recordings-title">Measured recordings</h2>
+      {(hasHandwriting || hasSpikeRaster || measuredRecordings.length > 1) && <nav class="sheetOutline" aria-label="Recordings on this device page">
+        {measuredRecordings.map(recording => <a href={`#recording-${recording.id}`}>{recording.title}</a>)}
+        {hasHandwriting && <a href="#real-recordings">Handwriting recordings</a>}
+        {hasHandwriting && <a href="#handwriting-decoder">Handwriting decoder</a>}
+        {hasSpikeRaster && <a href="#neuropixels-recordings">Spike raster and firing rates</a>}
+      </nav>}
+      {measuredRecordings.map(recording => {
+        const association = recording.devices.find(device => device.id === entry.data.device_id);
+        return <div class="device-recording" id={`recording-${recording.id}`}>
+          <p class="rd-association"><strong>{association.relationship === "recorded" ? "Recorded interface" : "Related research"}</strong> · {association.note}</p>
+          {recording.kind === "summary"
+            ? <LongitudinalExplorer entry={recording} client:visible />
+            : <RecordingExplorer entry={recording} client:visible />}
+        </div>;
+      })}
+      {hasHandwriting && <RealRecordingExplorer client:visible />}
+      {hasSpikeRaster && <NeuropixelsExplorer client:visible />}
+      {hasHandwriting && <HandwritingDecoder client:visible />}
+    </section>}
 
-    {(getDeviceModel(entry.data.device_id) || ["BTSD-0001","BTSD-0004"].includes(entry.data.device_id)) && <details class="supplement"><summary>Models and reference visualizations</summary>
-    {getDeviceModel(entry.data.device_id) && <DeviceModelViewer deviceId={entry.data.device_id} client:visible />}
-
-    {entry.data.device_id === "BTSD-0001" && <RealRecordingExplorer client:visible />}
-    {entry.data.device_id === "BTSD-0004" && <NeuropixelsExplorer client:visible />}
-
+    {getDeviceModel(entry.data.device_id) && <details class="supplement">
+      <summary>Models and reference visualizations</summary>
+      <DeviceModelViewer deviceId={entry.data.device_id} client:visible />
     </details>}
-
-    {entry.data.device_id === "BTSD-0001" && <HandwritingDecoder client:visible />}
 
     {apps.length ? (
       <section class="appList" aria-label="Applications of this device">

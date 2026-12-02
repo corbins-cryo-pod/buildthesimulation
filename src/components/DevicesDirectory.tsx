@@ -42,6 +42,7 @@ type DeviceEntry = {
   last_updated?: string;
   tags: string[];
   facets?: { axis: string[]; function: string[]; form: string[]; regulatory: string; origin: string };
+  hasRecordings: boolean;
   photo?: DevicePhoto | null;
 };
 
@@ -91,6 +92,7 @@ const FACETS = {
 export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
   const [stage, setStage] = useState("");
   const [modelsOnly, setModelsOnly] = useState(false);
+  const [recordingsOnly, setRecordingsOnly] = useState(false);
   const [photosOnly, setPhotosOnly] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [query, setQuery] = useState("");
@@ -114,6 +116,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
     setStage(norm(url.searchParams.get("stage") ?? ""));
     setModelsOnly(url.searchParams.get("models") === "1");
+    setRecordingsOnly(url.searchParams.get("recordings") === "1");
     setPhotosOnly(url.searchParams.get("photos") === "1");
     setQuery(q);
     setAxis(facetSlug(axis0));
@@ -130,6 +133,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
     if (stage) url.searchParams.set("stage", stage); else url.searchParams.delete("stage");
     if (modelsOnly) url.searchParams.set("models", "1"); else url.searchParams.delete("models");
+    if (recordingsOnly) url.searchParams.set("recordings", "1"); else url.searchParams.delete("recordings");
     if (photosOnly) url.searchParams.set("photos", "1"); else url.searchParams.delete("photos");
     const q = query.trim();
     if (q) url.searchParams.set("q", q);
@@ -152,7 +156,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     else url.searchParams.delete("dir");
 
     window.history.replaceState({}, "", url);
-  }, [query, axis, iface, form, reg, origin, dir, initialized, stage, modelsOnly, photosOnly]);
+  }, [query, axis, iface, form, reg, origin, dir, initialized, stage, modelsOnly, photosOnly, recordingsOnly]);
 
   const normalizedEntries = useMemo(() => {
     return props.entries.map((e) => {
@@ -198,6 +202,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     return normalizedEntries.filter((e: any) => {
       if (stage && norm(e.status ?? "") !== stage) return false;
       if (modelsOnly && !hasPlate(e.device_id)) return false;
+      if (recordingsOnly && !e.hasRecordings) return false;
       if (photosOnly && !e.photo) return false;
       if (axis && !e._axisSet.has(axis)) return false;
       if (iface && e._iface !== iface && !e._tags.has(iface)) return false;
@@ -215,7 +220,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
       if (q && !e._haystack.includes(q)) return false;
       return true;
     });
-  }, [normalizedEntries, query, axis, iface, form, reg, origin, dir, stage, modelsOnly, photosOnly]);
+  }, [normalizedEntries, query, axis, iface, form, reg, origin, dir, stage, modelsOnly, photosOnly, recordingsOnly]);
 
   const originOptions = useMemo(() => {
     const set = new Map<string, string>();
@@ -228,9 +233,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
   const browseGroups = useMemo(() => groupDeviceCardsForBrowsing(grouped), [grouped]);
 
-  const hasFilters = query.trim() || axis || iface || form || reg || origin || dir.size || stage || modelsOnly || photosOnly;
+  const hasFilters = query.trim() || axis || iface || form || reg || origin || dir.size || stage || modelsOnly || photosOnly || recordingsOnly;
 
   function clearAll() {
+    setRecordingsOnly(false);
     setStage(""); setModelsOnly(false); setPhotosOnly(false);
     setQuery("");
     setAxis("");
@@ -266,6 +272,8 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
         <div class="topRight">
           <label class="model-filter"><input type="checkbox" checked={modelsOnly} onChange={(e) => setModelsOnly((e.target as HTMLInputElement).checked)} /> Has a 3D reference model</label>
+
+          <label class="model-filter"><input type="checkbox" checked={recordingsOnly} onChange={(e) => setRecordingsOnly((e.target as HTMLInputElement).checked)} /> Has measured recordings</label>
 
           <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.status,e.interface_class,e.modality,hasPlate(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
           <div class="srOnly" role="status" aria-live="polite">{visibleEntries.length} records / {grouped.length} cards</div>
@@ -355,6 +363,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                 {family && <p class="familyNote">{family.summary}</p>}
                 <div class="badges">
                   {hasPlate(e.device_id) && <a class="badge" href={`/devices/${e.slug}/#instrument-plate`}>Open 3D model →</a>}
+                  {e.hasRecordings && <a class="badge" href={`/devices/${e.slug}/#measured-recordings`}>Measured recordings</a>}
                   {e._iface && <span class="badge">{toTitleCase(e._iface)}</span>}
                   {e.status && <span class="badge">{toTitleCase(e.status)} evidence</span>}
                 </div>
@@ -366,6 +375,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                   <summary>{family.recordsLabel ?? 'Past versions and parallel branches'} ({entries.length - 1})</summary>
                   <ul>{entries.filter((p:any) => p.slug !== e.slug).map((p:any) => <li>
                     <a href={`/devices/${p.slug}/`}>{p.title}</a>{hasPlate(p.device_id) && <a class="badge" href={`/devices/${p.slug}/#instrument-plate`}>3D model →</a>}
+                    {p.hasRecordings && <a class="badge" href={`/devices/${p.slug}/#measured-recordings`}>Measured recordings</a>}
                     <span>{family.changes[p.order]}</span>
                   </li>)}</ul>
                 </details>}
