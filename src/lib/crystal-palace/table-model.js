@@ -1,0 +1,287 @@
+import {
+  BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, DynamicDrawUsage,
+  Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PlaneGeometry, Quaternion, SpotLight, SRGBColorSpace, Vector2, Vector3
+} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {brushedRoughness,tableSurface} from './table-surfaces.js';
+
+const up=new Vector3(0,1,0), unit=new Vector3(1,1,1), identity=new Quaternion();
+const v=(x,y,z)=>new Vector3(x,y,z);
+const zAxis=[0,0,1], xAxis=[1,0,0], yAxis=[0,1,0];
+const paint=(name,color,metalness,roughness,options={})=>
+  new MeshStandardMaterial({name,color,metalness,roughness,...options});
+function turned(profile) {
+  return new LatheGeometry(profile.map(([r,h])=>new Vector2(r,h)),24);
+}
+
+export function createTableModel(layout) {
+  const group=new Group();
+  group.name='Crystal Palace | fitted steel worktables';
+  const controls=[],occluders=[],heads=[],batches=new Map(),moving=[],staticTops=[],plaques=[];
+  const grain=brushedRoughness();
+  const steel=paint('Directional satin stainless',0xd4d9d8,.87,.31,{roughnessMap:grain});
+  const bright=paint('Polished steel edges',0xc8ced0,.9,.19);
+  const frame=paint('Deep olive enamel',0x565e51,.46,.33);
+  const enamel=paint('Drawer enamel',0x747c6d,.43,.34);
+  const graphite=paint('Graphite lining',0x393c39,.21,.55);
+  const brass=paint('Brushed brass hardware',0xb58e55,.77,.26);
+  const glass=paint('Opal lamp lens',0xffe9c1,.05,.43,{emissive:0xffdd9a,emissiveIntensity:1.9});
+  const proxyMaterial=new MeshBasicMaterial({visible:false});
+  const box=new BoxGeometry(1,1,1), tube=new CylinderGeometry(1,1,1,12);
+  const foot=new CylinderGeometry(1,1,1,10);
+  const shade=turned([[.082,-.055],[.083,-.051],[.078,-.040],[.063,-.020],[.040,-.002],[.023,.004],[.018,.018]]);
+  const lampBase=turned([[.001,0],[.074,0],[.076,.003],[.071,.014],[.059,.019],[.036,.022],[.001,.022]]);
+  const lens=turned([[0,-.046],[.058,-.049],[.077,-.051],[.077,-.048],[0,-.043]]);
+  glass.side=DoubleSide;
+  const materials=[steel,bright,frame,enamel,graphite,brass,glass,proxyMaterial];
+  const geometries=[box,tube,foot,shade,lampBase,lens],textures=[grain];
+  const matrix=new Matrix4(),vector=new Vector3();
+  const drivers=new Map();
+  function shape(parent,geometry,material,position,scale,rotation=identity,hit=false) {
+    const local=new Matrix4().compose(position,rotation,scale);
+    const key=geometry.uuid+material.uuid;
+    let batch=batches.get(key);
+    if(!batch){
+      batch={geometry,material,items:[]};
+      batches.set(key,batch);
+    }
+    const driver=drivers.get(parent);
+    const item={parent,local,batch,index:batch.items.length};
+    batch.items.push(item);
+    if(driver) driver.items.push(item);
+    if(hit || driver){
+      const proxy=new Mesh(geometry,proxyMaterial);
+      proxy.matrixAutoUpdate=false;
+      proxy.matrix.copy(local);
+      parent.add(proxy);
+      if(!driver)occluders.push(proxy);
+    }
+  }
+  function block(p,m,x,y,z,w,h,d,occludes=false){
+    shape(p,box,m,v(x,y,z),v(w,h,d),identity,occludes);
+  }
+  function rod(p,m,start,end,radius){
+    const a=v(...start), b=v(...end), diff=b.clone().sub(a);
+    shape(p,tube,m,a.add(b).multiplyScalar(.5),v(radius,diff.length(),radius),
+      new Quaternion().setFromUnitVectors(up,diff.normalize()));
+  }
+  function joint(parent,id,key,label,axis,type,min,max,x,y,z) {
+    const object=new Group();
+    object.name=label;object.position.set(x,y,z);parent.add(object);
+    controls.push({stationId:id,partId:key,label,type,axis,min,max,object});
+    const driver={object,items:[],last:new Matrix4()};
+    drivers.set(object,driver);moving.push(driver);
+    return object;
+  }
+  function drawer(parent,m,id,{key,y,x,width,depth,height,tray=false,z=0}) {
+    const label=(tray?'Pull-out work shelf':height>.20?'Parts drawer':'Instrument drawer')+' · '+m.stationId;
+    const p=joint(parent,id,key,label,zAxis,'slide',0,depth*.76,x,y,z);
+    const f=depth*.5-.014;
+    if(tray){
+      block(p,steel,0,.014,0,width-.018,.026,depth-.035);
+      block(p,graphite,0,.031,-.003,width-.052,.006,depth-.075);
+    }else{
+      block(p,steel,0,.011,0,width-.027,.018,depth-.04);
+      for(const side of [-1,1])block(p,steel,side*(width/2-.019),height*.33,-.006,.012,height*.59,depth-.055);
+      block(p,steel,0,height*.33,-f+.013,width-.03,height*.59,.012);
+      if(height<.19)for(const part of [-.17,.17])block(p,steel,width*part,.029,.015,.005,.047,depth-.092);
+    }
+    block(p,tray?frame:enamel,0,height*.5,f,width-.012,height-.006,.023);
+    const bar=Math.min(.112,width*.26),handleY=height*(tray?.5:.70);
+    for(const side of [-1,1])block(p,bright,side*bar,handleY,f+.025,.014,.015,.040);
+    block(p,bright,0,handleY,f+.047,bar*2+.013,.016,.013);
+    if(!tray && width>.35){
+      block(p,brass,width*.31,height*.32,f+.013,.058,.024,.003);
+      block(p,graphite,width*.31,height*.32,f+.015,.049,.015,.0015);
+    }
+  }
+  function cabinet(parent,m,id,x,width,depth){
+    const z=(depth-Math.min(depth,.64))/2;
+    depth=Math.min(depth,.64);
+    const top=.801,bottom=.123;
+    for(const side of [-1,1])block(parent,frame,x+side*(width/2-.012),(top+bottom)/2,z,.024,top-bottom,depth,true);
+    block(parent,frame,x,(top+bottom)/2,z-depth/2+.011,width,top-bottom,.022,true);
+    block(parent,frame,x,bottom,z,width,.028,depth,true);
+    block(parent,graphite,x,.085,z-.013,width-.042,.065,depth-.045);
+    let y=.142;
+    for(const [i,h] of [.294,.196,.154].entries()){
+      drawer(parent,m,id,{key:'drawer'+(i+1),y,x,z,width:width-.047,depth:depth-.024,height:h});
+      y+=h+.007;
+    }
+  }
+  function cubbies(parent,x,width,depth){
+    // A shallow six-cell pigeonhole bank fits under the top; below it is knee space.
+    const back=depth*.09,front=depth*.47,h=.245,cy=.685;
+    block(parent,frame,x,cy,back,width,h,.011,true);
+    for(const y of [cy-h/2,cy,cy+h/2])block(parent,enamel,x,y,(front+back)/2,width,.012,front-back,true);
+    for(const fraction of [-.5,-1/6,1/6,.5])block(parent,enamel,x+width*fraction,cy,(front+back)/2,.012,h,front-back,true);
+  }
+  function lamp(parent,m,id,lx,lz){
+    shape(parent,lampBase,brass,v(lx,.9,lz),unit);
+    const swivel=joint(parent,id,'lampTurn','Task lamp swivel · '+m.stationId,yAxis,'hinge',-.88,.88,lx,.922,lz);
+    rod(swivel,brass,[0,0,0],[0,.111,0],.017);
+    const elbow=joint(swivel,id,'lampArm','Lamp arm · '+m.stationId,xAxis,'hinge',-.42,.46,0,.106,0);
+    for(const x of [-.012,.012])rod(elbow,bright,[x,0,0],[x,.249,.064],.008);
+    rod(elbow,brass,[-.028,0,0],[.028,0,0],.025);
+    const boom=joint(elbow,id,'lampReach','Lamp reach · '+m.stationId,xAxis,'hinge',-.52,.48,0,.249,.064);
+    rod(boom,brass,[-.026,0,0],[.026,0,0],.023);
+    for(const y of [-.009,.009])rod(boom,bright,[0,y,0],[0,y+.048,.218],.007);
+    const head=joint(boom,id,'lampHead','Lamp shade · '+m.stationId,xAxis,'hinge',-.63,.63,0,.048,.218);
+    rod(head,brass,[-.016,0,0],[.016,0,0],.015);
+    rod(head,brass,[0,-.038,0],[0,.004,0],.012);
+    shape(head,shade,brass,v(0,-.045,0),unit);
+    shape(head,lens,glass,v(0,-.045,0),unit);
+    heads.push(head);
+  }
+  // Reach to the actual rolled edges on joined, widened tops. Sampling near both
+  // module sides keeps a rectangular underframe within the curved outline.
+  function usableDepth(table,m,yaw){
+    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    let front=Infinity,back=Infinity;
+    for(const u of [-.46,0,.46]){
+      const x=m.x+u*m.width*cos,z=m.z-u*m.width*sin;
+      let pos=Infinity,neg=Infinity;
+      for(let i=0;i<table.polygon.length;i++){
+        const [ax,az]=table.polygon[i], [bx,bz]=table.polygon[(i+1)%table.polygon.length];
+        const dx=bx-ax,dz=bz-az,den=sin*dz-cos*dx;
+        if(Math.abs(den)<1e-8)continue;
+        const along=((ax-x)*cos-(az-z)*sin)/den;
+        if(along < 0 || along>1)continue;
+        const t=((ax-x)*dz-(az-z)*dx)/den;
+        if(t>=0)pos=Math.min(pos,t);else neg=Math.min(neg,-t);
+      }
+      front=Math.min(front,pos);back=Math.min(back,neg);
+    }
+    if(!Number.isFinite(front+back))return {offset:0,depth:m.depth};
+    return {offset:(front-back)/2,depth:front+back};
+  }
+  function module(table,m){
+    const parent=new Group(), {width}=m;
+    parent.rotation.y=m.yaw+(m.front===-1?Math.PI:0);
+    const {offset,depth}=usableDepth(table,m,parent.rotation.y);
+    parent.position.set(m.x+Math.sin(parent.rotation.y)*offset,0,m.z+Math.cos(parent.rotation.y)*offset);
+    parent.name='Bench '+m.stationId;
+    group.add(parent);
+    const id='prop-table-'+(m.stationId??m.id);
+    const edge=depth/2-.058,side=width/2-.04;
+    // Welded rectangular tubing, rear stretcher and levelling glides.
+    for(const x of [-side,side]){
+      for(const z of [-edge,edge]){
+        block(parent,bright,x,.44,z,.031,.785,.031);
+        shape(parent,foot,graphite,v(x,.027,z),v(.024,.026,.024));
+      }
+      block(parent,bright,x,.159,0,.020,.023,2*edge);
+    }
+    block(parent,bright,0,.16,-edge,width-.07,.025,.021);
+    for(const z of [-edge,edge])block(parent,frame,0,.831,z,width-.065,.047,.027);
+    // Tool IDs retain their cabinetry and saved joints if a footprint list is reordered.
+    const [category,number]=(m.stationId??'').split('-').map(Number);
+    const index=Number.isFinite(number) ? category*13+number : m.index;
+    const bankWidth=Math.min(width*.56,.505), bankX=-(width-bankWidth)*.46;
+    if(index%10===2){
+      cubbies(parent,0,Math.min(width-.098,.70),depth-.035);
+    }else if(index%3===0 || width>1.06){
+      cabinet(parent,m,id,bankX,bankWidth,depth-.084);
+      if(width-bankWidth>.58){
+        drawer(parent,m,id,{key:'workShelf',y:.735,x:bankX+width*.49,width:width-bankWidth-.09,
+          depth:Math.min(.66,depth-.083),z:Math.max(0,(depth-.083-.66)/2),height:.065,tray:true});
+      }
+    }else{
+      drawer(parent,m,id,{key:'workShelf',y:.725,x:0,width:Math.min(.82,width-.115),
+        depth:Math.min(.66,depth-.088),z:Math.max(0,(depth-.088-.66)/2),height:.08,tray:true});
+    }
+    if(m.stationId) {
+      plaques.push({parent,id:m.stationId,w:Math.min(.142,width*.18),x:side-.085,z:edge+.016});
+    }
+    if(m.lamp){
+      parent.updateWorldMatrix(true,false);
+      const local=parent.worldToLocal(v(m.lamp.x,.9,m.lamp.z));
+      lamp(parent,m,id,local.x,local.z);
+    }
+  }
+  for(const table of layout.tables){
+    const geometry=tableSurface(table.polygon,table.row[5]);
+    staticTops.push(geometry);
+    const proxy=new Mesh(geometry,proxyMaterial);
+    group.add(proxy);occluders.push(proxy);geometries.push(geometry);
+    for(const m of table.modules)module(table,m);
+  }
+  if(staticTops.length){
+    const g=mergeGeometries(staticTops),tops=new Mesh(g,steel);
+    tops.name='Rolled stainless work surfaces'; tops.castShadow=tops.receiveShadow=true;
+    group.add(tops);geometries.push(g);
+  }
+  group.updateMatrixWorld(true);
+  // Compact engraved ID plates reuse a single atlas and single draw.
+  if(plaques.length && typeof document!=='undefined'){
+    const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=2**Math.ceil(Math.log2(Math.ceil(plaques.length/8)*32));
+    const ctx=atlas.getContext('2d');
+    if(ctx){
+      const faces=[];
+      plaques.forEach(({parent,id,x,z,w},i)=>{
+        const col=i%8,row=Math.floor(i/8),u=col*128,y=row*32;
+        ctx.fillStyle='#414943';ctx.fillRect(u,y,128,32);
+        ctx.strokeStyle='#b8b6a3';ctx.strokeRect(u+2,y+2,124,28);
+        ctx.fillStyle='#e1dccc';ctx.textAlign='center';ctx.font='bold 22px monospace';ctx.fillText(id,u+64,y+23);
+        const g=new PlaneGeometry(w,.035),uv=g.attributes.uv;
+        for(let j=0;j<uv.count;j++)uv.setXY(j,(u+2+124*uv.getX(j))/atlas.width,1-(y+2+28*(1-uv.getY(j)))/atlas.height);
+        g.translate(x,.831,z).applyMatrix4(parent.matrixWorld);
+        faces.push(g);
+      });
+      const map=new CanvasTexture(atlas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+      const mat=paint('Instrument ID plates',0xffffff,.36,.37,{map});
+      const g=mergeGeometries(faces);faces.forEach(f=>f.dispose());
+      group.add(new Mesh(g,mat));geometries.push(g);textures.push(map);materials.push(mat);
+    }
+  }
+  for(const batch of batches.values()){
+    const mesh=new InstancedMesh(batch.geometry,batch.material,batch.items.length);
+    mesh.name=batch.material.name;
+    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    batch.mesh=mesh;
+    for(const item of batch.items)mesh.setMatrixAt(item.index,matrix.multiplyMatrices(item.parent.matrixWorld,item.local));
+    mesh.computeBoundingSphere();
+    // Full travel of any moving component is less than one metre.
+    mesh.boundingSphere.radius+=1;
+    group.add(mesh);
+  }
+  const light=new SpotLight(0xffe7c2,3.4,2.8,.93,.64,2);
+  light.name='Nearby bench task light';
+  light.visible=false;group.add(light,light.target);
+  // All visible lamps have luminous lenses. One nearest spotlight follows its articulated head.
+  const headWorld=new Vector3();
+  function updateLights(eye){
+    for(const driver of moving){
+      const {object,last,items}=driver;
+      object.updateWorldMatrix(false,false);
+      if(last.equals(object.matrixWorld))continue;
+      last.copy(object.matrixWorld);
+      for(const {batch,index,local} of items){
+        batch.mesh.setMatrixAt(index,matrix.multiplyMatrices(last,local));
+        batch.mesh.instanceMatrix.addUpdateRange(index*16,16);
+        batch.mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+    let near=null,min=25;
+    if(eye)for(const head of heads){
+      const dist=headWorld.setFromMatrixPosition(head.matrixWorld).distanceToSquared(eye);
+      if(dist<min){near=head;min=dist;}
+    }
+    light.visible=Boolean(near);
+    if(near){
+      light.position.copy(vector.set(0,-.099,0).applyMatrix4(near.matrixWorld));
+      light.target.position.copy(vector.set(0,-1.2,0).applyMatrix4(near.matrixWorld));
+    }
+  }
+  function dispose(){
+    group.removeFromParent();
+    for(const batch of batches.values())batch.mesh.dispose();
+    for(const geometry of geometries)geometry.dispose();
+    for(const texture of textures)texture.dispose();
+    for(const material of materials)material.dispose();
+    light.dispose();
+  }
+  return {group,controls,occluders,updateLights,dispose};
+}
