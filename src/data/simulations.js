@@ -7,16 +7,6 @@ export const simulationGroups = [
         "title": "Neural Interface Designer",
         "desc": "Create micrometer-scale electrode layouts with circle, square and ring contacts, array patterns, automatic lead routing and physical-scale exports."
       },
-      {
-        "href": "/simulations/neural-interface-studio/",
-        "title": "Neural Interface Studio",
-        "desc": "Design neural electrodes, fabricate them in a digital cleanroom, inspect connectivity and sheet resistance, and compare replayable runs."
-      },
-      {
-        "href": "/simulations/microfabrication/",
-        "title": "Microfabrication Laboratory",
-        "desc": "Build a flexible neural electrode one material layer at a time. Inspect masks and live cross-sections, change alignment and etching, then test continuity, isolation and exposed contact area."
-      }
     ]
   },
   {
@@ -27,11 +17,6 @@ export const simulationGroups = [
       {"href":"/simulations/retinal-implant/","title":"Retina Laboratory","desc":"Place electrical, PRIMA photovoltaic and optogenetic devices in one retinal model. Inspect fields, neural response, published percept baselines and matched experiments."},
       {"href":"/simulations/cochlear-implant/","title":"Cochlear Implant Laboratory","desc":"Follow sound through frequency bands, interleaved pulses, finite electrode fields and a 65-compartment auditory nerve model. Compare geometry, coding strategies, recruitment and acoustic vocoders."},
       {"href":"/simulations/optogenetics/","title":"Optogenetics Laboratory","desc":"Explore light delivery, ChR2 kinetics and reconstructed human-neuron responses. Compare expression patterns, photocurrents, pulse trains and response maps."},
-      {
-        "href": "/simulations/rpni-design/",
-        "title": "RPNI Design & Testing Laboratory",
-        "desc": "Design muscle-graft regenerative peripheral nerve interfaces. Position finite bipolar contacts, route synthetic motor units, calculate recordings and cross-talk, and compare geometry with an explicit transport diagnostic."
-      },
       {
         "href": "/simulations/biohybrid-interface/",
         "title": "Biohybrid Neural Interface Laboratory",
@@ -63,22 +48,6 @@ export const simulationGroups = [
     "title": "Cell Models & Electrophysiology",
     "entries": [
       {"href":"/simulations/neuron-growth/","title":"Cell Behavior Laboratory · V3","desc":"The detailed coverslip engine: soft-cell spreading and crawling, pulsatile neurite growth, branching, lesions and simplified electrical networks. Original V3 appearance and renderer retained."},
-      {"href":"/simulations/neural-tissue/","title":"Tissue Growth & Nerve Repair · V4","desc":"Explore 3-D gels, nerve conduits and grafts with corrected field integration, raw measurements and explicit evidence limits. Original recordings remain labelled separately from corrected-solver runs."},
-      {
-        "href": "/simulations/cell-growth/",
-        "title": "Cell Growth Laboratory",
-        "desc": "Grow neurons from precursor states through membrane mechanics, cytoskeletal support, branching and physical encounters. Inspect axons and dendrites in culture plates, 3D organoid environments, regeneration scaffolds and biohybrid interfaces."
-      },
-      {
-        "href": "/simulations/whole-cell-remodeling/",
-        "title": "Whole-Cell Remodeling Laboratory",
-        "desc": "Independent exploratory model of whole-cell contraction, selective waves, local protrusion and structural support. Inspect synthetic fluorescence, mechanics and reproducible experiments; not biologically calibrated."
-      },
-      {
-        "href": "/simulations/soft-neural-generator/",
-        "title": "Soft Neural Generator",
-        "desc": "Independent experimental soft-cell model: adhesive spreading, flexible internal scaffolds, local actin-like waves and exploratory neurite growth. Separate from the Cell Growth Laboratory; whole-cell crawling remains a work in progress."
-      },
       {
         "href": "/cortex/population/",
         "title": "Cortex Population Laboratory",
@@ -93,21 +62,11 @@ export const simulationGroups = [
         "href": "/cells/",
         "title": "Cell Model Atlas",
         "desc": "Browse published human neuron fits and measured Allen and H01 morphology references. Open individual electrical models in the Cortex Laboratory."
-      }
-    ]
-  },
-  {
-    "title": "Tissue Mechanics",
-    "entries": [
-      {
-        "href": "/simulations/tissue-mechanics/",
-        "title": "Brain Tissue Mechanics Laboratory",
-        "desc": "Explore nonlinear tissue mechanics, physical-time relaxation, creep and recovery. Compare published regional material fits, finite-element formulations and experimental curves with explicit accuracy limits."
       },
       {
-        "href": "/simulations/cellular-mechanics/",
-        "title": "Cellular Tissue Mechanics Laboratory",
-        "desc": "Deform a native-position crop of measured H01 human-cortex neurites with the shared Phase 2 mechanics field. Replay physical-time histories, inspect source identities and import attributed surface geometry."
+        "href": "/simulations/tissue-mechanics/",
+        "title": "Tissue Mechanics Laboratory",
+        "desc": "Pull, compress, shear and indent a three-dimensional tissue sample, or deform a native-position crop of measured H01 human-cortex neurites. Compare published material fits and experimental curves with explicit accuracy limits."
       }
     ]
   },
@@ -118,16 +77,6 @@ export const simulationGroups = [
         "href": "/simulations/nerve-regeneration/",
         "title": "Peripheral Nerve Regeneration Laboratory",
         "desc": "Follow seeded parent axons through degeneration, repair, distal growth and remyelination. Inspect anatomical trajectories, compare assumptions, run ensembles and consult the primary-source evidence."
-      },
-      {
-        "href": "/simulations/finger-pathway-atlas/v4/",
-        "title": "Finger Pathway Atlas V4",
-        "desc": "V4: follow 78 connected sensory and motor routes through 306 individual cells in one intact anatomical model. Zoom from finger to cortex with adaptive cellular detail and 50 scientific reference plates."
-      },
-      {
-        "href": "/simulations/finger-pathway-atlas/v3/",
-        "title": "Finger Pathway Atlas V3",
-        "desc": "The complete original V3 atlas: anatomical models, detailed cellular specimens, sensory and motor journeys, original controls and 50 comparison plates. Available alongside V4 for comparison."
       },
       {
         "href": "/sim/",
@@ -171,8 +120,6 @@ export const homeRankByHref = {
   "/cortex/interface/": 2,
   "/simulations/cochlear-implant/": 3,
   "/simulations/equipment/": 4,
-  "/simulations/cell-growth/": 5,
-  "/simulations/finger-pathway-atlas/v4/": 6,
   "/simulations/cortex-slab/": 7,
   "/simulations/retinal-implant/": 8,
   "/simulations/biohybrid-axon-interface/": 9,
@@ -181,22 +128,14 @@ export const homeRankByHref = {
   "/simulations/cortical-stimulation/": 12,
   "/cortex/population/": 13,
   "/simulations/biohybrid-interface/": 14,
-  "/simulations/microfabrication/": 15,
   "/simulations/biohybrid-axon-interface/stage2/": 16,
   "/recordings/": 17,
   "/simulations/optogenetics/": 18,
   "/simulations/cellular-electrophysiology/": 19,
   "/cells/": 20,
-  "/simulations/neural-interface-studio/": 21,
-  "/simulations/cellular-mechanics/": 22,
-  "/simulations/rpni-design/": 23,
   "/simulations/nerve-regeneration/": 24,
-  "/simulations/neural-tissue/": 25,
   "/simulations/neuron-growth/": 26,
   "/sim/": 27,
-  "/simulations/finger-pathway-atlas/v3/": 28,
-  "/simulations/whole-cell-remodeling/": 29,
-  "/simulations/soft-neural-generator/": 30,
 };
 
 export const homeSimulationLinks = [...simulationLinks].sort(
