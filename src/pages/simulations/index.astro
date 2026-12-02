@@ -2,31 +2,84 @@
 import Layout from '../../layouts/Layout.astro';
 import { simulationIndexGroups as groups } from '../../data/simulations.js';
 ---
-<Layout pageTitle="Simulations" subtitle="" description="Explore neural-interface laboratories, cell electrophysiology, tissue mechanics and anatomical models.">
-  <p class="manual-intro">Explore neural interfaces from membrane currents to complete anatomical pathways. The laboratories below are grouped by scale and purpose, with the principal interface and cortex tools first.</p>
-  <div class="manual-index">
-    {groups.map((group, index) => <section class="manual-group" aria-labelledby={`simulation-group-${index}`}>
-      <header class="manual-group-heading"><span class="manual-group-number">{String(index + 1).padStart(2, '0')}</span><h2 id={`simulation-group-${index}`}>{group.title}</h2></header>
-      <ol class="manual-entries">{group.entries.map((entry, item) => <li class="manual-entry">
-        <span class="manual-entry-number" aria-hidden="true">{index + 1}.{item + 1}</span>
-        <div><h3><a href={entry.href}>{entry.title}</a></h3><p>{entry.desc}</p></div>
-      </li>)}</ol>
-    </section>)}
+<Layout pageTitle="Simulations" subtitle="" description="Choose a neural engineering simulation by task, from stimulating neurons and modeling sensory implants to fabricating devices and operating lab equipment.">
+  <details class="category-picker">
+    <summary>Jump to a category</summary>
+    <nav aria-label="Simulation categories">
+      {groups.map(group => <a href={`#${group.id}`}>{group.title}</a>)}
+    </nav>
+  </details>
+  <div class="sim-directory">
+    {groups.map(group => (
+      <section class="sim-group" aria-labelledby={group.id}>
+        <h2 id={group.id}>{group.title}</h2>
+        <ul role="list">
+          {group.entries.map(entry => (
+            <li>
+              <h3><a href={entry.href}>{entry.title}</a></h3>
+              <p>{entry.desc}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
   </div>
 </Layout>
+
 <style>
-.manual-intro{max-width:84ch;font-size:19px;margin:20px 0 30px;line-height:1.4!important}
-.manual-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 44px;position:relative;align-items:start}
-.manual-index::before{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:1px solid var(--border);opacity:.55}
-.manual-group{min-width:0}
-.manual-group-heading{display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--border);padding-bottom:9px;margin-bottom:18px}
-.manual-group-heading h2,.manual-group-number{font-family:'Twentieth Century',Arial,sans-serif!important;font-size:18px;font-weight:700;font-style:normal;text-transform:uppercase;letter-spacing:.065em!important;line-height:1.2!important;margin:0}
-.manual-group-number{font-size:15px;color:var(--muted)}
-.manual-entries{list-style:none;margin:0;padding:0;display:grid;gap:20px}
-.manual-entry{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;margin:0;min-width:0}
-.manual-entry-number{font-size:15px;color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
-.manual-entry h3{font-family:var(--font-body)!important;font-size:21px;font-weight:700;font-style:normal;line-height:1.2!important;margin:0 0 6px;letter-spacing:-.015em!important}
-.manual-entry a{color:inherit;text-decoration:none}.manual-entry a:hover{text-decoration:underline;text-underline-offset:4px}
-.manual-entry p{font-size:17px;margin:0;line-height:1.4!important;opacity:.84;hyphens:auto}
-@media(max-width:760px){.manual-index{grid-template-columns:1fr;gap:30px}.manual-index::before{display:none}.manual-intro{font-size:17px}.manual-group-heading h2{font-size:17px}}
+  .category-picker { display: none; }
+  .sim-directory {
+    columns: 2;
+    column-gap: 2.25rem;
+    column-rule: 1px solid var(--accent);
+  }
+  .sim-group {
+    break-inside: avoid;
+    padding-block-end: 1.1rem;
+  }
+  .sim-group h2 {
+    margin: 0;
+    padding: .5rem .65rem;
+    border-top: 2px solid var(--text);
+    background: var(--panelStrong);
+    font-size: 1.08rem !important;
+    font-weight: 700;
+    line-height: 1.2 !important;
+    letter-spacing: .025em !important;
+    scroll-margin-top: .75rem;
+  }
+  .sim-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sim-group li {
+    padding: .55rem .65rem;
+    text-align: start;
+  }
+  .sim-group li + li { border-top: 1px solid var(--accent); }
+  .sim-group h3 {
+    margin: 0;
+    font-family: var(--font-body) !important;
+    font-size: 1.16rem !important;
+    font-weight: 700;
+    line-height: 1.2 !important;
+  }
+  .sim-group a { text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+  .sim-group a:hover, .sim-group a:focus-visible { text-decoration-color: currentColor; }
+  .sim-group p {
+    margin: .2rem 0 0;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.35 !important;
+    text-align: start;
+    hyphens: manual;
+  }
+  @media (max-width: 48rem) {
+    .sim-directory { columns: 1; }
+    .category-picker { display: block; margin-block-end: .85rem; }
+    .category-picker summary { width: fit-content; padding-block: .35rem; cursor: pointer; }
+    .category-picker nav { display: grid; gap: .2rem; margin-block: .35rem .8rem; }
+    .category-picker nav a { padding-block: .3rem; }
+  }
 </style>

@@ -1,115 +1,154 @@
-export const simulationGroups = [
+export const simulationIndexGroups = [
   {
-    "title": "Design & Microfabrication",
-    "entries": [
+    id: "stimulation-recording",
+    title: "Stimulate and record neural activity",
+    entries: [
       {
-        "href": "/simulations/interface-designer/",
-        "title": "Neural Interface Designer",
-        "desc": "Create micrometer-scale electrode layouts with circle, square and ring contacts, array patterns, automatic lead routing and physical-scale exports."
-      },
-    ]
-  },
-  {
-    "title": "Neural Interface Laboratories",
-    "entries": [
-      {"href":"/simulations/biohybrid-axon-interface/","title":"Biohybrid Axon-Resolution Laboratory","desc":"Explicit bipolar cells and insulating electrode wells in an anisotropic conductor, then finite electrodes, closed microcoils and two-to-four opsin families on the same cells. Inspect original identities, matched controls, recruitment, spectral crosstalk and retained numerical evidence."},
-      {"href":"/simulations/retinal-implant/","title":"Retina Laboratory","desc":"Place electrical, PRIMA photovoltaic and optogenetic devices in one retinal model. Inspect fields, neural response, published percept baselines and matched experiments."},
-      {"href":"/simulations/cochlear-implant/","title":"Cochlear Implant Laboratory","desc":"Follow sound through frequency bands, interleaved pulses, finite electrode fields and a 65-compartment auditory nerve model. Compare geometry, coding strategies, recruitment and acoustic vocoders."},
-      {"href":"/simulations/optogenetics/","title":"Optogenetics Laboratory","desc":"Explore light delivery, ChR2 kinetics and reconstructed human-neuron responses. Compare expression patterns, photocurrents, pulse trains and response maps."},
-      {
-        "href": "/simulations/biohybrid-interface/",
-        "title": "Biohybrid Neural Interface Laboratory",
-        "desc": "Calculate an engineered living neural bridge: active branched cells, axonal propagation, host–graft synapses and finite-contact recordings. Run matched causal controls, separate graft and host signal sources, and compare controlled parameter studies, seven experiments and exploratory growth."
+        title: "Neural Interface Laboratory",
+        href: "/cortex/interface/",
+        desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
       },
       {
-        "href": "/cortex/interface/",
-        "title": "Neural Interface Laboratory",
-        "desc": "A single pointed test shank with eight finite surface contacts and twelve active human neurons. Follow voltage across every cell, stimulate selected pads, and inspect ideal recordings and somatic spike rasters."
+        title: "Cortical Stimulation Laboratory",
+        href: "/simulations/cortical-stimulation/",
+        desc: "Change electrode shape and pulse waveform to see where current flows and which cortical neurons respond."
       },
       {
-        "href": "/cortex/",
-        "title": "Cortex Laboratory",
-        "desc": "The original single-cell laboratory: stimulate a reconstructed human neuron, run sustained patch-clamp experiments, and replay membrane voltage across its morphology."
+        title: "Cortical Recording Laboratory",
+        href: "/simulations/cortex-slab/",
+        desc: "Move recording contacts through a cortical slab to see how probe position and noise change simulated traces."
       },
       {
-        "href": "/simulations/cortical-stimulation/",
-        "title": "Cortical Stimulation Laboratory",
-        "desc": "Shape finite electrodes, steer current through cortical tissue, and follow active neuron responses. Compare materials, pulse waveforms, membrane traces and recruitment at realistic cellular scale."
+        title: "Optogenetics Laboratory",
+        href: "/simulations/optogenetics/",
+        desc: "Vary light delivery and opsin expression to compare photocurrents and firing in reconstructed neurons."
       },
       {
-        "href": "/simulations/cortex-slab/",
-        "title": "Cortical Recording Laboratory",
-        "desc": "Explore a volume of neurons in 3D. Place up to six contacts in the neural population, compare a depth probe or array, inspect synthetic recordings and export raw traces."
+        title: "Peripheral nerve cross-section",
+        href: "/sim/",
+        desc: "Place electrodes inside a nerve fascicle and pulse them to see which axon sites cross a visual threshold."
       }
     ]
   },
   {
-    "title": "Cell Models & Electrophysiology",
-    "entries": [
-      {"href":"/simulations/neuron-growth/","title":"Cell Behavior Laboratory · V3","desc":"The detailed coverslip engine: soft-cell spreading and crawling, pulsatile neurite growth, branching, lesions and simplified electrical networks. Original V3 appearance and renderer retained."},
+    id: "neurons-populations",
+    title: "Model neurons and populations",
+    entries: [
       {
-        "href": "/cortex/population/",
-        "title": "Cortex Population Laboratory",
-        "desc": "Place distinct human neuron models in seeded random distance clouds, shells or grids. Shuffle angles, apply shared electrode stimulation, and inspect population voltage replay and recordings."
+        title: "Cellular Electrophysiology Laboratory",
+        href: "/simulations/cellular-electrophysiology/",
+        desc: "Inject current, inspect ion-channel kinetics and trace how voltage spreads along a passive cable."
       },
       {
-        "href": "/simulations/cellular-electrophysiology/",
-        "title": "Cellular Electrophysiology Laboratory",
-        "desc": "Three linked scales of electrical behavior in one workspace: current-clamp responses, membrane-channel kinetics and passive cable spread. Each explorer retains its original controls, plots and model references."
+        title: "Cortex Laboratory",
+        href: "/cortex/",
+        desc: "Run a patch-clamp experiment on a reconstructed human neuron and replay voltage along its branches."
       },
       {
-        "href": "/cells/",
-        "title": "Cell Model Atlas",
-        "desc": "Browse published human neuron fits and measured Allen and H01 morphology references. Open individual electrical models in the Cortex Laboratory."
+        title: "Cortex Population Laboratory",
+        href: "/cortex/population/",
+        desc: "Arrange human neuron models around an electrode and compare how cells at different distances respond to the same stimulus."
       },
       {
-        "href": "/simulations/tissue-mechanics/",
-        "title": "Tissue Mechanics Laboratory",
-        "desc": "Pull, compress, shear and indent a three-dimensional tissue sample, or deform a native-position crop of measured H01 human-cortex neurites. Compare published material fits and experimental curves with explicit accuracy limits."
+        title: "Cell Model Atlas",
+        href: "/cells/",
+        desc: "Browse measured neuron shapes and open cells with published electrical models in the Cortex Laboratory."
       }
     ]
   },
   {
-    "title": "Anatomy & Pathways",
-    "entries": [
+    id: "sensory-prostheses",
+    title: "Simulate vision and hearing",
+    entries: [
       {
-        "href": "/simulations/nerve-regeneration/",
-        "title": "Peripheral Nerve Regeneration Laboratory",
-        "desc": "Follow seeded parent axons through degeneration, repair, distal growth and remyelination. Inspect anatomical trajectories, compare assumptions, run ensembles and consult the primary-source evidence."
+        title: "Retina Laboratory",
+        href: "/simulations/retinal-implant/",
+        desc: "Compare retinal responses to electrical, photovoltaic and optogenetic stimulation, and inspect modeled visual percepts."
       },
       {
-        "href": "/sim/",
-        "title": "Peripheral nerve cross-section",
-        "desc": "Original sandbox with electrodes, pulse visualization, zoom/pan, and experiment export/import."
+        title: "Cochlear Implant Laboratory",
+        href: "/simulations/cochlear-implant/",
+        desc: "Follow sound from frequency bands to electrode pulses and compare the auditory nerve response across coding strategies."
       }
     ]
   },
   {
-    title: "Laboratory Equipment",
-    entries: [{href: "/simulations/equipment/", title: "Laboratory Equipment Register", desc: "Browse instruments by research zone, with original records, simulators and revised 3D previews together."}]
+    id: "biohybrid-interfaces",
+    title: "Test biohybrid interfaces",
+    entries: [
+      {
+        title: "Biohybrid Neural Interface Laboratory",
+        href: "/simulations/biohybrid-interface/",
+        desc: "Send activity through a living neural bridge and isolate the contributions of host and graft cells to a simulated recording."
+      },
+      {
+        title: "Biohybrid Axon-Resolution Laboratory",
+        href: "/simulations/biohybrid-axon-interface/",
+        desc: "Test whether an insulated electrode well activates its target cell and inspect recruitment in neighboring cells."
+      }
+    ]
+  },
+  {
+    id: "growth-mechanics-repair",
+    title: "Study tissue growth, mechanics and repair",
+    entries: [
+      {
+        title: "Cell Behavior Laboratory · V3",
+        href: "/simulations/neuron-growth/",
+        desc: "Watch cells spread and crawl on a coverslip as neurites extend, branch and form connections."
+      },
+      {
+        title: "Tissue Mechanics Laboratory",
+        href: "/simulations/tissue-mechanics/",
+        desc: "Stretch, compress or indent brain tissue and compare its deformation with experimental measurements."
+      },
+      {
+        title: "Peripheral Nerve Regeneration Laboratory",
+        href: "/simulations/nerve-regeneration/",
+        desc: "Follow axons after injury and compare their paths through repair, regrowth and remyelination."
+      }
+    ]
+  },
+  {
+    id: "design-fabrication",
+    title: "Design and fabricate devices",
+    entries: [
+      {
+        title: "Neural Interface Designer",
+        href: "/simulations/interface-designer/",
+        desc: "Lay out electrode contacts, route leads and export the design at its physical scale."
+      },
+      {
+        title: "Device Foundry",
+        href: "/simulations/foundry/",
+        desc: "Choose a device such as a Utah array or nerve cuff and follow its fabrication, assembly and inspection."
+      }
+    ]
+  },
+  {
+    id: "laboratory-equipment",
+    title: "Operate laboratory equipment",
+    entries: [
+      {
+        title: "Simulation Laboratory VR",
+        href: "/simulations/crystal-palace/",
+        desc: "Walk through the Crystal Palace on screen or in VR and inspect instruments at their stations."
+      },
+      {
+        title: "Laboratory Equipment Register",
+        href: "/simulations/equipment/",
+        desc: "Find an instrument by research zone, review its specifications and open its simulator or 3D model."
+      },
+      {
+        title: "Verified Workflow Locator",
+        href: "/simulations/verified-workflows/",
+        desc: "Pick a station on the floor plan and follow a sample or measurement between connected instruments."
+      }
+    ]
   }
 ];
 
-// Additional directory entries do not reorder or expand the homepage grid.
-export const simulationIndexGroups = [
-  {
-    ...simulationGroups[0],
-    entries: [
-      ...simulationGroups[0].entries,
-      {href: "/simulations/crystal-palace/", title: "Simulation Laboratory VR", desc: "Walk the laboratory floor and balcony of the jungle conservatory in a headset or on screen."},
-      {href: "/simulations/foundry/", title: "Foundry", desc: "Follow neural devices through fabrication, assembly and inspection in the 3D cleanroom. Explore the workflow atlas and individual device labs."},
-      {href: "/simulations/verified-workflows/", title: "Workflows", desc: "Follow connected virtual instruments from one station to the next and inspect what the receiving tool actually checks."},
-    ],
-  },
-  ...simulationGroups.slice(1),
-];
-
-export const simulationLinks = simulationGroups.flatMap(group => group.entries);
-
-// Homepage priority order: the most polished simulations first, weakest last
-// (the two-column home grid fills row-wise, so the last entry lands bottom
-// right). Adjust ranks here to reorder the home page only; the grouped
-// /simulations/ page keeps its own order.
+// Only ranked entries appear on the homepage. Directory groups have their own reading order.
 export const homeRankByHref = {
   "/cortex/": 1,
   "/cortex/interface/": 2,
@@ -131,6 +170,7 @@ export const homeRankByHref = {
   "/sim/": 27,
 };
 
-export const homeSimulationLinks = [...simulationLinks].sort(
-  (a, b) => (homeRankByHref[a.href] ?? 999) - (homeRankByHref[b.href] ?? 999)
-);
+export const homeSimulationLinks = simulationIndexGroups
+  .flatMap(group => group.entries)
+  .filter(entry => Object.hasOwn(homeRankByHref, entry.href))
+  .sort((a, b) => homeRankByHref[a.href] - homeRankByHref[b.href]);
