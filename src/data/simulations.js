@@ -12,8 +12,7 @@ export const simulationGroups = [
   {
     "title": "Neural Interface Laboratories",
     "entries": [
-      {"href":"/simulations/biohybrid-axon-interface/stage2/","title":"Biohybrid Modalities & Selectivity · Stage 2","desc":"Compare finite electrodes, closed microcoils and two-to-four opsin families across a complete cell cohort. Inspect propagation, matched controls, spectral crosstalk, recordings and numerical validation."},
-      {"href":"/simulations/biohybrid-axon-interface/","title":"Biohybrid Axon-Resolution Laboratory","desc":"Explore explicit bipolar cells and insulating electrode wells in an anisotropic conductor; inspect original identities, matched controls, recruitment and retained numerical evidence."},
+      {"href":"/simulations/biohybrid-axon-interface/","title":"Biohybrid Axon-Resolution Laboratory","desc":"Explicit bipolar cells and insulating electrode wells in an anisotropic conductor, then finite electrodes, closed microcoils and two-to-four opsin families on the same cells. Inspect original identities, matched controls, recruitment, spectral crosstalk and retained numerical evidence."},
       {"href":"/simulations/retinal-implant/","title":"Retina Laboratory","desc":"Place electrical, PRIMA photovoltaic and optogenetic devices in one retinal model. Inspect fields, neural response, published percept baselines and matched experiments."},
       {"href":"/simulations/cochlear-implant/","title":"Cochlear Implant Laboratory","desc":"Follow sound through frequency bands, interleaved pulses, finite electrode fields and a 65-compartment auditory nerve model. Compare geometry, coding strategies, recruitment and acoustic vocoders."},
       {"href":"/simulations/optogenetics/","title":"Optogenetics Laboratory","desc":"Explore light delivery, ChR2 kinetics and reconstructed human-neuron responses. Compare expression patterns, photocurrents, pulse trains and response maps."},
@@ -128,7 +127,6 @@ export const homeRankByHref = {
   "/simulations/cortical-stimulation/": 12,
   "/cortex/population/": 13,
   "/simulations/biohybrid-interface/": 14,
-  "/simulations/biohybrid-axon-interface/stage2/": 16,
   "/recordings/": 17,
   "/simulations/optogenetics/": 18,
   "/simulations/cellular-electrophysiology/": 19,
