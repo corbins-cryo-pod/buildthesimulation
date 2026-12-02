@@ -685,6 +685,15 @@ export default function initPalaceVR(root) {
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
+    if (id === 'forest') {
+      try {
+        const planting = createPalacePlanting(gltf.scene, detailed);
+        scene.add(planting);
+      } catch (error) {
+        // Exterior decoration must never prevent the laboratory from loading.
+        console.warn('Palace exterior planting', error);
+      }
+    }
     daylight.invalidateShadows();
     if (id === 'machines') {
       targets.register(gltf.scene);
@@ -807,3 +816,279 @@ export default function initPalaceVR(root) {
 
 export { initPalaceVR };
 
+
+
+// Crystal Palace exterior planting — simplified outlines traced from the twelve
+// illustrated Monstera development models. All splits and fenestrations are
+// triangulated openings, not alpha cards. World units are metres.
+const monsteraOutlines = [
+  ["XGNJdkmTVaaB0IHYjNiUwrCatYyzcqhlnWCJZYBxcmM="],
+  ["YmhWbkp7RI9GnFW6cNR03oPgrrG5mLmBs3aja5ZrhHl8aw=="],
+  ["m2qMbIJzgH19dnRvY29XeE6MT5pctWXAdct904LUgt+G4onSqbOynbOHrHc="],
+  ["m22UbY1whHiBgH5/fHV1cWxwYXJSfEaRRqVSu1/IctSA5YDah9SH0I7PqLq2n7eMsn6mcQ=="],
+  ["oGiTZopqg3KAfn17fnF3amloX2tNeUOKQJpFrlbActNz3nzVg9KDz4vPjMycwZ22k6aUoZymo7CluKG/q7a0priXtYOvdQ=="],
+  ["m2GNYoNpgG+Afn19fXN4bnBrX21NekSMRaRNtWLFgcmG0obZkM2mvKOxkqCTnp6hp6mssqy5qb6ztbiouKKxmpOLlomeiq6Qt5i5o76WvISycatq"],
+  ["a2Vda017RJNHoEaqSrVUwVG2VKxjnWuba55ZsVW5VcBhzWzUdd191IPUhNGUxpS9iKmJpI6lmbWawJbGor2psqmspaSSkZSQmpOkm6qjq62xnrKOrX2gbpNtgX18a3Zn", "aYdpiGWLYo1gjl+OWZFYklGVSZ1In0eeSJpKlk2STZFSjF2GYYZihWiF"],
+  ["Z2dYb096S4VMlUibSKRQtVCvVKZplW+VWahSs1G5VsNizl/HYL9rr3Oqc7Bov2TOed98333bhtSL1ovHg7iDsoi2jsGPyozQmcWcv5ewh6CHnY+fmquftp6+pbWpqaubqoijeplvkG6Kb4Z0g32Afn5xe2t2aA==", "bYJqhGWGY4deiVuKV4tUjlKOUJFPkU2UTJRNkE+NVIdXhliEYIFlgGaAbIA="],
+  ["ZWlUd0yDS4tRhVyAaH9sgleHTYxHlUegS6tKpE+cYZJrkVCmTLFSvVvGWb1fsGalb6JvqF+5XMZ84XzdgtaC04jSj8qOwYWzhK2IrpK7k8eQzqK+obecr4qckp2eqaSzo7ysra2kqp+SjZqNoZGpmKygro+ofp90lnGNcYZ2g4CBgYB8gnJ+bHhp", "eZN5lHWWcpZwlXCUc5J3kQ==", "cYtyinOJeIl6i3iMdox2jXON", "Z3Jpcm90b3VsdQ=="],
+  ["X21ZckiIRZNFnEKjQ61JukmzT6thnWmbap1RsEq6S79PxlvQWcdcwG6sdqt2rWS/Xste0GbXcNts1mzNcsF5vXrAc89x2objj9qU2pXXj7uXzJjUltif0afGpsGgt42pjKWUp5+wp7yoxbKysKurpZWWnZWonLGks623o7aZr42VhZuCp4SwjKt7pHSccpRtjG+EdoSBgYOAc3ttb2s=", "iLeJt4q5i7+JvYi6", "fKJ8o3mldqZ1pXakeqI=", "hp6GnYmei6CKoIighp8=", "e5t6nXWfcaBvn2+dcZt1mnqa", "hpWHlIuUjpWQl5CYjJmImIaX", "bpVwk3SReZF6knqTd5Vxlg==", "io2LjI+MkY+NkIqP", "ZopkjFqQVpFMlkWbR5dPj1qLX4lkiQ==", "bIluiHKIc4h1iHeJd4p2i2+MbYs=", "cYBzgHaBdoJzgQ==", "VHtbeGB3YHhneGt6bHxrfVx6WHpVew==", "nHKYdJN4kniQeY55j3eUcpdx"],
+  ["nWqWaYdvhHSDg399gHB8a3dpXW1LfUuBVHpme2t+aoBTf0yBRotEmEaiSZpZjWCLZ4xPmUWkRaxRxV3RW8lfwG2tcqt2rHawZsJg0WTXbt1s1HLGd8F4xXHVctyC4YjcjtyZ1pfGibaJs5K5mMKdzpvVp8anwaC2jaeLopKjn66ouqjDr7ayrLCmq6GUk5mRo5WtnLKmtZKyiqqGlIOZf6d/sYiwfql0onOSeJ1xp3I=", "iMSJxYzKj9OP2Y3c", "g6uEq4WriK6Ir4evha4=", "e6J6pHildqZ0pnSkdqJ4oXqh", "ap1qnmSlV7BTtU+9TrtOtk+zUq9SrlOtVK1hoGadZ5w=", "hZuIm4qdiZ6GnYWc", "eZZ5l3iYcptvmm6Zb5d0lXiV", "hpGIj4yPjpCPko2TiZSHk4aS", "bYxuinKKdop4i3eNdY1ujQ==", "kIWOh4qHioaMhY+F", "cYJ0gnaCdoNygw==", "anFscnB0cXZudQ==", "lWuVb5Rvkm+SbpRr"],
+  ["om2cbo96knKWb5tuk2uHcYJ4god/hX52eXBybV9uUXRDiECPQJ1CmUqSWoxljUuYQaBAp0a7SLRanWGaaZpUqEuyRrxKxVTPU8ZgsWmpcalvrVy9VcpV0GbeZNRnzXO6eLV7tnu4ac1m12fcceBu3XDVdsl7xXLYc+CD44reldyW0om6j72YzJrVl9qj0qPMoMKbupCvkayYsJ+7psql0rHCrriXoJyhpaqwtrLBuLW4raufmZWgk6mYtqS5q7uat5G4ibSArnuWf5p6oXiueA==", "hsiHyInKi8+N1Y3bjN6K3ovZitOGyg==", "Z75mv2XAZsBjwl/LXdFd1lzTXMtfxWW+", "f71/v3vBe8B9vg==", "c7NztG+4brdysw==", "hrKJs4u2iLY=", "cbJttWu1bbNvsQ==", "fq98sXmyd7J6r3uu", "hquJq4utiq2HrA==", "hqSHo4qkjaaOqI2oiqiIp4al", "dKZ0pXeje6N8pHumead1pw==", "cKJwo2+lbKZqpmqkb6I=", "fZ97oHigeZ57ng==", "iJqJmY6akZySnpGejZ6LnYib", "eZd4mHOacJpumW+XcpV3lQ==", "iJGLkI6QkpKSk42UipM=", "bI1vjHWMdo50j2+PbY4=", "joqRiZSJlYmVipOLjos=", "m4ighaaFqIathrCHto23kLGOnYqbiQ==", "b4Rwg3KDcoR1hXaGdIdxhg==", "koKQhI2FjIWQgg==", "SoBOflR8ZXxpfmuAa4FpglyAWH9Qf0uB", "a3Juc3F1c3h0enN6cXg="],
+];
+const monsteraLengths = [.015,.03,.055,.085,.125,.175,.225,.275,.325,.375,.45,.65];
+
+function createPalacePlanting(forest, detailed) {
+  const group = new THREE.Group();
+  group.name = 'Exterior planting | Monstera, native-look grass and woody climbers';
+  forest.updateMatrixWorld(true);
+  const soil=[], water=[], supports=[];
+  const labels = mesh => [mesh.name,mesh.parent?.name,...[].concat(mesh.material).map(m=>m?.name)].join(' ');
+  forest.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.geometry?.attributes?.position) return;
+    const name=labels(mesh);
+    if (/wrapped ridge soil|forest floor/i.test(name)) soil.push(mesh);
+    else if (/forest water|cascade film/i.test(name)) water.push(mesh);
+    else if (/basalt|fig bark|weathered banyan/i.test(name)) supports.push(mesh);
+  });
+  // Both released forest GLBs contain the same named soil surface. Never invent
+  // a flat ground plane if that asset changes or is not loaded.
+  if (!soil.length) return group;
+  const ray = new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
+  const up=new THREE.Vector3(0,1,0), tau=2*Math.PI;
+  const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+  let seed=0x91b47ec3;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const range=(a,b)=>a+(b-a)*rand();
+  const polar=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+  const safe=(x,z)=>Math.hypot(x,z)>17.65 && Math.abs(x)>2.15 && Math.abs(z)>2.15;
+  function ground(x,z,checkWater=false) {
+    if (!safe(x,z)) return null;
+    ray.set(v(x,65,z),down);ray.near=0;ray.far=115;
+    const hit=ray.intersectObjects(soil,false)[0];
+    if (!hit || !Number.isFinite(hit.point.y)) return null;
+    if (checkWater && water.length) {
+      const wet=ray.intersectObjects(water,false)[0];
+      if(wet && wet.point.y>=hit.point.y-.04) return null;
+    }
+    return hit.point.clone();
+  }
+  // One shared procedural cuticle texture: fine vein network, satin highlights
+  // and slight pigment variation. The outline geometry retains all actual holes.
+  function cuticle() {
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+    const ctx=canvas.getContext('2d'); if(!ctx) return null;
+    const grd=ctx.createLinearGradient(0,0,256,90);
+    grd.addColorStop(0,'#234b19');grd.addColorStop(.28,'#3d7726');
+    grd.addColorStop(.5,'#578b32');grd.addColorStop(.72,'#326625');grd.addColorStop(1,'#204b20');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,256,256);
+    // UV maps the petiole insertion to (128, 75), and the tip to the lower edge.
+    for(let side of [-1,1]) for(let i=0;i<12;i++){
+      const y=66+i*14.3,endX=128+side*(119-2.7*i),endY=y+28+i*.6;
+      ctx.beginPath();ctx.moveTo(128,y);
+      ctx.bezierCurveTo(128+side*24,y-5,128+side*64,y+9,endX,endY);
+      ctx.strokeStyle='rgba(175,202,92,.47)';ctx.lineWidth=1.45;ctx.stroke();
+      for(let j=1;j<5;j++){
+        const x=128+side*j*18,yy=y+j*4.2;
+        ctx.beginPath();ctx.moveTo(x,yy);ctx.quadraticCurveTo(x+side*11,yy-10,x+side*22,yy-12);
+        ctx.strokeStyle='rgba(182,208,100,.14)';ctx.lineWidth=.65;ctx.stroke();
+      }
+    }
+    ctx.beginPath();ctx.moveTo(128,62);ctx.quadraticCurveTo(130,154,128,255);
+    ctx.strokeStyle='#a9ba59';ctx.lineWidth=2.1;ctx.stroke();
+    const pixels=ctx.getImageData(0,0,256,256);
+    let n=8453;
+    for(let i=0;i<pixels.data.length;i+=4){
+      n=(Math.imul(n,1664525)+1013904223)>>>0;
+      const k=(n>>>29)-3;
+      for(let j=0;j<3;j++)pixels.data[i+j]+=k;
+    }
+    ctx.putImageData(pixels,0,0);
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    return map;
+  }
+  function leafGeometry(rings){
+    const decode=str=>{
+      const raw=atob(str),p=[];
+      for(let i=0;i<raw.length;i+=2)p.push(new THREE.Vector2((raw.charCodeAt(i)-128)/120,(raw.charCodeAt(i+1)-128)/120));
+      return p;
+    };
+    const [outer,...holes]=rings.map(decode);
+    const faces=THREE.ShapeUtils.triangulateShape(outer,holes);
+    const points=[...outer,...holes.flat()], positions=[],uvs=[],indices=[],lookup=new Map();
+    const idx=p=>{
+      const key=p.x.toFixed(5)+','+p.y.toFixed(5);
+      if(lookup.has(key))return lookup.get(key);
+      const x=p.x,y=p.y, t=THREE.MathUtils.clamp(y+.2,0,1);
+      const z=.065*Math.sin(Math.PI*t)-.20*x*x+.025*Math.sin(12*y+4*x)*Math.abs(x)-.07*t*t*t;
+      const id=positions.length/3;positions.push(x,y,z);uvs.push(.5+x/1.45,1-(.29+y*.83));
+      lookup.set(key,id);return id;
+    };
+    const tri=(a,b,c,depth)=>{
+      if(depth){
+        const ab=a.clone().lerp(b,.5),bc=b.clone().lerp(c,.5),ca=c.clone().lerp(a,.5);
+        tri(a,ab,ca,depth-1);tri(ab,b,bc,depth-1);tri(ca,bc,c,depth-1);tri(ab,bc,ca,depth-1);
+      }else{
+        const i=idx(a),j=idx(b),k=idx(c);
+        if(i===j||j===k||i===k)return;
+        if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)<0)indices.push(i,k,j);
+        else indices.push(i,j,k);
+      }
+    };
+    for(const [a,b,c] of faces)tri(points[a],points[b],points[c],detailed?2:1);
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+    geo.computeBoundingSphere();return geo;
+  }
+  // Store transformations first, then make a small fixed number of GPU batches.
+  const leaves=monsteraOutlines.map(()=>[]),stems=[],grass=[];
+  const color=new THREE.Color(), matrix=new THREE.Matrix4();
+  function leaf(stage,anchor,direction,length,normal=up){
+    const y=direction.clone().normalize();
+    const z=normal.clone().addScaledVector(y,-normal.dot(y));
+    if(z.lengthSq()<.0001)z.copy(v(1,0,0)).addScaledVector(y,-y.x);
+    z.normalize();const x=y.clone().cross(z).normalize();
+    const m=new THREE.Matrix4().makeBasis(x,y,z).scale(v(length*range(.90,1.10),length,length));
+    m.setPosition(anchor);
+    const tint=color.setHSL(range(.19,.27),range(.20,.48),range(.59,.85)).clone();
+    leaves[stage].push({m,c:tint});
+  }
+  function stem(a,b,radius){
+    const d=b.clone().sub(a),len=d.length();if(len<.004)return;
+    const q=new THREE.Quaternion().setFromUnitVectors(up,d.normalize());
+    const m=new THREE.Matrix4().compose(a.clone().lerp(b,.5),q,v(radius,len,radius));
+    stems.push({m,c:color.setHSL(range(.16,.24),range(.30,.52),range(.23,.39)).clone()});
+  }
+  function plant(root,n,scale){
+    const phase=range(0,tau);
+    for(let j=0;j<n;j++){
+      const a=phase+j*2.399+range(-.24,.24);
+      const stage=Math.min(11,Math.floor(range(j<2?2:5,12)));
+      const len=monsteraLengths[stage]*range(.88,1.4)*scale;
+      const reach=range(.22,.70)*scale, height=range(.23,.96)*scale*(stage/17+.48);
+      const anchor=root.clone().add(v(Math.cos(a)*reach,height,Math.sin(a)*reach));
+      const bend=root.clone().lerp(anchor,.48).add(v(0,height*.23,0));
+      stem(root,bend,.008*scale);stem(bend,anchor,.006*scale);
+      const dir=v(Math.cos(a),range(-.52,.45),Math.sin(a)).normalize();
+      leaf(stage,anchor,dir,len);
+    }
+    // Ground-hugging juvenile shoots at the base of each established specimen.
+    for(let j=0;j<3;j++){
+      const stage=j, a=phase+j*2.2, s=monsteraLengths[stage]*range(1.1,2.4)*scale;
+      const p=root.clone().add(v(Math.cos(a)*.06,.045,Math.sin(a)*.06));
+      stem(root,p,.0028);leaf(stage,p,v(Math.cos(a),.4,Math.sin(a)),s);
+    }
+  }
+  function tuft(root,s){
+    const m=new THREE.Matrix4().compose(root,new THREE.Quaternion().setFromAxisAngle(up,range(0,tau)),v(s,range(.75,1.35)*s,s));
+    grass.push({m,c:color.setHSL(range(.17,.29),range(.48,.75),range(.24,.46)).clone()});
+  }
+  // The cleanroom landmarks and enclosing walls occupy the negative X/Z sector.
+  // Clear the four exterior door approaches, preserve gaps between plant islands,
+  // and concentrate the tallest mature leaves where the dirt bank is visible.
+  const clusterCenters=[];
+  const islandCount=detailed?43:29, scattered=detailed?25:14;
+  for(let i=0;i<islandCount+scattered;i++){
+    const near=i<islandCount, a=near?range(-3.33,-1.38):range(-Math.PI,Math.PI);
+    const r=near?range(18.2,31):range(18.6,28), [x,z]=polar(a,r);
+    const center=ground(x,z,true);if(!center)continue;
+    const dense=near&&rand()<.67;
+    clusterCenters.push({x,z,dense});
+    const plants=dense?Math.floor(range(3,7)):Math.floor(range(1,3));
+    for(let j=0;j<plants;j++){
+      const off=range(0,dense?1.10:1.7), theta=range(0,tau);
+      const root=ground(x+Math.cos(theta)*off,z+Math.sin(theta)*off,true);
+      if(root)plant(root,dense?Math.floor(range(6,10)):Math.floor(range(3,6)),range(.82,dense?1.34:1.04));
+    }
+  }
+  const grassCount=detailed?1350:760;
+  for(let i=0;i<grassCount;i++){
+    const near=rand()<.73,a=near?range(-3.35,-1.35):range(-Math.PI,Math.PI);
+    const r=near?range(17.8,34):range(18,29),[x,z]=polar(a,r);
+    // Smooth density variation leaves exposed earth and prevents an artificial lawn.
+    const noise=.5+.23*Math.sin(x*.86+z*.35)+.22*Math.cos(z*1.08-x*.41);
+    if(rand()>noise+.17)continue;
+    const p=ground(x,z,true);if(p)tuft(p,range(.48,1.38));
+  }
+  // Additional shorter grass between individual Monstera stems.
+  for(const c of clusterCenters) for(let j=0;j<(c.dense?15:6);j++){
+    const a=range(0,tau),r=range(.25,2.2),p=ground(c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,true);
+    if(p)tuft(p,range(.5,1.15));
+  }
+
+  // Surface-hugging vines climb the actual incline, with alternating juvenile
+  // and fenestrated leaves. Short woody climbers also attach to existing trunks
+  // and exposed rock when a continuous support can be found.
+  function vine(points,outward,vertical=false){
+    for(let j=1;j<points.length;j++){
+      const p=points[j],prev=points[j-1];stem(prev,p,vertical?.014:.011);
+      if(j%2===0){
+        const side=j%4===0?1:-1;
+        const tangent=outward.clone().cross(up).multiplyScalar(side);
+        const stage=Math.floor(range(vertical?3:2,vertical?10:8));
+        const anchor=p.clone().addScaledVector(tangent,.13).addScaledVector(outward,.09).add(v(0,.09,0));
+        stem(p,anchor,.005);
+        leaf(stage,anchor,tangent.clone().add(v(0,vertical?-.26:.45,0)).addScaledVector(outward,.32),
+          monsteraLengths[stage]*range(1.0,1.6),vertical?outward:up);
+      }
+    }
+  }
+  for(let i=0;i<(detailed?24:13);i++){
+    const a=range(-3.26,-1.44),start=range(18,24),length=range(3,7),p=[];
+    for(let j=0;j<=Math.ceil(length/.29);j++){
+      const r=start+j*.29,b=a+.025*Math.sin(j*.47+i),[x,z]=polar(b,r);
+      const hit=ground(x,z,true);if(!hit)break;
+      hit.y+=.10;
+      if(p.length&&hit.distanceTo(p[p.length-1])>1.15)break;
+      p.push(hit);
+    }
+    if(p.length>5)vine(p,v(-Math.cos(a),0,-Math.sin(a)));
+  }
+  for(let i=0;i<(detailed?18:10)&&supports.length;i++){
+    const a=range(-3.2,-1.46),[x,z]=polar(a,18.0),base=ground(x,z,true);
+    if(!base)continue;
+    const forward=v(Math.cos(a),0,Math.sin(a)),outward=forward.clone().negate();
+    let support=null,points=[];
+    for(let j=0;j<14;j++){
+      const origin=v(x,base.y+.38+j*.31,z).addScaledVector(v(-forward.z,0,forward.x),.15*Math.sin(j*.58+i));
+      ray.set(origin,forward);ray.near=.25;ray.far=13;
+      const hit=ray.intersectObjects(support?[support]:supports,false)[0];
+      if(!hit)break;
+      const p=hit.point.clone().addScaledVector(outward,.065);
+      if(points.length&&p.distanceTo(points[points.length-1])>.95)break;
+      support=hit.object;points.push(p);
+    }
+    if(points.length>5){
+      const root=ground(points[0].x,points[0].z,true);
+      if(root&&Math.abs(root.y-points[0].y)<1.25)points.unshift(root);
+      vine(points,outward,true);
+    }
+  }
+  function batch(name,geometry,material,items){
+    if(!items.length){geometry.dispose();return;}
+    const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+    mesh.name=name;for(let i=0;i<items.length;i++){mesh.setMatrixAt(i,items[i].m);mesh.setColorAt(i,items[i].c);}
+    mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;group.add(mesh);
+  }
+  const leafMat=new THREE.MeshStandardMaterial({name:'Monstera | satin cuticle',map:cuticle(),color:0xffffff,side:THREE.DoubleSide,roughness:.56,metalness:0});
+  for(let i=0;i<leaves.length;i++)batch('Monstera stage '+(i+1),leafGeometry(monsteraOutlines[i]),leafMat,leaves[i]);
+  if(!leaves.some(a=>a.length)){leafMat.map?.dispose();leafMat.dispose();}
+  if(stems.length)batch('Monstera petioles and climbing stems',new THREE.CylinderGeometry(.80,1,1,5,1),new THREE.MeshStandardMaterial({roughness:.82}),stems);
+  // Curved tapered grass blades in a reusable eight-blade clump.
+  if(grass.length){
+    const pos=[],idx=[];
+    for(let k=0;k<8;k++){
+      const a=k*2.399,rad=range(.035,.09),h=range(.13,.38),w=range(.012,.028),bend=range(.09,.19);
+      const start=pos.length/3;
+      for(let j=0;j<5;j++){
+        const t=j/4,r=rad+bend*t*t,half=w*(1-t)*.5+.0004;
+        for(const side of [-1,1])pos.push(Math.cos(a)*r-Math.sin(a)*half*side,h*t,Math.sin(a)*r+Math.cos(a)*half*side);
+        if(j){const b=start+2*j;idx.push(b-2,b-1,b,b-1,b+1,b);}
+      }
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+    batch('Slope grass | curved blade tufts',geo,new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.90}),grass);
+  }
+  group.userData.planting={leafInstances:leaves.reduce((n,a)=>n+a.length,0),grassTufts:grass.length,stemSegments:stems.length,terrainMeshes:soil.length};
+  return group;
+}
