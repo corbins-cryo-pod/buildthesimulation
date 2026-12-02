@@ -21,7 +21,7 @@ import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import './palace-vr.css';
 
 const interfaceHTML = `<div class="palace-stage">
-  <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
+  <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
   <div class="palace-touch" aria-label="Movement controls">
     <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
     <button type="button" data-step="left" aria-label="Step left">←</button>
@@ -46,7 +46,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-draft hidden>Use device draft</button>
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
-<p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
+<p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
 <p class="palace-controls"><span>Drag a control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -90,7 +90,7 @@ export default function initPalaceVR(root) {
   const canvas = stage.querySelector('canvas');
   const poster = document.createElement('img');
   poster.className='palace-poster';
-  poster.alt='The glass dome of the Crystal Palace surrounded by tropical forest';
+  poster.alt='The glass dome of the Simulation Laboratory surrounded by tropical forest';
   poster.src=new URL('palace-exterior.webp',base).href;
   poster.decoding='async';
   poster.fetchPriority='high';
@@ -117,7 +117,7 @@ export default function initPalaceVR(root) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:'high-performance' }); }
   catch {
-    announce('A WebGL 2 browser is required to draw the palace. Open this page in Meta Quest Browser, Chrome, Edge, Firefox, or Safari with hardware graphics enabled.');
+    announce('A WebGL 2 browser is required to draw the Simulation Laboratory. Open this page in Meta Quest Browser, Chrome, Edge, Firefox, or Safari with hardware graphics enabled.');
     for (const button of root.querySelectorAll('button, select')) button.disabled = true;
     return () => { root.replaceChildren(); };
   }
@@ -649,7 +649,7 @@ export default function initPalaceVR(root) {
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
-    gltf.scene.name='Crystal Palace | '+id;
+    gltf.scene.name='Simulation Laboratory | '+id;
     daylight.prepareModel(id, gltf.scene);
     if (detailed && id === 'palace') {
       try {
