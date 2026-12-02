@@ -267,6 +267,15 @@ export function navigationFromData(layout, footprints) {
     return false;
   }
 
+  function blocksWallControl(origin, direction, distance) {
+    if (blocksGrab(origin, direction, distance)) return true;
+    if (benches.some(box => rayIntersectsBox(origin, direction, distance, box))) return true;
+    for (const station of stations.values()) {
+      if (station.current && rayIntersectsBox(origin, direction, distance, station.current)) return true;
+    }
+    return false;
+  }
+
   function transformedStation(home,m) {
     const x=home.cx, y=(home.bottom+home.top)/2, z=home.cz;
     const dx=m[0]*x+m[4]*y+m[8]*z+m[12];
@@ -338,7 +347,7 @@ export function navigationFromData(layout, footprints) {
   const valid = landmarks.filter(p=>clearAt(p.x,p.z,nearestFloor(p.y)));
   const spawn = valid.find(p=>p.id==='hall') ?? valid[0];
   if (!spawn) throw new Error('The palace has no walkable entry point.');
-  return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, setStationPose, constrainStationPlacement };
+  return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement };
 }
 
 export async function createNavigation(assetBase, extraFootprints = {}) {

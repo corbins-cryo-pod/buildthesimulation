@@ -16,8 +16,9 @@ import Layout from '../../../layouts/Layout.astro';
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
   function updateQuestLink() {
     if (!send) return;
-    const page = new URL('https://buildthesimulation.com/simulations/crystal-palace/');
     const current = new URL(window.location.href);
+    const palaceHost = current.hostname.endsWith('.buildthesimulation.pages.dev') ? current.origin : 'https://buildthesimulation.com';
+    const page = new URL('/simulations/crystal-palace/', palaceHost);
     for (const key of ['location', 'detail', 'time', 'hour', 'weather', 'lamps', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);

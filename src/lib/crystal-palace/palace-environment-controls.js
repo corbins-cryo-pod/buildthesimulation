@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, Color, DoubleSide, Group, LinearFilter, Matrix4, Mesh, MeshBasicMaterial,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, FrontSide, Group, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, RingGeometry, SRGBColorSpace, Vector3
 } from 'three';
 
@@ -120,9 +120,41 @@ function createDesktopPanel(root, signal, change) {
   };
 }
 
-// A single textured panel stays readable against the dark forest and bright glass.
-// The geometry and canvas are only allocated if a visitor opens the headset controls.
-function createXRPanel(scene) {
+// The south entrance opens along +Z. The bracket fastens to the east jamb
+// at x=1.27 m, behind the left half of the cabinet as seen from the room.
+function mountDoorConsole(panel) {
+  panel.position.set(1.45, 1.43, 14.82);
+  panel.rotation.y = Math.PI;
+  const casework = new Group();
+  casework.name = 'South door console casework';
+  const enamel = new MeshStandardMaterial({color:0x293b34, roughness:.38, metalness:.45});
+  const brass = new MeshStandardMaterial({color:0xaf8950, roughness:.31, metalness:.72});
+  const cabinet = new BoxGeometry(1.09, PANEL_HEIGHT+.095, .085);
+  const trim = new BoxGeometry(1.038, PANEL_HEIGHT+.038, .014);
+  const bracket = new BoxGeometry(.14,.55,.065);
+  const screw = new CylinderGeometry(.009,.009,.005,10);
+  function add(shape, material, x, y, z) {
+    const mesh = new Mesh(shape, material);
+    mesh.position.set(x, y, z);
+    casework.add(mesh);
+    return mesh;
+  }
+  add(cabinet,enamel,0,0,-.053);
+  add(trim,brass,0,0,-.008);
+  add(bracket,brass,.18,0,-.119);
+  for (const x of [-.525,.525]) for (const y of [-1,1]) {
+    add(screw,brass,x,y*(PANEL_HEIGHT/2+.024),-.007).rotation.x=Math.PI/2;
+  }
+  panel.add(casework);
+  return () => {
+    casework.removeFromParent();
+    for (const shape of [cabinet,trim,bracket,screw]) shape.dispose();
+    enamel.dispose(); brass.dispose();
+  };
+}
+
+// Both control surfaces share the same layout, hit targets and state mutations.
+function createXRPanel(scene, {wall = false, blocked} = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');
@@ -131,24 +163,28 @@ function createXRPanel(scene) {
   texture.minFilter = LinearFilter;
   texture.generateMipmaps = false;
   const panel = new Mesh(new PlaneGeometry(PANEL_WIDTH, PANEL_HEIGHT), new MeshBasicMaterial({
-    map:texture, side:DoubleSide, toneMapped:false, depthTest:false, depthWrite:false
+    map:texture, side:wall ? FrontSide : DoubleSide, toneMapped:false, depthTest:wall, depthWrite:wall
   }));
-  panel.name = 'Palace environment panel';
-  panel.renderOrder = 10000;
-  panel.visible = false;
+  panel.name = wall ? 'South door control center' : 'Palace environment panel';
+  panel.renderOrder = wall ? 0 : 10000;
+  panel.visible = wall;
+  const removeMount = wall ? mountDoorConsole(panel) : null;
   scene.add(panel);
   const spotGeometry = new RingGeometry(.005, .0085, 20);
-  const spotMaterial = new MeshBasicMaterial({color:new Color('#fff2bf'), toneMapped:false, depthTest:false, depthWrite:false});
+  const spotMaterial = new MeshBasicMaterial({color:new Color('#fff2bf'), toneMapped:false, depthTest:wall, depthWrite:false});
   const markers = new Group();
   for (let i = 0; i < 2; i++) {
     const dot = new Mesh(spotGeometry, spotMaterial);
-    dot.visible = false; dot.renderOrder = 10001;
+    dot.visible = false; dot.renderOrder = wall ? 1 : 10001;
     markers.add(dot);
   }
   panel.add(markers);
 
   const eye = new Vector3(), direction = new Vector3(), origin = new Vector3();
   const inverse = new Matrix4();
+  panel.updateWorldMatrix(true,false);
+  inverse.copy(panel.matrixWorld).invert();
+  const worldOrigin = new Vector3(), worldDirection = new Vector3();
   const targets = [];
   function box(x, y, width, height, radius, color) {
     ctx.fillStyle = color;
@@ -167,8 +203,8 @@ function createXRPanel(scene) {
     targets.length = 0;
     ctx.fillStyle = '#182820'; ctx.fillRect(0,0,WIDTH,HEIGHT);
     ctx.strokeStyle = '#8c927a'; ctx.lineWidth = 3; ctx.strokeRect(2,2,WIDTH-4,HEIGHT-4);
-    text('Lighting & weather', 32, 48, '500 43px Georgia, serif', '#f4ecdc');
-    button(694,20,138,56,'Done',false,'close');
+    text(wall ? 'Palace control center' : 'Lighting & weather', 32, 48, '500 43px Georgia, serif', '#f4ecdc');
+    if (!wall) button(694,20,138,56,'Done',false,'close');
     ctx.fillStyle = '#626f5d'; ctx.fillRect(32,89,800,2);
     let y = 116;
     for (const {key,label,options} of fields) {
@@ -223,39 +259,57 @@ function createXRPanel(scene) {
     if (marker) marker.visible = false;
     if (!controller.visible) return null;
     controller.updateWorldMatrix(true, false);
-    origin.setFromMatrixPosition(controller.matrixWorld).applyMatrix4(inverse);
-    direction.set(0,0,-1).transformDirection(controller.matrixWorld).transformDirection(inverse);
+    worldOrigin.setFromMatrixPosition(controller.matrixWorld);
+    worldDirection.set(0,0,-1).transformDirection(controller.matrixWorld);
+    return hitRay(worldOrigin, worldDirection, marker);
+  }
+  function hitRay(start, aim, marker) {
+    origin.copy(start).applyMatrix4(inverse);
+    direction.copy(aim).transformDirection(inverse);
     if (origin.z <= 0 || direction.z >= -.00001) return null;
     const t = -origin.z/direction.z;
     const x = origin.x+t*direction.x, y = origin.y+t*direction.y;
     const u = (x/PANEL_WIDTH+.5)*WIDTH, v = (.5-y/PANEL_HEIGHT)*HEIGHT;
     if (u<0 || u>WIDTH || v<0 || v>HEIGHT) return null;
-    if (marker) { marker.position.set(x,y,.001); marker.visible=true; }
+    if (wall && (t > 2.6 || blocked?.(start,aim,t))) return null;
+    if (marker) { marker.position.set(x,y,.002); marker.visible=true; }
     const target = targets.find(r => u>=r.x && v>=r.y && u<=r.x+r.w && v<=r.y+r.h);
     if (target?.key === 'hour') {
       const fraction = Math.max(0,Math.min(1,(u-target.x-9)/(target.w-18)));
       return {key:'hour', value:Math.round(fraction * 239)/10};
     }
-    return target;
+    return target ?? {}; // Blank faceplate still consumes a click or trigger.
   }
   return {
     open, paint,
     close() {panel.visible = false; for (const marker of markers.children) marker.visible=false;},
+    clearPointers() { for (const dot of markers.children) dot.visible=false; },
+    hitRay,
     point(controllers) {controllers.forEach(({controller}, i) => hit(controller, markers.children[i]));},
     pick(controller) {return hit(controller);},
     dispose() {
-      panel.removeFromParent(); panel.geometry.dispose(); panel.material.dispose();
+      removeMount?.(); panel.removeFromParent(); panel.geometry.dispose(); panel.material.dispose();
       spotGeometry.dispose(); spotMaterial.dispose(); texture.dispose();
     }
   };
 }
 
-export function createEnvironmentControls({root, scene, onChange, onOpen}) {
+export function createEnvironmentControls({root, scene, onChange, onOpen, blocked}) {
   const state = readPalaceEnvironment(new URL(location.href).searchParams, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const abort = new AbortController();
   state.clock = true;
   let xrPanel, open = false, thumbPressed = false;
   const desktop = createDesktopPanel(root, abort.signal, change);
+  const wall = createXRPanel(scene, {wall:true, blocked});
+  function sync() {
+    desktop.sync(state);
+    wall.paint(state);
+    if (open) xrPanel.paint(state);
+  }
+  function activate(hit) {
+    if (hit?.key) change(hit.key, hit.value);
+    return Boolean(hit);
+  }
   function change(key, value, commit = true) {
     if (key === 'close') { close(); return; }
     state[key] = value;
@@ -266,26 +320,23 @@ export function createEnvironmentControls({root, scene, onChange, onOpen}) {
       history.replaceState(history.state, '', url);
       root.dispatchEvent(new CustomEvent('palace:environment', {detail:{...state}, bubbles:true}));
     }
-    desktop.sync(state);
-    if (open) xrPanel.paint(state);
+    sync();
     onChange({...state}, true, key, commit);
   }
   function close() {
     open = false; xrPanel?.close();
   }
-  desktop.sync(state);
+  sync();
   onChange({...state}, false);
   return {
     restore(values) {
       Object.assign(state, values);
-      desktop.sync(state);
-      if (open) xrPanel.paint(state);
+      sync();
       onChange({...state}, false);
     },
     displayHour(value) {
       state.hour = value;
-      desktop.sync(state);
-      if (open) xrPanel.paint(state);
+      sync();
     },
     get isOpen() {return open;},
     updateXR(frame, camera, controllers, trackedPose) {
@@ -301,16 +352,17 @@ export function createEnvironmentControls({root, scene, onChange, onOpen}) {
         }
       }
       thumbPressed = pressed;
-      if (open) xrPanel.point(controllers);
+      if (open) { wall.clearPointers(); xrPanel.point(controllers); }
+      else wall.point(controllers);
       return open;
     },
     selectXR(controller) {
-      if (!open) return false;
-      const chosen = xrPanel.pick(controller);
-      if (chosen) change(chosen.key, chosen.value);
+      if (!open) return activate(wall.pick(controller));
+      activate(xrPanel.pick(controller));
       return true;
     },
-    endXR() {close(); thumbPressed = false;},
-    dispose() {abort.abort(); desktop.remove(); xrPanel?.dispose();}
+    selectWallRay(ray) { return activate(wall.hitRay(ray.origin, ray.direction)); },
+    endXR() {close(); wall.clearPointers(); thumbPressed = false;},
+    dispose() {abort.abort(); desktop.remove(); wall.dispose(); xrPanel?.dispose();}
   };
 }

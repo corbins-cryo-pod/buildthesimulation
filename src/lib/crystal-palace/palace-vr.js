@@ -45,7 +45,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
-<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Click the left thumbstick for lighting and weather.</p>`;
+<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -179,6 +179,7 @@ export default function initPalaceVR(root) {
   }
   const environmentControls = createEnvironmentControls({
     root, scene, onOpen: () => equipmentGrab?.cancelAll(),
+    blocked: (origin, direction, distance) => !ready || nav.blocksWallControl(origin, direction, distance),
     onChange(state, userGesture, key, commit) {
       const first = !settings;
       settings = state;
@@ -297,6 +298,23 @@ export default function initPalaceVR(root) {
     freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
     rig.rotation.y=freeYaw; camera.rotation.x=pitch;
   }
+  const consoleRay = new THREE.Raycaster();
+  const consolePointer = new THREE.Vector2();
+  let clickedConsole = false;
+  listen(canvas, 'pointerdown', event => {
+    clickedConsole = false;
+    if (!ready || renderer.xr.isPresenting || event.button !== 0 || !event.isPrimary) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (document.pointerLockElement === canvas) consolePointer.set(0,0);
+    else consolePointer.set(2*(event.clientX-bounds.left)/bounds.width-1, 1-2*(event.clientY-bounds.top)/bounds.height);
+    camera.updateWorldMatrix(true,false);
+    consoleRay.setFromCamera(consolePointer,camera);
+    if (!environmentControls.selectWallRay(consoleRay.ray)) return;
+    clickedConsole = true;
+    canvas.focus({preventScroll:true});
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, {capture:true});
   let dragId=null, lastX=0, lastY=0;
   listen(canvas,'pointerdown',e => {
     if (!ready || e.button!==0 || dragId!==null) return;
@@ -310,7 +328,7 @@ export default function initPalaceVR(root) {
   });
   listen(canvas,'lostpointercapture',()=>{dragId=null;});
   listen(canvas,'dblclick',() => {
-    if (ready && !renderer.xr.isPresenting && canvas.requestPointerLock) {
+    if (ready && !clickedConsole && !renderer.xr.isPresenting && canvas.requestPointerLock) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
     }
   });
@@ -420,7 +438,7 @@ export default function initPalaceVR(root) {
   listen(targetMenu, 'change', () => {
     equipmentGrab.cancelAll();
     controlHelp.innerHTML = targetMenu.value === 'station'
-      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Click the left thumbstick for lighting and weather.'
+      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Use the control center beside the south door for lighting and weather, or click the left thumbstick.'
       : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
@@ -442,7 +460,7 @@ export default function initPalaceVR(root) {
   for (const item of controllers) {
     item.controller.addEventListener('selectstart',()=>{
       unlockSound();
-      item.aiming=!environmentControls.selectXR(item.controller) && !equipmentGrab.isHolding(item.controller);
+      item.aiming=!equipmentGrab.isHolding(item.controller) && !environmentControls.selectXR(item.controller);
     });
     item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',()=>{
