@@ -1,10 +1,31 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { createArchitectureDetail } from './palace-architecture-detail.js';
+import { loadFloorLighting, applyFloorLighting } from './floor-lighting.js';
+import { createEquipmentLOD } from './equipment-lod.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createNavigation } from './palace-navigation.js';
 import './palace-vr.css';
 
-const interfaceHTML = "<div class=\"palace-stage\">\n  <canvas tabindex=\"0\" aria-label=\"Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag to look around.\"></canvas>\n  <div class=\"palace-touch\" aria-label=\"Movement controls\">\n    <button type=\"button\" data-step=\"forward\" aria-label=\"Walk forward\">↑</button>\n    <button type=\"button\" data-step=\"left\" aria-label=\"Step left\">←</button>\n    <button type=\"button\" data-step=\"back\" aria-label=\"Walk back\">↓</button>\n    <button type=\"button\" data-step=\"right\" aria-label=\"Step right\">→</button>\n  </div>\n</div>\n<div class=\"palace-actions\">\n  <button type=\"button\" class=\"palace-vr-enter\" disabled>Enter VR</button>\n  <label class=\"palace-destination\">Location <select disabled aria-label=\"Move to location\"></select></label>\n  <button type=\"button\" class=\"palace-fullscreen\">Full screen</button>\n  <button type=\"button\" class=\"palace-retry\" hidden>Retry loading</button>\n</div>\n<p class=\"palace-status\" role=\"status\" aria-live=\"polite\">Preparing the palace…</p>\n<p class=\"palace-controls\"><span>Walk with WASD or the arrows. Drag to look.</span><span> Drag to look. Hold an arrow to walk.</span> In VR, walk with the left stick, snap-turn with the right, and aim and release the trigger to teleport. Press A to visit the next location.</p>";
+const interfaceHTML = `<div class="palace-stage">
+  <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag to look around."></canvas>
+  <div class="palace-touch" aria-label="Movement controls">
+    <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
+    <button type="button" data-step="left" aria-label="Step left">←</button>
+    <button type="button" data-step="back" aria-label="Walk back">↓</button>
+    <button type="button" data-step="right" aria-label="Step right">→</button>
+  </div>
+</div>
+<div class="palace-actions">
+  <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
+  <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
+  <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
+  <button type="button" class="palace-fullscreen">Full screen</button>
+  <button type="button" class="palace-retry" hidden>Retry loading</button>
+</div>
+<p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
+<p class="palace-controls"><span>Walk with WASD or the arrows. Drag to look.</span><span> Drag to look. Hold an arrow to walk.</span> In VR, walk with the left stick, snap-turn with the right, and aim and release the trigger to teleport. Press A to visit the next location.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -53,7 +74,17 @@ export default function initPalaceVR(root) {
   poster.fetchPriority='high';
   stage.insertBefore(poster, canvas.nextSibling);
   const enterButton = root.querySelector('.palace-vr-enter');
-  const placeMenu = root.querySelector('select');
+  const placeMenu = root.querySelector('.palace-destination select');
+  const qualityMenu = root.querySelector('.palace-quality select');
+  const quality = new URL(location.href).searchParams.get('detail') === 'light' ? 'light' : 'detailed';
+  const detailed = quality === 'detailed';
+  qualityMenu.value = quality;
+  listen(qualityMenu, 'change', () => {
+    const target = new URL(location.href);
+    if (qualityMenu.value === 'light') target.searchParams.set('detail', 'light');
+    else target.searchParams.delete('detail');
+    location.replace(target);
+  });
   const fullButton = root.querySelector('.palace-fullscreen');
   const retry = root.querySelector('.palace-retry');
   const announce = message => { if (!closed) root.querySelector('.palace-status').textContent = message; };
@@ -67,17 +98,25 @@ export default function initPalaceVR(root) {
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = detailed ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = detailed ? 2 ** (-0.15) : 1.15;
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local-floor');
-  renderer.xr.setFramebufferScaleFactor(.86);
+  renderer.xr.setFramebufferScaleFactor(detailed ? 1 : .86);
+  renderer.xr.setFoveation(detailed ? .35 : 1);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xc1cec2);
-  scene.add(new THREE.HemisphereLight(0xfff5df, 0xb2ae8c, 1.7));
+  scene.background = new THREE.Color(detailed ? 0xcddcea : 0xc1cec2);
+  const skylight = new THREE.HemisphereLight(0xfff5df, 0xb2ae8c, 1.7);
+  scene.add(skylight);
   const sun = new THREE.DirectionalLight(0xfff4db, 2.05);
-  sun.position.set(-24,45,18);
+  if (detailed) {
+    // Match the western sun and cool skylight in the source Blender scene.
+    sun.position.set(.4124, .7648, .4949);
+    sun.color.setRGB(1, .90, .76);
+    skylight.color.setRGB(.83, .91, 1);
+    skylight.intensity = .80;
+  } else sun.position.set(-24, 45, 18);
   scene.add(sun);
 
   // The rig carries the XR controllers too. Its origin is always on the walkable floor.
@@ -88,6 +127,8 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
+  let updateArchitecture, equipmentLOD;
+  const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
   let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, locationIndex = 0;
   let isVisible = true, lastFrameTime, freeYaw = 0, pitch = 0;
@@ -345,13 +386,38 @@ export default function initPalaceVR(root) {
         move(side,forward,dt);
       }
     }
+    if (ready && feet && (updateArchitecture || equipmentLOD)) {
+      eyePosition.set(feet.x, feet.y + (renderer.xr.isPresenting ? localHead.y : camera.position.y), feet.z);
+      camera.updateWorldMatrix(true, false);
+      if (renderer.xr.isPresenting) renderer.xr.updateCamera(camera);
+      updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+      equipmentLOD?.update(feet);
+    }
     renderer.render(scene,camera);
     if(ready && !poster.hidden)poster.hidden=true;
   });
 
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
   const loaded=new Set();
-  const modelFiles={palace:'palace.glb',machines:'machines.glb',forest:'forest.glb'};
+  const modelFiles = detailed
+    ? { palace: 'palace-detail.glb', machines: 'machines-overview.glb', forest: 'forest-detail.glb' }
+    : { palace: 'palace.glb', machines: 'machines.glb', forest: 'forest.glb' };
+  let reflectionMap, floorLight;
+  async function loadReflections() {
+    if (!detailed || reflectionMap) return;
+    const response = await fetch(new URL('hall-reflections.hdr', base), {signal: abort.signal});
+    if (!response.ok) throw new Error('Could not load the hall lighting');
+    const {data, width, height, type} = new HDRLoader().parse(await response.arrayBuffer());
+    if (closed) return;
+    reflectionMap = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, type);
+    reflectionMap.colorSpace = THREE.LinearSRGBColorSpace;
+    reflectionMap.mapping = THREE.EquirectangularReflectionMapping;
+    reflectionMap.minFilter = reflectionMap.magFilter = THREE.LinearFilter;
+    reflectionMap.flipY = true;
+    reflectionMap.needsUpdate = true;
+    scene.environment = reflectionMap;
+    scene.environmentIntensity = .75;
+  }
   const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
   async function fetchModel(id) {
     if(loaded.has(id))return;
@@ -361,6 +427,21 @@ export default function initPalaceVR(root) {
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Crystal Palace | '+id;
+    if (detailed && id === 'palace') {
+      try {
+        const contactMap = await loadFloorLighting(base);
+        if (closed) { contactMap.dispose(); disposeModel(gltf.scene); return; }
+        floorLight = contactMap;
+        applyFloorLighting(gltf.scene, floorLight);
+      } catch (error) {
+        if (closed) { disposeModel(gltf.scene); return; }
+        console.warn('Palace floor lighting', error);
+      }
+      updateArchitecture = createArchitectureDetail(gltf.scene);
+    }
+    if (detailed && id === 'machines') {
+      equipmentLOD = createEquipmentLOD({ overview: gltf.scene, base, loader, signal: abort.signal, disposeModel });
+    }
     scene.add(gltf.scene);loaded.add(id);
   }
   async function load(){
@@ -368,7 +449,7 @@ export default function initPalaceVR(root) {
     try{
       if(!nav)nav=await createNavigation(base);
       await fetchModel('palace'); if(closed)return;
-      if(!ready){
+      if(!placeMenu.options.length){
         nav.landmarks.forEach((p,index)=>{
           const option=document.createElement('option');option.value=String(index);option.textContent=p.label;placeMenu.append(option);
         });
@@ -376,17 +457,23 @@ export default function initPalaceVR(root) {
           const match=nav.landmarks.findIndex(p=>Math.hypot(p.x-nav.spawn.x,p.y-nav.spawn.y,p.z-nav.spawn.z)<.15);
           locationIndex=Math.max(0,match);placeMenu.value=String(locationIndex);
         }
-        place(null,nav.spawn);ready=true;syncButtons();
+        place(null,nav.spawn);
       }
-      announce('Palace open. Loading the laboratory and forest…');
+      announce('Loading the laboratory and forest…');
       // Avoid concurrent geometry decompression on a standalone headset.
       const missing=[];
+      try { await loadReflections(); }
+      catch (error) { if (!closed) { console.warn('Palace lighting', error); missing.push('lighting'); } }
       for(const id of ['machines','forest']){
         try{await fetchModel(id);}catch(error){if(!closed){console.warn('Palace '+id,error);missing.push(id);}}
       }
       if(closed)return;
+      ready = loaded.has('palace') && loaded.has('machines') && loaded.has('forest');
+      syncButtons();
       if(missing.length){
-        announce('Palace open. Could not load '+missing.map(k=>k==='machines'?'the equipment':'the jungle').join(' and ')+'.');retry.hidden=false;
+        const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
+        announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Retry or choose Lightweight.');
+        retry.hidden=false;
       }else{
         announce(renderer.xr.isPresenting?'VR session active.':xrAvailable?'Ready to walk. Select Enter VR to use your headset.':'Ready to walk. Open this page in Meta Quest Browser to enter VR.');
       }
@@ -402,6 +489,10 @@ export default function initPalaceVR(root) {
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+    equipmentLOD?.dispose();
+    scene.environment = null;
+    reflectionMap?.dispose();
+    floorLight?.dispose();
     disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
   };
   instances.set(root,dispose);

@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import preact from "@astrojs/preact";
 import { fileURLToPath } from "node:url";
 import { unpack as unpackEquipmentRevisions } from "./scripts/unpack-equipment-revisions.mjs";
+import { unpackPalaceForest } from "./scripts/unpack-palace-forest.mjs";
 import { unpack as unpackPhase4 } from "./scripts/unpack-phase4-static.mjs";
 import { brandTechnicalPublication } from "./scripts/technical-publication.mjs";
 import {nativeViewerTheme, publishViewerThemes} from "./scripts/viewer-publication.mjs";
@@ -32,6 +33,7 @@ const equipmentRevisions = {
         fileURLToPath(new URL("payloads/equipment-revised/", config.root)),
         fileURLToPath(new URL("equipment-revised/", config.publicDir)),
       );
+      await unpackPalaceForest(config.root, config.publicDir);
       await unpackPhase4(
         fileURLToPath(new URL("payloads/phase4-static/", config.root)),
         fileURLToPath(config.publicDir),

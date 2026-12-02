@@ -39,3 +39,6 @@ docs/axon-interface/field-stage1-reference.json
 /public/simulations/verified-workflows/
 /public/crystal-palace-downloads/
 /public/.bts-phase4-*/
+
+# Assembled from the detailed forest payload during development and production builds.
+/public/models/crystal-palace-vr/forest-detail.glb
