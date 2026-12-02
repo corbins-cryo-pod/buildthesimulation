@@ -1,0 +1,62 @@
+---
+import '../../lib/crystal-palace/palace-equipment-dossier.css';
+---
+<section id="palace-equipment" data-palace-equipment aria-labelledby="palace-equipment-heading">
+  <header class="palace-file-head">
+    <h2 id="palace-equipment-heading">Equipment files</h2>
+    <a href="/simulations/equipment/">Equipment Register</a>
+  </header>
+  <p>Look up the documented models, original references and revised previews. Revised previews open separately from the room.</p>
+  <details class="palace-file-catalogue" data-palace-equipment-picker>
+    <summary>Find an instrument</summary>
+    <div class="palace-file-controls" data-palace-catalogue-controls hidden>
+      <label>Search equipment
+        <input type="search" data-palace-equipment-search placeholder="Name, model, or ID" autocomplete="off" />
+      </label>
+      <label>Instrument
+        <select data-palace-equipment-select disabled>
+          <option value="">Choose an instrument…</option>
+        </select>
+      </label>
+    </div>
+    <p class="palace-file-status" data-palace-catalogue-status role="status" aria-live="polite">Open the index to see the equipment.</p>
+    <button type="button" data-palace-catalogue-retry hidden>Retry loading equipment</button>
+    <div data-palace-equipment-result hidden></div>
+  </details>
+  <noscript><p>Use the <a href="/simulations/equipment/">Equipment Register</a> to browse instruments without JavaScript.</p></noscript>
+</section>
+<script>
+  import { isStationId } from '../../lib/crystal-palace/palace-equipment-contract.js';
+
+  const root = document.querySelector<HTMLElement>('[data-palace-equipment]');
+  const gate = root?.querySelector<HTMLDetailsElement>('[data-palace-equipment-picker]');
+  const status = root?.querySelector<HTMLElement>('[data-palace-catalogue-status]');
+  const retry = root?.querySelector<HTMLButtonElement>('[data-palace-catalogue-retry]');
+  let started = false;
+  function activate() {
+    if (!root || !gate?.open || started) return;
+    started = true;
+    if(status) status.textContent = 'Loading the equipment index…';
+    if(retry) retry.hidden = true;
+    import('../../lib/crystal-palace/palace-equipment-dossier.js')
+      .then(({initPalaceEquipmentDossier}) => initPalaceEquipmentDossier(root))
+      .catch(() => {
+        started = false;
+        if(status) status.textContent = 'The instrument chooser did not load. Retry or open the Equipment Register.';
+        if(retry) retry.hidden = false;
+      });
+  }
+  gate?.addEventListener('toggle',activate);
+  retry?.addEventListener('click',activate);
+  document.querySelector('[data-palace-equipment-jump]')?.addEventListener('click',() => {
+    if (gate) { gate.open = true; activate(); }
+  });
+  const page = new URL(location.href);
+  const station = page.searchParams.getAll('station');
+  // The native disclosure and hash link can already have been used before
+  // this module finished loading on a slow connection.
+  if(gate && (gate.open || page.hash === '#palace-equipment' || (station.length === 1 && isStationId(station[0])))){
+    gate.open = true;
+    activate();
+  }
+</script>

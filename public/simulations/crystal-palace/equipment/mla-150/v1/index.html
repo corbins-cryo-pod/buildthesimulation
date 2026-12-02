@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heidelberg MLA 150 · Simulation Laboratory</title>
+  <meta name="description" content="An on-screen Heidelberg MLA 150 teaching simulation with an original moving model and a synthetic line-pattern result.">
+  <link rel="canonical" href="https://buildthesimulation.com/simulations/crystal-palace/equipment/mla-150/v1/">
+  <!-- The exact published engine resolves its only model relative to the document. -->
+  <base href="/equipment-revised/02-03/">
+  <script src="/scripts/theme.js?v=3"></script>
+  <link rel="stylesheet" href="/styles/theme.css">
+  <style>
+    @font-face{font-family:BTS Schola;src:url("/fonts/bts-schola-narrow/bts-schola-narrow-regular.otf") format("opentype");font-display:swap}
+    @font-face{font-family:BTS Gothic;src:url("/fonts/urw-base35/URWGothic-Demi.otf") format("opentype");font-display:swap}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font:1rem/1.55 "BTS Schola",Georgia,serif}
+    main{width:min(88rem,100%);margin-inline:auto;padding:clamp(.8rem,3vw,2.5rem)}
+    a{color:inherit;text-underline-offset:.18em}
+    a:hover{text-decoration-thickness:.125em}
+    .context,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .85rem}
+    .context{justify-content:space-between;padding-bottom:.8rem;border-bottom:1px solid var(--rule);font:1rem/1.25 "BTS Gothic",system-ui,sans-serif}
+    .context nav{display:flex;flex-wrap:wrap;gap:.45rem .9rem}
+    .title{padding:clamp(1.05rem,3vw,2.1rem) 0 1.15rem}
+    .eyebrow{margin:0;color:var(--muted);font:700 .83rem/1.3 "BTS Gothic",system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase}
+    h1,h2,h3,p{margin:0}
+    h1{margin:.25rem 0 .5rem;font-size:clamp(2.15rem,6vw,4.5rem);line-height:.99;letter-spacing:-.035em}
+    .lede{max-width:67ch;font-size:clamp(1rem,1.6vw,1.23rem)}
+    .scope{max-width:84ch;margin:.65rem 0 0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(.75rem,2vw,1.2rem);align-items:start}
+    .card,.references{min-width:0;border:1px solid var(--rule);background:var(--panel);padding:clamp(.75rem,1.6vw,1.2rem)}
+    .card h2,.references h2{font-size:clamp(1.28rem,2.4vw,1.7rem);line-height:1.1;margin:.12rem 0 .65rem}
+    h3{font-size:1.1rem;line-height:1.3;margin:.9rem 0 .35rem}
+    .station{display:block;background:var(--viewer-bg,var(--outer));border:1px solid var(--border);overflow:hidden}
+    #scene{display:block;width:100%;height:clamp(300px,45vw,540px);touch-action:none}
+    #map{display:block;max-width:100%;width:25rem;height:auto;image-rendering:pixelated;background:#302f2d;border:1px solid var(--border)}
+    .viewHelp{display:block;margin:.45rem 0 .65rem;color:var(--muted);font-size:.9rem}
+    .actions{gap:.43rem}
+    button{font:inherit;font-family:"BTS Gothic",system-ui,sans-serif;font-size:.9rem;line-height:1.25;color:var(--ink);background:var(--panelStrong);
+      border:1px solid var(--border);border-radius:.2rem;padding:.45rem .63rem;min-height:44px;cursor:pointer}
+    button:hover,button[aria-pressed="true"]{background:var(--panelHover)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+    #state{display:block;margin:.75rem 0 .35rem;color:var(--muted);font-size:.92rem}
+    #status{margin:.45rem 0 .7rem;border-left:.22rem solid var(--accent);background:var(--panelStrong);padding:.5rem .6rem;min-height:2.4em}
+    progress{display:block;width:100%;height:.68rem}
+    .meterLabel{display:block;margin-bottom:.25rem;font:700 .79rem/1.25 "BTS Gothic",system-ui,sans-serif;color:var(--muted)}
+    #reading{margin:.55rem 0}
+    .result{margin-top:.9rem;padding-top:.55rem;border-top:1px solid var(--border)}
+    .references{margin-top:1rem}
+    .references p+.refs,.refs{display:flex;list-style:none;flex-wrap:wrap;gap:.35rem 1.15rem;padding:0;margin:.65rem 0}
+    .sourceNotes{font-size:.93rem;color:var(--muted)}
+    [hidden]{display:none !important}
+    @media(max-width:780px){
+      .grid{grid-template-columns:minmax(0,1fr)}
+      #scene{height:clamp(270px,64vw,370px)}
+      .context{align-items:flex-start}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="context">
+    <nav aria-label="Simulation Laboratory navigation">
+      <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
+      <a href="/simulations/equipment/02-03/">Equipment record</a>
+      <a href="/simulations/equipment/02-03/revised/">Revised equipment</a>
+    </nav>
+    <button type="button" data-theme-toggle aria-pressed="false">Theme</button>
+  </header>
+
+  <section class="title" aria-labelledby="instrument-title">
+    <p class="eyebrow">Equipment 02-03 · On-screen simulation</p>
+    <h1 id="instrument-title">Heidelberg MLA 150</h1>
+    <p class="lede">Use the original workstation and chamber controls to see how the modeled window, stage and placement aid interact with one inert teaching coupon. The exercise ends with a synthetic line-pattern map.</p>
+    <p class="scope">This is a separate browser exercise, not a control for the virtual room or a real instrument. The map represents simulated commanded dose, not a fabricated pattern or a measurement.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="view-title">
+      <p class="eyebrow">01 / Model</p>
+      <h2 id="view-title">Inspect the instrument</h2>
+      <div class="station" id="sceneWrap">
+        <canvas id="scene" aria-label="Interactive model of the Heidelberg MLA 150"></canvas>
+      </div>
+      <small class="viewHelp" id="loaded" role="status">Loading the 3D model…</small>
+      <div class="actions" role="group" aria-label="Instrument views">
+        <button type="button" id="v-whole">Whole instrument</button>
+        <button type="button" id="v-front">Front</button>
+        <button type="button" id="v-stage">Stage</button>
+        <button type="button" id="v-chuck">Chuck</button>
+        <button type="button" id="cut" aria-pressed="false">Inspection cutaway</button>
+      </div>
+      <p class="viewHelp">Drag to orbit; scroll or pinch to zoom. The cutaway is for inspection. Its controls do not change what the virtual instrument accepts.</p>
+      <!-- The unchanged standalone engine expects this target; not exposed on this on-screen route. -->
+      <div id="vr" hidden aria-hidden="true"></div>
+    </section>
+
+    <section class="card" aria-labelledby="bench-title">
+      <p class="eyebrow">02 / Rehearsal</p>
+      <h2 id="bench-title">Virtual workstation</h2>
+      <div id="pc" class="actions" role="group" aria-label="Virtual workstation controls"></div>
+      <h3>Loading chamber</h3>
+      <div id="local" class="actions" role="group" aria-label="Virtual chamber controls"></div>
+      <small id="state"></small>
+      <p id="status" role="status">The virtual controls will appear when the model starts.</p>
+      <label class="meterLabel" for="progress">Simulated write progress</label>
+      <progress id="progress" max="1" value="0"></progress>
+      <section class="result" aria-labelledby="result-title">
+        <h3 id="result-title">Simulated dose map</h3>
+        <canvas id="map" width="200" height="100" aria-label="Simulated commanded-dose grid and stripe seam"></canvas>
+        <p id="reading" role="status">No committed dose map.</p>
+        <button type="button" id="export" disabled>Export simulated result JSON</button>
+      </section>
+    </section>
+  </div>
+
+  <noscript><p class="references">Enable JavaScript and WebGL to run the on-screen exercise. The equipment record and primary sources remain available.</p></noscript>
+
+  <section class="references" aria-labelledby="reference-title">
+    <p class="eyebrow">03 / Sources</p>
+    <h2 id="reference-title">Primary references and model limits</h2>
+    <p>The exterior and chamber are original reference-informed illustrations, not manufacturer CAD. The modeled motion and timing are not factory measurements.</p>
+    <ul class="refs">
+      <li><a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=25">Operator’s guide · instrument front</a></li>
+      <li><a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=29">Operator’s guide · chamber controls</a></li>
+      <li><a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=91">Operator’s guide · placement aid</a></li>
+      <li><a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=102">Operator’s guide · workstation</a></li>
+      <li><a href="https://heidelberg-instruments.com/wp-content/uploads/2025/06/Heidelberg-Instruments-MLA150-Datasheet.pdf#page=4">Manufacturer datasheet</a></li>
+    </ul>
+    <p class="sourceNotes"><a href="/equipment-revised/02-03/">Open the original standalone exercise</a> · <a href="/equipment-revised/02-03/three-license.txt">Three.js MIT license and attribution</a></p>
+  </section>
+</main>
+<script type="module" src="/equipment-revised/02-03/viewer.bundle.js?viewer-theme=1" crossorigin="anonymous"
+  integrity="sha256-mWXFds21YYxWzbrpjdnwHQqmGVhGwO7ixxlhBq+YLUc= sha256-fkD5vg0VF9aeu59WtIZzDJb2wx2x8NCZEqE3biirm98="></script>
+</body>
+</html>
