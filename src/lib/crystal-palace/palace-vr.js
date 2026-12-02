@@ -12,12 +12,17 @@ import { createPalaceLamps } from './palace-lamps.js';
 import { createPalaceStorm } from './palace-storm.js';
 import { createEnvironmentControls, PRESET_HOURS } from './palace-environment-controls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createNavigation } from './palace-navigation.js';
+import { createTableLayout } from './table-layout.js';
+import { createTableModel } from './table-model.js';
+import { createTableInteraction } from './table-interaction.js';
+import { hideLegacyBenchMeshes } from './legacy-bench-removal.js';
+import { loadNavigationData, navigationFromData } from './palace-navigation.js';
 import { createWorldSession } from './world-session.js';
 import { hoursAt } from './world-clock.js';
 import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import './palace-vr.css';
 
+const workbenchView = {id:'workbench',label:'Curved workbench',x:.54982,z:1.24188,y:0,yaw:-2.09688,pitch:-.26};
 const interfaceHTML = `<div class="palace-stage">
   <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
   <div class="palace-touch" aria-label="Movement controls">
@@ -45,7 +50,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
-<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
+<p class="palace-controls"><span>Drag a drawer pull, lamp, or instrument control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -140,7 +145,7 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows;
+  let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows, furniture;
   const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
   let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, nextControlHeld = false, locationIndex = 0;
@@ -368,7 +373,7 @@ export default function initPalaceVR(root) {
     line.visible=false;controller.add(line);rig.add(controller);
     return {controller,line,aiming:false};
   });
-  const targets = createEquipmentTargets({
+  const equipmentTargets = createEquipmentTargets({
     occluded: (origin, direction, distance, id) => nav?.blocksGrab(origin, direction, distance, id) ?? false,
     onStationTransform(id, bounds, delta, phase) {
       nav?.setStationPose(id, bounds, delta, phase);
@@ -378,6 +383,12 @@ export default function initPalaceVR(root) {
     onPartTransform: daylight.invalidateShadows,
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
+  });
+  const targets = createTableInteraction({
+    equipment: equipmentTargets,
+    tableOccluded: (origin, direction, distance) => nav?.blocksGrab(origin,direction,distance) ?? false,
+    onPartTransform: daylight.invalidateShadows,
+    onCommit: () => worldSession?.edited(),
   });
   const initialEnvironment = {...worldEnvironment};
   const localEffects = {lightning:settings.lightning,sound:settings.sound};
@@ -608,6 +619,7 @@ export default function initPalaceVR(root) {
       if (renderer.xr.isPresenting) renderer.xr.updateCamera(camera);
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       equipmentLOD?.update(feet);
+      furniture?.updateLights(eyePosition);
       advanceEnvironment(elapsed);
     }
     if (ready) equipmentGrab.update(time);
@@ -644,6 +656,7 @@ export default function initPalaceVR(root) {
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Crystal Palace | '+id;
+    if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);
     if (detailed && id === 'palace') {
       try {
@@ -672,6 +685,7 @@ export default function initPalaceVR(root) {
       if (detailed) equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets,
         prepareModel: group => {
+          hideLegacyBenchMeshes(group);
           daylight.prepareModel('machines', group);
           lamps.prepare(group);
         },
@@ -684,7 +698,16 @@ export default function initPalaceVR(root) {
     retry.hidden=true;announce('Loading the palace and walkable floor…');
     try{
       if(!nav) {
-        nav=await createNavigation(base,{[cupId]:cupFootprint});
+        const {layout,footprints} = await loadNavigationData(base);
+        if (closed) return;
+        const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint}};
+        const benches = createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView]);
+        const navigation = navigationFromData(layout,roomFootprints,benches);
+        furniture = createTableModel(benches);
+        lamps.prepare(furniture.group);
+        scene.add(furniture.group);
+        targets.attachTables(furniture);
+        nav = navigation;
         const cup=createCoffeeCup(); scene.add(cup); targets.register(cup);
       }
       await fetchModel('palace'); if(closed)return;
@@ -703,7 +726,9 @@ export default function initPalaceVR(root) {
           placeMenu.append(group);
         }
         const controlIds = new Set(controlViewpoints.map(point => point.id));
-        addGroup('Places', [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView]);
+        const places = [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView];
+        if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
+        addGroup('Places', places);
         addGroup('Working controls', controlViewpoints);
         const requested = new URL(location.href).searchParams.get('location');
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;
@@ -745,6 +770,7 @@ export default function initPalaceVR(root) {
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     equipmentLOD?.dispose();
     targets.dispose();
+    furniture?.dispose();
     floorShadows?.dispose();
     environmentControls.dispose();
     storm.dispose();

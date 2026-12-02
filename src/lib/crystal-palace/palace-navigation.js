@@ -95,7 +95,7 @@ function intersectsRoof(origin,rx,ry,rz,dist,roof) {
   return true;
 }
 
-export function navigationFromData(layout, footprints) {
+export function navigationFromData(layout, footprints, tables) {
   const { groundRadius, balconyY, balconyInner, balconyOuter, walls, landmarks, roofPanels = [] } = layout;
   const groundY = layout.groundY ?? 0;
   const nearestFloor = y => Math.abs(y - groundY) <= Math.abs(y - balconyY) ? groundY : balconyY;
@@ -104,7 +104,8 @@ export function navigationFromData(layout, footprints) {
   const cellSize = 2.4;
   const cells = new Map();
   const key = (x,z) => x + 64*z;
-  const benches = (Array.isArray(footprints) ? footprints : footprints.benches).map(planBox);
+  const originalBenches = Array.isArray(footprints) ? footprints : footprints.benches;
+  const benches = [...originalBenches, ...(tables?.extensions ?? [])].map(planBox);
   const stations = new Map(Object.entries(footprints.stations ?? {}).map(([id,row]) =>
     [id, { home: planBox(row), current: null, reserved: null }]));
   const wallBoxes = walls.map(wall => wallBox(wall, groundY));
@@ -322,10 +323,14 @@ export function navigationFromData(layout, footprints) {
       if (outline.some(([x,z]) => apothem(x,z)>groundRadius-.06)) return false;
       if (wallBoxes.some(wall => overlaps(proposed,wall)) ||
           doorways.some(door => overlaps(proposed,door))) return false;
-      for (const bench of benches) {
-        if (!overlaps(proposed,bench)) continue;
-        if (outline.some(([x,z]) => boundsDistanceSquared(x,z,bench)>.015**2)) return false;
-        bottom=bench.top;
+      if (tables && tables.supportsOutline(outline)) {
+        bottom = originalBenches[0][5];
+      } else {
+        for (const bench of benches) {
+          if (!overlaps(proposed,bench)) continue;
+          if (tables || outline.some(([x,z]) => boundsDistanceSquared(x,z,bench)>.015**2)) return false;
+          bottom=bench.top;
+        }
       }
     }
     const top=bottom+home.top-home.bottom;
@@ -350,12 +355,17 @@ export function navigationFromData(layout, footprints) {
   return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement };
 }
 
-export async function createNavigation(assetBase, extraFootprints = {}) {
+export async function loadNavigationData(assetBase) {
   const base = String(assetBase || '/assets/crystal-palace-vr').replace(/\/?$/, '/');
   const [layout,footprints] = await Promise.all(['navigation.json','equipment-footprints.json'].map(async file => {
     const response = await fetch(base+file);
     if (!response.ok) throw new Error('Unable to load palace navigation ('+response.status+').');
     return response.json();
   }));
+  return {layout,footprints};
+}
+
+export async function createNavigation(assetBase, extraFootprints = {}) {
+  const {layout,footprints} = await loadNavigationData(assetBase);
   return navigationFromData(layout,{...footprints,stations:{...footprints.stations,...extraFootprints}});
 }
