@@ -15,7 +15,7 @@ function distanceToTile(tile, eye) {
   );
 }
 
-export function createEquipmentLOD({ overview, base, loader, signal, disposeModel, targets }) {
+export function createEquipmentLOD({ overview, base, loader, signal, disposeModel, targets, prepareModel, invalidateShadows }) {
   const requests = new AbortController();
   const tiles = [];
   const stats = { active: 0, cached: 0, triangles: 0 };
@@ -42,6 +42,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
     stats.active = stats.cached = stats.triangles = 0;
     for (const tile of tiles) {
       if (!tile.high) continue;
+      if (tile.low.visible === tile.wanted) invalidateShadows?.();
       tile.high.visible = tile.wanted;
       tile.low.visible = !tile.wanted;
       cachedTriangles += tile.triangles;
@@ -77,6 +78,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
       const { scene } = await loader.parseAsync(bytes, new URL('.', url).href);
       if (stopped) { disposeModel(scene); return; }
       scene.name = `Equipment detail ${tile.code}`;
+      prepareModel?.(scene);
       tile.high = scene;
       overview.add(scene);
       targets.register(scene);

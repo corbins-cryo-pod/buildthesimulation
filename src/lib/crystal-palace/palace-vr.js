@@ -7,6 +7,10 @@ import { createEquipmentTargets } from './equipment-targets.js';
 import controlViewpoints from './control-viewpoints.json';
 import { createEquipmentGrab } from './equipment-grab.js';
 import { createEquipmentLOD } from './equipment-lod.js';
+import { createPalaceDaylight } from './palace-daylight.js';
+import { createPalaceLamps } from './palace-lamps.js';
+import { createPalaceStorm } from './palace-storm.js';
+import { createEnvironmentControls, PRESET_HOURS } from './palace-environment-controls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createNavigation } from './palace-navigation.js';
 import './palace-vr.css';
@@ -30,7 +34,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-retry" hidden>Retry loading</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
-<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X to visit the next instrument with working controls, A for the next room viewpoint, or the trigger to teleport.</p>`;
+<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Click the left thumbstick for lighting and weather.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -107,25 +111,15 @@ export default function initPalaceVR(root) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = detailed ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = detailed ? 2 ** (-0.15) : 1.15;
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local-floor');
   renderer.xr.setFramebufferScaleFactor(detailed ? 1 : .86);
   renderer.xr.setFoveation(detailed ? .35 : 1);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(detailed ? 0xcddcea : 0xc1cec2);
-  const skylight = new THREE.HemisphereLight(0xfff5df, 0xb2ae8c, 1.7);
-  scene.add(skylight);
-  const sun = new THREE.DirectionalLight(0xfff4db, 2.05);
-  if (detailed) {
-    // Match the western sun and cool skylight in the source Blender scene.
-    sun.position.set(.4124, .7648, .4949);
-    sun.color.setRGB(1, .90, .76);
-    skylight.color.setRGB(.83, .91, 1);
-    skylight.intensity = .80;
-  } else sun.position.set(-24, 45, 18);
-  scene.add(sun);
+  const daylight = createPalaceDaylight({scene, renderer, detailed});
+  const lamps = createPalaceLamps(scene);
+  const storm = createPalaceStorm({scene, detailed});
 
   // The rig carries the XR controllers too. Its origin is always on the walkable floor.
   const rig = new THREE.Group();
@@ -145,6 +139,7 @@ export default function initPalaceVR(root) {
   const localHead = new THREE.Vector3();
   const headRotation = new THREE.Quaternion();
   const headForward = new THREE.Vector3();
+  const weatherForward = new THREE.Vector3();
   const trackedHead = new THREE.Vector3();
   const tempForward = new THREE.Vector3();
   const heldKeys = new Set(), heldTouches = new Map();
@@ -155,6 +150,57 @@ export default function initPalaceVR(root) {
   preview.rotation.x = -Math.PI/2;
   preview.visible = false;
   scene.add(preview);
+
+  const cloudCover = {clear:0, rain:.67, storm:.95};
+  let settings, hour, clouds, lampLevel;
+  let targetHour, targetClouds;
+  function solarDaylight() {
+    // Ease the lamps up on either side of twilight, including manual sunrise settings.
+    const solarHeight = Math.sin((hour - 6) * Math.PI / 12);
+    return THREE.MathUtils.smoothstep(solarHeight, -.12, .35);
+  }
+  function requestedLampLevel(daylightLevel) {
+    if (settings.lamps === 'on') return 1;
+    if (settings.lamps === 'off') return 0;
+    return 1 - daylightLevel * (1 - .58 * clouds);
+  }
+  const environmentControls = createEnvironmentControls({
+    root, scene, onOpen: () => equipmentGrab?.cancelAll(),
+    onChange(state, userGesture) {
+      const first = !settings;
+      settings = state;
+      targetHour = state.hour ?? PRESET_HOURS[state.time];
+      targetClouds = cloudCover[state.weather];
+      storm.setLightning(state.lightning);
+      storm.setWeather(state.weather);
+      storm.setSound(state.sound, userGesture);
+      if (first) {
+        hour = targetHour;
+        clouds = targetClouds;
+        lampLevel = requestedLampLevel(solarDaylight());
+        daylight.update(hour, clouds, 0);
+        lamps.setLevel(lampLevel);
+      }
+    }
+  });
+  function advanceEnvironment(dt) {
+    const blend = -Math.expm1(-2.7 * dt);
+    const delta = ((targetHour - hour + 36) % 24) - 12;
+    hour = Math.abs(delta) < .002 ? targetHour : (hour + delta * blend + 24) % 24;
+    clouds = Math.abs(targetClouds - clouds) < .001 ? targetClouds : THREE.MathUtils.lerp(clouds, targetClouds, blend);
+    const naturalLight = solarDaylight();
+    const desired = requestedLampLevel(naturalLight);
+    lampLevel = Math.abs(desired - lampLevel) < .001 ? desired : THREE.MathUtils.lerp(lampLevel, desired, blend);
+    lamps.setLevel(lampLevel);
+    lamps.update(eyePosition);
+    if (renderer.xr.isPresenting) weatherForward.copy(headForward);
+    else camera.getWorldDirection(weatherForward);
+    const flash = storm.update(dt, eyePosition, weatherForward, naturalLight);
+    daylight.update(hour, clouds, flash);
+  }
+  const unlockSound = () => { if (settings.sound) storm.unlockAudio(); };
+  listen(root, 'pointerdown', unlockSound, {capture:true});
+  listen(root, 'keydown', unlockSound, {capture:true});
 
   function place(label, point) {
     if (!point || ![point.x,point.y,point.z].every(Number.isFinite)) return;
@@ -259,7 +305,9 @@ export default function initPalaceVR(root) {
     if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   });
   resize.observe(stage);
-  const observer = new IntersectionObserver(entries=>{isVisible=entries[0].isIntersecting;});
+  const syncWeatherActivity = () => storm.setActive(!document.hidden && (isVisible || renderer.xr.isPresenting));
+  listen(document, 'visibilitychange', syncWeatherActivity);
+  const observer = new IntersectionObserver(entries=>{isVisible=entries[0].isIntersecting;syncWeatherActivity();});
   observer.observe(stage);
   const controllers = [0,1].map(i=>{
     const controller=renderer.xr.getController(i);
@@ -274,20 +322,22 @@ export default function initPalaceVR(root) {
     onStationTransform(id, bounds, delta, phase) {
       nav?.setStationPose(id, bounds, delta, phase);
       floorShadows?.update(id, bounds, delta, phase);
+      daylight.invalidateShadows();
     },
+    onPartTransform: daylight.invalidateShadows,
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
     wholeStation: () => targetMenu.value === 'station',
-    enabled: () => ready && !closed,
+    enabled: () => ready && !closed && !environmentControls.isOpen,
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
   listen(targetMenu, 'change', () => {
     equipmentGrab.cancelAll();
     controlHelp.innerHTML = targetMenu.value === 'station'
-      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved.'
+      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Click the left thumbstick for lighting and weather.'
       : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
@@ -307,7 +357,10 @@ export default function initPalaceVR(root) {
     return distance<=18 ? {target,distance} : null;
   }
   for (const item of controllers) {
-    item.controller.addEventListener('selectstart',()=>{item.aiming=!equipmentGrab.isHolding(item.controller);});
+    item.controller.addEventListener('selectstart',()=>{
+      unlockSound();
+      item.aiming=!environmentControls.selectXR(item.controller) && !equipmentGrab.isHolding(item.controller);
+    });
     item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',()=>{
       if (equipmentGrab.isHolding(item.controller)) {item.aiming=false;item.line.visible=false;preview.visible=false;return;}
@@ -347,6 +400,11 @@ export default function initPalaceVR(root) {
       }
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
+    if (environmentControls.updateXR(frame, camera, controllers, pose.transform)) {
+      for (const item of controllers) { item.aiming=false; item.line.visible=false; }
+      preview.visible=false;
+      return;
+    }
     let side=0,forward=0,turn=0,next=false,nextControl=false;
     for (const source of frame.session.inputSources) {
       const pad=source.gamepad;
@@ -406,11 +464,14 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    syncWeatherActivity();
     resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;nextControlHeld=false;
     camera.position.set(0,0,0);camera.rotation.set(0,0,0,'YXZ');syncButtons();
     announce('VR session active.');
   });
   renderer.xr.addEventListener('sessionend',()=>{
+    environmentControls.endXR();
+    syncWeatherActivity();
     sessionRequested=null;if(closed)return;
     const yaw=Math.atan2(-headForward.x,-headForward.z);
     if(feet)place(null,{...feet,yaw:Number.isFinite(yaw)?yaw:freeYaw});
@@ -423,7 +484,8 @@ export default function initPalaceVR(root) {
 
   renderer.setAnimationLoop((time,frame)=>{
     if(closed)return;
-    const dt=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.05);
+    const elapsed=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.5);
+    const dt=Math.min(elapsed,.05);
     lastFrameTime=time;
     if(renderer.xr.isPresenting)xrMovement(frame,dt);
     else {
@@ -439,12 +501,13 @@ export default function initPalaceVR(root) {
         move(side,forward,dt);
       }
     }
-    if (ready && feet && (updateArchitecture || equipmentLOD)) {
+    if (ready && feet) {
       eyePosition.set(feet.x, feet.y + (renderer.xr.isPresenting ? localHead.y : camera.position.y), feet.z);
       camera.updateWorldMatrix(true, false);
       if (renderer.xr.isPresenting) renderer.xr.updateCamera(camera);
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       equipmentLOD?.update(feet);
+      advanceEnvironment(elapsed);
     }
     if (ready) equipmentGrab.update(time);
     renderer.render(scene,camera);
@@ -458,7 +521,7 @@ export default function initPalaceVR(root) {
     : { palace: 'palace.glb', machines: 'machines-grab.glb?v=controls3', forest: 'forest.glb' };
   let reflectionMap, floorLight;
   async function loadReflections() {
-    if (!detailed || reflectionMap) return;
+    if (reflectionMap) return;
     const response = await fetch(new URL('hall-reflections.hdr', base), {signal: abort.signal});
     if (!response.ok) throw new Error('Could not load the hall lighting');
     const {data, width, height, type} = new HDRLoader().parse(await response.arrayBuffer());
@@ -470,7 +533,6 @@ export default function initPalaceVR(root) {
     reflectionMap.flipY = true;
     reflectionMap.needsUpdate = true;
     scene.environment = reflectionMap;
-    scene.environmentIntensity = .75;
   }
   const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
   async function fetchModel(id) {
@@ -481,6 +543,7 @@ export default function initPalaceVR(root) {
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Crystal Palace | '+id;
+    daylight.prepareModel(id, gltf.scene);
     if (detailed && id === 'palace') {
       try {
         const contactMap = await loadFloorLighting(base);
@@ -497,11 +560,18 @@ export default function initPalaceVR(root) {
       }
       updateArchitecture = createArchitectureDetail(gltf.scene);
     }
+    if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
+    daylight.invalidateShadows();
     if (id === 'machines') {
       targets.register(gltf.scene);
       if (detailed) equipmentLOD = createEquipmentLOD({
-        overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets
+        overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets,
+        prepareModel: group => {
+          daylight.prepareModel('machines', group);
+          lamps.prepare(group);
+        },
+        invalidateShadows: daylight.invalidateShadows
       });
     }
     loaded.add(id);
@@ -567,6 +637,10 @@ export default function initPalaceVR(root) {
     equipmentLOD?.dispose();
     targets.dispose();
     floorShadows?.dispose();
+    environmentControls.dispose();
+    storm.dispose();
+    lamps.dispose();
+    daylight.dispose();
     scene.environment = null;
     reflectionMap?.dispose();
     floorLight?.dispose();

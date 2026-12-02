@@ -91,12 +91,18 @@ function partValue(part, startValue, first, current, orientationDelta) {
   return startValue + Math.atan2(Math.sin(twist), Math.cos(twist));
 }
 
-export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform,
+export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform, onPartTransform,
   constrainRelease, occluded } = {}) {
   const stations = new Map(), registrations = new Map(), sessions = new Set();
   const intersection = new Vector3();
   const homeMatrix = new Matrix4();
   const changed = (station, phase) => onStationTransform?.(station.id, station.native, station.delta, phase);
+  function movePart(station, id, value) {
+    const part = station.parts.get(id);
+    if (part.value === MathUtils.clamp(value, part.def.min, part.def.max)) return;
+    applyPart(station, id, value);
+    onPartTransform?.();
+  }
 
   function register(group) {
     if (!group || registrations.has(group)) return;
@@ -239,7 +245,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
           lastRawAngle = raw;
           value = startValue + totalAngle;
         }
-        applyPart(station, partId, value);
+        movePart(station, partId, value);
       } else {
         station.delta.copy(worldMatrix).multiply(fromPivot);
         applyStation(station);
@@ -255,7 +261,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       sessions.delete(session);
       station.holds.delete(partId);
       if (part) {
-        if (cancelled) applyPart(station, partId, startValue);
+        if (cancelled) movePart(station, partId, startValue);
       } else {
         const result = cancelled ? false : constrainRelease?.(station.id, station.native, station.delta);
         if (result === false) { station.delta.copy(startDelta); accepted = false; }
@@ -276,9 +282,9 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (station.holds.size) continue;
       if (partId) {
         if (!station.parts.has(partId)) continue;
-        applyPart(station, partId, 0);
+        movePart(station, partId, 0);
       } else {
-        for (const key of station.parts.keys()) applyPart(station, key, 0);
+        for (const key of station.parts.keys()) movePart(station, key, 0);
         station.delta.identity();
         applyStation(station);
         changed(station, 'reset');

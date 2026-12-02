@@ -14,10 +14,11 @@ import Layout from '../../../layouts/Layout.astro';
   const host = document.querySelector('[data-palace-vr]');
   if (host) initPalaceVR(host);
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
-  if (send) {
+  function updateQuestLink() {
+    if (!send) return;
     const page = new URL('https://buildthesimulation.com/simulations/crystal-palace/');
     const current = new URL(window.location.href);
-    for (const key of ['location', 'detail']) {
+    for (const key of ['location', 'detail', 'time', 'hour', 'weather', 'lamps', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);
     }
@@ -25,6 +26,8 @@ import Layout from '../../../layouts/Layout.astro';
     launcher.searchParams.set('url', page.href);
     send.href = launcher.href;
   }
+  updateQuestLink();
+  host?.addEventListener('palace:environment', updateQuestLink);
 </script>
 <style>
   .walkthrough-heading { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; margin: .4rem 0 .85rem; }
