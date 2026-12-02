@@ -108,7 +108,7 @@ export function navigationFromData(layout, footprints, tables) {
   const benches = [...originalBenches, ...(tables?.extensions ?? [])].map(planBox);
   const stations = new Map(Object.entries(footprints.stations ?? {}).map(([id,row]) =>
     [id, { home: planBox(row), current: null, reserved: null }]));
-  const wallBoxes = walls.map(wall => wallBox(wall, groundY));
+  const wallBoxes = [...walls, ...(layout.upperWalls ?? [])].map(wall => wallBox(wall, wall[6] ?? groundY));
   const entries = [...(footprints.doorways ?? [])];
   for (const side of [-groundRadius,groundRadius]) {
     entries.push([-layout.doorHalfWidth,side,layout.doorHalfWidth,side],
@@ -243,7 +243,7 @@ export function navigationFromData(layout, footprints, tables) {
     if (wallBoxes.some(wall => rayIntersectsBox(origin,direction,end,wall))) return true;
     const dy = direction.y * end;
     if (Math.max(origin.y,origin.y+dy) >= layout.roofY-.12 &&
-        Math.min(origin.y,origin.y+dy) <= layout.roofY+.12 &&
+        Math.min(origin.y,origin.y+dy) <= (layout.roofYMax ?? layout.roofY)+.12 &&
         roof.some(p => intersectsRoof(origin,direction.x,direction.y,direction.z,end,p))) return true;
     if (Math.abs(direction.y) > 1e-8) {
       const t = (balconyY-origin.y)/direction.y;
@@ -321,8 +321,7 @@ export function navigationFromData(layout, footprints, tables) {
       if (outline.some(([x,z]) => !onDeck(x,z))) return false;
     } else {
       if (outline.some(([x,z]) => apothem(x,z)>groundRadius-.06)) return false;
-      if (wallBoxes.some(wall => overlaps(proposed,wall)) ||
-          doorways.some(door => overlaps(proposed,door))) return false;
+      if (doorways.some(door => overlaps(proposed,door))) return false;
       if (tables && tables.supportsOutline(outline)) {
         bottom = originalBenches[0][5];
       } else {
@@ -334,6 +333,7 @@ export function navigationFromData(layout, footprints, tables) {
       }
     }
     const top=bottom+home.top-home.bottom;
+    if (wallBoxes.some(wall => top > wall.bottom && bottom < wall.top && overlaps(proposed,wall))) return false;
     if (feet && feet.y+1.8>bottom && feet.y<top &&
         boundsDistanceSquared(feet.x,feet.z,proposed)<BODY_RADIUS**2) return false;
     if (landmarks.some(p => p.y+1.8>bottom && p.y<top &&
@@ -358,7 +358,7 @@ export function navigationFromData(layout, footprints, tables) {
 export async function loadNavigationData(assetBase) {
   const base = String(assetBase || '/assets/crystal-palace-vr').replace(/\/?$/, '/');
   const [layout,footprints] = await Promise.all(['navigation.json','equipment-footprints.json'].map(async file => {
-    const response = await fetch(base+file);
+    const response = await fetch(base+file+'?v=atrium1');
     if (!response.ok) throw new Error('Unable to load palace navigation ('+response.status+').');
     return response.json();
   }));

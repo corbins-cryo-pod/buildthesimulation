@@ -37,6 +37,7 @@ function fixedSlab(world,points,depth) {
   const center = new Vec3();
   for (const [x,y,z] of points) {center.x+=x;center.y+=y;center.z+=z;}
   center.scale(1/points.length,center);
+  center.y -= depth/2; // Center the convex body inside its two faces, including tilted roof panes.
   const top = points.map(([x,y,z]) => new Vec3(x-center.x,y-center.y,z-center.z));
   const area = top.reduce((sum,v,i) => {
     const next=top[(i+1)%top.length]; return sum+v.x*next.z-next.x*v.z;
@@ -82,9 +83,9 @@ function buildRoom(world,layout,footprints) {
     }
     fixedSlab(world,corners,.16);
   }
-  for (const [ax,az,bx,bz,top,thickness=.025] of layout.walls ?? []) {
-    fixedBox(world,(ax+bx)/2,(floor+top)/2,(az+bz)/2,Math.hypot(bx-ax,bz-az)/2,
-      (top-floor)/2,Math.max(.025,thickness),Math.atan2(az-bz,bx-ax));
+  for (const [ax,az,bx,bz,top,thickness=.025,bottom=floor] of [...(layout.walls ?? []), ...(layout.upperWalls ?? [])]) {
+    fixedBox(world,(ax+bx)/2,(bottom+top)/2,(az+bz)/2,Math.hypot(bx-ax,bz-az)/2,
+      (top-bottom)/2,Math.max(.025,thickness),Math.atan2(az-bz,bx-ax));
   }
   for (const pane of layout.roofPanels ?? []) fixedSlab(world,pane,.05);
   for (const [x,z,hx,hz,yaw,top,bottom=0] of footprints.benches ?? []) {

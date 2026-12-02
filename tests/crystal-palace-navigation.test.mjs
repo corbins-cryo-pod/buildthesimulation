@@ -31,7 +31,7 @@ test('the balcony rail stops movement over the edge without excluding the floor 
 test('all 199 instruments have individual footprints and fitted worktops stay fixed', () => {
   assert.equal(Object.keys(stations.stations).length, 199);
   assert.equal(stations.benches.length, 122);
-  assert.equal(stations.doorways.length, 10);
+  assert.equal(stations.doorways.length, 8); // Two atrium entrances and three per radial return.
   const hall = navigationFromData(layout, stations);
   const home = stations.stations['01-01'];
   assert.equal(hall.floorAt(home[0], home[1]), null);
@@ -101,4 +101,14 @@ test('each instrument fits an unobstructed nearby release pose and can be put ba
     assert.ok(nearby,id + ' within 3 metres');
     hall.setStationPose(id, null, null, 'reset');
   }
+});
+
+test('the elevated vault blocks rays above the old flat ceiling and leaves the atrium open', () => {
+  const hall = navigationFromData(layout, {stations:{}, benches:[], doorways:[]});
+  const radial = (radius, y) => ({x:-radius / Math.SQRT2, y, z:-radius / Math.SQRT2});
+  const down = {x:0,y:-1,z:0};
+  assert.equal(hall.blocksGrab(radial(7.88,5.45),down,.65),true);
+  assert.equal(hall.blocksGrab(radial(7.88,4.75),down,.50),false);
+  assert.equal(hall.blocksGrab(radial(2,5.45),down,2),false);
+  for (const id of ['atrium-vault','atrium-entry']) assert.ok(hall.landmarks.some(p=>p.id===id));
 });

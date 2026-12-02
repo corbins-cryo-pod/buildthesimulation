@@ -13,7 +13,7 @@ vec4 floorContactPosition = vec4(transformed, 1.0);
 vFloorContactPosition = (modelMatrix * floorContactPosition).xyz;`;
 
 export async function loadFloorLighting(assetBase) {
-  const texture = await new TextureLoader().loadAsync(new URL('floor-contact.webp', assetBase).href);
+  const texture = await new TextureLoader().loadAsync(new URL('floor-contact.webp?v=atrium1', assetBase).href);
   texture.format = RedFormat;
   texture.anisotropy = 4;
   return texture;
@@ -51,7 +51,7 @@ export function applyFloorLighting(architecture, texture) {
 // Preserve the original bake everywhere except where a floor-standing tool has
 // moved. Those patches use a second bake containing the fixed benches and shell.
 export async function createEquipmentFloorShadows(texture, base) {
-  const fixed = await new TextureLoader().loadAsync(new URL('fixed-floor-contact.webp', base).href);
+  const fixed = await new TextureLoader().loadAsync(new URL('fixed-floor-contact.webp?v=atrium1', base).href);
   const source = texture.image;
   const canvas = document.createElement('canvas');
   canvas.width = source.width;

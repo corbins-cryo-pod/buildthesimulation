@@ -69,7 +69,8 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
     fetching = true;
     try {
       const url = new URL(`equipment-grab/${tile.code}.glb`, base);
-      const assetVersion = { 'cell-41': 'controls3', 'cell-42': 'controls2' }[tile.code];
+      const assetVersion = { 'cell-33':'atrium1', 'cell-34':'atrium1', 'cell-43':'atrium1',
+        'cell-44':'atrium1', 'cell-41':'controls3', 'cell-42':'controls2' }[tile.code];
       if (assetVersion) url.searchParams.set('v', assetVersion);
       const response = await fetch(url, { signal: requests.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

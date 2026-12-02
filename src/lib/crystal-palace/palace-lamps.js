@@ -13,9 +13,9 @@ const TASK = 0xffefd5;
 const fixtures = [
   { name: 'Dome pendants', radius: 8.4, mount: 19.44, drop: 6.48, size: 1, count: 9, start: -5, step: 40, power: 39, range: 24 },
   { name: 'Gallery lanterns', radius: 12.24, mount: 9.30, drop: .78, size: .56, count: 12, start: 0, step: 30, power: 20, range: 13 },
-  // Each row fastens to radial glazing bars under the cleanroom ceiling.
-  { name: 'Cleanroom task lamps', radius: 7.15, mount: 3.96, drop: .16, size: .57, count: 4, start: 180, step: 30, power: 9, range: 7, task: true },
-  { name: 'Outer cleanroom task lamps', radius: 12.1, mount: 3.96, drop: .16, size: .57, count: 4, start: 170, step: 30, power: 9, range: 7, task: true },
+  // Opal strips are part of the Blender clerestory. Each bay contributes its
+  // own neutral source to the field and the nearest-light specular pass.
+  { name: 'Clerestory strips', radius: 11.94, mount: 4.88, drop: 0, size: 1, count: 12, start: 170, step: 10, power: 11, range: 9, task: true },
 ];
 
 // Build profiles around a vertical axis. The shallow moulded ribs catch the
@@ -149,8 +149,9 @@ export function createPalaceLamps(scene) {
       const x=row.radius*Math.sin(theta),z=row.radius*Math.cos(theta),y=row.mount-row.drop;
       transform.makeScale(row.size,row.size,row.size).setPosition(x,y,z);
       instances.push(transform.clone());
-      sources.push({x, y:y - row.size * (row.task ? .17 : .24), z, task:!!row.task, power:row.power, range:row.range});
+      sources.push({x, y:row.task ? y : y - row.size * .24, z, task:!!row.task, power:row.power, range:row.range});
     }
+    if (row.task) continue;
     for (const [finish,pieces] of Object.entries(fittings(row))) {
       if (!pieces.length) continue;
       const geo=mergeGeometries(pieces);
@@ -165,12 +166,17 @@ export function createPalaceLamps(scene) {
   const volumes=lightFields(sources);
   const level={value:0}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)};
   const prepared=new WeakSet();
+  const serviceDiffusers=new Set();
   function prepare(root) {
     root.traverse(node=>{
       if (!node.isMesh) return;
       for (const surface of [].concat(node.material)) {
         if (!surface?.isMeshStandardMaterial || prepared.has(surface)) continue;
         prepared.add(surface);
+        if (surface.name === 'Services | opal LED diffuser') {
+          serviceDiffusers.add(surface);
+          surface.emissiveIntensity = level.value * 2.4;
+        }
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
         surface.customProgramCacheKey=()=>previousKey+'|palace-lamps';
         surface.onBeforeCompile=function(shader,renderer) {
@@ -208,7 +214,7 @@ export function createPalaceLamps(scene) {
   function setLevel(value) {
     level.value=Math.min(1,Math.max(0,value));
     material.glass.emissiveIntensity=level.value*3.1;
-    material.task.emissiveIntensity=level.value*2.4;
+    for (const surface of serviceDiffusers) surface.emissiveIntensity=level.value*2.4;
     points.forEach(applyPoint);
   }
   function update(eye) {

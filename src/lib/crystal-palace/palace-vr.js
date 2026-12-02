@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { createAtriumDoors } from './atrium-doors.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { loadFloorLighting, applyFloorLighting, createEquipmentFloorShadows } from './floor-lighting.js';
 import { createEquipmentTargets } from './equipment-targets.js';
@@ -147,7 +148,7 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows, furniture, physics;
+  let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics;
   const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
   let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, nextControlHeld = false, locationIndex = 0;
@@ -619,6 +620,7 @@ export default function initPalaceVR(root) {
       eyePosition.set(feet.x, feet.y + (renderer.xr.isPresenting ? localHead.y : camera.position.y), feet.z);
       camera.updateWorldMatrix(true, false);
       if (renderer.xr.isPresenting) renderer.xr.updateCamera(camera);
+      if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       equipmentLOD?.update(feet);
       furniture?.updateLights(eyePosition);
@@ -636,8 +638,8 @@ export default function initPalaceVR(root) {
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
   const loaded=new Set();
   const modelFiles = detailed
-    ? { palace: 'palace-detail.glb', machines: 'machines-grab.glb?v=controls3', forest: 'forest-detail.glb' }
-    : { palace: 'palace.glb', machines: 'machines-grab.glb?v=controls3', forest: 'forest.glb' };
+    ? { palace: 'palace-detail.glb?v=atrium1', machines: 'machines-grab.glb?v=atrium1', forest: 'forest-detail.glb' }
+    : { palace: 'palace.glb?v=atrium1', machines: 'machines-grab.glb?v=atrium1', forest: 'forest.glb' };
   let reflectionMap, floorLight;
   async function loadReflections() {
     if (reflectionMap) return;
@@ -662,6 +664,7 @@ export default function initPalaceVR(root) {
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
+    if (id === 'palace') updateAtriumDoors = createAtriumDoors(gltf.scene);
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);
     if (detailed && id === 'palace') {
