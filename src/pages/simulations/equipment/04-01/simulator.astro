@@ -48,7 +48,7 @@ const manual='https://atc.zju.edu.cn/upload/file/20240426/1714122023138763.pdf';
       <figure><canvas id="rie-map" width="606" height="306" aria-label="Etch depth map"></canvas><figcaption id="rie-map-label">Depth map · 100 × 50 µm · top view</figcaption></figure>
       <figure><canvas id="rie-section" width="606" height="306" aria-label="Etched cross section"></canvas><figcaption>Cross-section at y = 0 µm · horizontal axis µm, vertical axis nm (exaggerated) · resist ochre</figcaption></figure>
     </div>
-    <div class="rie-buttons"><button id="rie-export" disabled>Export result JSON</button><a href={asset+'example-result.json'} download>Example handoff JSON</a><a href="/simulations/microfabrication/">Microfabrication Laboratory</a></div>
+    <div class="rie-buttons"><button id="rie-export" disabled>Export result JSON</button><a href={asset+'example-result.json'} download>Example handoff JSON</a></div>
     <p class="rie-small">Handoff schema <code>bts.etch-result.v1</code>: sample ID, parent and output revision, provenance, settings, 101 × 51 grid with cell-center coordinates, depth and mask maps in nm, per-cell remaining layer thicknesses in nm, and summary. The receiving microfabrication station does not yet import this schema automatically.</p>
   </section>
   <section class="rie-panel">
