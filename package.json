@@ -19,6 +19,7 @@
     "astro": "^5.17.1",
     "cannon-es": "0.20.0",
     "leaflet": "^1.9.4",
+    "pdfjs-dist": "5.4.624",
     "postcss": "8.5.6",
     "preact": "^10.28.3",
     "three": "^0.182.0"

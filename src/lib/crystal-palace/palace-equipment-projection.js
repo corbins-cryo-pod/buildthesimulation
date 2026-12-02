@@ -73,7 +73,7 @@ export function projectPalaceEquipment({equipment,zones,revisions,manifest,refer
     const identity = {id,revised:!!r};
     const external = own(referenceRows,id);
     records.set(id,{
-      schema:PALACE_EQUIPMENT_SCHEMA,...identity,kind:backed ? r.kind : null,
+      schema:PALACE_EQUIPMENT_SCHEMA,...identity,name:station.name,model,kind:backed ? r.kind : null,
       scope:r && nonempty(r.scope) ? r.scope : '',entry:backed ? r.entry : null,
       photos:references(external?.photos),handbooks:references(external?.handbooks),
       media:approvedMedia(id,own(media,id)),

@@ -4,6 +4,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { loadFloorLighting, applyFloorLighting, createEquipmentFloorShadows } from './floor-lighting.js';
+import { createPalaceInroomReference } from './palace-inroom-reference.js';
 import { createEquipmentTargets } from './equipment-targets.js';
 import controlViewpoints from './control-viewpoints.json';
 import { createEquipmentGrab } from './equipment-grab.js';
@@ -39,7 +40,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
   <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
-  <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option></select></label>
+  <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option></select></label>
   <button type="button" class="palace-reset" disabled>Reset equipment</button>
   <button type="button" class="palace-fullscreen">Full screen</button>
   <button type="button" class="palace-retry" hidden>Retry loading</button>
@@ -53,7 +54,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
+<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -136,6 +137,15 @@ export default function initPalaceVR(root) {
   renderer.xr.setFoveation(detailed ? .35 : 1);
 
   const scene = new THREE.Scene();
+  const referencePanel = createPalaceInroomReference({scene,announce,
+    onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
+  const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
+  function openReference(ray,camera) {
+    const station=equipmentTargets.pick(ray,{wholeStation:true});
+    if(!station || controllers.some(hand=>equipmentGrab?.isHolding(hand.controller)) || !referencePanel.open(station,camera))return false;
+    resetInput();
+    return true;
+  }
   const daylight = createPalaceDaylight({scene, renderer, detailed});
   const lamps = createPalaceLamps(scene);
   const storm = createPalaceStorm({scene, detailed});
@@ -279,10 +289,10 @@ export default function initPalaceVR(root) {
     placeMenu.value=String(index);
     place('At ' + point.label + '.', point);
   }
-  listen(placeMenu,'change',() => jumpTo(Number(placeMenu.value)));
+  listen(placeMenu,'change',() => {referencePanel.close();jumpTo(Number(placeMenu.value));});
 
   function move(side, forward, dt) {
-    if (!feet || (!side && !forward)) return;
+    if (referencePanel.isOpen || !feet || (!side && !forward)) return;
     const len = Math.hypot(side,forward);
     if (len>1) { side/=len; forward/=len; }
     const yaw = renderer.xr.isPresenting ? Math.atan2(-headForward.x,-headForward.z) : freeYaw;
@@ -302,7 +312,7 @@ export default function initPalaceVR(root) {
     rig.position.x-=trackedHead.x; rig.position.z-=trackedHead.z;
   }
   function look(dx,dy) {
-    if (renderer.xr.isPresenting) return;
+    if (renderer.xr.isPresenting || referencePanel.isOpen) return;
     freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
     rig.rotation.y=freeYaw; camera.rotation.x=pitch;
   }
@@ -317,7 +327,15 @@ export default function initPalaceVR(root) {
     else consolePointer.set(2*(event.clientX-bounds.left)/bounds.width-1, 1-2*(event.clientY-bounds.top)/bounds.height);
     camera.updateWorldMatrix(true,false);
     consoleRay.setFromCamera(consolePointer,camera);
-    if (!environmentControls.selectWallRay(consoleRay.ray)) return;
+    referenceRay.ray.copy(consoleRay.ray);
+    referenceRay.far=18;
+    let handled=referencePanel.select(referenceRay);
+    if(!handled)handled=environmentControls.selectWallRay(consoleRay.ray);
+    if(!handled && targetMenu.value==='inspect' && !environmentControls.isOpen) {
+      referenceRay.far=18;
+      handled=openReference(referenceRay,camera);
+    }
+    if(!handled)return;
     clickedConsole = true;
     canvas.focus({preventScroll:true});
     event.preventDefault();
@@ -336,11 +354,15 @@ export default function initPalaceVR(root) {
   });
   listen(canvas,'lostpointercapture',()=>{dragId=null;});
   listen(canvas,'dblclick',() => {
-    if (ready && !clickedConsole && !renderer.xr.isPresenting && canvas.requestPointerLock) {
+    if (ready && !clickedConsole && !referencePanel.isOpen && targetMenu.value!=='inspect' && !renderer.xr.isPresenting && canvas.requestPointerLock) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
     }
   });
-  listen(canvas,'keydown',e => {if (ready && keyMoves.has(e.code)) {e.preventDefault();heldKeys.add(e.code);}});
+  listen(window,'keydown', e=>{if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
+  listen(canvas,'keydown',e => {
+    if(referencePanel.key(e.code)){e.preventDefault();return;}
+    if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
+  });
   listen(window,'keyup',e=>heldKeys.delete(e.code));
   function resetInput(){heldKeys.clear();heldTouches.clear();dragId=null;}
   listen(canvas,'blur',resetInput);listen(window,'blur',resetInput);listen(document,'visibilitychange',resetInput);
@@ -445,15 +467,18 @@ export default function initPalaceVR(root) {
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
     wholeStation: () => targetMenu.value === 'station',
-    enabled: () => ready && !closed && !environmentControls.isOpen,
+    enabled: () => ready && !closed && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
   listen(targetMenu, 'change', () => {
+    referencePanel.close();
     equipmentGrab.cancelAll();
     controlHelp.innerHTML = targetMenu.value === 'station'
       ? '<span>Drag an instrument to move it. Lift up to 45 lb easily, up to 90 lb slowly, and push heavier equipment along its support. Scroll to change reach, Q or E to turn, Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Use the control center beside the south door for lighting and weather, or click the left thumbstick.'
-      : operateHelp;
+      : targetMenu.value === 'inspect'
+        ? 'Click or tap an instrument to read its panel inside the lab. Use the Photos and Documentation tabs. On a keyboard, use the arrow keys and Enter. Close the panel or press Escape to return to the room.'
+        : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
     equipmentGrab.cancelAll();
@@ -472,14 +497,31 @@ export default function initPalaceVR(root) {
     return distance<=18 ? {target,distance} : null;
   }
   for (const item of controllers) {
-    item.controller.addEventListener('selectstart',()=>{
+    item.controller.addEventListener('selectstart', e=>{
       unlockSound();
-      item.aiming=!equipmentGrab.isHolding(item.controller) && !environmentControls.selectXR(item.controller);
+      item.aiming=false;
+      if (equipmentGrab.isHolding(item.controller)) return;
+      if (renderer.xr.isPresenting && item.controller.visible && e.data?.targetRayMode==='tracked-pointer') {
+        item.controller.getWorldPosition(referenceRay.ray.origin);
+        item.controller.getWorldQuaternion(rayQuat);
+        referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
+        referenceRay.far=4;
+        if(referencePanel.select(referenceRay))return;
+        if(environmentControls.selectXR(item.controller))return;
+        if(ready && !environmentControls.isOpen && openReference(referenceRay,renderer.xr.getCamera())){
+          for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
+          preview.visible=false;
+          return;
+        }
+        item.aiming=!environmentControls.isOpen;
+        return;
+      }
+      item.aiming=!referencePanel.isOpen && !environmentControls.selectXR(item.controller);
     });
     item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',()=>{
       if (equipmentGrab.isHolding(item.controller)) {item.aiming=false;item.line.visible=false;preview.visible=false;return;}
-      if (!item.aiming || !renderer.xr.isPresenting) return;
+      if (!item.aiming || referencePanel.isOpen || !renderer.xr.isPresenting) return;
       const hit=landing(item);item.aiming=false;item.line.visible=false;preview.visible=false;
       if(hit){ const p=nav.teleport(feet,hit.target.x,hit.target.z,hit.target.y); if(p)place(null,p); }
     });
@@ -515,6 +557,11 @@ export default function initPalaceVR(root) {
       }
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
+    if(referencePanel.isOpen){
+      for(const item of controllers){item.aiming=false;item.line.visible=false;}
+      preview.visible=false;
+      return;
+    }
     if (environmentControls.updateXR(frame, camera, controllers, pose.transform)) {
       for (const item of controllers) { item.aiming=false; item.line.visible=false; }
       preview.visible=false;
@@ -579,12 +626,14 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    referencePanel.close();
     syncWeatherActivity();
     resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;nextControlHeld=false;
     camera.position.set(0,0,0);camera.rotation.set(0,0,0,'YXZ');syncButtons();
     announce('VR session active.');
   });
   renderer.xr.addEventListener('sessionend',()=>{
+    referencePanel.close();
     environmentControls.endXR();
     syncWeatherActivity();
     sessionRequested=null;if(closed)return;
@@ -790,7 +839,7 @@ export default function initPalaceVR(root) {
     }
   }
   listen(retry,'click',load);
-  listen(canvas,'webglcontextlost',()=>{ready=false;poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
+  listen(canvas,'webglcontextlost',()=>{ready=false;referencePanel.close();poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
   const dispose=()=>{
     if(closed)return;closed=true;worldSession.dispose();equipmentGrab.dispose();abort.abort();
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
@@ -801,6 +850,7 @@ export default function initPalaceVR(root) {
     furniture?.dispose();
     physics?.dispose();
     floorShadows?.dispose();
+    referencePanel.dispose();
     environmentControls.dispose();
     storm.dispose();
     lamps.dispose();
