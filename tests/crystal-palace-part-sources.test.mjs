@@ -3,14 +3,17 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import joints from '../src/lib/crystal-palace/equipment-parts.json' with {type:'json'};
 
-// Calibration v1, Crystal-Palace-Jungle-Refined. Source node triangle centres
+// Calibration v2, Crystal-Palace-Jungle-Refined. Source node triangle centres
 // were matched to the joined Blender geometry within 0.2 mm before simplification.
-// The MA6 holder matched 1,584 of 1,596 source triangles. The other components
+// The MA6 holder matched 1,584 of 1,596 source triangles. Its drawer front and
+// tray have beveled native equivalents with matching bounds within 1 µm. The
+// master contains the chuck assembly without the source model’s loose wafer.
+// The remaining modeled components
 // matched every source face. Stroke and angle reproduce these web simulators'
 // authored demonstration poses. They are not additional manufacturer measurements.
 const sources = [
-  ['02-01','ma6-gen4.glb','02-01/client.mjs',{mask_holder:.12}],
-  ['02-02','mjb3.glb','02-02/client.mjs',{mask_holder:.12,contact_lever:Math.PI,separation_lever:.45}],
+  ['02-01','ma6-gen4.glb','02-01/client.mjs',{mask_holder:.12,transport:.16}],
+  ['02-02','mjb3.glb','02-02/client.mjs',{mask_holder:.12,contact_lever:Math.PI,separation_lever:.45,transport:.12}],
   ['02-03','mla150.gltf','02-03/client.mjs',{loading_window:.72}],
   ['02-04','dwl2000.glb','02-04/client.mjs',{Viewport_lift:.63}],
   ['02-08','cee-200cbx.glb','02-08/client.mjs',{spin_lid:1.31,bake_lid:1.31}],
@@ -23,6 +26,23 @@ const sources = [
   ['09-02','b1500a.glb','09-02/client.mjs',{probe_travel:.014}],
 ];
 
+// A handle moves with its source assembly even when it is a separate named mesh.
+const handlesByJoint = {
+  '02-01': {transport:['drawer_handle','handle_mount_-65','handle_mount_65']},
+  '02-02': {transport:['transport_handle'],contact_lever:['contact_lever_grip'],separation_lever:['sep_grip']},
+  '02-04': {Viewport_lift:['Window_lower_handle']},
+  '02-08': {spin_lid:['cover_handle'],bake_lid:['bake_handle','handle_post_-58','handle_post_58']},
+  '02-09': {door_hinge:['latch_block','latch_handle']},
+  '02-10': {loading_door:['door_grip']},
+  '05-01': {hood_hinge:['hood_handle']},
+  '05-10': {door_hinge:['door_grip']},
+  '05-11': {sample_lid_hinge:['lid_handle']},
+};
+
+function descendantNames(nodes, node) {
+  return (node.children ?? []).flatMap(i => [nodes[i].name,...descendantNames(nodes,nodes[i])]);
+}
+
 test('each calibrated palace joint corresponds to geometry in its station model and a simulator stroke', () => {
   assert.deepEqual(Object.keys(joints).sort(),sources.map(([id])=>id).sort());
   for (const [id,file,controller,strokes] of sources) {
@@ -33,6 +53,9 @@ test('each calibrated palace joint corresponds to geometry in its station model 
     for (const [key,stroke] of Object.entries(strokes)) {
       const node=model.nodes.find(node=>node.name===key);
       assert.ok(node && (Number.isInteger(node.mesh)||node.children?.length),id+' '+key);
+      for (const handle of handlesByJoint[id]?.[key] ?? []) {
+        assert.ok(descendantNames(model.nodes,node).includes(handle),id+' '+handle+' belongs to '+key);
+      }
       const joint=joints[id][key];
       assert.ok(joint.type==='hinge'||joint.type==='slide');
       assert.ok(joint.pivot.every(Number.isFinite));

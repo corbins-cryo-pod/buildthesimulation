@@ -1,0 +1,14 @@
+[
+  {"id":"control-02-01","label":"Contact mask aligner · mask holder","station":"02-01","part":"mask_holder","x":2.59633,"y":0,"z":-13.10023,"yaw":-0.30085,"pitch":-0.54894},
+  {"id":"control-02-02","label":"Manual mask aligner · contact lever","station":"02-02","part":"contact_lever","x":0.94778,"y":0,"z":-10.2655,"yaw":-1.29235,"pitch":-0.61866},
+  {"id":"control-02-03","label":"Maskless laser writer · loading window","station":"02-03","part":"loading_window","x":-3.65594,"y":0,"z":-8.9892,"yaw":-2.89908,"pitch":-0.45901},
+  {"id":"control-02-04","label":"Photomask pattern generator · inspection window","station":"02-04","part":"Viewport_lift","x":-5.72657,"y":0,"z":-11.82954,"yaw":-0.13822,"pitch":-0.57439},
+  {"id":"spin-coater","label":"Spin coater · hinged lids","station":"02-08","part":"spin_lid","x":-4.0389,"y":0,"z":-5.4183,"yaw":0.66519,"pitch":-0.43794},
+  {"id":"control-02-09","label":"Vapor prime oven · chamber door","station":"02-09","part":"door_hinge","x":-6.55067,"y":0,"z":-6.61989,"yaw":-1.56875,"pitch":-0.9611},
+  {"id":"control-02-10","label":"Automated resist developer · loading door","station":"02-10","part":"loading_door","x":2.70785,"y":0,"z":-12.69541,"yaw":2.41093,"pitch":-0.53035},
+  {"id":"control-05-01","label":"Stylus profilometer · instrument hood","station":"05-01","part":"hood_hinge","x":-3.18094,"y":0,"z":-5.08764,"yaw":-1.79606,"pitch":-0.40392},
+  {"id":"control-05-06","label":"Four-point probe · probe shield","station":"05-06","part":"shield_hinge","x":-4.01864,"y":0,"z":-4.36761,"yaw":3.05469,"pitch":-0.49324},
+  {"id":"control-05-10","label":"Raman microscope · sample cover","station":"05-10","part":"door_hinge","x":9.86873,"y":0,"z":1.90714,"yaw":-2.75929,"pitch":-0.3831},
+  {"id":"control-05-11","label":"FTIR spectrometer · sample lid","station":"05-11","part":"sample_lid_hinge","x":9.72826,"y":0,"z":2.58628,"yaw":-0.889,"pitch":-0.5428},
+  {"id":"control-09-02","label":"Semiconductor analyzer · fixture probe","station":"09-02","part":"probe_travel","x":9.10309,"y":0,"z":-6.63688,"yaw":1.68961,"pitch":-0.6306}
+]

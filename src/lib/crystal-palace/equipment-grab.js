@@ -105,7 +105,7 @@ export function createEquipmentGrab({
   const ndc = new Vector2(), viewDirection = new Vector3();
   const desired = new Matrix4(), relative = new Matrix4(), rotation = new Matrix4();
   const point = new Vector3(), translation = new Vector3();
-  const pointer = {x: 0, y: 0, inside: false, pointerId: null, shift: false,
+  const pointer = {x: 0, y: 0, inside: false, pointerId: null,
     indicator: makeIndicator(scene, 'Equipment pointer', null), hold: null};
   const hands = controllers.map(({controller}, i) => ({
     controller, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
@@ -137,6 +137,10 @@ export function createEquipmentGrab({
   function pick(whole, preview = false) {
     return enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
   }
+  function hint(hit) {
+    if (!hit.jointType) return hit.label;
+    return (hit.jointType === 'slide' ? 'Slide · ' : 'Swing · ') + hit.label;
+  }
   function acquire(input, hit) {
     if (!hit || !enabled()) return null;
     const action = targets.begin(hit);
@@ -147,7 +151,7 @@ export function createEquipmentGrab({
     hold.lastPoint = hold.contact.clone();
     hold.localContact = hold.contact.clone().applyMatrix4(new Matrix4().copy(hold.initial).invert());
     input.hold = hold;
-    announce('Holding ' + hit.label + '.');
+    announce((hit.partId ? 'Operating ' : 'Holding ') + hit.label + '.');
     return hold;
   }
   function finish(input, cancel = false) {
@@ -174,7 +178,6 @@ export function createEquipmentGrab({
   function setPointer(e) {
     pointer.x = e.clientX;
     pointer.y = e.clientY;
-    pointer.shift = e.shiftKey;
     pointer.inside = true;
   }
   function claim(e) {
@@ -211,7 +214,7 @@ export function createEquipmentGrab({
     if (renderer.xr.isPresenting || e.button !== 0 || pointer.hold) return;
     setPointer(e);
     if (!aimMouse()) return;
-    const hold = acquire(pointer, pick(e.shiftKey || wholeStation()));
+    const hold = acquire(pointer, pick(wholeStation()));
     if (!hold) return;
     camera.getWorldDirection(viewDirection);
     hold.depth = translation.subVectors(hold.contact, raycaster.ray.origin).dot(viewDirection);
@@ -274,7 +277,7 @@ export function createEquipmentGrab({
   }, {capture:true});
   listen(canvas, 'dblclick', e => {
     setPointer(e);
-    if (aimMouse() && pick(e.shiftKey || wholeStation())) claim(e);
+    if (aimMouse() && pick(wholeStation())) claim(e);
   }, {capture:true});
 
   function dragHand(hand) {
@@ -352,15 +355,15 @@ export function createEquipmentGrab({
             aimHand(hand);
             if (refresh) hand.hit = pick(wholeStation(), true);
             if (hand.hit) {
-              hand.indicator.show(hand.hit.point, hand.hit.distance, hand.hit.label, false, raycaster.ray.direction);
+              hand.indicator.show(hand.hit.point, hand.hit.distance, hint(hand.hit), false, raycaster.ray.direction);
             } else hand.indicator.hide();
           }
         }
       } else if (pointer.hold) {
         dragMouse();
       } else if (refresh && (pointer.inside || document.pointerLockElement === canvas) && aimMouse()) {
-        const hit = pick(pointer.shift || wholeStation(), true);
-        if (hit) pointer.indicator.show(hit.point, hit.distance, hit.label, false, raycaster.ray.direction);
+        const hit = pick(wholeStation(), true);
+        if (hit) pointer.indicator.show(hit.point, hit.distance, hint(hit), false, raycaster.ray.direction);
         else pointer.indicator.hide();
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }

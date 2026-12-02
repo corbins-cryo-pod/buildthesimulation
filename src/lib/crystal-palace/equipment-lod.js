@@ -68,6 +68,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
     fetching = true;
     try {
       const url = new URL(`equipment-grab/${tile.code}.glb`, base);
+      if (tile.code === 'cell-41' || tile.code === 'cell-42') url.searchParams.set('v', 'controls2');
       const response = await fetch(url, { signal: requests.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();

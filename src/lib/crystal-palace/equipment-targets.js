@@ -160,6 +160,10 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       const distance = station.bounds.containsPoint(ray.origin) ? 0 : ray.origin.distanceTo(intersection);
       if (distance <= far) candidates.push({ station, distance });
     }
+    // A ray missing every moving part cannot operate anything. When it might
+    // hit a control, still test the visible cabinets in front of it for occlusion.
+    if (!wholeStation && !candidates.some(({station}) =>
+      Array.from(station.parts.values()).some(part => ray.intersectsBox(part.bounds)))) return null;
     candidates.sort((a,b) => a.distance - b.distance);
     const hits = [];
     let best = null;
@@ -170,7 +174,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       // Hand cursors only identify the whole tool for nonarticulated equipment.
       // Test the smaller, registered copy for that preview. The actual grab and
       // all hover checks on instruments with moving controls use the visible mesh.
-      const rep = preview && !station.parts.size && station.overview ? station.overview : displayed;
+      const rep = wholeStation && preview && !station.parts.size && station.overview ? station.overview : displayed;
       rep.binding.node.updateWorldMatrix(true, true);
       for (const { mesh, partId } of rep.meshes) {
         if ((rep === displayed && !visible(mesh)) || !mesh.layers.test(raycaster.layers)) continue;
@@ -180,11 +184,12 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
           if (h.distance < near || h.distance > far || (best && best.distance <= h.distance)) continue;
           const part = wholeStation ? null : station.parts.get(partId);
           best = { id: part ? station.id + '/' + partId : station.id, stationId: station.id,
-            partId: part ? partId : null, label: part ? station.label + ' · ' + part.def.label : station.label,
+            partId: part ? partId : null, wholeStation, jointType: part?.def.type, label: part ? station.label + ' · ' + part.def.label : station.label,
             point: h.point.clone(), distance: h.distance, bounds: part?.bounds ?? station.bounds };
         }
       }
     }
+    if (!wholeStation && !best?.partId) return null;
     if (best && occluded?.(ray.origin, ray.direction, best.distance, best.stationId)) return null;
     return best;
   }
@@ -194,6 +199,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     if (!station) return null;
     const partId = hit.partId ?? null;
     const part = station.parts.get(partId);
+    if (!partId && hit.wholeStation !== true) return null;
     if ((partId && !part) || station.holds.has(null) || station.holds.has(partId) ||
         (!part && station.holds.size)) return null;
     station.holds.add(partId);

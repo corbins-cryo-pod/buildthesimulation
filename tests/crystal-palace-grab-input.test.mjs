@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EventDispatcher, Group, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { BoxGeometry, EventDispatcher, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { createEquipmentTargets } from '../src/lib/crystal-palace/equipment-targets.js';
 import { createEquipmentGrab } from '../src/lib/crystal-palace/equipment-grab.js';
 
 // Input-space regressions can be exercised without a browser or headset; the
 // station registry and THREE transforms use the same contract as the live viewer.
-function fixture(t) {
+function fixture(t, {moveInstruments = false, registry} = {}) {
   const document = new EventTarget(), window = new EventTarget(), canvas = new EventTarget();
   document.createElement = () => ({getContext: () => null});
   const globals = {document, window};
@@ -38,6 +39,7 @@ function fixture(t) {
   const targets = {
     pick(ray, {wholeStation}) {
       useWhole = wholeStation;
+      if (!wholeStation) return null;  // Both rays in this fixture aim at bare cabinets.
       const id = ray.ray.origin.x > 1 ? 1 : 0;
       return {id:'item' + id, label:'Item ' + id, point:ray.ray.at(2, new Vector3()), distance:2};
     },
@@ -53,7 +55,7 @@ function fixture(t) {
     },
     reset(id) {resetId=id;return true;}
   };
-  const grab = createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers,targets,announce:s=>messages.push(s)});
+  const grab = createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers,targets:registry ?? targets,wholeStation:()=>moveInstruments,announce:s=>messages.push(s)});
   t.after(() => grab.dispose());
   function event(type, fields) {
     const e = Object.assign(new Event(type,{cancelable:true}), fields);
@@ -63,9 +65,9 @@ function fixture(t) {
   return {grab, xr, controllers, pivots, messages, event, resetId:()=>resetId, whole:()=>useWhole};
 }
 
-test('mouse drag preserves the original contact depth, supports rotation and restores on Escape', t => {
-  const f = fixture(t);
-  const pos = {pointerId:1, button:0, clientX:100, clientY:100, shiftKey:true};
+test('in explicit move mode, mouse drag preserves the original contact depth, supports rotation and restores on Escape', t => {
+  const f = fixture(t, {moveInstruments:true});
+  const pos = {pointerId:1, button:0, clientX:100, clientY:100, shiftKey:false};
   assert.ok(f.event('pointerdown',pos).defaultPrevented);
   assert.equal(f.whole(),true);
   f.event('pointermove',{...pos,clientX:150});
@@ -79,8 +81,8 @@ test('mouse drag preserves the original contact depth, supports rotation and res
   assert.equal(f.messages.at(-1),'Returned Item 0.');
 });
 
-test('a grip preserves the world-space hand offset and yaw, and the other hand can hold independently', t => {
-  const f = fixture(t);
+test('in explicit move mode, a grip preserves the world-space hand offset and the other hand can hold independently', t => {
+  const f = fixture(t, {moveInstruments:true});
   f.xr.isPresenting = true;
   const [left,right] = f.controllers.map(h=>h.controller);
   const pad = {buttons:Array.from({length:6},()=>({pressed:false}))};
@@ -101,4 +103,65 @@ test('a grip preserves the world-space hand offset and yaw, and the other hand c
   right.dispatchEvent({type:'disconnected'});
   assert.ok(!f.grab.isHolding(right));
   assert.deepEqual(f.pivots[1].position.toArray(),[2,0,-2]);
+});
+
+test('in operate mode mouse, Shift-drag and a Quest side grip cannot pick up a cabinet', t => {
+  const f = fixture(t);
+  const pos = {pointerId:1, button:0, clientX:100, clientY:100};
+  for (const shiftKey of [false,true]) {
+    const click = {...pos, shiftKey};
+    f.event('pointermove', click);
+    f.grab.update(200);
+    assert.equal(f.whole(), false);
+    assert.equal(f.event('pointerdown', click).defaultPrevented, false);
+    f.event('pointermove', {...click, clientX:140, buttons:1});
+    assert.equal(f.event('dblclick', click).defaultPrevented, false);
+    assert.deepEqual(f.pivots[0].position.toArray(), [0,0,-2]);
+  }
+  f.xr.isPresenting = true;
+  const [left] = f.controllers.map(hand => hand.controller);
+  left.dispatchEvent({type:'squeezestart'});
+  left.position.z += .5;
+  f.grab.update(500);
+  assert.equal(f.grab.isHolding(left), false);
+  assert.equal(f.whole(), false);
+  assert.equal(f.messages.length, 0);
+});
+
+
+test('a mouse drag and a Quest grip operate a slide along its calibrated axis while the cabinet stays put', t => {
+  const name = 'test-instrument';
+  const registry = createEquipmentTargets({definitions:{[name]:{
+    drawer:{type:'slide', label:'Drawer', pivot:[0,0,-2], axis:[1,0,0], min:0, max:.32}
+  }}});
+  const equipment = new Group(), body = new Group(), drawer = new Group();
+  Object.assign(body.userData, {equipmentId:name, equipmentBounds:[-.5,-.5,-2.5,.5,.5,-1.39]});
+  drawer.userData.equipmentPart = 'drawer';
+  const housing = new Mesh(new BoxGeometry(1,1,1),new MeshBasicMaterial());
+  housing.position.z = -2;
+  const pull = new Mesh(new BoxGeometry(.15,.12,.10),new MeshBasicMaterial());
+  pull.position.z = -1.45;
+  equipment.add(body); body.add(housing,drawer); drawer.add(pull);
+  registry.register(equipment);
+  t.after(() => registry.dispose());
+  const f = fixture(t,{registry});
+
+  const pos = {pointerId:1, button:0, clientX:100, clientY:100};
+  assert.ok(f.event('pointerdown',pos).defaultPrevented);
+  f.event('pointermove',{...pos, clientX:175, clientY:125});
+  f.event('pointerup',{...pos, clientX:175, clientY:125});
+  assert.deepEqual(drawer.matrix.elements.slice(12,15), [.32,0,0]);
+  assert.ok(body.matrix.equals(new Matrix4()));
+  registry.reset(name);
+
+  f.xr.isPresenting = true;
+  const hand = f.controllers[0].controller;
+  hand.dispatchEvent({type:'squeezestart'});
+  assert.ok(f.grab.isHolding(hand));
+  hand.position.set(.14,.2,-.3);
+  f.grab.update(600);
+  hand.dispatchEvent({type:'squeezeend'});
+  assert.ok(Math.abs(drawer.matrix.elements[12] - .14) < 1e-8);
+  assert.deepEqual(drawer.matrix.elements.slice(13,15), [0,0]);
+  assert.ok(body.matrix.equals(new Matrix4()));
 });

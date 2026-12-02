@@ -4,6 +4,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { loadFloorLighting, applyFloorLighting, createEquipmentFloorShadows } from './floor-lighting.js';
 import { createEquipmentTargets } from './equipment-targets.js';
+import controlViewpoints from './control-viewpoints.json';
 import { createEquipmentGrab } from './equipment-grab.js';
 import { createEquipmentLOD } from './equipment-lod.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -11,7 +12,7 @@ import { createNavigation } from './palace-navigation.js';
 import './palace-vr.css';
 
 const interfaceHTML = `<div class="palace-stage">
-  <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag equipment to grab it, or drag the background to look around."></canvas>
+  <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
   <div class="palace-touch" aria-label="Movement controls">
     <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
     <button type="button" data-step="left" aria-label="Step left">←</button>
@@ -23,13 +24,13 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
   <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
-  <label class="palace-target">Grab <select aria-label="Grab target"><option value="auto">Part or instrument</option><option value="station">Whole instrument</option></select></label>
+  <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option></select></label>
   <button type="button" class="palace-reset" disabled>Reset equipment</button>
   <button type="button" class="palace-fullscreen">Full screen</button>
   <button type="button" class="palace-retry" hidden>Retry loading</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
-<p class="palace-controls"><span>Walk with WASD or the arrows. Drag equipment to grab it, or drag the background to look. While holding, scroll to change reach and press Q or E to rotate. Escape cancels. Shift-drag grabs the whole instrument.</span><span>Drag equipment to grab it. Drag the background to look and hold an arrow to walk.</span> In VR, aim and hold the side grip to grab. Move or turn your hand, then release. B or Y restores the last item you released. Use the trigger to teleport, the sticks to walk and turn, and A to visit the next location.</p>`;
+<p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X to visit the next instrument with working controls, A for the next room viewpoint, or the trigger to teleport.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -92,6 +93,7 @@ export default function initPalaceVR(root) {
   const fullButton = root.querySelector('.palace-fullscreen');
   const retry = root.querySelector('.palace-retry');
   const targetMenu = root.querySelector('.palace-target select');
+  targetMenu.value = 'parts';
   const resetEquipment = root.querySelector('.palace-reset');
   const announce = message => { if (!closed) root.querySelector('.palace-status').textContent = message; };
 
@@ -136,7 +138,9 @@ export default function initPalaceVR(root) {
   let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows;
   const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
-  let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, locationIndex = 0;
+  let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, nextControlHeld = false, locationIndex = 0;
+  const destinations = [];
+  const controlStops = [];
   let isVisible = true, lastFrameTime, freeYaw = 0, pitch = 0;
   const localHead = new THREE.Vector3();
   const headRotation = new THREE.Quaternion();
@@ -175,9 +179,14 @@ export default function initPalaceVR(root) {
     if (label) announce(label);
   }
   function jumpTo(index) {
-    const point = nav?.landmarks[index];
+    const point = destinations[index];
     if (!point) return;
     equipmentGrab?.cancelAll();
+    if (nav.floorAt(point.x, point.z, point.y) === null) {
+      placeMenu.value = String(locationIndex);
+      announce('Equipment is blocking this location. Choose another or reset equipment.');
+      return;
+    }
     locationIndex=index;
     placeMenu.value=String(index);
     place('At ' + point.label + '.', point);
@@ -273,6 +282,14 @@ export default function initPalaceVR(root) {
     wholeStation: () => targetMenu.value === 'station',
     enabled: () => ready && !closed,
   });
+  const controlHelp = root.querySelector('.palace-controls');
+  const operateHelp = controlHelp.innerHTML;
+  listen(targetMenu, 'change', () => {
+    equipmentGrab.cancelAll();
+    controlHelp.innerHTML = targetMenu.value === 'station'
+      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved.'
+      : operateHelp;
+  });
   listen(resetEquipment, 'click', () => {
     equipmentGrab.cancelAll();
     targets.reset();
@@ -330,19 +347,27 @@ export default function initPalaceVR(root) {
       }
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
-    let side=0,forward=0,turn=0,next=false;
+    let side=0,forward=0,turn=0,next=false,nextControl=false;
     for (const source of frame.session.inputSources) {
       const pad=source.gamepad;
       if(!pad)continue;
       const axes=pad.axes,n=axes.length>=4?2:0;
       if(source.handedness==='right'){
         turn=axes[n]||0;next=!!pad.buttons[4]?.pressed;
-      } else {side=smoothAxis(axes[n]||0);forward=-smoothAxis(axes[n+1]||0);}
+      } else if (source.handedness === 'left') {
+        side=smoothAxis(axes[n]||0);forward=-smoothAxis(axes[n+1]||0);
+        nextControl=!!pad.buttons[4]?.pressed;
+      }
     }
     if(Math.abs(turn)>.72 && !wasTurning){turnAtHead(-Math.sign(turn)*Math.PI/6);wasTurning=true;}
     else if(Math.abs(turn)<.32)wasTurning=false;
-    if(next && !nextPlaceHeld && nav.landmarks.length)jumpTo((locationIndex+1)%nav.landmarks.length);
-    nextPlaceHeld=next;
+    if (nextControl && !nextControlHeld && controlStops.length) {
+      const current = controlStops.indexOf(locationIndex);
+      jumpTo(controlStops[(current + 1) % controlStops.length]);
+    } else if (next && !nextPlaceHeld && nav.landmarks.length) {
+      jumpTo(locationIndex < nav.landmarks.length ? (locationIndex + 1) % nav.landmarks.length : 0);
+    }
+    nextControlHeld=nextControl; nextPlaceHeld=next;
     move(side,forward,dt);
     updateAim();
   }
@@ -381,7 +406,7 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
-    resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;
+    resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;nextControlHeld=false;
     camera.position.set(0,0,0);camera.rotation.set(0,0,0,'YXZ');syncButtons();
     announce('VR session active.');
   });
@@ -429,8 +454,8 @@ export default function initPalaceVR(root) {
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
   const loaded=new Set();
   const modelFiles = detailed
-    ? { palace: 'palace-detail.glb', machines: 'machines-grab.glb', forest: 'forest-detail.glb' }
-    : { palace: 'palace.glb', machines: 'machines-grab.glb', forest: 'forest.glb' };
+    ? { palace: 'palace-detail.glb', machines: 'machines-grab.glb?v=controls2', forest: 'forest-detail.glb' }
+    : { palace: 'palace.glb', machines: 'machines-grab.glb?v=controls2', forest: 'forest.glb' };
   let reflectionMap, floorLight;
   async function loadReflections() {
     if (!detailed || reflectionMap) return;
@@ -487,12 +512,25 @@ export default function initPalaceVR(root) {
       if(!nav)nav=await createNavigation(base);
       await fetchModel('palace'); if(closed)return;
       if(!placeMenu.options.length){
-        nav.landmarks.forEach((p,index)=>{
-          const option=document.createElement('option');option.value=String(index);option.textContent=p.label;placeMenu.append(option);
-        });
+        destinations.push(...nav.landmarks);
+        function addGroup(label, points) {
+          const group = document.createElement('optgroup');
+          group.label = label;
+          for (const point of points) {
+            let index = destinations.findIndex(view => view.id === point.id);
+            if (index === -1) index = destinations.push(point) - 1;
+            else destinations[index] = point;
+            if (point.part) controlStops.push(index);
+            group.append(new Option(point.label, String(index)));
+          }
+          placeMenu.append(group);
+        }
+        const controlIds = new Set(controlViewpoints.map(point => point.id));
+        addGroup('Places', nav.landmarks.filter(point => !controlIds.has(point.id)));
+        addGroup('Working controls', controlViewpoints);
         const requested = new URL(location.href).searchParams.get('location');
-        const start = nav.landmarks.find(p => p.id === requested) ?? nav.spawn;
-        locationIndex = Math.max(0, nav.landmarks.indexOf(start));
+        const start = destinations.find(point => point.id === requested) ?? nav.spawn;
+        locationIndex = Math.max(0, destinations.indexOf(start));
         placeMenu.value = String(locationIndex);
         place(null,start);
       }
