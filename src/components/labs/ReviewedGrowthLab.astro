@@ -14,7 +14,7 @@ const ready=existsSync(join(process.cwd(),'public',app));
       <p class="lab-deck">{description}</p>
       <nav class="lab-actions" aria-label="Laboratory tools">
         <a href="/simulations/">All simulations</a>
-        <a href={otherHref}>{otherTitle}</a>
+        {otherHref && <a href={otherHref}>{otherTitle}</a>}
         <a href="#model-evidence">Model &amp; evidence</a>
         <a href={app} target="_blank" rel="noopener">Open full workspace ↗</a>
         <button type="button" data-lab-expand>Expand workspace</button>
