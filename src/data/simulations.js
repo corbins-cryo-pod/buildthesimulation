@@ -152,7 +152,7 @@ export const simulationIndexGroups = [
     ...simulationGroups[0],
     entries: [
       ...simulationGroups[0].entries,
-      {href: "/simulations/crystal-palace/", title: "Crystal Palace VR", desc: "Walk the laboratory floor and balcony of the jungle conservatory in a headset or on screen."},
+      {href: "/simulations/simulation-laboratory/", title: "Simulation Laboratory VR", desc: "Walk the laboratory floor and balcony of the jungle conservatory in a headset or on screen."},
       {href: "/simulations/foundry/", title: "Foundry", desc: "Follow neural devices through fabrication, assembly and inspection in the 3D cleanroom. Explore the workflow atlas and individual device labs."},
       {href: "/simulations/verified-workflows/", title: "Workflows", desc: "Follow connected virtual instruments from one station to the next and inspect what the receiving tool actually checks."},
     ],
