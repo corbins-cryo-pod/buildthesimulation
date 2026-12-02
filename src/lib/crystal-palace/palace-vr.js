@@ -12,7 +12,7 @@ import { createNavigation } from './palace-navigation.js';
 import './palace-vr.css';
 
 const interfaceHTML = `<div class="palace-stage">
-  <canvas tabindex="0" aria-label="Crystal Palace walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
+  <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
   <div class="palace-touch" aria-label="Movement controls">
     <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
     <button type="button" data-step="left" aria-label="Step left">←</button>
@@ -73,7 +73,7 @@ export default function initPalaceVR(root) {
   const canvas = stage.querySelector('canvas');
   const poster = document.createElement('img');
   poster.className='palace-poster';
-  poster.alt='The glass dome of the Crystal Palace surrounded by tropical forest';
+  poster.alt='The glass dome of the Simulation Laboratory surrounded by tropical forest';
   poster.src=new URL('palace-exterior.webp',base).href;
   poster.decoding='async';
   poster.fetchPriority='high';
@@ -480,7 +480,7 @@ export default function initPalaceVR(root) {
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
-    gltf.scene.name='Crystal Palace | '+id;
+    gltf.scene.name='Simulation Laboratory | '+id;
     if (detailed && id === 'palace') {
       try {
         const contactMap = await loadFloorLighting(base);
