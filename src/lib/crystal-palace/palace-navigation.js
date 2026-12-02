@@ -357,5 +357,6 @@ export async function createNavigation(assetBase, extraFootprints = {}) {
     if (!response.ok) throw new Error('Unable to load palace navigation ('+response.status+').');
     return response.json();
   }));
-  return navigationFromData(layout,{...footprints,stations:{...footprints.stations,...extraFootprints}});
+  const roomFootprints = {...footprints, stations:{...footprints.stations, ...extraFootprints}};
+  return {...navigationFromData(layout, roomFootprints), layout, footprints:roomFootprints};
 }

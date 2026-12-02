@@ -17,6 +17,7 @@
     "@astrojs/rss": "^4.0.12",
     "acorn": "8.15.0",
     "astro": "^5.17.1",
+    "cannon-es": "0.20.0",
     "leaflet": "^1.9.4",
     "postcss": "8.5.6",
     "preact": "^10.28.3",
