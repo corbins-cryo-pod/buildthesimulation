@@ -30,7 +30,7 @@ export async function onRequest({request,params}) {
     if (action === 'callback' && request.method === 'GET') {
       const code = url.searchParams.get('code'), verifier = cookieValue(request,proofCookie);
       if (!verifier || !proofPattern.test(code ?? '')) return redirect(room+'?signin=expired');
-      const exchange = await fetch(service+'/exchange',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,verifier})});
+      const exchange = await fetch(service+'/exchange',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,verifier})});
       const token = exchange.ok && (await exchange.json()).token;
       if (!proofPattern.test(token || '')) return redirect(room+'?signin=expired',[cookie(proofCookie,'',0)]);
       return redirect(room,[cookie(proofCookie,'',0),cookie(sessionCookie,token,604800)]);
@@ -43,8 +43,8 @@ export async function onRequest({request,params}) {
     const headers = new Headers();
     if (token) headers.set('Authorization','Bearer '+token);
     if (request.method === 'PUT') headers.set('Content-Type','application/json');
-    const upstream = await fetch(service+'/'+action,{method:request.method,headers,body:request.method === 'PUT' ? request.body : undefined,redirect:'error'});
-    if (!upstream.headers.get('content-type')?.includes('application/json')) return reply('Saved lab unavailable.',503);
+    const upstream = await fetch(service+'/'+action,{method:request.method,headers,body:request.method === 'PUT' ? request.body : undefined,redirect:'manual'});
+    if ((upstream.status>=300 && upstream.status<400) || !upstream.headers.get('content-type')?.includes('application/json')) return reply('Saved lab unavailable.',503);
     const responseHeaders = new Headers({'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     if (action === 'logout' && upstream.ok) responseHeaders.set('Set-Cookie',cookie(sessionCookie,'',0));
     return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
