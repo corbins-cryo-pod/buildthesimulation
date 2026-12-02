@@ -19,14 +19,6 @@
     "simulationStatus": "First pass: passive carrier fit and geometric optical shadow analogy; deposition out of scope",
     "integrationStatus": "Linked: interactive witness station and optical JSON",
     "related": [
-      [
-        "Neural Interface Studio",
-        "/simulations/neural-interface-studio/"
-      ],
-      [
-        "Microfabrication Laboratory",
-        "/simulations/microfabrication/"
-      ]
     ],
     "simulator": "/simulations/equipment/03-01/simulator/"
   },
