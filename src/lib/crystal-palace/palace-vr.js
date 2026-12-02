@@ -454,8 +454,8 @@ export default function initPalaceVR(root) {
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
   const loaded=new Set();
   const modelFiles = detailed
-    ? { palace: 'palace-detail.glb', machines: 'machines-grab.glb?v=controls2', forest: 'forest-detail.glb' }
-    : { palace: 'palace.glb', machines: 'machines-grab.glb?v=controls2', forest: 'forest.glb' };
+    ? { palace: 'palace-detail.glb', machines: 'machines-grab.glb?v=controls3', forest: 'forest-detail.glb' }
+    : { palace: 'palace.glb', machines: 'machines-grab.glb?v=controls3', forest: 'forest.glb' };
   let reflectionMap, floorLight;
   async function loadReflections() {
     if (!detailed || reflectionMap) return;
