@@ -21,10 +21,6 @@
       [
         "Neural Interface Designer",
         "/simulations/interface-designer/"
-      ],
-      [
-        "Designer-to-Cleanroom handoff",
-        "/simulations/neural-interface-studio/handoff/"
       ]
     ]
   },
