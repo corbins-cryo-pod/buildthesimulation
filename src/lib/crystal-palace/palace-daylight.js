@@ -134,6 +134,24 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
             mat.color.multiply(forestTint);
           }
         }
+        for (const mat of materials) {
+          if (!mat.name.startsWith('Distant forest image')) continue;
+          // The distant forest photograph has a feathered alpha channel above the
+          // tree line. Its GLB alpha cutoff turns the haze into a hard rectangle.
+          mat.transparent = true;
+          mat.alphaTest = 0;
+          mat.depthWrite = false;
+          mat.forceSinglePass = true;
+          mat.onBeforeCompile = shader => {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+              #ifdef USE_MAP
+                diffuseColor.a *= smoothstep(.035, .24, vMapUv.y);
+              #endif`);
+          };
+          mat.needsUpdate = true;
+          mesh.renderOrder = -10; // draw the distant ridge behind lightning, rain and glazing
+          mesh.receiveShadow = false;
+        }
         // The dense botanical reconstruction can exceed several million leaves.
         // Keep the cutout tree silhouettes, terrain, rock faces and modeled trunks.
         mesh.castShadow = materials.some(mat => /canopy|understory|forest timber|fig bark|wrapped ridge|basalt|weathered banyan/i.test(mat.name));
