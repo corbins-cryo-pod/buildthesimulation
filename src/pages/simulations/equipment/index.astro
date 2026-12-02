@@ -9,12 +9,12 @@ const geometryStages = [...new Set(equipment.map(row => row.geometryStatus))].so
 const ready = equipment.filter(row => previewHref(revisionById[row.id])).length;
 const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 ---
-<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find original records, simulators, revised 3D previews and the latest Crystal Palace updates together.">
+<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find original records, simulators, revised 3D previews and the latest Simulation Laboratory updates together.">
   <div class="equipment unified-register">
     <p class="eq-lede">One record per instrument. Find the original specifications, simulator and revised 3D preview together, grouped by research zone.</p>
     <nav class="eq-nav register-resources" aria-label="Equipment resources">
       <a href="/simulations/shared-virtual-lab/">Shared Virtual Lab</a>
-      <a href={updatePath}>Crystal Palace lab updates</a>
+      <a href={updatePath}>Simulation Laboratory updates</a>
       <a href="/simulations/equipment/prototypes/">Interactive prototypes</a>
       <a href="/simulations/foundry/">Device foundry</a>
       <a href="/simulations/utah-array-fabrication/">Utah Array fabrication</a>
