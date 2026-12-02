@@ -1,6 +1,7 @@
 export const simulationIndexGroups = [
   {
     id: "stimulation-recording",
+    navLabel: "Stimulation & recording",
     title: "Stimulate and record neural activity",
     entries: [
       {
@@ -32,6 +33,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "neurons-populations",
+    navLabel: "Neurons & populations",
     title: "Model neurons and populations",
     entries: [
       {
@@ -58,6 +60,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "sensory-prostheses",
+    navLabel: "Vision & hearing",
     title: "Simulate vision and hearing",
     entries: [
       {
@@ -74,6 +77,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "biohybrid-interfaces",
+    navLabel: "Biohybrid interfaces",
     title: "Test biohybrid interfaces",
     entries: [
       {
@@ -90,6 +94,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "growth-mechanics-repair",
+    navLabel: "Growth, mechanics & repair",
     title: "Study tissue growth, mechanics and repair",
     entries: [
       {
@@ -111,6 +116,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "design-fabrication",
+    navLabel: "Design & fabrication",
     title: "Design and fabricate devices",
     entries: [
       {
@@ -127,6 +133,7 @@ export const simulationIndexGroups = [
   },
   {
     id: "laboratory-equipment",
+    navLabel: "Lab equipment",
     title: "Operate laboratory equipment",
     entries: [
       {
