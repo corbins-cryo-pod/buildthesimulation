@@ -341,12 +341,12 @@ export function navigationFromData(layout, footprints) {
   return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, setStationPose, constrainStationPlacement };
 }
 
-export async function createNavigation(assetBase) {
+export async function createNavigation(assetBase, extraFootprints = {}) {
   const base = String(assetBase || '/assets/crystal-palace-vr').replace(/\/?$/, '/');
   const [layout,footprints] = await Promise.all(['navigation.json','equipment-footprints.json'].map(async file => {
     const response = await fetch(base+file);
     if (!response.ok) throw new Error('Unable to load palace navigation ('+response.status+').');
     return response.json();
   }));
-  return navigationFromData(layout,footprints);
+  return navigationFromData(layout,{...footprints,stations:{...footprints.stations,...extraFootprints}});
 }

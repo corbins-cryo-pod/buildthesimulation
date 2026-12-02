@@ -36,7 +36,7 @@ function createStation(node) {
   if (!Array.isArray(native) || native.length !== 6 || !native.every(Number.isFinite)) return null;
   const home = new Box3(new Vector3().fromArray(native), new Vector3().fromArray(native, 3));
   return {
-    id: data.equipmentId, label: data.equipmentLabel || data.equipmentId, native,
+    loose: data.looseProp === true, id: data.equipmentId, label: data.equipmentLabel || data.equipmentId, native,
     home, center: home.getCenter(new Vector3()), bounds: home.clone(), delta: new Matrix4(), overview: null,
     parts: new Map(), representations: new Set(), holds: new Set(),
   };
@@ -92,7 +92,7 @@ function partValue(part, startValue, first, current, orientationDelta) {
 }
 
 export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform, onPartTransform,
-  constrainRelease, occluded } = {}) {
+  constrainRelease, occluded, onCommit } = {}) {
   const stations = new Map(), registrations = new Map(), sessions = new Set();
   const intersection = new Vector3();
   const homeMatrix = new Matrix4();
@@ -104,6 +104,45 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     onPartTransform?.();
   }
 
+  // Keep committed changes independent of which overview/detail cells are loaded.
+  // A grip in progress never leaks into an otherwise unrelated snapshot.
+  let saved = {};
+  function restoreStation(station) {
+    const entry = saved[station.id];
+    const [x,y,z,yaw] = entry?.pose ?? [0,0,0,0];
+    station.delta.makeRotationY(yaw).setPosition(x,y,z);
+    applyStation(station);
+    for (const key of station.parts.keys()) movePart(station,key,entry?.parts?.[key] ?? 0);
+    changed(station, 'restore');
+  }
+  function remember(station, partId, resetAll = false) {
+    const before = saved[station.id] ?? {};
+    const next = structuredClone(before);
+    if (resetAll) {
+      delete next.pose; delete next.parts;
+    } else if (partId) {
+      const parts = next.parts ?? {};
+      const value = station.parts.get(partId).value;
+      if (value) parts[partId] = value;
+      else delete parts[partId];
+      if (Object.keys(parts).length) next.parts = parts;
+      else delete next.parts;
+    } else {
+      const m = station.delta.elements;
+      if (station.delta.equals(IDENTITY)) delete next.pose;
+      else next.pose = [m[12],m[13],m[14],Math.atan2(m[8],m[0])];
+    }
+    if (JSON.stringify(before) === JSON.stringify(next)) return false;
+    if (Object.keys(next).length) saved[station.id] = next;
+    else delete saved[station.id];
+    return true;
+  }
+  function restore(data) {
+    for (const session of [...sessions]) session.cancel();
+    saved = structuredClone(data ?? {});
+    for (const station of stations.values()) restoreStation(station);
+  }
+
   function register(group) {
     if (!group || registrations.has(group)) return;
     group.updateWorldMatrix(true, true);
@@ -113,6 +152,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!id) return;
       const station = stations.get(id) ?? createStation(node);
       if (!station) return;
+      if (!stations.has(id) && saved[id]) restoreStation(station);
       stations.set(id, station);
       const rep = { binding: captureNode(node), meshes: [], parts: new Map() };
       for (let parent = node.parent; parent; parent = parent.parent) {
@@ -124,7 +164,10 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         const def = key && definitions[id]?.[key];
         if (def) {
           partId = key;
-          if (!station.parts.has(key)) station.parts.set(key, createPart(def));
+          if (!station.parts.has(key)) {
+            station.parts.set(key, createPart(def));
+            applyPart(station,key,saved[id]?.parts?.[key] ?? 0);
+          }
           if (!rep.parts.has(key)) rep.parts.set(key, []);
           rep.parts.get(key).push(captureNode(child));
         }
@@ -169,7 +212,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     // A ray missing every moving part cannot operate anything. When it might
     // hit a control, still test the visible cabinets in front of it for occlusion.
     if (!wholeStation && !candidates.some(({station}) =>
-      Array.from(station.parts.values()).some(part => ray.intersectsBox(part.bounds)))) return null;
+      station.loose || Array.from(station.parts.values()).some(part => ray.intersectsBox(part.bounds)))) return null;
     candidates.sort((a,b) => a.distance - b.distance);
     const hits = [];
     let best = null;
@@ -190,12 +233,12 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
           if (h.distance < near || h.distance > far || (best && best.distance <= h.distance)) continue;
           const part = wholeStation ? null : station.parts.get(partId);
           best = { id: part ? station.id + '/' + partId : station.id, stationId: station.id,
-            partId: part ? partId : null, wholeStation, jointType: part?.def.type, label: part ? station.label + ' · ' + part.def.label : station.label,
+            partId: part ? partId : null, wholeStation: wholeStation || station.loose, jointType: part?.def.type, label: part ? station.label + ' · ' + part.def.label : station.label,
             point: h.point.clone(), distance: h.distance, bounds: part?.bounds ?? station.bounds };
         }
       }
     }
-    if (!wholeStation && !best?.partId) return null;
+    if (!wholeStation && !best?.partId && !best?.wholeStation) return null;
     if (best && occluded?.(ray.origin, ray.direction, best.distance, best.stationId)) return null;
     return best;
   }
@@ -270,6 +313,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         changed(station, result === false ? 'cancel' : 'release');
       }
       setPivot(object, pose());
+      if (accepted && remember(station,partId)) onCommit?.();
       return accepted;
     }
   }
@@ -277,7 +321,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
   function reset(id) {
     const [stationId, partId] = id?.split('/') ?? [];
     const entries = stationId ? [stations.get(stationId)].filter(Boolean) : stations.values();
-    let restored = false;
+    let restored = false, edited = false;
     for (const station of entries) {
       if (station.holds.size) continue;
       if (partId) {
@@ -289,8 +333,10 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         applyStation(station);
         changed(station, 'reset');
       }
+      edited = remember(station,partId,!partId) || edited;
       restored = true;
     }
+    if (edited) onCommit?.();
     return restored;
   }
 
@@ -299,5 +345,5 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     registrations.clear();
     stations.clear();
   }
-  return { register, unregister, pick, begin, reset, dispose };
+  return { register, unregister, pick, begin, reset, restore, snapshot: () => structuredClone(saved), dispose };
 }

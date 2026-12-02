@@ -74,3 +74,8 @@
 .palace-environment-body .palace-solar-time {grid-template-columns:1fr auto; gap:.15rem .45rem; padding:.15rem 0 .3rem;}
 .palace-solar-time output {font-variant-numeric:tabular-nums; color:#e8d2a8;}
 .palace-solar-time input {display:block; grid-column:1 / -1; width:100%; min-height:25px; margin:0; accent-color:#ddc79c; cursor:pointer;}
+
+.palace-account {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .85rem;margin:.7rem 0;font-size:.94rem;}
+.palace-account [hidden] {display:none;}
+.palace-account a {color:inherit;text-underline-offset:.18em;}
+.palace-account button {font:inherit;cursor:pointer;}

@@ -13,6 +13,9 @@ import { createPalaceStorm } from './palace-storm.js';
 import { createEnvironmentControls, PRESET_HOURS } from './palace-environment-controls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createNavigation } from './palace-navigation.js';
+import { createWorldSession } from './world-session.js';
+import { hoursAt } from './world-clock.js';
+import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import './palace-vr.css';
 
 const interfaceHTML = `<div class="palace-stage">
@@ -32,6 +35,14 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-reset" disabled>Reset equipment</button>
   <button type="button" class="palace-fullscreen">Full screen</button>
   <button type="button" class="palace-retry" hidden>Retry loading</button>
+</div>
+<div class="palace-account">
+  <span data-world-status role="status">Opening the shared lab…</span>
+  <a data-lab-signin href="/api/palace/login">Sign in</a>
+  <button type="button" data-signout hidden>Sign out</button>
+  <button type="button" data-world-retry hidden>Load saved lab</button>
+  <button type="button" data-use-draft hidden>Use device draft</button>
+  <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
 <p class="palace-controls"><span>Drag a labeled control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Click the left thumbstick for lighting and weather.</p>`;
@@ -152,7 +163,9 @@ export default function initPalaceVR(root) {
   scene.add(preview);
 
   const cloudCover = {clear:0, rain:.67, storm:.95};
-  let settings, hour, clouds, lampLevel;
+  let settings, hour, clouds, lampLevel, worldSession;
+  let worldEnvironment, serverOffset = 0, lastClockMinute = -1;
+  const worldNow = () => Date.now()+serverOffset;
   let targetHour, targetClouds;
   function solarDaylight() {
     // Ease the lamps up on either side of twilight, including manual sunrise settings.
@@ -166,10 +179,22 @@ export default function initPalaceVR(root) {
   }
   const environmentControls = createEnvironmentControls({
     root, scene, onOpen: () => equipmentGrab?.cancelAll(),
-    onChange(state, userGesture) {
+    onChange(state, userGesture, key, commit) {
       const first = !settings;
       settings = state;
       targetHour = state.hour ?? PRESET_HOURS[state.time];
+      if (!worldEnvironment) {
+        worldEnvironment = {time:state.time,weather:state.weather,lamps:state.lamps,clock:true,hour:targetHour,anchor:worldNow()};
+      } else if (userGesture && ['time','hour','clock','weather','lamps'].includes(key)) {
+        if (key === 'time' || key === 'hour' || key === 'clock') {
+          const anchor=worldNow();
+          worldEnvironment.hour = key === 'clock' ? hoursAt(worldEnvironment,anchor) : targetHour;
+          worldEnvironment.anchor = anchor;
+          lastClockMinute=-1;
+        }
+        Object.assign(worldEnvironment,{time:state.time,clock:state.clock,weather:state.weather,lamps:state.lamps});
+        if (commit) worldSession?.edited();
+      }
       targetClouds = cloudCover[state.weather];
       storm.setLightning(state.lightning);
       storm.setWeather(state.weather);
@@ -184,6 +209,13 @@ export default function initPalaceVR(root) {
     }
   });
   function advanceEnvironment(dt) {
+    if (worldEnvironment) {
+      targetHour = hoursAt(worldEnvironment,worldNow());
+      const minute = Math.floor(targetHour*60);
+      if (worldEnvironment.clock && minute!==lastClockMinute) {
+        lastClockMinute=minute; environmentControls.displayHour(targetHour);
+      }
+    }
     const blend = -Math.expm1(-2.7 * dt);
     const delta = ((targetHour - hour + 36) % 24) - 12;
     hour = Math.abs(delta) < .002 ? targetHour : (hour + delta * blend + 24) % 24;
@@ -325,8 +357,55 @@ export default function initPalaceVR(root) {
       daylight.invalidateShadows();
     },
     onPartTransform: daylight.invalidateShadows,
+    onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
+  const initialEnvironment = {...worldEnvironment};
+  const sessionStatus = root.querySelector('[data-world-status]');
+  const signIn = root.querySelector('[data-lab-signin]'), signOut = root.querySelector('[data-signout]');
+  const retryWorld = root.querySelector('[data-world-retry]');
+  const useDraft = root.querySelector('[data-use-draft]'), useShared = root.querySelector('[data-use-shared]');
+  worldSession = createWorldSession({
+    capture: () => ({version:1,environment:{...worldEnvironment},objects:targets.snapshot()}),
+    apply(world,serverTime) {
+      equipmentGrab?.cancelAll();
+      if (Number.isFinite(serverTime)) serverOffset=serverTime-Date.now();
+      targets.restore(world?.objects);
+      worldEnvironment = {...(world?.environment ?? initialEnvironment)};
+      if (!world && !new URL(location.href).searchParams.has('hour') && !new URL(location.href).searchParams.has('time')) {
+        // The initial public lab follows a 24-hour cycle. Saved presets establish a new origin.
+        worldEnvironment.anchor=Date.UTC(2026,0,1,19,30);
+      }
+      lastClockMinute=-1;
+      environmentControls.restore({...worldEnvironment,hour:hoursAt(worldEnvironment,worldNow())});
+      if (ready && feet && nav.floorAt(feet.x,feet.z,feet.y)===null) {
+        const open=destinations.findIndex(p=>nav.floorAt(p.x,p.z,p.y)!==null);
+        if(open>=0) jumpTo(open);
+      }
+    },
+    show({role,message,conflict,ready:connected}) {
+      sessionStatus.textContent=message;
+      signIn.hidden=role!=='visitor'; signOut.hidden=role==='visitor';
+      retryWorld.hidden=connected; useDraft.hidden=useShared.hidden=!conflict || role!=='owner';
+    }
+  });
+  if(new URL(location.href).searchParams.get('signin')==='expired') {
+    announce('Sign-in expired. Select Sign in to try again.');
+  }
+  listen(retryWorld,'click',()=>worldSession.start());
+  listen(useDraft,'click',()=>worldSession.resolve(true));
+  listen(useShared,'click',()=>worldSession.resolve(false));
+  listen(signOut,'click',async()=>{
+    signOut.disabled=true;
+    try {
+      const response=await fetch('/api/palace/logout',{method:'POST'});
+      if(!response.ok) throw Error('logout');
+      location.replace(location.pathname);
+    } catch {sessionStatus.textContent='Sign-out did not finish. Try again.';signOut.disabled=false;}
+  });
+  listen(document,'visibilitychange',()=>{if(!document.hidden) worldSession.tick();});
+  listen(window,'pageshow',()=>worldSession.tick());
+  let sharedLoadStarted=false;
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
     wholeStation: () => targetMenu.value === 'station',
@@ -579,7 +658,10 @@ export default function initPalaceVR(root) {
   async function load(){
     retry.hidden=true;announce('Loading the palace and walkable floor…');
     try{
-      if(!nav)nav=await createNavigation(base);
+      if(!nav) {
+        nav=await createNavigation(base,{[cupId]:cupFootprint});
+        const cup=createCoffeeCup(); scene.add(cup); targets.register(cup);
+      }
       await fetchModel('palace'); if(closed)return;
       if(!placeMenu.options.length){
         destinations.push(...nav.landmarks);
@@ -596,7 +678,7 @@ export default function initPalaceVR(root) {
           placeMenu.append(group);
         }
         const controlIds = new Set(controlViewpoints.map(point => point.id));
-        addGroup('Places', nav.landmarks.filter(point => !controlIds.has(point.id)));
+        addGroup('Places', [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView]);
         addGroup('Working controls', controlViewpoints);
         const requested = new URL(location.href).searchParams.get('location');
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;
@@ -614,6 +696,11 @@ export default function initPalaceVR(root) {
       }
       if(closed)return;
       ready = loaded.has('palace') && loaded.has('machines') && loaded.has('forest');
+      if(ready && !sharedLoadStarted) {
+        sharedLoadStarted=true;
+        await worldSession.start();
+        if(closed)return;
+      }
       syncButtons();
       if(missing.length){
         const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
@@ -630,7 +717,7 @@ export default function initPalaceVR(root) {
   listen(retry,'click',load);
   listen(canvas,'webglcontextlost',()=>{ready=false;poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
   const dispose=()=>{
-    if(closed)return;closed=true;equipmentGrab.dispose();abort.abort();
+    if(closed)return;closed=true;worldSession.dispose();equipmentGrab.dispose();abort.abort();
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();

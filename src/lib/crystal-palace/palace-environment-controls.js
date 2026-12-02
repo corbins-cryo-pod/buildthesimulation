@@ -13,7 +13,8 @@ const effects = [
   {key:'sound', label:'Weather sound'},
 ];
 export const PRESET_HOURS = {day:14.5, dusk:17.8, night:22};
-const WIDTH = 864, HEIGHT = 643, PANEL_WIDTH = 1.00;
+const panelEffects = [...effects,{key:'clock',label:'Advance lab time'}];
+const WIDTH = 864, HEIGHT = 724, PANEL_WIDTH = 1.00;
 const PANEL_HEIGHT = PANEL_WIDTH * HEIGHT / WIDTH;
 
 export function readPalaceEnvironment(params, reducedMotion = false) {
@@ -84,7 +85,7 @@ function createDesktopPanel(root, signal, change) {
   }
   const toggles = document.createElement('div');
   toggles.className = 'palace-environment-effects';
-  for (const {key, label} of effects) {
+  for (const {key, label} of panelEffects) {
     const row = document.createElement('label');
     const toggle = document.createElement('input');
     toggle.type = 'checkbox';
@@ -188,7 +189,7 @@ function createXRPanel(scene) {
         y += 81;
       }
     }
-    for (const {key,label} of effects) {
+    for (const {key,label} of panelEffects) {
       text(label,32,y+30,'500 26px system-ui, sans-serif','#e0e3d5');
       button(259,y,185,60,'On',state[key],key,true);
       button(453,y,185,60,'Off',!state[key],key,false);
@@ -252,6 +253,7 @@ function createXRPanel(scene) {
 export function createEnvironmentControls({root, scene, onChange, onOpen}) {
   const state = readPalaceEnvironment(new URL(location.href).searchParams, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const abort = new AbortController();
+  state.clock = true;
   let xrPanel, open = false, thumbPressed = false;
   const desktop = createDesktopPanel(root, abort.signal, change);
   function change(key, value, commit = true) {
@@ -266,7 +268,7 @@ export function createEnvironmentControls({root, scene, onChange, onOpen}) {
     }
     desktop.sync(state);
     if (open) xrPanel.paint(state);
-    onChange({...state}, true);
+    onChange({...state}, true, key, commit);
   }
   function close() {
     open = false; xrPanel?.close();
@@ -274,6 +276,17 @@ export function createEnvironmentControls({root, scene, onChange, onOpen}) {
   desktop.sync(state);
   onChange({...state}, false);
   return {
+    restore(values) {
+      Object.assign(state, values);
+      desktop.sync(state);
+      if (open) xrPanel.paint(state);
+      onChange({...state}, false);
+    },
+    displayHour(value) {
+      state.hour = value;
+      desktop.sync(state);
+      if (open) xrPanel.paint(state);
+    },
     get isOpen() {return open;},
     updateXR(frame, camera, controllers, trackedPose) {
       let pressed = false;
