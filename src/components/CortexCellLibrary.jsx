@@ -17,11 +17,11 @@ export default function CortexCellLibrary({ selectedId, onSelect, onPatch, disab
       <label>Target specimen<select value={entries.some(m=>m.id===selectedId)?selectedId:''} onChange={e=>e.currentTarget.value && onSelect(e.currentTarget.value)}><option value="" disabled>Choose one of {entries.length} matching specimens</option>{entries.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
       <button type="button" onClick={()=>onPatch(selectedId)}>Load selected cell’s 20 ms patch-clamp example</button>
     </fieldset>
-    <p><strong>Selected: {selected.label}.</strong> {selected.cellType} · {selected.region} · {selected.datasetLabel}. {selected.atlas && <a href="/simulations/finger-pathway-atlas/v4/">Also preserved in the Finger Atlas.</a>} <a href={selected.source} target="_blank" rel="noreferrer">Published source</a></p>
+    <p><strong>Selected: {selected.label}.</strong> {selected.cellType} · {selected.region} · {selected.datasetLabel}. <a href={selected.source} target="_blank" rel="noreferrer">Published source</a></p>
     <p class="cx-muted">{selected.scope}</p>
-    <details><summary>Finger Atlas specimens and morphology-only references</summary>
-      <p>The atlas’s Allen specimen 508378649 is included here with its own matching published active fit. Nine other measured Allen reconstructions and twelve H01 neurite references remain available for anatomical inspection in the atlas; they have no matched electrical model in this library. Their firing response is unknown here. The atlas’s procedural DRG, spinal, thalamic and receptor illustrations are not counted as measured specimens.</p>
-      <p><a href="/simulations/finger-pathway-atlas/v4/">Inspect Finger Atlas anatomy</a> · <a href="/assets/finger-pathway-atlas/v4/provenance.json">Atlas provenance</a> · <a href="/assets/finger-pathway-atlas/v4/h01/reference-neurites.json">Measured H01 reference pack</a></p>
+    <details><summary>Morphology-only references</summary>
+      <p>Allen specimen 508378649 is included here with its own matching published active fit. Nine other measured Allen reconstructions and twelve H01 neurite references are listed as morphology only; they have no matched electrical model in this library. Their firing response is unknown here.</p>
+      <p><a href="/assets/finger-pathway-atlas/v4/provenance.json">Provenance</a> · <a href="/assets/finger-pathway-atlas/v4/h01/reference-neurites.json">Measured H01 reference pack</a></p>
     </details>
   </section>;
 }
