@@ -19,6 +19,8 @@ import { hideLegacyBenchMeshes } from './legacy-bench-removal.js';
 import { loadNavigationData, navigationFromData } from './palace-navigation.js';
 import { createWorldSession } from './world-session.js';
 import { hoursAt } from './world-clock.js';
+import { createPalacePhysics } from './palace-physics.js';
+import { createLooseItems, looseFootprints, handlingView } from './palace-loose-items.js';
 import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import './palace-vr.css';
 
@@ -50,7 +52,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the palace…</p>
-<p class="palace-controls"><span>Drag a drawer pull, lamp, or instrument control to operate it. Scroll while holding to pull it closer or push it away. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a labeled control to operate it. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
+<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -145,7 +147,7 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows, furniture;
+  let updateArchitecture, equipmentLOD, equipmentGrab, floorShadows, furniture, physics;
   const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
   let firstHeadPose = true, wasTurning = false, nextPlaceHeld = false, nextControlHeld = false, locationIndex = 0;
@@ -377,7 +379,7 @@ export default function initPalaceVR(root) {
     occluded: (origin, direction, distance, id) => nav?.blocksGrab(origin, direction, distance, id) ?? false,
     onStationTransform(id, bounds, delta, phase) {
       nav?.setStationPose(id, bounds, delta, phase);
-      floorShadows?.update(id, bounds, delta, phase);
+      floorShadows?.update(id, bounds, delta, phase === 'physics' ? 'update' : phase);
       daylight.invalidateShadows();
     },
     onPartTransform: daylight.invalidateShadows,
@@ -449,7 +451,7 @@ export default function initPalaceVR(root) {
   listen(targetMenu, 'change', () => {
     equipmentGrab.cancelAll();
     controlHelp.innerHTML = targetMenu.value === 'station'
-      ? '<span>Drag an instrument to move it. Scroll to change reach, use Q or E to rotate, or Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Use the control center beside the south door for lighting and weather, or click the left thumbstick.'
+      ? '<span>Drag an instrument to move it. Lift up to 45 lb easily, up to 90 lb slowly, and push heavier equipment along its support. Scroll to change reach, Q or E to turn, Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, hold the side grip to move an instrument and release to place it. B or Y restores the last instrument you moved. Use the control center beside the south door for lighting and weather, or click the left thumbstick.'
       : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
@@ -622,7 +624,11 @@ export default function initPalaceVR(root) {
       furniture?.updateLights(eyePosition);
       advanceEnvironment(elapsed);
     }
-    if (ready) equipmentGrab.update(time);
+    if (ready) {
+      physics.setPlayerPosition(feet);
+      physics.update(elapsed);
+      equipmentGrab.update(time);
+    }
     renderer.render(scene,camera);
     if(ready && !poster.hidden)poster.hidden=true;
   });
@@ -700,15 +706,25 @@ export default function initPalaceVR(root) {
       if(!nav) {
         const {layout,footprints} = await loadNavigationData(base);
         if (closed) return;
-        const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint}};
-        const benches = createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView]);
+        const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
+        const benches = createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
         const navigation = navigationFromData(layout,roomFootprints,benches);
         furniture = createTableModel(benches);
         lamps.prepare(furniture.group);
         scene.add(furniture.group);
         targets.attachTables(furniture);
         nav = navigation;
-        const cup=createCoffeeCup(); scene.add(cup); targets.register(cup);
+        physics = createPalacePhysics({
+          layout, footprints:{...roomFootprints, benches:[...roomFootprints.benches,...benches.extensions]},
+          onPose:(id, delta, settled) => targets.applyPhysicsPose(id, delta, settled)
+        });
+        targets.setPhysics(physics);
+        for (const props of [createCoffeeCup(), createLooseItems()]) {
+          daylight.prepareModel('machines', props);
+          lamps.prepare(props);
+          scene.add(props);
+          targets.register(props);
+        }
       }
       await fetchModel('palace'); if(closed)return;
       if(!placeMenu.options.length){
@@ -726,7 +742,7 @@ export default function initPalaceVR(root) {
           placeMenu.append(group);
         }
         const controlIds = new Set(controlViewpoints.map(point => point.id));
-        const places = [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView];
+        const places = [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView,handlingView];
         if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
         addGroup('Places', places);
         addGroup('Working controls', controlViewpoints);
@@ -771,6 +787,7 @@ export default function initPalaceVR(root) {
     equipmentLOD?.dispose();
     targets.dispose();
     furniture?.dispose();
+    physics?.dispose();
     floorShadows?.dispose();
     environmentControls.dispose();
     storm.dispose();

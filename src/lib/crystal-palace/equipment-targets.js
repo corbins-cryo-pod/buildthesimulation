@@ -1,5 +1,6 @@
 import { Box3, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import jointDefinitions from './equipment-parts.json' with { type: 'json' };
+import { getEquipmentMass } from './equipment-masses.js';
 
 const IDENTITY = new Matrix4();
 
@@ -37,6 +38,7 @@ function createStation(node) {
   const home = new Box3(new Vector3().fromArray(native), new Vector3().fromArray(native, 3));
   return {
     loose: data.looseProp === true, id: data.equipmentId, label: data.equipmentLabel || data.equipmentId, native,
+    mass: getEquipmentMass(data.equipmentId), physical: false, heldPivot: null,
     home, center: home.getCenter(new Vector3()), bounds: home.clone(), delta: new Matrix4(), overview: null,
     parts: new Map(), representations: new Set(), holds: new Set(),
   };
@@ -96,6 +98,8 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
   const stations = new Map(), registrations = new Map(), sessions = new Set();
   const intersection = new Vector3();
   const homeMatrix = new Matrix4();
+  const physicalPose = new Matrix4();
+  let physics = null;
   const changed = (station, phase) => onStationTransform?.(station.id, station.native, station.delta, phase);
   function movePart(station, id, value) {
     const part = station.parts.get(id);
@@ -111,6 +115,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     const entry = saved[station.id];
     const [x,y,z,yaw] = entry?.pose ?? [0,0,0,0];
     station.delta.makeRotationY(yaw).setPosition(x,y,z);
+    if (station.physical) physics.setPose(station.id,station.delta);
     applyStation(station);
     for (const key of station.parts.keys()) movePart(station,key,entry?.parts?.[key] ?? 0);
     changed(station, 'restore');
@@ -143,6 +148,38 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     for (const station of stations.values()) restoreStation(station);
   }
 
+  function registerBody(station) {
+    if (!physics || !station.mass) return;
+    physics.register(station.id, station.native, station.mass.kg, station.mass.anchored);
+    station.physical = true;
+    if (!station.delta.equals(IDENTITY)) physics.setPose(station.id, station.delta);
+  }
+
+  function setPhysics(engine) {
+    if (engine === physics) return;
+    for (const session of [...sessions]) session.cancel();
+    physics = engine;
+    for (const station of stations.values()) {
+      station.physical = false;
+      registerBody(station);
+    }
+  }
+
+  // Both visible LODs, navigation and the hand marker follow the solved pose.
+  // Only a resting, released object becomes a persistent placement.
+  function applyPhysicsPose(id, delta, settled) {
+    const station = stations.get(id);
+    if (!station?.physical) return;
+    station.delta.copy(delta);
+    applyStation(station);
+    if (station.heldPivot) {
+      physicalPose.multiplyMatrices(delta, homeMatrix.makeTranslation(station.center));
+      setPivot(station.heldPivot, physicalPose);
+    }
+    changed(station, settled ? 'release' : 'physics');
+    if (settled && !station.holds.has(null) && remember(station,null)) onCommit?.();
+  }
+
   function register(group) {
     if (!group || registrations.has(group)) return;
     group.updateWorldMatrix(true, true);
@@ -152,8 +189,11 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!id) return;
       const station = stations.get(id) ?? createStation(node);
       if (!station) return;
-      if (!stations.has(id) && saved[id]) restoreStation(station);
-      stations.set(id, station);
+      if (!stations.has(id)) {
+        stations.set(id, station);
+        if (saved[id]) restoreStation(station);
+        registerBody(station);
+      }
       const rep = { binding: captureNode(node), meshes: [], parts: new Map() };
       for (let parent = node.parent; parent; parent = parent.parent) {
         if (parent.userData.equipmentCell) { station.overview = rep; break; }
@@ -234,6 +274,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
           const part = wholeStation ? null : station.parts.get(partId);
           best = { id: part ? station.id + '/' + partId : station.id, stationId: station.id,
             partId: part ? partId : null, wholeStation: wholeStation || station.loose, jointType: part?.def.type, label: part ? station.label + ' · ' + part.def.label : station.label,
+            mass: !part && station.physical ? station.mass : null,
             point: h.point.clone(), distance: h.distance, bounds: part?.bounds ?? station.bounds };
         }
       }
@@ -251,6 +292,8 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     if (!partId && hit.wholeStation !== true) return null;
     if ((partId && !part) || station.holds.has(null) || station.holds.has(partId) ||
         (!part && station.holds.size)) return null;
+    const physical = !part && station.physical;
+    if (physical && !physics.begin(station.id)) return null;
     station.holds.add(partId);
     const object = new Object3D();
     object.matrixAutoUpdate = false;
@@ -262,6 +305,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     const startValue = part?.value ?? 0;
     const pose = () => station.delta.clone().multiply(part?.delta ?? IDENTITY).multiply(homeMatrix.makeTranslation(pivot));
     setPivot(object, pose());
+    if (physical) station.heldPivot = object;
     const startRotation = new Quaternion().setFromRotationMatrix(object.matrixWorld);
     const stationRotation = new Quaternion().setFromRotationMatrix(startDelta);
     const localHit = hit.point.clone().applyMatrix4(object.matrixWorld.clone().invert());
@@ -289,6 +333,8 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
           value = startValue + totalAngle;
         }
         movePart(station, partId, value);
+      } else if (physical) {
+        physics.move(station.id,physicalPose.multiplyMatrices(worldMatrix,fromPivot));
       } else {
         station.delta.copy(worldMatrix).multiply(fromPivot);
         applyStation(station);
@@ -305,6 +351,16 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       station.holds.delete(partId);
       if (part) {
         if (cancelled) movePart(station, partId, startValue);
+      } else if (physical) {
+        station.heldPivot = null;
+        if (cancelled) {
+          station.delta.copy(startDelta);
+          physics.cancel(station.id);
+          applyStation(station);
+          changed(station,'cancel');
+        } else {
+          physics.release(station.id);
+        }
       } else {
         const result = cancelled ? false : constrainRelease?.(station.id, station.native, station.delta);
         if (result === false) { station.delta.copy(startDelta); accepted = false; }
@@ -313,7 +369,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         changed(station, result === false ? 'cancel' : 'release');
       }
       setPivot(object, pose());
-      if (accepted && remember(station,partId)) onCommit?.();
+      if (!physical && accepted && remember(station,partId)) onCommit?.();
       return accepted;
     }
   }
@@ -330,6 +386,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       } else {
         for (const key of station.parts.keys()) movePart(station, key, 0);
         station.delta.identity();
+        if (station.physical) physics.setPose(station.id,station.delta);
         applyStation(station);
         changed(station, 'reset');
       }
@@ -350,5 +407,6 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!station.delta.equals(IDENTITY)) visit(station.id,station.native,station.delta);
     }
   }
-  return { register, unregister, pick, begin, reset, restore, visitMoved, snapshot: () => structuredClone(saved), dispose };
+  return { register, unregister, pick, begin, reset, restore, visitMoved, setPhysics, applyPhysicsPose,
+    snapshot: () => structuredClone(saved), dispose };
 }

@@ -3,12 +3,26 @@ import {
   Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Sprite, SpriteMaterial,
   SRGBColorSpace, Vector2, Vector3
 } from 'three';
+import { EASY_LIFT_KG, MAX_LIFT_KG, POUNDS_TO_KG } from './equipment-masses.js';
 
 const REACH = 4;
 const HOVER_INTERVAL = 90;
 const HOVER_COLOR = 0xb0ffdf;
 const HELD_COLOR = 0xffcb83;
 const WORLD_UP = new Vector3(0, 1, 0);
+
+function massAction(mass) {
+  if (mass.anchored) return 'Fixed';
+  if (mass.kg > MAX_LIFT_KG) return 'Push only';
+  return mass.kg > EASY_LIFT_KG ? 'Heavy lift' : 'Lift';
+}
+
+function massText(mass) {
+  const lbs = mass.kg / POUNDS_TO_KG;
+  const amount = lbs.toLocaleString('en-US', {maximumFractionDigits:lbs < 10 ? 1 : 0});
+  const basis = mass.basis === 'design' ? 'nominal' : mass.basis;
+  return massAction(mass)+' · '+amount+' lb '+basis;
+}
 
 // A depth-tested marker identifies the actual surface under the pointer in both eyes.
 function makeIndicator(scene, name, controller) {
@@ -22,7 +36,7 @@ function makeIndicator(scene, name, controller) {
 
   const card = document.createElement('canvas');
   card.width = 768;
-  card.height = 64;
+  card.height = 104;
   const context = card.getContext('2d');
   const texture = new CanvasTexture(card);
   texture.colorSpace = SRGBColorSpace;
@@ -40,20 +54,23 @@ function makeIndicator(scene, name, controller) {
     beam.visible = false;
     controller.add(beam);
   }
-  let shownLabel = '', cropWidth = card.width;
+  let shownLabel = '', cropWidth = card.width, cropHeight = card.height;
   return {
     show(point, distance, label, held, direction) {
       if (context && label !== shownLabel) {
         shownLabel = label;
         context.clearRect(0, 0, card.width, card.height);
         context.font = '500 32px sans-serif';
-        cropWidth = Math.min(card.width, Math.ceil(context.measureText(label).width + 36));
+        const lines = label.split('\n');
+        cropWidth = Math.min(card.width, Math.ceil(Math.max(...lines.map(line => context.measureText(line).width)) + 36));
+        cropHeight = lines.length === 1 ? 64 : card.height;
         context.fillStyle = 'rgba(17,32,30,.95)';
-        context.fillRect(0, 3, cropWidth, 58);
+        context.fillRect(0, 3, cropWidth, cropHeight-6);
         context.fillStyle = '#f5f4e6';
         context.textBaseline = 'middle';
-        context.fillText(label, 18, 32, cropWidth - 36);
-        texture.repeat.x = cropWidth / card.width;
+        lines.forEach((line,index) => context.fillText(line,18,32+index*40,cropWidth-36));
+        texture.repeat.set(cropWidth/card.width,cropHeight/card.height);
+        texture.offset.y = 1-cropHeight/card.height;
         texture.needsUpdate = true;
       }
       const scale = Math.min(4, Math.max(.45, distance));
@@ -61,9 +78,9 @@ function makeIndicator(scene, name, controller) {
       group.position.copy(point).addScaledVector(direction, -.012);
       dot.scale.setScalar(.006 * scale);
       dot.material.color.setHex(held ? HELD_COLOR : HOVER_COLOR);
-      const height = .034 * scale;
+      const height = .034 * scale * cropHeight/64;
       caption.position.y = height;
-      caption.scale.set(height * cropWidth / card.height, height, 1);
+      caption.scale.set(height * cropWidth / cropHeight, height, 1);
       if (beam) {
         beam.visible = !held;
         beam.scale.z = distance;
@@ -135,23 +152,30 @@ export function createEquipmentGrab({
     raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
   }
   function pick(whole, preview = false) {
-    return enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
+    const hit = enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
+    if (hit) hit.caption = hint(hit);
+    return hit;
   }
   function hint(hit) {
+    if (hit.mass) return hit.label+'\n'+massText(hit.mass);
     if (!hit.jointType) return hit.label;
     return (hit.jointType === 'slide' ? 'Slide · ' : 'Swing · ') + hit.label;
   }
   function acquire(input, hit) {
     if (!hit || !enabled()) return null;
     const action = targets.begin(hit);
-    if (!action) return null;
+    if (!action) {
+      if (hit.mass?.anchored) announce(hit.label+' is fixed in place.');
+      return null;
+    }
     action.object.updateWorldMatrix(true, false);
     const hold = {hit, action, initial: action.object.matrixWorld.clone(), contact: hit.point.clone()};
     hold.lastDesired = hold.initial.clone();
     hold.lastPoint = hold.contact.clone();
     hold.localContact = hold.contact.clone().applyMatrix4(new Matrix4().copy(hold.initial).invert());
     input.hold = hold;
-    announce((hit.partId ? 'Operating ' : 'Holding ') + hit.label + '.');
+    const verb = hit.partId ? 'Operating ' : hit.mass?.kg > MAX_LIFT_KG ? 'Pushing ' : 'Holding ';
+    announce(verb + hit.label + (hit.mass ? ' ('+massText(hit.mass)+')' : '') + '.');
     return hold;
   }
   function finish(input, cancel = false) {
@@ -191,10 +215,10 @@ export function createEquipmentGrab({
       hold.lastPoint.copy(point);
       hold.action.update(desired, point);
     }
-    // Reflect mechanical stops in the indicator position while dragging a hinge or slide.
+    // The cursor follows the actual control or simulated body, including travel stops and drag lag.
     hold.action.object.updateWorldMatrix(true, false);
     point.copy(hold.localContact).applyMatrix4(hold.action.object.matrixWorld);
-    input.indicator.show(point, point.distanceTo(raycaster.ray.origin), hold.hit.label, true, raycaster.ray.direction);
+    input.indicator.show(point, point.distanceTo(raycaster.ray.origin), hold.hit.caption, true, raycaster.ray.direction);
   }
   function dragMouse() {
     const hold = pointer.hold;
@@ -304,6 +328,11 @@ export function createEquipmentGrab({
       aimHand(hand);
       const hold = acquire(hand, pick(wholeStation()));
       if (hold) {
+        const actuator = hand.source?.gamepad?.hapticActuators?.[0];
+        if (actuator?.pulse && hold.hit.mass) {
+          const strength = Math.min(.38,.10 + .22*hold.hit.mass.kg/MAX_LIFT_KG);
+          try { actuator.pulse(strength,35)?.catch?.(()=>{}); } catch {}
+        }
         hold.inverseHand = controller.matrixWorld.clone().invert();
         dragHand(hand);
       }
@@ -355,7 +384,7 @@ export function createEquipmentGrab({
             aimHand(hand);
             if (refresh) hand.hit = pick(wholeStation(), true);
             if (hand.hit) {
-              hand.indicator.show(hand.hit.point, hand.hit.distance, hint(hand.hit), false, raycaster.ray.direction);
+              hand.indicator.show(hand.hit.point, hand.hit.distance, hand.hit.caption, false, raycaster.ray.direction);
             } else hand.indicator.hide();
           }
         }
@@ -363,7 +392,7 @@ export function createEquipmentGrab({
         dragMouse();
       } else if (refresh && (pointer.inside || document.pointerLockElement === canvas) && aimMouse()) {
         const hit = pick(wholeStation(), true);
-        if (hit) pointer.indicator.show(hit.point, hit.distance, hint(hit), false, raycaster.ray.direction);
+        if (hit) pointer.indicator.show(hit.point, hit.distance, hit.caption, false, raycaster.ray.direction);
         else pointer.indicator.hide();
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }

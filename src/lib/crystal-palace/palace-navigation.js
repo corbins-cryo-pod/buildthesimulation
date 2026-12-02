@@ -367,5 +367,6 @@ export async function loadNavigationData(assetBase) {
 
 export async function createNavigation(assetBase, extraFootprints = {}) {
   const {layout,footprints} = await loadNavigationData(assetBase);
-  return navigationFromData(layout,{...footprints,stations:{...footprints.stations,...extraFootprints}});
+  const roomFootprints = {...footprints, stations:{...footprints.stations, ...extraFootprints}};
+  return {...navigationFromData(layout, roomFootprints), layout, footprints:roomFootprints};
 }
