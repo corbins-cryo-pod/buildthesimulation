@@ -22,14 +22,6 @@
       [
         "Open simulator",
         "/simulations/equipment/04-01/simulator/"
-      ],
-      [
-        "Neural Interface Studio",
-        "/simulations/neural-interface-studio/"
-      ],
-      [
-        "Microfabrication Laboratory",
-        "/simulations/microfabrication/"
       ]
     ],
     "simulator": "/simulations/equipment/04-01/simulator/"
