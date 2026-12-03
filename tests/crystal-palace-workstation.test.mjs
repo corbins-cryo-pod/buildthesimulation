@@ -67,3 +67,18 @@ test('general search calls only the fixed web index and drops non-web links',asy
   const res=await onRequestGet({request:req('one & two')});assert.equal(res.status,200);
   assert.equal((await res.json()).items.length,1);assert.equal(fetchMock.mock.calls.length,1);
 });
+
+test('research search requests abstracts only from Europe PMC and returns a compact result',async t=>{
+  t.mock.method(globalThis,'fetch',async href=>{
+    const url=new URL(href);
+    assert.equal(url.origin,'https://www.ebi.ac.uk');
+    assert.equal(url.searchParams.get('query'),'peripheral nerves');
+    return Response.json({resultList:{result:[{id:'1',source:'MED',title:'Nerves',abstractText:'An abstract',ignored:'metadata'}]}});
+  });
+  const request=new Request('https://buildthesimulation.com/api/palace/web-search?q=peripheral+nerves&source=papers');
+  const res=await onRequestGet({request});
+  assert.equal(res.status,200);
+  const {items}=await res.json();
+  assert.equal(items[0].abstractText,'An abstract');
+  assert.equal(items[0].ignored,undefined);
+});

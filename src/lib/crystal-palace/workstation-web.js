@@ -1,6 +1,5 @@
-// Research indices accept browser requests. General web search uses the Palace’s fixed Wiby endpoint.
+// Wiby and Europe PMC use the Palace’s fixed upstream routes. Wikipedia supports direct browser requests.
 const wikiApi = 'https://en.wikipedia.org/w/api.php';
-const pmcApi = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
 export const sources = {web:'Web (Wiby)', wiki:'Wikipedia', papers:'Research papers'};
 
 export function destination(value, source = 'web') {
@@ -62,10 +61,10 @@ export async function loadRoute(route, signal) {
     const data=await api(new URL('/api/palace/web-search',location.origin),{q:route.query},signal);
     items=data.items.map(row=>({label:plain(row.title),detail:plain(row.snippet),route:destination(row.url)}));
   } else if (route.source === 'papers') {
-    const data = await api(pmcApi, {query:route.query, format:'json', resultType:'core', pageSize:8}, signal);
-    items = (data.resultList?.result || []).map(paper => {
+    const data=await api(new URL('/api/palace/web-search',location.origin),{q:route.query,source:'papers'},signal);
+    items = data.items.map(paper => {
       const title = plain(paper.title);
-      const source = [paper.journalTitle || paper.journalInfo?.journal?.title, paper.pubYear].filter(Boolean).join(' · ') || 'Europe PMC';
+      const source = [paper.journalTitle, paper.pubYear].filter(Boolean).join(' · ') || 'Europe PMC';
       const url = 'https://europepmc.org/article/'+encodeURIComponent(paper.source)+'/'+encodeURIComponent(paper.id);
       return {label:title, detail:source, route:{kind:'article', title, source, url,
         body:plain(paper.abstractText) || 'Europe PMC has no abstract for this record. Open the source to read more.'}};

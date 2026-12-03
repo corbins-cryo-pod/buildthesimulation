@@ -99,7 +99,8 @@ export function createAtriumWorkstation({host, exitVR, onClose}) {
       draw();return;
     }
     const request=new AbortController();pending=request;
-    timer=setTimeout(()=>request.abort(),next.kind==='reader'?25000:14000);
+    const timeout=next.source==='papers'?30000:next.kind==='reader'?25000:14000;
+    timer=setTimeout(()=>request.abort(),timeout);
     s.page={kind:'loading',title:'Connecting…',source:next.title || sources[next.source]};draw();
     try{
       let p;

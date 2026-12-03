@@ -1,16 +1,25 @@
-// The public web index is fixed. Only the search text is forwarded.
+// Each search mode has a fixed upstream. Only the search text is forwarded.
 export async function onRequestGet({request}) {
-  const q=new URL(request.url).searchParams.get('q')?.trim();
+  const params=new URL(request.url).searchParams;
+  const q=params.get('q')?.trim(), papers=params.get('source')==='papers';
   if(!q || q.length>512)return Response.json({error:'Enter up to 512 characters.'},{status:400});
-  const upstream=new URL('https://wiby.me/json/');
-  upstream.searchParams.set('q',q);
+  const upstream=papers ? new URL('https://www.ebi.ac.uk/europepmc/webservices/rest/search') : new URL('https://wiby.me/json/');
+  upstream.search=new URLSearchParams(papers?{query:q,format:'json',resultType:'core',pageSize:'8'}:{q});
   try {
     // Older Pages compatibility dates support manual redirects. Treat a redirect
     // as an upstream error without following it to a different origin.
-    const response=await fetch(upstream.href,{redirect:'manual',signal:AbortSignal.timeout(9000),
+    const response=await fetch(upstream.href,{redirect:'manual',signal:AbortSignal.timeout(papers?22000:9000),
       headers:{Accept:'application/json'}});
     if(!response.ok)return Response.json({error:'Web index returned HTTP '+response.status+'.'},{status:502});
     const rows=await response.json();
+    if(papers){
+      if(!Array.isArray(rows.resultList?.result))throw Error();
+      const items=rows.resultList.result.slice(0,8).map(p=>({
+        title:p.title,source:p.source,id:p.id,pubYear:p.pubYear,
+        journalTitle:p.journalTitle || p.journalInfo?.journal?.title,abstractText:String(p.abstractText||'').slice(0,16000)
+      }));
+      return Response.json({items},{headers:{'Cache-Control':'no-store'}});
+    }
     if(!Array.isArray(rows))throw Error();
     const items=[];
     for(const row of rows){
