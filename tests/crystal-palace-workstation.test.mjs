@@ -56,7 +56,9 @@ test('the in-world keyboard and article paging use the same screen hit coordinat
   display.select({x:253,y:551});assert.deepEqual(hits.at(-1),[1,6]);
 });
 test('general search calls only the fixed web index and drops non-web links',async t=>{
-  const fetchMock=t.mock.method(globalThis,'fetch',async url=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async (href,options)=>{
+    const url=new URL(href);
+    assert.equal(options.redirect,'manual');
     assert.equal(url.origin,'https://wiby.me');assert.equal(url.searchParams.get('q'),'one & two');
     return Response.json([{Title:'A result',URL:'https://example.org',Description:'Text'},{URL:'javascript:alert(1)'}]);
   });

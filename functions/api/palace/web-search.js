@@ -5,8 +5,11 @@ export async function onRequestGet({request}) {
   const upstream=new URL('https://wiby.me/json/');
   upstream.searchParams.set('q',q);
   try {
-    const response=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(9000)});
-    if(!response.ok)throw Error();
+    // Older Pages compatibility dates support manual redirects. Treat a redirect
+    // as an upstream error without following it to a different origin.
+    const response=await fetch(upstream.href,{redirect:'manual',signal:AbortSignal.timeout(9000),
+      headers:{Accept:'application/json'}});
+    if(!response.ok)return Response.json({error:'Web index returned HTTP '+response.status+'.'},{status:502});
     const rows=await response.json();
     if(!Array.isArray(rows))throw Error();
     const items=[];
