@@ -1,0 +1,45 @@
+.neural-atlas-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#1a1716c9;padding:clamp(0px,2vw,20px);color:#292520;font:400 15px/1.45 system-ui,sans-serif}
+.neural-atlas-overlay[hidden]{display:none}
+.neural-atlas{box-sizing:border-box;width:min(1120px,100%);height:min(850px,100%);overflow:auto;overscroll-behavior:contain;border:1px solid #8b7a60;background:#f5ecdc;box-shadow:0 20px 90px #0008}
+.neural-atlas *{box-sizing:border-box}
+.neural-atlas header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.2rem 1.4rem .9rem;background:#292520;color:#f5ecdc}
+.neural-atlas .na-kicker{font:600 .68rem/1.2 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#b9a17c}
+.neural-atlas h2,.neural-atlas h3{font-family:'Century Schoolbook',Georgia,serif;font-weight:400;line-height:1.18}
+.neural-atlas h2{font-size:clamp(1.2rem,4vw,2rem);margin:.3rem 0}
+.neural-atlas h3{margin:.25rem 0 .6rem;font-size:1.27rem}
+.neural-atlas p{margin:.35rem 0 .6rem}
+.neural-atlas header p{font-size:.87rem;margin:0;color:#deceb5}
+.neural-atlas nav,.neural-atlas .na-bar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.neural-atlas nav{padding:.6rem 1.4rem;background:#e7d9c2;border-bottom:1px solid #b6a387}
+.neural-atlas main{padding:1rem 1.4rem 1.3rem}
+.neural-atlas input,.neural-atlas select,.neural-atlas textarea,.neural-atlas button{font:inherit;color:inherit;border:1px solid #947e60;border-radius:0;background:#fbf4e8;padding:.45rem .62rem}
+.neural-atlas button{cursor:pointer}
+.neural-atlas button:hover,.neural-atlas button:focus-visible,.neural-atlas button[aria-pressed=true]{background:#322b23;color:#fff2dc}
+.neural-atlas header button{background:transparent;color:#fff0d4}
+.neural-atlas :focus-visible{outline:2px solid #9a6334;outline-offset:2px}
+.neural-atlas .na-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:.8rem 0}
+.neural-atlas .na-pane,.neural-atlas .na-card{border:1px solid #c4ad8c;padding:.7rem;background:#fbf3e6;min-width:0}
+.neural-atlas .na-pane label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.neural-atlas canvas{display:block;width:100%;height:auto;border:1px solid #715b40;margin:.6rem 0 .35rem;cursor:crosshair}
+.neural-atlas .na-caption{font-size:.82rem;color:#574838}
+.neural-atlas .na-badge{display:inline-block;padding:.12rem .42rem;border:1px solid #9a7854;color:#594028;font:600 .68rem/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.neural-atlas .na-evidence{padding:.5rem .65rem;background:#eaddc8;border-left:3px solid #9a754b;margin:.5rem 0}
+.neural-atlas a{color:#634019;text-decoration:underline}
+.neural-atlas .na-collection{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.4fr);gap:1rem;margin-top:.8rem}
+.neural-atlas .na-list{display:flex;flex-direction:column;gap:.3rem;max-height:480px;overflow:auto}
+.neural-atlas .na-list button{text-align:left}
+.neural-atlas .na-facets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.neural-atlas .na-facets label,.neural-atlas .na-form label{display:grid;gap:.2rem}
+.neural-atlas .na-facets select,.neural-atlas input:not([type=checkbox]),.neural-atlas textarea{width:100%;min-width:0}
+.neural-atlas .na-form{display:grid;gap:.55rem;margin:.55rem 0}
+.neural-atlas .na-form textarea{min-height:4rem}
+.neural-atlas .na-status{min-height:1.4em;margin-top:.6rem;color:#663e25}
+@media(max-width:620px){
+.neural-atlas header,.neural-atlas nav,.neural-atlas main{padding:.7rem}
+.neural-atlas button,.neural-atlas select{min-height:42px}
+.neural-atlas .na-panes,.neural-atlas .na-collection{grid-template-columns:1fr}
+.neural-atlas .na-list{max-height:165px}
+.neural-atlas .na-facets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.palace-stage:has(> .neural-atlas-overlay:not([hidden])){z-index:20}
+body:has(.neural-atlas-overlay:not([hidden])){overflow:hidden}
