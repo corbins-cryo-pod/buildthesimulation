@@ -5,6 +5,8 @@ import { createAtriumDoors } from './atrium-doors.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { loadFloorLighting, applyFloorLighting, createEquipmentFloorShadows } from './floor-lighting.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
+import { createAtriumWorkstation } from './atrium-workstation.js';
+import { deskView, deskFootprint } from './workstation-fixture.js';
 import { createNeuralAtlas } from './neural-atlas.js';
 import { createPalaceInroomReference } from './palace-inroom-reference.js';
 import { createEquipmentTargets } from './equipment-targets.js';
@@ -41,6 +43,7 @@ const interfaceHTML = `<div class="palace-stage">
 <div class="palace-actions">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
   <button type="button" class="palace-atlas-enter" title="Open the Neural Interface Design Atlas on the curved stainless bench">Design Atlas</button>
+  <button type="button" class="palace-desk-enter">Internet workstation</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
   <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
   <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option></select></label>
@@ -57,7 +60,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
+<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -130,16 +133,24 @@ export default function initPalaceVR(root) {
   // The scientific inspection surface is independent of GPU support. If WebGL is missing,
   // the same in-stage desktop exhibit remains usable, without pretending the room loaded.
   let renderer;
+  const deskButton=root.querySelector('.palace-desk-enter');
+  const desk=createAtriumWorkstation({host:stage,exitVR:()=>renderer?.xr.getSession()?.end(),
+    onClose:()=>{if(!closed && !renderer?.xr.isPresenting)(renderer?canvas:deskButton).focus({preventScroll:true});}});
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:'high-performance' }); }
   catch {
     announce('A WebGL 2 browser is required to draw the Simulation Laboratory. Open this page in Meta Quest Browser, Chrome, Edge, Firefox, or Safari with hardware graphics enabled.');
-    for (const button of root.querySelectorAll('button, select')) button.disabled = true;
+    for (const button of root.querySelectorAll('button, select')) {
+      if(!button.closest('.palace-webdesk'))button.disabled=true;
+    }
     const fallbackAtlas=createNeuralAtlas({scene:new THREE.Scene(),host:stage,announce});
+    deskButton.disabled=false;
+    listen(deskButton,'click',()=>{fallbackAtlas.close();desk.open(false);});
+    if(firstParams.get('location')==='workstation')desk.open(false);
     atlasButton.disabled=false;
     const openFallback=()=>fallbackAtlas.open(null,{xr:false});
     listen(atlasButton,'click',openFallback);
     if(directAtlas)openFallback();
-    const disposeFallback=()=>{closed=true;abort.abort();fallbackAtlas.dispose();root.replaceChildren();instances.delete(root);};
+    const disposeFallback=()=>{closed=true;abort.abort();desk.dispose();fallbackAtlas.dispose();root.replaceChildren();instances.delete(root);};
     instances.set(root,disposeFallback);
     listen(document,'astro:before-swap',disposeFallback);
     listen(window,'pagehide',e=>{if(!e.persisted)disposeFallback();});
@@ -159,6 +170,7 @@ export default function initPalaceVR(root) {
   const atlas=createNeuralAtlas({scene,host:stage,announce});
   let atlasFixture=null, reopenAtlasXR=false;
   function openAtlas(design) {
+    desk.close();
     const xr=renderer.xr.isPresenting;
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     resetInput();
@@ -329,18 +341,34 @@ export default function initPalaceVR(root) {
     placeMenu.value=String(index);
     place('At ' + point.label + '.', point);
   }
-  let pendingAtlasLocation=false;
+  let pendingVisit=null;
+  function visitDesk(){
+    if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+    resetInput();equipmentGrab?.cancelAll();atlas.close();referencePanel.close();environmentControls.endXR();
+    const weatherUI=stage.querySelector('.palace-environment');
+    if(weatherUI)weatherUI.open=false;
+    for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
+    preview.visible=false;
+    const index=destinations.findIndex(p=>p.id===deskView.id);
+    if(index>=0)jumpTo(index);else pendingVisit=deskView.id;
+    desk.open(renderer.xr.isPresenting);
+  }
+  function useDesk(ray){
+    if(!ready || atlas.isOpen || environmentControls.isOpen || referencePanel.isOpen)return false;
+    return desk.select(ray,nav.blocksWallControl,visitDesk);
+  }
+  listen(deskButton,'click',visitDesk);
   function visitAtlas(){
     const index=destinations.findIndex(p=>p.id==='atlas');
     if(index>=0) jumpTo(index);
-    else pendingAtlasLocation=true;
+    else pendingVisit='atlas';
     openAtlas();
   }
   listen(atlasButton,'click',visitAtlas);
-  listen(placeMenu,'change',() => {atlas.close();referencePanel.close();jumpTo(Number(placeMenu.value));});
+  listen(placeMenu,'change',() => {desk.close();atlas.close();referencePanel.close();jumpTo(Number(placeMenu.value));});
 
   function move(side, forward, dt) {
-    if (atlas.isOpen || referencePanel.isOpen || !feet || (!side && !forward)) return;
+    if (desk.isOpen || atlas.isOpen || referencePanel.isOpen || !feet || (!side && !forward)) return;
     const len = Math.hypot(side,forward);
     if (len>1) { side/=len; forward/=len; }
     const yaw = renderer.xr.isPresenting ? Math.atan2(-headForward.x,-headForward.z) : freeYaw;
@@ -360,7 +388,7 @@ export default function initPalaceVR(root) {
     rig.position.x-=trackedHead.x; rig.position.z-=trackedHead.z;
   }
   function look(dx,dy) {
-    if (renderer.xr.isPresenting || atlas.isOpen || referencePanel.isOpen) return;
+    if (renderer.xr.isPresenting || desk.isOpen || atlas.isOpen || referencePanel.isOpen) return;
     freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
     rig.rotation.y=freeYaw; camera.rotation.x=pitch;
   }
@@ -378,6 +406,7 @@ export default function initPalaceVR(root) {
     referenceRay.ray.copy(consoleRay.ray);
     referenceRay.far=18;
     let handled=atlas.isOpen ? (atlas.select(referenceRay),true) : useAtlasFixture(referenceRay);
+    if(!handled)handled=useDesk(referenceRay);
     if(!handled)handled=referencePanel.select(referenceRay);
     if(!handled)handled=environmentControls.selectWallRay(consoleRay.ray);
     if(!handled && targetMenu.value==='inspect' && !environmentControls.isOpen) {
@@ -386,7 +415,7 @@ export default function initPalaceVR(root) {
     }
     if(!handled)return;
     clickedConsole = true;
-    if(!atlas.isOpen)canvas.focus({preventScroll:true});
+    if(!atlas.isOpen && !desk.isOpen)canvas.focus({preventScroll:true});
     event.preventDefault();
     event.stopImmediatePropagation();
   }, {capture:true});
@@ -518,7 +547,7 @@ export default function initPalaceVR(root) {
   let atlasSqueezeConsumed=false;
   for(const {controller} of controllers){
     const squeeze=e=>{
-      if(!ready || !renderer.xr.isPresenting || !controller.visible ||
+      if(!ready || desk.isOpen || !renderer.xr.isPresenting || !controller.visible ||
          e.data?.targetRayMode!=='tracked-pointer' || equipmentGrab?.isHolding(controller))return;
       controller.getWorldPosition(referenceRay.ray.origin);
       controller.getWorldQuaternion(rayQuat);
@@ -536,11 +565,12 @@ export default function initPalaceVR(root) {
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
     wholeStation: () => targetMenu.value === 'station',
-    enabled: () => ready && !closed && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
+    enabled: () => ready && !closed && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
   listen(targetMenu, 'change', () => {
+    desk.close();
     atlas.close();
     referencePanel.close();
     equipmentGrab.cancelAll();
@@ -577,6 +607,7 @@ export default function initPalaceVR(root) {
         referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
         referenceRay.far=4;
         if(atlas.isOpen){atlas.select(referenceRay);return;}
+        if(useDesk(referenceRay) || desk.isOpen)return;
         if(useAtlasFixture(referenceRay))return;
         if(referencePanel.select(referenceRay))return;
         if(environmentControls.selectXR(item.controller))return;
@@ -588,12 +619,12 @@ export default function initPalaceVR(root) {
         item.aiming=!environmentControls.isOpen;
         return;
       }
-      item.aiming=!atlas.isOpen && !referencePanel.isOpen && !environmentControls.selectXR(item.controller);
+      item.aiming=!desk.isOpen && !atlas.isOpen && !referencePanel.isOpen && !environmentControls.selectXR(item.controller);
     });
     item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',()=>{
       if (equipmentGrab.isHolding(item.controller)) {item.aiming=false;item.line.visible=false;preview.visible=false;return;}
-      if (!item.aiming || atlas.isOpen || referencePanel.isOpen || !renderer.xr.isPresenting) return;
+      if (!item.aiming || desk.isOpen || atlas.isOpen || referencePanel.isOpen || !renderer.xr.isPresenting) return;
       const hit=landing(item);item.aiming=false;item.line.visible=false;preview.visible=false;
       if(hit){ const p=nav.teleport(feet,hit.target.x,hit.target.z,hit.target.y); if(p)place(null,p); }
     });
@@ -630,7 +661,7 @@ export default function initPalaceVR(root) {
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
     if(reopenAtlasXR){reopenAtlasXR=false;renderer.xr.updateCamera(camera);openAtlas();}
-    if(atlas.isOpen){
+    if(atlas.isOpen || desk.isOpen){
       // Keep an aiming ray on the inspection plane while disabling locomotion and teleport.
       for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.scale.z=1.48;item.line.material.color.setHex(0xddc7a0);}
       preview.visible=false;
@@ -665,7 +696,10 @@ export default function initPalaceVR(root) {
       jumpTo(controlStops[(current + 1) % controlStops.length]);
     } else if (next && !nextPlaceHeld && nav.landmarks.length) {
       const atlasIndex=destinations.findIndex(p=>p.id==='atlas');
-      jumpTo(locationIndex===nav.landmarks.length-1 && atlasIndex>=0 ? atlasIndex : locationIndex<nav.landmarks.length ? (locationIndex+1)%nav.landmarks.length : 0);
+      const deskIndex=destinations.findIndex(p=>p.id===deskView.id);
+      if(locationIndex===atlasIndex && deskIndex>=0)jumpTo(deskIndex);
+      else if(locationIndex===nav.landmarks.length-1 && atlasIndex>=0)jumpTo(atlasIndex);
+      else jumpTo(locationIndex<nav.landmarks.length ? (locationIndex+1)%nav.landmarks.length : 0);
     }
     nextControlHeld=nextControl; nextPlaceHeld=next;
     move(side,forward,dt);
@@ -706,6 +740,7 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    if(desk.isOpen)desk.open(true);
     reopenAtlasXR=atlas.isOpen;atlas.close();
     referencePanel.close();
     syncWeatherActivity();
@@ -719,6 +754,7 @@ export default function initPalaceVR(root) {
     environmentControls.endXR();
     syncWeatherActivity();
     sessionRequested=null;if(closed)return;
+    if(desk.isOpen)desk.open(false);
     const yaw=Math.atan2(-headForward.x,-headForward.z);
     if(feet)place(null,{...feet,yaw:Number.isFinite(yaw)?yaw:freeYaw});
     firstHeadPose=true;preview.visible=false;
@@ -851,7 +887,9 @@ export default function initPalaceVR(root) {
         if (closed) return;
         const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
         const benches = createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
-        const navigation = navigationFromData(layout,roomFootprints,benches);
+        const fixedFurniture={...roomFootprints,benches:[...roomFootprints.benches,deskFootprint]};
+        const navigation = navigationFromData(layout,fixedFurniture,benches);
+        desk.mount(scene);
         furniture = createTableModel(benches);
         lamps.prepare(furniture.group);
         scene.add(furniture.group);
@@ -860,7 +898,7 @@ export default function initPalaceVR(root) {
         targets.attachTables(furniture);
         nav = navigation;
         physics = createPalacePhysics({
-          layout, footprints:{...roomFootprints, benches:[...roomFootprints.benches,...benches.extensions]},
+          layout, footprints:{...fixedFurniture, benches:[...fixedFurniture.benches,...benches.extensions]},
           onPose:(id, delta, settled) => targets.applyPhysicsPose(id, delta, settled)
         });
         targets.setPhysics(physics);
@@ -889,11 +927,11 @@ export default function initPalaceVR(root) {
         const controlIds = new Set(controlViewpoints.map(point => point.id));
         const places = [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView,handlingView];
         if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
-        places.push(atlasView);
+        places.push(atlasView,deskView);
         addGroup('Places', places);
         addGroup('Working controls', controlViewpoints);
-        const requested = pendingAtlasLocation ? 'atlas' : new URL(location.href).searchParams.get('location');
-        pendingAtlasLocation=false;
+        const requested = pendingVisit ?? new URL(location.href).searchParams.get('location');
+        pendingVisit=null;
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;
         locationIndex = Math.max(0, destinations.indexOf(start));
         placeMenu.value = String(locationIndex);
@@ -936,7 +974,7 @@ export default function initPalaceVR(root) {
     furniture?.dispose();
     physics?.dispose();
     floorShadows?.dispose();
-    atlas.dispose();referencePanel.dispose();
+    desk.dispose();atlas.dispose();referencePanel.dispose();
     environmentControls.dispose();
     storm.dispose();
     lamps.dispose();

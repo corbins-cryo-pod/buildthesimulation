@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import preact from "@astrojs/preact";
+import { onRequestGet as searchWorkstationWeb } from "./functions/api/palace/web-search.js";
 import { fileURLToPath } from "node:url";
 import { unpack as unpackEquipmentRevisions } from "./scripts/unpack-equipment-revisions.mjs";
 import { unpackPalaceForest } from "./scripts/unpack-palace-forest.mjs";
@@ -45,7 +46,18 @@ const equipmentRevisions = {
 // https://astro.build/config
 export default defineConfig({
   site: "https://buildthesimulation.com",
-  integrations: [preact(), equipmentRevisions, technicalPublication],
+  integrations: [{
+    name: "palace-workstation-search-dev",
+    hooks: {"astro:server:setup": ({server}) => {
+      server.middlewares.use("/api/palace/web-search", async (req, res) => {
+        if (req.method !== "GET") { res.statusCode=405; res.end(); return; }
+        const request = new Request(new URL(req.url || "/", "http://localhost"));
+        const result = await searchWorkstationWeb({request});
+        res.writeHead(result.status, Object.fromEntries(result.headers));
+        res.end(await result.text());
+      });
+    }},
+  }, preact(), equipmentRevisions, technicalPublication],
   // Bump a formatter version on logic changes so Astro invalidates cached Markdown.
   markdown: { remarkPlugins: [[remarkCompanyBriefs, { version: 1 }], [remarkDeviceSheets, { version: 2 }]] },
   redirects: {

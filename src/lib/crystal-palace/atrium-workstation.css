@@ -1,0 +1,53 @@
+.palace-webdesk {
+  --ink:#232e2b; --paper:#f6f0e1; --brass:#bea474; --green:#284d3f;
+  width:min(52rem,94vw); max-width:94vw; padding:0; color:var(--ink); background:var(--paper);
+  border:2px solid var(--brass); border-radius:6px; box-shadow:0 16px 80px #10181777;
+  font:1rem/1.4 "TeX Gyre Schola",Georgia,serif; color-scheme:light;
+}
+.palace-webdesk[open] {display:flex;flex-direction:column;max-height:88dvh;margin:auto;}
+.palace-webdesk::backdrop {background:rgb(19 27 25 / .55);}
+.palace-webdesk * {box-sizing:border-box;}
+.palace-webdesk [hidden] {display:none;}
+.palace-webdesk .webdesk-head {display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--ink);color:#fbf3dd;padding:.9rem 1.3rem;border-bottom:3px double var(--brass);}
+.palace-webdesk .webdesk-head small,.palace-webdesk label,.webdesk-imprint {font:700 .89rem/1.3 "Twentieth Century",Arial,sans-serif;letter-spacing:.045em;}
+.palace-webdesk .webdesk-head small {color:#dcc59b;}
+.palace-webdesk .webdesk-head h2,.palace-webdesk .webdesk-body h3 {margin:0;text-align:left;text-transform:none;letter-spacing:normal;}
+.palace-webdesk .webdesk-head h2 {font:400 clamp(1.5rem,4vw,2.25rem)/1.22 "TeX Gyre Schola",Georgia,serif;color:inherit;}
+.palace-webdesk button,.palace-webdesk input,.palace-webdesk select,.palace-webdesk nav a {
+  min-height:42px;padding:.42rem .7rem;border:1px solid #aaa18b;border-radius:3px;
+  font:500 1rem/1.25 system-ui,sans-serif;color:var(--ink);background:#fffaf0;
+}
+.palace-webdesk button,.palace-webdesk select,.palace-webdesk nav a {cursor:pointer;}
+.palace-webdesk :is(button,a,input,select):focus-visible {outline:3px solid #966c24;outline-offset:2px;}
+.palace-webdesk .webdesk-head button {color:var(--paper);background:transparent;border-color:#b5a78e;}
+.palace-webdesk form {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:.65rem;padding:1rem 1.3rem .5rem;margin:0;}
+.palace-webdesk label {display:grid;gap:.24rem;min-width:0;}
+.palace-webdesk input,.palace-webdesk select {width:100%;}
+.palace-webdesk .webdesk-go {background:var(--green);border-color:var(--green);color:white;}
+.palace-webdesk nav {display:flex;gap:.42rem;align-items:center;border-bottom:1px solid #ada28c;padding:.15rem 1.3rem .65rem;background:transparent;}
+.palace-webdesk nav a {margin-left:auto;display:inline-flex;align-items:center;text-decoration:underline;}
+.palace-webdesk button:disabled {opacity:.46;cursor:default;}
+.palace-webdesk .webdesk-body {overflow:auto;overscroll-behavior:contain;min-height:0;padding:1rem 1.3rem 1.3rem;text-align:left;}
+.palace-webdesk .webdesk-body h3 {font:normal 1.45rem/1.3 "TeX Gyre Schola",Georgia,serif;color:var(--ink);}
+.palace-webdesk .webdesk-body p {font:inherit;color:inherit;text-align:left;margin:.6rem 0;}
+.palace-webdesk .webdesk-body a {color:var(--green);text-decoration:underline;}
+.palace-webdesk .webdesk-shelf {margin:.75rem 0 0;padding:0;list-style:none;border-top:1px solid #b7a98a;}
+.palace-webdesk .webdesk-shelf li {margin:0;padding:0;list-style:none;}
+.palace-webdesk .webdesk-shelf button {width:100%;display:grid;gap:.25rem;border:0;border-bottom:1px solid #c4b79b;border-radius:0;padding:.65rem .4rem;text-align:left;background:transparent;}
+.palace-webdesk .webdesk-shelf button:hover {background:#e8dfca;}
+.palace-webdesk .webdesk-shelf strong {font:700 1.07rem "TeX Gyre Schola",Georgia,serif;}
+.palace-webdesk .webdesk-shelf span {font:.9rem/1.4 system-ui,sans-serif;color:#4d584e;}
+.palace-webdesk .webdesk-text {white-space:pre-line;}
+.palace-webdesk iframe {width:100%;height:45dvh;border:1px solid #b7a98a;background:#fff;}
+@media(max-width:540px){
+  .palace-webdesk form {grid-template-columns:minmax(0,1fr) auto;padding:.65rem .8rem;}
+  .palace-webdesk .webdesk-address {grid-column:1/-1;}
+  .palace-webdesk .webdesk-body,.palace-webdesk .webdesk-head,.palace-webdesk nav {padding-left:.8rem;padding-right:.8rem;}
+}
+html[data-theme="dark"] .palace-webdesk {--paper:#292925;--ink:#eee5d5;--green:#bad4bc;color-scheme:dark;}
+html[data-theme="dark"] .palace-webdesk .webdesk-head {background:#1c231f;}
+html[data-theme="dark"] .palace-webdesk :is(button,input,select,nav a) {background:#333630;color:var(--ink);border-color:#93866e;}
+html[data-theme="dark"] .palace-webdesk .webdesk-go {background:#365a46;color:white;}
+html[data-theme="dark"] .palace-webdesk .webdesk-shelf button {background:transparent;}
+html[data-theme="dark"] .palace-webdesk .webdesk-shelf button:hover {background:#393e35;}
+html[data-theme="dark"] .palace-webdesk .webdesk-shelf span {color:#d4c8ad;}
