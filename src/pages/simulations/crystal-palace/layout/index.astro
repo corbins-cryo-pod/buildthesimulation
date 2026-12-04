@@ -1,0 +1,18 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+---
+<Layout pageTitle="Furniture Layout Studio" compactHeader={true} wide={true} description="Arrange the Simulation Laboratory worktables in three dimensions.">
+  <header class="studio-heading"><div><h1>Furniture Layout Studio</h1><p>Crystal Palace · Ground floor · Dimensions in metres</p></div><a href="/simulations/crystal-palace/">Return to the laboratory</a></header>
+  <div data-furniture-studio></div>
+  <noscript>Enable JavaScript to arrange the laboratory.</noscript>
+</Layout>
+<script>
+  import { mountFurnitureStudio } from '../../../../lib/crystal-palace/furniture-studio.js';
+  const host = document.querySelector('[data-furniture-studio]');
+  if (host instanceof HTMLElement) mountFurnitureStudio(host);
+</script>
+<style>
+  .studio-heading{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
+  .studio-heading h1{margin:.3rem 0;font-size:clamp(1.6rem,3vw,2.5rem)}
+  .studio-heading p{margin:.3rem 0 1rem;opacity:.75}
+</style>
