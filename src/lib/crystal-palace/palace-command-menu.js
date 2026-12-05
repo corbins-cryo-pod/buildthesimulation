@@ -18,7 +18,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   const pos=new THREE.Vector3(),dir=new THREE.Vector3(),q=new THREE.Quaternion(),ray=new THREE.Raycaster(undefined,undefined,.01,8);
   const dot=new THREE.Mesh(new THREE.CircleGeometry(.009,16),new THREE.MeshBasicMaterial({color:0xf5d293,depthTest:false,depthWrite:false}));dot.renderOrder=2001;dot.visible=false;panel.add(dot);
   function text(s,x,y,size=26,color='#e6dfce',bold=false){ctx.fillStyle=color;ctx.font=(bold?'600 ':'')+size+'px system-ui,sans-serif';ctx.fillText(s,x,y);}
-  function fit(s,w,size){ctx.font='500 '+size+'px system-ui,sans-serif';let t=String(s);while(t.length&&ctx.measureText(t).width>w)t=t.slice(0,-1);return t===s?t:t.slice(0,-1)+'…';}
+  function fit(s,w,size){ctx.font='500 '+size+'px system-ui,sans-serif';const full=String(s);let t=full;if(ctx.measureText(t).width<=w)return t;while(t.length&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…';}
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
   function button(x,y,w,h,label,key,{selected=false,disabled=false,detail='',danger=false}={}){
     const target={x,y,w,h,label,key,disabled,detail,selected};targets.push(target);
@@ -46,7 +46,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Operate instruments','mode:parts',{selected:!s.construction&&s.mode==='parts',detail:'Use handles, knobs and moving parts'}],['Move instruments','mode:station',{selected:!s.construction&&s.mode==='station',detail:'Physical weight and placement rules'}],['Inspect equipment','mode:inspect',{selected:!s.construction&&s.mode==='inspect',detail:'Read references and documentation'}],['Construction mode','mode:construction',{selected:s.construction,detail:'Layout draft; unrestricted placement'}],['Design Atlas','atlas',{disabled:s.construction}],['Internet workstation','desk',{disabled:s.construction}]],194,98);
     }else if(tab==='locations'){
       heading('Travel within the Palace','Select a destination. Blocked locations are not available.');
-      button(38,185,350,49,'Room viewpoints','locations:places',{selected:locGroup==='places'});button(400,185,350,49,'Equipment stops','locations:controls',{selected:locGroup==='controls'});button(762,185,390,49,'Return to entrance','entrance');
+      button(38,185,350,49,'Room viewpoints','locations:places',{selected:locGroup==='places'});button(400,185,350,49,'Equipment stops','locations:controls',{selected:locGroup==='controls'});button(762,185,390,49,'Return to main hall','entrance');
       const items=(s.locations||[]).filter(v=>locGroup==='controls'?v.control:!v.control),p=menuPageItems(items,locPage,8);locPage=p.page;
       items.length?p.items.forEach((v,i)=>button(38+i%2*566,250+Math.floor(i/2)*83,548,72,v.label,'location:'+v.index,{disabled:!v.available,selected:v.current,detail:v.available?'Teleport to viewpoint':'Blocked by current layout'})):text('No locations in this group.',38,300);
       button(38,595,350,55,'Previous','locations:prev',{disabled:p.page===0});text('Page '+(p.page+1)+' / '+p.pages,476,630,24);button(802,595,350,55,'Next','locations:next',{disabled:p.page+1>=p.pages});
@@ -57,7 +57,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const model=getConstruction();const items=model?.items||[];
         text(fit(model?.title||'Construction tools',1100,24),38,204,24,'#dec89b',true);
         items.forEach((v,i)=>button(38+i%2*566,222+Math.floor(i/2)*58,548,51,v.text,'construct:'+v.key));
-        if(model?.message)text(fit(model.message,1100,20),38,720,20,'#c6c7b5');
+        
       }
     }else if(tab==='environment'){
       heading('Environment','Changes apply immediately in the actual room.');
@@ -73,10 +73,10 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       text('Save a construction draft before reloading. Shared owner edits retain their normal save rules.',38,520,20,'#bbc3b5');
     }else if(tab==='session'){
       heading('Save and session',s.account||'Shared-world status unavailable');
-      pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Save shared simulation','world:save',{detail:'Owner changes, subject to server authorization'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
+      pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
       text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
     }
-    rect(28,761,1144,87,'#1c241f');text(fit(note||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text('Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text('Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
     if(!xr){desktop.replaceChildren();const t=document.createElement('strong');t.textContent='Laboratory Control · '+tab;desktop.append(t);for(const a of targets){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.disabled=a.disabled;b.setAttribute('aria-pressed',String(a.selected||false));b.onclick=()=>choose(a.key);desktop.append(b);}const p=document.createElement('p');p.textContent=note;p.style.flexBasis='100%';desktop.append(p);}
   }
   function close(){if(!open)return;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
@@ -99,7 +99,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     if(xr){if(position&&quaternion){pos.copy(position);q.copy(quaternion);dir.set(0,0,-1).applyQuaternion(q);}else if(camera){camera.updateWorldMatrix(true,false);camera.getWorldPosition(pos);camera.getWorldDirection(dir);}dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();panel.position.copy(pos).addScaledVector(dir,1.48);panel.position.y-=.05;panel.lookAt(pos);panel.updateMatrixWorld(true);}
     paint();
   }
-  function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
+  function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel,false)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
   function select(controller){if(!open)return false;const h=hit(controller);if(h?.target&&!h.target.disabled)choose(h.target.key);return true;}
   function frame(controllers){if(!open||!xr)return;let next=null;dot.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.material.color.setHex(0xe5c68d);const h=hit(item.controller);item.line.scale.z=h?.h.distance||1.5;if(h){next=h.target?.key||null;dot.position.copy(panel.worldToLocal(h.h.point.clone()));dot.position.z=.004;dot.visible=true;}}if(next!==hovered){hovered=next;paint();}}
   return {get isOpen(){return open;},show,close,select,frame,refresh:paint,dispose(){disposed=true;close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
