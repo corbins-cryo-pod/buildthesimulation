@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createDesktopMonitors} from '../src/lib/crystal-palace/desktop-monitors.js';
+
+test('personal screens keep geometry across reloads and discard their live sources', async t => {
+  const values = new Map(), videos = [], tracks = [];
+  const context = {fillRect() {}, fillText() {}};
+  const makeVideo = () => {
+    const video = {videoWidth: 600, videoHeight: 900, play: async () => {}, pause() {}};
+    videos.push(video);
+    return video;
+  };
+  const shim = (obj, key, value) => {
+    const previous = Object.getOwnPropertyDescriptor(obj, key);
+    Object.defineProperty(obj, key, {value, configurable: true});
+    t.after(() => previous ? Object.defineProperty(obj, key, previous) : delete obj[key]);
+  };
+  shim(globalThis, 'document', {createElement: tag => tag === 'video' ? makeVideo() : {getContext: () => context}});
+  shim(globalThis, 'localStorage', {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)});
+  let getSource = async () => {
+    const track = new EventTarget();
+    track.readyState = 'live';
+    track.stop = () => { track.readyState = 'ended'; };
+    tracks.push(track);
+    return {getTracks: () => [track], getAudioTracks: () => [], getVideoTracks: () => [track]};
+  };
+  shim(navigator, 'mediaDevices', {getDisplayMedia: () => getSource()});
+  const scene = new THREE.Scene();
+  const create = () => createDesktopMonitors({scene, onChange() {}});
+  let monitors = create();
+  const eye = new THREE.Vector3(1, 1.65, 3), look = new THREE.Vector3(0, 0, -1);
+  const act = (action, inVR = false) => monitors.act(action, eye, look, inVR);
+  act('add'); act('size-55'); act('size-up');
+  const first = scene.children[0];
+  assert.ok(Math.abs(Math.hypot(first.scale.x, first.scale.y) - 56 * .0254) < 1e-8);
+  act('add'); act('add');
+  assert.equal(new Set(scene.children.map(m => m.position.x)).size, 3);
+  assert.equal(monitors.pick(new THREE.Raycaster(eye, look), () => true), false);
+  assert.equal(monitors.pick(new THREE.Raycaster(eye, look)), true);
+  assert.equal(monitors.state().number, 1);
+  assert.equal(act('share', true).promise, undefined);
+  await act('share').promise;
+  assert.equal(monitors.state().sharing, true);
+  assert.ok(first.children[2].scale.x < 1);
+  assert.ok(first.children[2].material.map.isVideoTexture);
+  assert.equal(videos[0].muted, true);
+  const source = getSource;
+  getSource = async () => { throw new DOMException('Cancel','NotAllowedError'); };
+  await act('share').promise;
+  assert.equal(monitors.state().sharing, true);
+  getSource = source;
+  tracks[0].dispatchEvent(new Event('ended'));
+  assert.equal(monitors.state().sharing, false);
+  assert.equal(videos[0].srcObject, null);
+  await act('share').promise;
+  act('stop');
+  assert.equal(tracks[1].readyState, 'ended');
+  monitors.dispose(); monitors = create();
+  assert.equal(monitors.state().count, 3);
+  assert.equal(monitors.state().inches, 56);
+  assert.equal(monitors.state().sharing, false);
+  assert.deepEqual(scene.children[0].position.toArray(), [1, 1.65, 1.5]);
+  assert.deepEqual(Object.keys(JSON.parse([...values.values()][0])[0]).sort(), ['inches','number','position','yaw']);
+
+  let resume;
+  getSource = () => new Promise(resolve => {resume = resolve;});
+  const pending = act('share').promise;
+  act('remove');
+  resume(await source());
+  await pending;
+  assert.equal(tracks.at(-1).readyState, 'ended');
+  eye.x = -3;
+  assert.deepEqual(act('move', true), {close: true});
+  assert.equal(scene.children[0].position.x, -3);
+  monitors.dispose();
+  assert.equal(scene.children.length, 0);
+});

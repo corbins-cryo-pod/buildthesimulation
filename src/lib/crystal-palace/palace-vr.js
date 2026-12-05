@@ -29,6 +29,7 @@ import { createPalacePhysics } from './palace-physics.js';
 import { createLooseItems, looseFootprints, handlingView } from './palace-loose-items.js';
 import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import {createConstructionMode} from './palace-construction.js';
+import {createDesktopMonitors} from './desktop-monitors.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
 import './palace-vr.css';
 
@@ -48,6 +49,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-construction-enter" disabled>Construction Mode</button>
   <button type="button" class="palace-atlas-enter" title="Open the Neural Interface Design Atlas on the curved stainless bench">Design Atlas</button>
   <button type="button" class="palace-desk-enter">Internet workstation</button>
+  <button type="button" class="palace-monitors-enter" disabled>Desktop monitors</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
   <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
   <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option></select></label>
@@ -218,6 +220,15 @@ export default function initPalaceVR(root) {
 
   let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
+  const monitorsButton=root.querySelector('.palace-monitors-enter');
+  const monitors=createDesktopMonitors({scene,onChange:()=>commandMenu?.refresh()});
+  function openPickedMonitor(ray){
+    if(!desk.isOpen && !atlas.isOpen && !referencePanel.isOpen && !environmentControls.isOpen && monitors.pick(ray,nav?.blocksWallControl)){
+      openCommand('monitors');
+      return true;
+    }
+    return false;
+  }
   let accountRole='visitor';
   const eyePosition = new THREE.Vector3();
   let nav = null, feet = null, ready = false, xrAvailable = false, startingXR = false;
@@ -415,6 +426,7 @@ export default function initPalaceVR(root) {
     referenceRay.far=18;
     if(commandMenu?.isOpen){event.preventDefault();event.stopImmediatePropagation();return;}
     if(construction?.active){if(construction.click(referenceRay)){event.preventDefault();event.stopImmediatePropagation();}return;}
+    if(openPickedMonitor(referenceRay)){clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;}
     let handled=atlas.isOpen ? (atlas.select(referenceRay),true) : useAtlasFixture(referenceRay);
     if(!handled)handled=useDesk(referenceRay);
     if(!handled)handled=referencePanel.select(referenceRay);
@@ -571,10 +583,16 @@ export default function initPalaceVR(root) {
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
     getState:()=>({construction:!!construction?.active,mode:targetMenu.value,quality,performance:performanceMode,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
-      locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
+      monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
+      if(key.startsWith('monitor:')){
+        const inVR=renderer.xr.isPresenting;
+        const eye=inVR?localHead.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position):camera.getWorldPosition(new THREE.Vector3());
+        const direction=inVR?headForward:camera.getWorldDirection(new THREE.Vector3());
+        return monitors.act(key.slice(8),eye,direction,inVR);
+      }
       if(key.startsWith('mode:')){selectMode(key.slice(5));return {tab:key.endsWith('construction')?'build':'modes'};}
       if(key==='atlas'||key==='desk'){if(construction?.active)return {note:'Exit construction to use scientific exhibits.'};commandMenu.close();if(key==='atlas')visitAtlas();else visitDesk();return {close:true};}
       if(key.startsWith('location:')||key==='entrance'){const i=key==='entrance'?destinations.findIndex(p=>p.id===nav.spawn.id):Number(key.slice(9));if(i<0&&nav.spawn){place(null,nav.spawn);return {close:true};}const p=destinations[i];if(!p||nav.floorAt(p.x,p.z,p.y)===null)return {note:'Location is blocked by the current layout.'};jumpTo(i);return {close:true};}
@@ -601,6 +619,7 @@ export default function initPalaceVR(root) {
       return {};
     }});
   listen(commandButton,'click',()=>openCommand());
+  listen(monitorsButton,'click',()=>{commandMenu?.close();openCommand('monitors');});
   function toggleConstruction(){
     if(!ready||!construction)return;
     if(construction.active){construction.exit();return;}
@@ -681,6 +700,7 @@ export default function initPalaceVR(root) {
         item.controller.getWorldQuaternion(rayQuat);
         referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
         referenceRay.far=4;
+        if(openPickedMonitor(referenceRay))return;
         if(atlas.isOpen){atlas.select(referenceRay);return;}
         if(useDesk(referenceRay) || desk.isOpen)return;
         if(useAtlasFixture(referenceRay))return;
@@ -816,7 +836,7 @@ export default function initPalaceVR(root) {
     enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
     placeMenu.disabled=!ready||!!construction?.active;
     resetEquipment.disabled=!ready||!!construction?.active;
-    buildButton.disabled=!ready||!construction;commandButton.disabled=!ready;
+    buildButton.disabled=!ready||!construction;commandButton.disabled=monitorsButton.disabled=!ready;
   }
   if (navigator.xr && window.isSecureContext) {
     navigator.xr.isSessionSupported('immersive-vr').then(yes=>{
@@ -1087,7 +1107,7 @@ export default function initPalaceVR(root) {
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
-    commandMenu?.dispose();construction?.dispose();
+    commandMenu?.dispose();monitors.dispose();construction?.dispose();
     equipmentLOD?.dispose();
     targets.dispose();
     furniture?.dispose();
