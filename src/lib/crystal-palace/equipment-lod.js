@@ -25,6 +25,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
     if (equipmentCell) tiles.push({ code: equipmentCell, bounds: equipmentBounds,
       triangles: detailTriangles, low: node, high: null, wanted: false, lastUse: 0, retry: 0 });
   });
+  let enabled = true;
   let stopped = false, fetching = false, lastEye = null, lastCheck = -Infinity;
   let queue = [];
 
@@ -63,7 +64,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
   }
 
   async function next() {
-    if (stopped || fetching) return;
+    if (stopped || !enabled || fetching) return;
     const tile = queue.find(item => !item.high && item.retry <= performance.now());
     if (!tile) return;
     fetching = true;
@@ -96,7 +97,7 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
   }
 
   function update(point) {
-    if (stopped || !point) return;
+    if (stopped || !enabled || !point) return;
     const eye = { x: point.x, y: point.y + 1.5, z: point.z };
     const now = performance.now();
     if (lastEye && now - lastCheck < 1000 && Math.hypot(
@@ -139,5 +140,5 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
   }
   signal?.addEventListener('abort', dispose, { once: true });
   if (signal?.aborted) dispose();
-  return { update, dispose, stats };
+  return { update, dispose, stats, setEnabled(value){enabled=!!value;lastEye=null;lastCheck=-Infinity;if(!enabled){queue=[];for(const tile of tiles)tile.wanted=false;showAvailable();}} };
 }

@@ -329,6 +329,7 @@ export function createEnvironmentControls({root, scene, onChange, onOpen, blocke
   sync();
   onChange({...state}, false);
   return {
+    change,
     restore(values) {
       Object.assign(state, values);
       sync();
@@ -339,12 +340,12 @@ export function createEnvironmentControls({root, scene, onChange, onOpen, blocke
       sync();
     },
     get isOpen() {return open;},
-    updateXR(frame, camera, controllers, trackedPose) {
+    updateXR(frame, camera, controllers, trackedPose, allowShortcut = true) {
       let pressed = false;
       for (const source of frame?.session.inputSources ?? []) {
         if (source.handedness === 'left') pressed = !!source.gamepad?.buttons[3]?.pressed;
       }
-      if (pressed && !thumbPressed) {
+      if (allowShortcut && pressed && !thumbPressed) {
         if (open) close();
         else {
           if (!xrPanel) xrPanel = createXRPanel(scene);
