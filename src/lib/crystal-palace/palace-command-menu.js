@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+
+const W=1200,H=880,PW=1.36,PH=PW*H/W;
+const tabs=[['home','Overview'],['modes','Modes'],['locations','Locations'],['build','Build'],['environment','Environment'],['graphics','Graphics'],['session','Session']];
+export const MENU_TABS=tabs.map(([id])=>id);
+export function menuPageItems(items,index,size=8){
+  const page=Math.min(Math.max(0,Math.floor(Number(index)||0)),Math.max(0,Math.ceil(items.length/size)-1));
+  return {page,pages:Math.max(1,Math.ceil(items.length/size)),items:items.slice(page*size,(page+1)*size)};
+}
+export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstruction,onClose}){
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:texture,depthTest:false,depthWrite:false,side:THREE.FrontSide}));
+  panel.name='Palace command menu';panel.renderOrder=2000;panel.visible=false;scene.add(panel);
+  const desktop=document.createElement('section');desktop.hidden=true;desktop.setAttribute('aria-label','Laboratory control menu');desktop.style.cssText='border:1px solid #9c9076;padding:12px;margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center';host.append(desktop);
+  const targets=[];let open=false,xr=false,tab='home',locPage=0,locGroup='places',confirmation=null,note='',hovered=null,disposed=false;
+  const pos=new THREE.Vector3(),dir=new THREE.Vector3(),q=new THREE.Quaternion(),ray=new THREE.Raycaster(undefined,undefined,.01,8);
+  const dot=new THREE.Mesh(new THREE.CircleGeometry(.009,16),new THREE.MeshBasicMaterial({color:0xf5d293,depthTest:false,depthWrite:false}));dot.renderOrder=2001;dot.visible=false;panel.add(dot);
+  function text(s,x,y,size=26,color='#e6dfce',bold=false){ctx.fillStyle=color;ctx.font=(bold?'600 ':'')+size+'px system-ui,sans-serif';ctx.fillText(s,x,y);}
+  function fit(s,w,size){ctx.font='500 '+size+'px system-ui,sans-serif';let t=String(s);while(t.length&&ctx.measureText(t).width>w)t=t.slice(0,-1);return t===s?t:t.slice(0,-1)+'…';}
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+  function button(x,y,w,h,label,key,{selected=false,disabled=false,detail='',danger=false}={}){
+    const target={x,y,w,h,label,key,disabled,detail,selected};targets.push(target);
+    const hi=hovered===key&&!disabled;rect(x,y,w,h,disabled?'#323833':hi?'#706747':selected?'#645943':danger?'#523e36':'#3b453e');
+    ctx.strokeStyle=selected||hi?'#d9be86':'#777866';ctx.lineWidth=selected?2.5:1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    text(fit(label,w-24,24),x+12,y+(detail?31:h/2+8),24,disabled?'#91978e':'#f2ecdc',true);
+    if(detail)text(fit(detail,w-24,18),x+12,y+55,18,disabled?'#777e74':'#c6c7b5');
+  }
+  function pair(list,y=182,h=78){list.forEach((a,i)=>button(38+i%2*566,y+Math.floor(i/2)*(h+12),548,h,a[0],a[1],a[2]||{}));}
+  function heading(t,sub){text(t,38,139,32,'#efe2c5',true);if(sub)text(fit(sub,1115,21),38,168,21,'#aeb9aa');}
+  function paint(){
+    if(disposed||!open)return;
+    const s=getState(),env=s.environment||{};targets.length=0;
+    rect(0,0,W,H,'#222b26');ctx.strokeStyle='#a49a7d';ctx.lineWidth=3;ctx.strokeRect(3,3,W-6,H-6);
+    text('CRYSTAL PALACE',38,47,32,'#dec89b',true);text('LABORATORY CONTROL',345,47,22,'#b6c0b0');button(1030,15,132,42,'Close','close');
+    tabs.forEach(([id,label],i)=>button(38+i*161,67,153,45,label,'tab:'+id,{selected:tab===id}));
+    if(confirmation){
+      heading(confirmation.title,confirmation.detail);button(38,205,548,80,'Confirm', 'confirm',{danger:true});button(604,205,548,80,'Cancel','cancel'); 
+    }else if(tab==='home'){
+      heading('Laboratory command center',s.construction?'Construction draft active · normal instrument physics paused':'Scientific simulation active');
+      pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Detail level and headset performance'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
+      text('Left thumbstick click opens or closes this menu anywhere.',38,718,24,'#d9c89e');
+    }else if(tab==='modes'){
+      heading('Interaction modes','Choose what your controllers do in the room.');
+      pair([['Operate instruments','mode:parts',{selected:!s.construction&&s.mode==='parts',detail:'Use handles, knobs and moving parts'}],['Move instruments','mode:station',{selected:!s.construction&&s.mode==='station',detail:'Physical weight and placement rules'}],['Inspect equipment','mode:inspect',{selected:!s.construction&&s.mode==='inspect',detail:'Read references and documentation'}],['Construction mode','mode:construction',{selected:s.construction,detail:'Layout draft; unrestricted placement'}],['Design Atlas','atlas',{disabled:s.construction}],['Internet workstation','desk',{disabled:s.construction}]],194,98);
+    }else if(tab==='locations'){
+      heading('Travel within the Palace','Select a destination. Blocked locations are not available.');
+      button(38,185,350,49,'Room viewpoints','locations:places',{selected:locGroup==='places'});button(400,185,350,49,'Equipment stops','locations:controls',{selected:locGroup==='controls'});button(762,185,390,49,'Return to entrance','entrance');
+      const items=(s.locations||[]).filter(v=>locGroup==='controls'?v.control:!v.control),p=menuPageItems(items,locPage,8);locPage=p.page;
+      items.length?p.items.forEach((v,i)=>button(38+i%2*566,250+Math.floor(i/2)*83,548,72,v.label,'location:'+v.index,{disabled:!v.available,selected:v.current,detail:v.available?'Teleport to viewpoint':'Blocked by current layout'})):text('No locations in this group.',38,300);
+      button(38,595,350,55,'Previous','locations:prev',{disabled:p.page===0});text('Page '+(p.page+1)+' / '+p.pages,476,630,24);button(802,595,350,55,'Next','locations:next',{disabled:p.page+1>=p.pages});
+    }else if(tab==='build'){
+      heading('Furniture & equipment',s.construction?'Edit the full-scale draft. Trigger to choose; grip to move.':'Open construction to edit the room without altering the shared simulation.');
+      if(!s.construction)pair([['Enter construction','build:enter',{detail:'Start editing the actual room'}],['Start empty room','build:empty',{detail:'Clear movable items from a draft'}],['Open saved draft','build:saved',{detail:'Continue on this headset'}]],194,98);
+      else{
+        const model=getConstruction();const items=model?.items||[];
+        text(fit(model?.title||'Construction tools',1100,24),38,204,24,'#dec89b',true);
+        items.forEach((v,i)=>button(38+i%2*566,222+Math.floor(i/2)*58,548,51,v.text,'construct:'+v.key));
+        if(model?.message)text(fit(model.message,1100,20),38,720,20,'#c6c7b5');
+      }
+    }else if(tab==='environment'){
+      heading('Environment','Changes apply immediately in the actual room.');
+      const groups=[['Time of day','time',[['Day','day'],['Dusk','dusk'],['Night','night']]],['Weather','weather',[['Clear','clear'],['Rain','rain'],['Storm','storm']]],['Interior lamps','lamps',[['Auto','auto'],['On','on'],['Off','off']]]];
+      groups.forEach(([label,k,options],i)=>{const y=188+i*88;text(label,38,y+40,25);options.forEach(([t,v],j)=>button(320+j*280,y,270,65,t,'env:'+k+':'+v,{selected:env[k]===v}));});
+      const h=Number.isFinite(env.hour)?env.hour:({day:14.5,dusk:17.8,night:22}[env.time]??12),mins=Math.round(h*60)%1440,clock=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+      text('Solar time '+clock,38,494,25);button(320,450,270,60,'− 30 minutes','hour:-.5');button(600,450,270,60,'+ 30 minutes','hour:.5');button(880,450,270,60,'Clock '+(env.clock?'on':'off'),'env:clock:'+(!env.clock),{selected:env.clock});
+      pair([['Lightning: '+(env.lightning?'on':'off'),'env:lightning:'+(!env.lightning),{selected:env.lightning}],['Weather sound: '+(env.sound?'on':'off'),'env:sound:'+(!env.sound),{selected:env.sound}]],535,65);
+    }else if(tab==='graphics'){
+      heading('Graphics & performance','Live performance changes stay in VR. Full model changes reload the room.');
+      pair([['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard headset foveation and equipment detail'}],['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Stronger foveation; overview equipment models'}],['Detailed room','quality:detailed',{selected:s.quality==='detailed',detail:'Full architecture, forest and equipment detail'}],['Simplified room','quality:light',{selected:s.quality==='light',detail:'Lightweight architecture and forest assets'}]],194,105);
+      text('Changing the room model requires exiting and re-entering VR.',38,485,24,'#d7c69e');
+      text('Save a construction draft before reloading. Shared owner edits retain their normal save rules.',38,520,20,'#bbc3b5');
+    }else if(tab==='session'){
+      heading('Save and session',s.account||'Shared-world status unavailable');
+      pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Save shared simulation','world:save',{detail:'Owner changes, subject to server authorization'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
+      text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
+    }
+    rect(28,761,1144,87,'#1c241f');text(fit(note||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text('Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    if(!xr){desktop.replaceChildren();const t=document.createElement('strong');t.textContent='Laboratory Control · '+tab;desktop.append(t);for(const a of targets){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.disabled=a.disabled;b.setAttribute('aria-pressed',String(a.selected||false));b.onclick=()=>choose(a.key);desktop.append(b);}const p=document.createElement('p');p.textContent=note;p.style.flexBasis='100%';desktop.append(p);}
+  }
+  function close(){if(!open)return;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
+  function choose(key){
+    if(key==='close'){close();return;}
+    if(key.startsWith('tab:')){tab=key.slice(4);confirmation=null;note='';paint();return;}
+    if(key==='cancel'){confirmation=null;paint();return;}
+    if(key==='confirm'){const action=confirmation?.key;confirmation=null;if(action)execute(action);return;}
+    if(key==='locations:places'||key==='locations:controls'){locGroup=key.split(':')[1];locPage=0;paint();return;}
+    if(key==='locations:prev'||key==='locations:next'){locPage+=key.endsWith('next')?1:-1;paint();return;}
+    const s=getState();
+    if(key.startsWith('quality:')&&s.quality!==key.split(':')[1]){confirmation={key,title:'Change room detail?',detail:'This ends VR and reloads the room. Save your construction draft first.'};paint();return;}
+    if(key==='world:reset'){confirmation={key,title:'Reset original equipment?',detail:'Original instrument positions will be restored.'};paint();return;}
+    execute(key);
+  }
+  function execute(key){try{const result=dispatch(key);if(result?.tab)tab=result.tab;if(result?.close){close();return;}note=result?.note||'';paint();if(result?.promise)result.promise.then(v=>{if(!disposed&&open){note=typeof v==='string'?v:'';paint();}}).catch(e=>{if(!disposed&&open){note=e.message||'Action failed.';paint();}});}catch(e){note=e.message||'Action failed.';paint();}}
+  function show({camera,position,quaternion,isXR=false,page='home'}={}){
+    if(disposed)return;open=true;xr=isXR;tab=page;note='';confirmation=null;hovered=null;
+    desktop.hidden=xr;desktop.style.display=xr?'none':'flex';panel.visible=xr;
+    if(xr){if(position&&quaternion){pos.copy(position);q.copy(quaternion);dir.set(0,0,-1).applyQuaternion(q);}else if(camera){camera.updateWorldMatrix(true,false);camera.getWorldPosition(pos);camera.getWorldDirection(dir);}dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();panel.position.copy(pos).addScaledVector(dir,1.48);panel.position.y-=.05;panel.lookAt(pos);panel.updateMatrixWorld(true);}
+    paint();
+  }
+  function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
+  function select(controller){if(!open)return false;const h=hit(controller);if(h?.target&&!h.target.disabled)choose(h.target.key);return true;}
+  function frame(controllers){if(!open||!xr)return;let next=null;dot.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.material.color.setHex(0xe5c68d);const h=hit(item.controller);item.line.scale.z=h?.h.distance||1.5;if(h){next=h.target?.key||null;dot.position.copy(panel.worldToLocal(h.h.point.clone()));dot.position.z=.004;dot.visible=true;}}if(next!==hovered){hovered=next;paint();}}
+  return {get isOpen(){return open;},show,close,select,frame,refresh:paint,dispose(){disposed=true;close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
+}
