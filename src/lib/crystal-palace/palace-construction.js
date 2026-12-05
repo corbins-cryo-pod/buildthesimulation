@@ -16,7 +16,7 @@ export function constructionData(register,rows){return {version:2,kind:'crystal-
 export function validateConstruction(d,register,tableIds,deviceIds,radius){
   return d?.version===2&&d.kind==='crystal-palace-furniture-layout'&&d.register===register&&Array.isArray(d.tables)&&d.tables.length<=1200&&new Set(d.tables.map(t=>t.id)).size===d.tables.length&&d.tables.every(t=>typeof t.id==='string'&&t.id.length<100&&[t.x,t.y,t.z,t.yaw].every(Number.isFinite)&&Math.abs(t.x)<=radius*2&&Math.abs(t.z)<=radius*2&&t.y>=0&&t.y<=8&&Math.abs(t.yaw)<=Math.PI*100&&(t.kind==='table'?tableIds.has(t.id)&&t.y===0:t.kind==='device'?deviceIds.has(t.source):t.kind==='custom'&&validTableSpec(t.spec)&&t.y===0));
 }
-export function createConstructionMode({scene,host,layout,footprints,plan,base,onNavigation,onActive,announce,prepare}){
+export function createConstructionMode({scene,host,layout,footprints,plan,base,onNavigation,onActive,announce,prepare,onChange}){
   const root=new THREE.Group();root.name='Palace construction draft';root.visible=false;scene.add(root);
   const library=createDeviceLibrary(base), tableMap=new Map(plan.tables.map(t=>[t.id,t])), deviceMap=new Map([...Object.entries(footprints.stations),['atrium-workstation',deskFootprint]]);
   const signature=constructionRegister(plan), entries=new Map(), resources=[];
@@ -140,6 +140,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     }
     ctx.font='19px sans-serif';ctx.fillStyle='#d4c49f';const words=message.split(' ');let line='',y=635;for(const w of words){if(ctx.measureText(line+' '+w).width>890){ctx.fillText(line,30,y);line=w;y+=25;}else line+=(line?' ':'')+w;}ctx.fillText(line,30,y);tex.needsUpdate=true;
     if(active){desktop.replaceChildren();const title=document.createElement('strong');title.textContent='Construction draft · '+rows.length+' objects';desktop.append(title);for(const item of buttons){const el=document.createElement('button');el.type='button';el.textContent=item.text;el.onclick=()=>action(item.key);desktop.append(el);}const exp=document.createElement('button');exp.textContent='Export layout JSON';exp.onclick=()=>action('export');desktop.append(exp);}
+    onChange?.();
   }
   function summon(camera){if(!active)return;if(pending||held)cancel();camera.updateWorldMatrix(true,false);const pos=new THREE.Vector3(),dir=new THREE.Vector3();camera.getWorldPosition(pos);camera.getWorldDirection(dir);dir.y=0;if(dir.lengthSq()<.01)dir.set(0,0,-1);dir.normalize();panel.position.copy(pos).addScaledVector(dir,1.45);panel.position.y=pos.y-.08;panel.lookAt(pos);panel.visible=true;placing=false;paint();}
   function enter(camera,xr){if(closed||active)return;active=true;root.visible=true;desktop.hidden=false;desktop.style.display=xr?'none':'flex';onActive(true);sync();rebuild();if(xr)summon(camera);if(!started){started=true;library.start().then(()=>{if(closed)return;for(const [id,e] of entries)if(e.kind==='device'&&e.source!=='atrium-workstation'){const model=library.clone(e.source);if(model){install(e,model);prepare?.(e.pivot);}}paint();}).catch(()=>setMessage('Device geometry unavailable; footprint guides remain.'));}setMessage('Construction mode: use the menu, or select an object and place it.');}
