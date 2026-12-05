@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createAvatarRig} from '../src/lib/crystal-palace/avatar-rig.js';
+import {avatarChoice} from '../src/lib/crystal-palace/palace-avatar.js';
+
+test('new visitors wear Male and a saved No avatar choice is respected', () => {
+  assert.equal(avatarChoice(null),'male');
+  assert.equal(avatarChoice('unknown'),'male');
+  assert.equal(avatarChoice('none'),'none');
+});
+
+test('wear the shipped avatar, reach tracked grips, and restore the full body for preview', async t => {
+  const shim=(name,value)=>{
+    const old=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,configurable:true});
+    t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
+  };
+  shim('self',globalThis);
+  shim('createImageBitmap',async()=>({width:1,height:1,close(){}}));
+  if (!globalThis.ProgressEvent) shim('ProgressEvent',class {constructor(type,init){ Object.assign(this,init);this.type=type; }});
+  const bytes=await readFile(new URL('../public/models/crystal-palace-vr/avatars/male.glb',import.meta.url));
+  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  assert.equal(gltf.animations.length,2);
+  const rig=createAvatarRig(gltf);
+  const bones=new Map();let mesh;
+  rig.root.traverse(n=>{if(n.isBone)bones.set(n.name.toLowerCase().replace(/^mixamorig[:_]?/,''),n);if(n.isSkinnedMesh)mesh=n;});
+  const fullGeometry=mesh.geometry,eye=new THREE.Vector3(0,1.63,0),forward=new THREE.Vector3(0,0,-1);
+  const grips={left:new THREE.Group(),right:new THREE.Group()};
+  grips.left.position.set(-.27,1.27,-.29);grips.right.position.set(.28,1.24,-.26);
+  const pose={eye,forward,eyeHeight:1.63,floorY:0,preview:false,grips,dt:1/72};
+  rig.update(pose);
+  assert.ok(mesh.geometry.index.count<fullGeometry.index.count);
+  for (const side of ['left','right']) {
+    const actual=bones.get(side+'hand').getWorldPosition(new THREE.Vector3());
+    assert.ok(actual.distanceTo(grips[side].position)<.003,side+' wrist missed its grip: '+actual.toArray());
+  }
+  const base=rig.root.position.clone();eye.x+=3;eye.z+=4;rig.update(pose);
+  assert.ok(rig.root.position.clone().sub(base).distanceTo(new THREE.Vector3(3,0,4))<.00001);
+  grips.left.visible=false;grips.right.visible=false;rig.update(pose);
+  rig.update({...pose,preview:true});
+  assert.equal(mesh.geometry,fullGeometry);
+  assert.ok(rig.root.position.z<eye.z-2);
+  rig.dispose();
+});

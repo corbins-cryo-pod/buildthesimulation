@@ -52,7 +52,14 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       heading('Laboratory command center',s.construction?'Construction draft active · normal instrument physics paused':'Scientific simulation active');
       pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Detail level and headset performance'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
       button(38,625,548,65,'Desktop monitors','tab:monitors');
+      button(604,625,548,65,'Avatar','tab:avatar');
       text('Left thumbstick click opens or closes this menu anywhere.',38,718,24,'#d9c89e');
+    }else if(tab==='avatar'){
+      const a=s.avatar;
+      heading('Avatar',a.message || 'Choose the body you see in the laboratory.');
+      pair([['Male','avatar:male',{selected:a.choice==='male'}],['Female','avatar:female',{selected:a.choice==='female',disabled:!a.femaleAvailable,detail:a.femaleAvailable?'':'Model pending'}],
+        ['No avatar','avatar:none',{selected:a.choice==='none'}],[a.preview?'Wear in first person':'View full body','avatar:inspect',{disabled:!a.loaded}],
+        ['Fit to my eye height','avatar:fit',{disabled:!xr||!a.loaded}]],195,94);
     }else if(tab==='monitors'){
       const m=s.monitors, empty=!m.number;
       const status=empty?'Add a screen where you are looking.':'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source');
@@ -110,7 +117,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
       text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
     }
-    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='avatar'?'Your choice is saved in this browser.':tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
     if(!xr){
       desktop.replaceChildren();
       const title=document.createElement('strong');
@@ -119,11 +126,13 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const m=s.monitors;
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
+      if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
       desktop.append(title);
       for(const target of targets){
         const button=document.createElement('button');
         button.type='button';button.textContent=target.label;button.disabled=target.disabled;
+        if(target.detail)button.title=target.detail;
         button.setAttribute('aria-pressed',String(target.selected||false));
         button.onclick=()=>choose(target.key);desktop.append(button);
       }
@@ -138,7 +147,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         }
         desktop.append(guide);
       }
-      const message=document.createElement('p');message.textContent=note;message.setAttribute('role','status');
+      const message=document.createElement('p');message.textContent=(tab==='avatar'&&s.avatar.message)||note;message.setAttribute('role','status');
       if(tab==='monitors'&&!note)message.textContent=s.monitors.saved?'Placement saves on this browser. Choose a source again each session.':'Browser storage is unavailable. Placement lasts for this visit.';
       message.style.flexBasis='100%';desktop.append(message);
     }
