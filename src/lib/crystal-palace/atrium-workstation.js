@@ -166,6 +166,7 @@ export function createAtriumWorkstation({host, exitVR, onClose}) {
   draw();
   return {
     mount(scene){fixture=makeWorkstation(display.canvas);scene.add(fixture.group);},
+    setVisible(visible){if(fixture)fixture.group.visible=visible;},
     get isOpen(){return s.active;},
     open,close,
     select(ray,blocked,onActivate){
