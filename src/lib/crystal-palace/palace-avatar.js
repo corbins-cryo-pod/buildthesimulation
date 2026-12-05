@@ -11,7 +11,7 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
   let choice = 'male';
   try { choice = avatarChoice(localStorage.getItem(key)); } catch {}
   let rig = null, pending = null, disposed = false, preview = false, error = '', calibrated = null;
-  let currentEyeHeight = 1.62, inXR = false, requested = false;
+  let currentEyeHeight = 1.62, inXR = false;
   const loader = new GLTFLoader(), forward = new THREE.Vector3(0, 0, -1);
   const grips = {left:null, right:null};
   const pose = {eye:null, forward, eyeHeight:1.62, floorY:0, preview:false, grips, dt:0};
@@ -23,7 +23,6 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
     rig = null;
   }
   function load() {
-    requested = true;
     if (choice === 'none' || disposed || rig || pending || error) return;
     const name = choice, job = new AbortController();
     pending = job;
@@ -52,6 +51,7 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
     })();
   }
   return {
+    prepare: load,
     state() { return {choice, preview, loaded:!!rig, femaleAvailable:!!avatarModels.female, message:error || (pending?'Loading '+AVATARS[choice]+' avatar…':'')}; },
     select(value) {
       if (avatarChoice(value) !== value) return;
@@ -62,7 +62,7 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
         try { localStorage.setItem(key, choice); } catch {}
       }
       error = '';
-      if (requested) load();
+      load();
       onChange();
     },
     togglePreview() {
@@ -74,7 +74,6 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
     },
     sessionChange() { preview = false; calibrated = null; },
     update(eye, direction, floorY, controllers, dt, xr) {
-      if (!requested) load();
       if (!rig) return;
       inXR = xr;
       currentEyeHeight = eye.y - floorY;

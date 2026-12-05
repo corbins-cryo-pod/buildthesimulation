@@ -4,12 +4,24 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createAvatarRig} from '../src/lib/crystal-palace/avatar-rig.js';
-import {avatarChoice} from '../src/lib/crystal-palace/palace-avatar.js';
+import {avatarChoice,createPalaceAvatar} from '../src/lib/crystal-palace/palace-avatar.js';
 
 test('new visitors wear Male and a saved No avatar choice is respected', () => {
   assert.equal(avatarChoice(null),'male');
   assert.equal(avatarChoice('unknown'),'male');
   assert.equal(avatarChoice('none'),'none');
+});
+
+test('a menu selection loads the avatar even before the next rendered frame', async t => {
+  const fileRequest=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));
+  const avatar=createPalaceAvatar({scene:new THREE.Scene(),base:'https://example.test/models/',disposeModel(){},onChange(){}});
+  avatar.select('none');
+  avatar.prepare();
+  assert.equal(fileRequest.mock.callCount(),0);
+  avatar.select('male');
+  assert.equal(fileRequest.mock.callCount(),1);
+  assert.equal(fileRequest.mock.calls[0].arguments[0].pathname,'/models/avatars/male.glb');
+  avatar.dispose();
 });
 
 test('wear the shipped avatar, reach tracked grips, and restore the full body for preview', async t => {

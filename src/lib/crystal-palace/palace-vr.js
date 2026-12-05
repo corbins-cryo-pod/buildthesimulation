@@ -1112,6 +1112,7 @@ export default function initPalaceVR(root) {
       await openingWorld;
       if(closed)return;
       ready = loaded.has('palace') && loaded.has('machines') && loaded.has('forest');
+      if (ready) avatar.prepare();
       syncButtons();
       if(ready&&firstParams.get('construction')==='resume'&&!construction.active){toggleConstruction();construction.menuAction('saved');construction.hidePanel();const u=new URL(location.href);u.searchParams.delete('construction');history.replaceState(history.state,'',u);}
       if(missing.length){
