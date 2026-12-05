@@ -293,7 +293,7 @@ export default function initPalaceVR(root) {
       targetHour = hoursAt(worldEnvironment,worldNow());
       const minute = Math.floor(targetHour*60);
       if (worldEnvironment.clock && minute!==lastClockMinute) {
-        lastClockMinute=minute; environmentControls.displayHour(targetHour);
+        lastClockMinute=minute; environmentControls.displayHour(targetHour);commandMenu?.refresh();
       }
     }
     const blend = -Math.expm1(-2.7 * dt);
@@ -562,7 +562,7 @@ export default function initPalaceVR(root) {
     const weatherUI=stage.querySelector('.palace-environment');if(weatherUI)weatherUI.open=false;
     const worldHead=localHead.clone().applyAxisAngle(UP,rig.rotation.y).add(rig.position);
     const worldOrientation=new THREE.Quaternion().setFromAxisAngle(UP,rig.rotation.y).multiply(headRotation);
-    commandMenu.show({camera,position:worldHead,quaternion:worldOrientation,isXR:renderer.xr.isPresenting,page});
+    commandMenu.show({camera,position:worldHead,quaternion:worldOrientation,isXR:renderer.xr.isPresenting,page});commandButton.textContent='Close Laboratory Menu';
   }
   function selectMode(mode){
     if(mode==='construction'){if(!construction.active)toggleConstruction();construction.hidePanel();return;}
@@ -570,7 +570,7 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,quality,performance:performanceMode,environment:settings,account:sessionStatus.textContent,
+    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,quality,performance:performanceMode,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
@@ -580,11 +580,11 @@ export default function initPalaceVR(root) {
       if(key.startsWith('location:')||key==='entrance'){const i=key==='entrance'?destinations.findIndex(p=>p.id===nav.spawn.id):Number(key.slice(9));if(i<0&&nav.spawn){place(null,nav.spawn);return {close:true};}const p=destinations[i];if(!p||nav.floorAt(p.x,p.z,p.y)===null)return {note:'Location is blocked by the current layout.'};jumpTo(i);return {close:true};}
       if(key.startsWith('build:')){
         if(!construction.active)toggleConstruction();construction.hidePanel();
-        const action=key.slice(6);if(action==='empty'||action==='saved'){const result=construction.menuAction(action);return {tab:'build',note:result.message};}return {tab:'build'};
+        const action=key.slice(6);if(action==='empty'||action==='saved'){construction.menuAction('main');const result=construction.menuAction(action);return {tab:'build',note:result.message};}return {tab:'build'};
       }
       if(key.startsWith('construct:')){const result=construction.menuAction(key.slice(10));construction.hidePanel();return {tab:result.active?'build':'modes',close:result.placing,note:result.message};}
       if(key.startsWith('env:')){const [,field,raw]=key.split(':');const value=raw==='true'?true:raw==='false'?false:raw;environmentControls.change(field,value);return {};}
-      if(key.startsWith('hour:')){const current=settings.hour??PRESET_HOURS[settings.time]??12;environmentControls.change('hour',((current+Number(key.slice(5)))%24+24)%24);return {};}
+      if(key.startsWith('hour:')){const current=targetHour??settings.hour??PRESET_HOURS[settings.time]??12;environmentControls.change('hour',((current+Number(key.slice(5)))%24+24)%24);return {};}
       if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:detailed?.35:1);equipmentLOD?.setEnabled(!fast);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled: overview equipment and stronger foveation.':'Balanced performance restored.'};}
       if(key.startsWith('quality:')){
         const wanted=key.slice(8);if(wanted===quality)return {note:'This room detail is already active.'};
@@ -609,6 +609,7 @@ export default function initPalaceVR(root) {
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     const weatherUI=stage.querySelector('.palace-environment');if(weatherUI)weatherUI.open=false;
     construction.enter(renderer.xr.isPresenting?renderer.xr.getCamera():camera,renderer.xr.isPresenting);
+    if(renderer.xr.isPresenting){construction.hidePanel();if(!commandMenu?.isOpen)openCommand('build');}
   }
   listen(buildButton,'click',toggleConstruction);
   // Install squeeze capture before the normal equipment hands. Opening the atlas
@@ -1014,7 +1015,7 @@ export default function initPalaceVR(root) {
           scene.add(props);originalProps.push(props);
           targets.register(props);
         }
-        construction=createConstructionMode({scene,host:root,layout,footprints:roomFootprints,plan:benches,base,announce,
+        construction=createConstructionMode({scene,host:root,layout,footprints:roomFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
           prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows();},
           onNavigation(next){nav=next;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);},
           onActive(active){
