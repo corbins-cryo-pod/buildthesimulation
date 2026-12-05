@@ -3,6 +3,7 @@ import {createDeviceLibrary,makeCustomTable,validTableSpec} from './scene-editor
 import {createTableModel} from './table-model.js';
 import {makeWorkstation,deskFootprint} from './workstation-fixture.js';
 import {navigationFromData} from './palace-navigation.js';
+import zones from '../../data/equipment/zones.json';
 
 const KEY='palace.furniture-studio.v1';
 const round=n=>Math.round(n*10000)/10000;
@@ -20,7 +21,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   const library=createDeviceLibrary(base), tableMap=new Map(plan.tables.map(t=>[t.id,t])), deviceMap=new Map([...Object.entries(footprints.stations),['atrium-workstation',deskFootprint]]);
   const signature=constructionRegister(plan), entries=new Map(), resources=[];
   const original=[...plan.tables.map(t=>({id:t.id,kind:'table',source:null,spec:null,sourceIndices:t.sourceIndices,stationIds:t.modules.map(m=>m.stationId).filter(Boolean),x:round(t.row[0]),y:0,z:round(t.row[1]),yaw:0})),...Array.from(deviceMap,([id,row])=>({id:'device:'+id,kind:'device',source:id,spec:null,sourceIndices:[],stationIds:[],x:round(row[0]),y:round(row[6]??0),z:round(row[1]),yaw:0}))];
-  let active=false,closed=false,started=false,rows=copy(original),selected=null,placing=false,held=null,pending=null,undo=[],redo=[],counter=0,step=.25,spec=defaultSpec(),page='main',offset=0,message='Choose Empty room or continue from the original layout.',confirmEmpty=false,deviceDetail=false;
+  let active=false,closed=false,started=false,rows=copy(original),selected=null,placing=false,held=null,pending=null,undo=[],redo=[],counter=0,step=.25,spec=defaultSpec(),page='main',offset=0,deviceGroup=null,message='Choose Empty room or continue from the original layout.',confirmEmpty=false,deviceDetail=false;
   const panelCanvas=document.createElement('canvas');panelCanvas.width=960;panelCanvas.height=720;const ctx=panelCanvas.getContext('2d');
   const tex=new THREE.CanvasTexture(panelCanvas);tex.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.93),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:false}));
@@ -90,6 +91,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   function restoreSaved(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!validateConstruction(d,signature,tableMap,deviceMap,layout.groundRadius)){setMessage('No compatible saved layout on this device.');return;}const old=snapshot();rows=copy(d.tables);commit(old);setMessage('Saved layout opened.');}catch{setMessage('Saved layout could not be opened.');}}
   function empty(){if(!confirmEmpty){confirmEmpty=true;setMessage('Select Confirm empty room to clear all movable objects.');return;}const old=snapshot();rows=[];selected=null;placing=false;confirmEmpty=false;commit(old);setMessage('Empty room ready. Add tables and equipment.');}
   function add(kind,source){if(pending)cancel();const old=snapshot(),id=unique(kind==='device'?'copy':'custom'),r={id,kind,source:source??null,spec:kind==='custom'?copy(spec):null,sourceIndices:[],stationIds:[],x:0,y:0,z:0,yaw:0};rows.push(r);selected=id;pending={before:old,id};sync();entries.get(id).pivot.visible=false;outline.visible=false;placing=true;panel.visible=false;setMessage('Aim at the floor or tabletop and press trigger to place.');}
+  function deviceList(){return Array.from(deviceMap.keys()).filter(id=>deviceGroup==='props'?!/^\d{2}-\d{2}$/.test(id):deviceGroup?id.startsWith(deviceGroup+'-'):true);}
   function action(key){
     if(pending&&key!=='save')cancel();
     if(key!=='empty')confirmEmpty=false;
@@ -101,9 +103,11 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     else if(key==='exit')exit();
     else if(key==='undo')undoEdit();
     else if(key==='redo')redoEdit();
-    else if(key==='devices'||key==='furniture'||key==='main'){page=key;offset=0;paint();}
+    else if(key==='devices'||key==='furniture'||key==='main'){page=key;offset=0;if(key==='devices')deviceGroup=null;paint();}
+    else if(key.startsWith('group:')){deviceGroup=key.slice(6);page='devices';offset=0;paint();}
+    else if(key==='groups'){deviceGroup=null;offset=0;paint();}
     else if(key==='prev'){offset=Math.max(0,offset-8);paint();}
-    else if(key==='next'){offset=Math.min(Math.max(0,Math.floor((deviceMap.size-1)/8)*8),offset+8);paint();}
+    else if(key==='next'){offset=Math.min(Math.max(0,Math.floor((deviceList().length-1)/8)*8),offset+8);paint();}
     else if(key.startsWith('device:'))add('device',key.slice(7));
     else if(key==='add-table')add('custom');
     else if(key==='shape'){spec.shape=spec.shape==='curved'?'straight':'curved';paint();}
@@ -125,8 +129,9 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
       const items=[[confirmEmpty?'Confirm empty room':'Empty room','empty'],['Original layout','original'],['Furniture builder','furniture'],['Equipment library','devices'],['Move selected','move'],['Remove selected','remove'],['Duplicate','duplicate'],['Detailed model','detail'],['Rotate −15°','rotate-'],['Rotate +15°','rotate+'],['Undo','undo'],['Redo','redo'],['Grid '+step+' m','grid'],['Load saved draft','saved'],['Save draft','save'],['Exit construction','exit']];
       items.forEach(([t,k],i)=>b(30+(i%2)*455,110+Math.floor(i/2)*61,440,52,t,k));
     }else if(page==='devices'){
-      Array.from(deviceMap.keys()).slice(offset,offset+8).forEach((id,i)=>b(30,110+i*51,900,45,label({kind:'device',source:id}), 'device:'+id));
-      b(30,530,280,48,'Previous','prev');b(340,530,280,48,'Next','next');b(650,530,280,48,'Back','main');
+      if(!deviceGroup){const groups=[...zones.map(z=>[z.id+' '+z.name,'group:'+z.id]),['Loose props & workstation','group:props'],['Back','main']];groups.forEach(([name,key],i)=>b(30+i%2*455,105+Math.floor(i/2)*55,440,49,name,key));}
+      else{deviceList().slice(offset,offset+8).forEach((id,i)=>b(30,110+i*51,900,45,label({kind:'device',source:id}), 'device:'+id));
+        b(30,530,215,48,'Previous','prev');b(255,530,215,48,'Next','next');b(480,530,215,48,'Categories','groups');b(705,530,225,48,'Back','main');}
     }else{
       b(30,110,900,48,'Shape: '+spec.shape,'shape');
       const fields=spec.shape==='curved'?[['radius','Radius',.25],['arc','Arc degrees',5],['depth','Depth',.1],['height','Height',.05]]:[['width','Width',.25],['depth','Depth',.1],['height','Height',.05]];
@@ -159,7 +164,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   function cancel(){if(pending){rows=pending.before;pending=null;selected=null;sync();}if(held){rows=held.before;held=null;sync();}placing=false;marker.visible=false;setMessage('Placement cancelled.');}
   return {get active(){return active;},get placing(){return placing||!!held;},enter,exit,summon,click,setRay,frame,gripStart,gripEnd,undo:undoEdit,cancel,rotate(){action('rotate+');},save,
     hidePanel(){panel.visible=false;marker.visible=false;},
-    menuModel(){return {title:page==='devices'?'Equipment library · page '+(Math.floor(offset/8)+1)+' / '+Math.ceil(deviceMap.size/8):page==='furniture'?'Furniture builder':getRow()?'Selected: '+label(getRow()):'Construction tools',items:buttons.map(({key,text})=>({key,text})),message};},
+    menuModel(){return {title:page==='devices'?(deviceGroup?'Equipment library · '+(zones.find(z=>z.id===deviceGroup)?.name||'Loose props')+' · '+(Math.floor(offset/8)+1)+' / '+Math.max(1,Math.ceil(deviceList().length/8)):'Choose an equipment category'):page==='furniture'?'Furniture builder':getRow()?'Selected: '+label(getRow()):'Construction tools',items:buttons.map(({key,text})=>{if(key.startsWith('spec:')){const [,name,delta]=key.split(':');return {key,text:(Number(delta)>0?'+ ':'− ')+name+' · '+spec[name]+(name==='arc'?'°':' m')};}return {key,text};}),message};},
     menuAction(key){action(key);return {placing:placing||!!held,active,message};},
     sessionEnd(){panel.visible=false;if(active)desktop.style.display='flex';},dispose(){closed=true;library.dispose();resources.forEach(r=>r.dispose());root.removeFromParent();panel.removeFromParent();marker.removeFromParent();outline.removeFromParent();panel.geometry.dispose();panel.material.dispose();tex.dispose();marker.geometry.dispose();marker.material.dispose();outline.geometry.dispose();outline.material.dispose();grid.geometry.dispose();grid.material.dispose();fallbackMat.dispose();desktop.remove();}};
 }
