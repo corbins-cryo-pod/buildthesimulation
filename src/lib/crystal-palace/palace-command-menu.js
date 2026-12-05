@@ -1,7 +1,18 @@
 import * as THREE from 'three';
+import {minDiagonal, maxDiagonal, monitorLimit} from './desktop-monitors.js';
 
 const W=1200,H=880,PW=1.36,PH=PW*H/W;
 const tabs=[['home','Overview'],['modes','Modes'],['locations','Locations'],['build','Build'],['environment','Environment'],['graphics','Graphics'],['session','Session']];
+const monitorGuide=[
+  'Display a window on a Palace monitor',
+  '1. Connect Quest Link or Air Link to your PC. Open the Palace in Chrome or Edge on the PC.',
+  '2. Open Google or YouTube in another tab. In Desktop monitors, add a monitor and share that tab.',
+  '3. Select Enter VR on the Palace page. Use your PC mouse and keyboard to control the source.',
+  'Use Windows with a standalone Quest',
+  'On Windows 11, install Mixed Reality Link. On Quest, open Quick Settings, then Virtual Display.',
+  'Choose Add a new device, then Windows 11. Pair on the same network with your PC unlocked.',
+  'The Quest manages this desktop panel. Palace monitors keep their own positions in the room.'
+];
 export const MENU_TABS=tabs.map(([id])=>id);
 export function menuPageItems(items,index,size=8){
   const page=Math.min(Math.max(0,Math.floor(Number(index)||0)),Math.max(0,Math.ceil(items.length/size)-1));
@@ -40,7 +51,30 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     }else if(tab==='home'){
       heading('Laboratory command center',s.construction?'Construction draft active · normal instrument physics paused':'Scientific simulation active');
       pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Detail level and headset performance'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
+      button(38,625,548,65,'Desktop monitors','tab:monitors');
       text('Left thumbstick click opens or closes this menu anywhere.',38,718,24,'#d9c89e');
+    }else if(tab==='monitors'){
+      const m=s.monitors, empty=!m.number;
+      const status=empty?'Add a screen where you are looking.':'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source');
+      heading('Desktop monitors',status);
+      pair([
+        ['Add monitor here','monitor:add',{disabled:m.count>=monitorLimit}],
+        ['Select next monitor','monitor:next',{disabled:m.count<2}],
+        ['Move selected monitor here','monitor:move',{disabled:empty}],
+        ['Remove selected monitor','monitor:remove',{disabled:empty}],
+        ['Smaller by 1″','monitor:size-down',{disabled:empty||m.inches<=minDiagonal}],
+        ['Larger by 1″','monitor:size-up',{disabled:empty||m.inches>=maxDiagonal}],
+        ['Set to 32″','monitor:size-32',{disabled:empty}],['Set to 55″','monitor:size-55',{disabled:empty}],
+        [m.pending?'Choosing a source…':m.sharing?'Change shared source':'Share a tab, window or screen','monitor:share',{disabled:empty||xr||!m.canCapture||m.pending}],
+        ['Stop sharing','monitor:stop',{disabled:!m.sharing||m.pending}],
+        ['Source audio '+(m.sound?'on':'off'),'monitor:sound',{disabled:!m.hasAudio}],
+        ['Connection guide','tab:monitor-guide']
+      ],190,69);
+      text('Select the screen in the room to reopen these controls.',38,715,22,'#d9c89e');
+    }else if(tab==='monitor-guide'){
+      heading('Connect your computer','Choose how you want to use your desktop.');
+      monitorGuide.forEach((line,i)=>text(line,38,225+i*43,i===0||i===4?27:21,i===0||i===4?'#efe2c5':'#d0d5ca',i===0||i===4));
+      button(38,610,548,60,'Back to monitors','tab:monitors');
     }else if(tab==='modes'){
       heading('Interaction modes','Choose what your controllers do in the room.');
       pair([['Operate instruments','mode:parts',{selected:!s.construction&&s.mode==='parts',detail:'Use handles, knobs and moving parts'}],['Move instruments','mode:station',{selected:!s.construction&&s.mode==='station',detail:'Physical weight and placement rules'}],['Inspect equipment','mode:inspect',{selected:!s.construction&&s.mode==='inspect',detail:'Read references and documentation'}],['Construction mode','mode:construction',{selected:s.construction,detail:'Layout draft; unrestricted placement'}],['Design Atlas','atlas',{disabled:s.construction}],['Internet workstation','desk',{disabled:s.construction}]],194,98);
@@ -76,8 +110,38 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
       text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
     }
-    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text('Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
-    if(!xr){desktop.replaceChildren();const t=document.createElement('strong');t.textContent='Laboratory Control · '+tab;desktop.append(t);for(const a of targets){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.disabled=a.disabled;b.setAttribute('aria-pressed',String(a.selected||false));b.onclick=()=>choose(a.key);desktop.append(b);}const p=document.createElement('p');p.textContent=note;p.style.flexBasis='100%';desktop.append(p);}
+    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    if(!xr){
+      desktop.replaceChildren();
+      const title=document.createElement('strong');
+      title.textContent='Laboratory Control · '+tab;
+      if(tab==='monitors'){
+        const m=s.monitors;
+        title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
+      }
+      if(tab==='monitor-guide')title.textContent='Connect your computer';
+      desktop.append(title);
+      for(const target of targets){
+        const button=document.createElement('button');
+        button.type='button';button.textContent=target.label;button.disabled=target.disabled;
+        button.setAttribute('aria-pressed',String(target.selected||false));
+        button.onclick=()=>choose(target.key);desktop.append(button);
+      }
+      if(tab==='monitor-guide'||tab==='monitors'){
+        const guide=document.createElement('div');guide.style.flexBasis='100%';
+        if(tab==='monitor-guide')for(const line of monitorGuide){const row=document.createElement('p');row.textContent=line;guide.append(row);}
+        const links=[['Open Google','https://www.google.com/'],['Open YouTube','https://www.youtube.com/'],
+          ['Meta Quest Link setup','https://www.meta.com/help/quest/509273027107091/'],['Windows desktop pairing','https://www.meta.com/help/quest/1370025034331518/']];
+        for(const [label,url] of tab==='monitors'?links.slice(0,2):links){
+          const link=document.createElement('a');link.href=url;link.textContent=label;link.target='_blank';
+          link.rel='noopener noreferrer';link.style.marginRight='1rem';guide.append(link);
+        }
+        desktop.append(guide);
+      }
+      const message=document.createElement('p');message.textContent=note;message.setAttribute('role','status');
+      if(tab==='monitors'&&!note)message.textContent=s.monitors.saved?'Placement saves on this browser. Choose a source again each session.':'Browser storage is unavailable. Placement lasts for this visit.';
+      message.style.flexBasis='100%';desktop.append(message);
+    }
   }
   function close(){if(!open)return;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
   function choose(key){
