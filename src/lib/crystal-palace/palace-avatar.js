@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createAvatarRig} from './avatar-rig.js';
 
 export const AVATARS = Object.freeze({male:'Male', female:'Female', none:'No avatar'});
-export const avatarModels = Object.freeze({male:'male.glb', female:null});
+export const avatarModels = Object.freeze({male:'male.glb', female:'female.glb'});
 const key = 'crystal-palace.avatar.v1';
 export function avatarChoice(value) { return value === 'none' || (Object.hasOwn(avatarModels, value) && avatarModels[value]) ? value : 'male'; }
 
