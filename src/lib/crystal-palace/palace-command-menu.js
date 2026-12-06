@@ -145,14 +145,16 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       desktop.append(title);
       for(const target of targets){
         const button=document.createElement('button');
-        button.type='button';button.textContent=target.label;button.disabled=target.disabled;
+        button.type='button';
+        button.textContent=target.key.startsWith('ambience:')?'Room ambience '+target.label.toLowerCase():target.label;
+        button.disabled=target.disabled;
         if(target.detail)button.title=target.detail;
         button.setAttribute('aria-pressed',String(target.selected||false));
         button.onclick=()=>choose(target.key);desktop.append(button);
       }
       if(tab==='monitor-guide'){
         const guide=document.createElement('div');guide.style.flexBasis='100%';
-        if(tab==='monitor-guide')for(const line of monitorGuide){const row=document.createElement('p');row.textContent=line;guide.append(row);}
+        for(const line of monitorGuide){const row=document.createElement('p');row.textContent=line;guide.append(row);}
         const links=[['Open Google','https://www.google.com/'],['Open YouTube','https://www.youtube.com/'],
           ['Meta Quest Link setup','https://www.meta.com/help/quest/509273027107091/'],['Windows desktop pairing','https://www.meta.com/help/quest/1370025034331518/']];
         for(const [label,url] of links){
