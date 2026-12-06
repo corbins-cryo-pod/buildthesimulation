@@ -1,3 +1,4 @@
+import {browserApps} from './browser-apps.js';
 import * as THREE from 'three';
 
 const layoutKey = 'crystal-palace.personal-monitors.v1';
@@ -6,6 +7,7 @@ export const monitorLimit = 8;
 export const minDiagonal = 12, maxDiagonal = 120;
 const clamped = THREE.MathUtils.clamp;
 
+const tiles=Object.entries(browserApps).map(([id,app],i)=>({id,label:app.label,x:60+i*287,y:360,w:266,h:85}));
 function idleTexture(number) {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
@@ -21,7 +23,12 @@ function idleTexture(number) {
   ctx.font = '64px Georgia, serif';
   ctx.fillText('Desktop monitor ' + number, 60, 254);
   ctx.font = '29px system-ui';
-  ctx.fillText('Select this screen to open its controls.', 60, 336);
+  ctx.fillText('Open in your browser', 60, 318);
+  for(const tile of tiles){
+    ctx.fillStyle='#354c42';ctx.fillRect(tile.x,tile.y,tile.w,tile.h);
+    ctx.fillStyle='#f4e9cd';ctx.fillText(tile.label+' ↗',tile.x+19,tile.y+53);
+  }
+  ctx.font='23px system-ui';ctx.fillText('Select the frame for monitor controls.',60,498);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -172,10 +179,18 @@ export function createDesktopMonitors({scene, onChange}) {
         canCapture: typeof navigator.mediaDevices?.getDisplayMedia === 'function',
         hasAudio: !!selected?.stream?.getAudioTracks().length, sound: selected?.video?.muted === false};
     },
-    pick(ray, blocked) {
+    pick(ray, blocked, openApp) {
       const hit = ray.intersectObjects(monitors.map(m => m.bezel), false)[0];
       if (!hit || hit.distance > 5 || blocked?.(ray.ray.origin, ray.ray.direction, hit.distance - .025)) return false;
       selected = monitors.find(m => m.bezel === hit.object);
+      if(openApp&&!selected.stream){
+        const uv=ray.intersectObject(selected.screen,false)[0]?.uv;
+        if(uv){
+          const x=uv.x*960,y=(1-uv.y)*540;
+          const tile=tiles.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
+          if(tile){openApp(tile.id);return 'app';}
+        }
+      }
       return true;
     },
     act(action, eye, direction, inVR) {

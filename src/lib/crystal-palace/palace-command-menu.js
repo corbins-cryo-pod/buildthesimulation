@@ -1,3 +1,4 @@
+import {browserApps} from './browser-apps.js';
 import * as THREE from 'three';
 import {minDiagonal, maxDiagonal, monitorLimit} from './desktop-monitors.js';
 
@@ -52,14 +53,24 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       heading('Laboratory command center',s.construction?'Construction draft active · normal instrument physics paused':'Scientific simulation active');
       pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Detail level and headset performance'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
       button(38,625,548,65,'Desktop monitors','tab:monitors');
-      button(604,625,548,65,'Avatar','tab:avatar');
+      button(604,625,267,65,'Avatar','tab:avatar');
+      button(885,625,267,65,'Posture & chair','tab:posture');
       text('Left thumbstick click opens or closes this menu anywhere.',38,718,24,'#d9c89e');
+    }else if(tab==='posture'){
+      heading('Posture & rolling chairs','Choose your virtual eye height while physically sitting or standing.');
+      pair([['Standing height','posture:standing',{selected:s.posture==='standing',detail:'Stand at the workbench'}],
+        ['Seated height','posture:seated',{selected:s.posture==='seated',detail:'Lower your view to chair height'}],
+        ['Use headset height','posture:tracked',{selected:s.posture==='tracked',detail:'Follow the tracked floor and eye height'}],
+        [s.riding?'Leave rolling chair':'Bring a chair and sit',s.riding?'posture:leave':'posture:chair',{disabled:s.construction}]],194,91);
+      text('Point at a chair and pull the trigger to sit. Use the left stick to roll.',38,445,23);
+      text('Grip a nearby tabletop or wall and push your hand away to glide.',38,487,23);
+      text('Click the right stick to brake. Choose Leave rolling chair to get up.',38,529,23);
     }else if(tab==='avatar'){
       const a=s.avatar;
       heading('Avatar',a.message || 'Choose the body you see in the laboratory.');
       pair([['Male','avatar:male',{selected:a.choice==='male'}],['Female','avatar:female',{selected:a.choice==='female',disabled:!a.femaleAvailable,detail:a.femaleAvailable?'':'Model pending'}],
         ['No avatar','avatar:none',{selected:a.choice==='none'}],[a.preview?'Wear in first person':'View full body','avatar:inspect',{disabled:!a.loaded}],
-        ['Fit to my eye height','avatar:fit',{disabled:!xr||!a.loaded}]],195,94);
+        ['Fit to my eye height','avatar:fit',{disabled:!xr||!a.loaded}],['Posture & chair','tab:posture']],195,94);
     }else if(tab==='monitors'){
       const m=s.monitors, empty=!m.number;
       const status=empty?'Add a screen where you are looking.':'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source');
@@ -76,8 +87,9 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         ['Stop sharing','monitor:stop',{disabled:!m.sharing||m.pending}],
         ['Source audio '+(m.sound?'on':'off'),'monitor:sound',{disabled:!m.hasAudio}],
         ['Connection guide','tab:monitor-guide']
-      ],190,69);
-      text('Select the screen in the room to reopen these controls.',38,715,22,'#d9c89e');
+      ],190,64);
+      Object.entries(browserApps).forEach(([id,app],i)=>button(38+i*377,685,360,58,app.label+' ↗','app:'+id));
+      text('Open apps in your browser, without a PC.',38,673,19,'#d9c89e');
     }else if(tab==='monitor-guide'){
       heading('Connect your computer','Choose how you want to use your desktop.');
       monitorGuide.forEach((line,i)=>text(line,38,225+i*43,i===0||i===4?27:21,i===0||i===4?'#efe2c5':'#d0d5ca',i===0||i===4));
@@ -107,6 +119,8 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       const h=Number.isFinite(env.hour)?env.hour:({day:14.5,dusk:17.8,night:22}[env.time]??12),mins=Math.round(h*60)%1440,clock=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
       text('Solar time '+clock,38,494,25);button(320,450,270,60,'− 30 minutes','hour:-.5');button(600,450,270,60,'+ 30 minutes','hour:.5');button(880,450,270,60,'Clock '+(env.clock?'on':'off'),'env:clock:'+(!env.clock),{selected:env.clock});
       pair([['Lightning: '+(env.lightning?'on':'off'),'env:lightning:'+(!env.lightning),{selected:env.lightning}],['Weather sound: '+(env.sound?'on':'off'),'env:sound:'+(!env.sound),{selected:env.sound}]],535,65);
+      text('Room ambience',38,680,25);
+      ['off','quiet','normal','full'].forEach((level,i)=>button(320+i*210,642,197,62,level[0].toUpperCase()+level.slice(1),'ambience:'+level,{selected:s.ambience===level}));
     }else if(tab==='graphics'){
       heading('Graphics & performance','Live performance changes stay in VR. Full model changes reload the room.');
       pair([['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard headset foveation and equipment detail'}],['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Stronger foveation; overview equipment models'}],['Detailed room','quality:detailed',{selected:s.quality==='detailed',detail:'Full architecture, forest and equipment detail'}],['Simplified room','quality:light',{selected:s.quality==='light',detail:'Lightweight architecture and forest assets'}]],194,105);
@@ -117,7 +131,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
       text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
     }
-    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='avatar'?'Your choice is saved in this browser.':tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Point at a button and pull the trigger. Left thumbstick click closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='avatar'?'Your choice is saved in this browser.':tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):tab==='posture'?'Your posture preference is saved on this headset.':tab==='environment'?'Room ambience volume is personal to this headset.':'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
     if(!xr){
       desktop.replaceChildren();
       const title=document.createElement('strong');
@@ -136,12 +150,12 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         button.setAttribute('aria-pressed',String(target.selected||false));
         button.onclick=()=>choose(target.key);desktop.append(button);
       }
-      if(tab==='monitor-guide'||tab==='monitors'){
+      if(tab==='monitor-guide'){
         const guide=document.createElement('div');guide.style.flexBasis='100%';
         if(tab==='monitor-guide')for(const line of monitorGuide){const row=document.createElement('p');row.textContent=line;guide.append(row);}
         const links=[['Open Google','https://www.google.com/'],['Open YouTube','https://www.youtube.com/'],
           ['Meta Quest Link setup','https://www.meta.com/help/quest/509273027107091/'],['Windows desktop pairing','https://www.meta.com/help/quest/1370025034331518/']];
-        for(const [label,url] of tab==='monitors'?links.slice(0,2):links){
+        for(const [label,url] of links){
           const link=document.createElement('a');link.href=url;link.textContent=label;link.target='_blank';
           link.rel='noopener noreferrer';link.style.marginRight='1rem';guide.append(link);
         }

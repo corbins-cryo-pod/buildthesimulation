@@ -1,5 +1,6 @@
 // All positions are in metres in glTF coordinates (east +X, up +Y, south +Z).
 const BODY_RADIUS = 0.23;
+const MAX_RADIUS = .36;
 const STEP = BODY_RADIUS * 0.5;
 const TAU = Math.PI * 2;
 const MAX_RAY = 18;
@@ -117,8 +118,8 @@ export function navigationFromData(layout, footprints, tables) {
   const doorways = entries.map(([x0,z0,x1,z1]) => wallBox([x0,z0,x1,z1,2.3,BODY_RADIUS],groundY));
   function indexBox(box) {
     const {cx, cz, cos, sin, hx, hz} = box;
-    const ex = Math.abs(cos) * hx + Math.abs(sin) * hz + BODY_RADIUS;
-    const ez = Math.abs(sin) * hx + Math.abs(cos) * hz + BODY_RADIUS;
+    const ex = Math.abs(cos) * hx + Math.abs(sin) * hz + MAX_RADIUS;
+    const ez = Math.abs(sin) * hx + Math.abs(cos) * hz + MAX_RADIUS;
     box.cells = [];
     for (let i = Math.floor((cx-ex)/cellSize); i <= Math.floor((cx+ex)/cellSize); i++) {
       for (let j = Math.floor((cz-ez)/cellSize); j <= Math.floor((cz+ez)/cellSize); j++) {
@@ -174,7 +175,7 @@ export function navigationFromData(layout, footprints, tables) {
     }
     return true;
   }
-  function move(current,dx,dz) {
+  function move(current,dx,dz,cushion=BODY_RADIUS) {
     const {x:x0,z:z0} = current;
     const y = nearestFloor(current.y);
     if (![x0,z0,dx,dz,current.y].every(Number.isFinite)) return {...spawn};
@@ -183,9 +184,9 @@ export function navigationFromData(layout, footprints, tables) {
     if (steps > 1024 || !steps) return {x,y,z};
     const sx = dx/steps, sz = dz/steps;
     for (let k = 0; k < steps; k++) {
-      if (clearAt(x+sx,z+sz,y)) { x += sx; z += sz; }
-      else if (clearAt(x+sx,z,y)) x += sx;
-      else if (clearAt(x,z+sz,y)) z += sz;
+      if (clearAt(x+sx,z+sz,y,cushion)) { x += sx; z += sz; }
+      else if (clearAt(x+sx,z,y,cushion)) x += sx;
+      else if (clearAt(x,z+sz,y,cushion)) z += sz;
       else break;
     }
     return {x,y,z};
@@ -200,6 +201,18 @@ export function navigationFromData(layout, footprints, tables) {
     for (const b of nearby(x,z)) {
       if (y >= b.bottom && y < b.top && boundsDistanceSquared(x,z,b) <= .0001) return true;
     }
+    return false;
+  }
+  function touchesSupport({x,y,z},radius) {
+    const nearBox = box => {
+      const dy=Math.max(0,box.bottom-y,y-box.top);
+      return boundsDistanceSquared(x,z,box)+dy*dy <= radius*radius;
+    };
+    if (Math.abs(y-groundY)<=radius || (onDeck(x,z)&&Math.abs(y-balconyY)<=radius)) return true;
+    if (wallBoxes.some(nearBox)) return true;
+    const facade=Math.abs(apothem(x,z)-groundRadius);
+    if (facade<=radius && y>=groundY && !onLanding(x,z,0)) return true;
+    for (const box of nearby(x,z)) if (nearBox(box)) return true;
     return false;
   }
   function raycastLanding(origin,direction) {
@@ -230,9 +243,9 @@ export function navigationFromData(layout, footprints, tables) {
     const origin={x:current.x,y:current.y+1.5,z:current.z};
     return raycastLanding(origin,{x:x-origin.x,y:y-origin.y,z:z-origin.z});
   }
-  function floorAt(x,z,preferredY=groundY) {
+  function floorAt(x,z,preferredY=groundY,cushion=BODY_RADIUS) {
     const floor = nearestFloor(preferredY);
-    return clearAt(x,z,floor) ? floor : null;
+    return clearAt(x,z,floor,cushion) ? floor : null;
   }
   // A hit on an instrument behind a cleanroom pane must not select it, even
   // though transparent window geometry is deliberately excluded from equipment picking.
@@ -352,7 +365,7 @@ export function navigationFromData(layout, footprints, tables) {
   const valid = landmarks.filter(p=>clearAt(p.x,p.z,nearestFloor(p.y)));
   const spawn = valid.find(p=>p.id==='hall') ?? valid[0];
   if (!spawn) throw new Error('The palace has no walkable entry point.');
-  return { spawn, landmarks:valid, move, teleport, floorAt, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement };
+  return { spawn, landmarks:valid, move, teleport, floorAt, touchesSupport, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement };
 }
 
 export async function loadNavigationData(assetBase) {

@@ -165,3 +165,34 @@ test('a mouse drag and a Quest grip operate a slide along its calibrated axis wh
   assert.deepEqual(drawer.matrix.elements.slice(13,15), [0,0]);
   assert.ok(body.matrix.equals(new Matrix4()));
 });
+
+test('two grips translate and rotate a single instrument around their midpoint, then hand off without jumping', t => {
+  const f=fixture(t,{moveInstruments:true});
+  f.xr.isPresenting=true;
+  const [left,right]=f.controllers.map(h=>h.controller);
+  left.position.x=-.2;right.position.x=.2;
+  for(const c of [left,right])c.dispatchEvent({type:'squeezestart'});
+  assert.ok(f.grab.twoHanded);
+  const angle=.123, c=Math.cos(angle),s=Math.sin(angle);
+  left.position.set(-.2*c,.31,.2*s);
+  right.position.set(.2*c,.31,-.2*s);
+  f.grab.update(20);
+  const expected=new Vector3(-2*s,.31,-2*c),body=f.pivots[0];
+  assert.ok(body.position.distanceTo(expected)<1e-8);
+  assert.ok(Math.abs(body.rotation.y-angle)<1e-8);
+  const scale=body.scale.clone();
+  right.position.x+=.1;left.position.x-=.1;
+  f.grab.update(30);
+  assert.ok(body.scale.distanceTo(scale)<1e-8);
+  const position=body.position.clone(),orientation=body.quaternion.clone();
+  left.dispatchEvent({type:'squeezeend'});
+  assert.equal(f.grab.twoHanded,false);
+  assert.equal(f.grab.isHolding(right),true);
+  f.grab.update(40);
+  assert.ok(body.position.distanceTo(position)<1e-8);
+  assert.ok(body.quaternion.angleTo(orientation)<1e-7);
+  right.position.y+=.07;f.grab.update(50);
+  assert.ok(Math.abs(body.position.y-position.y-.07)<1e-8);
+  right.dispatchEvent({type:'squeezeend'});
+  assert.equal(f.messages.filter(m=>m.startsWith('Released')).length,1);
+});

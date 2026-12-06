@@ -1,9 +1,10 @@
+import {twoHandTransform} from './two-hand-transform.js';
 import * as THREE from 'three';
 import {createDeviceLibrary,makeCustomTable,validTableSpec} from './scene-editor-assets.js';
 import {createTableModel} from './table-model.js';
 import {makeWorkstation,deskFootprint} from './workstation-fixture.js';
 import {navigationFromData} from './palace-navigation.js';
-import zones from '../../data/equipment/zones.json';
+import zones from '../../data/equipment/zones.json' with {type:'json'};
 
 const KEY='palace.furniture-studio.v1';
 const round=n=>Math.round(n*10000)/10000;
@@ -21,7 +22,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   const library=createDeviceLibrary(base), tableMap=new Map(plan.tables.map(t=>[t.id,t])), deviceMap=new Map([...Object.entries(footprints.stations),['atrium-workstation',deskFootprint]]);
   const signature=constructionRegister(plan), entries=new Map(), resources=[];
   const original=[...plan.tables.map(t=>({id:t.id,kind:'table',source:null,spec:null,sourceIndices:t.sourceIndices,stationIds:t.modules.map(m=>m.stationId).filter(Boolean),x:round(t.row[0]),y:0,z:round(t.row[1]),yaw:0})),...Array.from(deviceMap,([id,row])=>({id:'device:'+id,kind:'device',source:id,spec:null,sourceIndices:[],stationIds:[],x:round(row[0]),y:round(row[6]??0),z:round(row[1]),yaw:0}))];
-  let active=false,closed=false,started=false,rows=copy(original),selected=null,placing=false,held=null,pending=null,undo=[],redo=[],counter=0,step=.25,spec=defaultSpec(),page='main',offset=0,deviceGroup=null,message='Choose Empty room or continue from the original layout.',confirmEmpty=false,deviceDetail=false;
+  let active=false,closed=false,started=false,rows=copy(original),selected=null,placing=false,held=null,pending=null,undo=[],redo=[],counter=0,step=0,spec=defaultSpec(),page='main',offset=0,deviceGroup=null,message='Choose Empty room or continue from the original layout.',confirmEmpty=false,deviceDetail=false;
   const panelCanvas=document.createElement('canvas');panelCanvas.width=960;panelCanvas.height=720;const ctx=panelCanvas.getContext('2d');
   const tex=new THREE.CanvasTexture(panelCanvas);tex.colorSpace=THREE.SRGBColorSpace;
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.93),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:false}));
@@ -32,7 +33,15 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   const buttons=[];const ray=new THREE.Raycaster();ray.far=25;const point=new THREE.Vector3(), quat=new THREE.Quaternion();
   const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const fallbackMat=new THREE.MeshStandardMaterial({color:0x8b9892,roughness:.65});
-  const grid=new THREE.GridHelper(layout.groundRadius*2,Math.round(layout.groundRadius*8),0xc1a67b,0x848477);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.25;root.add(grid);
+  let grid=null;
+  const snap=value=>step?Math.round(value/step)*step:value;
+  function replaceGrid(){
+    if(grid){grid.removeFromParent();grid.geometry.dispose();grid.material.dispose();grid=null;}
+    if(!step)return;
+    const divisions=2*Math.ceil(layout.groundRadius/step);
+    grid=new THREE.GridHelper(divisions*step,divisions,0xc1a67b,0x848477);
+    grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.25;root.add(grid);
+  }
   function getRow(){return rows.find(r=>r.id===selected);}
   function label(r){return r.kind==='device'?(r.source==='atrium-workstation'?'Internet workstation':library.sources.get(r.source)?.label||r.source):r.kind==='custom'?'Custom '+r.spec.shape+' table':r.id;}
   function snapshot(){return copy(rows);}
@@ -111,11 +120,11 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     else if(key.startsWith('device:'))add('device',key.slice(7));
     else if(key==='add-table')add('custom');
     else if(key==='shape'){spec.shape=spec.shape==='curved'?'straight':'curved';paint();}
-    else if(key==='grid'){step=step===.1?.25:step===.25?.5:step===.5?1:.1;paint();}
+    else if(key==='grid'){const steps=[0,.1,.25,.5,1];step=steps[(steps.indexOf(step)+1)%steps.length];replaceGrid();paint();}
     else if(key.startsWith('spec:')){const [,name,amount]=key.split(':');const next={...spec,[name]:round(spec[name]+Number(amount))};if(validTableSpec(next))spec=next;paint();}
     else if(key==='move'&&r){placing=true;panel.visible=false;setMessage('Aim at the new location and press trigger.');}
     else if(key==='remove'&&r){const old=snapshot();rows=rows.filter(v=>v.id!==selected);selected=null;placing=false;commit(old);}
-    else if(key==='duplicate'&&r){if(r.kind==='table'){setMessage('Use the curved/straight table builder to add new furniture.');return;}const old=snapshot(),d=copy(r);d.id=unique(r.kind==='device'?'copy':'custom');d.x+=step;rows.push(d);selected=d.id;pending={before:old,id:d.id};sync();entries.get(d.id).pivot.visible=false;outline.visible=false;placing=true;panel.visible=false;}
+    else if(key==='duplicate'&&r){if(r.kind==='table'){setMessage('Use the curved/straight table builder to add new furniture.');return;}const old=snapshot(),d=copy(r);d.id=unique(r.kind==='device'?'copy':'custom');d.x+=step||.25;rows.push(d);selected=d.id;pending={before:old,id:d.id};sync();entries.get(d.id).pivot.visible=false;outline.visible=false;placing=true;panel.visible=false;}
     else if((key==='rotate+'||key==='rotate-')&&r){const old=snapshot();r.yaw=round(r.yaw+(key==='rotate+'?1:-1)*Math.PI/12);commit(old);}
     else if(key==='ring'&&r?.kind==='custom'&&r.spec.shape==='curved'){const old=snapshot(),a=Math.atan2(r.z,r.x);r.x=round(r.spec.radius*Math.cos(a));r.z=round(r.spec.radius*Math.sin(a));r.yaw=round(Math.atan2(-r.x,-r.z));commit(old);}
     else if(key==='detail'&&r?.kind==='device'){const id=r.id;setMessage('Loading detailed model…');library.detail(r.source).then(model=>{if(closed)return;const e=entries.get(id);if(model&&e&&install(e,model)){prepare?.(e.pivot);setMessage('Detailed geometry loaded.');}else setMessage('No separate detailed asset available.');}).catch(()=>setMessage('Detailed model failed to load.'));}
@@ -126,7 +135,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     ctx.fillStyle='#e2d0a9';ctx.font='bold 34px Georgia';ctx.fillText('CRYSTAL PALACE · CONSTRUCTION',28,53);ctx.font='20px sans-serif';ctx.fillText(('Selected: '+(getRow()?label(getRow()):'none')+' · '+rows.length+' objects').slice(0,78),30,86);
     function b(x,y,w,h,text,key){ctx.fillStyle='#414943';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#9b9074';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);ctx.fillStyle='#f1e8d6';ctx.font='22px sans-serif';ctx.fillText(text.slice(0,Math.floor(w/12)),x+10,y+h/2+7);buttons.push({x,y,w,h,key,text});}
     if(page==='main'){
-      const items=[[confirmEmpty?'Confirm empty room':'Empty room','empty'],['Original layout','original'],['Furniture builder','furniture'],['Equipment library','devices'],['Move selected','move'],['Remove selected','remove'],['Duplicate','duplicate'],['Detailed model','detail'],['Rotate −15°','rotate-'],['Rotate +15°','rotate+'],['Undo','undo'],['Redo','redo'],['Grid '+step+' m','grid'],['Load saved draft','saved'],['Save draft','save'],['Exit construction','exit']];
+      const items=[[confirmEmpty?'Confirm empty room':'Empty room','empty'],['Original layout','original'],['Furniture builder','furniture'],['Equipment library','devices'],['Move selected','move'],['Remove selected','remove'],['Duplicate','duplicate'],['Detailed model','detail'],['Rotate −15°','rotate-'],['Rotate +15°','rotate+'],['Undo','undo'],['Redo','redo'],[step?'Grid '+step+' m':'Grid off','grid'],['Load saved draft','saved'],['Save draft','save'],['Exit construction','exit']];
       items.forEach(([t,k],i)=>b(30+(i%2)*455,110+Math.floor(i/2)*61,440,52,t,k));
     }else if(page==='devices'){
       if(!deviceGroup){const groups=[...zones.map(z=>[z.id+' '+z.name,'group:'+z.id]),['Loose props & workstation','group:props'],['Back','main']];groups.forEach(([name,key],i)=>b(30+i%2*455,105+Math.floor(i/2)*55,440,49,name,key));}
@@ -150,7 +159,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   function placement(r,row){
     if(!row)return null;root.updateWorldMatrix(true,true);const hit=r.intersectObjects(rows.filter(v=>v.id!==row.id&&v.kind!=='device').map(v=>entries.get(v.id).pivot),true).find(h=>h.object.material?.visible!==false&&h.point.y>.5);
     if(row.kind==='device'&&hit){point.copy(hit.point);}else if(!r.ray.intersectPlane(floorPlane,point))return null;
-    const x=Math.round(point.x/step)*step,z=Math.round(point.z/step)*step,y=row.kind==='device'&&hit?round(hit.point.y):0;
+    const x=snap(point.x),z=snap(point.z),y=row.kind==='device'&&hit?round(hit.point.y):0;
     if(Math.hypot(x,z)>layout.groundRadius-.2||r.ray.origin.distanceTo(point)>24)return null;return {x,z,y};
   }
   function click(r){if(!active)return false;
@@ -158,14 +167,49 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     if(placing&&getRow()){const p=placement(r,getRow());if(p){const old=pending?.before??snapshot();Object.assign(getRow(),p);pending=null;placing=false;marker.visible=false;commit(old);setMessage('Object placed.');}return true;}
     const id=pick(r);if(id){selected=id;updateOutline();paint();return true;}return false;
   }
-  function gripStart(controller){if(!active||placing||held)return;const id=pick(setRay(controller));if(!id)return;selected=id;held={controller,before:snapshot()};panel.visible=false;updateOutline();paint();}
-  function gripEnd(controller){if(held?.controller!==controller)return;const old=held.before;held=null;commit(old);marker.visible=false;}
-  function frame(controllers){if(!active)return;if(held&&getRow()){const p=placement(setRay(held.controller),getRow());if(p){Object.assign(getRow(),p);const e=entries.get(selected);e.pivot.position.set(p.x,p.y,p.z);updateOutline();}}
+  const dragMatrix=new THREE.Matrix4(), dragPosition=new THREE.Vector3(), dragAngles=new THREE.Euler(0,0,0,'YXZ');
+  function rebase(controller){
+    const pivot=entries.get(selected).pivot;
+    controller.updateWorldMatrix(true,false);pivot.updateWorldMatrix(true,false);
+    held.controller=controller;held.inverse=controller.matrixWorld.clone().invert();held.initial=pivot.matrixWorld.clone();
+    held.partner=null;held.pair=null;
+  }
+  function gripStart(controller){
+    if(!active||placing)return;
+    const id=pick(setRay(controller));
+    if(!id)return;
+    if(held){
+      if(id!==selected||held.controller===controller||held.partner)return;
+      const pivot=entries.get(selected).pivot;pivot.updateWorldMatrix(true,false);
+      held.partner=controller;held.pair=twoHandTransform(held.controller,controller,pivot.matrixWorld,true);
+      return;
+    }
+    selected=id;held={before:snapshot()};rebase(controller);
+    panel.visible=false;updateOutline();paint();
+  }
+  function gripEnd(controller){
+    if(!held||(held.controller!==controller&&held.partner!==controller))return;
+    if(held.partner){rebase(held.partner===controller?held.controller:held.partner);return;}
+    const old=held.before;held=null;commit(old);marker.visible=false;
+  }
+  function frame(controllers,axes){
+    if(!active)return;
+    const row=getRow();
+    if(held&&row){
+      held.controller.updateWorldMatrix(true,false);
+      const matrix=held.pair?held.pair(axes):dragMatrix.multiplyMatrices(held.controller.matrixWorld,held.inverse).multiply(held.initial);
+      dragPosition.setFromMatrixPosition(matrix);dragAngles.setFromRotationMatrix(matrix,'YXZ');
+      if(Math.hypot(dragPosition.x,dragPosition.z)<=layout.groundRadius-.2){
+        row.x=snap(dragPosition.x);row.z=snap(dragPosition.z);row.y=row.kind==='device'?THREE.MathUtils.clamp(dragPosition.y,0,8):0;
+        row.yaw=step?Math.round(dragAngles.y/(Math.PI/36))*Math.PI/36:dragAngles.y;
+        const pivot=entries.get(selected).pivot;pivot.position.set(row.x,row.y,row.z);pivot.rotation.y=row.yaw;updateOutline();
+      }
+    }
     marker.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.scale.z=4;item.line.material.color.setHex(0xe8c381);if(placing&&getRow()&&item.controller.visible){const p=placement(setRay(item.controller),getRow());if(p){marker.position.set(p.x,p.y+.02,p.z);marker.visible=true;item.line.scale.z=ray.ray.origin.distanceTo(marker.position);if(pending){const e=entries.get(selected);e.pivot.visible=true;e.pivot.position.set(p.x,p.y,p.z);}}}}}
   function cancel(){if(pending){rows=pending.before;pending=null;selected=null;sync();}if(held){rows=held.before;held=null;sync();}placing=false;marker.visible=false;setMessage('Placement cancelled.');}
-  return {get active(){return active;},get placing(){return placing||!!held;},enter,exit,summon,click,setRay,frame,gripStart,gripEnd,undo:undoEdit,cancel,rotate(){action('rotate+');},save,
+  return {get twoHanded(){return !!held?.partner;},get active(){return active;},get placing(){return placing||!!held;},enter,exit,summon,click,setRay,frame,gripStart,gripEnd,undo:undoEdit,cancel,rotate(){action('rotate+');},save,
     hidePanel(){panel.visible=false;marker.visible=false;},
     menuModel(){return {title:page==='devices'?(deviceGroup?'Equipment library · '+(zones.find(z=>z.id===deviceGroup)?.name||'Loose props')+' · '+(Math.floor(offset/8)+1)+' / '+Math.max(1,Math.ceil(deviceList().length/8)):'Choose an equipment category'):page==='furniture'?'Furniture builder':getRow()?'Selected: '+label(getRow()):'Construction tools',items:buttons.map(({key,text})=>{if(key.startsWith('spec:')){const [,name,delta]=key.split(':');return {key,text:(Number(delta)>0?'+ ':'− ')+name+' · '+spec[name]+(name==='arc'?'°':' m')};}return {key,text};}),message};},
     menuAction(key){action(key);return {placing:placing||!!held,active,message};},
-    sessionEnd(){panel.visible=false;if(active)desktop.style.display='flex';},dispose(){closed=true;library.dispose();resources.forEach(r=>r.dispose());root.removeFromParent();panel.removeFromParent();marker.removeFromParent();outline.removeFromParent();panel.geometry.dispose();panel.material.dispose();tex.dispose();marker.geometry.dispose();marker.material.dispose();outline.geometry.dispose();outline.material.dispose();grid.geometry.dispose();grid.material.dispose();fallbackMat.dispose();desktop.remove();}};
+    sessionEnd(){if(held)cancel();panel.visible=false;if(active)desktop.style.display='flex';},dispose(){closed=true;library.dispose();resources.forEach(r=>r.dispose());root.removeFromParent();panel.removeFromParent();marker.removeFromParent();outline.removeFromParent();panel.geometry.dispose();panel.material.dispose();tex.dispose();marker.geometry.dispose();marker.material.dispose();outline.geometry.dispose();outline.material.dispose();grid?.geometry.dispose();grid?.material.dispose();fallbackMat.dispose();desktop.remove();}};
 }

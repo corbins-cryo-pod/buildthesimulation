@@ -5,6 +5,8 @@ import {
 } from 'three';
 import { EASY_LIFT_KG, MAX_LIFT_KG, POUNDS_TO_KG } from './equipment-masses.js';
 
+import {twoHandTransform} from './two-hand-transform.js';
+
 const REACH = 4;
 const HOVER_INTERVAL = 90;
 const HOVER_COLOR = 0xb0ffdf;
@@ -112,7 +114,7 @@ function makeIndicator(scene, name, controller) {
  */
 export function createEquipmentGrab({
   canvas, camera, scene, renderer, controllers, targets, announce = () => {},
-  wholeStation = () => false, enabled = () => true
+  wholeStation = () => false, handBlocked = () => false, enabled = () => true
 }) {
   const abort = new AbortController();
   const previousCursor = canvas.style.cursor;
@@ -127,6 +129,7 @@ export function createEquipmentGrab({
   const hands = controllers.map(({controller}, i) => ({
     controller, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
   }));
+  let pair = null;
   let lastHover = -Infinity, disposed = false, lastReleased = null;
 
   function listen(target, event, fn, options = {}) {
@@ -181,6 +184,22 @@ export function createEquipmentGrab({
   function finish(input, cancel = false) {
     const hold = input.hold;
     if (!hold) return;
+    if (pair && pair.hold === hold) {
+      const other = pair.hands.find(h => h !== input);
+      pair = null;
+      if (cancel) {
+        other.hold = null;
+        other.indicator.hide();
+      } else {
+        input.hold = null;
+        input.indicator.hide();
+        other.controller.updateWorldMatrix(true, false);
+        hold.inverseHand.copy(other.controller.matrixWorld).invert();
+        hold.initial.copy(hold.lastDesired);
+        hold.contact.copy(hold.localContact).applyMatrix4(hold.initial);
+        return;
+      }
+    }
     input.hold = null;
     let accepted = false;
     if (cancel) hold.action.cancel();
@@ -324,9 +343,18 @@ export function createEquipmentGrab({
     });
     listenThree(controller, 'squeezestart', e => {
       if (e.data) hand.source = e.data;
-      if (!renderer.xr.isPresenting || !controller.visible || hand.hold) return;
+      if (!renderer.xr.isPresenting || !controller.visible || hand.hold || handBlocked(controller)) return;
       aimHand(hand);
-      const hold = acquire(hand, pick(wholeStation()));
+      const hit = pick(wholeStation());
+      const other = hands.find(h => h !== hand && h.hold && !h.hold.hit.partId && h.hold.hit.id === hit?.id);
+      if (other) {
+        const hold = other.hold;
+        hand.hold = hold;
+        pair = {hands:[other, hand], hold, update:twoHandTransform(other.controller, controller, hold.lastDesired, !!hold.hit.mass)};
+        announce('Two-hand grip. Move both hands together or turn them around the instrument.');
+        return;
+      }
+      const hold = acquire(hand, hit);
       if (hold) {
         const actuator = hand.source?.gamepad?.hapticActuators?.[0];
         if (actuator?.pulse && hold.hit.mass) {
@@ -339,7 +367,7 @@ export function createEquipmentGrab({
     });
     listenThree(controller, 'squeezeend', () => {
       if (hand.hold) {
-        dragHand(hand);
+        if (!pair) dragHand(hand);
         finish(hand);
       }
     });
@@ -360,11 +388,19 @@ export function createEquipmentGrab({
   listenThree(renderer.xr, 'sessionstart', () => finishAll(true));
   listenThree(renderer.xr, 'sessionend', () => finishAll(false));
   return {
-    update(time = performance.now()) {
+    update(time = performance.now(), axes) {
       if (disposed || !enabled()) return;
       const refresh = time - lastHover >= HOVER_INTERVAL || time < lastHover;
       if (refresh) lastHover = time;
       if (renderer.xr.isPresenting) {
+        if (pair) {
+          const hand = pair.hands[0];
+          aimHand(hand);
+          desired.copy(pair.update(axes));
+          point.copy(pair.hold.localContact).applyMatrix4(desired);
+          showHeld(hand);
+          pair.hands[1].indicator.hide();
+        }
         for (const [i, hand] of hands.entries()) {
           const restore = !!hand.source?.gamepad?.buttons[5]?.pressed;
           if (restore && !hand.restorePressed) {
@@ -376,7 +412,7 @@ export function createEquipmentGrab({
           }
           hand.restorePressed = restore;
           if (hand.hold) {
-            dragHand(hand);
+            if (!pair) dragHand(hand);
           } else if (!hand.controller.visible || controllers[i].aiming) {
             hand.hit = null;
             hand.indicator.hide();
@@ -397,6 +433,7 @@ export function createEquipmentGrab({
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }
     },
+    get twoHanded() { return !!pair; },
     isHolding(controller) { return !!hands.find(hand => hand.controller === controller)?.hold; },
     releaseAll() { finishAll(false); },
     cancelAll() { finishAll(true); },

@@ -1,3 +1,4 @@
+import {browserApps} from './browser-apps.js';
 import {bookmarks, sources} from './workstation-web.js';
 
 const ink='#202d2b', green='#25483c', paper='#f3ebd8', gold='#c3a574';
@@ -66,8 +67,10 @@ export function createWorkstationDisplay() {
     const p=s.page;
     if(p.kind==='home'){
       label('Internet workstation',28,218,61,ink,925,true);
-      label('Reference shelf',29,269,27,green);
-      bookmarks.forEach((b,i)=>button(26,288+i*89,948,73,b.label,()=>a.visit(b.route())));
+      label('Open in headset browser',29,263,25,green);
+      Object.entries(browserApps).forEach(([id,app],i)=>button(26+i*319,277,305,55,app.label+' ↗',()=>a.openApp(id)));
+      label('Reference shelf',29,374,25,green);
+      bookmarks.forEach((b,i)=>button(26,386+i*66,948,58,b.label,()=>a.visit(b.route())));
       return;
     }
     label(p.source || (p.url ? new URL(p.url).hostname : 'Workstation'),24,166,23,green,946);

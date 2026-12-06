@@ -94,6 +94,27 @@ export function createAvatarRig(gltf) {
   const naturalEyeHeight = eyes.y - floor;
   if (!Number.isFinite(naturalEyeHeight) || naturalEyeHeight <= 0) throw new Error('Invalid avatar height.');
   const arms = ['left', 'right'].map((s,i) => trackedArm(joint(s+'arm'), joint(s+'forearm'), joint(s+'hand'), i ? -1 : 1, restHeading));
+  const legs=['left','right'].map(side=>[joint(side+'upleg'),joint(side+'leg'),joint(side+'foot')]);
+  const restLegs=legs.map(leg=>leg.map(b=>b.quaternion.clone()));
+  const hip=v(), knee=v(), ankle=v(), legAxis=v(), legDir=v(), legRotation=q(), parentRotation=q(), neutralFoot=q();
+  function directBone(bone,child,direction){
+    child.getWorldPosition(knee);bone.getWorldPosition(hip);
+    legAxis.subVectors(knee,hip).normalize();
+    legRotation.setFromUnitVectors(legAxis,direction).multiply(bone.getWorldQuaternion(parentRotation));
+    bone.quaternion.copy(bone.parent.getWorldQuaternion(parentRotation).invert().multiply(legRotation));
+    bone.updateWorldMatrix(false,true);
+  }
+  function sitLegs(){
+    const angle=root.rotation.y+restHeading;
+    legDir.set(Math.sin(angle),-.12,Math.cos(angle)).normalize();
+    for(const [thigh,shin,foot] of legs){
+      foot.getWorldQuaternion(neutralFoot);
+      directBone(thigh,shin,legDir);
+      directBone(shin,foot,ankle.set(0,-1,0));
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(parentRotation).invert().multiply(neutralFoot));
+    }
+  }
+  let wasSeated=false;
   const surfaces = meshes.map(mesh => ({mesh,full:mesh.geometry,cut:wearableIndex(mesh, head)}));
   const mixer = new THREE.AnimationMixer(body);
   function gait(pattern) {
@@ -110,7 +131,8 @@ export function createAvatarRig(gltf) {
   let full = null, lastPosition = false, speed = 0;
   return {
     root,
-    update({eye, forward, eyeHeight, floorY, preview, grips, dt}) {
+    update({eye, forward, eyeHeight, floorY, preview, grips, dt, seated=false}) {
+      if(seated||wasSeated)legs.forEach((leg,i)=>leg.forEach((bone,j)=>bone.quaternion.copy(restLegs[i][j])));
       const changedView = full !== preview;
       if (changedView) {
         for (const s of surfaces) s.mesh.geometry = preview ? s.full : s.cut || s.full;
@@ -121,7 +143,7 @@ export function createAvatarRig(gltf) {
       const scale = eyeHeight / naturalEyeHeight;
       root.scale.setScalar(scale);
       if (preview) {
-        if (changedView) root.position.set(eye.x + forward.x * 2.85, floorY - floor * scale, eye.z + forward.z * 2.85);
+        if (changedView || seated!==wasSeated) root.position.set(eye.x + forward.x * 2.85, floorY - floor * scale + (seated ? 1.16-eyeHeight : 0), eye.z + forward.z * 2.85);
       } else {
         offset.copy(eyes).multiplyScalar(scale).applyAxisAngle(up, root.rotation.y);
         root.position.copy(eye).sub(offset);
@@ -131,13 +153,15 @@ export function createAvatarRig(gltf) {
         const distance = Math.hypot(eye.x - previous.x, eye.z - previous.z);
         if (distance < .30) pace = distance / dt;
       }
-      speed = THREE.MathUtils.damp(speed, pace, 10, dt);
+      speed = seated ? 0 : THREE.MathUtils.damp(speed, pace, 10, dt);
       previous.copy(eye); lastPosition = true;
       const running = run ? THREE.MathUtils.smoothstep(speed, 1.9, 2.8) : 0;
       walk?.setEffectiveWeight(THREE.MathUtils.smoothstep(speed, .05, .6) * (1 - running));
       run?.setEffectiveWeight(running);
       mixer.update(dt);
       root.updateMatrixWorld(true);
+      if(seated)sitLegs();
+      wasSeated=seated;
       arms[0](preview ? null : grips.left, yaw, scale);
       arms[1](preview ? null : grips.right, yaw, scale);
     },

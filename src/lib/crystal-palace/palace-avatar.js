@@ -73,18 +73,19 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
       if (inXR && currentEyeHeight > .6 && currentEyeHeight < 2.5) calibrated = currentEyeHeight;
     },
     sessionChange() { preview = false; calibrated = null; },
-    update(eye, direction, floorY, controllers, dt, xr) {
+    update(eye, direction, floorY, controllers, dt, xr, posture='tracked') {
       if (!rig) return;
       inXR = xr;
       currentEyeHeight = eye.y - floorY;
-      if (xr && calibrated === null && currentEyeHeight > .6 && currentEyeHeight < 2.5) calibrated = currentEyeHeight;
+      if (xr && posture==='tracked' && calibrated === null && currentEyeHeight > .6 && currentEyeHeight < 2.5) calibrated = currentEyeHeight;
       if (Math.hypot(direction.x,direction.z) > .05) forward.set(direction.x,0,direction.z).normalize();
       grips.left = grips.right = null;
       if (xr) for (const hand of controllers) {
         if (hand.handedness === 'left' || hand.handedness === 'right') grips[hand.handedness] = hand.grip;
       }
       pose.eye = eye; pose.floorY = floorY; pose.dt = dt;
-      pose.eyeHeight = xr ? calibrated ?? 1.62 : 1.62; pose.preview = preview;
+      pose.seated=posture==='seated';
+      pose.eyeHeight=posture==='tracked' && xr ? calibrated ?? 1.62 : 1.64; pose.preview = preview;
       rig.update(pose);
       rig.root.visible = true;
     },

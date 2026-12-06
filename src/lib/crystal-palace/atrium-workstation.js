@@ -1,3 +1,4 @@
+import {browserApps} from './browser-apps.js';
 import {bookmarks, sources, destination, loadRoute, readWebsite, publicReaderAddress, readPublicText} from './workstation-web.js';
 import {createWorkstationDisplay} from './workstation-display.js';
 import {makeWorkstation, pickWorkstation} from './workstation-fixture.js';
@@ -6,7 +7,7 @@ import './atrium-workstation.css';
 const home = {kind:'home',title:'Internet workstation'};
 const frameNote = 'If this page stays blank, use Open in tab. Some sites require their own browser tab.';
 
-export function createAtriumWorkstation({host, exitVR, onClose}) {
+export function createAtriumWorkstation({host, exitVR, openApp, onClose}) {
   const display = createWorkstationDisplay();
   const ui = document.createElement('dialog');
   ui.className='palace-webdesk';ui.setAttribute('aria-label','Atrium internet workstation');
@@ -48,7 +49,11 @@ export function createAtriumWorkstation({host, exitVR, onClose}) {
     if(p.url)full.href=p.url;else full.removeAttribute('href');
     body.replaceChildren();
     if(p.kind==='home'){
-      body.append(element('h3','Reference shelf'));list(bookmarks);return;
+      const nav=element('nav');nav.setAttribute('aria-label','Open apps in your browser');
+      for(const app of Object.values(browserApps)){
+        const link=element('a',app.label+' ↗');link.href=app.url;link.target='_blank';link.rel='noopener noreferrer';nav.append(link);
+      }
+      body.append(nav,element('h3','Reference shelf'));list(bookmarks);return;
     }
     if(p.source)body.append(element('small',p.source,'webdesk-imprint'));
     const title=element('h3',p.title);title.setAttribute('aria-live','polite');body.append(title);
@@ -131,7 +136,7 @@ export function createAtriumWorkstation({host, exitVR, onClose}) {
     else draw();
   }
   const actions={
-    visit,close,
+    visit,close,openApp(id){close();openApp?.(id);},
     reader(){if(publicReaderAddress(s.page.url))visit({kind:'reader',title:s.page.title,url:s.page.url});},
     home:()=>visit(home),
     back(){const last=history.pop();if(!last)return;s.draft=last.draft;s.mode=last.mode;visit(last.route,false);},
