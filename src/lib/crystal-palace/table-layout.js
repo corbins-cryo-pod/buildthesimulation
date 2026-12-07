@@ -169,168 +169,44 @@ export const inMicrofabSector = r => cleanroomAngle(r)>=165 && cleanroomAngle(r)
 const deg = Math.PI/180;
 // Wall stations face the room; the seven stations behind the bench face the outer aisle.
 const floorPlacements = {
-  "02-06": [
-    -13.80606,
-    -2.38472,
-    -4.88343
-  ],
-  "02-05": [
-    -13.02515,
-    -5.13074,
-    -5.08763
-  ],
-  "02-03": [
-    -12.09527,
-    -7.64631,
-    -5.27613
-  ],
-  "03-04": [
-    -10.40072,
-    -9.88717,
-    -5.47248
-  ],
-  "02-11": [
-    -14.03313,
-    2.24774,
-    -4.55356
-  ],
-  "04-03": [
-    -8.58213,
-    -11.20468,
-    -5.62956
-  ],
-  "02-04": [
-    -6.98452,
-    -12.65243,
-    -5.77879
-  ],
-  "04-04": [
-    -5.13121,
-    -13.508,
-    -5.92016
-  ],
-  "04-12": [
-    -7.56734,
-    0.50169,
-    -1.02538
-  ],
-  "04-10": [
-    -8.46851,
-    -1.46387,
-    -1.39015
-  ],
-  "03-06": [
-    -8.5351,
-    -3.48352,
-    -1.72613
-  ],
-  "03-11": [
-    -8.07134,
-    -5.1047,
-    -2.00451
-  ],
-  "04-06": [
-    -3.31014,
-    -14.16847,
-    -6.05367
-  ],
-  "03-07": [
-    1.80212,
-    -14.46832,
-    -6.4071
-  ],
-  "04-07": [
-    -1.6124,
-    -14.37485,
-    -6.17148
-  ],
-  "04-02": [
-    -5.47619,
-    0.3891,
-    -2.87979
-  ],
-  "04-09": [
-    -11.21183,
-    2.22257,
-    -2.87979
-  ],
-  "03-03": [
-    1.33537,
-    -7.71529,
-    -1.8326
-  ],
-  "04-05": [
-    2.15616,
-    -11.22479,
-    -1.8326
-  ],
-  "02-01": [
-    -8.65767,
-    1.12148,
-    -2.87979
-  ],
-  "03-01": [
-    0.399,
-    -5.47548,
-    -1.8326
-  ],
-  "04-08": [
-    -9.75253,
-    1.06027,
-    -2.87979
-  ],
-  "02-10": [
-    1.3681,
-    -9.16849,
-    -1.8326
-  ],
-  "02-09": [
-    2.27134,
-    -12.48508,
-    -1.8326
-  ],
-  "04-11": [
-    -12.48847,
-    2.25261,
-    -2.87979
-  ],
-  "08-07": [
-    -7.37182,
-    -6.32304,
-    -2.23489
-  ],
-  "04-01": [
-    0.62442,
-    -6.72106,
-    -1.8326
-  ],
-  "03-02": [
-    -6.43715,
-    -7.20811,
-    -2.44608
-  ],
-  "03-08": [
-    3.29125,
-    -14.31295,
-    -6.50921
-  ],
-  "16-14": [
-    -5.48426,
-    -7.76089,
-    -2.62847
-  ],
-  "03-05": [
-    -10.36832,
-    1.83815,
-    -2.87979
-  ]
+  "02-06":[-13.79338,-2.45698,-4.88867],
+  "02-05":[-13.02515,-5.13074,-5.08763],
+  "02-03":[-12.09527,-7.64631,-5.27613],
+  "03-04":[-10.3748,-9.91437,-5.4751],
+  "02-11":[-14.05589,2.10067,-4.56404],
+  "04-03":[-8.55277,-11.22711,-5.63218],
+  "02-04":[-6.98452,-12.65243,-5.77879],
+  "04-04":[-5.06041,-13.53468,-5.92539],
+  "04-12":[-8.01455,-0.3193,-1.18421],
+  "04-10":[-8.59718,-2.33426,-1.53589],
+  "03-06":[-8.37479,-4.31108,-1.86488],
+  "03-11":[-7.66475,-5.88272,-2.1485],
+  "04-06":[-3.19876,-14.19403,-6.06153],
+  "03-07":[1.95353,-14.44865,-6.41758],
+  "04-07":[-6.91397,-7.08501,-2.37539],
+  "04-02":[-5.46203,-7.96202,-2.64766],
+  "04-09":[-3.99952,-8.67228,-2.90859],
+  "03-03":[-2.58343,-8.74168,-3.13548],
+  "04-05":[-1.67393,-14.24952,-6.16625],
+  "02-01":[-1.20837,-8.50351,-3.36238],
+  "03-01":[-11.37888,1.98082,-2.87979],
+  "04-08":[1.93057,-11.18461,-1.8326],
+  "02-10":[0.07585,-7.84965,-3.60061],
+  "02-09":[2.18304,-12.15553,-1.8326],
+  "04-11":[-9.34123,-0.80708,-1.32034],
+  "08-07":[-9.5829,-3.34117,-1.68337],
+  "04-01":[-9.2078,-5.42168,-1.97833],
+  "03-02":[2.57149,-13.30376,-1.8326],
+  "03-08":[-8.36007,-7.24567,-2.2506],
+  "16-14":[-7.04286,-8.42778,-2.48884],
+  "03-05":[-4.93521,0.38235,-2.87979],
 };
 
-// The independent center produces a tighter 150-degree C with inward-turning arms.
+// The independent center produces a tighter 140-degree C with inward-turning arms.
 const horseshoeCenter=polar(3.6,225*deg);
 const bandPoint=(origin,r,a)=>{const [x,z]=polar(r,a);return [x+origin[0],z+origin[1]];};
 function horseshoeRadii(a) {
-  const t=Math.abs((a-225)/75), center=4.65-.12*t*t, width=2.05-.28*t*t;
+  const t=Math.abs((a-225)/70), center=4.65-.12*t*t, width=2.05-.28*t*t;
   return [center-width/2,center+width/2];
 }
 function radialBand(start,end,radii,id,sourceIndices,moduleCount,front,origin=[0,0]){
@@ -377,7 +253,7 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   const retained=old.tables.filter(t=>!t.sourceIndices.some(i=>affected.has(i)));
   // Never remove a mixed-sector table or silently omit a newly registered tool.
   if(old.tables.some(t=>t.sourceIndices.some(i=>affected.has(i))&&t.sourceIndices.some(i=>!affected.has(i))))throw Error('Mixed-sector cleanroom bench');
-  const horseshoe=radialBand(150,300,horseshoeRadii,'microfab-horseshoe',indices,10,-1,horseshoeCenter);
+  const horseshoe=radialBand(155,295,horseshoeRadii,'microfab-horseshoe',indices,10,-1,horseshoeCenter);
   const workstation=radialBand(204,246,()=>[4.34,5.17],'microfab-atrium-desk',[],3,1);
   const stationRows=Object.entries(footprints.stations).filter(([,r])=>inMicrofabSector(r));
   const placedStations={...footprints.stations}, defaultPoses={}, placed=[];
@@ -393,7 +269,7 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   for(const [id,r] of bench){
     let selected=null;
     for(const face of [-1,1]){
-      for(let a=154;a<=296;a+=.5){
+      for(let a=159;a<=291;a+=.5){
         const [lo,hi]=horseshoeRadii(a),d=r[3],rr=face===-1?lo+d+.12:hi-d-.12;
         const row=[...bandPoint(horseshoeCenter,rr,a*deg),r[2],d,(face===-1?-Math.PI/2:Math.PI/2)-a*deg,r[5],r[6]];
         if(supported(corners(padded(row,.065)),horseshoe.polygon)&&!placed.some(p=>overlaps(padded(row,.065),p))){
@@ -407,7 +283,7 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   }
   // Keep lamp bases away from the real instruments and reserve the inner
   // working edge for people; each lamp has the existing articulated joints.
-  for(const [t,radii,start,end,origin] of [[horseshoe,horseshoeRadii,150,300,horseshoeCenter],[workstation,()=>[4.34,5.17],204,246,[0,0]]]){
+  for(const [t,radii,start,end,origin] of [[horseshoe,horseshoeRadii,155,295,horseshoeCenter],[workstation,()=>[4.34,5.17],204,246,[0,0]]]){
     for(let i=0;i<t.modules.length;i++){
       if(t===horseshoe&&i%2===1)continue;
       const m=t.modules[i],a=start+(end-start)*(i+.5)/t.modules.length,[lo,hi]=radii(a);
