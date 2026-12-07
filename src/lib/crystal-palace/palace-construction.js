@@ -6,7 +6,7 @@ import {makeWorkstation,deskFootprint} from './workstation-fixture.js';
 import {navigationFromData} from './palace-navigation.js';
 import zones from '../../data/equipment/zones.json' with {type:'json'};
 
-const KEY='palace.furniture-studio.v1';
+const KEY='palace.furniture-studio.microfab.v1';
 const round=n=>Math.round(n*10000)/10000;
 const rect=([x,z,w,d,a])=>[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)]);
 const defaultSpec=()=>({shape:'curved',width:2,depth:1,radius:3,arc:60,height:.9});
