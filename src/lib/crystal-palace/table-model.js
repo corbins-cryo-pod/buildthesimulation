@@ -175,6 +175,7 @@ export function createTableModel(layout) {
     }
     block(parent,bright,0,.16,-edge,width-.07,.025,.021);
     for(const z of [-edge,edge])block(parent,frame,0,.831,z,width-.065,.047,.027);
+    if(m.supportOnly)return;
     // Tool IDs retain their cabinetry and saved joints if a footprint list is reordered.
     const [category,number]=(m.stationId??'').split('-').map(Number);
     const index=Number.isFinite(number) ? category*13+number : m.index;

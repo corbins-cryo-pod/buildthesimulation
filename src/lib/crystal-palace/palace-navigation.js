@@ -336,7 +336,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
       if (outline.some(([x,z]) => apothem(x,z)>groundRadius-.06)) return false;
       if (doorways.some(door => overlaps(proposed,door))) return false;
       if (tables && tables.supportsOutline(outline)) {
-        bottom = tables.tables?.find(t=>t.polygon&&tables.supportsOutline(outline))?.row?.[5] ?? .9;
+        bottom = .9; // every approved work surface is 0.9 m high
       } else {
         for (const bench of benches) {
           if (!overlaps(proposed,bench)) continue;

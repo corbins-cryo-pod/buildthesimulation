@@ -387,8 +387,19 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
     }
     tables.push({id:r.id,row:[r.x,r.z,width/2,depth/2,r.yaw,height,0],sourceIndices:[],polygon:worldPolygon,collisionBoxes:boxes.map(b=>rowTr(b,r)),modules:worldModules,accessory:null});
   }
+  // Two small instruments were left at tabletop height in open space. Add
+  // matching steel stands without changing any of the owner's equipment poses.
+  // 06-07 overlaps the footprint of 13-03; do not insert a stand into that machine.
+  const worktableCount=tables.length;
+  for(const id of ['06-08','11-08']){
+    const r=revisedFootprints.stations[id], [x,z,w,d,yaw]=r;
+    const hx=Math.max(.12,w+.025),hz=Math.max(.12,d+.025);
+    const row=[x,z,hx,hz,yaw,.9,0];
+    tables.push({id:'support-'+id,row,sourceIndices:[],polygon:corners(row),collisionBoxes:[row],
+      modules:[{id:'support-'+id,index:3000,x,z,width:hx*1.7,depth:hz*2,yaw,front:1,supportOnly:true,lamp:null}],accessory:null,auxiliary:true});
+  }
   const extensions=tables.flatMap(t=>t.collisionBoxes);
   return {tables,extensions,sourceFootprints,revisedFootprints,defaultPoses,
     supportsOutline(points){return tables.some(t=>supported(points,t.polygon));},
-    audit:{totalStations:seen.size,tables:tables.length,permanentCustomTables:exported.tables.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
+    audit:{totalStations:seen.size,tables:worktableCount,supportStands:tables.length-worktableCount,permanentCustomTables:exported.tables.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
 }

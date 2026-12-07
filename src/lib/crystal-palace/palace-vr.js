@@ -1144,12 +1144,7 @@ export default function initPalaceVR(root) {
           onPose:(id, delta, settled) => targets.applyPhysicsPose(id, delta, settled)
         });
         targets.setPhysics(physics);
-        for (const props of []) { // loose props were omitted from the owner's exported layout
-          daylight.prepareModel('machines', props);
-          lamps.prepare(props);
-          scene.add(props);originalProps.push(props);
-          targets.register(props);
-        }
+        // Loose props omitted by the owner export are not spawned.
         construction=createConstructionMode({scene,host:root,layout:revisedLayout,footprints:benches.sourceFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
           prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows();},
           onNavigation(next){nav=next;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);},
