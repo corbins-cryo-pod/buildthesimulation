@@ -119,15 +119,15 @@ export function createTableModel(layout) {
   }
   function lamp(parent,m,id,lx,lz){
     shape(parent,lampBase,brass,v(lx,.9,lz),unit);
-    const swivel=joint(parent,id,'lampTurn','Task lamp swivel · '+m.stationId,yAxis,'hinge',-.88,.88,lx,.922,lz);
+    const swivel=joint(parent,id,'lampTurn','Task lamp swivel · '+(m.stationId??m.id),yAxis,'hinge',-.88,.88,lx,.922,lz);
     rod(swivel,brass,[0,0,0],[0,.111,0],.017);
-    const elbow=joint(swivel,id,'lampArm','Lamp arm · '+m.stationId,xAxis,'hinge',-.42,.46,0,.106,0);
+    const elbow=joint(swivel,id,'lampArm','Lamp arm · '+(m.stationId??m.id),xAxis,'hinge',-.42,.46,0,.106,0);
     for(const x of [-.012,.012])rod(elbow,bright,[x,0,0],[x,.249,.064],.008);
     rod(elbow,brass,[-.028,0,0],[.028,0,0],.025);
-    const boom=joint(elbow,id,'lampReach','Lamp reach · '+m.stationId,xAxis,'hinge',-.52,.48,0,.249,.064);
+    const boom=joint(elbow,id,'lampReach','Lamp reach · '+(m.stationId??m.id),xAxis,'hinge',-.52,.48,0,.249,.064);
     rod(boom,brass,[-.026,0,0],[.026,0,0],.023);
     for(const y of [-.009,.009])rod(boom,bright,[0,y,0],[0,y+.048,.218],.007);
-    const head=joint(boom,id,'lampHead','Lamp shade · '+m.stationId,xAxis,'hinge',-.63,.63,0,.048,.218);
+    const head=joint(boom,id,'lampHead','Lamp shade · '+(m.stationId??m.id),xAxis,'hinge',-.63,.63,0,.048,.218);
     rod(head,brass,[-.016,0,0],[.016,0,0],.015);
     rod(head,brass,[0,-.038,0],[0,.004,0],.012);
     shape(head,shade,brass,v(0,-.045,0),unit);
