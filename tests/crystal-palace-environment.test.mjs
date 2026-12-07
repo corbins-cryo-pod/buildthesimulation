@@ -62,22 +62,25 @@ test('the daylight reaches opaque architecture in both detail tiers and passes t
   }
 });
 
-test('a standing visitor can turn off real interior lighting while the mounted fixtures stay in place', () => {
-  const scene = new Scene();
-  const lamps = createPalaceLamps(scene);
-  const eye = new Vector3(0, 1.62, 0);
+test('interior illumination is independent of the visitor and fixtures stay in place when switched off', () => {
+  const scene=new Scene(), lamps=createPalaceLamps(scene);
   lamps.setLevel(1);
-  lamps.update(eye);
-  const points = findObjects(scene, object => object.isPointLight);
-  assert.ok(points.some(point => point.visible && point.intensity > 0), 'lit hardware should throw light onto nearby surfaces');
-  const hardware = findObjects(scene, object => object.isMesh);
-  assert.ok(hardware.length > 0);
-  lamps.setLevel(0);
-  lamps.update(eye);
-  assert.ok(points.every(point => !point.visible || point.intensity === 0));
-  assert.ok(hardware.some(mesh => mesh.parent && mesh.visible), 'the visitor can still see the unlit hardware in daylight');
+  lamps.setBenchLevel(1);
+  lamps.setBenchSources([{id:'bench',x:0,y:1.4,z:0,dx:0,dy:-1,dz:0,power:3.4,range:2.8}]);
+  assert.equal(lamps.update(new Vector3(0,1.62,0),100),true);
+  const before=lamps.diagnostics();
+  assert.equal(before.hallSources,33);
+  assert.equal(before.benchSources,1);
+  assert.equal(before.nativeArtificialLights,0);
+  assert.equal(findObjects(scene,o=>o.isPointLight||o.isSpotLight).length,0);
+  assert.equal(lamps.update(new Vector3(12,1.62,0),220),false);
+  assert.equal(lamps.diagnostics().benchTextureVersion,before.benchTextureVersion);
+  lamps.setLevel(0);lamps.setBenchLevel(0);
+  assert.equal(lamps.diagnostics().level,0);assert.equal(lamps.diagnostics().benchLevel,0);
+  const hardware=findObjects(scene,o=>o.isMesh);
+  assert.ok(hardware.some(mesh=>mesh.parent&&mesh.visible));
   lamps.dispose();
-  assert.equal(findObjects(scene, object => object.isMesh || object.isPointLight).length, 0);
+  assert.equal(findObjects(scene,o=>o.isMesh||o.isPointLight||o.isSpotLight).length,0);
 });
 
 test('only a thunderstorm produces brief, separated flashes, and visitors can suppress them immediately', () => {

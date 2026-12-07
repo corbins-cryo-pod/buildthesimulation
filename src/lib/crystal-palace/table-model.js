@@ -1,7 +1,7 @@
 import {
   BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, DynamicDrawUsage,
   Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, Quaternion, SpotLight, SRGBColorSpace, Vector2, Vector3
+  PlaneGeometry, Quaternion, SRGBColorSpace, Vector2, Vector3
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {brushedRoughness,tableSurface} from './table-surfaces.js';
@@ -248,12 +248,10 @@ export function createTableModel(layout) {
     mesh.boundingSphere.radius+=1;
     group.add(mesh);
   }
-  const light=new SpotLight(0xffe7c2,3.4,2.8,.93,.64,2);
-  light.name='Nearby bench task light';
-  light.visible=false;group.add(light,light.target);
-  // All visible lamps have luminous lenses. One nearest spotlight follows its articulated head.
-  const headWorld=new Vector3();
-  function updateLights(eye){
+  // Actual articulated lamp heads are the sources of the world-space task field.
+  const lampPositions=heads.map((head,i)=>({id:'bench-lamp-'+i,x:0,y:0,z:0,dx:0,dy:-1,dz:0,power:3.4,range:2.8,angle:.93,penumbra:.64}));
+  const origin=new Vector3(),direction=new Vector3();
+  function updateLights(){
     for(const driver of moving){
       const {object,last,items}=driver;
       object.updateWorldMatrix(false,false);
@@ -265,24 +263,25 @@ export function createTableModel(layout) {
         batch.mesh.instanceMatrix.needsUpdate=true;
       }
     }
-    let near=null,min=25;
-    if(eye)for(const head of heads){
-      const dist=headWorld.setFromMatrixPosition(head.matrixWorld).distanceToSquared(eye);
-      if(dist<min){near=head;min=dist;}
-    }
-    light.visible=Boolean(near);
-    if(near){
-      light.position.copy(vector.set(0,-.099,0).applyMatrix4(near.matrixWorld));
-      light.target.position.copy(vector.set(0,-1.2,0).applyMatrix4(near.matrixWorld));
-    }
+
   }
+  function lampSources(){
+    for(let i=0;i<heads.length;i++){
+      const head=heads[i],source=lampPositions[i];
+      head.updateWorldMatrix(true,false);
+      origin.set(0,-.099,0).applyMatrix4(head.matrixWorld);
+      direction.set(0,-1,0).transformDirection(head.matrixWorld);
+      Object.assign(source,{x:origin.x,y:origin.y,z:origin.z,dx:direction.x,dy:direction.y,dz:direction.z});
+    }
+    return lampPositions;
+  }
+  function setLampLevel(value){glass.emissiveIntensity=1.9*Math.max(0,Math.min(1,value));}
   function dispose(){
     group.removeFromParent();
     for(const batch of batches.values())batch.mesh.dispose();
     for(const geometry of geometries)geometry.dispose();
     for(const texture of textures)texture.dispose();
     for(const material of materials)material.dispose();
-    light.dispose();
   }
-  return {group,controls,occluders,updateLights,dispose};
+  return {group,controls,occluders,updateLights,lampSources,setLampLevel,dispose};
 }

@@ -1,8 +1,9 @@
 import {
   Color, Data3DTexture, Group, InstancedMesh, LatheGeometry, LinearFilter,
-  Matrix4, MeshStandardMaterial, PointLight, RGBAFormat, Vector2, Vector3,
+  Matrix4, MeshStandardMaterial, RGBAFormat, Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BENCH_FIELD, createBenchField } from './task-light-field.js';
 
 const TAU = Math.PI * 2;
 const WARM = 0xffce95;
@@ -107,27 +108,56 @@ function lightFields(sources) {
   });
 }
 
+// All three fields store world-space irradiance and its principal direction.
+// A broadened, inexpensive rational specular lobe replaces proximity-selected
+// point/spot lights. The reflection vector still changes naturally with view.
 const fieldGLSL = `
 varying vec3 vPalaceLampPosition;
 uniform highp sampler3D hallLampField;
 uniform highp sampler3D taskLampField;
+uniform highp sampler3D benchLampField;
 uniform vec3 hallLampColour;
 uniform vec3 taskLampColour;
+uniform vec3 benchLampColour;
 uniform float palaceLampLevel;
-float palaceIlluminance(vec4 field, vec3 surfaceNormal) {
-  vec3 direction = (field.rgb * 2.0 - 1.0);
-  float spread = 1.0 - min(1.0, length(direction));
-  float cosine = max(0.0, dot(surfaceNormal, direction) + 0.27 * spread);
-  return cosine * 1.65 * field.a / max(0.02, 1.0-field.a);
-}`;
+uniform float palaceBenchLevel;
+void palaceFieldContribution(vec4 field, vec3 n, vec3 v, vec3 colour, float roughness, vec3 f0, float level, inout vec3 diffuse, inout vec3 specular) {
+  vec3 direction=field.rgb*2.0-1.0;
+  float coherence=min(1.0,length(direction));
+  float energy=1.65*field.a/max(0.02,1.0-field.a);
+  float spread=1.0-coherence;
+  float cosine=max(0.0,dot(n,direction)+0.27*spread);
+  vec3 radiance=colour*(energy*level);
+  diffuse+=radiance*cosine;
+  vec3 l=direction/max(.01,coherence);
+  float ndl=max(0.0,dot(n,l));
+  float reflection=max(0.0,dot(reflect(-v,n),l));
+  // Wider emitter and low directional coherence soften glints instead of
+  // producing sharp singularities on the polished steel.
+  float width=max(.10,roughness*roughness+.20*spread);
+  float denom=1.0+(1.0-reflection)*6.0/width;
+  float highlight=coherence*ndl/(denom*denom*width);
+  specular+=radiance*f0*min(2.5,highlight)*.34;
+}
+`;
 const lightGLSL = `
-if (palaceLampLevel > 0.001) {
-  vec3 uv = (vPalaceLampPosition + vec3(17.0,1.0,17.0))/vec3(34.0,24.0,34.0);
-  vec3 surfaceNormal = inverseTransformDirection(geometryNormal, viewMatrix);
-  vec3 irradiance = hallLampColour * palaceIlluminance(texture(hallLampField, uv), surfaceNormal)
-                  + taskLampColour * palaceIlluminance(texture(taskLampField, uv), surfaceNormal);
-  reflectedLight.indirectDiffuse += palaceLampLevel * irradiance * BRDF_Lambert(material.diffuseContribution);
-}`;
+if (palaceLampLevel > 0.001 || palaceBenchLevel > 0.001) {
+  vec3 uv=(vPalaceLampPosition+vec3(17.0,1.0,17.0))/vec3(34.0,24.0,34.0);
+  vec3 n=inverseTransformDirection(geometryNormal,viewMatrix);
+  vec3 v=inverseTransformDirection(geometryViewDir,viewMatrix);
+  vec3 artificialDiffuse=vec3(0.0),artificialSpecular=vec3(0.0);
+  if(palaceLampLevel>.001 && all(greaterThanEqual(uv,vec3(0.0))) && all(lessThanEqual(uv,vec3(1.0)))) {
+    palaceFieldContribution(texture(hallLampField,uv),n,v,hallLampColour,material.roughness,material.specularColorBlended,palaceLampLevel,artificialDiffuse,artificialSpecular);
+    palaceFieldContribution(texture(taskLampField,uv),n,v,taskLampColour,material.roughness,material.specularColorBlended,palaceLampLevel,artificialDiffuse,artificialSpecular);
+  }
+  vec3 buv=(vPalaceLampPosition+vec3(17.0,0.0,17.0))/vec3(34.0,3.2,34.0);
+  if(palaceBenchLevel>.001 && all(greaterThanEqual(buv,vec3(0.0))) && all(lessThanEqual(buv,vec3(1.0)))) {
+    palaceFieldContribution(texture(benchLampField,buv),n,v,benchLampColour,material.roughness,material.specularColorBlended,palaceBenchLevel,artificialDiffuse,artificialSpecular);
+  }
+  reflectedLight.indirectDiffuse+=artificialDiffuse*BRDF_Lambert(material.diffuseContribution);
+  reflectedLight.indirectSpecular+=artificialSpecular;
+}
+`;
 
 export function createPalaceLamps(scene) {
   const group=new Group();
@@ -164,7 +194,9 @@ export function createPalaceLamps(scene) {
     }
   }
   const volumes=lightFields(sources);
-  const level={value:0}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)};
+  const bench=createBenchField(),benchTexture=new Data3DTexture(bench.bytes,BENCH_FIELD.nx,BENCH_FIELD.ny,BENCH_FIELD.nz);
+  benchTexture.format=RGBAFormat;benchTexture.minFilter=benchTexture.magFilter=LinearFilter;benchTexture.needsUpdate=true;
+  const level={value:0}, benchLevel={value:1}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)}, benchColour={value:new Color(0xffe7c2)};
   const prepared=new WeakSet();
   const serviceDiffusers=new Set();
   function prepare(root) {
@@ -178,11 +210,11 @@ export function createPalaceLamps(scene) {
           surface.emissiveIntensity = level.value * 2.4;
         }
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
-        surface.customProgramCacheKey=()=>previousKey+'|palace-lamps';
+        surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v2';
         surface.onBeforeCompile=function(shader,renderer) {
           previous.call(this,shader,renderer);
           Object.assign(shader.uniforms,{hallLampField:{value:volumes[0]},taskLampField:{value:volumes[1]},
-            hallLampColour:warm,taskLampColour:neutral,palaceLampLevel:level});
+            hallLampColour:warm,taskLampColour:neutral,benchLampField:{value:benchTexture},benchLampColour:benchColour,palaceLampLevel:level,palaceBenchLevel:benchLevel});
           shader.vertexShader='varying vec3 vPalaceLampPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
             vec4 lampPosition=vec4(transformed,1.0);
             #ifdef USE_BATCHING
@@ -199,64 +231,32 @@ export function createPalaceLamps(scene) {
     });
   }
   prepare(group);
-  // Native point lights supply moving specular highlights around the closest
-  // practicals. The whole-room field above remains fixed as these softly hand off.
-  const points=Array.from({length:3},(_,i)=>{
-    const light=new PointLight(WARM,0,12,2);light.name='Local lamp highlights '+(i+1);group.add(light);
-    return {light,source:null,fade:0};
-  });
   scene.add(group);
-  const lastEye=new Vector3(Infinity,0,0);
-  let wanted=[],lastUpdate=null;
-  function applyPoint(slot) {
-    slot.light.intensity=slot.source ? slot.source.power*.36*level.value*slot.fade : 0;
-  }
+  let pendingSources=[],lastCapture=-Infinity;
   function setLevel(value) {
     level.value=Math.min(1,Math.max(0,value));
     material.glass.emissiveIntensity=level.value*3.1;
     for (const surface of serviceDiffusers) surface.emissiveIntensity=level.value*2.4;
-    points.forEach(applyPoint);
   }
-  function update(eye) {
-    if (!eye) return;
-    const now=performance.now(),dt=lastUpdate===null?1:Math.min(.2,(now-lastUpdate)/1000);
-    lastUpdate=now;
-    if (lastEye.distanceToSquared(eye)>.36) {
-      lastEye.copy(eye);
-      for (const lamp of sources) {
-        const dx = lamp.x - eye.x, dy = lamp.y - eye.y, dz = lamp.z - eye.z;
-        const distanceSq = dx * dx + dy * dy + dz * dz;
-        // Allow large dome lanterns to compete with smaller nearby task lamps,
-        // while keeping local highlights on the visitor's side of the opaque deck.
-        const rank = (distanceSq + 1) / lamp.power * (wanted.includes(lamp) ? .85 : 1);
-        lamp.rank = behindGalleryDeck(eye.x, eye.y, eye.z, dx, dy, dz) ? Infinity : rank;
-      }
-      wanted=sources.slice().sort((a,b)=>a.rank-b.rank).slice(0,3);
-    }
-    for (const slot of points) {
-      if (slot.source && !wanted.includes(slot.source)) {
-        slot.fade=Math.max(0,slot.fade-dt*4);
-        if (slot.fade===0) slot.source=null;
-      }
-      if (!slot.source) {
-        slot.source=wanted.find(lamp=>!points.some(s=>s.source===lamp));
-        if (slot.source) {
-          const s=slot.source;
-          slot.light.position.set(s.x,s.y,s.z);slot.light.color.setHex(s.task?TASK:WARM);
-          slot.light.distance=s.range;
-        }
-      }
-      if (slot.source && wanted.includes(slot.source)) slot.fade=Math.min(1,slot.fade+dt*4);
-      applyPoint(slot);
-    }
+  function setBenchLevel(value){benchLevel.value=Math.min(1,Math.max(0,value));}
+  function setBenchSources(sources){pendingSources=sources??[];}
+  function update(_eye,now=performance.now()){
+    // A stationary room does no CPU field work or texture upload. During
+    // manipulation, throttle uploads; subsequent changes remain queued.
+    if(now-lastCapture<90)return false;
+    lastCapture=now;
+    const dirty=bench.update(pendingSources);
+    if(dirty){benchTexture.needsUpdate=true;return true;}
+    return false;
   }
+  function diagnostics(){return {hallSources:sources.length,benchSources:bench.sourceCount,nativeArtificialLights:0,level:level.value,benchLevel:benchLevel.value,benchTextureVersion:benchTexture.version};}
   function dispose() {
     group.removeFromParent();
     group.traverse(node=>{if (node.isInstancedMesh) node.dispose();});
     for (const geo of geometries) geo.dispose();
     for (const finish of Object.values(material)) finish.dispose();
     for (const volume of volumes) volume.dispose();
-    for (const slot of points) slot.light.dispose();
+    benchTexture.dispose();
   }
-  return {prepare,setLevel,update,dispose};
+  return {prepare,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose};
 }

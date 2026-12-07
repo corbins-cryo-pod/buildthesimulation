@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
-import { loadFloorLighting, applyFloorLighting, createEquipmentFloorShadows } from './floor-lighting.js';
+import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
 import { createAtriumWorkstation } from './atrium-workstation.js';
 import { deskView, deskFootprint } from './workstation-fixture.js';
@@ -228,7 +228,7 @@ export default function initPalaceVR(root) {
   rig.add(camera);
 
   let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav;
-  let revisedControls=controlViewpoints, revisedStationRows={};
+  let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[];
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
   const monitorsButton=root.querySelector('.palace-monitors-enter');
   const avatarButton=root.querySelector('.palace-avatar-enter');
@@ -357,7 +357,12 @@ export default function initPalaceVR(root) {
     const desired = requestedLampLevel(naturalLight);
     lampLevel = Math.abs(desired - lampLevel) < .001 ? desired : THREE.MathUtils.lerp(lampLevel, desired, blend);
     lamps.setLevel(lampLevel);
-    lamps.update(eyePosition);
+    const benchLevel=settings.lamps==='off'?0:1;
+    lamps.setBenchLevel(benchLevel);
+    furniture?.setLampLevel(benchLevel);
+    lamps.setBenchSources(construction?.active?[]:furniture?.lampSources()??[]);
+    lamps.update();
+    floorShadows?.flush();
     if (renderer.xr.isPresenting) weatherForward.copy(headForward);
     else camera.getWorldDirection(weatherForward);
     const flash = storm.update(dt, eyePosition, weatherForward, naturalLight);
@@ -1007,7 +1012,7 @@ export default function initPalaceVR(root) {
       avatar.update(avatarEye,avatarForward,feet.y,controllers,dt,renderer.xr.isPresenting,effectivePosture());
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
-      if(!construction?.active){equipmentLOD?.update(feet);furniture?.updateLights(eyePosition);}
+      if(!construction?.active){equipmentLOD?.update(feet);furniture?.updateLights();}
       advanceEnvironment(elapsed);
     }
     if (ready && !construction?.active) {
@@ -1051,24 +1056,16 @@ export default function initPalaceVR(root) {
     if (id === 'palace') updateAtriumDoors = createAtriumDoors(gltf.scene);
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);
-    if (detailed && id === 'palace') {
-      try {
-        const contactMap = await loadFloorLighting(base);
-        if (closed) { contactMap.dispose(); disposeModel(gltf.scene); return; }
-        floorLight = contactMap;
-        applyFloorLighting(gltf.scene, floorLight);
-        createEquipmentFloorShadows(floorLight, base).then(helper => {
-          if (closed) helper.dispose();
-          else {
-            floorShadows = helper;
-            targets.visitMoved((id,bounds,delta)=>helper.update(id,bounds,delta,'restore'));
-          }
-        }).catch(error => { if (!closed) console.warn('Equipment floor shadows', error); });
-      } catch (error) {
-        if (closed) { disposeModel(gltf.scene); return; }
-        console.warn('Palace floor lighting', error);
+    if (id === 'palace') {
+      // Generate contact shadows from the actual owner layout, not the old
+      // Blender bake. No extra geometry or shadow passes are required.
+      if(installedPlan){
+        floorShadows=createLayoutFloorLighting({plan:installedPlan,walls:installedWalls});
+        floorLight=floorShadows.texture;
+        applyFloorLighting(gltf.scene,floorLight);
+        targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
-      updateArchitecture = createArchitectureDetail(gltf.scene);
+      if(detailed)updateArchitecture=createArchitectureDetail(gltf.scene);
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
@@ -1106,6 +1103,7 @@ export default function initPalaceVR(root) {
         const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
         const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
         revisedStationRows=benches.revisedFootprints.stations;
+        installedPlan=benches;installedWalls=layout.walls;
         revisedControls=controlViewpoints.map(p=>relocateViewpoint(p,benches.defaultPoses));
         const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
         const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
@@ -1127,6 +1125,8 @@ export default function initPalaceVR(root) {
         furniture = createTableModel(benches);
         lamps.prepare(furniture.group);
         scene.add(furniture.group);
+        lamps.setBenchSources(furniture.lampSources());
+        lamps.update();
         atlasFixture=makeAtlasFixture();scene.add(atlasFixture);
         atlasFixture.updateMatrixWorld(true);
         targets.attachTables(furniture);
@@ -1151,6 +1151,7 @@ export default function initPalaceVR(root) {
           onActive(active){
             if(active&&chairs.riding){chairs.leave();fitPosture();}chairs.visible(!active);
             furniture.group.visible=!active;if(originalMachines)originalMachines.visible=!active;
+            floorShadows?.setEnabled(!active);
             originalProps.forEach(p=>p.visible=!active);atlasFixture.visible=!active;desk.setVisible(!active);
             if(!active){nav=originalNav;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);}
             buildButton.textContent=active?'Exit Construction':'Construction Mode';atlasButton.disabled=deskButton.disabled=targetMenu.disabled=active;
@@ -1232,7 +1233,7 @@ export default function initPalaceVR(root) {
     daylight.dispose();
     scene.environment = null;
     reflectionMap?.dispose();
-    floorLight?.dispose();
+    // floorShadows owns its contact texture.
     disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
   };
   instances.set(root,dispose);
