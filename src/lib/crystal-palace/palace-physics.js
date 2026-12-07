@@ -119,7 +119,7 @@ function handling(kg) {
   return {heavy,speed:3.3-2.7*effort,gain:17-12*effort};
 }
 
-export function createPalacePhysics({layout,footprints,onPose=()=>{}}) {
+export function createPalacePhysics({layout,footprints,defaultPoses={},onPose=()=>{}}) {
   const world=new World({gravity:new Vec3(0,-GRAVITY,0),allowSleep:true});
   world.broadphase=new AwakeBodyBroadphase();
   world.collisionMatrix=new ObjectCollisionMatrix();
@@ -288,7 +288,7 @@ export function createPalacePhysics({layout,footprints,onPose=()=>{}}) {
         b.position.y=r.ceiling+.001;b.velocity.y=Math.min(0,b.velocity.y);b.aabbNeedsUpdate=true;
       }
       if (b.position.y<(layout.groundY??0)-2 || Math.hypot(b.position.x,b.position.z)>(layout.padOuter??layout.groundRadius+2)+2) {
-        setPose(r.id,new Matrix4());emit(r,true);continue;
+        const [x,y,z,a]=defaultPoses[r.id]??[0,0,0,0];setPose(r.id,new Matrix4().makeRotationY(a).setPosition(x,y,z));emit(r,true);continue;
       }
       r.dirty=true;
       if (b.sleepState===Body.SLEEPING) {r.active=false;r.ceiling=b.position.y;}

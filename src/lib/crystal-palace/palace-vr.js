@@ -22,7 +22,8 @@ import { createPalaceLamps } from './palace-lamps.js';
 import { createPalaceStorm } from './palace-storm.js';
 import { createEnvironmentControls, PRESET_HOURS } from './palace-environment-controls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createTableLayout } from './table-layout.js';
+import { createApprovedPalaceLayout, relocateViewpoint } from './table-layout.js';
+import approvedLayout from './approved-furniture-layout.json';
 import { createTableModel } from './table-model.js';
 import { createTableInteraction } from './table-interaction.js';
 import { hideLegacyBenchMeshes } from './legacy-bench-removal.js';
@@ -227,6 +228,7 @@ export default function initPalaceVR(root) {
   rig.add(camera);
 
   let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav;
+  let revisedControls=controlViewpoints, revisedStationRows={};
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
   const monitorsButton=root.querySelector('.palace-monitors-enter');
   const avatarButton=root.querySelector('.palace-avatar-enter');
@@ -1084,7 +1086,7 @@ export default function initPalaceVR(root) {
       originalMachines=gltf.scene;
       targets.register(gltf.scene);
       if (detailed) equipmentLOD = createEquipmentLOD({
-        overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets,
+        overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
           hideLegacyBenchMeshes(group);
           daylight.prepareModel('machines', group);
@@ -1102,9 +1104,25 @@ export default function initPalaceVR(root) {
         const {layout,footprints} = await loadNavigationData(base);
         if (closed) return;
         const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
-        const benches = createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
-        const fixedFurniture={...roomFootprints,benches:[...roomFootprints.benches,deskFootprint]};
-        const navigation = navigationFromData(layout,fixedFurniture,benches);
+        const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
+        revisedStationRows=benches.revisedFootprints.stations;
+        revisedControls=controlViewpoints.map(p=>relocateViewpoint(p,benches.defaultPoses));
+        const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
+        const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
+        const fixedFurniture={...benches.sourceFootprints,benches:[...benches.sourceFootprints.benches,deskFootprint]};
+        const preliminaryNavigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
+        revisedControls = revisedControls.map(point => {
+          if(preliminaryNavigation.floorAt(point.x,point.z,point.y??0)!==null)return point;
+          let best=null;
+          for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+            const x=point.x+i*.15,z=point.z+j*.15,d=i*i+j*j;
+            if((!best||d<best.d)&&preliminaryNavigation.floorAt(x,z,point.y??0)!==null)best={x,z,d};
+          }
+          return best?{...point,x:best.x,z:best.z}:point;
+        });
+        revisedLayout.landmarks=revisedLayout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p);
+        const navigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
+        equipmentTargets.setDefaultPoses(benches.defaultPoses);
         desk.mount(scene);
         furniture = createTableModel(benches);
         lamps.prepare(furniture.group);
@@ -1113,7 +1131,7 @@ export default function initPalaceVR(root) {
         atlasFixture.updateMatrixWorld(true);
         targets.attachTables(furniture);
         nav = originalNav = navigation;
-        for (const point of [deskView,workbenchView,nav.spawn]){
+        for (const point of [deskView,workbenchView,workstationView,nav.spawn]){
           for(const lateral of [.52,-.52,.8,-.8,0]){
             const x=point.x+Math.cos(point.yaw)*lateral,z=point.z-Math.sin(point.yaw)*lateral;
             if(nav.floorAt(x,z,point.y,chairRadius)===null)continue;
@@ -1122,17 +1140,17 @@ export default function initPalaceVR(root) {
         }
         if(!chairs.nearest(nav.spawn))chairs.add(nav.spawn,nav.spawn.yaw);
         physics = createPalacePhysics({
-          layout, footprints:{...fixedFurniture, benches:[...fixedFurniture.benches,...benches.extensions]},
+          layout:revisedLayout, defaultPoses:benches.defaultPoses, footprints:{...fixedFurniture, benches:[...fixedFurniture.benches,...benches.extensions]},
           onPose:(id, delta, settled) => targets.applyPhysicsPose(id, delta, settled)
         });
         targets.setPhysics(physics);
-        for (const props of [createCoffeeCup(), createLooseItems()]) {
+        for (const props of []) { // loose props were omitted from the owner's exported layout
           daylight.prepareModel('machines', props);
           lamps.prepare(props);
           scene.add(props);originalProps.push(props);
           targets.register(props);
         }
-        construction=createConstructionMode({scene,host:root,layout,footprints:roomFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
+        construction=createConstructionMode({scene,host:root,layout:revisedLayout,footprints:benches.sourceFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
           prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows();},
           onNavigation(next){nav=next;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);},
           onActive(active){
@@ -1159,12 +1177,12 @@ export default function initPalaceVR(root) {
           }
           placeMenu.append(group);
         }
-        const controlIds = new Set(controlViewpoints.map(point => point.id));
-        const places = [...nav.landmarks.filter(point => !controlIds.has(point.id)),cupView,handlingView];
+        const controlIds = new Set(revisedControls.map(point => point.id));
+        const places = nav.landmarks.filter(point => !controlIds.has(point.id));
         if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
         places.push(atlasView,deskView);
         addGroup('Places', places);
-        addGroup('Working controls', controlViewpoints);
+        addGroup('Working controls', revisedControls.filter(p=>nav.floorAt(p.x,p.z,p.y??0)!==null));
         const requested = pendingVisit ?? new URL(location.href).searchParams.get('location');
         pendingVisit=null;
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;

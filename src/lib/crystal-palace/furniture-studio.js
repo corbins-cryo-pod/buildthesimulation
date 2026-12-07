@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { loadNavigationData } from './palace-navigation.js';
-import { createTableLayout, createRevisedPalaceLayout } from './table-layout.js';
+import { createTableLayout, createApprovedPalaceLayout } from './table-layout.js';
+import approvedLayout from './approved-furniture-layout.json';
 import { createTableModel } from './table-model.js';
 import controlViewpoints from './control-viewpoints.json';
 import { cupId,cupFootprint,cupView } from './coffee-cup.js';
@@ -11,7 +12,7 @@ import { deskFootprint, makeWorkstation } from './workstation-fixture.js';
 
 import {createDeviceLibrary,customTablePolygon,validTableSpec,makeCustomTable} from './scene-editor-assets.js';
 const ORIGINAL_KEY='palace.furniture-studio.v1';
-const MICROFAB_KEY='palace.furniture-studio.microfab.v1';
+const MICROFAB_KEY='palace.furniture-studio.approved.v1';
 const round=n=>Math.round(n*10000)/10000;
 const rect=([x,z,w,d,a])=>[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)]);
 const inside=([x,z],p)=>p.reduce((hit,[a,b],i)=>{const [c,d]=p[(i+1)%p.length];return (b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a?!hit:hit;},false);
@@ -36,7 +37,7 @@ export async function mountFurnitureStudio(host) {
     const {layout,footprints}=await loadNavigationData('/models/crystal-palace-vr/');
     if(disposed)return;
     const roomFootprints={...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
-    const plan=(microfab?createRevisedPalaceLayout:createTableLayout)(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
+    const plan=(microfab?createApprovedPalaceLayout:createTableLayout)(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
     const scene=new THREE.Scene();scene.background=new THREE.Color(0x303631);
     const radius=layout.groundRadius;
     const camera=new THREE.PerspectiveCamera(44,1,.05,Math.max(200,radius*12));
@@ -71,7 +72,7 @@ export async function mountFurnitureStudio(host) {
       entries.set(table.id,e);
       $('[data-select]').append(new Option(table.id+' · '+(e.ids.join(', ')||'worktable'),table.id));
     }
-    const deviceRows=new Map([...Object.entries(roomFootprints.stations),[workstationId,deskFootprint]]);
+    const deviceRows=new Map([...Object.entries(plan.sourceFootprints?.stations??roomFootprints.stations),[workstationId,deskFootprint]]);
     let sequence=0;
     function makeEntry(id,kind,label,p,position,source=null,spec=null){
       const pivot=new THREE.Group();pivot.position.set(...position);scene.add(pivot);
@@ -174,7 +175,7 @@ export async function mountFurnitureStudio(host) {
     $('[data-align-ring]').onclick=()=>{if(selected?.kind!=='custom'||selected.spec.shape!=='curved'){say('Select a custom curved table first.');return;}const old=snapshot(),p=selected.pivot.position,angle=Math.atan2(p.z,p.x),r=selected.spec.radius;p.set(r*Math.cos(angle),0,r*Math.sin(angle));selected.pivot.rotation.y=Math.atan2(-p.x,-p.z);changed(old);refresh();};
     $('[data-detail]').onclick=async()=>{const e=selected;if(e?.kind!=='device')return;say('Loading original detailed geometry for '+e.label+'…');try{const model=await library.detail(e.source);if(disposed)return;if(installModel(e,model,true)){if(selected===e)select(e);say('Original detailed model loaded for '+e.label);}else say('No separate detail model available for '+e.label+'.');}catch(err){say('Detailed geometry could not load: '+err.message);}};
     library.start().then(()=>{if(disposed)return;let n=0;for(const e of entries.values())if(e.kind==='device'){const source=library.sources.get(e.source);if(source){e.label=source.label;if(!e.detail&&installModel(e,library.clone(e.source)))n++;}}libraryOptions();updateRegister();if(selected)select(selected);say(n+' actual device models loaded. Select a device and load its detailed geometry.');}).catch(err=>{if(!disposed)say('Device models unavailable; footprint guides remain: '+err.message);});
-    select((microfab&&entries.get('microfab-horseshoe'))||entries.values().next().value);
+    select((microfab&&entries.get('custom:7'))||entries.values().next().value);
     let restored=false;
     try{const d=normalize(JSON.parse(localStorage.getItem(KEY)||'null'));if(valid(d)){apply(d.tables);restored=true;}}catch{}
     say(restored?(snapshot().length?'Saved layout restored from this browser.':'Saved empty room restored. Add furniture or devices.') :(microfab?'Revised microfabrication layout loaded · ':'Original Palace layout loaded · ')+entries.size+' objects ready. Arrange freely, then save or export.');
