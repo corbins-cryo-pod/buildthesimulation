@@ -167,62 +167,190 @@ export function createTableLayout(footprints,navigation,protectedPoints=[]) {
 const cleanroomAngle = r => (Math.atan2(r[1],r[0])*180/Math.PI+360)%360;
 export const inMicrofabSector = r => cleanroomAngle(r)>=165 && cleanroomAngle(r)<=285 && radius(r)>=4.2;
 const deg = Math.PI/180;
+// Wall stations face the room; the seven stations behind the bench face the outer aisle.
 const floorPlacements = {
-  "02-06":[-13.73386,-2.71938,-4.90787],
-  "02-05":[-12.89617,-5.42105,-5.11032],
-  "02-03":[-11.91036,-7.91322,-5.29882],
-  "03-04":[-10.17546,-10.10467,-5.49430],
-  "02-11":[-8.26731,-11.54766,-5.66185],
-  "04-03":[-6.53421,-12.49879,-5.80147],
-  "02-04":[-4.74957,-13.63892,-5.94808],
-  "04-04":[-14.26977,2.20908,-4.55880],
-  "04-06":[-2.62475,-14.30113,-6.10167],
-  "04-12":[-6.22516,-1.34593,-1.78373],
-  "03-07":[2.12845,-14.41382,-6.42979],
-  "04-10":[-1.52602,-6.21283,-2.90074],
-  "03-06":[-5.35008,-1.07876,-1.76976],
-  "04-07":[-7.72514,-7.72514,-2.35619],
-  "04-02":[-1.19793,-5.35925,-2.92168],
-  "04-09":[-8.67195,-6.72665,-2.23053],
-  "03-03":[-6.63680,-8.68057,-2.48884],
-  "04-05":[-5.62109,-9.50474,-2.60752],
-  "02-01":[-9.38854,-5.55237,-2.10487],
-  "03-01":[-4.40109,-10.17033,-2.73319],
-  "04-08":[-11.29669,1.86743,-2.87979],
-  "02-10":[-9.91313,-4.28979,-1.97920],
-  "02-09":[-10.64719,-3.09329,-1.85354],
-  "04-11":[-2.94937,-10.70763,-2.87281],
-  "08-07":[-10.92976,-1.73110,-1.72788],
-  "03-11":[0.19925,-6.34022,-3.17301],
-  "04-01":[-7.74300,1.29166,-2.87979],
-  "03-02":[1.50546,-7.85707,-1.83260],
-  "03-08":[0.20743,-5.39953,-3.17999],
-  "16-14":[-6.22396,0.32618,-1.51844],
-  "03-05":[2.45032,-11.18474,-1.83260]
+  "02-06": [
+    -13.80606,
+    -2.38472,
+    -4.88343
+  ],
+  "02-05": [
+    -13.02515,
+    -5.13074,
+    -5.08763
+  ],
+  "02-03": [
+    -12.09527,
+    -7.64631,
+    -5.27613
+  ],
+  "03-04": [
+    -10.40072,
+    -9.88717,
+    -5.47248
+  ],
+  "02-11": [
+    -14.03313,
+    2.24774,
+    -4.55356
+  ],
+  "04-03": [
+    -8.58213,
+    -11.20468,
+    -5.62956
+  ],
+  "02-04": [
+    -6.98452,
+    -12.65243,
+    -5.77879
+  ],
+  "04-04": [
+    -5.13121,
+    -13.508,
+    -5.92016
+  ],
+  "04-12": [
+    -7.56734,
+    0.50169,
+    -1.02538
+  ],
+  "04-10": [
+    -8.46851,
+    -1.46387,
+    -1.39015
+  ],
+  "03-06": [
+    -8.5351,
+    -3.48352,
+    -1.72613
+  ],
+  "03-11": [
+    -8.07134,
+    -5.1047,
+    -2.00451
+  ],
+  "04-06": [
+    -3.31014,
+    -14.16847,
+    -6.05367
+  ],
+  "03-07": [
+    1.80212,
+    -14.46832,
+    -6.4071
+  ],
+  "04-07": [
+    -1.6124,
+    -14.37485,
+    -6.17148
+  ],
+  "04-02": [
+    -5.47619,
+    0.3891,
+    -2.87979
+  ],
+  "04-09": [
+    -11.21183,
+    2.22257,
+    -2.87979
+  ],
+  "03-03": [
+    1.33537,
+    -7.71529,
+    -1.8326
+  ],
+  "04-05": [
+    2.15616,
+    -11.22479,
+    -1.8326
+  ],
+  "02-01": [
+    -8.65767,
+    1.12148,
+    -2.87979
+  ],
+  "03-01": [
+    0.399,
+    -5.47548,
+    -1.8326
+  ],
+  "04-08": [
+    -9.75253,
+    1.06027,
+    -2.87979
+  ],
+  "02-10": [
+    1.3681,
+    -9.16849,
+    -1.8326
+  ],
+  "02-09": [
+    2.27134,
+    -12.48508,
+    -1.8326
+  ],
+  "04-11": [
+    -12.48847,
+    2.25261,
+    -2.87979
+  ],
+  "08-07": [
+    -7.37182,
+    -6.32304,
+    -2.23489
+  ],
+  "04-01": [
+    0.62442,
+    -6.72106,
+    -1.8326
+  ],
+  "03-02": [
+    -6.43715,
+    -7.20811,
+    -2.44608
+  ],
+  "03-08": [
+    3.29125,
+    -14.31295,
+    -6.50921
+  ],
+  "16-14": [
+    -5.48426,
+    -7.76089,
+    -2.62847
+  ],
+  "03-05": [
+    -10.36832,
+    1.83815,
+    -2.87979
+  ]
 };
 
+// The independent center produces a tighter 150-degree C with inward-turning arms.
+const horseshoeCenter=polar(3.6,225*deg);
+const bandPoint=(origin,r,a)=>{const [x,z]=polar(r,a);return [x+origin[0],z+origin[1]];};
 function horseshoeRadii(a) {
-  const t=Math.abs((a-225)/48), center=8.65-.72*t**6, width=2.65-.35*t*t;
+  const t=Math.abs((a-225)/75), center=4.65-.12*t*t, width=2.05-.28*t*t;
   return [center-width/2,center+width/2];
 }
-function radialBand(start,end,radii,id,sourceIndices,moduleCount,front){
+function radialBand(start,end,radii,id,sourceIndices,moduleCount,front,origin=[0,0]){
   const outer=[],inner=[],collisionBoxes=[],n=Math.ceil((end-start)/2);
   for(let i=0;i<=n;i++){
     const a=start+(end-start)*i/n, [lo,hi]=radii(a);
-    outer.push(polar(hi,a*deg));inner.push(polar(lo,a*deg));
+    outer.push(bandPoint(origin,hi,a*deg));inner.push(bandPoint(origin,lo,a*deg));
     if(i===n)break;
     const b=start+(end-start)*(i+1)/n, [lo2,hi2]=radii(b), half=(b-a)*deg/2, mid=(a+b)*deg/2;
     const low=Math.min(lo,lo2)*Math.cos(half), high=Math.max(hi,hi2);
-    collisionBoxes.push([...polar((low+high)/2,mid),high*Math.sin(half),(high-low)/2,Math.PI/2-mid,.9,0]);
+    collisionBoxes.push([...bandPoint(origin,(low+high)/2,mid),high*Math.sin(half),(high-low)/2,Math.PI/2-mid,.9,0]);
   }
   // Explicit straight end faces: the plan has corners, with only the rolled
   // stainless edge profile softly radiused by tableSurface().
   const polygon=outer.concat(inner.reverse()), mid=(start+end)/2, [lo,hi]=radii(mid);
-  const row=[...polar((lo+hi)/2,mid*deg),1,(hi-lo)/2,Math.PI/2-mid*deg,.9,0];
+  const row=[...bandPoint(origin,(lo+hi)/2,mid*deg),1,(hi-lo)/2,Math.PI/2-mid*deg,.9,0];
   const modules=[];
   for(let i=0;i<moduleCount;i++){
     const a=start+(end-start)*(i+.5)/moduleCount, [low,high]=radii(a), r=(low+high)/2;
-    const [x,z]=polar(r,a*deg);
+    const [x,z]=bandPoint(origin,r,a*deg);
     modules.push({id:id+'-bay-'+(i+1),index:1000+i,x,z,width:Math.min(1.12,(end-start)*deg*low/moduleCount*.88),depth:high-low,yaw:Math.PI/2-a*deg,front,cabinet:i%3!==1,lamp:null});
   }
   return {id,row,sourceIndices,polygon,collisionBoxes,modules,accessory:null};
@@ -249,7 +377,7 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   const retained=old.tables.filter(t=>!t.sourceIndices.some(i=>affected.has(i)));
   // Never remove a mixed-sector table or silently omit a newly registered tool.
   if(old.tables.some(t=>t.sourceIndices.some(i=>affected.has(i))&&t.sourceIndices.some(i=>!affected.has(i))))throw Error('Mixed-sector cleanroom bench');
-  const horseshoe=radialBand(177,273,horseshoeRadii,'microfab-horseshoe',indices,12,-1);
+  const horseshoe=radialBand(150,300,horseshoeRadii,'microfab-horseshoe',indices,10,-1,horseshoeCenter);
   const workstation=radialBand(204,246,()=>[4.34,5.17],'microfab-atrium-desk',[],3,1);
   const stationRows=Object.entries(footprints.stations).filter(([,r])=>inMicrofabSector(r));
   const placedStations={...footprints.stations}, defaultPoses={}, placed=[];
@@ -265,9 +393,9 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   for(const [id,r] of bench){
     let selected=null;
     for(const face of [-1,1]){
-      for(let a=181;a<=269;a+=.4){
+      for(let a=154;a<=296;a+=.5){
         const [lo,hi]=horseshoeRadii(a),d=r[3],rr=face===-1?lo+d+.12:hi-d-.12;
-        const row=[...polar(rr,a*deg),r[2],d,(face===-1?-Math.PI/2:Math.PI/2)-a*deg,r[5],r[6]];
+        const row=[...bandPoint(horseshoeCenter,rr,a*deg),r[2],d,(face===-1?-Math.PI/2:Math.PI/2)-a*deg,r[5],r[6]];
         if(supported(corners(padded(row,.065)),horseshoe.polygon)&&!placed.some(p=>overlaps(padded(row,.065),p))){
           selected=row;break;
         }
@@ -279,11 +407,11 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   }
   // Keep lamp bases away from the real instruments and reserve the inner
   // working edge for people; each lamp has the existing articulated joints.
-  for(const [t,radii,start,end] of [[horseshoe,horseshoeRadii,177,273],[workstation,()=>[4.34,5.17],204,246]]){
+  for(const [t,radii,start,end,origin] of [[horseshoe,horseshoeRadii,150,300,horseshoeCenter],[workstation,()=>[4.34,5.17],204,246,[0,0]]]){
     for(let i=0;i<t.modules.length;i++){
       if(t===horseshoe&&i%2===1)continue;
       const m=t.modules[i],a=start+(end-start)*(i+.5)/t.modules.length,[lo,hi]=radii(a);
-      const candidates=[(lo+hi)/2,lo+.22,hi-.22].flatMap(r=>[-1.5,0,1.5].map(d=>polar(r,(a+d)*deg)));
+      const candidates=[(lo+hi)/2,lo+.22,hi-.22].flatMap(r=>[-1.5,0,1.5].map(d=>bandPoint(origin,r,(a+d)*deg)));
       const lamp=candidates.find(([x,z])=>supported(corners([x,z,.12,.12,0]),t.polygon)&&placed.every(p=>boxDistance(x,z,p)>.25));
       if(lamp)m.lamp={x:lamp[0],z:lamp[1]};
     }
