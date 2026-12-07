@@ -300,3 +300,106 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
     audit:{sectorStations:stationRows.length,floorStations:floor.length,benchtopStations:bench.length,oldBenches:indices.length,
       totalStations:Object.keys(placedStations).length}};
 }
+
+
+// Permanently install the owner's exported Studio arrangement. The authored
+// source register remains unchanged so equipment GLBs and their joints retain
+// their original coordinate system. The exported yaw is a delta, not a
+// world-space heading.
+export function createApprovedPalaceLayout(footprints,navigation,protectedPoints,exported){
+  const old=createRevisedPalaceLayout(footprints,navigation,protectedPoints);
+  const round=n=>Math.round(n*10000)/10000;
+  const signature=old.tables.map(t=>t.id+':'+t.modules.map(m=>m.stationId).filter(Boolean).join(',')+':'+round(t.row[0])+':'+round(t.row[1])).join('|');
+  if(exported?.kind!=='crystal-palace-furniture-layout'||exported.version!==2||exported.register!==signature)throw Error('Owner layout register mismatch');
+  const sourceFootprints={...footprints,benches:[],stations:{}},revisedFootprints={...sourceFootprints,stations:{}},defaultPoses={};
+  const devices=exported.tables.filter(r=>r.kind==='device'),tables=[],seen=new Set();
+  for(const r of devices){
+    if(r.source==='atrium-workstation')continue;
+    const src=footprints.stations[r.source];
+    if(!src||seen.has(r.source))throw Error('Unknown or duplicate equipment '+r.source);
+    seen.add(r.source);
+    const row=[r.x,r.z,src[2],src[3],src[4]+r.yaw,r.y+src[5]-src[6],r.y];
+    sourceFootprints.stations[r.source]=src;
+    revisedFootprints.stations[r.source]=row;
+    defaultPoses[r.source]=stationPose(src,row);
+  }
+  if(Object.keys(footprints.stations).some(id=>!id.startsWith('prop-')&&!seen.has(id)))throw Error('Owner layout omits a registered instrument');
+  const tr=(p,r,cx=0,cz=0)=>[r.x+(p[0]-cx)*Math.cos(r.yaw)+(p[1]-cz)*Math.sin(r.yaw),r.z-(p[0]-cx)*Math.sin(r.yaw)+(p[1]-cz)*Math.cos(r.yaw)];
+  const rowTr=(b,r,cx=0,cz=0)=>[...tr(b,r,cx,cz),b[2],b[3],b[4]+r.yaw,b[5],b[6]??0];
+  const instrumentRows=Object.values(revisedFootprints.stations);
+  const clearLamp=(x,z)=>instrumentRows.every(s=>s[5]<.88||boxDistance(x,z,s)>.19);
+  for(const r of exported.tables.filter(r=>r.kind!=='device')){
+    if(r.kind==='table'){
+      const t=old.tables.find(t=>t.id===r.id);
+      if(!t)throw Error('Unknown retained table '+r.id);
+      const [cx,cz]=t.row;
+      const collisionBoxes=(t.collisionBoxes?.length?t.collisionBoxes:t.sourceIndices.map(i=>footprints.benches[i])).map(b=>rowTr(b,r,cx,cz));
+      const modules=t.modules.map(m=>{
+        const [x,z]=tr([m.x,m.z],r,cx,cz);
+        const lamp=m.lamp?tr([m.lamp.x,m.lamp.z],r,cx,cz):null;
+        return {...m,x,z,yaw:m.yaw+r.yaw,lamp:lamp&&clearLamp(...lamp)?{x:lamp[0],z:lamp[1]}:null};
+      });
+      tables.push({...t,row:rowTr(t.row,r,cx,cz),polygon:t.polygon.map(p=>tr(p,r,cx,cz)),collisionBoxes,modules});
+      continue;
+    }
+    if(r.kind!=='custom'||!r.spec)throw Error('Invalid owner table '+r.id);
+    const s=r.spec,{width,depth,radius,arc,height}=s;
+    if(!['straight','curved'].includes(s.shape)||![width,depth,radius,arc,height].every(Number.isFinite)||height!==.9)throw Error('Invalid permanent table dimensions');
+    const id=r.id.replace(':','-'),modules=[],boxes=[],polygon=[];
+    if(s.shape==='straight'){
+      polygon.push([-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]);
+      boxes.push([0,0,width/2,depth/2,0,height,0]);
+      const count=Math.max(1,Math.ceil(width/1.18)),bay=width/count;
+      for(let i=0;i<count;i++)modules.push({id:id+'-bay-'+(i+1),index:2000+i,x:-width/2+(i+.5)*bay,z:0,width:bay*.9,depth,yaw:0,front:1,cabinet:i%3!==1,lamp:null});
+    }else{
+      const a=arc*Math.PI/360,n=Math.max(12,Math.ceil(arc/3)),lo=radius-depth/2,hi=radius+depth/2,outer=[],inner=[];
+      for(let i=0;i<=n;i++){
+        const t=-a+2*a*i/n;outer.push([hi*Math.sin(t),radius-hi*Math.cos(t)]);inner.push([lo*Math.sin(t),radius-lo*Math.cos(t)]);
+        if(i===n)break;
+        const u=t+a/n,half=a/n,rr=(lo+hi)/2*Math.cos(half);
+        boxes.push([rr*Math.sin(u),radius-rr*Math.cos(u),hi*Math.sin(half),depth/2+.007,-u,height,0]);
+      }
+      polygon.push(...outer,...inner.reverse());
+      const count=Math.max(2,Math.ceil(radius*2*a/1.18));
+      for(let i=0;i<count;i++){
+        const u=-a+(i+.5)*2*a/count;
+        modules.push({id:id+'-bay-'+(i+1),index:2000+i,x:radius*Math.sin(u),z:radius-radius*Math.cos(u),width:Math.min(1.1,lo*2*a/count*.88),depth,yaw:-u,front:1,cabinet:i%3!==1,lamp:null});
+      }
+    }
+    const worldPolygon=polygon.map(p=>tr(p,r));
+    const worldModules=modules.map(m=>{const [x,z]=tr([m.x,m.z],r);return {...m,x,z,yaw:m.yaw+r.yaw};});
+    // Find a free lamp base on each alternate bay without touching an instrument.
+    // Fall back to any clear point on the same table if a bay is occupied.
+    const lampPoints=[];
+    for(let i=0;i<worldModules.length;i++){
+      const m=worldModules[i];
+      if(i%2&&worldModules.length>1)continue;
+      for(const v of [-.35,-.15,.15,.35,0]){
+        const x=m.x+Math.sin(m.yaw)*v*depth,z=m.z+Math.cos(m.yaw)*v*depth;
+        if(supported(corners([x,z,.09,.09,0]),worldPolygon)&&clearLamp(x,z)&&lampPoints.every(p=>Math.hypot(x-p[0],z-p[1])>.65)){m.lamp={x,z};lampPoints.push([x,z]);break;}
+      }
+    }
+    if(!lampPoints.length){
+      outer:for(const m of worldModules)for(let u=-.35;u<=.35;u+=.1)for(let v=-.4;v<=.4;v+=.1){
+        const x=m.x+Math.cos(m.yaw)*u+Math.sin(m.yaw)*v*depth,z=m.z-Math.sin(m.yaw)*u+Math.cos(m.yaw)*v*depth;
+        if(supported(corners([x,z,.09,.09,0]),worldPolygon)&&clearLamp(x,z)){m.lamp={x,z};break outer;}
+      }
+    }
+    tables.push({id:r.id,row:[r.x,r.z,width/2,depth/2,r.yaw,height,0],sourceIndices:[],polygon:worldPolygon,collisionBoxes:boxes.map(b=>rowTr(b,r)),modules:worldModules,accessory:null});
+  }
+  // Two small instruments were left at tabletop height in open space. Add
+  // matching steel stands without changing any of the owner's equipment poses.
+  // 06-07 overlaps the footprint of 13-03; do not insert a stand into that machine.
+  const worktableCount=tables.length;
+  for(const id of ['06-08','11-08']){
+    const r=revisedFootprints.stations[id], [x,z,w,d,yaw]=r;
+    const hx=Math.max(.12,w+.025),hz=Math.max(.12,d+.025);
+    const row=[x,z,hx,hz,yaw,.9,0];
+    tables.push({id:'support-'+id,row,sourceIndices:[],polygon:corners(row),collisionBoxes:[row],
+      modules:[{id:'support-'+id,index:3000,x,z,width:hx*1.7,depth:hz*2,yaw,front:1,supportOnly:true,lamp:null}],accessory:null,auxiliary:true});
+  }
+  const extensions=tables.flatMap(t=>t.collisionBoxes);
+  return {tables,extensions,sourceFootprints,revisedFootprints,defaultPoses,
+    supportsOutline(points){return tables.some(t=>supported(points,t.polygon));},
+    audit:{totalStations:seen.size,tables:worktableCount,supportStands:tables.length-worktableCount,permanentCustomTables:exported.tables.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
+}
