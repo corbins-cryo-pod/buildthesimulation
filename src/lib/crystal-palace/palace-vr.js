@@ -1106,9 +1106,20 @@ export default function initPalaceVR(root) {
         const benches = createRevisedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
         revisedStationRows=benches.revisedFootprints.stations;
         revisedControls=controlViewpoints.map(p=>relocateViewpoint(p,benches.defaultPoses));
-        const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-Math.PI/4,pitch:-.25};
+        const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
         const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
         const fixedFurniture={...benches.sourceFootprints,benches:[...benches.sourceFootprints.benches,deskFootprint]};
+        const preliminaryNavigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
+        revisedControls = revisedControls.map(point => {
+          if(preliminaryNavigation.floorAt(point.x,point.z,point.y??0)!==null)return point;
+          let best=null;
+          for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+            const x=point.x+i*.15,z=point.z+j*.15,d=i*i+j*j;
+            if((!best||d<best.d)&&preliminaryNavigation.floorAt(x,z,point.y??0)!==null)best={x,z,d};
+          }
+          return best?{...point,x:best.x,z:best.z}:point;
+        });
+        revisedLayout.landmarks=revisedLayout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p);
         const navigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
         equipmentTargets.setDefaultPoses(benches.defaultPoses);
         desk.mount(scene);
