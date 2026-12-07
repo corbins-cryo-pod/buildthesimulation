@@ -75,7 +75,7 @@ export function createTableModel(layout) {
     return object;
   }
   function drawer(parent,m,id,{key,y,x,width,depth,height,tray=false,z=0}) {
-    const label=(tray?'Pull-out work shelf':height>.20?'Parts drawer':'Instrument drawer')+' · '+m.stationId;
+    const label=(tray?'Pull-out work shelf':height>.20?'Parts drawer':'Instrument drawer')+' · '+(m.stationId??m.id);
     const p=joint(parent,id,key,label,zAxis,'slide',0,depth*.76,x,y,z);
     const f=depth*.5-.014;
     if(tray){
@@ -161,7 +161,7 @@ export function createTableModel(layout) {
     parent.rotation.y=m.yaw+(m.front===-1?Math.PI:0);
     const {offset,depth}=usableDepth(table,m,parent.rotation.y);
     parent.position.set(m.x+Math.sin(parent.rotation.y)*offset,0,m.z+Math.cos(parent.rotation.y)*offset);
-    parent.name='Bench '+m.stationId;
+    parent.name='Bench '+(m.stationId??m.id);
     group.add(parent);
     const id='prop-table-'+(m.stationId??m.id);
     const edge=depth/2-.058,side=width/2-.04;
@@ -179,9 +179,9 @@ export function createTableModel(layout) {
     const [category,number]=(m.stationId??'').split('-').map(Number);
     const index=Number.isFinite(number) ? category*13+number : m.index;
     const bankWidth=Math.min(width*.56,.505), bankX=-(width-bankWidth)*.46;
-    if(index%10===2){
+    if(!m.cabinet && index%10===2){
       cubbies(parent,0,Math.min(width-.098,.70),depth-.035);
-    }else if(index%3===0 || width>1.06){
+    }else if(m.cabinet || index%3===0 || width>1.06){
       cabinet(parent,m,id,bankX,bankWidth,depth-.084);
       if(width-bankWidth>.58){
         drawer(parent,m,id,{key:'workShelf',y:.735,x:bankX+width*.49,width:width-bankWidth-.09,

@@ -15,15 +15,18 @@ function distanceToTile(tile, eye) {
   );
 }
 
-export function createEquipmentLOD({ overview, base, loader, signal, disposeModel, targets, prepareModel, invalidateShadows }) {
+export function createEquipmentLOD({ overview, base, loader, signal, disposeModel, targets, prepareModel, invalidateShadows, placedStations = {} }) {
   const requests = new AbortController();
   const tiles = [];
   const stats = { active: 0, cached: 0, triangles: 0 };
   overview.userData.equipmentDetail = stats;
   overview.traverse(node => {
     const { equipmentCell, equipmentBounds, detailTriangles } = node.userData;
-    if (equipmentCell) tiles.push({ code: equipmentCell, bounds: equipmentBounds,
-      triangles: detailTriangles, low: node, high: null, wanted: false, lastUse: 0, retry: 0 });
+    if (equipmentCell) {
+      const bounds=Array.isArray(equipmentBounds)?[...equipmentBounds]:[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+      node.traverse(child=>{const r=placedStations[child.userData.equipmentId];if(!r)return;const [x,z,w,d,a,top,bottom]=r,ex=Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*d,ez=Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*d;bounds[0]=Math.min(bounds[0],x-ex);bounds[1]=Math.min(bounds[1],bottom);bounds[2]=Math.min(bounds[2],z-ez);bounds[3]=Math.max(bounds[3],x+ex);bounds[4]=Math.max(bounds[4],top);bounds[5]=Math.max(bounds[5],z+ez);});
+      tiles.push({ code: equipmentCell, bounds, triangles: detailTriangles, low: node, high: null, wanted: false, lastUse: 0, retry: 0 });
+    }
   });
   let enabled = true;
   let stopped = false, fetching = false, lastEye = null, lastCheck = -Infinity;

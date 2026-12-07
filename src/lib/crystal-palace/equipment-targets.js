@@ -110,10 +110,13 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
 
   // Keep committed changes independent of which overview/detail cells are loaded.
   // A grip in progress never leaks into an otherwise unrelated snapshot.
-  let saved = {};
+  let saved = {}, defaultPoses = {};
+  const homePose = station => defaultPoses[station.id] ?? [0,0,0,0];
+  function homeDelta(station){const [x,y,z,a]=homePose(station);return new Matrix4().makeRotationY(a).setPosition(x,y,z);}
+  function setDefaultPoses(poses){defaultPoses=structuredClone(poses??{});for(const station of stations.values())restoreStation(station);}
   function restoreStation(station) {
     const entry = saved[station.id];
-    const [x,y,z,yaw] = entry?.pose ?? [0,0,0,0];
+    const [x,y,z,yaw] = entry?.pose ?? homePose(station);
     station.delta.makeRotationY(yaw).setPosition(x,y,z);
     if (station.physical) physics.setPose(station.id,station.delta);
     applyStation(station);
@@ -134,7 +137,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       else delete next.parts;
     } else {
       const m = station.delta.elements;
-      if (station.delta.equals(IDENTITY)) delete next.pose;
+      if (station.delta.equals(homeDelta(station))) delete next.pose;
       else next.pose = [m[12],m[13],m[14],Math.atan2(m[8],m[0])];
     }
     if (JSON.stringify(before) === JSON.stringify(next)) return false;
@@ -191,7 +194,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!station) return;
       if (!stations.has(id)) {
         stations.set(id, station);
-        if (saved[id]) restoreStation(station);
+        if (saved[id] || defaultPoses[id]) restoreStation(station);
         registerBody(station);
       }
       const rep = { binding: captureNode(node), meshes: [], parts: new Map() };
@@ -385,7 +388,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         movePart(station, partId, 0);
       } else {
         for (const key of station.parts.keys()) movePart(station, key, 0);
-        station.delta.identity();
+        station.delta.copy(homeDelta(station));
         if (station.physical) physics.setPose(station.id,station.delta);
         applyStation(station);
         changed(station, 'reset');
@@ -407,6 +410,6 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!station.delta.equals(IDENTITY)) visit(station.id,station.native,station.delta);
     }
   }
-  return { register, unregister, pick, begin, reset, restore, visitMoved, setPhysics, applyPhysicsPose,
+  return { register, unregister, pick, begin, reset, restore, visitMoved, setPhysics, setDefaultPoses, applyPhysicsPose,
     snapshot: () => structuredClone(saved), dispose };
 }

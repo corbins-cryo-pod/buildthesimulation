@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { loadNavigationData } from './palace-navigation.js';
-import { createTableLayout } from './table-layout.js';
+import { createRevisedPalaceLayout } from './table-layout.js';
 import { createTableModel } from './table-model.js';
 import controlViewpoints from './control-viewpoints.json';
 import { cupId,cupFootprint,cupView } from './coffee-cup.js';
@@ -33,7 +33,7 @@ export async function mountFurnitureStudio(host) {
     const {layout,footprints}=await loadNavigationData('/models/crystal-palace-vr/');
     if(disposed)return;
     const roomFootprints={...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
-    const plan=createTableLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
+    const plan=createRevisedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView]);
     const scene=new THREE.Scene();scene.background=new THREE.Color(0x303631);
     const radius=layout.groundRadius;
     const camera=new THREE.PerspectiveCamera(44,1,.05,Math.max(200,radius*12));
@@ -87,7 +87,9 @@ export async function mountFurnitureStudio(host) {
     function makeDevice(id,source){
       const row=deviceRows.get(source);if(!row)return null;
       const [x,z,w,d,a,top=.9,bottom=0]=row;
-      const e=makeEntry(id,'device',(source===workstationId?'Atrium internet workstation':library.sources.get(source)?.label||source),rect([0,0,w,d,a]),[x,bottom,z],source);
+      const placed=plan.revisedFootprints.stations[source]??row;
+      const e=makeEntry(id,'device',(source===workstationId?'Atrium internet workstation':library.sources.get(source)?.label||source),rect([0,0,w,d,a]),[placed[0],placed[6]??0,placed[1]],source);
+      e.pivot.rotation.y=plan.defaultPoses[source]?.[3]??0;
       const guide=box([0,0,w,d,a,top-bottom,0],carriedMat,e.content);
       e.placeholder=guide;
       if(source===workstationId){const display=document.createElement('canvas');display.width=256;display.height=160;const ctx=display.getContext('2d');if(ctx){ctx.fillStyle='#283631';ctx.fillRect(0,0,256,160);ctx.fillStyle='#d5ccab';ctx.font='14px monospace';ctx.fillText('BUILD THE SIMULATION',44,78);}installModel(e,makeWorkstation(display).group,true);}else installModel(e,library.clone(source));return e;

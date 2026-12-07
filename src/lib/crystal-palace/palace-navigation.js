@@ -96,7 +96,7 @@ function intersectsRoof(origin,rx,ry,rz,dist,roof) {
   return true;
 }
 
-export function navigationFromData(layout, footprints, tables) {
+export function navigationFromData(layout, footprints, tables, placedStations = {}) {
   const { groundRadius, balconyY, balconyInner, balconyOuter, walls, landmarks, roofPanels = [] } = layout;
   const groundY = layout.groundY ?? 0;
   const nearestFloor = y => Math.abs(y - groundY) <= Math.abs(y - balconyY) ? groundY : balconyY;
@@ -139,8 +139,8 @@ export function navigationFromData(layout, footprints, tables) {
     }
   }
   for (const bench of benches) indexBox(bench);
-  for (const record of stations.values()) {
-    record.current = record.home;
+  for (const [id,record] of stations) {
+    record.current = placedStations[id] ? planBox(placedStations[id]) : record.home;
     indexBox(record.current);
   }
   const noBoxes = [];
@@ -311,7 +311,7 @@ export function navigationFromData(layout, footprints, tables) {
       return;
     }
     record.reserved = null;
-    record.current = phase==='reset' || isHomePose(delta) ? record.home : transformedStation(record.home,delta.elements);
+    record.current = isHomePose(delta) ? record.home : transformedStation(record.home,delta.elements);
     indexBox(record.current);
   }
 
