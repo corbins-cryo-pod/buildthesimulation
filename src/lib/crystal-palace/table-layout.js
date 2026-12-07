@@ -169,44 +169,44 @@ export const inMicrofabSector = r => cleanroomAngle(r)>=165 && cleanroomAngle(r)
 const deg = Math.PI/180;
 // Wall stations face the room; the seven stations behind the bench face the outer aisle.
 const floorPlacements = {
-  "02-06":[-13.79338,-2.45698,-4.88867],
-  "02-05":[-13.02515,-5.13074,-5.08763],
-  "02-03":[-12.09527,-7.64631,-5.27613],
-  "03-04":[-10.3748,-9.91437,-5.4751],
-  "02-11":[-14.05589,2.10067,-4.56404],
-  "04-03":[-8.55277,-11.22711,-5.63218],
-  "02-04":[-6.98452,-12.65243,-5.77879],
-  "04-04":[-5.06041,-13.53468,-5.92539],
-  "04-12":[-8.01455,-0.3193,-1.18421],
-  "04-10":[-8.59718,-2.33426,-1.53589],
-  "03-06":[-8.37479,-4.31108,-1.86488],
-  "03-11":[-7.66475,-5.88272,-2.1485],
-  "04-06":[-3.19876,-14.19403,-6.06153],
-  "03-07":[1.95353,-14.44865,-6.41758],
-  "04-07":[-6.91397,-7.08501,-2.37539],
-  "04-02":[-5.46203,-7.96202,-2.64766],
-  "04-09":[-3.99952,-8.67228,-2.90859],
-  "03-03":[-2.58343,-8.74168,-3.13548],
-  "04-05":[-1.67393,-14.24952,-6.16625],
-  "02-01":[-1.20837,-8.50351,-3.36238],
-  "03-01":[-11.37888,1.98082,-2.87979],
-  "04-08":[1.93057,-11.18461,-1.8326],
-  "02-10":[0.07585,-7.84965,-3.60061],
-  "02-09":[2.18304,-12.15553,-1.8326],
-  "04-11":[-9.34123,-0.80708,-1.32034],
-  "08-07":[-9.5829,-3.34117,-1.68337],
-  "04-01":[-9.2078,-5.42168,-1.97833],
-  "03-02":[2.57149,-13.30376,-1.8326],
-  "03-08":[-8.36007,-7.24567,-2.2506],
-  "16-14":[-7.04286,-8.42778,-2.48884],
-  "03-05":[-4.93521,0.38235,-2.87979],
+  "02-05":[-13.46366,-3.83522,-4.9899], // outer
+  "02-06":[-4.53824,-13.25513,-5.95332], // outer
+  "02-03":[-9.44429,-10.75021,-5.56236], // outer
+  "03-04":[-11.50572,-8.5761,-5.35292], // outer
+  "04-04":[-7.42054,-12.39882,-5.74388], // outer
+  "02-04":[-12.95625,-6.40338,-5.17141], // outer
+  "02-11":[-14.07022,2.00249,-4.57102], // outer
+  "04-03":[-1.86559,-13.7982,-6.14879], // outer
+  "04-12":[-8.00841,-1.4243,-1.41895], // low
+  "04-10":[-1.03236,-7.93757,-3.36238], // high
+  "03-11":[-2.82617,-8.10061,-3.05084], // high
+  "03-06":[-8.53193,0.25858,-1.18159], // low
+  "02-01":[0.66817,-8.67165,-5.06145], // high
+  "04-05":[-8.37319,-3.18436,-1.71566], // low
+  "02-09":[2.22157,-13.26526,-1.8326], // side
+  "04-08":[-11.53091,1.98195,-2.87979], // side
+  "04-11":[2.35398,-11.20541,-1.8326], // side
+  "04-07":[-10.36845,1.30295,-2.87979], // side
+  "03-01":[-6.26418,-6.74172,-2.41292], // back
+  "04-06":[-4.47613,-7.8701,-2.76896], // back
+  "03-05":[0.4259,-4.98183,-1.8326], // side
+  "04-09":[1.12206,-9.88653,-1.8326], // side
+  "03-07":[-7.49246,-5.24291,-2.08654], // back
+  "03-08":[-7.62536,0.07027,0.34907], // low
+  "03-02":[-7.81874,-6.4885,-2.22006], // back
+  "04-02":[-5.96394,-8.26851,-2.59094], // back
+  "04-01":[-9.2781,-2.06655,-1.53764], // low
+  "03-03":[-3.43833,-9.83753,-2.99149], // high
+  "16-14":[-5.56678,0.60904,-2.87979], // side
+  "02-10":[-8.82466,-4.80995,-1.93819], // back
+  "08-07":[-14.53569,-1.60475,-4.82234], // outer
 };
 
-// The independent center produces a tighter 140-degree C with inward-turning arms.
-const horseshoeCenter=polar(3.6,225*deg);
+// The independent center produces a tighter 130-degree C with inward-turning arms.
+const horseshoeCenter=polar(3.25,225*deg);
 const bandPoint=(origin,r,a)=>{const [x,z]=polar(r,a);return [x+origin[0],z+origin[1]];};
 function horseshoeRadii(a) {
-  const t=Math.abs((a-225)/70), center=4.65-.12*t*t, width=2.05-.28*t*t;
+  const t=Math.abs((a-225)/65), center=4.55-.12*t*t, width=1.85-.25*t*t;
   return [center-width/2,center+width/2];
 }
 function radialBand(start,end,radii,id,sourceIndices,moduleCount,front,origin=[0,0]){
@@ -253,7 +253,7 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
   const retained=old.tables.filter(t=>!t.sourceIndices.some(i=>affected.has(i)));
   // Never remove a mixed-sector table or silently omit a newly registered tool.
   if(old.tables.some(t=>t.sourceIndices.some(i=>affected.has(i))&&t.sourceIndices.some(i=>!affected.has(i))))throw Error('Mixed-sector cleanroom bench');
-  const horseshoe=radialBand(155,295,horseshoeRadii,'microfab-horseshoe',indices,10,-1,horseshoeCenter);
+  const horseshoe=radialBand(160,290,horseshoeRadii,'microfab-horseshoe',indices,10,-1,horseshoeCenter);
   const workstation=radialBand(204,246,()=>[4.34,5.17],'microfab-atrium-desk',[],3,1);
   const stationRows=Object.entries(footprints.stations).filter(([,r])=>inMicrofabSector(r));
   const placedStations={...footprints.stations}, defaultPoses={}, placed=[];
@@ -263,27 +263,27 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
     const row=[p[0],p[1],r[2],r[3],p[2],r[5],r[6]];
     placedStations[id]=row;defaultPoses[id]=stationPose(r,row);
   }
-  // Pack the existing benchtop instruments onto two usable sides of the broad
-  // horseshoe, retaining their true dimensions and base heights.
-  const bench=stationRows.filter(([,r])=>r[6]>=.89).sort((a,b)=>b[1][2]*b[1][3]-a[1][2]*a[1][3]||a[0].localeCompare(b[0]));
-  for(const [id,r] of bench){
+  // Two deliberately separate rows: the ten larger/taller instruments
+  // sit at the outer lip, with nine smaller instruments at the inner lip.
+  // Both rows present their controls toward the inner working aisle.
+  const instrumentSize=r=>r[2]*r[3]+.15*(r[5]-r[6]);
+  const bench=stationRows.filter(([,r])=>r[6]>=.89).sort((a,b)=>instrumentSize(b[1])-instrumentSize(a[1])||a[0].localeCompare(b[0]));
+  for(let i=0;i<bench.length;i++){
+    const [id,r]=bench[i],face=i<10?1:-1;
     let selected=null;
-    for(const face of [-1,1]){
-      for(let a=159;a<=291;a+=.5){
-        const [lo,hi]=horseshoeRadii(a),d=r[3],rr=face===-1?lo+d+.12:hi-d-.12;
-        const row=[...bandPoint(horseshoeCenter,rr,a*deg),r[2],d,(face===-1?-Math.PI/2:Math.PI/2)-a*deg,r[5],r[6]];
-        if(supported(corners(padded(row,.065)),horseshoe.polygon)&&!placed.some(p=>overlaps(padded(row,.065),p))){
-          selected=row;break;
-        }
+    for(let a=164;a<=286;a+=.5){
+      const [lo,hi]=horseshoeRadii(a),d=r[3],rr=face===-1?lo+d+.12:hi-d-.12;
+      const row=[...bandPoint(horseshoeCenter,rr,a*deg),r[2],d,-Math.PI/2-a*deg,r[5],r[6]];
+      if(supported(corners(padded(row,.065)),horseshoe.polygon)&&!placed.some(p=>overlaps(padded(row,.085),p))){
+        selected=row;break;
       }
-      if(selected)break;
     }
-    if(!selected)throw Error('No supported horseshoe position for '+id);
+    if(!selected)throw Error('No supported horseshoe row position for '+id);
     placed.push(selected);placedStations[id]=selected;defaultPoses[id]=stationPose(r,selected);
   }
   // Keep lamp bases away from the real instruments and reserve the inner
   // working edge for people; each lamp has the existing articulated joints.
-  for(const [t,radii,start,end,origin] of [[horseshoe,horseshoeRadii,155,295,horseshoeCenter],[workstation,()=>[4.34,5.17],204,246,[0,0]]]){
+  for(const [t,radii,start,end,origin] of [[horseshoe,horseshoeRadii,160,290,horseshoeCenter],[workstation,()=>[4.34,5.17],204,246,[0,0]]]){
     for(let i=0;i<t.modules.length;i++){
       if(t===horseshoe&&i%2===1)continue;
       const m=t.modules[i],a=start+(end-start)*(i+.5)/t.modules.length,[lo,hi]=radii(a);
