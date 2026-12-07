@@ -34,9 +34,9 @@ test('one horseshoe and one clear workstation replace nineteen small benches',()
 
 test('the compact C has independent curved arms, a broader middle, and outward-facing rear machines',()=>{
   const t=p.tables.find(t=>t.id==='microfab-horseshoe');
-  const center=[3.6*Math.cos(225*Math.PI/180),3.6*Math.sin(225*Math.PI/180)];
+  const center=[3.25*Math.cos(225*Math.PI/180),3.25*Math.sin(225*Math.PI/180)];
   const area=Math.abs(t.polygon.reduce((sum,a,i)=>{const b=t.polygon[(i+1)%t.polygon.length];return sum+a[0]*b[1]-b[0]*a[1];},0)/2);
-  assert.ok(area>21 && area<24);
+  assert.ok(area>17 && area<19);
   for(const id of ['04-12','03-06','04-10','03-11']){
     const [x,z,w,d,a]=p.revisedFootprints.stations[id];
     const outward=(x-center[0])*Math.sin(a)+(z-center[1])*Math.cos(a);
@@ -66,4 +66,20 @@ test('chair-clearance routes connect the private workstation, all eight doors an
     }));
     assert.ok(clear,id+' operating face is accessible');
   }
+});
+
+test('large tabletop instruments are behind the smaller row, with clear end clusters and side wall rows',()=>{
+  const center=[3.25*Math.cos(225*Math.PI/180),3.25*Math.sin(225*Math.PI/180)];
+  const size=r=>r[2]*r[3]+.15*(r[5]-r[6]);
+  const bench=Object.entries(f.stations).filter(([id,r])=>p.defaultPoses[id]&&r[6]>=.89).sort((a,b)=>size(b[1])-size(a[1])||a[0].localeCompare(b[0]));
+  for(let i=0;i<bench.length;i++){
+    const [x,z,w,d,yaw]=p.revisedFootprints.stations[bench[i][0]],dx=x-center[0],dz=z-center[1],radius=Math.hypot(dx,dz);
+    assert.ok(i<10?radius>4.55:radius<4.55,bench[i][0]+' correct row');
+    assert.ok((dx*Math.sin(yaw)+dz*Math.cos(yaw))/radius<-.98,bench[i][0]+' faces inner working aisle');
+  }
+  for(const [ids,orientation] of [
+    [['04-12','03-06','04-05','03-08','04-01'],'end A'],
+    [['04-10','03-11','02-01','03-03'],'end B'],
+    [['02-09','04-08','04-11','04-07','04-09','03-05','16-14'],'side walls'],
+  ])for(const id of ids)assert.ok(p.defaultPoses[id],orientation+' '+id);
 });
