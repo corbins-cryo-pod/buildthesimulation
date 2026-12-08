@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, EventDispatcher, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { BoxGeometry, EventDispatcher, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
 import { createEquipmentTargets } from '../src/lib/crystal-palace/equipment-targets.js';
 import { createEquipmentGrab } from '../src/lib/crystal-palace/equipment-grab.js';
 
@@ -147,6 +147,14 @@ test('a mouse drag and a Quest grip operate a slide along its calibrated axis wh
   const f = fixture(t,{registry});
 
   const pos = {pointerId:1, button:0, clientX:100, clientY:100};
+  f.event('pointerdown',pos);f.event('pointerup',pos);
+  assert.equal(drawer.matrix.elements[12],.32);
+  assert.equal(f.messages.at(-1),'Operated test-instrument · Drawer.');
+  registry.reset(name);
+  const beam=new Raycaster(new Vector3(),new Vector3(0,0,-1),0,4);
+  assert.ok(f.grab.activate(beam));
+  assert.equal(drawer.matrix.elements[12],.32);
+  registry.reset(name);
   assert.ok(f.event('pointerdown',pos).defaultPrevented);
   f.event('pointermove',{...pos, clientX:175, clientY:125});
   f.event('pointerup',{...pos, clientX:175, clientY:125});

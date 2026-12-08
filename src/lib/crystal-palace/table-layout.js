@@ -248,6 +248,29 @@ export function relocateViewpoint(point,poses){
   return {...point,x:x+c*point.x+s*point.z,z:z-s*point.x+c*point.z,yaw:point.yaw+a};
 }
 
+// Calibrated contact points use the same native room coordinates as station
+// geometry. Retain the old destination IDs for existing links to those benches.
+export function workingControlViewpoints(views, poses, nav) {
+  return views.flatMap(view=>view.surfaces.map(({part,label,eye,target})=>{
+    const move=(x,z)=>relocateViewpoint({station:view.station,x,z,yaw:0},poses);
+    const aim=move(target[0],target[2]), aimY=target[1]+(poses[view.station]?.[1]??0);
+    let {x,z}=move(...eye);
+    if(nav.floorAt(x,z,view.y)===null){
+      let best;
+      for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+        const nx=x+i*.15,nz=z+j*.15,d=i*i+j*j;
+        if((!best||d<best.d)&&nav.floorAt(nx,nz,view.y)!==null)best={x:nx,z:nz,d};
+      }
+      if(best)({x,z}=best);
+    }
+    const range=Math.hypot(aim.x-x,aim.z-z);
+    return {station:view.station,part,id:part===view.part?view.id:'control-'+view.station+'-'+part,
+      label:view.label.split(' · ')[0]+' · '+label,x,y:view.y,z,
+      yaw:Math.atan2(x-aim.x,z-aim.z),pitch:Math.atan2(aimY-view.y-1.62,range),
+      aimHeight:aimY,aimRange:range};
+  }));
+}
+
 export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=[]){
   const old=createTableLayout(footprints,navigation,protectedPoints);
   const indices=footprints.benches.flatMap((r,i)=>inMicrofabSector(r)?[i]:[]);

@@ -1,14 +1,56 @@
 [
-  {"id":"control-02-01","label":"Contact mask aligner · mask holder","station":"02-01","part":"mask_holder","x":2.59633,"y":0,"z":-13.10023,"yaw":-0.30085,"pitch":-0.54894},
-  {"id":"control-02-02","label":"Manual mask aligner · contact lever","station":"02-02","part":"contact_lever","x":0.94778,"y":0,"z":-10.2655,"yaw":-1.29235,"pitch":-0.61866},
-  {"id":"control-02-03","label":"Maskless laser writer · loading window","station":"02-03","part":"loading_window","x":-3.65594,"y":0,"z":-8.9892,"yaw":-2.89908,"pitch":-0.45901},
-  {"id":"control-02-04","label":"Photomask pattern generator · inspection window","station":"02-04","part":"Viewport_lift","x":-5.72657,"y":0,"z":-11.82954,"yaw":-0.13822,"pitch":-0.57439},
-  {"id":"spin-coater","label":"Spin coater · hinged lids","station":"02-08","part":"spin_lid","x":-4.0389,"y":0,"z":-5.4183,"yaw":0.66519,"pitch":-0.43794},
-  {"id":"control-02-09","label":"Vapor prime oven · chamber door","station":"02-09","part":"door_hinge","x":-6.55067,"y":0,"z":-6.61989,"yaw":-1.56875,"pitch":-0.9611},
-  {"id":"control-02-10","label":"Automated resist developer · loading door","station":"02-10","part":"loading_door","x":2.70785,"y":0,"z":-12.69541,"yaw":2.41093,"pitch":-0.53035},
-  {"id":"control-05-01","label":"Stylus profilometer · instrument hood","station":"05-01","part":"hood_hinge","x":-3.6438832,"y":0,"z":-5.80051,"yaw":-1.79606,"pitch":-0.40392},
-  {"id":"control-05-06","label":"Four-point probe · probe shield","station":"05-06","part":"shield_hinge","x":-4.4815832,"y":0,"z":-5.08048,"yaw":3.05469,"pitch":-0.49324},
-  {"id":"control-05-10","label":"Raman microscope · sample cover","station":"05-10","part":"door_hinge","x":9.86873,"y":0,"z":1.90714,"yaw":-2.75929,"pitch":-0.3831},
-  {"id":"control-05-11","label":"FTIR spectrometer · sample lid","station":"05-11","part":"sample_lid_hinge","x":9.72826,"y":0,"z":2.58628,"yaw":-0.889,"pitch":-0.5428},
-  {"id":"control-09-02","label":"Semiconductor analyzer · fixture probe","station":"09-02","part":"probe_travel","x":9.10309,"y":0,"z":-6.63688,"yaw":1.68961,"pitch":-0.6306}
+  {"id":"control-02-01","label":"Contact mask aligner · mask holder","station":"02-01","part":"mask_holder","x":2.59633,"y":0,"z":-13.10023,"yaw":-0.30085,"pitch":-0.54894,
+    "surfaces":[
+      {"part":"mask_holder","label":"Mask holder","eye":[2.59633,-13.10023],"target":[2.840845,1.099644,-13.87632]},
+      {"part":"transport","label":"Transport drawer","eye":[2.59633,-13.10023],"target":[2.761406,1.082994,-14.01799]}
+    ]},
+  {"id":"control-02-02","label":"Manual mask aligner · contact lever","station":"02-02","part":"contact_lever","x":0.94778,"y":0,"z":-10.2655,"yaw":-1.29235,"pitch":-0.61866,
+    "surfaces":[
+      {"part":"mask_holder","label":"Mask holder","eye":[1.350833,-8.720575],"target":[1.926292,1.104682,-10.476373]},
+      {"part":"contact_lever","label":"Contact lever","eye":[1.417505,-9.273917],"target":[1.785607,1.004425,-10.500272]},
+      {"part":"separation_lever","label":"Separation lever","eye":[1.255334,-8.748645],"target":[1.791837,1.017459,-10.533921]},
+      {"part":"transport","label":"Transport drawer","eye":[1.353774,-8.726239],"target":[1.92896,1.085282,-10.491651]}
+    ]},
+  {"id":"control-02-03","label":"Maskless laser writer · loading window","station":"02-03","part":"loading_window","x":-3.65594,"y":0,"z":-8.9892,"yaw":-2.89908,"pitch":-0.45901,
+    "surfaces":[
+      {"part":"loading_window","label":"Loading window","eye":[-3.65594,-8.9892],"target":[-3.448212,1.182272,-8.140404]}
+    ]},
+  {"id":"control-02-04","label":"Photomask pattern generator · inspection window","station":"02-04","part":"Viewport_lift","x":-5.72657,"y":0,"z":-11.82954,"yaw":-0.13822,"pitch":-0.57439,
+    "surfaces":[
+      {"part":"Viewport_lift","label":"Inspection window","eye":[-5.72657,-11.82954],"target":[-5.60657,1.056487,-12.6921]}
+    ]},
+  {"id":"spin-coater","label":"Spin coater · hinged lids","station":"02-08","part":"spin_lid","x":-4.0389,"y":0,"z":-5.4183,"yaw":0.66519,"pitch":-0.43794,
+    "surfaces":[
+      {"part":"spin_lid","label":"Spin module lid","eye":[-3.26653,-4.838168],"target":[-4.634601,1.175491,-6.173789]},
+      {"part":"bake_lid","label":"Bake module lid","eye":[-3.530461,-4.614015],"target":[-4.861111,1.204995,-5.913103]}
+    ]},
+  {"id":"control-02-09","label":"Vapor prime oven · chamber door","station":"02-09","part":"door_hinge","x":-6.55067,"y":0,"z":-6.61989,"yaw":-1.56875,"pitch":-0.9611,
+    "surfaces":[
+      {"part":"door_hinge","label":"Chamber door","eye":[-7.4022,-7.410955],"target":[-5.679831,0.361306,-6.632887]}
+    ]},
+  {"id":"control-02-10","label":"Automated resist developer · loading door","station":"02-10","part":"loading_door","x":2.70785,"y":0,"z":-12.69541,"yaw":2.41093,"pitch":-0.53035,
+    "surfaces":[
+      {"part":"loading_door","label":"Loading door","eye":[2.70785,-12.69541],"target":[2.117634,1.098129,-12.044475]}
+    ]},
+  {"id":"control-05-01","label":"Stylus profilometer · instrument hood","station":"05-01","part":"hood_hinge","x":-3.6438832,"y":0,"z":-5.80051,"yaw":-1.79606,"pitch":-0.40392,
+    "surfaces":[
+      {"part":"hood_hinge","label":"Instrument hood","eye":[-3.083054,-7.434393],"target":[-2.810941,1.268281,-5.714399]},
+      {"part":"stylus_tower","label":"Stylus tower","eye":[-1.978597,-3.815617],"target":[-2.746651,1.184509,-5.498503]}
+    ]},
+  {"id":"control-05-06","label":"Four-point probe · probe shield","station":"05-06","part":"shield_hinge","x":-4.4815832,"y":0,"z":-5.08048,"yaw":3.05469,"pitch":-0.49324,
+    "surfaces":[
+      {"part":"shield_hinge","label":"Probe shield","eye":[-6.272165,-5.024162],"target":[-4.661913,1.153969,-4.253449]}
+    ]},
+  {"id":"control-05-10","label":"Raman microscope · sample cover","station":"05-10","part":"door_hinge","x":9.86873,"y":0,"z":1.90714,"yaw":-2.75929,"pitch":-0.3831,
+    "surfaces":[
+      {"part":"door_hinge","label":"Sample cover","eye":[8.941333,3.059931],"target":[10.060639,1.303984,2.760019]}
+    ]},
+  {"id":"control-05-11","label":"FTIR spectrometer · sample lid","station":"05-11","part":"sample_lid_hinge","x":9.72826,"y":0,"z":2.58628,"yaw":-0.889,"pitch":-0.5428,
+    "surfaces":[
+      {"part":"sample_lid_hinge","label":"Sample lid","eye":[9.300952,2.704251],"target":[10.28184,1.149289,2.099356]}
+    ]},
+  {"id":"control-09-02","label":"Semiconductor analyzer · fixture probe","station":"09-02","part":"probe_travel","x":9.10309,"y":0,"z":-6.63688,"yaw":1.68961,"pitch":-0.6306,
+    "surfaces":[
+      {"part":"probe_travel","label":"Fixture probe","eye":[9.527831,-6.543041],"target":[8.223165,0.992065,-6.553902]}
+    ]}
 ]

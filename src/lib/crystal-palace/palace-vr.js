@@ -23,7 +23,7 @@ import { createPalaceLamps } from './palace-lamps.js';
 import { createPalaceStorm } from './palace-storm.js';
 import { createEnvironmentControls, PRESET_HOURS } from './palace-environment-controls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createApprovedPalaceLayout, relocateViewpoint } from './table-layout.js';
+import { createApprovedPalaceLayout, workingControlViewpoints } from './table-layout.js';
 import approvedLayout from './approved-furniture-layout.json';
 import { createTableModel } from './table-model.js';
 import { createTableInteraction } from './table-interaction.js';
@@ -55,6 +55,7 @@ import './palace-vr.css';
 const workbenchView = {id:'workbench',label:'Curved workbench',x:.54982,z:1.24188,y:0,yaw:-2.09688,pitch:-.26};
 const interfaceHTML = `<div class="palace-stage">
   <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
+  <div class="palace-part-tooltip" role="tooltip" hidden></div>
   <button type="button" class="palace-hologram-open" disabled>Hologram controls</button>
   <div class="palace-touch" aria-label="Movement controls">
     <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
@@ -88,7 +89,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
+<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a control to see its name. Click to operate it, drag for partial travel, or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a control to see its name. Pull the trigger to operate it or hold the side grip and move it along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -414,10 +415,11 @@ export default function initPalaceVR(root) {
       rig.position.set(rig.position.x+feet.x,feet.y+heightOffset,rig.position.z+feet.z);
     } else {
       if (yaw !== null) freeYaw=yaw;
-      pitch=point.pitch ?? 0;
+      const height=heights[effectivePosture()]??1.62;
+      pitch=Number.isFinite(point.aimHeight)?Math.atan2(point.aimHeight-feet.y-height,point.aimRange):point.pitch??0;
       rig.rotation.y=freeYaw;
       rig.position.set(feet.x,feet.y,feet.z);
-      camera.position.set(0,heights[effectivePosture()]??1.62,0);
+      camera.position.set(0,height,0);
       camera.rotation.set(pitch,0,0,'YXZ');
     }
     if (label) announce(label);
@@ -861,14 +863,15 @@ export default function initPalaceVR(root) {
     abort.signal.addEventListener('abort',()=>controller.removeEventListener('squeezestart',squeeze),{once:true});
   }
   equipmentGrab = createEquipmentGrab({
-    canvas, camera, scene, renderer, controllers, targets, announce,
+    canvas, camera, scene, renderer, controllers, targets, announce, tooltip:stage.querySelector('.palace-part-tooltip'),
     handBlocked: controller => {
       const hand=controllers.find(h=>h.controller===controller);
       return chairs.pushing(hand?.grip) || chairs.pushing(hand?.handSpace.joints.wrist) ||
         hologram.grip.holds(hand?.grip) || hologram.grip.holds(hand?.handSpace.joints.wrist);
     },
     wholeStation: () => targetMenu.value === 'station',
-    enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && !['inspect','patch'].includes(targetMenu.value),
+    patchMode: () => targetMenu.value==='patch', patchHover: ray=>patch.hover(ray),
+    enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
@@ -885,7 +888,7 @@ export default function initPalaceVR(root) {
       : targetMenu.value === 'inspect'
         ? 'Click or tap an instrument to read its panel inside the lab. Use the Photos and Documentation tabs. On a keyboard, use the arrow keys and Enter. Close the panel or press Escape to return to the room.'
         : inPatch
-          ? 'Select a BNC jack to seat the first plug. Aim the free end at another BNC jack and select again. Select an existing plug to unpatch it. In VR, use the trigger. The browser patch panel lists documented ports and offers a virtual test signal.'
+          ? 'Point at a BNC jack to see its label. Select it to seat the first plug. Aim the free end at another BNC jack and select again. Select an existing plug to unpatch it. In VR, use the trigger. The browser patch panel lists documented ports and offers a virtual test signal.'
         : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
@@ -929,6 +932,7 @@ export default function initPalaceVR(root) {
           patchHand=patch.isHolding()?item.controller:null;
           return;
         }
+        if(equipmentGrab.activate(referenceRay))return;
         if(ready && !environmentControls.isOpen && openReference(referenceRay,renderer.xr.getCamera())){
           for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
           preview.visible=false;
@@ -1203,8 +1207,8 @@ export default function initPalaceVR(root) {
     if (ready && !construction?.active) {
       physics.setPlayerPosition(feet);
       physics.update(elapsed);
-      equipmentGrab.update(time,gripAxes);
       patch.update(time,eyePosition);
+      equipmentGrab.update(time,gripAxes);
       scopePreview.update(time,eyePosition);
     }
     renderer.render(scene,camera);
@@ -1342,20 +1346,11 @@ export default function initPalaceVR(root) {
         const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
         revisedStationRows=benches.revisedFootprints.stations;
         installedPlan=benches;installedWalls=layout.walls;roomLayout=layout;
-        revisedControls=controlViewpoints.map(p=>relocateViewpoint(p,benches.defaultPoses));
         const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
         const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
         const fixedFurniture={...benches.sourceFootprints,benches:[...benches.sourceFootprints.benches,deskFootprint]};
         const preliminaryNavigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
-        revisedControls = revisedControls.map(point => {
-          if(preliminaryNavigation.floorAt(point.x,point.z,point.y??0)!==null)return point;
-          let best=null;
-          for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
-            const x=point.x+i*.15,z=point.z+j*.15,d=i*i+j*j;
-            if((!best||d<best.d)&&preliminaryNavigation.floorAt(x,z,point.y??0)!==null)best={x,z,d};
-          }
-          return best?{...point,x:best.x,z:best.z}:point;
-        });
+        revisedControls=workingControlViewpoints(controlViewpoints,benches.defaultPoses,preliminaryNavigation);
         revisedLayout.landmarks=revisedLayout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p);
         const navigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
         equipmentTargets.setDefaultPoses(benches.defaultPoses);

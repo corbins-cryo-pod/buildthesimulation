@@ -42,3 +42,37 @@ test('in-scene BNC clicks seat both connectors, follow moved instruments and res
   assert.equal(reopened.state.describeCable(c.id).physical.status,'connected');
   reopened.dispose();
 });
+
+test('every registered room jack has the same hover target and cable action, including dense panels', t=>{
+  const parent=new Group(), frames=new Map();
+  const panel=createBncPatchRuntime({parent,targets:{portFrame:id=>frames.get(id)},announce(){}});
+  t.after(()=>panel.dispose());
+  for(const p of panel.ports){
+    if(frames.has(p.deviceId))continue;
+    const frame=new Group(),index=frames.size;
+    // All panels fit inside interaction range, including sockets beyond the first 32.
+    frame.position.set((index%4-1.5)*.85,Math.floor(index/4)*.75,0);
+    frame.userData.equipmentBasis=new Matrix4().toArray();
+    frame.userData.bncReconstruction=panel.ports.find(x=>x.deviceId===p.deviceId&&x.requiredReconstruction)?.requiredReconstruction;
+    frames.set(p.deviceId,frame);parent.add(frame);
+  }
+  panel.setEnabled(true);
+  parent.updateMatrixWorld(true);
+  const eye=new Vector3(0,1,1);
+  for(const [i,p] of panel.ports.entries()){
+    const matrix=frames.get(p.deviceId).matrixWorld,point=new Vector3(...p.stationPosition).applyMatrix4(matrix);
+    const normal=new Vector3(...p.normal).transformDirection(matrix);
+    const ray=new Raycaster(point.clone().addScaledVector(normal,.10),normal.clone().negate(),0,.13);
+    const time=i*200;
+    panel.update(time,eye);
+    const hit=panel.hover(ray),id=p.deviceId+'/'+p.portId;
+    assert.equal(hit?.id,id);
+    assert.equal(hit.label,p.label);
+    assert.ok(hit.caption.includes(p.label));
+    assert.ok(!panel.isHolding());
+    assert.ok(panel.pick(ray,{eye,time}));
+    const [cable]=panel.state.snapshot().cables;
+    assert.deepEqual(cable.ends[0].port,{deviceId:p.deviceId,portId:p.portId});
+    panel.state.disconnect(cable.id);panel.commit();
+  }
+});

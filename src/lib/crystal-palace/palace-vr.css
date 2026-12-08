@@ -98,3 +98,10 @@
 .palace-hologram-menu p {margin:.2rem 0;font-size:.83rem;}
 .palace-hologram-open {position:absolute;top:.7rem;left:.7rem;z-index:2;color:#f1e5c7;background:#283630ed;border:1px solid #b3a27a;padding:.45rem .7rem;font:inherit;cursor:pointer;}
 .palace-hologram-open:disabled {visibility:hidden;}
+
+.palace-part-tooltip {
+  position:absolute;z-index:2;pointer-events:none;max-width:calc(100% - 8px);
+  padding:.38rem .62rem;border:1px solid #91c6b5;border-radius:3px;
+  background:#142923;color:#fff5da;white-space:pre-line;
+  font:500 .9rem/1.35 system-ui,sans-serif;
+}

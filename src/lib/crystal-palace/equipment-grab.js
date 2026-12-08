@@ -27,7 +27,7 @@ function massText(mass) {
 }
 
 // A depth-tested marker identifies the actual surface under the pointer in both eyes.
-function makeIndicator(scene, name, controller) {
+function makeIndicator(scene, name, controller, tooltip, canvas) {
   const group = new Group();
   group.name = name;
   group.visible = false;
@@ -43,8 +43,10 @@ function makeIndicator(scene, name, controller) {
   const texture = new CanvasTexture(card);
   texture.colorSpace = SRGBColorSpace;
   const caption = new Sprite(new SpriteMaterial({
-    map: texture, toneMapped: false, transparent: true, depthWrite: false
+    map: texture, toneMapped: false, transparent: true, depthWrite: false, depthTest: false
   }));
+  caption.renderOrder=20;
+  caption.visible=!tooltip;
   group.add(caption);
   scene.add(group);
 
@@ -58,9 +60,19 @@ function makeIndicator(scene, name, controller) {
   }
   let shownLabel = '', cropWidth = card.width, cropHeight = card.height;
   return {
-    show(point, distance, label, held, direction) {
-      if (context && label !== shownLabel) {
-        shownLabel = label;
+    show(point, distance, label, held, direction, pointer) {
+      if (tooltip) {
+        if (tooltip.textContent!==label) tooltip.textContent=label;
+        tooltip.hidden=false;
+        const rect=canvas.getBoundingClientRect();
+        const locked=document.pointerLockElement===canvas;
+        const x=locked?rect.width/2:pointer.x-rect.left;
+        const y=locked?rect.height/2:pointer.y-rect.top;
+        tooltip.style.left=Math.max(3,Math.min(x+14,rect.width-tooltip.offsetWidth-3))+'px';
+        tooltip.style.top=Math.max(3,y+18+tooltip.offsetHeight<=rect.height?y+18:y-tooltip.offsetHeight-8)+'px';
+      }
+      if (!tooltip && context && label !== shownLabel) {
+        shownLabel = label;caption.name=label;
         context.clearRect(0, 0, card.width, card.height);
         context.font = '500 32px sans-serif';
         const lines = label.split('\n');
@@ -80,7 +92,7 @@ function makeIndicator(scene, name, controller) {
       group.position.copy(point).addScaledVector(direction, -.012);
       dot.scale.setScalar(.006 * scale);
       dot.material.color.setHex(held ? HELD_COLOR : HOVER_COLOR);
-      const height = .034 * scale * cropHeight/64;
+      const height = .055 * scale * cropHeight/64;
       caption.position.y = height;
       caption.scale.set(height * cropWidth / cropHeight, height, 1);
       if (beam) {
@@ -89,6 +101,7 @@ function makeIndicator(scene, name, controller) {
       }
     },
     hide() {
+      if(tooltip)tooltip.hidden=true;
       group.visible = false;
       if (beam) beam.visible = false;
     },
@@ -114,7 +127,7 @@ function makeIndicator(scene, name, controller) {
  */
 export function createEquipmentGrab({
   canvas, camera, scene, renderer, controllers, targets, announce = () => {},
-  wholeStation = () => false, handBlocked = () => false, enabled = () => true
+  wholeStation = () => false, handBlocked = () => false, enabled = () => true, tooltip, patchMode = () => false, patchHover
 }) {
   const abort = new AbortController();
   const previousCursor = canvas.style.cursor;
@@ -125,7 +138,7 @@ export function createEquipmentGrab({
   const desired = new Matrix4(), relative = new Matrix4(), rotation = new Matrix4();
   const point = new Vector3(), translation = new Vector3();
   const pointer = {x: 0, y: 0, inside: false, pointerId: null,
-    indicator: makeIndicator(scene, 'Equipment pointer', null), hold: null};
+    indicator: makeIndicator(scene, 'Equipment pointer', null, tooltip, canvas), hold: null};
   const hands = controllers.map(({controller}, i) => ({
     controller, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
   }));
@@ -155,6 +168,7 @@ export function createEquipmentGrab({
     raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
   }
   function pick(whole, preview = false) {
+    if (patchMode()) return preview && enabled() ? patchHover?.(raycaster) : null;
     const hit = enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
     if (hit) hit.caption = hint(hit);
     return hit;
@@ -162,7 +176,8 @@ export function createEquipmentGrab({
   function hint(hit) {
     if (hit.mass) return hit.label+'\n'+massText(hit.mass);
     if (!hit.jointType) return hit.label;
-    return (hit.jointType === 'slide' ? 'Slide · ' : 'Swing · ') + hit.label;
+    const motion=hit.jointType==='slide'?'slide':'swing';
+    return hit.label+'\n'+(renderer.xr.isPresenting?'Trigger to operate · Grip to '+motion:'Click to operate · Drag to '+motion);
   }
   function acquire(input, hit) {
     if (!hit || !enabled()) return null;
@@ -215,8 +230,13 @@ export function createEquipmentGrab({
       canvas.style.cursor = previousCursor;
     }
     if (!cancel && !accepted) announce('Placement blocked. Returned ' + hold.hit.label + '.');
-    else announce((cancel ? 'Returned ' : 'Released ') + hold.hit.label + '.');
+    else announce((cancel ? 'Returned ' : hold.toggled ? 'Operated ' : 'Released ') + hold.hit.label + '.');
     lastHover = -Infinity;
+  }
+  function checkClick(e) {
+    const hold=pointer.hold;
+    if (hold?.clickOrigin && (Math.hypot(e.clientX-hold.clickOrigin.x,e.clientY-hold.clickOrigin.y)>4 ||
+        (document.pointerLockElement===canvas && (e.movementX||e.movementY)))) hold.clickOrigin=null;
   }
   function setPointer(e) {
     pointer.x = e.clientX;
@@ -237,7 +257,7 @@ export function createEquipmentGrab({
     // The cursor follows the actual control or simulated body, including travel stops and drag lag.
     hold.action.object.updateWorldMatrix(true, false);
     point.copy(hold.localContact).applyMatrix4(hold.action.object.matrixWorld);
-    input.indicator.show(point, point.distanceTo(raycaster.ray.origin), hold.hit.caption, true, raycaster.ray.direction);
+    input.indicator.show(point, point.distanceTo(raycaster.ray.origin), hold.hit.caption, true, raycaster.ray.direction, input);
   }
   function dragMouse() {
     const hold = pointer.hold;
@@ -262,6 +282,7 @@ export function createEquipmentGrab({
     camera.getWorldDirection(viewDirection);
     hold.depth = translation.subVectors(hold.contact, raycaster.ray.origin).dot(viewDirection);
     hold.yaw = 0;
+    hold.clickOrigin = new Vector2(e.clientX,e.clientY);
     pointer.pointerId = e.pointerId;
     canvas.focus({preventScroll:true});
     canvas.setPointerCapture(e.pointerId);
@@ -273,6 +294,7 @@ export function createEquipmentGrab({
     if (renderer.xr.isPresenting || (pointer.hold && pointer.pointerId !== e.pointerId)) return;
     setPointer(e);
     if (pointer.hold) {
+      checkClick(e);
       claim(e);
       dragMouse();
     } else if (e.buttons && !document.pointerLockElement) {
@@ -292,7 +314,11 @@ export function createEquipmentGrab({
     if (!pointer.hold || pointer.pointerId !== e.pointerId) return;
     setPointer(e);
     if (e.pointerType === 'touch') pointer.inside = false;
+    checkClick(e);
     dragMouse();
+    if (pointer.hold.clickOrigin && pointer.hold.action.toggle) {
+      pointer.hold.action.toggle();pointer.hold.toggled=true;
+    }
     finish(pointer);
     claim(e);
   }, {capture:true});
@@ -304,6 +330,7 @@ export function createEquipmentGrab({
   listen(canvas, 'wheel', e => {
     if (!pointer.hold) return;
     claim(e);
+    pointer.hold.clickOrigin=null;
     const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1);
     pointer.hold.depth = Math.min(REACH, Math.max(.18, pointer.hold.depth * Math.exp(Math.max(-1, Math.min(1, pixels * .0018)))));
     dragMouse();
@@ -313,6 +340,7 @@ export function createEquipmentGrab({
     if (e.code === 'Escape') {
       finish(pointer, true);
     } else if (e.code === 'KeyQ' || e.code === 'KeyE') {
+      pointer.hold.clickOrigin=null;
       pointer.hold.yaw += (e.code === 'KeyQ' ? 1 : -1) * Math.PI / 18;
       dragMouse();
     } else return;
@@ -392,7 +420,14 @@ export function createEquipmentGrab({
   listenThree(renderer.xr, 'sessionend', () => finishAll(false));
   return {
     update(time = performance.now(), axes) {
-      if (disposed || !enabled()) return;
+      if (disposed) return;
+      if (!enabled()) {
+        if (pointer.inside) canvas.style.cursor = previousCursor;
+        pointer.indicator.hide();
+        for (const hand of hands) {hand.hit=null;hand.indicator.hide();}
+        lastHover=-Infinity;
+        return;
+      }
       const refresh = time - lastHover >= HOVER_INTERVAL || time < lastHover;
       if (refresh) lastHover = time;
       if (renderer.xr.isPresenting) {
@@ -416,7 +451,7 @@ export function createEquipmentGrab({
           hand.restorePressed = restore;
           if (hand.hold) {
             if (!pair) dragHand(hand);
-          } else if (!hand.controller.visible || controllers[i].aiming) {
+          } else if (!hand.controller.visible || controllers[i].aiming || handBlocked(hand.controller)) {
             hand.hit = null;
             hand.indicator.hide();
           } else {
@@ -431,10 +466,21 @@ export function createEquipmentGrab({
         dragMouse();
       } else if (refresh && (pointer.inside || document.pointerLockElement === canvas) && aimMouse()) {
         const hit = pick(wholeStation(), true);
-        if (hit) pointer.indicator.show(hit.point, hit.distance, hit.caption, false, raycaster.ray.direction);
+        if (hit) pointer.indicator.show(hit.point, hit.distance, hit.caption, false, raycaster.ray.direction, pointer);
         else pointer.indicator.hide();
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }
+    },
+    activate(ray) {
+      if (!enabled() || wholeStation() || patchMode()) return false;
+      const hit=targets.pick(ray);
+      if (!hit?.jointType) return false;
+      const action=targets.begin(hit);
+      if (action?.toggle) {
+        action.toggle();action.release();lastReleased=hit;
+        lastHover=-Infinity;announce('Operated '+hit.label+'.');
+      } else action?.cancel();
+      return true;
     },
     get pointerHeld() { return !!pointer.hold; },
     get twoHanded() { return !!pair; },

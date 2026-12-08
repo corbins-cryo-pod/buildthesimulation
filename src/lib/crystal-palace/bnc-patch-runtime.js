@@ -68,12 +68,11 @@ export function createBncPatchRuntime({parent,targets,announce,persist,detailed=
       const resolved=resolve(p);if(!resolved)continue;
       physical.set(id,resolved);
       const distance=eye?resolved.position.distanceTo(eye):0;
-      if(distance<4.25 || activePorts.has(id))near.push({id,resolved,distance});
+      if(distance<4.25 || activePorts.has(id))near.push({id,resolved});
     }
-    near.sort((a,b)=>a.distance-b.distance);
     const portsWanted=new Set();
-    if(enabled)for(const {id,resolved,distance} of near.slice(0,32)){
-      visual.setPort(id,{...resolved,showLabel:distance<.65,status:activePorts.has(id)?'occupied':'idle'});
+    if(enabled)for(const {id,resolved} of near){
+      visual.setPort(id,{...resolved,showLabel:false,status:activePorts.has(id)?'occupied':'idle'});
       portsWanted.add(id);
     }
     keepOnly(shownPorts,portsWanted,visual.removePort);
@@ -105,12 +104,18 @@ export function createBncPatchRuntime({parent,targets,announce,persist,detailed=
     if(!enabled||!held)return;
     update(time,eye,ray);
   }
+  function hover(ray) {
+    if(!enabled || !roomVisible)return null;
+    const hit=visual.hitTest(ray,{ports:true,ends:!held});
+    if(!hit || occluded(ray.ray.origin,ray.ray.direction,hit.distance))return null;
+    const action=hit.kind==='end'?'Pick up plug':held?'Connect plug':'Start cable';
+    return {...hit,caption:hit.label+'\n'+action+' · Click or trigger'};
+  }
   function pick(ray,{allowDrop=false,eye,time=performance.now()}={}) {
     if(!enabled||!roomVisible)return false;
     update(time,eye,held?ray:undefined);
     // Active free ends look for the actual jack, not the held plug's own mesh.
-    const candidate=visual.hitTest(ray,{ports:true,ends:!held});
-    const hit=candidate&&!occluded(ray.ray.origin,ray.ray.direction,candidate.distance) ? candidate : null;
+    const hit=hover(ray);
     if(!hit){
       if(!held||!allowDrop)return false;
       state.setFreeEnd(held.id,held.index,floating.toArray());held=null;commit();
@@ -147,7 +152,7 @@ export function createBncPatchRuntime({parent,targets,announce,persist,detailed=
     }
     last=-Infinity;
   }
-  return {state,ports:PORTS.filter(p=>detailed||!p.detailOnly),update,aim,pick,commit,setEnabled,isHolding:()=>!!held,
+  return {state,ports:PORTS.filter(p=>detailed||!p.detailOnly),update,aim,pick,hover,commit,setEnabled,isHolding:()=>!!held,
     isPortRendered:p=>!!resolve(p),
     setRoomVisible(value){roomVisible=!!value;visual.group.visible=roomVisible;},
     dispose(){visual.dispose();physical.clear();}};

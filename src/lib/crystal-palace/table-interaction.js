@@ -169,7 +169,12 @@ export function createTableInteraction({equipment,tableOccluded,onCommit,onPartT
       } else remember(joint);
       return !cancelled;
     }
-    const action={object,update,release:()=>finish(false),cancel:()=>finish(true)};
+    function toggle() {
+      if (ended) return;
+      applyJoint(joint,start < (joint.min+joint.max)/2 ? joint.max : joint.min);
+      refreshBounds(station);onPartTransform?.();
+    }
+    const action={object,update,toggle,release:()=>finish(false),cancel:()=>finish(true)};
     active.set(stationId,action);
     return action;
   }

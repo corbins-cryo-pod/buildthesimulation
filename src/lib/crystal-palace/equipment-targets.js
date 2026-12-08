@@ -314,7 +314,13 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     const localHit = hit.point.clone().applyMatrix4(object.matrixWorld.clone().invert());
     let ended = false, lastRawAngle = 0, totalAngle = 0;
 
-    const session = { object, update, release: () => finish(false), cancel: () => finish(true) };
+    const toggle = part && (() => {
+      if (ended) return;
+      const {min,max}=part.def;
+      movePart(station,partId,startValue < (min+max)/2 ? max : min);
+      setPivot(object,pose());
+    });
+    const session = { object, update, toggle, release: () => finish(false), cancel: () => finish(true) };
     sessions.add(session);
     if (!part) changed(station, 'begin');
     return session;
