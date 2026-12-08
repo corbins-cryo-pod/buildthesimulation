@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
+import {projectorHome, projectorSize} from '../src/lib/crystal-palace/hologram-station.js';
 import {createHologramGrip} from '../src/lib/crystal-palace/hologram-grip.js';
 import {createPalaceHologram} from '../src/lib/crystal-palace/palace-hologram.js';
 import {loadHologramSpecimen} from '../src/lib/crystal-palace/hologram-specimens.js';
@@ -72,13 +73,18 @@ test('replacement, recall and late loads preserve the most recent selection', as
     getView:()=>({eye,direction:v(0,0,-1)}),disposeModel:o=>disposed.push(o),
     loadSpecimen:id=>id==='neuron'?deferred:Promise.reject(Error('Missing model'))});
   assert.ok(await holo.show('room'));
-  near(holo.root.position,v(2,1.43,2.37));
+  near(holo.root.position,projectorHome); assert.equal(holo.root.scale.x,projectorSize);
+  holo.recall(); near(holo.root.position,v(2,1.43,2.37));
   const pending = holo.show('neuron');
   eye.y=1.16;holo.recall();finish(stale);
   assert.equal(await pending,false);assert.ok(disposed.includes(stale));
   near(holo.root.position,v(2,.94,2.37));assert.equal(holo.subject,'room');
   assert.equal(await holo.show('shank'),false);
   assert.match(holo.message,/retry/);assert.equal(holo.subject,'room');
+  holo.dock();near(holo.root.position,projectorHome);assert.equal(holo.root.scale.x,projectorSize);
+  holo.suspend(true);assert.equal(holo.root.visible,false);
+  holo.suspend(false);assert.equal(holo.root.visible,true);
+  holo.hide();holo.suspend(false);assert.equal(holo.root.visible,false);
   holo.dispose();assert.equal(holo.root.parent,null);assert.equal(holo.root.visible,false);
 });
 
@@ -104,4 +110,32 @@ test('scientific holograms load published geometry and draw the 960 sites as ins
       assert.equal(contacts,960);assert.ok(draws<12);
     }
   }
+});
+
+test('desktop and touch gestures own model hits, respect occlusion, and release cleanly', async () => {
+  const {bindHologramPointer}=await import('../src/lib/crystal-palace/hologram-pointer.js');
+  const {root,ray,grip}=setup(), camera=new THREE.PerspectiveCamera(60,1,.05,50);
+  const listeners={}, captures=new Set();
+  const canvas={dataset:{},clientHeight:600,ownerDocument:{},focus(){},
+    hasPointerCapture:id=>captures.has(id),setPointerCapture:id=>captures.add(id),releasePointerCapture:id=>captures.delete(id)};
+  let occluded=false;
+  const pointer=bindHologramPointer({canvas,camera,hologram:{root,grip},rayFor:()=>ray,
+    enabled:()=>true,blocked:()=>occluded,listen:(_,name,handler)=>listeners[name]=handler});
+  function send(type,properties={}) {
+    let consumed=false;
+    listeners[type]({clientX:0,clientY:0,pointerId:1,button:0,isPrimary:true,pointerType:'mouse',
+      preventDefault(){},stopImmediatePropagation(){consumed=true;},...properties});
+    return consumed;
+  }
+  occluded=true;assert.equal(send('pointerdown'),false);assert.equal(send('wheel',{deltaY:10}),false);
+  occluded=false;assert.ok(send('pointerdown'));assert.ok(send('pointermove',{clientX:15}));assert.ok(root.rotation.y>.1);
+  send('pointerup');assert.equal(captures.size,0);
+  send('pointerdown',{button:2});send('pointermove',{clientX:20,clientY:4});assert.ok(root.position.x>0);
+  send('pointercancel');
+  const touch={pointerType:'touch'},second={...touch,pointerId:2,isPrimary:false,clientX:40};
+  assert.ok(send('pointerdown',touch));assert.ok(send('pointerdown',second));
+  assert.ok(send('pointermove',{...second,clientX:80}));assert.equal(root.scale.x,2);
+  send('pointerup',second);const position=root.position.clone(),size=root.scale.x;
+  send('pointermove',{...touch,clientY:5});near(root.position,position);assert.equal(root.scale.x,size);
+  pointer.cancel();assert.equal(captures.size,0);assert.equal(send('pointermove',{...touch,clientY:11}),false);
 });

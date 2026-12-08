@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {projectorHome, projectorSize} from './hologram-station.js';
 import {createHologramGrip} from './hologram-grip.js';
 import {hologramSubjects, loadHologramSpecimen} from './hologram-specimens.js';
 
@@ -27,6 +28,13 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     subject = null;
     bounds.makeEmpty();
   }
+  function dock() {
+    grip.clear();
+    root.position.copy(projectorHome);
+    root.quaternion.identity();
+    root.scale.setScalar(projectorSize);
+    root.updateMatrixWorld(true);
+  }
   function recall() {
     grip.clear();
     const {eye, direction} = getView();
@@ -43,7 +51,7 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     if (!Object.hasOwn(hologramSubjects, id)) return false;
     cancelLoad();
     message = '';
-    if (subject === id) { recall(); return true; }
+    if (subject === id) { dock(); return true; }
     const request = new AbortController();
     job = request;
     let nextRoom, content;
@@ -67,7 +75,7 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
       holder.updateMatrix();
       bounds.copy(box).applyMatrix4(holder.matrix);
       subject = id;
-      recall();
+      dock();
       root.visible = true;
       return true;
     } catch {
@@ -83,6 +91,8 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     root, grip, show, hide, cancelLoad,
     get subject() { return subject; },
     get message() { return message; },
+    suspend(active) { cancelLoad(); grip.clear(); root.visible = !!subject && !active; },
+    dock() { cancelLoad(); if (subject) dock(); },
     recall() { cancelLoad(); if (subject) recall(); },
     update(eye, direction, floorY) {
       if (!root.visible) return;

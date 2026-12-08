@@ -436,6 +436,7 @@ export function createEquipmentGrab({
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }
     },
+    get pointerHeld() { return !!pointer.hold; },
     get twoHanded() { return !!pair; },
     isHolding(controller) { return !!hands.find(hand => hand.controller === controller)?.hold; },
     releaseAll() { finishAll(false); },

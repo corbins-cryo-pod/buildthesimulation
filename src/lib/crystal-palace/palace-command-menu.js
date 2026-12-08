@@ -59,14 +59,15 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
       text('Click the left stick to close.',604,733,23,'#d9c89e');
     }else if(tab==='holograms'){
-      heading('Holograms','Choose a model to place within reach.');
+      heading('Atrium hologram station','Choose a model to view at the central projector.');
       pair(Object.entries(hologramSubjects).map(([id,[name,detail]]) =>
         [name,'hologram:'+id,{detail,selected:s.hologram===id,disabled:s.construction}]),194,90);
       pair([['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],
-        ['Put hologram away','hologram:hide',{disabled:!s.hologram}]],404,74);
-      text('Aim at the model and hold either side grip to carry it. Turn your wrist to rotate.',38,545,24);
-      text('Hold both grips. Spread or pinch to zoom, move both hands to pan, or turn to rotate.',38,592,24);
-      text('Release to leave the hologram in place.',38,639,24);
+        ['Return to projector','hologram:dock',{disabled:!s.hologram}],
+        ['Put hologram away','hologram:hide',{disabled:!s.hologram}]],400,68);
+      text('Aim at the model and hold either side grip to carry it. Turn your wrist to rotate.',38,599,24);
+      text('Hold both grips. Spread or pinch to zoom, move both hands to pan, or turn to rotate.',38,641,24);
+      text('Release to leave the hologram in place.',38,683,24);
     }else if(tab==='posture'){
       heading('Posture & rolling chairs','Choose your virtual eye height while physically sitting or standing.');
       pair([['Standing height','posture:standing',{selected:s.posture==='standing',detail:'Stand at the workbench'}],
@@ -151,7 +152,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const m=s.monitors;
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
-      if(tab==='holograms')title.textContent='Holograms';
+      if(tab==='holograms')title.textContent='Atrium hologram station';
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
       desktop.append(title);
@@ -176,6 +177,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         desktop.append(guide);
       }
       const message=document.createElement('p');message.textContent=(tab==='avatar'&&s.avatar.message)||note;message.setAttribute('role','status');
+      if(tab==='holograms'&&!note)message.textContent='Select a model to visit the projector. Drag to rotate, Shift-drag or right-drag to pan, and scroll to zoom. On touchscreens, use two fingers to pan or pinch to zoom.';
       if(tab==='monitors'&&!note)message.textContent=s.monitors.saved?'Placement saves on this browser. Choose a source again each session.':'Browser storage is unavailable. Placement lasts for this visit.';
       message.style.flexBasis='100%';desktop.append(message);
     }

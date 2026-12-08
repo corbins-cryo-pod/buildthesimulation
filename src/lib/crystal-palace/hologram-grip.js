@@ -1,6 +1,7 @@
 import {Box3, Matrix4, Quaternion, Ray, Vector3} from 'three';
 
 const MIN_SPAN = .055;
+export const clampHologramSize = value => Math.max(.12, Math.min(16, value));
 
 // The content's longest dimension is one local unit, so scale is its size in metres.
 export function createHologramGrip(root, bounds) {
@@ -53,7 +54,7 @@ export function createHologramGrip(root, bounds) {
       let ratio = 1;
       swing.identity();
       if (span >= MIN_SPAN && lastSpan >= MIN_SPAN && axis.dot(lastAxis) > -.95) {
-        const size = Math.max(.12, Math.min(16, root.scale.x * span / lastSpan));
+        const size = clampHologramSize(root.scale.x * span / lastSpan);
         ratio = size / root.scale.x;
         swing.setFromUnitVectors(lastAxis, axis);
         // The hand-to-hand line gives two axes of rotation. The first wrist
@@ -74,12 +75,13 @@ export function createHologramGrip(root, bounds) {
   }
 
   function distanceTo(raycaster, hand) {
-    if (!root.visible || !hand.visible || bounds.isEmpty()) return Infinity;
+    if (!root.visible || hand?.visible === false || bounds.isEmpty()) return Infinity;
     root.updateWorldMatrix(true, false);
     inverse.copy(root.matrixWorld).invert();
     padded.copy(bounds).expandByScalar(.035 / root.scale.x);
-    if (padded.containsPoint(hand.getWorldPosition(hit).applyMatrix4(inverse))) return 0;
+    if (hand && padded.containsPoint(hand.getWorldPosition(hit).applyMatrix4(inverse))) return 0;
     ray.copy(raycaster.ray).applyMatrix4(inverse);
+    if (padded.containsPoint(ray.origin)) return 0;
     if (!ray.intersectBox(padded, hit)) return Infinity;
     const distance = raycaster.ray.origin.distanceTo(hit.applyMatrix4(root.matrixWorld));
     return distance <= raycaster.far ? distance : Infinity;

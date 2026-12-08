@@ -79,3 +79,6 @@
 .palace-account [hidden] {display:none;}
 .palace-account a {color:inherit;text-underline-offset:.18em;}
 .palace-account button {font:inherit;cursor:pointer;}
+
+.palace-stage canvas[data-hologram-pointer=over] {cursor:grab !important;}
+.palace-stage canvas[data-hologram-pointer=held] {cursor:grabbing !important;}

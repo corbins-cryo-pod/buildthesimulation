@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const projectorHome = new THREE.Vector3(0, 1.28, 0);
+export const projectorSize = 1.55;
+export const projectorView = {id:'hologram-station', label:'Atrium · Hologram station',
+  x:0, y:0, z:2.85, yaw:0, pitch:-.26};
+
+export function createHologramStation() {
+  const root = new THREE.Group();
+  root.name = 'Atrium hologram projector';
+  // A low brass inlay leaves the central crossing walkable from every aisle.
+  const dark = new THREE.MeshStandardMaterial({color:0x293331, metalness:.48, roughness:.32});
+  const brass = new THREE.MeshStandardMaterial({color:0xb59c66, metalness:.58, roughness:.34});
+  const glass = new THREE.MeshBasicMaterial({color:0x6ce2d7, toneMapped:false});
+  function disk(radius, height, y, material) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 64), material);
+    mesh.position.y = y;
+    root.add(mesh);
+  }
+  function ring(inner, outer, y) {
+    return new THREE.RingGeometry(inner, outer, 80).rotateX(-Math.PI/2).translate(0,y,0);
+  }
+  function combine(parts, material) {
+    const merged = mergeGeometries(parts.map(part => part.index ? part.toNonIndexed() : part));
+    root.add(new THREE.Mesh(merged, material));
+  }
+  disk(1.08,.028,.018,dark);
+  disk(.30,.04,.051,brass);
+  disk(.24,.022,.08,dark);
+  const trim = [ring(1.043,1.077,.034), ring(.872,.881,.034), ring(.34,.35,.034)];
+  const luminous = [ring(.991,1.002,.035), ring(.201,.225,.094), ring(.12,.128,.094),ring(.007,.075,.094)];
+  for (let i=0; i<48; i++) {
+    const major = i%4===0;
+    trim.push(new THREE.BoxGeometry(major?.018:.009,.004,major?.089:.039)
+      .translate(0,.034,.932).rotateY(i*Math.PI/24));
+  }
+  combine(trim,brass);
+  combine(luminous,glass);
+  const label = document.createElement('canvas');
+  label.width=768; label.height=110;
+  const ctx=label.getContext('2d');
+  ctx.fillStyle='#263330';ctx.fillRect(0,0,label.width,label.height);
+  ctx.textAlign='center';ctx.fillStyle='#f1dfae';ctx.font='bold 54px Georgia, serif';
+  ctx.fillText('HOLOGRAM STATION',384,72);
+  const ink = new THREE.CanvasTexture(label);
+  ink.colorSpace=THREE.SRGBColorSpace;
+  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(.81,.116),new THREE.MeshBasicMaterial({map:ink}));
+  plaque.rotation.x=-Math.PI/2;plaque.position.set(0,.038,.65);root.add(plaque);
+
+  const lines=[];
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    lines.push(.13*Math.sin(a),.095,.13*Math.cos(a),.39*Math.sin(a),.78,.39*Math.cos(a));
+  }
+  const beam=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(lines,3)),
+    new THREE.LineBasicMaterial({color:0x60cfce,transparent:true,opacity:.22,depthWrite:false,toneMapped:false}));
+  root.add(beam);
+  const surface = root.children[0];
+  return {
+    root,
+    update(model) { beam.visible=model.visible && model.position.distanceToSquared(projectorHome)<.04; },
+    pick(ray,blocked) {
+      if(!root.visible)return false;
+      surface.updateWorldMatrix(true,false);
+      const hit=ray.intersectObject(surface,false)[0];
+      return !!hit && hit.distance<=4.25 && !blocked?.(ray.ray.origin,ray.ray.direction,hit.distance);
+    }
+  };
+}
