@@ -6,34 +6,68 @@ const v = () => new THREE.Vector3();
 const q = () => new THREE.Quaternion();
 const boneName = name => name.toLowerCase().replace(/^mixamorig[:_]?/, '').replace(/[^a-z0-9]/g, '');
 
-// Keep the full mesh for inspection and omit head-weighted triangles inside the wearer's camera.
-function wearableIndex(mesh, head) {
-  const geometry = mesh.geometry, joints = geometry.attributes.skinIndex, weights = geometry.attributes.skinWeight;
-  if (!joints || !weights) return null;
-  const hiddenBones = new Set();
-  head.traverse(bone => hiddenBones.add(mesh.skeleton.bones.indexOf(bone)));
-  const hidden = new Uint8Array(joints.count);
+// Bits select the camera cutout and the two original gloves independently. Keep
+// the baked hand until that side's replacement mesh has actually loaded.
+function avatarSurface(mesh, head, left, right) {
+  const full = mesh.geometry, joints = full.attributes.skinIndex, weights = full.attributes.skinWeight;
+  const headBones = new Set(), indices = new Map([[0, full]]);
+  head.traverse(bone => headBones.add(mesh.skeleton.bones.indexOf(bone)));
+  const leftIndex = mesh.skeleton.bones.indexOf(left), rightIndex = mesh.skeleton.bones.indexOf(right);
+  const mask = new Uint8Array(joints.count);
   for (let i = 0; i < joints.count; i++) {
-    let weight = 0;
+    let headWeight = 0, leftWeight = 0, rightWeight = 0;
     for (let channel = 0; channel < 4; channel++) {
-      if (hiddenBones.has(joints.getComponent(i, channel))) weight += weights.getComponent(i, channel);
+      const bone = joints.getComponent(i, channel), weight = weights.getComponent(i, channel);
+      if (headBones.has(bone)) headWeight += weight;
+      if (bone === leftIndex) leftWeight += weight;
+      if (bone === rightIndex) rightWeight += weight;
     }
-    hidden[i] = weight > .30;
+    mask[i] = (headWeight > .30 ? 1 : 0) | (leftWeight > .33 ? 2 : 0) | (rightWeight > .33 ? 4 : 0);
   }
-  const source = geometry.index, count = source?.count ?? joints.count, indices = [];
-  for (let i = 0; i < count; i += 3) {
-    const a = source ? source.getX(i) : i, b = source ? source.getX(i + 1) : i + 1, c = source ? source.getX(i + 2) : i + 2;
-    if (!(hidden[a] || hidden[b] || hidden[c])) indices.push(a, b, c);
-  }
-  if (indices.length === count) return null;
-  const cut = geometry.clone();
-  cut.setIndex(indices);
-  return cut;
+  return {
+    show(hidden) {
+      if (!indices.has(hidden)) {
+        const kept = [], source = full.index, count = source?.count ?? joints.count;
+        for (let i = 0; i < count; i += 3) {
+          const a = source ? source.getX(i) : i, b = source ? source.getX(i+1) : i+1, c = source ? source.getX(i+2) : i+2;
+          if ((mask[a] | mask[b] | mask[c]) & hidden) continue;
+          kept.push(a,b,c);
+        }
+        // Every variant uses the same skin, UVs and vertex buffers.
+        const geometry = new THREE.BufferGeometry();
+        for (const [name, attribute] of Object.entries(full.attributes)) geometry.setAttribute(name, attribute);
+        geometry.setIndex(kept);
+        indices.set(hidden, geometry);
+      }
+      mesh.geometry = indices.get(hidden);
+    },
+    dispose() {
+      mesh.geometry = full;
+      for (const geometry of indices.values()) if (geometry !== full) geometry.dispose();
+      mesh.skeleton.dispose();
+    }
+  };
 }
 
-function trackedArm(upper, forearm, wrist, side, restHeading) {
+function trackedArm(upper, forearm, wrist, side, restHeading, socket) {
   const rest = [upper, forearm, wrist].map(b => b.quaternion.clone());
   const wristOffset = halfTurn.clone().multiply(q().setFromAxisAngle(up, -restHeading)).multiply(wrist.getWorldQuaternion(q()));
+  const bindWrist = wrist.getWorldQuaternion(q());
+  const assetFrame = q().setFromUnitVectors(v().set(0,-1,0), up.clone().applyQuaternion(bindWrist))
+    .multiply(q().setFromAxisAngle(up, restHeading + Math.PI));
+  socket.quaternion.copy(bindWrist).invert().multiply(assetFrame);
+  socket.scale.setScalar(1 / wrist.getWorldScale(v()).x);
+  wrist.add(socket);
+  // Finish the cut cloth with a turned shirt cuff. Its mouth covers the glove
+  // heel even when the wearer bends the wrist across the forearm.
+  const cuffProfile = [[0,-.080],[.035,-.078],[.043,-.055],[.042,-.046],[.038,-.009],[.037,-.005],[.031,-.004],[.025,-.011],[0,-.014]];
+  const cuff = new THREE.Mesh(new THREE.LatheGeometry(cuffProfile.map(([r,y])=>new THREE.Vector2(r,y)), 20),
+    new THREE.MeshStandardMaterial({color:0xf4f3ef, roughness:.92}));
+  cuff.scale.copy(socket.scale);
+  cuff.visible = false;
+  forearm.add(cuff);
+  const socketInverse = socket.quaternion.clone().invert();
+  const elbowRest = forearm.position.clone(), wristRest = wrist.position.clone();
   const shoulder = v(), elbow = v(), hand = v(), target = v(), axis = v(), pole = v(), midway = v();
   const from = v(), to = v(), rotation = q(), world = q(), parent = q();
   const lowerLength = forearm.getWorldPosition(elbow).distanceTo(wrist.getWorldPosition(hand));
@@ -46,13 +80,19 @@ function trackedArm(upper, forearm, wrist, side, restHeading) {
     bone.quaternion.copy(bone.parent.getWorldQuaternion(parent).invert().multiply(rotation));
     bone.updateWorldMatrix(false, false);
   }
-  return (grip, bodyYaw, scale) => {
+  return (grip, bodyYaw, scale, fitted) => {
+    forearm.position.copy(elbowRest); wrist.position.copy(wristRest);
     upper.quaternion.copy(rest[0]); forearm.quaternion.copy(rest[1]); wrist.quaternion.copy(rest[2]);
+    cuff.visible = fitted;
+    cuff.position.copy(wristRest);
     if (!grip?.visible) return;
     grip.getWorldPosition(target);
     upper.getWorldPosition(shoulder);
     axis.subVectors(target, shoulder);
-    const a = upperLength * scale, b = lowerLength * scale;
+    // Keep the cuff attached when the wearer's arm span exceeds the avatar's.
+    const reach = fitted ? Math.max(1, axis.length() / ((upperLength + lowerLength) * scale)) : 1;
+    forearm.position.multiplyScalar(reach); wrist.position.multiplyScalar(reach); cuff.position.copy(wrist.position);
+    const a = upperLength * scale * reach, b = lowerLength * scale * reach;
     const d = THREE.MathUtils.clamp(axis.length(), Math.abs(a - b) + .0001, a + b - .0001);
     if (axis.lengthSq() < 1e-8) axis.set(0, -1, 0);
     else axis.normalize();
@@ -65,7 +105,7 @@ function trackedArm(upper, forearm, wrist, side, restHeading) {
     aim(upper, forearm, midway);
     target.copy(shoulder).addScaledVector(axis, d);
     aim(forearm, wrist, target);
-    rotation.copy(grip.getWorldQuaternion(world)).multiply(wristOffset);
+    rotation.copy(grip.getWorldQuaternion(world)).multiply(fitted ? socketInverse : wristOffset);
     wrist.quaternion.copy(wrist.parent.getWorldQuaternion(parent).invert().multiply(rotation));
   };
 }
@@ -93,7 +133,8 @@ export function createAvatarRig(gltf) {
   eyes.addScaledVector(front, (eyes.y - floor) * .055);
   const naturalEyeHeight = eyes.y - floor;
   if (!Number.isFinite(naturalEyeHeight) || naturalEyeHeight <= 0) throw new Error('Invalid avatar height.');
-  const arms = ['left', 'right'].map((s,i) => trackedArm(joint(s+'arm'), joint(s+'forearm'), joint(s+'hand'), i ? -1 : 1, restHeading));
+  const sides = ['left', 'right'], sockets = {left:new THREE.Group(), right:new THREE.Group()};
+  const arms = sides.map((s,i) => trackedArm(joint(s+'arm'), joint(s+'forearm'), joint(s+'hand'), i ? -1 : 1, restHeading, sockets[s]));
   const legs=['left','right'].map(side=>[joint(side+'upleg'),joint(side+'leg'),joint(side+'foot')]);
   const restLegs=legs.map(leg=>leg.map(b=>b.quaternion.clone()));
   const hip=v(), knee=v(), ankle=v(), legAxis=v(), legDir=v(), legRotation=q(), parentRotation=q(), neutralFoot=q();
@@ -115,7 +156,7 @@ export function createAvatarRig(gltf) {
     }
   }
   let wasSeated=false;
-  const surfaces = meshes.map(mesh => ({mesh,full:mesh.geometry,cut:wearableIndex(mesh, head)}));
+  const surfaces = meshes.map(mesh => avatarSurface(mesh, head, joint('lefthand'), joint('righthand')));
   const mixer = new THREE.AnimationMixer(body);
   function gait(pattern) {
     const clip = gltf.animations.find(c => pattern.test(c.name));
@@ -128,14 +169,19 @@ export function createAvatarRig(gltf) {
   }
   const walk = gait(/walk/i), run = gait(/run/i);
   const offset = v(), previous = v();
-  let full = null, lastPosition = false, speed = 0;
+  const previewTarget = new THREE.Group(), previewTurn = q(), previewEyes = v();
+  let lastMask = -1, full = null, lastPosition = false, speed = 0;
   return {
-    root,
-    update({eye, forward, eyeHeight, floorY, preview, grips, dt, seated=false}) {
+    root, sockets,
+    update({eye, forward, eyeHeight, floorY, preview, grips, dt, seated=false, gloves={}}) {
       if(seated||wasSeated)legs.forEach((leg,i)=>leg.forEach((bone,j)=>bone.quaternion.copy(restLegs[i][j])));
       const changedView = full !== preview;
+      const mask = (preview ? 0 : 1) | (gloves.left ? 2 : 0) | (gloves.right ? 4 : 0);
+      if (mask !== lastMask) {
+        for (const surface of surfaces) surface.show(mask);
+        lastMask = mask;
+      }
       if (changedView) {
-        for (const s of surfaces) s.mesh.geometry = preview ? s.full : s.cut || s.full;
         full = preview; lastPosition = false;
       }
       const yaw = Math.atan2(forward.x, forward.z);
@@ -162,12 +208,24 @@ export function createAvatarRig(gltf) {
       root.updateMatrixWorld(true);
       if(seated)sitLegs();
       wasSeated=seated;
-      arms[0](preview ? null : grips.left, yaw, scale);
-      arms[1](preview ? null : grips.right, yaw, scale);
+      const bodyYaw = root.rotation.y + restHeading;
+      if (preview) {
+        previewTurn.setFromAxisAngle(up, bodyYaw - yaw);
+        previewEyes.copy(eyes); root.localToWorld(previewEyes);
+      }
+      for (const [i, side] of sides.entries()) {
+        let target = grips[side];
+        if (preview && target?.visible) {
+          target.getWorldPosition(previewTarget.position).sub(eye).applyQuaternion(previewTurn).add(previewEyes);
+          target.getWorldQuaternion(previewTarget.quaternion).premultiply(previewTurn);
+          target = previewTarget;
+        }
+        arms[i](target, bodyYaw, scale, !!gloves[side]);
+      }
     },
     dispose() {
       mixer.stopAllAction(); mixer.uncacheRoot(body);
-      for (const s of surfaces) { s.mesh.geometry = s.full; s.cut?.dispose(); s.mesh.skeleton.dispose(); }
+      for (const surface of surfaces) surface.dispose();
     }
   };
 }

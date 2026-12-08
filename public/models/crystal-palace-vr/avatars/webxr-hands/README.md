@@ -1,0 +1,1 @@
+These are the original left and right skinned meshes from the generic-hand profile in the [WebXR Input Profiles assets package](https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/generic-hand). The package's MIT license is included. The laboratory applies its glove material and poses the bones at runtime.

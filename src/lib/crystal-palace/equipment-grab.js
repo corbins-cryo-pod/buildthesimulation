@@ -342,6 +342,7 @@ export function createEquipmentGrab({
       hand.indicator.hide();
     });
     listenThree(controller, 'squeezestart', e => {
+      if (e.data?.hand && !e.optical) return;
       if (e.data) hand.source = e.data;
       if (!renderer.xr.isPresenting || !controller.visible || hand.hold || handBlocked(controller)) return;
       aimHand(hand);
@@ -365,7 +366,9 @@ export function createEquipmentGrab({
         dragHand(hand);
       }
     });
-    listenThree(controller, 'squeezeend', () => {
+    listenThree(controller, 'squeezeend', e => {
+      if (e.data?.hand && !e.optical) return;
+      if (e.lost) { finish(hand, true); return; }
       if (hand.hold) {
         if (!pair) dragHand(hand);
         finish(hand);
