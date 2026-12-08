@@ -58,7 +58,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       heading(confirmation.title,confirmation.detail);button(38,205,548,80,'Confirm', 'confirm',{danger:true});button(604,205,548,80,'Cancel','cancel'); 
     }else if(tab==='home'){
       heading('Laboratory command center',s.construction?'Construction draft active · normal instrument physics paused':'Scientific simulation active');
-      pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Detail level and headset performance'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
+      pair([['Modes','tab:modes',{detail:'Operate, inspect, move or construct'}],['Go to location','tab:locations',{detail:'Named viewpoints and equipment stops'}],['Furniture & devices','tab:build',{detail:'Build, add, remove and save'}],['Weather & lighting','tab:environment',{detail:'Time, lamps, rain and storms'}],['Graphics','tab:graphics',{detail:'Headset performance and equipment detail'}],['Save & session','tab:session',{detail:'Draft, shared session and exit VR'}],['Design Atlas','atlas',{disabled:s.construction,detail:'Neural interface design bench'}],['Internet workstation','desk',{disabled:s.construction,detail:'Open the in-room browser'}]],193,94);
       button(38,625,548,65,'Desktop monitors','tab:monitors');
       button(604,625,267,65,'Avatar','tab:avatar');
       button(885,625,267,65,'Posture & chair','tab:posture');
@@ -158,10 +158,11 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       text('Room ambience',38,680,25);
       ['off','quiet','normal','full'].forEach((level,i)=>button(320+i*210,642,197,62,level[0].toUpperCase()+level.slice(1),'ambience:'+level,{selected:s.ambience===level}));
     }else if(tab==='graphics'){
-      heading('Graphics & performance','Live performance changes stay in VR. Full model changes reload the room.');
-      pair([['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard headset foveation and equipment detail'}],['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Stronger foveation; overview equipment models'}],['Detailed room','quality:detailed',{selected:s.quality==='detailed',detail:'Full architecture, forest and equipment detail'}],['Simplified room','quality:light',{selected:s.quality==='light',detail:'Lightweight architecture and forest assets'}]],194,105);
-      text('Changing the room model requires exiting and re-entering VR.',38,485,24,'#d7c69e');
-      text('Save a construction draft before reloading. Shared owner edits retain their normal save rules.',38,520,20,'#bbc3b5');
+      heading('Graphics & performance','Both settings use the detailed palace and jungle.');
+      pair([
+        ['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard headset foveation and equipment detail'}],
+        ['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Stronger foveation and overview equipment models'}],
+      ],194,105);
     }else if(tab==='session'){
       heading('Save and session',s.account||'Shared-world status unavailable');
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
@@ -240,8 +241,6 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     if(key==='confirm'){const action=confirmation?.key;confirmation=null;if(action)execute(action);return;}
     if(key==='locations:places'||key==='locations:controls'){locGroup=key.split(':')[1];locPage=0;paint();return;}
     if(key==='locations:prev'||key==='locations:next'){locPage+=key.endsWith('next')?1:-1;paint();return;}
-    const s=getState();
-    if(key.startsWith('quality:')&&s.quality!==key.split(':')[1]){confirmation={key,title:'Change room detail?',detail:'This ends VR and reloads the room. Save your construction draft first.'};paint();return;}
     if(key==='world:reset'){confirmation={key,title:'Reset original equipment?',detail:'Original instrument positions will be restored.'};paint();return;}
     execute(key);
   }

@@ -9,8 +9,8 @@ const p = (x,y,z)=>new Vector3(x,y,z);
 const mix=(a,b,t)=>a+(b-a)*t;
 const pigments=c=>c.map(hex=>new Color(hex));
 const strata=pigments(['#4c4e46','#666b57','#474c40','#656253','#58574d']);
-const canopy=pigments(['#495d46','#4e6545','#687850','#597150','#4b604f']);
-const cortex=new Color('#4c5143');
+const canopy=pigments(['#244435','#345235','#4c643c','#3c5841','#2e4a3d']);
+const cortex=new Color('#493425');
 
 const seams = [
   { id:'descending east shoulder', r:80, bearing:21, strike:-54, length:22, width:2.55, rise:2.55, notch:.34 },

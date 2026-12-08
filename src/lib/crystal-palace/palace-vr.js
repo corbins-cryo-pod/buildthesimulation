@@ -74,7 +74,6 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-monitors-enter" disabled>Desktop monitors</button>
   <button type="button" class="palace-avatar-enter" disabled>Avatar</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
-  <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
   <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option><option value="patch">Patch BNC cables</option></select></label>
   <button type="button" class="palace-patch-panel" disabled>BNC patch panel</button>
   <button type="button" class="palace-reset" disabled>Reset equipment</button>
@@ -143,16 +142,6 @@ export default function initPalaceVR(root) {
   stage.insertBefore(poster, canvas.nextSibling);
   const enterButton = root.querySelector('.palace-vr-enter');
   const placeMenu = root.querySelector('.palace-destination select');
-  const qualityMenu = root.querySelector('.palace-quality select');
-  const quality = new URL(location.href).searchParams.get('detail') === 'light' ? 'light' : 'detailed';
-  const detailed = quality === 'detailed';
-  qualityMenu.value = quality;
-  listen(qualityMenu, 'change', () => {
-    const target = new URL(location.href);
-    if (qualityMenu.value === 'light') target.searchParams.set('detail', 'light');
-    else target.searchParams.delete('detail');
-    location.replace(target);
-  });
   const fullButton = root.querySelector('.palace-fullscreen');
   const retry = root.querySelector('.palace-retry');
   const targetMenu = root.querySelector('.palace-target select');
@@ -195,11 +184,11 @@ export default function initPalaceVR(root) {
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = detailed ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local-floor');
-  renderer.xr.setFramebufferScaleFactor(detailed ? 1 : .86);
-  renderer.xr.setFoveation(detailed ? .35 : 1);
+  renderer.xr.setFramebufferScaleFactor(1);
+  renderer.xr.setFoveation(.35);
 
   const scene = new THREE.Scene();
   const referencePanel = createPalaceInroomReference({scene,announce,
@@ -235,10 +224,10 @@ export default function initPalaceVR(root) {
     resetInput();
     return true;
   }
-  const daylight = createPalaceDaylight({scene, renderer, detailed});
+  const daylight = createPalaceDaylight({scene, renderer, detailed:true});
   const lamps = createPalaceLamps(scene);
   const chairs=createRollingChairs(scene), ambience=createPalaceAmbience();
-  const storm = createPalaceStorm({scene, detailed});
+  const storm = createPalaceStorm({scene, detailed:true});
 
   // Offset the whole tracked space so the head and both hands stay aligned.
   const rig = new THREE.Group();
@@ -661,7 +650,7 @@ export default function initPalaceVR(root) {
   });
   let patchStorage;
   try {patchStorage=window.localStorage;} catch {}
-  patch=createBncPatchRuntime({parent:scene,targets:equipmentTargets,announce,persist:patchStorage,detailed,
+  patch=createBncPatchRuntime({parent:scene,targets:equipmentTargets,announce,persist:patchStorage,detailed:true,
     onChange:()=>patchPanel?.refresh(),occluded:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
   const scopePreview=createBncScopePreview({parent:scene,targets:equipmentTargets,state:patch.state});
   patchPanel=createBncPatchPanel({host:stage,state:patch.state,ports:patch.ports,
@@ -745,7 +734,7 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,quality,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
+    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       hologram:hologram.subject, hologramLabel:projectedLabel(), avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
@@ -805,15 +794,7 @@ export default function initPalaceVR(root) {
       if(key.startsWith('construct:')){const result=construction.menuAction(key.slice(10));construction.hidePanel();return {tab:result.active?'build':'modes',close:result.placing,note:result.message};}
       if(key.startsWith('env:')){const [,field,raw]=key.split(':');const value=raw==='true'?true:raw==='false'?false:raw;environmentControls.change(field,value);return {};}
       if(key.startsWith('hour:')){const current=targetHour??settings.hour??PRESET_HOURS[settings.time]??12;environmentControls.change('hour',((current+Number(key.slice(5)))%24+24)%24);return {};}
-      if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:detailed?.35:1);equipmentLOD?.setEnabled(!fast);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled: overview equipment and stronger foveation.':'Balanced performance restored.'};}
-      if(key.startsWith('quality:')){
-        const wanted=key.slice(8);if(wanted===quality)return {note:'This room detail is already active.'};
-        if(construction?.active&&!construction.save())return {note:'Draft could not be saved. Finish placement or free storage before reloading.'};
-        const url=new URL(location.href);if(wanted==='light')url.searchParams.set('detail','light');else url.searchParams.delete('detail');
-        if(construction?.active)url.searchParams.set('construction','resume');else url.searchParams.delete('construction');
-        const p=destinations[locationIndex];if(p?.id)url.searchParams.set('location',p.id);url.searchParams.delete('atlas');
-        commandMenu.close();const session=renderer.xr.getSession();if(session){session.end().then(()=>location.replace(url)).catch(()=>announce('Could not end VR; change detail from the browser.'));}else location.replace(url);return {close:true};
-      }
+      if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:.35);equipmentLOD?.setEnabled(!fast);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled: overview equipment and stronger foveation.':'Balanced performance restored.'};}
       if(key==='draft:save')return {note:construction?.active&&construction.save()?'Construction draft saved on this headset.':'No active draft saved.'};
       if(key==='world:save'){if(accountRole!=='owner')return {note:'Sign in as owner in the browser to save the shared simulation.'};worldSession.edited();return {note:'Owner changes queued for the existing five-minute checkpoint.'};}
       if(key==='world:reset'){resetEquipment.click();return {note:'Original equipment reset.'};}
@@ -1232,9 +1213,11 @@ export default function initPalaceVR(root) {
 
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
   const loaded=new Set();
-  const modelFiles = detailed
-    ? { palace: 'palace-detail.glb?v=atrium1', machines: 'machines-grab.glb?v=atrium1', forest: 'forest-detail.glb' }
-    : { palace: 'palace.glb?v=atrium1', machines: 'machines-grab.glb?v=atrium1', forest: 'forest.glb' };
+  const modelFiles = {
+    palace: 'palace-detail.glb?v=atrium1',
+    machines: 'machines-grab.glb?v=atrium1',
+    forest: 'forest-detail.glb',
+  };
   let reflectionMap, floorLight;
   async function loadReflections() {
     if (reflectionMap) return;
@@ -1256,6 +1239,9 @@ export default function initPalaceVR(root) {
     const url=new URL(configured[id]||modelFiles[id],base);
     const response=await fetch(url,{signal:abort.signal});
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
+    const canopyImage = id === 'forest'
+      ? new THREE.ImageLoader().loadAsync(new URL('../../assets/jungle-canopy.webp', import.meta.url).href).catch(() => null)
+      : null;
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
@@ -1271,15 +1257,32 @@ export default function initPalaceVR(root) {
         applyFloorLighting(gltf.scene,floorLight);
         targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
-      if(detailed)updateArchitecture=createArchitectureDetail(gltf.scene);
+      updateArchitecture=createArchitectureDetail(gltf.scene);
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
     if (id === 'forest') {
+      // The new illustrations use the embedded atlas's exact UV slots. Swap
+      // its image once decoded so both eyes and the existing shadow pass use
+      // the same silhouettes. The embedded image renders while it loads.
+      canopyImage.then(image => {
+        if (closed || !image) return;
+        const maps = new Set();
+        gltf.scene.traverse(mesh => {
+          if (mesh.material?.name === 'Canopy | original tree and leaf forms' && mesh.material.map) {
+            maps.add(mesh.material.map);
+          }
+        });
+        for (const map of maps) {
+          map.image = image;
+          map.needsUpdate = true;
+        }
+        daylight.invalidateShadows();
+      });
       let refinedExterior;
       try {
         refinedExterior = createRefinedExterior(gltf.scene, {
-          detailed, walking:true, report: (name, error) => console.warn('Palace exterior ' + name, error),
+          detailed:true, walking:true, report: (name, error) => console.warn('Palace exterior ' + name, error),
         });
         scene.add(refinedExterior.group);
         exteriorWalk=refinedExterior.walk;
@@ -1305,7 +1308,7 @@ export default function initPalaceVR(root) {
         console.warn('Palace exterior habitats', error);
       }
       try {
-        scene.add(createPalacePlanting(gltf.scene, detailed, refinedExterior));
+        scene.add(createPalacePlanting(gltf.scene, refinedExterior));
       } catch (error) {
         // Exterior decoration must never prevent the laboratory from loading.
         console.warn('Palace exterior planting', error);
@@ -1315,7 +1318,7 @@ export default function initPalaceVR(root) {
     if (id === 'machines') {
       originalMachines=gltf.scene;
       targets.register(gltf.scene);
-      if (detailed) equipmentLOD = createEquipmentLOD({
+      equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
           hideLegacyBenchMeshes(group);
@@ -1449,7 +1452,7 @@ export default function initPalaceVR(root) {
       if(ready&&firstParams.get('construction')==='resume'&&!construction.active){toggleConstruction();construction.menuAction('saved');construction.hidePanel();const u=new URL(location.href);u.searchParams.delete('construction');history.replaceState(history.state,'',u);}
       if(missing.length){
         const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
-        announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Retry or choose Lightweight.');
+        announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Select Retry to load it again.');
         retry.hidden=false;
       }else{
         announce(renderer.xr.isPresenting?'VR session active.':xrAvailable?'Ready to walk. Select Enter VR to use your headset.':'Ready to walk. Open this page in Meta Quest Browser to enter VR.');
@@ -1516,7 +1519,7 @@ const monsteraOutlines = [
 ];
 const monsteraLengths = [.015,.03,.055,.085,.125,.175,.225,.275,.325,.375,.45,.65];
 
-function createPalacePlanting(forest, detailed, exterior) {
+function createPalacePlanting(forest, exterior) {
   const group = new THREE.Group();
   group.name = 'Exterior planting | Monstera, native-look grass and woody climbers';
   forest.updateMatrixWorld(true);
@@ -1618,7 +1621,7 @@ function createPalacePlanting(forest, detailed, exterior) {
         else indices.push(i,j,k);
       }
     };
-    for(const [a,b,c] of faces)tri(points[a],points[b],points[c],detailed?2:1);
+    for(const [a,b,c] of faces)tri(points[a],points[b],points[c],2);
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
     geo.computeBoundingSphere();return geo;
@@ -1670,7 +1673,7 @@ function createPalacePlanting(forest, detailed, exterior) {
   // Clear the four exterior door approaches, preserve gaps between plant islands,
   // and concentrate the tallest mature leaves where the dirt bank is visible.
   const clusterCenters=[];
-  const islandCount=detailed?43:29, scattered=detailed?25:14;
+  const islandCount=43, scattered=25;
   for(let i=0;i<islandCount+scattered;i++){
     const near=i<islandCount, a=near?range(-3.33,-1.38):range(-Math.PI,Math.PI);
     const r=near?range(18.2,31):range(18.6,28), [x,z]=polar(a,r);
@@ -1684,7 +1687,7 @@ function createPalacePlanting(forest, detailed, exterior) {
       if(root)plant(root,dense?Math.floor(range(6,10)):Math.floor(range(3,6)),range(.82,dense?1.34:1.04));
     }
   }
-  const grassCount=detailed?1350:760;
+  const grassCount=1350;
   for(let i=0;i<grassCount;i++){
     const near=rand()<.73,a=near?range(-3.35,-1.35):range(-Math.PI,Math.PI);
     const r=near?range(17.8,34):range(18,29),[x,z]=polar(a,r);
@@ -1716,7 +1719,7 @@ function createPalacePlanting(forest, detailed, exterior) {
       }
     }
   }
-  for(let i=0;i<(detailed?24:13);i++){
+  for(let i=0;i<24;i++){
     const a=range(-3.26,-1.44),start=range(18,24),length=range(3,7),p=[];
     for(let j=0;j<=Math.ceil(length/.29);j++){
       const r=start+j*.29,b=a+.025*Math.sin(j*.47+i),[x,z]=polar(b,r);
@@ -1727,7 +1730,7 @@ function createPalacePlanting(forest, detailed, exterior) {
     }
     if(p.length>5)vine(p,v(-Math.cos(a),0,-Math.sin(a)));
   }
-  for(let i=0;i<(detailed?18:10)&&supports.length;i++){
+  for(let i=0;i<18&&supports.length;i++){
     const a=range(-3.2,-1.46),[x,z]=polar(a,18.0),base=ground(x,z,true);
     if(!base)continue;
     const forward=v(Math.cos(a),0,Math.sin(a)),outward=forward.clone().negate();
@@ -1745,6 +1748,12 @@ function createPalacePlanting(forest, detailed, exterior) {
       const root=ground(points[0].x,points[0].z,true);
       if(root&&Math.abs(root.y-points[0].y)<1.25)points.unshift(root);
       vine(points,outward,true);
+    }
+  }
+  if (exterior?.perimeterPlanting) {
+    for (const {x,y,z,scale} of exterior.perimeterPlanting.monstera) plant(v(x,y,z),8,scale);
+    for (const {x,y,z,scale} of exterior.perimeterPlanting.grass) {
+      tuft(v(x,y,z),scale);
     }
   }
   function batch(name,geometry,material,items){

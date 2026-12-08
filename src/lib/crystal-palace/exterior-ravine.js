@@ -16,7 +16,7 @@ function rng(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/429
 const shade=(hex,k=1)=>new Color(hex).multiplyScalar(k);
 const basalt=[0x77745e,0x68695a,0x58584c,0x474b43,0x353931,0x4a4c40,0x635943];
 const moss=[0x72844d,0x627646,0x697449,0x485b38];
-const twig=[0x776c4d,0x88816a,0x545a43];
+const twig=[0x503822,0x5d442f,0x3d3828];
 const blades=[0x79994b,0x6b8844,0x849a57,0x597451,0x557342,0x9c9c60];
 
 function batch(){
@@ -120,7 +120,7 @@ function blade(b,base,a,len,w,y,hex){
 }
 
 const edgeTrees=[
-  [32,40,4.0],[35,44,6.3],[53,44,4.15],[60,46,6.7],[27,47,5.0],
+  [18,44,4.0],[24,54,6.3],[70,44,4.15],[67,50,6.7],[21,47,5.0],
   [63,53,5.65],[31,54,5.5],[34,57,6.8],[59,60,6.0],[65,67,7.2],
   [36,67,5.6],[54,68,6.6],
 ];

@@ -5,6 +5,7 @@ import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh,
   Matrix4, MeshLambertMaterial, Quaternion, Uint8BufferAttribute, Vector3,
 } from 'three';
+import { inRavineClearing } from './exterior-clearing.js';
 import { admitsExteriorVolume } from './exterior-sightlines.js';
 
 const TAU = 2 * Math.PI, GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -13,8 +14,8 @@ const up = vec(0,1,0);
 const radial = (a,r,y=0) => vec(r*Math.cos(a),y,r*Math.sin(a));
 const tint = (color,k) => color.clone().multiplyScalar(k);
 const palette = colors => colors.map(hex => new Color(hex));
-const bark = palette([0x635445,0x82725b,0x7b7960]);
-const leaves = palette([0x446c54,0x63895a,0x80a16a,0x526e48,0x719750]);
+const bark = palette([0x493627,0x634931,0x584c36]);
+const leaves = palette([0x30553f,0x487446,0x628653,0x3c583c,0x638046]);
 const fresh = palette([0x9d925b,0xb19a70,0x8ba363]);
 const wax = palette([0x537f62,0x689660,0x89a968,0x588359]);
 const stems = palette([0x6d7850,0x959461,0x77674c]);
@@ -102,7 +103,7 @@ function laurel(detailed){
   return b.finish();
 }
 
-function banana(detailed){
+export function banana(detailed){
   // Rolled upright spear, sheathing pseudostem and pendulous paddle leaves.
   // Older blades are physically torn apart along selected secondary veins:
   // there is air between the torn lobes and the midrib remains continuous.
@@ -140,7 +141,7 @@ function banana(detailed){
   return b.finish();
 }
 
-function cycad(detailed){
+export function cycad(detailed){
   // Compact collar, a short, thick, rough bole and a low crown of pinnate
   // fronds. Paired stiff pinnae attach to an arching rachis, not palms' fans.
   const b=writer(),top=vec(.02,.94,-.03);
@@ -203,13 +204,15 @@ function planting(i,j,sampleGround){
   const height=sampleGround(x,z),ground=Number.isFinite(height)?height:height?.y;
   if(!Number.isFinite(ground))return null;
   const landform=.40+.17*Math.sin(.095*x+.13*z);
-  const kind=r(4)<landform?0:r(5)<.53?1:2;
+  const clearing=inRavineClearing(x,z);
+  const kind=clearing ? (r(5)<.33?1:2) : r(4)<landform?0:r(5)<.53?1:2;
   const sheltered=.5+.5*Math.cos(.09*x-.16*z);
   const nearValley=x>2&&z>3&&range<42;
   let sy=(.76+.61*r(6))*(nearValley?.86:1);
   // Older individual trees in the far third of the ravine occupy the
   // middle-height tier above the low palms; leave gaps between their crowns.
-  if(kind===0&&range>42&&x+z>8)sy*=1.15;
+  if(kind===0)sy*=range>42?1.46:1.21;
+  if(clearing)sy*=kind===1?.51:.78;
   const sxz=.79+.43*r(7)+.09*sheltered, yaw=r(8)*TAU,cy=profiles[kind];
   const y=ground-.025;
   if(!admitsExteriorVolume(x,y-.20*sy,z,cy.bole*sxz,(cy.joint+.20)*sy)

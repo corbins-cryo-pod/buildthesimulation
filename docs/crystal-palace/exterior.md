@@ -17,7 +17,7 @@ Corbin's original north and southeast sections specify an uphill toe about
 beyond the glazing. These are composition references, not surveyed terrain.
 The implementation keeps the existing ridge and valley GLB, watercourses,
 four door landings, navigation, sun and moon, and interior. New plants and
-rock accents query the same world-space ground in both detail modes.
+rock accents query the same world-space ground.
 
 The seven southern palms are bottle, Mexican blue, foxtail, Cuban royal,
 ruffled fan, triangle and Bismarck. The northwest canopy is Australian
@@ -39,9 +39,7 @@ The scene does not get equally thick everywhere. Lower growth leaves the
 split falls readable, and lower downhill crowns preserve depth and a small
 opening toward the sky from the balcony. The four door aprons remain clear.
 Optical reserves apply at the feature's actual height and depth rather than
-cutting permanent straight gaps in the landscape. Lightweight retains each
-stratum; detailed adds planting and leaf detail without changing the camera
-stops, terrain, or architectural layout.
+cutting permanent straight gaps in the landscape. Desktop and Quest load the detailed forest and palace.
 
 ## Uphill and downhill relief
 
@@ -54,8 +52,7 @@ on the far side use separate, descending ledges and framing trees.
 The southeast opening relocates three complete legacy canopy cards to
 plantable shoulders and selectively removes lower leaf blades from the
 detailed fronds. The foreground stays dense at either side; the central
-opening shows the descent. In Lightweight, two north-facing tree cards now
-end at the soil instead of projecting a flat root edge over the slope.
+opening shows the descent.
 Use **North landing · uphill bank** and **Balcony · ravine lookout** to compare
 the two directions. The original viewpoint IDs and room are unchanged.
 
@@ -80,8 +77,7 @@ banks, water and greenhouse walls are not teleport shortcuts.
 3. In **Lighting & weather**, try daylight and night. The plants should belong
    to the same lighting as the landscape; all existing environmental controls
    and shadow behavior should still work.
-4. Repeat basic entry with **Lightweight** detail and open **Design Atlas** to
-   check the laboratory itself. In a physical Quest, separately check camera
+4. Open **Design Atlas** to check the laboratory itself. In a physical Quest, separately check camera
    comfort and frame pacing during a walk past the glazing. Desktop rendering,
    engine budgets, and software XR do not measure physical-headset performance.
 

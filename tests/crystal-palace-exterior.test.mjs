@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createRefinedExterior, EXTERIOR_VIEWS, UMBRELLA_ANCHOR } from '../src/lib/crystal-palace/exterior-scene.js';
 
+import { inRavineClearing } from '../src/lib/crystal-palace/exterior-clearing.js';
 import { navigationFromData } from '../src/lib/crystal-palace/palace-navigation.js';
 import { createApprovedPalaceLayout } from '../src/lib/crystal-palace/table-layout.js';
 
@@ -121,16 +122,27 @@ for (const detailed of [false,true]) {
         'only a small fraction of the modeled leaf blades were pruned');
     }
     for (const [sector,base] of cards) {
-      const moved = new Set(group.userData.ravineWindow.filter(x=>x.sector===sector)
+      const moved = new Set([...group.userData.ravineWindow,...group.userData.forestEdgeTrees].filter(x=>x.sector===sector)
         .flatMap(({start})=>Array.from({length:8},(_,i)=>i+start)));
       const now = canopyCardSnapshot(forest).get(sector);
       assert.equal(now.material,base.material);
       assert.deepEqual(now.uv,base.uv);
       assert.deepEqual(now.indices,base.indices);
-      for(let i=0;i<base.positions.length;i++) {
-        const delta = now.positions[i].distanceTo(base.positions[i]);
-        assert.ok(moved.has(i) ? delta>2 : delta<1e-6,
-          'all non-target tree vertices are geometrically unchanged');
+      const mesh=forest.getObjectByName(sector).children.find(o=>o.isMesh);
+      const colors=mesh.geometry.attributes.color;
+      assert.ok(mesh.material.vertexColors && colors?.count===now.positions.length);
+      for(let i=0;i<base.positions.length;i+=8) {
+        const foot=now.positions[i].clone().lerp(now.positions[i+1],.5);
+        assert.ok(!inRavineClearing(foot.x,foot.z),'tall tree cards are outside the terrace clearing');
+        assert.ok(colors.getX(i)>colors.getZ(i));
+        assert.ok(colors.getY(i+2)>colors.getY(i)*2,'the crown has a greener, brighter tint than the trunk');
+        const rise=now.positions[i+2].y-foot.y;
+        const originalFoot=base.positions[i].clone().lerp(base.positions[i+1],.5);
+        if(moved.has(i))continue;
+        assert.ok(foot.distanceTo(originalFoot)<.001,'height changes keep the trunk grounded');
+        if(Math.hypot(foot.x,foot.z)>59)assert.ok(rise>(base.positions[i+2].y-originalFoot.y)*1.14);
+        for(let j=0;j<8;j++)assert.ok(Math.hypot(now.positions[i+j].x-base.positions[i+j].x,
+          now.positions[i+j].z-base.positions[i+j].z)<.001,'unmoved cards retain their horizontal shape');
       }
     }
     const r = 25 / Math.SQRT2;

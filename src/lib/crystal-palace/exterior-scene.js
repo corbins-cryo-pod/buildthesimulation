@@ -11,8 +11,10 @@ import { createExteriorEscarpment } from './exterior-escarpment.js';
 import { createExteriorRavine } from './exterior-ravine.js';
 import { createExteriorFernBank, createExteriorHillsideBotany } from './exterior-hillside-botany.js';
 import { createExteriorReliefAccents } from './exterior-relief-accents.js';
+import { shapeExteriorTreeCards } from './exterior-tree-cards.js';
 import { groundLightweightNorthTrunk } from './exterior-legacy-trunk.js';
 import { openExteriorRavineWindow, openExteriorTrailViews, thinExteriorRavineFronds } from './exterior-ravine-window.js';
+import { createPerimeterGarden } from './exterior-perimeter-garden.js';
 import { createExteriorWalk } from './exterior-walk.js';
 
 // +X east; +Z south. This is on the rising bank beyond the glazing. Keep
@@ -75,6 +77,7 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
     if (Number.isFinite(relief) && (!Number.isFinite(soil) || relief > soil+.10)) return null;
     return soil;
   };
+  let perimeterGarden;
   for (const [name, make] of [
     ['umbrella tree', () => createExteriorCanopy({
       sampleHeight: sampleDryGround, anchor: UMBRELLA_ANCHOR, detail,
@@ -92,6 +95,11 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
     ['downhill ravine', () => createExteriorRavine({ sampleGround: samplePlantableGround, detailed })],
     ['hillside plants', () => createExteriorHillsideBotany({ samplePlantableGround: sampleHillsideSoil, detailed })],
     ['fern bank', () => walk ? createExteriorFernBank({sampleSoil:sampleHillsideSoil,walk,detailed}) : null],
+    ['perimeter garden', () => {
+      if (!walk) return null;
+      perimeterGarden=createPerimeterGarden({sampleSoil:sampleHillsideSoil,walk,detailed});
+      return perimeterGarden.group;
+    }],
     ['far ravine relief', () => createExteriorReliefAccents({ sampleGround: samplePlantableGround, detailed })],
   ]) {
     try {
@@ -109,15 +117,17 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
     // lighting without adding new casters or light sources to that pass.
     if (object.isMesh) object.castShadow = false;
   });
-  // Static, art-directed source corrections; neither can block base loading.
-  try {
-    root.userData.groundedNorthCard = groundLightweightNorthTrunk(forest,{detailed,sampleGround:sampleHeight});
-  } catch (error) { report('grounded north silhouette',error); }
   try {
     root.userData.ravineWindow = openExteriorRavineWindow(forest,sampleDryGround);
     root.userData.ravineFronds = detailed ? thinExteriorRavineFronds(forest) : [];
     if(walk)root.userData.gardenViewOpenings=openExteriorTrailViews(forest,sampleDryGround,walk);
   } catch (error) { report('ravine window',error); }
+  try {
+    root.userData.forestEdgeTrees = shapeExteriorTreeCards(forest,samplePlantableGround);
+  } catch (error) { report('forest edge',error); }
+  try {
+    root.userData.groundedNorthCard = groundLightweightNorthTrunk(forest,{detailed,sampleGround:sampleHeight});
+  } catch (error) { report('grounded north silhouette',error); }
   return { group: root, sampleHeight, sampleDryGround, samplePlantableGround,
-    sampleWater:terrain.sampleWater, walk };
+    sampleWater:terrain.sampleWater, walk, perimeterPlanting:perimeterGarden?.extras };
 }

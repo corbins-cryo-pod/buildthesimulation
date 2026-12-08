@@ -313,7 +313,7 @@ const BANK_MATS = [
   [-7.7,-24.9,2.85,1.3],[-3.7,-24.2,2.85,1.37],[1.8,-24.8,2.96,1.45],[6.4,-25,2.84,1.27],
   [-7.4,-27.0,2.71,1.2],[-2.4,-27.65,3.1,1.32],[3.05,-27.31,2.94,1.48],[7.1,-27,2.34,1.04],
 ];
-const BANK_NAMES=['Tree-fern canopy','Cycad crowns','Giant elephant ears','Cascading ground fans','Red flowering ginger'];
+export const fernBankNames=['Tree-fern canopy','Cycad crowns','Giant elephant ears','Cascading ground fans','Red flowering ginger'];
 function floweringGinger(full){
   const b=builder(),r=rng(0x6a1cf30d);
   const foliage=['#397047','#63a057','#b8c878'].map(rgb);
@@ -337,16 +337,20 @@ function floweringGinger(full){
   return b.geometry();
 }
 
+export function makeFernBankSpecimen(kind, detailed) {
+  return kind === 4 ? floweringGinger(detailed) : makeShape(kind, detailed);
+}
+
 export function createExteriorFernBank({sampleSoil,walk,detailed=false}={}){
   const group=new Group();group.name='Fern Bank | lush north boardwalk hillside';
   const stats=group.userData.fernBank={instances:0,triangles:0,drawCalls:0,forms:[0,0,0,0,0]};
   if(typeof sampleSoil!=='function'||!walk?.locations.some(p=>p.id==='fern-bank'))return group;
-  const shapes=BANK_NAMES.map((_,k)=>[0,1].map(j=>k===4?floweringGinger(!!j):makeShape(k,!!j)));
+  const shapes=fernBankNames.map((_,k)=>[0,1].map(j=>makeFernBankSpecimen(k,!!j)));
   const limits=shapes.map(pair=>{
     const [a,b]=pair.map(footprint);
     return {r:Math.max(a.r,b.r),min:Math.min(a.min,b.min),max:Math.max(a.max,b.max)};
   });
-  const entries=BANK_NAMES.map(()=>[]), roots=[[],[]];
+  const entries=fernBankNames.map(()=>[]), roots=[[],[]];
   const push=(kind,x,z,stretch,rand)=>{
     const h=sampleSoil(x,z);
     if(!Number.isFinite(h))return false;
@@ -396,7 +400,7 @@ export function createExteriorFernBank({sampleSoil,walk,detailed=false}={}){
     const g=shapes[k][+detailed];shapes[k][1-Number(detailed)].dispose();
     if(!entries[k].length){g.dispose();continue;}
     const m=new InstancedMesh(g,leaf,entries[k].length);
-    m.name='Fern Bank · '+BANK_NAMES[k];m.userData.form=k;m.castShadow=false;m.receiveShadow=true;
+    m.name='Fern Bank · '+fernBankNames[k];m.userData.form=k;m.castShadow=false;m.receiveShadow=true;
     entries[k].forEach(({m:transform,color},i)=>{m.setMatrixAt(i,transform);m.setColorAt(i,color);});
     m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();group.add(m);
     stats.forms[k]=m.count;stats.instances+=m.count;stats.triangles+=m.count*g.index.count/3;stats.drawCalls++;

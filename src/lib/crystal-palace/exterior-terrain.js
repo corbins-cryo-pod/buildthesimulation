@@ -3,6 +3,8 @@
 // No second ground plane, per-frame raycasts, moving terrain or light sources.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 
+import { joinSoilToFoundation } from './exterior-foundation.js';
+
 const CELL = 4;
 const labels = mat => mat?.name || '';
 const soil = /wrapped ridge soil|forest floor/i;
@@ -169,6 +171,7 @@ function makeContactGeology({sampleGround,sampleWater},detailed) {
   group.add(mesh);return group;
 }
 export function createExteriorTerrain(forest,{detailed=false}={}) {
+  joinSoilToFoundation(forest);
   const surfaces=indexExteriorSurfaces(forest);
   const group=makeContactGeology(surfaces,detailed);
   let contact=null;

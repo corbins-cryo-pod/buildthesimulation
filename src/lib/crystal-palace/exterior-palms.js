@@ -19,7 +19,7 @@ const TAU=Math.PI*2, golden=Math.PI*(3-Math.sqrt(5)), up=new Vector3(0,1,0);
 const V=(x,y,z)=>new Vector3(x,y,z), C=hex=>new Color(hex), tone=(c,v)=>c.clone().multiplyScalar(v);
 const mix=(a,b,t)=>a.clone().lerp(b,t), spread=(p,a,n)=>p.clone().addScaledVector(a,n);
 
-function makePalmMaterial(){
+export function makePalmMaterial(){
   const material=new MeshLambertMaterial({
     name:'Botanical palms · lit bark and pleated foliage',vertexColors:true,side:DoubleSide,
   });
@@ -179,6 +179,39 @@ function fan(b,s,crown,angle,j,detailed){
   }
 }
 
+function drawPalm(b,s,base,detailed,i){
+  const phase=.38+i*1.69,crown=trunk(b,s,base,detailed,phase);
+  drawFronds(b,s,crown,detailed,phase);
+  return crown;
+}
+
+function drawFronds(b,s,crown,detailed,phase){
+  for(let j=0;j<s.count;j++){
+    const angle=phase+(s.type==='tristichous'?(j%3)*TAU/3+.105*Math.floor(j/3):golden*j+.07*Math.sin(j*3));
+    if(s.type==='fan'||s.type==='ruffle')fan(b,s,crown,angle,j,detailed);
+    else feather(b,s,crown,angle,j,detailed);
+  }
+}
+
+// Younger stages retain the species' leaf architecture. Shorter internodes,
+// fewer leaf scars and a smaller whorl keep repeated trail specimens light.
+export function juvenilePalm(specimen, detailed) {
+  const species = PALM_SPECIMENS.indexOf(specimen);
+  const s = {...specimen, h:specimen.h * .22, r:specimen.r * .38,
+    reach:specimen.reach * .53, count:Math.min(specimen.count, detailed ? 7 : 5)};
+  const b = new PlantBatch();
+  const phase=.38+species*1.69, crown=trunk(b,s,V(0,0,0),false,phase);
+  let nearest=0;
+  for (let i=3; i<b.p.length; i+=3) {
+    if (Math.abs(b.p[i+1]-s.h*.6) < Math.abs(b.p[nearest+1]-s.h*.6)) nearest=i;
+  }
+  const barkPoint=b.p.slice(nearest,nearest+3);
+  drawFronds(b,s,crown,false,phase);
+  const g=b.finish();
+  g.userData.epiphyteAnchor=barkPoint;
+  return g;
+}
+
 function pickBase(s,sampleGround){
   // Water or an absent height surface is never interpreted as elevation zero.
   // Deterministic local alternatives retain the original left-to-right ordering.
@@ -202,12 +235,7 @@ export function createExteriorPalms({sampleGround,detailed=true}={}){
   for(const [i,s] of PALM_SPECIMENS.entries()){
     const base=pickBase(s,sampleGround);if(!base){group.userData.skipped.push(s.id);continue;}
     const batchIndex=i<3?0:i<5?1:2, b=batches[batchIndex],start=b.index.length;
-    const phase=.38+i*1.69,crown=trunk(b,s,base,detailed,phase);
-    for(let j=0;j<s.count;j++){
-      const angle=phase+(s.type==='tristichous'?(j%3)*TAU/3+.105*Math.floor(j/3):golden*j+.07*Math.sin(j*3));
-      if(s.type==='fan'||s.type==='ruffle')fan(b,s,crown,angle,j,detailed);
-      else feather(b,s,crown,angle,j,detailed);
-    }
+    const crown=drawPalm(b,s,base,detailed,i);
     group.userData.specimens.push({id:s.id,common:s.common,taxon:s.taxon,synonym:s.synonym??null,base:base.toArray(),crown:crown.toArray(),batchIndex,indexStart:start,indexCount:b.index.length-start});
   }
   let mat; const actualBatchIndices=[];

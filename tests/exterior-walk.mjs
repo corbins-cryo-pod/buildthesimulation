@@ -44,7 +44,7 @@ for(const detailed of [false,true])test((detailed?'Detailed':'Lightweight')+' re
   const cascade=locations.find(p=>p.id==='cascade-terrace');
   const ravine=locations.find(p=>p.id==='ravine-garden');
   assert.ok(cascade.y>.75 && Math.abs(cascade.pitch-.329)<.001);
-  assert.ok(ravine.y<-3.5 && Math.abs(ravine.pitch+.3185)<.001);
+  assert.ok(ravine.y<-3.5 && Math.abs(ravine.pitch+.15)<.001);
   const nav=navigationFromData(layout,fixtures);
   const {routes,length}=group.userData.walkStats;
   assert.ok(length>155 && length<180);

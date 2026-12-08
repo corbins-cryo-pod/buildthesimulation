@@ -20,8 +20,9 @@ export function groundLightweightNorthTrunk(forest, { detailed = false, sampleGr
   if(!tree?.isMesh || tree.isInstancedMesh || tree.parent?.name !== 'Canopy__sector_6' ||
     tree.material?.name !== 'Canopy | original tree and leaf forms') return false;
   const g = tree.geometry, p = g?.getAttribute('position'), uv = g?.getAttribute('uv'), index = g?.getIndex();
+  const pigment=g?.getAttribute('color');
   if(tessellated.has(g) || p?.count !== 240 || uv?.count !== 240 || index?.count !== 360 ||
-    g.groups.length || Object.keys(g.attributes).length !== 2 ||
+    g.groups.length || Object.keys(g.attributes).length !== (pigment ? 3 : 2) ||
     g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
   // Keep this version-pinned patch off any future/alternate asset that happens
   // to have the same recycled Blender mesh name or a different placement.
@@ -44,20 +45,24 @@ export function groundLightweightNorthTrunk(forest, { detailed = false, sampleGr
   for(let i=0;i<p.count;i++){
     positions.push(p.getX(i),p.getY(i),p.getZ(i));
     texcoords.push(uv.getX(i),uv.getY(i));
-    colors.push(1,1,1);
+    if(pigment) colors.push(pigment.getX(i),pigment.getY(i),pigment.getZ(i));
+    else colors.push(1,1,1);
   }
   for(let i=0;i<index.count;i++){
     if (i>=firstIndices[0] && i<firstIndices[1]+6) continue;
     indices.push(index.getX(i));
   }
-  const add=(world,u,v,h)=>{
+  const add=(world,u,v,h,first)=>{
     const id=positions.length/3;
     world.applyMatrix4(toLocal).toArray(positions,positions.length);
     texcoords.push(u,v);
     // The atlas bark is unlit and pale tan. Local earthy pigmentation only
     // on this lower strip hides the card seam without dimming a single leaf.
     const t=smooth(Math.min(1,h/.41));
-    colors.push(.34+.66*t,.24+.76*t,.13+.87*t);
+    for (const [get,base] of [['getX',.34],['getY',.24],['getZ',.13]]) {
+      const tint = pigment ? pigment[get](first)*(1-h) + pigment[get](first+3)*h : 1;
+      colors.push(tint*(base+(1-base)*t));
+    }
     return id;
   };
   const levels=[0,.075,.16,.27,.41,1], split=.27, burial=.46;
@@ -91,7 +96,7 @@ export function groundLightweightNorthTrunk(forest, { detailed = false, sampleGr
         const warped=lowerU(t,h);
         const pos=bl.clone().lerp(br,warped).lerp(tl.clone().lerp(tr,warped),h);
         pos.y=mix(rootY,low.y,smooth(Math.min(1,h/split)))+h*(top.y-low.y);
-        return add(pos,mix(loU,hiU,h),mix(loV,hiV,h),h);
+        return add(pos,mix(loU,hiU,h),mix(loV,hiV,h),h,i);
       }));
       if(k===0)continue;
       for(let r=0;r<levels.length-1;r++){

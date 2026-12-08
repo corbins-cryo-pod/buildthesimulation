@@ -24,13 +24,13 @@ function batch() {
   return {
     vertex(p,c){let i=pos.length/3;pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b);return i;},
     tri(a,b,c){indices.push(a,b,c);},
-    mesh(mat,name){
+    geometry(){
       if(!indices.length) return null;
       let g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
       g.setAttribute('color',new THREE.Uint8BufferAttribute(col.map(n=>Math.round(255*THREE.MathUtils.clamp(n,0,1))),3,true));
       g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
-      let m=new THREE.Mesh(g,mat);m.name=name;m.receiveShadow=true;return m;
+      return g;
     },
   };
 }
@@ -148,6 +148,16 @@ function orchid(b,p,s,rand){
     }
   }
 }
+export const habitatNames = ['Bronze begonia', 'Root-pocket fern', 'Bird’s-nest fern', 'Tank bromeliad', 'Orchid spray'];
+export function makeHabitatSpecimen(kind, detailed) {
+  const b=batch(),root=v(0,0,0),rand=rng(0xf3181+kind);
+  if(kind===0)begonia(b,root,1,rand);
+  else if(kind===1)fern(b,root,1,rand,detailed);
+  else if(kind===4)orchid(b,root,1,rand);
+  else nest(b,root,1,rand,detailed,kind===3);
+  return b.geometry();
+}
+
 function litter(b,p,rand,ground){
   const a=rand()*TAU,r=.11+rand()*.15;
   let color0=strewn[Math.floor(rand()*strewn.length)];
@@ -204,7 +214,8 @@ export function createExteriorHabitats({forest,sampleHeight,sampleGround=sampleH
   const publish=(b,name)=>{
     mat??=new THREE.MeshStandardMaterial({name:'Habitat blades | opaque folded pigments',vertexColors:true,
       roughness:.78,metalness:0,side:THREE.DoubleSide});
-    const m=b.mesh(mat,name);if(!m)return;group.add(m);stats.drawCalls++;stats.triangles+=m.geometry.index.count/3;
+    const g=b.geometry();if(!g)return;
+    const m=new THREE.Mesh(g,mat);m.name=name;m.receiveShadow=true;group.add(m);stats.drawCalls++;stats.triangles+=m.geometry.index.count/3;
   };
   function dry(x,z){
     if(!ok(x,z))return null;

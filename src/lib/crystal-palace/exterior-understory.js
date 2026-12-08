@@ -5,6 +5,7 @@ import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh,
   Matrix4, MeshLambertMaterial, Quaternion, Uint8BufferAttribute, Vector3,
 } from 'three';
+import { inRavineClearing } from './exterior-clearing.js';
 import { admitsExteriorVolume } from './exterior-sightlines.js';
 
 const TAU = 2 * Math.PI, GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -16,7 +17,7 @@ const lerp = (a,b,f) => a.clone().lerp(b,f);
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 const rnd = seed => () => ((seed = (Math.imul(1664525,seed) + 1013904223) >>> 0) / 4294967296);
 const wrap = a => (a % TAU + TAU) % TAU;
-const names = ['Pinnate ground fern', 'Herringbone prayer plant', 'Creeping shingle vine', 'Fan of ginger paddles'];
+export const understoryNames = ['Pinnate ground fern', 'Herringbone prayer plant', 'Creeping shingle vine', 'Fan of ginger paddles'];
 const foliage = [
   ['#486d38','#76944f','#9aa866'], ['#345f4c','#758c68','#a1ad7a'],
   ['#567858','#76966e','#acb47b'], ['#466b3d','#809153','#a89b58'],
@@ -92,7 +93,7 @@ function paddle(b,base,az,len,width,lift,bend,palette,opts={}){
   for(let i=0;i+1<prev.length;i++)b.tri(prev[i],tip,prev[i+1]);
 }
 
-function makeSpecimen(kind,detailed) {
+export function makeUnderstorySpecimen(kind,detailed) {
   const b=geometryBuilder(),rand=rnd(0xab7201+kind*3541), cp=foliage[kind];
   if(kind===0){
     // Each frond has separate, offset, tapering pinnae. The space between
@@ -177,7 +178,7 @@ function makeSpecimen(kind,detailed) {
 // the shared volume test separately protects views, especially the cascades.
 function outsideApproaches(x,z){
   const r=Math.hypot(x,z);
-  return r>18.20 && r<39.5 && !(r<21.5 && Math.min(Math.abs(x),Math.abs(z))<2.65);
+  return r>18.20 && (r<39.5 || inRavineClearing(x,z)) && !(r<21.5 && Math.min(Math.abs(x),Math.abs(z))<2.65);
 }
 function plantKind(sector,band,rand){
   // Distinct patches (rather than even, four-colour confetti). S/SW cover
@@ -272,13 +273,15 @@ function sites(sampleGround,detailed){
       // vignettes, especially through the east and west glazing. At the
       // seven palms it sits back instead of competing with their trunks.
       const a0=wrap(angle),windowBank=a0>2.80 && a0<3.80 || a0>5.0 || a0<.40;
-      const r=[19.4,24.7,32.3,windowBank?19.5:22.45][band]+(layout()-.5)*[1.2,3.7,6.8,2.1][band];
+      const clearingDrift=band===3 && a0>.27 && a0<1.29;
+      const r=clearingDrift ? 38+10*Math.sin(a0*11)**2 : [19.4,24.7,32.3,windowBank?19.5:22.45][band]+(layout()-.5)*[1.2,3.7,6.8,2.1][band];
       const shape=.82+layout()*.50,az=angle+Math.PI/2+(layout()-.5)*1.1;
-      const stretch=(band===2?2.9:2.1)*shape,spread=(band===0?.79:1.3)*(1.3-.32*shape);
-      const major=plantKind(sector,band,layout),minor=(major+1+Math.floor(layout()*3))%4;
+      const stretch=(clearingDrift?4.3:band===2?2.9:2.1)*shape,spread=(clearingDrift?2.2:band===0?.79:1.3)*(1.3-.32*shape);
+      const major=clearingDrift ? 0 : plantKind(sector,band,layout);
+      const minor=clearingDrift ? (sector%2?1:3) : (major+1+Math.floor(layout()*3))%4;
       const patchSize=.89+.24*layout(),leafTone=.88+.18*layout(),cx=r*Math.cos(angle),cz=r*Math.sin(angle);
       const local=rnd(seed+0x61e46b+pass*0x55253f);
-      const count=(pass===0?[6,7,5,7]:[5,6,4,5])[band];
+      const count=clearingDrift ? (pass===0?11:6) : (pass===0?[6,7,5,7]:[5,6,4,5])[band];
       for(let i=0;i<count;i++){
         const theta=TAU*local(),rad=Math.sqrt(local());
         const u=Math.cos(theta)*rad*stretch,v=(Math.sin(theta)*rad+.18*Math.sin(2.8*u))*spread;
@@ -337,9 +340,9 @@ export function createExteriorUnderstory({samplePlantableGround,detailed=false}=
   }
   for(const [bin,entries] of slices){
     const k=entries[0].kind;
-    if(!geometries.has(k))geometries.set(k,makeSpecimen(k,detailed));
+    if(!geometries.has(k))geometries.set(k,makeUnderstorySpecimen(k,detailed));
     const g=geometries.get(k),mesh=new InstancedMesh(g,material,entries.length);
-    mesh.name=names[k]+' | understory sector '+(bin%3+1);
+    mesh.name=understoryNames[k]+' | understory sector '+(bin%3+1);
     mesh.userData.growthForm=k;mesh.castShadow=false;mesh.receiveShadow=true;
     entries.forEach(({m,c},i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);});
     mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;

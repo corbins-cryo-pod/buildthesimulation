@@ -37,7 +37,8 @@ test('same far-tree roots, seeds and forms in both tiers; limited opaque/cullabl
     'short forest stratum remains visibly distinct from the overstory');
   assert.deepEqual(base,more.slice(0,base.length));
   assert.deepEqual(more,planHorizonTrees(ground,true));
-  assert.equal(new Set(base.map(t=>t.form)).size,4);
+  assert.deepEqual(new Set(base.map(t=>t.form)),new Set(['tiered','spreading','emergent','fig','palm','copse']));
+  assert.ok(median(base.filter(t=>t.form==='emergent').map(t=>t.height))>29);
   for(const detailed of [false,true]){
     const g=createExteriorHorizon({sampleGround:ground,detailed}),s=g.userData.horizonStats;
     assert.equal(s.batches,4);
