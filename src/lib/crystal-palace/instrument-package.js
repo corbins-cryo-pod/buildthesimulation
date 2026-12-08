@@ -16,9 +16,17 @@ export function adaptInstrument(source, record) {
   // Standalone studio environment maps need a GPU convolution pass. The meshes
   // inherit the Palace's lighting and environment when drawn in the shared room.
   app=app.replace(/[$\w]+\.fromScene\([^()]*\)\.texture/g,'null');
+  // The 08-01 bonder uses Vector3.length as a number when posing its lever.
+  // A NaN scale otherwise prevents the working model from fitting its bench.
+  app=app.replace('Hs.manipulator_lever_rod.scale.y*o.length/Od','Hs.manipulator_lever_rod.scale.y*o.length()/Od');
   for (const name of record.dispatch) {
-    const pattern = new RegExp('function ' + name.replace(/\$/g,'\\$') + '\\(([^;]*?)\\)\\{','g');
-    app = replaceOnce(app,pattern,(header)=>header+'window.palaceBench.command(arguments,'+JSON.stringify(name)+');');
+    const pattern = new RegExp('(?:async )?function ' + name.replace(/\$/g,'\\$') + '\\(([^;]*?)\\)\\{','g');
+    app = replaceOnce(app,pattern,(header)=>{
+      const hook='window.palaceBench.command(arguments,'+JSON.stringify(name)+');';
+      if(!header.startsWith('async '))return header+hook;
+      const native='palaceAsync'+name;
+      return header.slice(6)+hook+'return window.palaceBench.task('+native+'(...arguments))}'+header.replace('function '+name,'function '+native);
+    });
   }
   // Keep the exact surface and UV that the instrument's own hit test used.
   library = library.replace(/(intersectObjects?\([^{}]*\)\{[^{}]*?)([\w$]+)\.sort\(([\w$]+)\),\2\}/g,

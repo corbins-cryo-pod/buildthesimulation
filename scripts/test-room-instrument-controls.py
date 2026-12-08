@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('ids', nargs='*', help='Equipment IDs (all by default)')
 parser.add_argument('--browser', help='Use an installed Chromium executable')
 parser.add_argument('--assets', choices=['dist', 'public'], default='dist')
+parser.add_argument('--sessions', action='store_true', help='Check multiple benches and restore their state across a reload')
 args = parser.parse_args()
 
 
@@ -39,7 +40,12 @@ with tempfile.TemporaryDirectory() as directory:
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         ids = page.evaluate("async()=>{window.fixture=await import('/check.js');return fixture.ids;}")
         failed = []
-        for device in args.ids or ids:
+        if args.sessions:
+            page.evaluate('()=>fixture.benchSessions(false)')
+            page.reload()
+            page.evaluate("async()=>{window.fixture=await import('/check.js');return fixture.benchSessions(true)}")
+            print('Concurrent benches, timed background work, pause and reload passed.', flush=True)
+        for device in args.ids or ([] if args.sessions else ids):
             try:
                 result = page.evaluate('id=>fixture.check(id)', device)
                 print(device, json.dumps(result), flush=True)

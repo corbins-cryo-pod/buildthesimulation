@@ -90,7 +90,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Click an instrument cabinet to load its working model and operator panel. Point at a part to see its name. Click to operate it, drag for partial travel, or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, select an instrument cabinet to load its working model. Point at a part to see its name. Pull the trigger to operate it or hold the side grip and move it along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
+<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Click a cabinet to open its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Point at a part to see its name. Click to operate it, drag for partial travel, or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, select an instrument cabinet to load its working model. Point at a part to see its name. Pull the trigger to operate it or hold the side grip and move it along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -660,6 +660,11 @@ export default function initPalaceVR(root) {
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,
+    onRunningChange(id,running){
+      const option=placeMenu.querySelector('option[data-bench="'+id+'"]');
+      if(option)option.textContent=destinations[Number(option.value)].label+(running?' · Running':'');
+      commandMenu?.refresh();
+    },
     blocked:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
   let patchStorage;
   try {patchStorage=window.localStorage;} catch {}
@@ -727,6 +732,8 @@ export default function initPalaceVR(root) {
   });
   listen(document,'visibilitychange',()=>{if(!document.hidden) worldSession.tick();});
   listen(window,'pageshow',()=>worldSession.tick());
+  listen(window,'pagehide',instruments.checkpoint);
+  listen(document,'visibilitychange',()=>{if(document.hidden)instruments.checkpoint();});
   const openingWorld=worldSession.start();
   function openCommand(page='home'){
     if(!ready||!commandMenu)return;
@@ -748,7 +755,7 @@ export default function initPalaceVR(root) {
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
     getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
-      hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
+      hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,running:instruments.isRunning(p.instrument),current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
@@ -1223,11 +1230,11 @@ export default function initPalaceVR(root) {
       advanceEnvironment(elapsed);
     }
     if(construction?.active&&instruments.active)instruments.close();
+    if(ready)instruments.update(time,eyePosition,!construction?.active && targetMenu.value==='parts');
     if (ready && !construction?.active) {
       physics.setPlayerPosition(feet);
       physics.update(elapsed);
       patch.update(time,eyePosition);
-      instruments.update(time,eyePosition);
       equipmentGrab.update(time,gripAxes);
       scopePreview.update(time,eyePosition);
     }
@@ -1462,7 +1469,8 @@ export default function initPalaceVR(root) {
       if(loaded.has('machines')&&!placeMenu.querySelector('optgroup[label="Instrument register"]')) {
         const group=document.createElement('optgroup');group.label='Instrument register';
         for(const point of instruments.catalog()){
-          group.append(new Option(point.label,String(destinations.push(point)-1)));
+          const option=new Option(point.label,String(destinations.push(point)-1));
+          option.dataset.bench=point.instrument;group.append(option);
         }
         placeMenu.append(group);commandMenu?.refresh();
         const id=new URL(location.href).searchParams.get('location');
@@ -1489,7 +1497,7 @@ export default function initPalaceVR(root) {
   listen(retry,'click',load);
   listen(canvas,'webglcontextlost',()=>{ready=false;atlas.close();referencePanel.close();poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
   const dispose=()=>{
-    if(closed)return;closed=true;worldSession.dispose();instruments.close();equipmentGrab.dispose();abort.abort();
+    if(closed)return;closed=true;worldSession.dispose();instruments.dispose();equipmentGrab.dispose();abort.abort();
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();

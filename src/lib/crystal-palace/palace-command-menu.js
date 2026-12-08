@@ -144,11 +144,11 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Operate instruments','mode:parts',{selected:!s.construction&&s.mode==='parts',detail:'Use handles, knobs and moving parts'}],['Move instruments','mode:station',{selected:!s.construction&&s.mode==='station',detail:'Physical weight and placement rules'}],['Inspect equipment','mode:inspect',{selected:!s.construction&&s.mode==='inspect',detail:'Read references and documentation'}],['Patch BNC cables','mode:patch',{selected:!s.construction&&s.mode==='patch',detail:'Aim the trigger at documented jacks and plugs'}],['Construction mode','mode:construction',{selected:s.construction,detail:'Layout draft; unrestricted placement'}],['Design Atlas','atlas',{disabled:s.construction}],['Internet workstation','desk',{disabled:s.construction}]],194,91);
     }else if(tab==='locations'){
       heading('Travel within the Palace','Select a destination. Blocked locations are not available.');
-      for(const [i,[label,key]] of [['Room viewpoints','places'],['Working controls','controls'],['Instrument register','instruments']].entries())
-        button(38+i*286,185,274,49,label,'locations:'+key,{selected:locGroup===key});
-      button(896,185,256,49,'Main hall','entrance');
-      const items=(s.locations||[]).filter(v=>locGroup==='instruments'?v.instrument:locGroup==='controls'?v.control:!v.instrument&&!v.control),p=menuPageItems(items,locPage,8);locPage=p.page;
-      items.length?p.items.forEach((v,i)=>button(38+i%2*566,250+Math.floor(i/2)*83,548,72,v.label,'location:'+v.index,{disabled:!v.available,selected:v.current,detail:v.available?(v.instrument?'Open at its bench':'Teleport to viewpoint'):'Blocked by current layout'})):text('No locations in this group.',38,300);
+      for(const [i,[label,key]] of [['Room viewpoints','places'],['Working controls','controls'],['Instrument register','instruments'],['Running benches','running']].entries())
+        button(38+i*224,185,216,49,label,'locations:'+key,{selected:locGroup===key});
+      button(934,185,218,49,'Main hall','entrance');
+      const items=(s.locations||[]).filter(v=>locGroup==='running'?v.running:locGroup==='instruments'?v.instrument:locGroup==='controls'?v.control:!v.instrument&&!v.control),p=menuPageItems(items,locPage,8);locPage=p.page;
+      items.length?p.items.forEach((v,i)=>button(38+i%2*566,250+Math.floor(i/2)*83,548,72,v.label,'location:'+v.index,{disabled:!v.available,selected:v.current,detail:v.available?(v.running?'Running · Return to bench':v.instrument?'Open at its bench':'Teleport to viewpoint'):'Blocked by current layout'})):text(locGroup==='running'?'Open an instrument at its bench to start it.':'No locations in this group.',38,300);
       button(38,595,350,55,'Previous','locations:prev',{disabled:p.page===0});text('Page '+(p.page+1)+' / '+p.pages,476,630,24);button(802,595,350,55,'Next','locations:next',{disabled:p.page+1>=p.pages});
     }else if(tab==='build'){
       heading('Furniture & equipment',s.construction?'Edit the full-scale draft. Trigger to choose; grip to move.':'Open construction to edit the room without altering the shared simulation.');
@@ -252,7 +252,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     if(key.startsWith('tab:')){tab=key.slice(4);confirmation=null;note='';paint();return;}
     if(key==='cancel'){confirmation=null;paint();return;}
     if(key==='confirm'){const action=confirmation?.key;confirmation=null;if(action)execute(action);return;}
-    if(key==='locations:places'||key==='locations:controls'||key==='locations:instruments'){locGroup=key.split(':')[1];locPage=0;paint();return;}
+    if(key==='locations:places'||key==='locations:controls'||key==='locations:instruments'||key==='locations:running'){locGroup=key.split(':')[1];locPage=0;paint();return;}
     if(key==='locations:prev'||key==='locations:next'){locPage+=key.endsWith('next')?1:-1;paint();return;}
     if(key==='world:reset'){confirmation={key,title:'Reset original equipment?',detail:'Original instrument positions will be restored.'};paint();return;}
     execute(key);

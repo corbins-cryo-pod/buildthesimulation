@@ -27,10 +27,10 @@ function commandLabel(doc, command, hit, value) {
 
 // A same-origin exhibit supplies meshes, canvas displays, target selection and
 // state. Only the Palace renderer draws them. There is no second XR session.
-export function createInstrumentHost(frame,id) {
+export function createInstrumentHost(frame,id,clock) {
   const equipment=createEquipmentGeometry(id);
   const controllers=[new Group(),new Group()];
-  const models=[];
+  const models=[],pending=new Set();
   let lastHit=null, selecting=false;
   const xr=new EventDispatcher();
   Object.assign(xr,{isPresenting:false,enabled:true,getController:i=>controllers[i],
@@ -54,15 +54,16 @@ export function createInstrumentHost(frame,id) {
     win.addEventListener('error',event=>{if(event.message)failed=event.message;});
     win.addEventListener('unhandledrejection',event=>{failed=String(event.reason);});
     doc=win.document;
+    clock?.install(win);
   }
-  function tick() {
+  function tick(updateWorld=true) {
     if (!loop || failed) return;
     if (!primed) {
       primed=true;xr.isPresenting=true;xr.dispatchEvent({type:'sessionstart'});
     }
     // Exhibit timers use the frame's performance time origin.
     loop(frame.contentWindow.performance.now());
-    sourceScene?.updateMatrixWorld(true);
+    if(updateWorld)sourceScene?.updateMatrixWorld(true);
   }
   function pose(ray,index) {
     const hand=controllers[index];
@@ -96,6 +97,12 @@ export function createInstrumentHost(frame,id) {
   }
   return {renderer,bindWindow,model(root){equipment.register(root);models.push(root);},models,controllers,tick,input,
     isEquipment:equipment.includes,
+    task(promise){
+      pending.add(promise);
+      promise.then(()=>pending.delete(promise),()=>pending.delete(promise));
+      return promise;
+    },
+    settled:()=>Promise.all(pending),
     release:index=>controllers[index].dispatchEvent({type:'selectend'}),
     command(args,name) {
       if(!probe)return;

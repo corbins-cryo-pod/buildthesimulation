@@ -6,6 +6,7 @@ import {createInstrumentHost,createInstrumentMirror} from '../../src/lib/crystal
 import {createInstrumentPanel} from '../../src/lib/crystal-palace/instrument-panel.js';
 import records from '../../src/lib/crystal-palace/instrument-packages.json' with {type:'json'};
 
+export {benchSessions} from './check-bench-sessions.mjs';
 export const ids=Object.keys(records);
 const scene=new Scene(),camera=new PerspectiveCamera(48,1,.001,500);
 const renderer=new WebGLRenderer({antialias:false});
