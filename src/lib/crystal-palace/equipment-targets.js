@@ -95,6 +95,7 @@ function partValue(part, startValue, first, current, orientationDelta) {
 
 export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform, onPartTransform,
   constrainRelease, occluded, onCommit } = {}) {
+  const covered=new Set(), layerMasks=new WeakMap();
   const stations = new Map(), registrations = new Map(), sessions = new Set();
   const intersection = new Vector3();
   const homeMatrix = new Matrix4();
@@ -183,6 +184,17 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     if (settled && !station.holds.has(null) && remember(station,null)) onCommit?.();
   }
 
+  function coverRep(rep,cover) {
+    for(const {mesh} of rep.meshes) {
+      if(cover&&!layerMasks.has(mesh)){layerMasks.set(mesh,mesh.layers.mask);mesh.layers.mask=0;}
+      if(!cover&&layerMasks.has(mesh)){mesh.layers.mask=layerMasks.get(mesh);layerMasks.delete(mesh);}
+    }
+  }
+  function coverInstrument(id,cover) {
+    if(cover)covered.add(id);else covered.delete(id);
+    for(const rep of stations.get(id)?.representations??[])coverRep(rep,cover);
+  }
+
   function register(group) {
     if (!group || registrations.has(group)) return;
     group.updateWorldMatrix(true, true);
@@ -225,6 +237,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       }
       visit(node, null);
       station.representations.add(rep);
+      if(covered.has(id))coverRep(rep,true);
       // Capture all authored matrices before restoring any current visitor edits.
       applyDisplacement(rep.binding, station.delta);
       for (const [key, bindings] of rep.parts) {
@@ -238,23 +251,24 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
 
   function unregister(group) {
     for (const { station, rep } of registrations.get(group) ?? []) {
+      coverRep(rep,false);
       station.representations.delete(rep);
       if (station.overview === rep) station.overview = null;
     }
     registrations.delete(group);
   }
 
-  function pick(raycaster, { wholeStation = false, preview = false } = {}) {
+  function pick(raycaster, { wholeStation = false, preview = false, stationOffer = false, ignoreStation } = {}) {
     const { ray, near, far } = raycaster;
     const candidates = [];
     for (const station of stations.values()) {
-      if (!ray.intersectBox(station.bounds, intersection)) continue;
+      if (station.id===ignoreStation || !ray.intersectBox(station.bounds, intersection)) continue;
       const distance = station.bounds.containsPoint(ray.origin) ? 0 : ray.origin.distanceTo(intersection);
       if (distance <= far) candidates.push({ station, distance });
     }
     // A ray missing every moving part cannot operate anything. When it might
     // hit a control, still test the visible cabinets in front of it for occlusion.
-    if (!wholeStation && !candidates.some(({station}) =>
+    if (!wholeStation && !stationOffer && !candidates.some(({station}) =>
       station.loose || Array.from(station.parts.values()).some(part => ray.intersectsBox(part.bounds)))) return null;
     candidates.sort((a,b) => a.distance - b.distance);
     const hits = [];
@@ -282,7 +296,7 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
         }
       }
     }
-    if (!wholeStation && !best?.partId && !best?.wholeStation) return null;
+    if (!wholeStation && !stationOffer && !best?.partId && !best?.wholeStation) return null;
     if (best && occluded?.(ray.origin, ray.direction, best.distance, best.stationId)) return null;
     return best;
   }
@@ -426,6 +440,6 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     }
     return null;
   }
-  return { register, unregister, pick, begin, reset, restore, visitMoved, portFrame, setPhysics, setDefaultPoses, applyPhysicsPose,
+  return { coverInstrument, register, unregister, pick, begin, reset, restore, visitMoved, portFrame, setPhysics, setDefaultPoses, applyPhysicsPose,
     snapshot: () => structuredClone(saved), dispose };
 }

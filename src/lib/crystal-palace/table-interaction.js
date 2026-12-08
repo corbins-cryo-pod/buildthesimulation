@@ -96,6 +96,7 @@ export function createTableInteraction({equipment,tableOccluded,onCommit,onPartT
   function pick(raycaster,options={}) {
     const equipmentHit=equipment.pick(raycaster,options);
     let best=equipmentHit;
+    if(options.instrumentHit&&(!best||options.instrumentHit.distance<best.distance))best=options.instrumentHit;
     for (const station of stations.values()) {
       if (!reachable(station.bounds,raycaster,best?.distance ?? raycaster.far)) continue;
       for (const joint of station.joints) for (const mesh of joint.meshes) {
@@ -109,7 +110,7 @@ export function createTableInteraction({equipment,tableOccluded,onCommit,onPartT
     if (!best) return null;
     if (best !== equipmentHit) {
       if (tableOccluded?.(raycaster.ray.origin,raycaster.ray.direction,best.distance,best.stationId)) return null;
-      if (!equipmentHit && !options.wholeStation) {
+      if (!equipmentHit && !options.wholeStation && !options.stationOffer) {
         // In operate mode stationary cabinet bodies are intentionally absent from equipment.pick.
         // Ask for the actual visible body only when it could hide a table control.
         const cabinet=equipment.pick(raycaster,{wholeStation:true,preview:false});
@@ -121,6 +122,19 @@ export function createTableInteraction({equipment,tableOccluded,onCommit,onPartT
       if (intersect(object,raycaster).some(hit=>hit.distance < best.distance-touchTolerance)) return null;
     }
     return best;
+  }
+
+  // A workstation can sit beneath a bench or in a real cutout. Its navigation
+  // footprint is solid for walking; a sightline uses the actual furniture.
+  function blocksInstrument(ray,id) {
+    if(tableOccluded?.(ray.ray.origin,ray.ray.direction,ray.far))return true;
+    if(equipment.pick(ray,{wholeStation:true,ignoreStation:id}))return true;
+    for(const {object,bounds} of staticMeshes)
+      if(reachable(bounds,ray,ray.far)&&intersect(object,ray).length)return true;
+    for(const station of stations.values())if(reachable(station.bounds,ray,ray.far))
+      for(const joint of station.joints)for(const mesh of joint.meshes)
+        if(intersect(mesh,ray).length)return true;
+    return false;
   }
 
   function begin(hit) {
@@ -200,6 +214,6 @@ export function createTableInteraction({equipment,tableOccluded,onCommit,onPartT
     stations.clear();joints.clear();staticMeshes.length=0;
     equipment.dispose();
   }
-  return {...equipment,attachTables,pick,begin,reset,restore,dispose,
+  return {...equipment,attachTables,pick,blocksInstrument,begin,reset,restore,dispose,
     snapshot:()=>({...equipment.snapshot(),...structuredClone(saved)})};
 }

@@ -127,7 +127,7 @@ function makeIndicator(scene, name, controller, tooltip, canvas) {
  */
 export function createEquipmentGrab({
   canvas, camera, scene, renderer, controllers, targets, announce = () => {},
-  wholeStation = () => false, handBlocked = () => false, enabled = () => true, tooltip, patchMode = () => false, patchHover
+  wholeStation = () => false, handBlocked = () => false, enabled = () => true, tooltip, patchMode = () => false, patchHover, instruments
 }) {
   const abort = new AbortController();
   const previousCursor = canvas.style.cursor;
@@ -167,10 +167,18 @@ export function createEquipmentGrab({
     raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
     raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
   }
-  function pick(whole, preview = false) {
+  function pick(whole, preview = false, handIndex=0) {
     if (patchMode()) return preview && enabled() ? patchHover?.(raycaster) : null;
-    const hit = enabled() ? targets.pick(raycaster, {wholeStation: whole, preview}) : null;
+    const hit=enabled()?pickTarget(raycaster,whole,preview,handIndex):null;
     if (hit) hit.caption = hint(hit);
+    return hit;
+  }
+  function pickTarget(ray,whole=false,preview=false,handIndex=0) {
+    const stationOffer=!!instruments&&!whole;
+    const instrumentHit=stationOffer?instruments.pick(ray,handIndex):null;
+    const hit=targets.pick(ray,{wholeStation:whole,preview,stationOffer,instrumentHit});
+    if(stationOffer&&hit&&!hit.command&&instruments.occludes(ray,hit.distance))return null;
+    if(stationOffer&&hit&&!hit.partId&&!hit.wholeStation&&!hit.command)return instruments.offer(hit);
     return hit;
   }
   function hint(hit) {
@@ -180,7 +188,7 @@ export function createEquipmentGrab({
     return hit.label+'\n'+(renderer.xr.isPresenting?'Trigger to operate · Grip to '+motion:'Click to operate · Drag to '+motion);
   }
   function acquire(input, hit) {
-    if (!hit || !enabled()) return null;
+    if (!hit || hit.command || !enabled()) return null;
     const action = targets.begin(hit);
     if (!action) {
       if (hit.mass?.anchored) announce(hit.label+' is fixed in place.');
@@ -277,7 +285,12 @@ export function createEquipmentGrab({
     if (renderer.xr.isPresenting || e.button !== 0 || pointer.hold) return;
     setPointer(e);
     if (!aimMouse()) return;
-    const hold = acquire(pointer, pick(wholeStation()));
+    const hit=pick(wholeStation());
+    if(hit?.command) {
+      hit.press(0);pointer.commandId=e.pointerId;
+      canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});claim(e);return;
+    }
+    const hold = acquire(pointer, hit);
     if (!hold) return;
     camera.getWorldDirection(viewDirection);
     hold.depth = translation.subVectors(hold.contact, raycaster.ray.origin).dot(viewDirection);
@@ -311,6 +324,11 @@ export function createEquipmentGrab({
     }
   });
   listen(canvas, 'pointerup', e => {
+    if(pointer.commandId===e.pointerId) {
+      instruments?.release(0);pointer.commandId=null;
+      if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      claim(e);return;
+    }
     if (!pointer.hold || pointer.pointerId !== e.pointerId) return;
     setPointer(e);
     if (e.pointerType === 'touch') pointer.inside = false;
@@ -324,6 +342,7 @@ export function createEquipmentGrab({
   }, {capture:true});
   for (const event of ['pointercancel', 'lostpointercapture']) {
     listen(canvas, event, e => {
+      if(pointer.commandId===e.pointerId){instruments?.release(0);pointer.commandId=null;}
       if (pointer.pointerId === e.pointerId) finish(pointer, true);
     });
   }
@@ -374,7 +393,7 @@ export function createEquipmentGrab({
       if (e.data) hand.source = e.data;
       if (!renderer.xr.isPresenting || !controller.visible || hand.hold || handBlocked(controller)) return;
       aimHand(hand);
-      const hit = pick(wholeStation());
+      const hit = pick(wholeStation(),false,hands.indexOf(hand));
       const other = hands.find(h => h !== hand && h.hold && !h.hold.hit.partId && h.hold.hit.id === hit?.id);
       if (other) {
         const hold = other.hold;
@@ -404,6 +423,7 @@ export function createEquipmentGrab({
     });
   }
   function finishAll(cancel) {
+    instruments?.release(0);instruments?.release(1);pointer.commandId=null;
     finish(pointer, cancel);
     pointer.inside = false;
     pointer.indicator.hide();
@@ -456,7 +476,7 @@ export function createEquipmentGrab({
             hand.indicator.hide();
           } else {
             aimHand(hand);
-            if (refresh) hand.hit = pick(wholeStation(), true);
+            if (refresh) hand.hit = pick(wholeStation(), true,i);
             if (hand.hit) {
               hand.indicator.show(hand.hit.point, hand.hit.distance, hand.hit.caption, false, raycaster.ray.direction);
             } else hand.indicator.hide();
@@ -471,9 +491,10 @@ export function createEquipmentGrab({
         canvas.style.cursor = hit ? 'pointer' : previousCursor;
       }
     },
-    activate(ray) {
+    activate(ray,index=0) {
       if (!enabled() || wholeStation() || patchMode()) return false;
-      const hit=targets.pick(ray);
+      const hit=pickTarget(ray,false,false,index);
+      if(hit?.command){hit.press(index);lastHover=-Infinity;return true;}
       if (!hit?.jointType) return false;
       const action=targets.begin(hit);
       if (action?.toggle) {

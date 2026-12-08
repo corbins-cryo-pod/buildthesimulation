@@ -1,12 +1,14 @@
 # Bench equipment control coverage
 
-Crystal Palace equipment audit, December 8, 2026. The installed room contains 199 registered instruments. Twelve have a total of 18 articulated controls. Sixteen others have a total of 115 patchable BNC jacks. The other 171 have no component action bound in the shared room.
+The shared room can open the revised 3D model and operator controls at each of its 199 stations. In **Operate controls**, select a cabinet to open its working model. You can also use **Location → Instrument register**. In VR the register is under **Laboratory Menu → Locations**. A mouse ray or either tracked controller runs the exhibit’s own surface selection. The label identifies the selected part and operation. Click or pull the trigger to act. Hold and release a momentary control for its original press duration.
 
-In **Operate controls**, pointing at a moving part displays its name and gesture. Click or pull the trigger to move it to the other end of its travel. Drag or use the side grip for partial travel. **Location → Working controls** provides a viewpoint for each part. In **Patch BNC cables**, pointing identifies the target and clicking or pulling the trigger starts or connects the cable. Signals depend on the selected instruments and their virtual signal support.
+Each active model includes the exhibit's moving assemblies, displays, teaching fixtures and interlocks. Documentary exhibits retain their individual scopes. For example, a sealed cabinet can have a separately operated inspection fixture. The operator panel beside the station exposes the exhibit’s buttons and selectors. Closing it, opening another station or walking away releases the live model. A new session starts from the exhibit’s default state.
 
-The final column links the separate equipment exhibit and identifies its register classification. Its controls can differ from those on the room model. Furniture drawers, lamps, whole-instrument movement and reference panels are outside the counts below.
+Twelve instruments also have 18 directly draggable room controls. **Location → Working controls** leads to these handles. Drag or use the side grip for partial travel. In **Patch BNC cables**, the 115 registered jacks across 16 instruments accept cable plugs. The table identifies these quick controls, jacks and the source exhibit for each working model.
 
-| Equipment | Instrument | Moving parts in the room | Patchable jacks | Separate exhibit |
+After building the site, run `python scripts/test-room-instrument-controls.py` to render every published model and exercise its sampled controls from both controller rays. The check counts distinct hover labels. Multiple surfaces can operate the same mechanism.
+
+| Equipment | Instrument | Quick room controls | Patchable jacks | Working model source |
 | --- | --- | --- | ---: | --- |
 | 01-01 | CAD/mask workstation | — | 0 | [Virtual instrument](https://buildthesimulation.com/simulations/equipment/01-01/revised/) |
 | 01-02 | Multiphysics workstation | — | 0 | [Virtual instrument](https://buildthesimulation.com/simulations/equipment/01-02/revised/) |
