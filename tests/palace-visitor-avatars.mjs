@@ -47,6 +47,17 @@ for (const model of ['male', 'female']) {
     const pose={eye,forward,eyeHeight:1.63,floorY:0,preview:false,grips,dt:1/72};
     rig.update(pose);
     assert.ok(mesh.geometry.index.count<fullGeometry.index.count);
+    const map = new THREE.Group(), miniature = rig.createProjection(new THREE.MeshBasicMaterial());
+    map.position.set(-.4,1.2,-.7); map.rotation.y=.31; map.scale.setScalar(.017);
+    map.add(miniature); map.updateMatrixWorld(true);
+    const skin = miniature.children[0];
+    assert.equal(skin.geometry,fullGeometry);
+    assert.equal(skin.skeleton,mesh.skeleton);
+    for (const i of [0,10,600]) {
+      const worldVertex=mesh.localToWorld(mesh.getVertexPosition(i,new THREE.Vector3()));
+      const projected=skin.localToWorld(skin.getVertexPosition(i,new THREE.Vector3()));
+      assert.ok(map.localToWorld(worldVertex).distanceTo(projected)<1e-6);
+    }
     for (const side of ['left','right']) {
       const actual=bones.get(side+'hand').getWorldPosition(new THREE.Vector3());
       assert.ok(actual.distanceTo(grips[side].position)<.003,side+' wrist missed its grip: '+actual.toArray());

@@ -76,6 +76,8 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
   }
   return {
     prepare: load,
+    get projectionRig() { return rig; },
+    get projectionHands() { return gloves; },
     state() { return {choice, preview, loaded:!!rig, femaleAvailable:!!avatarModels.female, message:error || (pending?'Loading '+AVATARS[choice]+' avatar…':'')}; },
     select(value) {
       if (avatarChoice(value) !== value) return;

@@ -45,6 +45,19 @@ for (const [model,side] of [['male','left'],['female','right']]) {
       near(position(glove.root.getObjectByName('wrist')),position(rig.sockets[side]));
     }
     frame(hand);
+    const map = rig.createProjection(undefined, gloves);
+    const sourceSkin = glove.root.getObjectByProperty('isSkinnedMesh', true);
+    const projectedSkin = map.children.find(mesh => mesh.skeleton === sourceSkin.skeleton);
+    assert.ok(projectedSkin);
+    map.scale.setScalar(.017);
+    map.position.set(.2,1,-.5);
+    map.rotation.y=.35;
+    glove.root.updateMatrixWorld(true);
+    map.updateMatrixWorld(true);
+    for (const index of [0,50,100]) {
+      const expected = sourceSkin.localToWorld(sourceSkin.getVertexPosition(index, new Vector3()));
+      near(projectedSkin.localToWorld(projectedSkin.getVertexPosition(index, new Vector3())),map.localToWorld(expected));
+    }
     for (const [name, joint] of Object.entries(hand.handSpace.joints)) {
       near(position(glove.root.getObjectByName(name)), position(joint));
       assert.ok(rotation(glove.root.getObjectByName(name)).normalize().angleTo(rotation(joint).normalize())<.0001, name);

@@ -25,7 +25,8 @@ function avatarSurface(mesh, head, left, right) {
     mask[i] = (headWeight > .30 ? 1 : 0) | (leftWeight > .33 ? 2 : 0) | (rightWeight > .33 ? 4 : 0);
   }
   return {
-    show(hidden) {
+    mesh,
+    geometryFor(hidden) {
       if (!indices.has(hidden)) {
         const kept = [], source = full.index, count = source?.count ?? joints.count;
         for (let i = 0; i < count; i += 3) {
@@ -39,7 +40,10 @@ function avatarSurface(mesh, head, left, right) {
         geometry.setIndex(kept);
         indices.set(hidden, geometry);
       }
-      mesh.geometry = indices.get(hidden);
+      return indices.get(hidden);
+    },
+    show(hidden) {
+      mesh.geometry = this.geometryFor(hidden);
     },
     dispose() {
       mesh.geometry = full;
@@ -173,6 +177,27 @@ export function createAvatarRig(gltf) {
   let lastMask = -1, full = null, lastPosition = false, speed = 0;
   return {
     root, sockets,
+    createProjection(material, gloves = {}) {
+      const group = new THREE.Group();
+      function addSkin(mesh, geometry) {
+        // Attached source skins output their posed vertices in lab coordinates.
+        // A detached skin cancels its bind transform before applying the map pose.
+        const miniature = new THREE.SkinnedMesh(geometry, material);
+        miniature.bindMode = THREE.DetachedBindMode;
+        miniature.bind(mesh.skeleton, mesh.bindMatrix);
+        miniature.matrixAutoUpdate = false;
+        miniature.matrix.copy(mesh.bindMatrix);
+        miniature.frustumCulled = false;
+        group.add(miniature);
+      }
+      const mask = (gloves.left ? 2 : 0) | (gloves.right ? 4 : 0);
+      for (const surface of surfaces) addSkin(surface.mesh, surface.geometryFor(mask));
+      for (const glove of Object.values(gloves)) {
+        const mesh = glove.root.getObjectByProperty('isSkinnedMesh', true);
+        addSkin(mesh, mesh.geometry);
+      }
+      return group;
+    },
     update({eye, forward, eyeHeight, floorY, preview, grips, dt, seated=false, gloves={}}) {
       if(seated||wasSeated)legs.forEach((leg,i)=>leg.forEach((bone,j)=>bone.quaternion.copy(restLegs[i][j])));
       const changedView = full !== preview;

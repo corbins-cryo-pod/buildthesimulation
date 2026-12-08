@@ -1,3 +1,4 @@
+import {hologramSubjects} from './hologram-specimens.js';
 import {browserApps} from './browser-apps.js';
 import * as THREE from 'three';
 import {minDiagonal, maxDiagonal, monitorLimit} from './desktop-monitors.js';
@@ -55,7 +56,17 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(38,625,548,65,'Desktop monitors','tab:monitors');
       button(604,625,267,65,'Avatar','tab:avatar');
       button(885,625,267,65,'Posture & chair','tab:posture');
-      text('Left thumbstick click opens or closes this menu anywhere.',38,718,24,'#d9c89e');
+      button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
+      text('Click the left stick to close.',604,733,23,'#d9c89e');
+    }else if(tab==='holograms'){
+      heading('Holograms','Choose a model to place within reach.');
+      pair(Object.entries(hologramSubjects).map(([id,[name,detail]]) =>
+        [name,'hologram:'+id,{detail,selected:s.hologram===id,disabled:s.construction}]),194,90);
+      pair([['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],
+        ['Put hologram away','hologram:hide',{disabled:!s.hologram}]],404,74);
+      text('Aim at the model and hold either side grip to carry it. Turn your wrist to rotate.',38,545,24);
+      text('Hold both grips. Spread or pinch to zoom, move both hands to pan, or turn to rotate.',38,592,24);
+      text('Release to leave the hologram in place.',38,639,24);
     }else if(tab==='posture'){
       heading('Posture & rolling chairs','Choose your virtual eye height while physically sitting or standing.');
       pair([['Standing height','posture:standing',{selected:s.posture==='standing',detail:'Stand at the workbench'}],
@@ -140,6 +151,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const m=s.monitors;
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
+      if(tab==='holograms')title.textContent='Holograms';
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
       desktop.append(title);
@@ -191,5 +203,5 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel,false)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
   function select(controller){if(!open)return false;const h=hit(controller);if(h?.target&&!h.target.disabled)choose(h.target.key);return true;}
   function frame(controllers){if(!open||!xr)return;let next=null;dot.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.material.color.setHex(0xe5c68d);const h=hit(item.controller);item.line.scale.z=h?.h.distance||1.5;if(h){next=h.target?.key||null;dot.position.copy(panel.worldToLocal(h.h.point.clone()));dot.position.z=.004;dot.visible=true;}}if(next!==hovered){hovered=next;paint();}}
-  return {get isOpen(){return open;},show,close,select,frame,refresh:paint,dispose(){disposed=true;close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
+  return {get isOpen(){return open;},get page(){return tab;},show,close,select,frame,refresh:paint,dispose(){disposed=true;close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
 }
