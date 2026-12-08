@@ -66,6 +66,7 @@ function walkRoutes(){
     {id:'cascade-terrace',label:'Garden · cascade terrace',node:circle[118],look:[-12,-20],pitch:.329},
     {id:'ravine-garden',label:'Garden · lower ravine terrace',node:bendNode,look:[54,36],pitch:-.3185},
   );
+  stations.push({id:'fern-bank',label:'Garden · fern bank',node:circle[138],look:[-2.9,-24.8],pitch:.20});
   stations.push({id:'garden-rill',label:'Garden · rill bridge',node:circle[102],look:[-23,-8]});
   stations.push({id:'glass-garden',label:'Garden · east glass walk',node:circle[174],look:[22,-8]});
   return {all,stations};

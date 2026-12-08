@@ -286,3 +286,121 @@ export function createExteriorHillsideBotany({samplePlantableGround,detailed=fal
   if(!group.children.length)material.dispose();
   return group;
 }
+
+// The uphill boardwalk used to look into one big brown sheet. Plant it in
+// interleaved bands: large leaves at eye level, fern crowns with varied
+// heights farther up, and low, slope-hugging runners between the crowns.
+// Keep the west edge open to the actual cascades rather than planting around
+// the entire circumference with the same density.
+const FERN_BANK = [
+  // x, z, half lengths along/into slope, stand count, forms, horizontal scale
+  [-7.5,-22.25,2.6,.83,14,[2,0,2,1],1.46],
+  [-3.35,-21.90,2.44,.93,15,[2,2,0,4],1.48],
+  [ 2.10,-21.85,2.65,.94,13,[2,0,4,1],1.48],
+  [ 6.10,-21.65,2.40,1.05,11,[1,0,2,4],1.39],
+  [-7.75,-24.35,2.35,1.21,13,[0,2,0,4],1.39],
+  [-3.40,-24.25,2.9,1.24,18,[0,1,2,0,4],1.71],
+  [ 2.60,-24.55,3.10,1.29,18,[0,2,0,4,1],1.64],
+  [ 7.20,-24.55,2.20,1.16,10,[2,0,1,4],1.49],
+  [-7.40,-27.35,2.88,1.33,15,[0,1,0,4],1.68],
+  [-2.00,-27.50,3.46,1.64,19,[0,2,1,4,0],1.75],
+  [ 4.95,-27.45,3.29,1.60,18,[1,2,0,4,0],1.62],
+  [-5.30,-30.35,3.21,1.25,13,[0,0,2,1],1.62],
+  [ 1.60,-30.28,3.19,1.51,14,[2,0,4,0],1.60],
+];
+const BANK_MATS = [
+  [-7.6,-21.1,2.45,.89],[-3.7,-22.65,2.31,.78],[1.8,-22.65,2.85,.89],[6.45,-22.2,2.28,.98],
+  [-7.7,-24.9,2.85,1.3],[-3.7,-24.2,2.85,1.37],[1.8,-24.8,2.96,1.45],[6.4,-25,2.84,1.27],
+  [-7.4,-27.0,2.71,1.2],[-2.4,-27.65,3.1,1.32],[3.05,-27.31,2.94,1.48],[7.1,-27,2.34,1.04],
+];
+const BANK_NAMES=['Tree-fern canopy','Cycad crowns','Giant elephant ears','Cascading ground fans','Red flowering ginger'];
+function floweringGinger(full){
+  const b=builder(),r=rng(0x6a1cf30d);
+  const foliage=['#397047','#63a057','#b8c878'].map(rgb);
+  for(let i=0;i<(full?8:6);i++){
+    const a=i*GOLD;
+    const l=.49+.30*r(),y=.26+.37*r(),p=polar(a,.22,y);
+    shoot(b,[polar(a,.06,-.02),polar(a,.13,y*.56),p],j=>.024-.005*j,()=>foliage[0],3);
+    pinna(b,p,a,l,l*.24,.05+(r()-.5)*.16,foliage,true);
+  }
+  const red=['#9c2935','#db534e','#f69267'].map(rgb);
+  for(let i=0;i<3;i++){
+    const a=i*GOLD+.29,h=[1.01,.79,.88][i],rad=.20+.11*r();
+    const p=t=>polar(a,.07+t*t*rad,t*h-.015);
+    shoot(b,[p(0),p(.42),p(.79),p(1)],j=>.023-.004*j,()=>foliage[0],4);
+    const n=full?9:7;
+    for(let j=0;j<n;j++){
+      const t=.70+.31*j/(n-1),a0=j*GOLD+a,l=.15*(1-.64*j/n);
+      pinna(b,p(t),a0,l,l*.43,l*.58,red,true);
+    }
+  }
+  return b.geometry();
+}
+
+export function createExteriorFernBank({sampleSoil,walk,detailed=false}={}){
+  const group=new Group();group.name='Fern Bank | lush north boardwalk hillside';
+  const stats=group.userData.fernBank={instances:0,triangles:0,drawCalls:0,forms:[0,0,0,0,0]};
+  if(typeof sampleSoil!=='function'||!walk?.locations.some(p=>p.id==='fern-bank'))return group;
+  const shapes=BANK_NAMES.map((_,k)=>[0,1].map(j=>k===4?floweringGinger(!!j):makeShape(k,!!j)));
+  const limits=shapes.map(pair=>{
+    const [a,b]=pair.map(footprint);
+    return {r:Math.max(a.r,b.r),min:Math.min(a.min,b.min),max:Math.max(a.max,b.max)};
+  });
+  const entries=BANK_NAMES.map(()=>[]), roots=[[],[]];
+  const push=(kind,x,z,stretch,rand)=>{
+    const h=sampleSoil(x,z);
+    if(!Number.isFinite(h))return false;
+    const slope=gradient(x,z,sampleSoil);
+    if(!slope||slope.length()>(kind===3?3.60:2.50))return false;
+    const r=rand(),t=rand(),s=stretch*(.83+.33*r);
+    const size=v(s,s*(kind===3?.73:.94+.18*t),s*(.90+.12*t));
+    const up=kind===3?v(-slope.x,1,-slope.z).normalize():v(-slope.x*.065,1,-slope.z*.065).normalize();
+    const phase=kind===3?Math.atan2(slope.x,slope.z)+(rand()<.5?Math.PI:0)+(rand()-.5)*1.3:TAU*rand();
+    const q=new Quaternion().setFromUnitVectors(UP,up).multiply(new Quaternion().setFromAxisAngle(UP,phase));
+    const tilt=Math.sin(up.angleTo(UP)),l=limits[kind];
+    const radius=l.r*Math.max(size.x,size.z)+Math.max(Math.abs(l.min),Math.abs(l.max))*size.y*tilt+.035;
+    // Keep the entire silhouette off decking (including the edge rails).
+    // For the largest forms sample the complete disk rather than relying on
+    // the route's short-range spatial index with an oversize search radius.
+    if(walk.contains(x,z,.30))return false;
+    for(let j=0;j<16;j++){
+      const a=j*TAU/16;if(walk.contains(x+Math.cos(a)*radius,z+Math.sin(a)*radius,.30))return false;
+    }
+    if(x-radius<-10.05||!siteBounds(l,x,h-.023,z,size,tilt))return false;
+    if(kind===3){
+      // Don't have the long trailing stems float off a kink in the bank.
+      for(const [a,d] of [[.11,.43],[.82,.36],[-.72,.39]]){
+        const p=polar(a,d).multiply(size).applyQuaternion(q),g=sampleSoil(x+p.x,z+p.z);
+        if(!Number.isFinite(g)||Math.abs(g-(h+p.y))>.21)return false;
+      }
+    }
+    const spacing=kind===3?.36*size.x:kind===4?.49*size.x:.68*size.x;
+    const list=roots[kind===3?1:0];
+    if(list.some(p=>Math.hypot(x-p.x,z-p.z)<(spacing+p.spacing)*.5))return false;
+    list.push({x,z,spacing});
+    const tint=.92+.27*rand(),emphasis=rand(),color=new Color().setRGB(tint*(.93+.08*emphasis),tint,tint*(.88+.18*emphasis));
+    entries[kind].push({m:new Matrix4().compose(v(x,h-.023,z),q,size),color});
+    return true;
+  };
+  for(const [drifts,mat] of [[FERN_BANK,false],[BANK_MATS,true]])for(let i=0;i<drifts.length;i++){
+    const [x,z,ru,rv,n=10,forms=[3],scale=1.48]=drifts[i];
+    const rand=rng((mat?0x81bca62:0x2e6849a)+i*82367);
+    for(let j=0,k=0;j<n*10&&k<n;j++){
+      const a=rand()*TAU,d=Math.sqrt(rand()),u=d*Math.cos(a)*ru,w=d*Math.sin(a)*rv;
+      const role=forms[Math.floor(rand()*forms.length)];
+      if(push(role,x+u,z+w+.28*Math.sin(u*1.14+i)+u*.13,scale,rand))k++;
+    }
+  }
+  const leaf=new MeshLambertMaterial({name:'Fern Bank | sculpted leaves and bracts',vertexColors:true,side:DoubleSide});
+  for(let k=0;k<entries.length;k++){
+    const g=shapes[k][+detailed];shapes[k][1-Number(detailed)].dispose();
+    if(!entries[k].length){g.dispose();continue;}
+    const m=new InstancedMesh(g,leaf,entries[k].length);
+    m.name='Fern Bank · '+BANK_NAMES[k];m.userData.form=k;m.castShadow=false;m.receiveShadow=true;
+    entries[k].forEach(({m:transform,color},i)=>{m.setMatrixAt(i,transform);m.setColorAt(i,color);});
+    m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();group.add(m);
+    stats.forms[k]=m.count;stats.instances+=m.count;stats.triangles+=m.count*g.index.count/3;stats.drawCalls++;
+  }
+  if(!group.children.length)leaf.dispose();
+  return group;
+}

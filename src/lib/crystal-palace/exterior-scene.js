@@ -9,7 +9,7 @@ import { createExteriorHorizon } from './exterior-horizon.js';
 import { createExteriorFloorDetails } from './exterior-floor-details.js';
 import { createExteriorEscarpment } from './exterior-escarpment.js';
 import { createExteriorRavine } from './exterior-ravine.js';
-import { createExteriorHillsideBotany } from './exterior-hillside-botany.js';
+import { createExteriorFernBank, createExteriorHillsideBotany } from './exterior-hillside-botany.js';
 import { createExteriorReliefAccents } from './exterior-relief-accents.js';
 import { groundLightweightNorthTrunk } from './exterior-legacy-trunk.js';
 import { openExteriorRavineWindow, openExteriorTrailViews, thinExteriorRavineFronds } from './exterior-ravine-window.js';
@@ -91,6 +91,7 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
     ['uphill escarpment', () => escarpment],
     ['downhill ravine', () => createExteriorRavine({ sampleGround: samplePlantableGround, detailed })],
     ['hillside plants', () => createExteriorHillsideBotany({ samplePlantableGround: sampleHillsideSoil, detailed })],
+    ['fern bank', () => walk ? createExteriorFernBank({sampleSoil:sampleHillsideSoil,walk,detailed}) : null],
     ['far ravine relief', () => createExteriorReliefAccents({ sampleGround: samplePlantableGround, detailed })],
   ]) {
     try {
