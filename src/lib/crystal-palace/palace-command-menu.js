@@ -30,7 +30,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   const desktop=document.createElement('section');desktop.hidden=true;desktop.setAttribute('aria-label','Laboratory control menu');desktop.style.cssText='border:1px solid #9c9076;padding:12px;margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center';host.append(desktop);
   const library=createHologramLibrary(()=>paint());
   const stage=host.querySelector('.palace-stage');
-  let revision=0;
+  let revision=0,objectPage=0;
   const targets=[];let open=false,xr=false,tab='home',locPage=0,locGroup='places',confirmation=null,note='',hovered=null,disposed=false;
   const pos=new THREE.Vector3(),dir=new THREE.Vector3(),q=new THREE.Quaternion(),ray=new THREE.Raycaster(undefined,undefined,.01,8);
   const dot=new THREE.Mesh(new THREE.CircleGeometry(.009,16),new THREE.MeshBasicMaterial({color:0xf5d293,depthTest:false,depthWrite:false}));dot.renderOrder=2001;dot.visible=false;panel.add(dot);
@@ -65,18 +65,27 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
       text('Click the left stick to close.',604,733,23,'#d9c89e');
     }else if(tab==='holograms'){
-      heading('Hologram controls',s.hologramLabel||'Atrium projector');
+      heading('Hologram controls','Choose a model to add it to the room.');
       pair([['Neuron atlas','browse:neurons',{detail:'Allen cells and H01 neurite reconstructions'}],
         ['Neural devices','browse:devices',{detail:'Device geometry and component diagrams'}],
         ['Move, rotate & scale','tab:hologram-controls',{detail:s.hologramLabel||'Select a model',disabled:!s.hologram}],
-        ['Return to projector','hologram:dock',{disabled:!s.hologram}],
+        ['Objects in room ('+s.objects.length+')','tab:hologram-objects',{disabled:!s.objects.length}],
         ...Object.entries(hologramSubjects).map(([id,[name,detail]])=>[name,'hologram:'+id,{detail,selected:s.hologram===id}]),
-        ['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],['Put hologram away','hologram:hide',{disabled:!s.hologram}]],184,84);
+        ['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],['Remove selected object','hologram:hide',{disabled:!s.hologram}]],184,84);
+    }else if(tab==='hologram-objects'){
+      const list=menuPageItems(s.objects,objectPage,8);objectPage=list.page;
+      heading('Objects in room','Select a projection to change its position, scale or appearance.');
+      button(364,68,294,44,'Add another model','tab:holograms');
+      pair(list.items.map(item=>['#'+item.id+' · '+item.label,'object:'+item.id,{selected:item.id===s.selectedObject}]),184,89);
+      button(38,638,252,63,'Previous','objects:prev',{disabled:!list.page});
+      text((list.page+1)+' / '+list.pages,331,676,24);
+      button(476,638,252,63,'Next','objects:next',{disabled:list.page+1>=list.pages});
     }else if(tab==='hologram-controls'){
       heading('Move, rotate & scale',s.hologramLabel||'Atrium projector');
       pair([['Smaller','adjust:smaller'],['Larger','adjust:larger'],['Turn left','adjust:left'],['Turn right','adjust:right'],
         ['Raise model','adjust:up'],['Lower model','adjust:down'],['Bring back to my hands','hologram:recall'],
-        ['Return to projector','hologram:dock'],['Put hologram away','hologram:hide'],['Choose a model','tab:holograms']],184,82);
+        ['Return to projector','hologram:dock'],['Remove selected object','hologram:hide'],['Objects in room','tab:hologram-objects'],
+        ...(s.deviceView===null?[]:[['Blue hologram','appearance:blue',{selected:s.deviceView}],['Original materials','appearance:original',{selected:!s.deviceView}]])],184,75);
     }else if(tab==='hologram-library'){
       const v=library.view();
       heading(v.title,v.group|| (v.listing?'All entries':'Choose a collection'));
@@ -182,7 +191,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const m=s.monitors;
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
-      if(projection)title.textContent=tab==='hologram-library'?library.view().title:tab==='hologram-controls'?'Move, rotate & scale':'Hologram controls';
+      if(projection)title.textContent=tab==='hologram-objects'?'Objects in room':tab==='hologram-library'?library.view().title:tab==='hologram-controls'?'Move, rotate & scale':'Hologram controls';
       if(projection)title.setAttribute('class','palace-hologram-title');
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
@@ -220,7 +229,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         desktop.append(guide);
       }
       const message=document.createElement('p');message.textContent=(tab==='avatar'&&s.avatar.message)||note;message.setAttribute('role','status');
-      if(tab==='holograms'&&!note)message.textContent='Select a model to visit the projector. Drag to rotate, Shift-drag or right-drag to pan, and scroll to zoom. On touchscreens, use two fingers to pan or pinch to zoom.';
+      if(tab==='holograms'&&!note)message.textContent='Each selection adds a separate projection. Pick one in the room or in Objects in room. Drag to rotate, Shift-drag or right-drag to pan, and scroll to zoom. On touchscreens, use two fingers to pan or pinch to zoom.';
       if(tab==='hologram-library'&&!note){
         const v=library.view();message.textContent=!v.ready?(v.error?'Could not open the catalog.':'Opening catalog…'):
           (v.group?v.group+' · ':'')+(v.total?'Page '+(v.page+1)+' of '+v.pages:'No matching entries');
@@ -233,6 +242,8 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   function close(){if(!open)return;revision++;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
   function choose(key){
     revision++;
+    if(key==='objects:prev'||key==='objects:next'){objectPage+=key==='objects:next'?1:-1;paint();return;}
+    if(key==='tab:hologram-objects')objectPage=0;
     if(key.startsWith('browse:')){tab='hologram-library';library.open(key.slice(7));note='';paint();return;}
     if(key.startsWith('library:')){library.navigate(key.slice(8));note='';paint();return;}
     if(key==='close'){close();return;}

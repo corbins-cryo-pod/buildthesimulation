@@ -118,7 +118,7 @@ export async function loadHologramSpecimen(id,signal,entry) {
     const parts=entry.parts.map((name,i)=>['component-'+i,name,'']);
     const diagram=makeSymbolIndex(THREE,{parts});
     diagram.children.forEach((part,i)=>{
-      const label=partLabel(entry.parts[i]);label.position.set(0,-1.18,.28);part.add(label);
+      const label=partLabel(entry.parts[i]);label.userData.hologramLabel=true;label.position.set(0,-1.18,.28);part.add(label);
     });
     return diagram;
   }

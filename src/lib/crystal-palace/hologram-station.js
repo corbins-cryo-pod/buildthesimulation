@@ -84,7 +84,7 @@ export function createHologramStation() {
   return {
     root,
     caption,
-    update(model) { beam.visible=model.visible && model.position.distanceToSquared(projectorHome)<.04; },
+    update(projecting) { beam.visible=projecting; },
     pick(ray,blocked) {
       if(!root.visible)return false;
       screen.updateWorldMatrix(true,false);surface.updateWorldMatrix(true,false);

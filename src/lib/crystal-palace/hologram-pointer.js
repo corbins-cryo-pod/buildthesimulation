@@ -2,16 +2,21 @@ import {Quaternion, Vector2, Vector3} from 'three';
 import {clampHologramSize} from './hologram-grip.js';
 
 export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, blocked, listen}) {
-  const model = hologram.root, fingers = new Map();
+  const fingers = new Map();
+  let model=null;
   const right = new Vector3(), up = new Vector3(), local = new Vector3();
   const rotation = new Quaternion(), cameraRotation = new Quaternion();
   const capture = {capture:true, passive:false};
   let panMouse = false;
   function hit(e) {
-    if (!enabled() || !model.visible) return false;
-    const ray = rayFor(e);
-    const distance = hologram.grip.distanceTo(ray);
-    return Number.isFinite(distance) && !blocked(ray.ray.origin,ray.ray.direction,distance);
+    if(!enabled())return null;
+    return hologram.pick(rayFor(e),null,blocked)?.item;
+  }
+  function target(e) {
+    const item=hit(e);
+    if(!item)return false;
+    hologram.select(item.id);model=item.root;
+    return true;
   }
   function consume(e) { e.preventDefault(); e.stopImmediatePropagation(); }
   function cancel() {
@@ -19,7 +24,7 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       fingers.delete(id);
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     }
-    delete canvas.dataset.hologramPointer;
+    model=null;delete canvas.dataset.hologramPointer;
   }
   function pan(dx,dy) {
     const depth = -camera.worldToLocal(local.copy(model.position)).z;
@@ -30,7 +35,7 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
 
   listen(canvas,'pointerdown',e=>{
     if (!fingers.size) {
-      if (!e.isPrimary || (e.button!==0 && e.button!==2) || !hit(e)) return;
+      if (!e.isPrimary || (e.button!==0 && e.button!==2) || !target(e)) return;
       panMouse = e.button===2;
     } else if (e.pointerType!=='touch' || fingers.size!==1 || !enabled()) {
       consume(e);
@@ -79,14 +84,15 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       if (!fingers.delete(e.pointerId)) return;
       consume(e);
       if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
-      if(!fingers.size)delete canvas.dataset.hologramPointer;
+      if(!fingers.size){model=null;delete canvas.dataset.hologramPointer;}
     },capture);
   }
   listen(canvas,'wheel',e=>{
-    if (!hit(e) && !(fingers.size && enabled())) return;
+    if(!enabled() || (!fingers.size && !target(e)))return;
     const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
     zoom(Math.exp(-Math.max(-2, Math.min(2,e.deltaY*unit*.0015))));
     model.updateMatrixWorld(true);consume(e);
+    if(!fingers.size)model=null;
   },capture);
   for (const event of ['contextmenu','dblclick']) {
     listen(canvas,event,e=>{if (fingers.size || hit(e))consume(e);},capture);

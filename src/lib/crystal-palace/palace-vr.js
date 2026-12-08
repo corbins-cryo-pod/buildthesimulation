@@ -41,7 +41,6 @@ import {createDesktopMonitors} from './desktop-monitors.js';
 import {createRoomProjection} from './hologram-room.js';
 import {createHologramStation, projectorView} from './hologram-station.js';
 import {bindHologramPointer} from './hologram-pointer.js';
-import {hologramSubjects} from './hologram-specimens.js';
 import {createPalaceHologram} from './palace-hologram.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
 import {createBncPatchRuntime} from './bnc-patch-runtime.js';
@@ -250,6 +249,7 @@ export default function initPalaceVR(root) {
   const avatarEye=new THREE.Vector3(), avatarForward=new THREE.Vector3();
   const hologram = createPalaceHologram({
     scene, disposeModel,
+    onSelect:item=>projector.caption(item?.label??''),
     getView: () => ({eye:avatarEye, direction:avatarForward}),
     makeRoom() {
       const map = createRoomProjection(roomLayout, installedPlan, avatar);
@@ -257,11 +257,7 @@ export default function initPalaceVR(root) {
       return map;
     }
   });
-  function projectedLabel(){
-    const entry=commandMenu?.getEntry(hologram.subject);
-    if(entry)return entry.label+(entry.format==='components'?' · Component diagram':'');
-    return hologramSubjects[hologram.subject]?.[0]??'';
-  }
+  function projectedLabel(){return hologram.selected?.label??'';}
   listen(window,'blur',()=>hologram.grip.clear());
   listen(document,'visibilitychange',()=>{if(document.hidden)hologram.grip.clear();});
   const monitors=createDesktopMonitors({scene,onChange:()=>commandMenu?.refresh()});
@@ -426,7 +422,7 @@ export default function initPalaceVR(root) {
     }
     if (label) announce(label);
   }
-  function jumpTo(index) {
+  function jumpTo(index, face) {
     const point = destinations[index];
     if (!point) return;
     equipmentGrab?.cancelAll();
@@ -437,13 +433,13 @@ export default function initPalaceVR(root) {
     }
     locationIndex=index;
     placeMenu.value=String(index);
-    place(point.id===projectorView.id?'At the hologram station. Select the brass floor plate to change models.':'At ' + point.label + '.', point);
+    place(point.id===projectorView.id?'At the hologram station. Select the brass floor plate to change models.':'At ' + point.label + '.', face?{...point,yaw:Math.atan2(point.x-face.x, point.z-face.z)}:point);
   }
   let pendingVisit=null;
   function visitProjector() {
     if (!ready || construction?.active) return;
     const index=destinations.findIndex(p=>p.id===projectorView.id);
-    if(index>=0)jumpTo(index);
+    if(index>=0)jumpTo(index,hologram.root?.position);
     if(!renderer.xr.isPresenting){
       canvas.focus({preventScroll:true});
       stage.scrollIntoView({block:'center'});
@@ -459,7 +455,7 @@ export default function initPalaceVR(root) {
     commandMenu?.close();desk.close();atlas.close();referencePanel.close();environmentControls.endXR();
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     resetInput();
-    if(hologram.subject)hologram.dock();else {hologram.show('room');projector.caption('Room & avatar');}
+    if(hologram.subject)hologram.dock();else hologram.show('room');
     visitProjector();
   });
   function visitDesk(){
@@ -735,16 +731,20 @@ export default function initPalaceVR(root) {
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
     getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
-      hologram:hologram.subject, hologramLabel:projectedLabel(), avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
+      hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
+      if(key.startsWith('object:')){
+        return hologram.select(Number(key.slice(7)))?{tab:'hologram-controls'}:{note:'This projection has been removed.'};
+      }
+      if(key.startsWith('appearance:')){hologram.setBlue(key==='appearance:blue');return {};}
       if(key.startsWith('adjust:')){
         hologram.adjust(key.slice(7));return {note:projectedLabel()+' · '+hologram.root.scale.x.toFixed(2)+' m across its longest dimension'};
       }
       if(key.startsWith('hologram:')){
         const id=key.slice(9);
-        if(id==='hide'){hologram.hide();projector.caption('');return {close:true};}
+        if(id==='hide'){hologram.hide();return {close:true};}
         if(construction?.active)return {note:'Exit construction to show holograms.'};
         const returnToModel=()=>{
           commandMenu.close();
@@ -755,7 +755,7 @@ export default function initPalaceVR(root) {
         const revision=commandMenu.revision;
         const wanted=()=>commandMenu.isOpen && commandMenu.revision===revision;
         const promise=hologram.show(id,wanted,commandMenu.getEntry(id)).then(shown=>{
-          if(shown && wanted()){projector.caption(projectedLabel());returnToModel();visitProjector();announce(projectedLabel()+' on the atrium projector.');}
+          if(shown && wanted()){returnToModel();visitProjector();announce('Added '+projectedLabel()+' to the atrium.');}
           return hologram.message;
         });
         return {promise,note:'Opening hologram…'};
@@ -1194,7 +1194,7 @@ export default function initPalaceVR(root) {
       }
       avatar.update(avatarEye,avatarForward,feet.y,controllers,dt,renderer.xr.isPresenting,effectivePosture());
       hologram.update(avatarEye, avatarForward, feet.y);
-      projector.update(hologram.root);
+      projector.update(hologram.projecting);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       if(!construction?.active){equipmentLOD?.update(feet);furniture?.updateLights();}

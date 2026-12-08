@@ -1,99 +1,137 @@
 import * as THREE from 'three';
-import {projectorHome, projectorSize} from './hologram-station.js';
+import {projectorHome,projectorSize} from './hologram-station.js';
 import {createHologramGrip,clampHologramSize} from './hologram-grip.js';
-import {disposeHologramContent,hologramSubjects, loadHologramSpecimen} from './hologram-specimens.js';
+import {disposeHologramContent,hologramSubjects,loadHologramSpecimen} from './hologram-specimens.js';
+import {createDeviceProjection} from './device-hologram-material.js';
 
-export function createPalaceHologram({scene, makeRoom, disposeModel, getView, loadSpecimen = loadHologramSpecimen}) {
-  const root = new THREE.Group(), bounds = new THREE.Box3();
-  root.name = 'Laboratory hologram';
-  root.visible = false;
-  scene.add(root);
-  const grip = createHologramGrip(root, bounds);
-  const size = new THREE.Vector3(), center = new THREE.Vector3(), forward = new THREE.Vector3();
-  let subject = null, room = null, job = null, message = '';
+export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSpecimen=loadHologramSpecimen,onSelect}) {
+  const objects=new Map();
+  let selected=null,nextId=1,job=null,message='',suspended=false,disposed=false;
+  const box=new THREE.Box3(),size=new THREE.Vector3(),center=new THREE.Vector3(),forward=new THREE.Vector3();
 
-  function cancelLoad() {
-    job?.abort();
-    job = null;
+  function cancelLoad(){job?.abort();job=null;}
+  function select(item){
+    if(item===selected)return;
+    selected=item;
+    onSelect?.(item);
   }
-  function removeContent() {
-    grip.clear();
+  function releaseContent(content,room){
     room?.detachSharedMeshes();
-    room = null;
-    for (const item of [...root.children]) {
-      item.removeFromParent();
-      disposeHologramContent(item.children[0],disposeModel);
+    disposeHologramContent(content,disposeModel);
+  }
+  function remove(item){
+    item.grip.clear();
+    item.root.visible=false;item.root.removeFromParent();
+    item.appearance?.dispose();
+    releaseContent(item.content,item.room);
+    objects.delete(item.id);
+  }
+
+  // Keep existing poses. Find the nearest free bay across the projector, then
+  // behind it, keeping the visitor's approach clear. Include rotated and enlarged objects.
+  function dock(item){
+    item.grip.clear();
+    const occupied=[];
+    for(const other of objects.values()){
+      if(other===item)continue;
+      other.root.updateWorldMatrix(true,false);
+      occupied.push(other.bounds.clone().applyMatrix4(other.root.matrixWorld).expandByScalar(.12));
     }
-    root.visible = false;
-    subject = null;
-    bounds.makeEmpty();
+    const root=item.root;
+    root.quaternion.identity();root.scale.setScalar(projectorSize);
+    function free(col,row){
+      root.position.copy(projectorHome);
+      root.position.x+=col*(projectorSize+.20);
+      root.position.z-=row*(projectorSize+.20);
+      root.updateMatrixWorld(true);
+      box.copy(item.bounds).applyMatrix4(root.matrixWorld);
+      return !occupied.some(other=>other.intersectsBox(box));
+    }
+    if(free(0,0))return;
+    for(let ring=1;;ring++){
+      for(let row=0;row<ring;row++)if(free(-ring,row)||free(ring,row))return;
+      for(let col=0;col<=ring;col++)if(free(col,ring)||(col && free(-col,ring)))return;
+    }
   }
-  function dock() {
-    grip.clear();
-    root.position.copy(projectorHome);
-    root.quaternion.identity();
-    root.scale.setScalar(projectorSize);
-    root.updateMatrixWorld(true);
-  }
-  function recall() {
-    grip.clear();
-    const {eye, direction} = getView();
-    forward.set(direction.x, 0, direction.z);
-    if (forward.lengthSq() < .0001) forward.set(0,0,-1);
+  function recall(item){
+    item.grip.clear();
+    const {eye,direction}=getView(),root=item.root;
+    forward.set(direction.x,0,direction.z);
+    if(forward.lengthSq()<.0001)forward.set(0,0,-1);
     forward.normalize();
-    root.position.copy(eye).addScaledVector(forward, .63);
-    root.position.y -= .22;
-    root.rotation.set(0, Math.atan2(-forward.x, -forward.z), 0);
-    root.scale.setScalar(.48);
-    root.updateMatrixWorld(true);
+    root.position.copy(eye).addScaledVector(forward,.63);root.position.y-=.22;
+    root.rotation.set(0,Math.atan2(-forward.x,-forward.z),0);
+    root.scale.setScalar(.48);root.updateMatrixWorld(true);
   }
-  async function show(id, stillWanted = () => true, entry) {
-    if (!Object.hasOwn(hologramSubjects, id) && (!entry || entry.id!==id)) return false;
-    cancelLoad();
-    message = '';
-    if (subject === id) { dock(); return true; }
-    const request = new AbortController();
-    job = request;
-    let nextRoom, content;
-    try {
-      if (id === 'room') {
-        nextRoom = makeRoom();
-        content = nextRoom.root;
-      } else content = await loadSpecimen(id, request.signal,entry);
-      if (request.signal.aborted || !stillWanted()) { disposeHologramContent(content,disposeModel); return false; }
-      const box = new THREE.Box3().setFromObject(content);
-      box.getSize(size);
-      const extent = Math.max(size.x, size.y, size.z);
-      if (!(extent > 0 && Number.isFinite(extent))) throw Error('Empty model');
-      removeContent();
-      room = nextRoom;
-      const holder = new THREE.Group();
-      holder.scale.setScalar(1 / extent);
-      holder.position.copy(box.getCenter(center)).multiplyScalar(-1 / extent);
-      holder.add(content);
-      root.add(holder);
-      holder.updateMatrix();
-      bounds.copy(box).applyMatrix4(holder.matrix);
-      subject = id;
-      dock();
-      root.visible = true;
+  async function show(subject,stillWanted=()=>true,entry){
+    if(disposed||suspended||(!Object.hasOwn(hologramSubjects,subject)&&entry?.id!==subject))return false;
+    cancelLoad();message='';
+    const request=new AbortController();job=request;
+    let room,content,appearance;
+    try{
+      if(subject==='room'){room=makeRoom();content=room.root;}
+      else content=await loadSpecimen(subject,request.signal,entry);
+      if(request.signal.aborted||!stillWanted()){releaseContent(content,room);return false;}
+      const sourceBounds=new THREE.Box3().setFromObject(content);
+      sourceBounds.getSize(size);
+      const extent=Math.max(size.x,size.y,size.z);
+      if(!(extent>0 && Number.isFinite(extent)))throw Error('Empty model');
+      const root=new THREE.Group(),holder=new THREE.Group();
+      root.name='Laboratory hologram';
+      holder.scale.setScalar(1/extent);
+      holder.position.copy(sourceBounds.getCenter(center)).multiplyScalar(-1/extent);
+      holder.add(content);holder.updateMatrix();root.add(holder);
+      const bounds=sourceBounds.applyMatrix4(holder.matrix);
+      const isDevice=entry?.format==='plate'||entry?.format==='components'||subject==='shank'||subject==='contact';
+      if(isDevice)appearance=createDeviceProjection(content);
+      const item={id:nextId++,subject,label:entry?.label??hologramSubjects[subject][0],root,bounds,
+        grip:createHologramGrip(root,bounds),content,room,appearance,blue:isDevice};
+      if(entry?.format==='components')item.label+=' · Component diagram';
+      dock(item);objects.set(item.id,item);scene.add(root);select(item);
       return true;
-    } catch {
-      if (content && !content.parent) disposeHologramContent(content,disposeModel);
-      if (!request.signal.aborted) message = 'Could not load ' + (entry?.label??hologramSubjects[id][0]) + '. Select it to retry.';
+    }catch{
+      appearance?.dispose();
+      if(content)releaseContent(content,room);
+      if(!request.signal.aborted)message='Could not load '+(entry?.label??hologramSubjects[subject][0])+'. Select it to retry.';
       return false;
-    } finally {
-      if (job === request) job = null;
-    }
+    }finally{if(job===request)job=null;}
   }
-  function hide() { cancelLoad(); removeContent(); message = ''; }
+  function pick(ray,hand,blocked){
+    let item=null,distance=Infinity;
+    for(const candidate of objects.values()){
+      const d=candidate.grip.distanceTo(ray,hand);
+      if(d<distance || (item && d===distance && candidate===selected)){item=candidate;distance=d;}
+    }
+    if(!item || (distance>0 && blocked?.(ray.ray.origin,ray.ray.direction,distance)))return null;
+    return {item,distance};
+  }
+  const grip={
+    get active(){for(const item of objects.values())if(item.grip.active)return true;return false;},
+    holds(hand){for(const item of objects.values())if(item.grip.holds(hand))return true;return false;},
+    clear(){for(const item of objects.values())item.grip.clear();},
+    release(hand){for(const item of objects.values())item.grip.release(hand);},
+    distanceTo(ray,hand){return pick(ray,hand)?.distance??Infinity;},
+    start(hand,ray,blocked){
+      if(this.holds(hand))return false;
+      const target=pick(ray,hand,blocked)?.item??(selected?.grip.active?selected:null);
+      if(!target?.grip.start(hand,ray,blocked))return false;
+      select(target);return true;
+    }
+  };
   return {
-    root, grip, show, hide, cancelLoad,
-    get subject() { return subject; },
-    get message() { return message; },
-    adjust(action) {
-      if(!root.visible)return;
-      cancelLoad();grip.clear();
+    grip,show,cancelLoad,pick,
+    get root(){return selected?.root;},get subject(){return selected?.subject;},
+    get selected(){return selected;},get message(){return message;},
+    list(){return Array.from(objects.values(),({id,label})=>({id,label}));},
+    select(id){const item=objects.get(id);if(item){select(item);return true;}return false;},
+    hide(){
+      cancelLoad();message='';if(!selected)return;
+      remove(selected);select(Array.from(objects.values()).at(-1)??null);
+    },
+    setBlue(enabled){if(selected?.appearance){selected.appearance.apply(enabled);selected.blue=enabled;}},
+    adjust(action){
+      if(!selected)return;
+      const {root,grip}=selected;cancelLoad();grip.clear();
       switch(action){
         case 'smaller':root.scale.setScalar(clampHologramSize(root.scale.x/1.35));break;
         case 'larger':root.scale.setScalar(clampHologramSize(root.scale.x*1.35));break;
@@ -104,15 +142,12 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
       }
       root.updateMatrixWorld(true);
     },
-    suspend(active) { cancelLoad(); grip.clear(); root.visible = !!subject && !active; },
-    dock() { cancelLoad(); if (subject) dock(); },
-    recall() { cancelLoad(); if (subject) recall(); },
-    update(eye, direction, floorY) {
-      if (!root.visible) return;
-      grip.update();
-      room?.update(eye, direction, floorY);
-    },
-    stationMoved(id, delta) { room?.stationMoved(id, delta); },
-    dispose() { hide(); root.removeFromParent(); }
+    suspend(active){cancelLoad();grip.clear();suspended=active;for(const {root} of objects.values())root.visible=!active;},
+    dock(){cancelLoad();if(selected)dock(selected);},
+    recall(){cancelLoad();if(selected)recall(selected);},
+    get projecting(){for(const {root} of objects.values())if(root.visible&&root.position.distanceToSquared(projectorHome)<.04)return true;return false;},
+    update(eye,direction,floorY){if(!suspended)for(const item of objects.values()){item.grip.update();item.room?.update(eye,direction,floorY);}},
+    stationMoved(id,delta){for(const item of objects.values())item.room?.stationMoved(id,delta);},
+    dispose(){disposed=true;cancelLoad();for(const item of objects.values())remove(item);select(null);}
   };
 }

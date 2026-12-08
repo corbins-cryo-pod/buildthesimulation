@@ -63,7 +63,7 @@ test('wrist roll, scale limits, coincident hands and tracking loss stay finite',
   right.visible=false;grip.update();assert.equal(grip.active,false);
 });
 
-test('replacement, recall and late loads preserve the most recent selection', async () => {
+test('recall, removal and late loads preserve the most recent selection', async () => {
   const stale = new THREE.Mesh(new THREE.BoxGeometry());
   let finish;
   const deferred = new Promise(resolve => finish = resolve);
@@ -88,8 +88,8 @@ test('replacement, recall and late loads preserve the most recent selection', as
   holo.dock();near(holo.root.position,projectorHome);assert.ok(Math.abs(holo.root.rotation.y)<1e-9);
   holo.suspend(true);assert.equal(holo.root.visible,false);
   holo.suspend(false);assert.equal(holo.root.visible,true);
-  holo.hide();holo.suspend(false);assert.equal(holo.root.visible,false);
-  holo.dispose();assert.equal(holo.root.parent,null);assert.equal(holo.root.visible,false);
+  const removed=holo.root;holo.hide();holo.suspend(false);assert.equal(removed.visible,false);
+  holo.dispose();assert.equal(removed.parent,null);assert.equal(holo.list().length,0);
 });
 
 test('scientific holograms load published geometry and draw the 960 sites as instances', async t => {
@@ -123,7 +123,10 @@ test('desktop and touch gestures own model hits, respect occlusion, and release 
   const canvas={dataset:{},clientHeight:600,ownerDocument:{},focus(){},
     hasPointerCapture:id=>captures.has(id),setPointerCapture:id=>captures.add(id),releasePointerCapture:id=>captures.delete(id)};
   let occluded=false;
-  const pointer=bindHologramPointer({canvas,camera,hologram:{root,grip},rayFor:()=>ray,
+  const pointer=bindHologramPointer({canvas,camera,hologram:{
+    pick:(r,h,blocked)=>Number.isFinite(grip.distanceTo(r,h))&&!blocked(r.ray.origin,r.ray.direction,1)?{item:{root,id:1}}:null,
+    select:id=>assert.equal(id,1)
+  },rayFor:()=>ray,
     enabled:()=>true,blocked:()=>occluded,listen:(_,name,handler)=>listeners[name]=handler});
   function send(type,properties={}) {
     let consumed=false;
@@ -163,4 +166,41 @@ test('controller catalog browsing and browser search reach every row and survive
   lib.search('nonexistent');assert.equal(lib.view().total,0);
   lib.open('neurons');lib.navigate('all');assert.equal(lib.view().items[0][1],'hologram:cell:9');
   assert.equal(lib.get('cell:9').format,'paths');lib.dispose();
+});
+
+test('separate instances retain their poses, material choices and grips',async()=>{
+  const scene=new THREE.Scene(), released=[], selections=[];
+  const sourceMaterial=new THREE.MeshStandardMaterial({color:0x333333});
+  const build=async()=>{
+    const content=new THREE.Group();
+    const housing=new THREE.Mesh(new THREE.BoxGeometry(2,1,1),sourceMaterial);
+    const contact=new THREE.Mesh(new THREE.PlaneGeometry(1,.3),sourceMaterial);contact.name='contact';
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(.3,.1),new THREE.MeshBasicMaterial());
+    label.userData.hologramLabel=true;content.add(housing,contact,label);return content;
+  };
+  const manager=createPalaceHologram({scene,loadSpecimen:build,disposeModel:o=>released.push(o),onSelect:i=>selections.push(i?.id)});
+  await manager.show('shank');const first=manager.selected;
+  await manager.show('shank');const second=manager.selected;
+  assert.notEqual(first.id,second.id);assert.equal(scene.children.length,2);
+  const [body,contact,label]=first.content.children;
+  assert.ok(body.material.transparent&&!body.material.depthWrite);assert.ok(contact.material.opacity>body.material.opacity);
+  assert.ok(!label.material.transparent);assert.ok(!sourceMaterial.transparent);
+  const firstPose=first.root.position.clone(),secondPose=second.root.position.clone();
+  assert.ok(firstPose.distanceTo(secondPose)>1.55);
+  manager.setBlue(false);assert.equal(second.content.children[0].material,sourceMaterial);assert.notEqual(body.material,sourceMaterial);
+  const left=new THREE.Group(),right=new THREE.Group();
+  const aim=pos=>new THREE.Raycaster(pos.clone().add(v(0,0,.8)),v(0,0,-1),0,4);
+  left.position.copy(firstPose);right.position.copy(secondPose);
+  assert.ok(manager.grip.start(left,aim(firstPose)));assert.equal(manager.selected,first);
+  assert.ok(manager.grip.start(right,aim(secondPose)));assert.equal(manager.selected,second);
+  left.position.y+=.2;right.position.z+=.3;manager.update();
+  near(first.root.position,firstPose.add(v(0,.2,0)));near(second.root.position,secondPose.add(v(0,0,.3)));
+  manager.grip.release(left);assert.ok(manager.grip.holds(right));manager.grip.release(right);
+  manager.suspend(true);assert.equal(manager.pick(aim(firstPose)),null);
+  manager.suspend(false);assert.equal(manager.pick(aim(firstPose)).item,first);
+  manager.select(first.id);manager.hide();assert.equal(manager.selected,second);
+  assert.equal(first.content.children[0].material,sourceMaterial);assert.deepEqual(released,[first.content]);
+  near(second.root.position,secondPose);assert.equal(second.blue,false);
+  manager.dock();near(second.root.position,projectorHome);
+  manager.dispose();assert.equal(scene.children.length,0);assert.equal(selections.at(-1),undefined);
 });
