@@ -35,6 +35,7 @@ import { createPalacePhysics } from './palace-physics.js';
 import { createLooseItems, looseFootprints, handlingView } from './palace-loose-items.js';
 import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
 import {createConstructionMode} from './palace-construction.js';
+import {createHandGestures} from './xr-hand-input.js';
 import {createPalaceAvatar, AVATARS} from './palace-avatar.js';
 import {createDesktopMonitors} from './desktop-monitors.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
@@ -82,7 +83,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> In VR, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
+<p class="palace-controls"><span>Drag a drawer, lamp, or instrument control to operate it or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, aim at a control, hold the side grip, and move your hand along its hinge or slide. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -579,9 +580,14 @@ export default function initPalaceVR(root) {
     line.visible=false;controller.add(line);rig.add(controller);
     const grip=renderer.xr.getControllerGrip(i);
     rig.add(grip);
-    const hand={controller,grip,line,aiming:false,handedness:null};
-    controller.addEventListener('connected',e=>{hand.handedness=e.data.handedness;});
-    controller.addEventListener('disconnected',()=>{hand.handedness=null;});
+    const handSpace=renderer.xr.getHand(i);
+    rig.add(handSpace);
+    const hand={controller,grip,handSpace,line,aiming:false,handedness:null,source:null};
+    hand.gestures=createHandGestures(hand,()=>openCommand());
+    controller.addEventListener('connected',e=>{hand.source=e.data;hand.handedness=e.data.handedness;});
+    controller.addEventListener('disconnected',()=>{
+      hand.gestures.reset();hand.source=null;hand.handedness=null;
+    });
     return hand;
   });
   const equipmentTargets = createEquipmentTargets({
@@ -751,8 +757,10 @@ export default function initPalaceVR(root) {
   // Install squeeze capture before the normal equipment hands. Opening the atlas
   // makes equipmentGrab.enabled false for this event, so the bench stays bolted down.
   let atlasSqueezeConsumed=false;
-  for(const {controller,grip} of controllers){
+  for(const {controller,grip,handSpace} of controllers){
+    const releaseChair=()=>{chairs.release(grip);chairs.release(handSpace.joints.wrist);};
     const squeeze=e=>{
+      if(e.data?.hand && !e.optical)return;
       if(commandMenu?.isOpen)return;
       if(construction?.active){construction.gripStart(controller);return;}
       if(!ready || desk.isOpen || !renderer.xr.isPresenting || !controller.visible ||
@@ -762,7 +770,7 @@ export default function initPalaceVR(root) {
       referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
       referenceRay.far=4;
       if(chairs.riding&&!atlas.isOpen&&!environmentControls.isOpen&&!referencePanel.isOpen
-        &&!controllers.some(h=>equipmentGrab?.isHolding(h.controller))&&chairs.grip(grip,nav))return;
+        &&!controllers.some(h=>equipmentGrab?.isHolding(h.controller))&&chairs.grip(e.optical ? handSpace.joints.wrist : grip,nav))return;
       const wasOpen=atlas.isOpen;
       if(wasOpen)atlas.select(referenceRay);
       const consumed=wasOpen || useAtlasFixture(referenceRay);
@@ -770,13 +778,21 @@ export default function initPalaceVR(root) {
       if(consumed){atlasSqueezeConsumed=true;queueMicrotask(()=>{atlasSqueezeConsumed=false;});}
     };
     controller.addEventListener('squeezestart',squeeze);
-    controller.addEventListener('squeezeend',()=>{chairs.release(grip);construction?.gripEnd(controller);});
-    controller.addEventListener('disconnected',()=>{chairs.release(grip);if(construction?.placing)construction.cancel();});
+    controller.addEventListener('squeezeend',e=>{
+      if(e.data?.hand && !e.optical)return;
+      releaseChair();
+      if(e.lost && construction?.placing)construction.cancel();
+      else construction?.gripEnd(controller);
+    });
+    controller.addEventListener('disconnected',()=>{releaseChair();if(construction?.placing)construction.cancel();});
     abort.signal.addEventListener('abort',()=>controller.removeEventListener('squeezestart',squeeze),{once:true});
   }
   equipmentGrab = createEquipmentGrab({
     canvas, camera, scene, renderer, controllers, targets, announce,
-    handBlocked: controller => chairs.pushing(controllers.find(h=>h.controller===controller)?.grip),
+    handBlocked: controller => {
+      const hand=controllers.find(h=>h.controller===controller);
+      return chairs.pushing(hand?.grip) || chairs.pushing(hand?.handSpace.joints.wrist);
+    },
     wholeStation: () => targetMenu.value === 'station',
     enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && !['inspect','patch'].includes(targetMenu.value),
   });
@@ -816,8 +832,10 @@ export default function initPalaceVR(root) {
   }
   for (const item of controllers) {
     item.controller.addEventListener('selectstart', e=>{
-      unlockSound();
       item.aiming=false;
+      if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible ||
+        !item.controller.visible || item.gestures.active))return;
+      unlockSound();
       if(commandMenu?.isOpen){commandMenu.select(item.controller);return;}
       if(construction?.active){construction.click(construction.setRay(item.controller));return;}
       if (equipmentGrab.isHolding(item.controller)) return;
@@ -848,7 +866,10 @@ export default function initPalaceVR(root) {
       item.aiming=!desk.isOpen && !atlas.isOpen && !referencePanel.isOpen && !environmentControls.selectXR(item.controller);
     });
     item.controller.addEventListener('disconnected',()=>{item.aiming=false;item.line.visible=false;});
-    item.controller.addEventListener('selectend',()=>{
+    item.controller.addEventListener('selectend',e=>{
+      if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible || !item.controller.visible)){
+        item.aiming=false;item.line.visible=false;return;
+      }
       if(commandMenu?.isOpen||construction?.active)return;
       if (equipmentGrab.isHolding(item.controller)) {item.aiming=false;item.line.visible=false;preview.visible=false;return;}
       if (!item.aiming || desk.isOpen || atlas.isOpen || referencePanel.isOpen || !renderer.xr.isPresenting) return;
@@ -992,7 +1013,7 @@ export default function initPalaceVR(root) {
       // Call requestSession in the button's activation task. Requesting local-floor
       // allows seated and standing users to keep the height reported by the headset.
       const session=await navigator.xr.requestSession('immersive-vr',{
-        requiredFeatures:['local-floor'], optionalFeatures:['bounded-floor','layers']
+        requiredFeatures:['local-floor'], optionalFeatures:['bounded-floor','layers','hand-tracking']
       });
       sessionRequested=session;
       if(closed){await session.end();return;}
@@ -1013,9 +1034,10 @@ export default function initPalaceVR(root) {
     commandMenu?.close();menuPressed=false;resetInput();firstHeadPose=true;wasTurning=false;nextPlaceHeld=false;nextControlHeld=false;
     camera.position.set(0,0,0);camera.rotation.set(0,0,0,'YXZ');syncButtons();
     if(construction?.active)construction.hidePanel();
-    announce('VR session active. Click the left thumbstick to open Laboratory Menu anywhere.');
+    announce('VR session active. Pinch thumb and ring finger or click the left thumbstick to open the Laboratory Menu.');
   });
   renderer.xr.addEventListener('sessionend',()=>{
+    for(const item of controllers)item.gestures.reset();
     avatar.sessionChange();
     commandMenu?.close();menuPressed=false;construction?.sessionEnd();
     reopenAtlasXR=false;atlas.close();
@@ -1039,7 +1061,15 @@ export default function initPalaceVR(root) {
     const elapsed=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.5);
     const dt=Math.min(elapsed,.05);
     lastFrameTime=time;
-    if(renderer.xr.isPresenting)xrMovement(frame,dt);
+    if(renderer.xr.isPresenting){
+      for(const item of controllers){
+        if(item.source?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible)){
+          item.aiming=false;item.line.visible=false;
+        }
+        item.gestures.update();
+      }
+      xrMovement(frame,dt);
+    }
     else {
       if(!isVisible || document.hidden)return;
       if(ready){

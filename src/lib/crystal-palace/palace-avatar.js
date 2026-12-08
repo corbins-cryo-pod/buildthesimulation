@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createAvatarHand} from './avatar-hand.js';
+import {availableHand} from './xr-hand-input.js';
 import {createAvatarRig} from './avatar-rig.js';
 
 export const AVATARS = Object.freeze({male:'Male', female:'Female', none:'No avatar'});
@@ -14,7 +16,29 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
   let currentEyeHeight = 1.62, inXR = false;
   const loader = new GLTFLoader(), forward = new THREE.Vector3(0, 0, -1);
   const grips = {left:null, right:null};
-  const pose = {eye:null, forward, eyeHeight:1.62, floorY:0, preview:false, grips, dt:0};
+  const sides = ['left','right'], gloves = {}, inputs = {};
+  const loadingHands = new Set(), failedHands = new Set(), handRequest = new AbortController();
+  async function loadHand(side) {
+    loadingHands.add(side);
+    let gltf;
+    try {
+      const url = new URL('avatars/webxr-hands/'+side+'.glb', base);
+      const response = await fetch(url, {signal:handRequest.signal});
+      if (!response.ok) throw new Error('Hand model unavailable');
+      gltf = await loader.parseAsync(await response.arrayBuffer(), '');
+      if (disposed) { disposeModel(gltf.scene); return; }
+      const glove = createAvatarHand(gltf, side);
+      scene.add(glove.root);
+      gloves[side] = glove;
+    } catch {
+      if (gltf) disposeModel(gltf.scene);
+      failedHands.add(side);
+      // Keep the avatar's original hand. A new session or avatar choice retries.
+    } finally {
+      loadingHands.delete(side);
+    }
+  }
+  const pose = {gloves,eye:null, forward, eyeHeight:1.62, floorY:0, preview:false, grips, dt:0};
   function release() {
     if (!rig) return;
     rig.root.removeFromParent();
@@ -61,7 +85,7 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
         if (value === 'none') preview = false;
         try { localStorage.setItem(key, choice); } catch {}
       }
-      error = '';
+      error = ''; failedHands.clear();
       load();
       onChange();
     },
@@ -72,25 +96,35 @@ export function createPalaceAvatar({scene, base, disposeModel, onChange}) {
     calibrate() {
       if (inXR && currentEyeHeight > .6 && currentEyeHeight < 2.5) calibrated = currentEyeHeight;
     },
-    sessionChange() { preview = false; calibrated = null; },
+    sessionChange() { preview = false; calibrated = null; failedHands.clear(); },
     update(eye, direction, floorY, controllers, dt, xr, posture='tracked') {
-      if (!rig) return;
       inXR = xr;
       currentEyeHeight = eye.y - floorY;
       if (xr && posture==='tracked' && calibrated === null && currentEyeHeight > .6 && currentEyeHeight < 2.5) calibrated = currentEyeHeight;
       if (Math.hypot(direction.x,direction.z) > .05) forward.set(direction.x,0,direction.z).normalize();
-      grips.left = grips.right = null;
-      if (xr) for (const hand of controllers) {
-        if (hand.handedness === 'left' || hand.handedness === 'right') grips[hand.handedness] = hand.grip;
+      for (const side of sides) {
+        const input = inputs[side] = xr ? availableHand(controllers, side) : null;
+        if ((rig || input?.source?.hand) && !gloves[side] && !loadingHands.has(side) && !failedHands.has(side)) loadHand(side);
+        grips[side] = gloves[side]?.locate(input) ?? (input?.source?.hand ? input.handSpace.joints.wrist : input?.grip);
       }
       pose.eye = eye; pose.floorY = floorY; pose.dt = dt;
       pose.seated=posture==='seated';
       pose.eyeHeight=posture==='tracked' && xr ? calibrated ?? 1.62 : 1.64; pose.preview = preview;
-      rig.update(pose);
-      rig.root.visible = true;
+      if (rig) { rig.update(pose); rig.root.visible = true; }
+      for (const side of sides) {
+        const input = inputs[side];
+        const socket = rig?.sockets[side] ?? (input?.source?.hand ? grips[side] : null);
+        gloves[side]?.draw(socket, input);
+      }
     },
     dispose() {
       disposed = true;
+      handRequest.abort();
+      for (const glove of Object.values(gloves)) {
+        glove.root.removeFromParent();
+        glove.root.getObjectByProperty('isSkinnedMesh', true).skeleton.dispose();
+        disposeModel(glove.root);
+      }
       pending?.abort(); pending = null; release();
     }
   };
