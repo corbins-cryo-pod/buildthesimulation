@@ -1,0 +1,76 @@
+.cp-bnc-panel {
+  position:absolute; z-index:9; inset-block-start:.55rem; inset-inline-end:.55rem;
+  box-sizing:border-box; width:min(34rem,calc(100% - 1.1rem)); max-height:calc(100% - 1.1rem);
+  overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
+  background:#f5ecdb; color:#2b251f; border:1px solid #937d5d;
+  box-shadow:0 .4rem 1.7rem #1118; color-scheme:light;
+  font:400 .9rem/1.35 var(--font-body, Georgia, serif);
+}
+.cp-bnc-panel[hidden], .cp-bnc-panel [hidden] {display:none !important}
+.cp-bnc-panel * {box-sizing:border-box}
+.cp-bnc-panel :is(h2,h3,p) {margin:.25rem 0;overflow-wrap:anywhere}
+.cp-bnc-panel .cp-bnc-head {
+  display:flex; justify-content:space-between; align-items:center; gap:.5rem;
+  padding:.62rem .9rem; color:#f7ecd8; background:#292520;
+}
+.cp-bnc-panel .cp-bnc-head h2 {
+  font:400 clamp(1.22rem,4.5vw,1.65rem)/1.12 var(--font-heading, Georgia, serif);
+}
+.cp-bnc-panel .cp-bnc-kicker {
+  font:650 .66rem/1.2 var(--font-sans, system-ui, sans-serif);
+  letter-spacing:.12em; text-transform:uppercase; color:#ccb48f;
+}
+.cp-bnc-panel .cp-bnc-body {padding:.63rem .86rem .78rem}
+.cp-bnc-panel h3 {font:650 1rem/1.35 var(--font-heading, Georgia, serif)}
+.cp-bnc-panel .cp-bnc-note {color:#5a4835;font-size:.83rem}
+.cp-bnc-panel .cp-bnc-pickers {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem .72rem;
+  margin:.65rem 0 .48rem; width:100%;
+}
+.cp-bnc-panel .cp-bnc-picker {display:grid; grid-template-rows:auto auto 1fr; gap:.18rem; min-width:0}
+.cp-bnc-panel .cp-bnc-picker > label {font-weight:700}
+.cp-bnc-panel .cp-bnc-readout {font-size:.77rem; color:#5a4936; overflow-wrap:anywhere}
+.cp-bnc-panel :is(select,button) {
+  border:1px solid #987b54; border-radius:0; font:inherit; color:#30251a;
+  padding:.42rem .62rem; background:#fff8ee; min-height:44px; min-width:0; max-width:100%;
+}
+.cp-bnc-panel select {width:100%; text-overflow:ellipsis}
+.cp-bnc-panel button {cursor:pointer}
+.cp-bnc-panel button:hover:enabled {background:#e0cfb5}
+.cp-bnc-panel button:disabled {background:#e9ddca; color:#766752; cursor:default}
+.cp-bnc-panel button[data-bnc-action=patch]:enabled {background:#392e24;color:#fff4df}
+.cp-bnc-panel .cp-bnc-head button {background:#393127;color:#f8ecd5;border-color:#b49972}
+.cp-bnc-panel .cp-bnc-head button:hover:enabled {background:#514537}
+.cp-bnc-panel :focus-visible {outline:2px solid #88512b;outline-offset:2px}
+.cp-bnc-panel .cp-bnc-head :focus-visible {outline-color:#f8dbac}
+.cp-bnc-panel .cp-bnc-actions {display:flex;flex-wrap:wrap;gap:.35rem .52rem}
+.cp-bnc-panel .cp-bnc-pending {background:#ebddc4; padding:.42rem .56rem; margin-top:.5rem; border-left:2px solid #a58756}
+.cp-bnc-panel .cp-bnc-status {color:#654327; min-height:1.12rem; font-weight:650}
+.cp-bnc-panel .cp-bnc-cables {margin:.32rem 0; padding:0; list-style:none}
+.cp-bnc-panel .cp-bnc-cable {padding:.42rem 0; border-top:1px solid #baa484}
+.cp-bnc-panel .cp-bnc-cable-name {font-weight:700}
+.cp-bnc-panel .cp-bnc-cable-meta {display:flex; gap:.3rem; flex-wrap:wrap}
+.cp-bnc-panel .cp-bnc-badge {
+  padding:.1rem .33rem; border:1px solid #a28b6b; letter-spacing:.01em;
+  font:600 .68rem/1.35 var(--font-sans,system-ui,sans-serif);
+}
+.cp-bnc-panel [data-bnc-signal=active] {border-color:#77522e;background:#e6d4ac;color:#422d19}
+.cp-bnc-panel .cp-bnc-coverage {border-top:1px solid #baa484; margin:.5rem 0 0; font-size:.83rem}
+.cp-bnc-panel .cp-bnc-coverage summary {display:list-item; min-height:44px; padding:.75rem 0; font-weight:700; cursor:pointer}
+@media(max-width:480px) {
+  .cp-bnc-panel .cp-bnc-body,.cp-bnc-panel .cp-bnc-head {padding:.48rem .64rem}
+  .cp-bnc-panel .cp-bnc-pickers {grid-template-columns:1fr}
+  .cp-bnc-panel select {font-size:1rem} /* Avoid iPhone zoom on field focus. */
+}
+.cp-bnc-panel .cp-bnc-figure {margin:.38rem 0 .52rem; width:100%; max-width:24rem}
+.cp-bnc-panel .cp-bnc-figure figcaption {display:grid; gap:.1rem; color:#503924; font-size:.77rem; overflow-wrap:anywhere}
+.cp-bnc-panel .cp-bnc-figure svg {
+  display:block; width:100%; height:auto; margin-top:.18rem; border:1px solid #9c805b;
+  background:#f9eedc; font:10px var(--font-sans,system-ui,sans-serif); color:#513d28;
+}
+.cp-bnc-panel .cp-bnc-figure text {fill:currentColor}
+.cp-bnc-panel .cp-bnc-figure .cp-bnc-axis-label {font-weight:700}
+.cp-bnc-panel .cp-bnc-plot-bg {fill:#fff8e8}
+.cp-bnc-panel .cp-bnc-plot-grid {stroke:#ccb696;stroke-width:.75}
+.cp-bnc-panel .cp-bnc-plot-zero {stroke:#8d765a;stroke-width:1;stroke-dasharray:2 3}
+.cp-bnc-panel .cp-bnc-plot-trace {stroke:#624021;stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}

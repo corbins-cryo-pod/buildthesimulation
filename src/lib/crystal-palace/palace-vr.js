@@ -1,3 +1,4 @@
+import { createRefinedExterior, EXTERIOR_VIEWS } from './exterior-scene.js';
 import {createAppLauncher} from './browser-apps.js';
 import {chairRadius, createRollingChairs} from './rolling-chair.js';
 import {manipulationAxes} from './two-hand-transform.js';
@@ -37,6 +38,13 @@ import {createConstructionMode} from './palace-construction.js';
 import {createPalaceAvatar, AVATARS} from './palace-avatar.js';
 import {createDesktopMonitors} from './desktop-monitors.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
+import {createBncPatchRuntime} from './bnc-patch-runtime.js';
+import {createBncPatchPanel} from './bnc-patch-panel.js';
+import {BNC_AUDIT_COUNTS} from './bnc-port-catalog.js';
+import {prepareReconstructedOptics} from './bnc-reconstructed-optics.js';
+import {prepareHekaRoomBnc} from './bnc-heka-room.js';
+import {createBncScopePreview} from './bnc-scope-preview.js';
+import './bnc-patch-panel.css';
 import './palace-vr.css';
 
 const workbenchView = {id:'workbench',label:'Curved workbench',x:.54982,z:1.24188,y:0,yaw:-2.09688,pitch:-.26};
@@ -59,7 +67,8 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" class="palace-avatar-enter" disabled>Avatar</button>
   <label class="palace-destination">Location <select disabled aria-label="Move to location"></select></label>
   <label class="palace-quality">Detail <select aria-label="Scene detail"><option value="detailed">Detailed</option><option value="light">Lightweight</option></select></label>
-  <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option></select></label>
+  <label class="palace-target">Interaction <select aria-label="Interaction mode"><option value="parts" selected>Operate controls</option><option value="station">Move instruments</option><option value="inspect">Read equipment references</option><option value="patch">Patch BNC cables</option></select></label>
+  <button type="button" class="palace-patch-panel" disabled>BNC patch panel</button>
   <button type="button" class="palace-reset" disabled>Reset equipment</button>
   <button type="button" class="palace-fullscreen">Full screen</button>
   <button type="button" class="palace-retry" hidden>Retry loading</button>
@@ -88,6 +97,9 @@ const smoothAxis = value => Math.abs(value) < DEADZONE ? 0
 function disposeModel(object) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
   object.traverse(child => {
+    // The instance matrix/color buffers belong to the mesh, not to its
+    // shared leaf or tree geometry. Release them when changing detail tiers.
+    if (child.isInstancedMesh) child.dispose();
     if (child.geometry) geometries.add(child.geometry);
     if (child.material) for (const material of [].concat(child.material)) materials.add(material);
   });
@@ -136,6 +148,7 @@ export default function initPalaceVR(root) {
   const fullButton = root.querySelector('.palace-fullscreen');
   const retry = root.querySelector('.palace-retry');
   const targetMenu = root.querySelector('.palace-target select');
+  const patchButton = root.querySelector('.palace-patch-panel');
   targetMenu.value = 'parts';
   const resetEquipment = root.querySelector('.palace-reset');
   const announce = message => { if (!closed) root.querySelector('.palace-status').textContent = message; };
@@ -227,7 +240,7 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav;
+  let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[];
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
   const monitorsButton=root.querySelector('.palace-monitors-enter');
@@ -464,6 +477,16 @@ export default function initPalaceVR(root) {
   }
   const consoleRay = new THREE.Raycaster();
   const consolePointer = new THREE.Vector2();
+  let patch, patchPanel, patchHand;
+  function desktopPatchRay(event) {
+    const bounds=canvas.getBoundingClientRect();
+    if(document.pointerLockElement===canvas)consolePointer.set(0,0);
+    else consolePointer.set(2*(event.clientX-bounds.left)/bounds.width-1,1-2*(event.clientY-bounds.top)/bounds.height);
+    camera.updateWorldMatrix(true,false);
+    consoleRay.setFromCamera(consolePointer,camera);
+    consoleRay.far=4.25;
+    return consoleRay;
+  }
   let clickedConsole = false;
   listen(canvas, 'pointerdown', event => {
     clickedConsole = false;
@@ -483,6 +506,9 @@ export default function initPalaceVR(root) {
     if(!handled)handled=useDesk(referenceRay);
     if(!handled)handled=referencePanel.select(referenceRay);
     if(!handled)handled=environmentControls.selectWallRay(consoleRay.ray);
+    if(!handled && targetMenu.value==='patch' && !environmentControls.isOpen) {
+      handled=patch?.pick(desktopPatchRay(event),{allowDrop:true,eye:eyePosition});
+    }
     if(!handled && targetMenu.value==='inspect' && !environmentControls.isOpen) {
       referenceRay.far=18;
       handled=openReference(referenceRay,camera);
@@ -500,6 +526,9 @@ export default function initPalaceVR(root) {
     canvas.setPointerCapture(e.pointerId);
   });
   listen(canvas,'pointermove',e => {
+    if(targetMenu.value==='patch' && patch?.isHolding() && !atlas.isOpen && !desk.isOpen){
+      patch.aim(desktopPatchRay(e),eyePosition,performance.now());return;
+    }
     if (document.pointerLockElement===canvas) { look(e.movementX,e.movementY); return; }
     if (e.pointerId!==dragId) return;
     look(e.clientX-lastX,e.clientY-lastY); lastX=e.clientX; lastY=e.clientY;
@@ -565,6 +594,18 @@ export default function initPalaceVR(root) {
     onPartTransform: daylight.invalidateShadows,
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
+  });
+  let patchStorage;
+  try {patchStorage=window.localStorage;} catch {}
+  patch=createBncPatchRuntime({parent:scene,targets:equipmentTargets,announce,persist:patchStorage,detailed,
+    onChange:()=>patchPanel?.refresh(),occluded:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
+  const scopePreview=createBncScopePreview({parent:scene,targets:equipmentTargets,state:patch.state});
+  patchPanel=createBncPatchPanel({host:stage,state:patch.state,ports:patch.ports,
+    coverage:BNC_AUDIT_COUNTS,isPortRendered:patch.isPortRendered,
+    onChange:()=>patch.commit(),onClose:()=>canvas.focus({preventScroll:true})});
+  listen(patchButton,'click',()=>{
+    if (!ready||construction?.active||renderer.xr.isPresenting)return;
+    selectMode('patch');patchPanel.show();
   });
   const targets = createTableInteraction({
     equipment: equipmentTargets,
@@ -665,7 +706,10 @@ export default function initPalaceVR(root) {
         const direction=inVR?headForward:camera.getWorldDirection(new THREE.Vector3());
         return monitors.act(key.slice(8),eye,direction,inVR);
       }
-      if(key.startsWith('mode:')){selectMode(key.slice(5));return {tab:key.endsWith('construction')?'build':'modes'};}
+      if(key.startsWith('mode:')){
+        const mode=key.slice(5);selectMode(mode);
+        return {tab:mode==='construction'?'build':'modes',close:mode==='patch'};
+      }
       if(key==='atlas'||key==='desk'){if(construction?.active)return {note:'Exit construction to use scientific exhibits.'};commandMenu.close();if(key==='atlas')visitAtlas();else visitDesk();return {close:true};}
       if(key.startsWith('location:')||key==='entrance'){const i=key==='entrance'?destinations.findIndex(p=>p.id===nav.spawn.id):Number(key.slice(9));if(i<0&&nav.spawn){place(null,nav.spawn);return {close:true};}const p=destinations[i];if(!p||nav.floorAt(p.x,p.z,p.y)===null)return {note:'Location is blocked by the current layout.'};jumpTo(i);return {close:true};}
       if(key.startsWith('build:')){
@@ -734,7 +778,7 @@ export default function initPalaceVR(root) {
     canvas, camera, scene, renderer, controllers, targets, announce,
     handBlocked: controller => chairs.pushing(controllers.find(h=>h.controller===controller)?.grip),
     wholeStation: () => targetMenu.value === 'station',
-    enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
+    enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && !['inspect','patch'].includes(targetMenu.value),
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
@@ -743,10 +787,15 @@ export default function initPalaceVR(root) {
     atlas.close();
     referencePanel.close();
     equipmentGrab.cancelAll();
+    const inPatch=targetMenu.value==='patch';
+    patch.setEnabled(inPatch);
+    if(!inPatch){patchPanel.hide();patchHand=null;}
     controlHelp.innerHTML = targetMenu.value === 'station'
       ? '<span>Drag an instrument to move it. Lift up to 45 lb easily, up to 90 lb slowly, and push heavier equipment along its support. Scroll to change reach, Q or E to turn, Escape to cancel.</span><span>Drag an instrument to move it.</span> In VR, aim both controllers at one instrument and hold both side grips. Move your hands together to carry it, or sweep one around the other to turn it. The left stick nudges horizontally. The right stick turns and raises or lowers it. Release either grip to continue one-handed. B or Y restores the last instrument you moved. Use the control center beside the south door for lighting and weather, or click the left thumbstick.'
       : targetMenu.value === 'inspect'
         ? 'Click or tap an instrument to read its panel inside the lab. Use the Photos and Documentation tabs. On a keyboard, use the arrow keys and Enter. Close the panel or press Escape to return to the room.'
+        : inPatch
+          ? 'Select a BNC jack to seat the first plug. Aim the free end at another BNC jack and select again. Select an existing plug to unpatch it. In VR, use the trigger. The browser patch panel lists documented ports and offers a virtual test signal.'
         : operateHelp;
   });
   listen(resetEquipment, 'click', () => {
@@ -783,6 +832,11 @@ export default function initPalaceVR(root) {
         if(useAtlasFixture(referenceRay))return;
         if(referencePanel.select(referenceRay))return;
         if(environmentControls.selectXR(item.controller))return;
+        if(ready && targetMenu.value==='patch' && !environmentControls.isOpen &&
+            patch.pick(referenceRay,{allowDrop:true,eye:eyePosition})){
+          patchHand=patch.isHolding()?item.controller:null;
+          return;
+        }
         if(ready && !environmentControls.isOpen && openReference(referenceRay,renderer.xr.getCamera())){
           for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
           preview.visible=false;
@@ -921,6 +975,7 @@ export default function initPalaceVR(root) {
     placeMenu.disabled=!ready||!!construction?.active;
     resetEquipment.disabled=!ready||!!construction?.active;
     buildButton.disabled=!ready||!construction;commandButton.disabled=monitorsButton.disabled=avatarButton.disabled=!ready;
+    patchButton.disabled=!ready||!!construction?.active||renderer.xr.isPresenting;
   }
   if (navigator.xr && window.isSecureContext) {
     navigator.xr.isSessionSupported('immersive-vr').then(yes=>{
@@ -949,6 +1004,7 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    patchPanel.hide();
     avatar.sessionChange();
     if(desk.isOpen)desk.open(true);
     reopenAtlasXR=atlas.isOpen;atlas.close();
@@ -1009,6 +1065,13 @@ export default function initPalaceVR(root) {
       }else{
         camera.getWorldPosition(avatarEye);camera.getWorldDirection(avatarForward);
       }
+      if(renderer.xr.isPresenting&&patchHand?.visible&&patch.isHolding()){
+        patchHand.getWorldPosition(referenceRay.ray.origin);
+        patchHand.getWorldQuaternion(rayQuat);
+        referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
+        referenceRay.far=4;
+        patch.aim(referenceRay,eyePosition,time);
+      }
       avatar.update(avatarEye,avatarForward,feet.y,controllers,dt,renderer.xr.isPresenting,effectivePosture());
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
@@ -1019,6 +1082,8 @@ export default function initPalaceVR(root) {
       physics.setPlayerPosition(feet);
       physics.update(elapsed);
       equipmentGrab.update(time,gripAxes);
+      patch.update(time,eyePosition);
+      scopePreview.update(time,eyePosition);
     }
     renderer.render(scene,camera);
     if(ready && !poster.hidden)poster.hidden=true;
@@ -1070,9 +1135,36 @@ export default function initPalaceVR(root) {
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
     if (id === 'forest') {
+      let refinedExterior;
       try {
-        const planting = createPalacePlanting(gltf.scene, detailed);
-        scene.add(planting);
+        refinedExterior = createRefinedExterior(gltf.scene, {
+          detailed, walking:true, report: (name, error) => console.warn('Palace exterior ' + name, error),
+        });
+        scene.add(refinedExterior.group);
+        exteriorWalk=refinedExterior.walk;
+        if(exteriorWalk?.locations?.length){
+          scene.add(exteriorWalk.group);
+          nav.setExteriorWalk(exteriorWalk);
+          if(originalNav!==nav)originalNav?.setExteriorWalk(exteriorWalk);
+          const outdoor=document.createElement('optgroup');
+          outdoor.label='Garden paths';
+          const deepLink=new URL(location.href).searchParams.get('location');
+          let requested=-1;
+          for(const point of exteriorWalk.locations){
+            const index=destinations.push(point)-1;
+            outdoor.append(new Option(point.label,String(index)));
+            if(point.id===deepLink)requested=index;
+          }
+          placeMenu.append(outdoor);
+          if(requested>=0)jumpTo(requested);
+          commandMenu?.refresh();
+        }
+      } catch (error) {
+        // Preserve the original forest if the enhancement cannot be assembled.
+        console.warn('Palace exterior habitats', error);
+      }
+      try {
+        scene.add(createPalacePlanting(gltf.scene, detailed, refinedExterior));
       } catch (error) {
         // Exterior decoration must never prevent the laboratory from loading.
         console.warn('Palace exterior planting', error);
@@ -1086,6 +1178,8 @@ export default function initPalaceVR(root) {
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
           hideLegacyBenchMeshes(group);
+          prepareReconstructedOptics(group);
+          prepareHekaRoomBnc(group);
           daylight.prepareModel('machines', group);
           lamps.prepare(group);
         },
@@ -1147,10 +1241,16 @@ export default function initPalaceVR(root) {
         // Loose props omitted by the owner export are not spawned.
         construction=createConstructionMode({scene,host:root,layout:revisedLayout,footprints:benches.sourceFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
           prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows();},
-          onNavigation(next){nav=next;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);},
+          onNavigation(next){
+            nav=next;
+            if(exteriorWalk?.locations?.length)nav.setExteriorWalk(exteriorWalk);
+            if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);
+          },
           onActive(active){
             if(active&&chairs.riding){chairs.leave();fitPosture();}chairs.visible(!active);
             furniture.group.visible=!active;if(originalMachines)originalMachines.visible=!active;
+            patch.setRoomVisible(!active);patchPanel.hide();
+            patchButton.disabled=active||renderer.xr.isPresenting||!ready;
             floorShadows?.setEnabled(!active);
             originalProps.forEach(p=>p.visible=!active);atlasFixture.visible=!active;desk.setVisible(!active);
             if(!active){nav=originalNav;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);}
@@ -1178,6 +1278,8 @@ export default function initPalaceVR(root) {
         if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
         places.push(atlasView,deskView);
         addGroup('Places', places);
+        addGroup('Exterior viewpoints', EXTERIOR_VIEWS.filter(view =>
+          nav.floorAt(view.x,view.z,view.y)===view.y));
         addGroup('Working controls', revisedControls.filter(p=>nav.floorAt(p.x,p.z,p.y??0)!==null));
         const requested = pendingVisit ?? new URL(location.href).searchParams.get('location');
         pendingVisit=null;
@@ -1227,6 +1329,7 @@ export default function initPalaceVR(root) {
     physics?.dispose();
     floorShadows?.dispose();
     desk.dispose();atlas.dispose();referencePanel.dispose();
+    patchPanel.dispose();patch.dispose();scopePreview.dispose();
     environmentControls.dispose();
     storm.dispose();
     lamps.dispose();
@@ -1269,7 +1372,7 @@ const monsteraOutlines = [
 ];
 const monsteraLengths = [.015,.03,.055,.085,.125,.175,.225,.275,.325,.375,.45,.65];
 
-function createPalacePlanting(forest, detailed) {
+function createPalacePlanting(forest, detailed, exterior) {
   const group = new THREE.Group();
   group.name = 'Exterior planting | Monstera, native-look grass and woody climbers';
   forest.updateMatrixWorld(true);
@@ -1295,6 +1398,11 @@ function createPalacePlanting(forest, detailed) {
   const safe=(x,z)=>Math.hypot(x,z)>17.65 && Math.abs(x)>2.15 && Math.abs(z)>2.15;
   function ground(x,z,checkWater=false) {
     if (!safe(x,z)) return null;
+    if (exterior) {
+      if (exterior.walk?.contains(x,z,.31)) return null;
+      const height = (checkWater ? exterior.samplePlantableGround : exterior.sampleHeight)(x,z);
+      return Number.isFinite(height) ? v(x,height,z) : null;
+    }
     ray.set(v(x,65,z),down);ray.near=0;ray.far=115;
     const hit=ray.intersectObjects(soil,false)[0];
     if (!hit || !Number.isFinite(hit.point.y)) return null;

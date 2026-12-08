@@ -1,3 +1,5 @@
+import { furnishApprovedTables } from './table-profiles.js';
+
 // All dimensions are metres. The source register is authoritative for station placement,
 // height and orientation. Only neighboring stations in the same radial row may share a top.
 const TAU = Math.PI * 2;
@@ -398,8 +400,9 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
     tables.push({id:'support-'+id,row,sourceIndices:[],polygon:corners(row),collisionBoxes:[row],
       modules:[{id:'support-'+id,index:3000,x,z,width:hx*1.7,depth:hz*2,yaw,front:1,supportOnly:true,lamp:null}],accessory:null,auxiliary:true});
   }
-  const extensions=tables.flatMap(t=>t.collisionBoxes);
-  return {tables,extensions,sourceFootprints,revisedFootprints,defaultPoses,
-    supportsOutline(points){return tables.some(t=>supported(points,t.polygon));},
+  const fitted=furnishApprovedTables(tables,sourceFootprints,revisedFootprints.stations,navigation,supported,corners);
+  const extensions=fitted.flatMap(t=>t.collisionBoxes);
+  return {tables:fitted,extensions,sourceFootprints,revisedFootprints,defaultPoses,
+    supportsOutline(points){return fitted.some(t=>supported(points,t.polygon));},
     audit:{totalStations:seen.size,tables:worktableCount,supportStands:tables.length-worktableCount,permanentCustomTables:exported.tables.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
 }

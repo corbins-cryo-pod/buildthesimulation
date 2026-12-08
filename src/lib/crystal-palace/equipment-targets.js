@@ -410,6 +410,16 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
       if (!station.delta.equals(IDENTITY)) visit(station.id,station.native,station.delta);
     }
   }
-  return { register, unregister, pick, begin, reset, restore, visitMoved, setPhysics, setDefaultPoses, applyPhysicsPose,
+  function portFrame(id,detailOnly=false) {
+    const station=stations.get(id);
+    if (!station) return null;
+    for (const rep of station.representations) {
+      if (detailOnly && rep===station.overview) continue;
+      const {binding:{node}}=rep;
+      if (visible(node) && Array.isArray(node.userData.equipmentBasis)) return node;
+    }
+    return null;
+  }
+  return { register, unregister, pick, begin, reset, restore, visitMoved, portFrame, setPhysics, setDefaultPoses, applyPhysicsPose,
     snapshot: () => structuredClone(saved), dispose };
 }

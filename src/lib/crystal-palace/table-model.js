@@ -5,6 +5,7 @@ import {
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {brushedRoughness,tableSurface} from './table-surfaces.js';
+import {tableBayDepth} from './table-profiles.js';
 
 const up=new Vector3(0,1,0), unit=new Vector3(1,1,1), identity=new Quaternion();
 const v=(x,y,z)=>new Vector3(x,y,z);
@@ -23,7 +24,10 @@ export function createTableModel(layout) {
   const steel=paint('Directional satin stainless',0xd4d9d8,.87,.31,{roughnessMap:grain});
   const bright=paint('Polished steel edges',0xc8ced0,.9,.19);
   const frame=paint('Deep olive enamel',0x565e51,.46,.33);
-  const enamel=paint('Drawer enamel',0x747c6d,.43,.34);
+  const enamel=paint('Graphite-olive drawer enamel',0x747c6d,.43,.34);
+  const sand=paint('Warm machine enamel',0xa49f8d,.39,.36);
+  const charcoal=paint('Charcoal instrument enamel',0x4d5552,.42,.34);
+  const ash=paint('Smoke bronze cabinet trim',0x95846b,.58,.32);
   const graphite=paint('Graphite lining',0x393c39,.21,.55);
   const brass=paint('Brushed brass hardware',0xb58e55,.77,.26);
   const glass=paint('Opal lamp lens',0xffe9c1,.05,.43,{emissive:0xffdd9a,emissiveIntensity:1.9});
@@ -34,7 +38,7 @@ export function createTableModel(layout) {
   const lampBase=turned([[.001,0],[.074,0],[.076,.003],[.071,.014],[.059,.019],[.036,.022],[.001,.022]]);
   const lens=turned([[0,-.046],[.058,-.049],[.077,-.051],[.077,-.048],[0,-.043]]);
   glass.side=DoubleSide;
-  const materials=[steel,bright,frame,enamel,graphite,brass,glass,proxyMaterial];
+  const materials=[steel,bright,frame,enamel,sand,charcoal,ash,graphite,brass,glass,proxyMaterial];
   const geometries=[box,tube,foot,shade,lampBase,lens],textures=[grain];
   const matrix=new Matrix4(),vector=new Vector3();
   const drivers=new Map();
@@ -74,9 +78,12 @@ export function createTableModel(layout) {
     drivers.set(object,driver);moving.push(driver);
     return object;
   }
-  function drawer(parent,m,id,{key,y,x,width,depth,height,tray=false,z=0}) {
-    const label=(tray?'Pull-out work shelf':height>.20?'Parts drawer':'Instrument drawer')+' · '+(m.stationId??m.id);
-    const p=joint(parent,id,key,label,zAxis,'slide',0,depth*.76,x,y,z);
+  function drawer(parent,m,id,{key,y,x,width,depth,height,tray=false,z=0,sign=1,travel=depth*.76,finish=enamel,style=''}) {
+    const label=(tray?'Pull-out work shelf':height>.20?'Parts drawer':'Instrument drawer')+' · '+(m.stationId??m.id)
+      +(sign<0?' · opposite aisle':'');
+    const p=joint(parent,id,key,label,zAxis,'slide',0,travel,x,y,z);
+    if(sign<0)p.rotation.y=Math.PI;
+    p.userData.face=sign===1?'front':'rear';
     const f=depth*.5-.014;
     if(tray){
       block(p,steel,0,.014,0,width-.018,.026,depth-.035);
@@ -87,8 +94,12 @@ export function createTableModel(layout) {
       block(p,steel,0,height*.33,-f+.013,width-.03,height*.59,.012);
       if(height<.19)for(const part of [-.17,.17])block(p,steel,width*part,.029,.015,.005,.047,depth-.092);
     }
-    block(p,tray?frame:enamel,0,height*.5,f,width-.012,height-.006,.023);
+    block(p,tray?frame:finish,0,height*.5,f,width-.012,height-.006,.023);
+    if(style==='cabinet'||style==='trestle'){
+      block(p,style==='cabinet'?ash:graphite,0,height*.20,f+.013,width-.032,.009,.005);
+    }
     const bar=Math.min(.112,width*.26),handleY=height*(tray?.5:.70);
+    p.userData.grip=[0,handleY,f+.047];
     for(const side of [-1,1])block(p,bright,side*bar,handleY,f+.025,.014,.015,.040);
     block(p,bright,0,handleY,f+.047,bar*2+.013,.016,.013);
     if(!tray && width>.35){
@@ -108,6 +119,55 @@ export function createTableModel(layout) {
     for(const [i,h] of [.294,.196,.154].entries()){
       drawer(parent,m,id,{key:'drawer'+(i+1),y,x,z,width:width-.047,depth:depth-.024,height:h});
       y+=h+.007;
+    }
+  }
+  // A center spine separates the opposing boxes. A drawer stays on its
+  // own rails and can never travel through the facing bank when both are open.
+  function fittedStorage(parent,table,m,id,width,depth){
+    const access=m.storageAccess??{},style=table.profile.style;
+    const front=access.front,rear=access.rear;
+    const sides=[{sign:1,max:front},{sign:-1,max:rear}].filter(o=>o.max);
+    if(!sides.length)return;
+    const dual=sides.length===2;
+    const cases={
+      bridge:{span:.69,levels:[.168,.147],top:.80,finish:sand,base:false},
+      scribe:{span:.64,levels:[.205,.161],top:.798,finish:sand,base:false},
+      rail:{span:.78,levels:[.164,.137],top:.806,finish:charcoal,base:false},
+      cabinet:{span:.63,levels:[.286,.197,.147],top:.807,finish:enamel,base:true},
+      pedestal:{span:.73,levels:[.295,.231,.132],top:.805,finish:sand,base:true},
+      trestle:{span:.83,levels:[.17,.132],top:.802,finish:charcoal,base:false},
+    };
+    const {span,levels,top,finish,base}=cases[style]??cases.bridge;
+    const shellW=Math.min(.735,width*span),shellD=Math.max(.15,depth-.112),edge=shellD/2;
+    const center=0,bottom=top-levels.reduce((n,h)=>n+h+.010,0);
+    const stop=dual?.035:0;
+    const splitD=dual?edge-stop:shellD-.028;
+    const depthBox=Math.max(.10,splitD-.011);
+    const oldIndex=Number.isFinite(Number((m.stationId??'').split('-')[1]))?
+      Number(m.stationId.split('-')[0])*13+Number(m.stationId.split('-')[1]):m.index;
+    const oldCabinet=m.cabinet||oldIndex%3===0||width>1.06;
+    // Glides and recessed kick plates provide one grounded silhouette, with
+    // open knee space under the elevated instrument banks.
+    for(const x of [-shellW/2+.011,shellW/2-.011])block(parent,frame,x,(top+bottom)/2,center,.022,top-bottom,shellD,true);
+    block(parent,frame,0,bottom-.009,center,shellW,.018,shellD,true);
+    if(base){
+      block(parent,graphite,0,Math.max(.07,bottom)*.50,0,shellW*.88,Math.max(.07,bottom)-.018,shellD*.76,true);
+      block(parent,bright,0,.023,0,shellW*.86,.027,shellD*.73,true);
+    }
+    if(dual)block(parent,frame,0,(top+bottom)/2,0,shellW,top-bottom,.033,true);
+    else block(parent,frame,0,(top+bottom)/2,-sides[0].sign*(edge-.015),shellW,top-bottom,.022,true);
+    for(const {sign,max} of sides){
+      const term=sign===1?'':'Rear';
+      const z=sign*(edge-depthBox/2);
+      let y=bottom+.012;
+      for(const [i,height] of levels.entries()){
+        // Preserve saved front joint names wherever that kind still exists.
+        // Rear names never alias a front instance on the same station.
+        const key=term ? 'drawerRear'+(i+1) : (i===0&&!oldCabinet?'workShelf':'drawer'+(i+1));
+        drawer(parent,m,id,{key,y,x:0,z,sign,width:shellW-.046,depth:depthBox,height,
+          travel:Math.min(max,depthBox*.78),finish,style});
+        y+=height+.010;
+      }
     }
   }
   function cubbies(parent,x,width,depth){
@@ -134,53 +194,43 @@ export function createTableModel(layout) {
     shape(head,lens,glass,v(0,-.045,0),unit);
     heads.push(head);
   }
-  // Reach to the actual rolled edges on joined, widened tops. Sampling near both
-  // module sides keeps a rectangular underframe within the curved outline.
-  function usableDepth(table,m,yaw){
-    const sin=Math.sin(yaw),cos=Math.cos(yaw);
-    let front=Infinity,back=Infinity;
-    for(const u of [-.46,0,.46]){
-      const x=m.x+u*m.width*cos,z=m.z-u*m.width*sin;
-      let pos=Infinity,neg=Infinity;
-      for(let i=0;i<table.polygon.length;i++){
-        const [ax,az]=table.polygon[i], [bx,bz]=table.polygon[(i+1)%table.polygon.length];
-        const dx=bx-ax,dz=bz-az,den=sin*dz-cos*dx;
-        if(Math.abs(den)<1e-8)continue;
-        const along=((ax-x)*cos-(az-z)*sin)/den;
-        if(along < 0 || along>1)continue;
-        const t=((ax-x)*dz-(az-z)*dx)/den;
-        if(t>=0)pos=Math.min(pos,t);else neg=Math.min(neg,-t);
-      }
-      front=Math.min(front,pos);back=Math.min(back,neg);
-    }
-    if(!Number.isFinite(front+back))return {offset:0,depth:m.depth};
-    return {offset:(front-back)/2,depth:front+back};
-  }
   function module(table,m){
     const parent=new Group(), {width}=m;
     parent.rotation.y=m.yaw+(m.front===-1?Math.PI:0);
-    const {offset,depth}=usableDepth(table,m,parent.rotation.y);
+    const {offset,depth}=tableBayDepth(table,m,parent.rotation.y);
     parent.position.set(m.x+Math.sin(parent.rotation.y)*offset,0,m.z+Math.cos(parent.rotation.y)*offset);
-    parent.name='Bench '+(m.stationId??m.id);
+    parent.name=(table.profile?.name??'Bench')+' · '+(m.stationId??m.id);
+    parent.userData.tableId=table.id;
     group.add(parent);
     const id='prop-table-'+(m.stationId??m.id);
-    const edge=depth/2-.058,side=width/2-.04;
+    const style=table.profile?.style;
+    const edge=depth/2-.058,side=Math.max(.08,width/2-.04);
     // Welded rectangular tubing, rear stretcher and levelling glides.
     for(const x of [-side,side]){
       for(const z of [-edge,edge]){
-        block(parent,bright,x,.44,z,.031,.785,.031);
+        if(style==='trestle'||style==='pedestal'){
+          const rise=style==='trestle'?.13:.04;
+          const leanStyle=style==='trestle'?.072:.052;
+          const legX=Math.sign(x)*Math.max(.028,Math.abs(x)-leanStyle);
+          const footZ=Math.sign(z)*Math.max(.055,Math.abs(z)-.022);
+          rod(parent,bright,[legX,.04,footZ],[x,.825,Math.sign(z)*(Math.abs(z)-rise)],style==='trestle'?.019:.021);
+        }else block(parent,bright,x,.44,z,style==='rail'?.022:.031,.785,style==='bridge'?.04:.031);
         shape(parent,foot,graphite,v(x,.027,z),v(.024,.026,.024));
       }
       block(parent,bright,x,.159,0,.020,.023,2*edge);
     }
-    block(parent,bright,0,.16,-edge,width-.07,.025,.021);
+    if(style==='trestle'){
+      block(parent,frame,0,.355,0,width-.069,.041,.029);
+    }else if(!style||style==='rail'||style==='bridge')block(parent,bright,0,.16,-edge,width-.07,.025,.021);
     for(const z of [-edge,edge])block(parent,frame,0,.831,z,width-.065,.047,.027);
     if(m.supportOnly)return;
     // Tool IDs retain their cabinetry and saved joints if a footprint list is reordered.
     const [category,number]=(m.stationId??'').split('-').map(Number);
     const index=Number.isFinite(number) ? category*13+number : m.index;
     const bankWidth=Math.min(width*.56,.505), bankX=-(width-bankWidth)*.46;
-    if(!m.cabinet && index%10===2){
+    if(table.profile){
+      fittedStorage(parent,table,m,id,width,depth);
+    }else if(!m.cabinet && index%10===2){
       cubbies(parent,0,Math.min(width-.098,.70),depth-.035);
     }else if(m.cabinet || index%3===0 || width>1.06){
       cabinet(parent,m,id,bankX,bankWidth,depth-.084);
