@@ -220,8 +220,12 @@ export default function initPalaceVR(root) {
   }
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
   function openReference(ray,camera) {
+    // A trigger press on a cabinet or an empty row of its operator panel
+    // must not open the handbook behind it. Inspect explicitly switches views.
+    if(instruments.active && targetMenu.value!=='inspect')return false;
     const station=equipmentTargets.pick(ray,{wholeStation:true});
     if(!station || controllers.some(hand=>equipmentGrab?.isHolding(hand.controller)) || !referencePanel.open(station,camera))return false;
+    instruments.close();
     resetInput();
     return true;
   }

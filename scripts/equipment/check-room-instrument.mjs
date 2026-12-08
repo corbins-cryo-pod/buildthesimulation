@@ -1,8 +1,9 @@
 // Browser fixture for test-room-instrument-controls.py. Uses the production
 // adapter and the exhibit's original geometry, ray selection and command code.
-import {HemisphereLight,PerspectiveCamera,Scene,Vector3,WebGLRenderer} from 'three';
+import {HemisphereLight,PerspectiveCamera,Raycaster,Scene,Vector3,WebGLRenderer} from 'three';
 import {loadInstrumentDocument} from '../../src/lib/crystal-palace/instrument-package.js';
 import {createInstrumentHost,createInstrumentMirror} from '../../src/lib/crystal-palace/instrument-host.js';
+import {createInstrumentPanel} from '../../src/lib/crystal-palace/instrument-panel.js';
 import records from '../../src/lib/crystal-palace/instrument-packages.json' with {type:'json'};
 
 export const ids=Object.keys(records);
@@ -16,7 +17,7 @@ function sampleControls(host) {
   const targets=new Map(),origin=new Vector3(),direction=new Vector3(),center=new Vector3(),size=new Vector3();
   host.scene.traverse(mesh=>{
     // Several instruments deliberately use separate invisible picking volumes.
-    if(!mesh.isMesh)return;
+    if(!mesh.isMesh||!host.isEquipment(mesh))return;
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
     const box=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
     box.getCenter(center);
@@ -32,10 +33,69 @@ function sampleControls(host) {
   return targets;
 }
 
+// Regression examples from the pinned source scenes. The operator tablet can
+// sit in the same group as the equipment LCD or consist of individual tiles.
+function checkStudioGeometry(id,host,mirror) {
+  const expected={
+    '02-03':{menu:540}, '05-03':{menu:1024,lcd:512,slab:5},
+    '07-14':{menu:640,slab:4.1}, '12-02':{menu:1024,slab:1.3},
+    '14-01':{menu:1200,lcd:500,slab:1.32}
+  }[id];
+  if(!expected)return;
+  const visible=new Set(mirror.group.children.filter(n=>n.visible).map(n=>n.geometry));
+  const seen=new Set();
+  host.scene.traverseVisible(node=>{
+    const canvas=node.material?.map?.isCanvasTexture && node.material.map.image;
+    let role;
+    if(canvas?.width===expected.menu)role='menu';
+    if(expected.lcd && canvas?.width===expected.lcd)role='lcd';
+    if(node.geometry?.type==='BoxGeometry' && node.geometry.parameters.width===expected.slab)role='slab';
+    if(!role)return;
+    seen.add(role);
+    if(visible.has(node.geometry)!==(role==='lcd'))throw Error('Incorrect room visibility for '+role);
+  });
+  for(const role of Object.keys(expected))if(!seen.has(role))throw Error('Missing source fixture: '+role);
+}
+
+// Use rays against the same panel mesh and button handlers as the Palace.
+// Both pointer indices must reach a real exhibit control through this panel.
+async function operatePanel(panel,hand,host,commandCount) {
+  const ray=new Raycaster(new Vector3(),new Vector3(0,0,-1));
+  function pick(x,y) {
+    const point=new Vector3((x/840-.5)*.46,(.5-y/760)*.46*760/840,1);
+    ray.ray.origin.copy(point);
+    return panel.pick(ray);
+  }
+  function tryControls() {
+    do {
+      for(let row=0;row<6;row++) {
+        const hit=pick(420,116+row*76);
+        if(!hit)continue;
+        const before=commandCount();
+        hit.press(hand)?.(false);
+        if(commandCount()>before)return hit.label;
+      }
+      const next=pick(695,670);
+      if(next?.label!=='Next')break;
+      next.press(hand);
+    }while(true);
+  }
+  const first=tryControls();
+  if(first)return first;
+  // Moving mechanisms can disable their controls until travel finishes.
+  for(let i=0;i<40;i++){await new Promise(resolve=>setTimeout(resolve,40));host.tick();}
+  panel.render();
+  let previous;
+  while((previous=pick(135,670))?.label==='Previous')previous.press(hand);
+  const afterTravel=tryControls();
+  if(afterTravel)return afterTravel;
+  throw Error('No shared panel control dispatched on pointer '+hand);
+}
+
 export async function check(id) {
   const frame=document.createElement('iframe');
   frame.style.cssText='position:absolute;left:-2000px;width:960px;height:720px';
-  const host=createInstrumentHost(frame),mirror=createInstrumentMirror(host);
+  const host=createInstrumentHost(frame,id),mirror=createInstrumentMirror(host);
   const source=await loadInstrumentDocument(id,records[id]);
   frame.palaceBench=host;frame.srcdoc=source.html;document.body.append(frame);
   try{
@@ -51,8 +111,9 @@ export async function check(id) {
     scene.add(mirror.group);renderer.render(scene,camera);
     const triangles=renderer.info.render.triangles;
     if(!triangles)throw Error('No instrument geometry rendered');
+    checkStudioGeometry(id,host,mirror);
     const targets=sampleControls(host);
-    if(!targets.size)throw Error('No labeled direct control');
+
     let dispatched=0;
     const dispatch=host.command;
     host.command=(args,name)=>{dispatch(args,name);dispatched++;}; // A hover returns by throwing before this increment.
@@ -67,6 +128,7 @@ export async function check(id) {
     let index=0;
     for(const ray of targets.values())operate(ray,index++%2);
     for(const hand of [0,1]){
+      if(!targets.size)break;
       // An action can replace a panel or move its hit volumes. Reacquire its
       // current targets after the next animation frame before testing that hand.
       const deadline=performance.now()+3500;
@@ -78,6 +140,14 @@ export async function check(id) {
       }
       if(!attempts[hand])throw Error('Controller '+hand+' had no operable target');
     }
-    return {triangles,labels:targets.size,actions:attempts[0]+attempts[1]};
+    const panels=[];
+    for(const hand of [0,1]){
+      const panel=createInstrumentPanel(id,host.doc,()=>{});
+      try{
+        scene.add(panel.mesh);panel.mesh.updateMatrixWorld();
+        panels.push(await operatePanel(panel,hand,host,()=>dispatched));
+      }finally{panel.dispose();}
+    }
+    return {triangles,labels:targets.size,actions:attempts[0]+attempts[1],panels};
   }finally{mirror.dispose();frame.remove();source.dispose();}
 }

@@ -1,5 +1,7 @@
 import { Box3, EventDispatcher, Group, Matrix4, Quaternion, Vector3 } from 'three';
 
+import {createEquipmentGeometry} from './instrument-geometry.js';
+
 const probeComplete = Symbol('instrument command');
 const forward = new Vector3(0,0,-1);
 const clean = value => String(value ?? '').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_./-]+/g,' ').replace(/\s+/g,' ').trim();
@@ -25,10 +27,11 @@ function commandLabel(doc, command, hit, value) {
 
 // A same-origin exhibit supplies meshes, canvas displays, target selection and
 // state. Only the Palace renderer draws them. There is no second XR session.
-export function createInstrumentHost(frame) {
+export function createInstrumentHost(frame,id) {
+  const equipment=createEquipmentGeometry(id);
   const controllers=[new Group(),new Group()];
   const models=[];
-  let lastHit=null;
+  let lastHit=null, selecting=false;
   const xr=new EventDispatcher();
   Object.assign(xr,{isPresenting:false,enabled:true,getController:i=>controllers[i],
     getCamera:()=>({cameras:[]}),getSession:()=>null,setReferenceSpaceType(){},setFramebufferScaleFactor(){}});
@@ -80,18 +83,19 @@ export function createInstrumentHost(frame) {
     const hand=controllers[index];
     if(dry){savedPosition.copy(hand.position);savedRotation.copy(hand.quaternion);}
     pose(ray,index);
-    probe=dry;command=null;lastHit=null;
+    selecting=true;probe=dry;command=null;lastHit=null;
     try{
       hand.dispatchEvent({type:'selectstart'});
       hand.dispatchEvent({type:'select'});
     } catch(e){if(e!==probeComplete)throw e;}
     finally{
-      probe=false;
+      selecting=false;probe=false;
       if(dry){hand.position.copy(savedPosition);hand.quaternion.copy(savedRotation);hand.updateWorldMatrix(true,false);}
     }
     return command;
   }
-  return {renderer,bindWindow,model:root=>models.push(root),models,controllers,tick,input,
+  return {renderer,bindWindow,model(root){equipment.register(root);models.push(root);},models,controllers,tick,input,
+    isEquipment:equipment.includes,
     release:index=>controllers[index].dispatchEvent({type:'selectend'}),
     command(args,name) {
       if(!probe)return;
@@ -103,6 +107,8 @@ export function createInstrumentHost(frame) {
       throw probeComplete;
     },
     hits(list){
+      if(!selecting)return list;
+      list=list.filter(hit=>equipment.includes(hit.object));
       if(!probe)return list;
       if(list.length)lastHit=list[0];
       // Authored pickers can skip a cover, a hidden mesh, or an empty panel
@@ -116,20 +122,9 @@ export function createInstrumentHost(frame) {
   };
 }
 
-const ignored=/^(?:ground|floor|grid|backdrop|environment floor|shadow plane)(?:$|[ _.-])/i;
 function drawable(node){return node.isMesh||node.isLine||node.isPoints||node.isSprite;}
-function stageDecoration(node,modelSet,controllerSet) {
-  for(let n=node;n;n=n.parent){
-    if(modelSet.has(n))return false;
-    if(controllerSet.has(n)||n.isCamera||n.type==='GridHelper'||n.type==='AxesHelper'||ignored.test(n.name))return true;
-  }
-  // Unnamed ground planes in the standalone studios are horizontal, often
-  // hundreds of times wider than the instrument. Keep upright operator screens.
-  return node.geometry?.type==='PlaneGeometry' && Math.abs(node.matrixWorld.elements[9])>.95;
-}
-
 export function createInstrumentMirror(host) {
-  const group=new Group(),copies=new Map(), modelSet=new Set(),controllerSet=new Set(host.controllers);
+  const group=new Group(),copies=new Map();
   const resources=new Set();
   function remember(material) {
     if (!material||resources.has(material))return;
@@ -138,10 +133,9 @@ export function createInstrumentMirror(host) {
   }
   function sync() {
     if(!host.scene)return;
-    for(const root of host.models)modelSet.add(root);
     const current=new Set();
     host.scene.traverseVisible(node=>{
-      if(!drawable(node)||stageDecoration(node,modelSet,controllerSet))return;
+      if(!drawable(node)||!host.isEquipment(node))return;
       current.add(node);
       let copy=copies.get(node);
       if(!copy){
@@ -159,12 +153,15 @@ export function createInstrumentMirror(host) {
     for(const [node,copy] of copies)if(!current.has(node))copy.visible=false;
   }
   function modelBounds() {
-    const bounds=new Box3();
-    for(const root of modelSet)if(root.parent)bounds.expandByObject(root);
-    if(bounds.isEmpty())for(const copy of copies.values()){
-      if(copy.geometry?.type==='PlaneGeometry'||!copy.visible)continue;
-      copy.geometry?.computeBoundingBox();
-      if(copy.geometry?.boundingBox)bounds.union(copy.geometry.boundingBox.clone().applyMatrix4(copy.matrix));
+    const bounds=new Box3(),part=new Box3();
+    for(const root of host.models) {
+      if(!root.parent)continue;
+      root.traverse(node=>{
+        if(!node.geometry||!host.isEquipment(node))return;
+        const geometry=node.isInstancedMesh||node.isSkinnedMesh?node:node.geometry;
+        if(!geometry.boundingBox)geometry.computeBoundingBox();
+        if(geometry.boundingBox)bounds.union(part.copy(geometry.boundingBox).applyMatrix4(node.matrixWorld));
+      });
     }
     return bounds;
   }

@@ -30,7 +30,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked}
     const frame=document.createElement('iframe');
     frame.title='Instrument simulation';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
     frame.style.cssText='position:absolute;width:960px;height:720px;left:-10000px;top:0;pointer-events:none;visibility:hidden;border:0';
-    const host=createInstrumentHost(frame),mirror=createInstrumentMirror(host);
+    const host=createInstrumentHost(frame,id),mirror=createInstrumentMirror(host);
     const run={id,title:hit.label,abort:new AbortController(),frame,host,mirror,anchor:new Group(),pressed:new Map(),since:performance.now()};
     active=run;frame.palaceBench=host;
     try {
