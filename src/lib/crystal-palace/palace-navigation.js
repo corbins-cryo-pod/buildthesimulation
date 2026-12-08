@@ -190,16 +190,24 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     if (steps > 1024 || !steps) return {x,y,z};
     const sx = dx/steps, sz = dz/steps;
     for (let k = 0; k < steps; k++) {
-      let advanced=false;
-      for (const [nextX,nextZ] of [[x+sx,z+sz],[x+sx,z],[x,z+sz]]) {
-        if (nextX===x&&nextZ===z) continue;
+      function advance(nextX,nextZ){
+        if(nextX===x&&nextZ===z)return false;
         const nextY=floorAt(nextX,nextZ,y,cushion);
         // Project analog/head movement onto the deck without letting a
         // diagonal step snap to a disconnected terrace above or below.
-        if(nextY===null || Math.abs(nextY-y)>.085+Math.hypot(nextX-x,nextZ-z)*.22)continue;
-        x=nextX;y=nextY;z=nextZ;advanced=true;break;
+        if(nextY===null || Math.abs(nextY-y)>.085+Math.hypot(nextX-x,nextZ-z)*.22)return false;
+        x=nextX;y=nextY;z=nextZ;return true;
       }
-      if(!advanced)break;
+      if(advance(x+sx,z+sz))continue;
+      if(exteriorWalk?.slideAlongEdge&&apothem(x,z)>groundRadius+.50&&!onLanding(x,z,0)){
+        const slide=exteriorWalk.slideAlongEdge(x,z,y,sx,sz,cushion);
+        if(slide&&advance(slide.x,slide.z))continue;
+        // Settle up to (never beyond) a closed edge rather than stopping a
+        // whole input sample early. Never use axis-biased sliding outdoors.
+        for(const f of [.5,.25,.125])if(advance(x+sx*f,z+sz*f))break;
+        break;
+      }
+      if(!advance(x+sx,z)&&!advance(x,z+sz))break;
     }
     return {x,y,z};
   }
