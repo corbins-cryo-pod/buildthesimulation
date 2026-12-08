@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {projectorHome, projectorSize} from './hologram-station.js';
-import {createHologramGrip} from './hologram-grip.js';
-import {hologramSubjects, loadHologramSpecimen} from './hologram-specimens.js';
+import {createHologramGrip,clampHologramSize} from './hologram-grip.js';
+import {disposeHologramContent,hologramSubjects, loadHologramSpecimen} from './hologram-specimens.js';
 
 export function createPalaceHologram({scene, makeRoom, disposeModel, getView, loadSpecimen = loadHologramSpecimen}) {
   const root = new THREE.Group(), bounds = new THREE.Box3();
@@ -22,7 +22,7 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     room = null;
     for (const item of [...root.children]) {
       item.removeFromParent();
-      disposeModel(item);
+      disposeHologramContent(item.children[0],disposeModel);
     }
     root.visible = false;
     subject = null;
@@ -47,8 +47,8 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     root.scale.setScalar(.48);
     root.updateMatrixWorld(true);
   }
-  async function show(id, stillWanted = () => true) {
-    if (!Object.hasOwn(hologramSubjects, id)) return false;
+  async function show(id, stillWanted = () => true, entry) {
+    if (!Object.hasOwn(hologramSubjects, id) && (!entry || entry.id!==id)) return false;
     cancelLoad();
     message = '';
     if (subject === id) { dock(); return true; }
@@ -59,8 +59,8 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
       if (id === 'room') {
         nextRoom = makeRoom();
         content = nextRoom.root;
-      } else content = await loadSpecimen(id, request.signal);
-      if (request.signal.aborted || !stillWanted()) { disposeModel(content); return false; }
+      } else content = await loadSpecimen(id, request.signal,entry);
+      if (request.signal.aborted || !stillWanted()) { disposeHologramContent(content,disposeModel); return false; }
       const box = new THREE.Box3().setFromObject(content);
       box.getSize(size);
       const extent = Math.max(size.x, size.y, size.z);
@@ -79,8 +79,8 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
       root.visible = true;
       return true;
     } catch {
-      if (content && !content.parent) disposeModel(content);
-      if (!request.signal.aborted) message = 'Could not load ' + hologramSubjects[id][0] + '. Select it to retry.';
+      if (content && !content.parent) disposeHologramContent(content,disposeModel);
+      if (!request.signal.aborted) message = 'Could not load ' + (entry?.label??hologramSubjects[id][0]) + '. Select it to retry.';
       return false;
     } finally {
       if (job === request) job = null;
@@ -91,6 +91,19 @@ export function createPalaceHologram({scene, makeRoom, disposeModel, getView, lo
     root, grip, show, hide, cancelLoad,
     get subject() { return subject; },
     get message() { return message; },
+    adjust(action) {
+      if(!root.visible)return;
+      cancelLoad();grip.clear();
+      switch(action){
+        case 'smaller':root.scale.setScalar(clampHologramSize(root.scale.x/1.35));break;
+        case 'larger':root.scale.setScalar(clampHologramSize(root.scale.x*1.35));break;
+        case 'left':root.rotateOnWorldAxis(THREE.Object3D.DEFAULT_UP,Math.PI/8);break;
+        case 'right':root.rotateOnWorldAxis(THREE.Object3D.DEFAULT_UP,-Math.PI/8);break;
+        case 'up':root.position.y+=.15;break;
+        case 'down':root.position.y-=.15;break;
+      }
+      root.updateMatrixWorld(true);
+    },
     suspend(active) { cancelLoad(); grip.clear(); root.visible = !!subject && !active; },
     dock() { cancelLoad(); if (subject) dock(); },
     recall() { cancelLoad(); if (subject) recall(); },

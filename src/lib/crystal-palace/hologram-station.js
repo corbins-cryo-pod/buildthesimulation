@@ -48,6 +48,30 @@ export function createHologramStation() {
   const plaque=new THREE.Mesh(new THREE.PlaneGeometry(.81,.116),new THREE.MeshBasicMaterial({map:ink}));
   plaque.rotation.x=-Math.PI/2;plaque.position.set(0,.038,.65);root.add(plaque);
 
+  const face=document.createElement('canvas');face.width=900;face.height=420;
+  const display=new THREE.CanvasTexture(face);display.colorSpace=THREE.SRGBColorSpace;
+  const panel=new THREE.Group();panel.name='Hologram control console';
+  panel.position.set(1.03,1.04,.42);panel.rotation.set(-.18,-.34,0,'YXZ');root.add(panel);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(.81,.395,.035),brass);panel.add(frame);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(.78,.364),new THREE.MeshBasicMaterial({map:display,toneMapped:false}));
+  screen.position.z=.02;panel.add(screen);
+  const pen=face.getContext('2d');
+  let displayed;
+  function caption(model){
+    if(model===displayed)return;
+    displayed=model;
+    pen.fillStyle='#172824';pen.fillRect(0,0,900,420);
+    pen.fillStyle='#a1e0cf';pen.font='600 58px sans-serif';pen.fillText('Hologram controls',36,84);
+    pen.fillStyle='#eee3c4';pen.font='40px Georgia, serif';
+    const words=(model||'Projector idle').split(' ');let line='',y=160;
+    for(const word of words){const next=(line+' '+word).trim();
+      if(line && pen.measureText(next).width>821 && y<244){pen.fillText(line,36,y,828);y+=46;line=word;}else line=next;}
+    pen.fillText(line,36,y,828);
+    pen.fillStyle='#35483d';pen.fillRect(28,295,844,89);
+    pen.fillStyle='#ffe2a6';pen.font='600 45px sans-serif';pen.fillText('Open model library  ›',52,355);
+    display.needsUpdate=true;
+  }
+  caption('Room & avatar');
   const lines=[];
   for(let i=0;i<6;i++){
     const a=i*Math.PI/3;
@@ -59,11 +83,12 @@ export function createHologramStation() {
   const surface = root.children[0];
   return {
     root,
+    caption,
     update(model) { beam.visible=model.visible && model.position.distanceToSquared(projectorHome)<.04; },
     pick(ray,blocked) {
       if(!root.visible)return false;
-      surface.updateWorldMatrix(true,false);
-      const hit=ray.intersectObject(surface,false)[0];
+      screen.updateWorldMatrix(true,false);surface.updateWorldMatrix(true,false);
+      const hit=ray.intersectObjects([surface,screen],false)[0];
       return !!hit && hit.distance<=4.25 && !blocked?.(ray.ray.origin,ray.ray.direction,hit.distance);
     }
   };

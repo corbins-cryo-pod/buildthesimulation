@@ -1,4 +1,5 @@
 import {hologramSubjects} from './hologram-specimens.js';
+import {createHologramLibrary} from './hologram-library.js';
 import {browserApps} from './browser-apps.js';
 import * as THREE from 'three';
 import {minDiagonal, maxDiagonal, monitorLimit} from './desktop-monitors.js';
@@ -27,6 +28,9 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:texture,depthTest:false,depthWrite:false,side:THREE.FrontSide}));
   panel.name='Palace command menu';panel.renderOrder=2000;panel.visible=false;scene.add(panel);
   const desktop=document.createElement('section');desktop.hidden=true;desktop.setAttribute('aria-label','Laboratory control menu');desktop.style.cssText='border:1px solid #9c9076;padding:12px;margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center';host.append(desktop);
+  const library=createHologramLibrary(()=>paint());
+  const stage=host.querySelector('.palace-stage');
+  let revision=0;
   const targets=[];let open=false,xr=false,tab='home',locPage=0,locGroup='places',confirmation=null,note='',hovered=null,disposed=false;
   const pos=new THREE.Vector3(),dir=new THREE.Vector3(),q=new THREE.Quaternion(),ray=new THREE.Raycaster(undefined,undefined,.01,8);
   const dot=new THREE.Mesh(new THREE.CircleGeometry(.009,16),new THREE.MeshBasicMaterial({color:0xf5d293,depthTest:false,depthWrite:false}));dot.renderOrder=2001;dot.visible=false;panel.add(dot);
@@ -47,7 +51,9 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     const s=getState(),env=s.environment||{};targets.length=0;
     rect(0,0,W,H,'#222b26');ctx.strokeStyle='#a49a7d';ctx.lineWidth=3;ctx.strokeRect(3,3,W-6,H-6);
     text('CRYSTAL PALACE',38,47,32,'#dec89b',true);text('LABORATORY CONTROL',345,47,22,'#b6c0b0');button(1030,15,132,42,'Close','close');
-    tabs.forEach(([id,label],i)=>button(38+i*161,67,153,45,label,'tab:'+id,{selected:tab===id}));
+    const projection=tab.startsWith('hologram');
+    if(projection)button(38,68,300,44,'Laboratory menu','tab:home');
+    else tabs.forEach(([id,label],i)=>button(38+i*161,67,153,45,label,'tab:'+id,{selected:tab===id}));
     if(confirmation){
       heading(confirmation.title,confirmation.detail);button(38,205,548,80,'Confirm', 'confirm',{danger:true});button(604,205,548,80,'Cancel','cancel'); 
     }else if(tab==='home'){
@@ -59,15 +65,33 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
       text('Click the left stick to close.',604,733,23,'#d9c89e');
     }else if(tab==='holograms'){
-      heading('Atrium hologram station','Choose a model to view at the central projector.');
-      pair(Object.entries(hologramSubjects).map(([id,[name,detail]]) =>
-        [name,'hologram:'+id,{detail,selected:s.hologram===id,disabled:s.construction}]),194,90);
-      pair([['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],
+      heading('Hologram controls',s.hologramLabel||'Atrium projector');
+      pair([['Neuron atlas','browse:neurons',{detail:'Allen cells and H01 neurite reconstructions'}],
+        ['Neural devices','browse:devices',{detail:'Device geometry and component diagrams'}],
+        ['Move, rotate & scale','tab:hologram-controls',{detail:s.hologramLabel||'Select a model',disabled:!s.hologram}],
         ['Return to projector','hologram:dock',{disabled:!s.hologram}],
-        ['Put hologram away','hologram:hide',{disabled:!s.hologram}]],400,68);
-      text('Aim at the model and hold either side grip to carry it. Turn your wrist to rotate.',38,599,24);
-      text('Hold both grips. Spread or pinch to zoom, move both hands to pan, or turn to rotate.',38,641,24);
-      text('Release to leave the hologram in place.',38,683,24);
+        ...Object.entries(hologramSubjects).map(([id,[name,detail]])=>[name,'hologram:'+id,{detail,selected:s.hologram===id}]),
+        ['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],['Put hologram away','hologram:hide',{disabled:!s.hologram}]],184,84);
+    }else if(tab==='hologram-controls'){
+      heading('Move, rotate & scale',s.hologramLabel||'Atrium projector');
+      pair([['Smaller','adjust:smaller'],['Larger','adjust:larger'],['Turn left','adjust:left'],['Turn right','adjust:right'],
+        ['Raise model','adjust:up'],['Lower model','adjust:down'],['Bring back to my hands','hologram:recall'],
+        ['Return to projector','hologram:dock'],['Put hologram away','hologram:hide'],['Choose a model','tab:holograms']],184,82);
+    }else if(tab==='hologram-library'){
+      const v=library.view();
+      heading(v.title,v.group|| (v.listing?'All entries':'Choose a collection'));
+      button(364,68,294,44,'Hologram controls','tab:holograms');
+      if(!v.ready){
+        if(v.error)button(38,206,548,72,'Retry catalog','library:retry');
+        text(v.error?'Could not open the catalog.':'Opening catalog…',38,316,26);
+      }else{
+        pair(v.items.map(([label,key,options])=>[label,key,{...options,selected:key==='hologram:'+s.hologram}]),184,94);
+        if(!v.total)text('No matching entries',38,234,25);
+        if(v.listing)button(38,634,300,67,'Collections','library:groups');
+        button(394,634,220,67,'Previous','library:prev',{disabled:v.page===0});
+        text((v.page+1)+' / '+v.pages,646,676,26);
+        button(797,634,300,67,'Next','library:next',{disabled:v.page+1>=v.pages});
+      }
     }else if(tab==='posture'){
       heading('Posture & rolling chairs','Choose your virtual eye height while physically sitting or standing.');
       pair([['Standing height','posture:standing',{selected:s.posture==='standing',detail:'Stand at the workbench'}],
@@ -143,8 +167,13 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
       text('Construction publishing is not available yet.',38,560,22,'#d9c89e');
     }
-    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Aim and pinch thumb to index, or pull the trigger. Thumb to ring or left stick closes.',1115,22),40,795,22,'#d6c9aa');text(tab==='avatar'?'Your choice is saved in this browser.':tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):tab==='posture'?'Your posture preference is saved on this headset.':tab==='environment'?'Room ambience volume is personal to this headset.':'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
+    rect(28,761,1144,87,'#1c241f');text(fit(note||(tab==='build'?getConstruction()?.message:'')||'Aim and pinch thumb to index, or pull the trigger. Thumb to ring or left stick closes.',1115,22),40,795,22,'#d6c9aa');text(projection?'Select a model to project it in the atrium.':tab==='avatar'?'Your choice is saved in this browser.':tab==='monitors'?(s.monitors.saved?'Monitor positions save on this browser. Choose a source again each session.':'Placement is temporary because browser storage is unavailable.'):tab==='posture'?'Your posture preference is saved on this headset.':tab==='environment'?'Room ambience volume is personal to this headset.':'Draft changes are separate from the permanent laboratory.',40,828,18,'#aeb9aa');texture.needsUpdate=true;
     if(!xr){
+      const searchFocused=desktop.querySelector('input')===document.activeElement;
+      const caret=searchFocused?document.activeElement.selectionStart:null;
+      const parent=projection?stage:host;
+      if(parent && desktop.parentNode!==parent)parent.append(desktop);
+      desktop.classList.toggle('palace-hologram-menu',projection);
       desktop.replaceChildren();
       const title=document.createElement('strong');
       title.textContent='Laboratory Control · '+tab;
@@ -152,16 +181,29 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         const m=s.monitors;
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
-      if(tab==='holograms')title.textContent='Atrium hologram station';
+      if(projection)title.textContent=tab==='hologram-library'?library.view().title:tab==='hologram-controls'?'Move, rotate & scale':'Hologram controls';
+      if(projection)title.setAttribute('class','palace-hologram-title');
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
       desktop.append(title);
+      if(tab==='hologram-library' && library.view().ready){
+        const input=document.createElement('input');input.type='search';input.placeholder='Search name, ID or type';
+        input.setAttribute('aria-label','Search hologram catalog');input.value=library.view().query;
+        input.oninput=()=>{revision++;note='';library.search(input.value);paint();};
+        desktop.append(input);
+        if(searchFocused){input.focus({preventScroll:true});input.setSelectionRange(caret,caret);}
+      }
       for(const target of targets){
         const button=document.createElement('button');
         button.type='button';
         button.textContent=target.key.startsWith('ambience:')?'Room ambience '+target.label.toLowerCase():target.label;
         button.disabled=target.disabled;
-        if(target.detail)button.title=target.detail;
+        if(target.detail){
+          button.title=target.detail;
+          if(tab==='hologram-library'){
+            const detail=document.createElement('small');detail.textContent=target.detail;button.append(detail);
+          }
+        }
         button.setAttribute('aria-pressed',String(target.selected||false));
         button.onclick=()=>choose(target.key);desktop.append(button);
       }
@@ -178,12 +220,20 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       }
       const message=document.createElement('p');message.textContent=(tab==='avatar'&&s.avatar.message)||note;message.setAttribute('role','status');
       if(tab==='holograms'&&!note)message.textContent='Select a model to visit the projector. Drag to rotate, Shift-drag or right-drag to pan, and scroll to zoom. On touchscreens, use two fingers to pan or pinch to zoom.';
+      if(tab==='hologram-library'&&!note){
+        const v=library.view();message.textContent=!v.ready?(v.error?'Could not open the catalog.':'Opening catalog…'):
+          (v.group?v.group+' · ':'')+(v.total?'Page '+(v.page+1)+' of '+v.pages:'No matching entries');
+      }
+      if(tab==='hologram-controls'&&!note)message.textContent=s.hologramLabel;
       if(tab==='monitors'&&!note)message.textContent=s.monitors.saved?'Placement saves on this browser. Choose a source again each session.':'Browser storage is unavailable. Placement lasts for this visit.';
       message.style.flexBasis='100%';desktop.append(message);
     }
   }
-  function close(){if(!open)return;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
+  function close(){if(!open)return;revision++;open=false;panel.visible=false;dot.visible=false;desktop.hidden=true;desktop.style.display='none';confirmation=null;hovered=null;onClose?.();}
   function choose(key){
+    revision++;
+    if(key.startsWith('browse:')){tab='hologram-library';library.open(key.slice(7));note='';paint();return;}
+    if(key.startsWith('library:')){library.navigate(key.slice(8));note='';paint();return;}
     if(key==='close'){close();return;}
     if(key.startsWith('tab:')){tab=key.slice(4);confirmation=null;note='';paint();return;}
     if(key==='cancel'){confirmation=null;paint();return;}
@@ -195,7 +245,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     if(key==='world:reset'){confirmation={key,title:'Reset original equipment?',detail:'Original instrument positions will be restored.'};paint();return;}
     execute(key);
   }
-  function execute(key){try{const result=dispatch(key);if(result?.tab)tab=result.tab;if(result?.close){close();return;}note=result?.note||'';paint();if(result?.promise)result.promise.then(v=>{if(!disposed&&open){note=typeof v==='string'?v:'';paint();}}).catch(e=>{if(!disposed&&open){note=e.message||'Action failed.';paint();}});}catch(e){note=e.message||'Action failed.';paint();}}
+  function execute(key){const current=revision;try{const result=dispatch(key);if(result?.tab)tab=result.tab;if(result?.close){close();return;}note=result?.note||'';paint();if(result?.promise)result.promise.then(v=>{if(!disposed&&open&&current===revision){note=typeof v==='string'?v:'';paint();}}).catch(e=>{if(!disposed&&open&&current===revision){note=e.message||'Action failed.';paint();}});}catch(e){note=e.message||'Action failed.';paint();}}
   function show({camera,position,quaternion,isXR=false,page='home'}={}){
     if(disposed)return;open=true;xr=isXR;tab=page;note='';confirmation=null;hovered=null;
     desktop.hidden=xr;desktop.style.display=xr?'none':'flex';panel.visible=xr;
@@ -205,5 +255,5 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel,false)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
   function select(controller){if(!open)return false;const h=hit(controller);if(h?.target&&!h.target.disabled)choose(h.target.key);return true;}
   function frame(controllers){if(!open||!xr)return;let next=null;dot.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.material.color.setHex(0xe5c68d);const h=hit(item.controller);item.line.scale.z=h?.h.distance||1.5;if(h){next=h.target?.key||null;dot.position.copy(panel.worldToLocal(h.h.point.clone()));dot.position.z=.004;dot.visible=true;}}if(next!==hovered){hovered=next;paint();}}
-  return {get isOpen(){return open;},get page(){return tab;},show,close,select,frame,refresh:paint,dispose(){disposed=true;close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
+  return {getEntry:library.get,get revision(){return revision;},get isOpen(){return open;},get page(){return tab;},show,close,select,frame,refresh:paint,dispose(){disposed=true;library.dispose();close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
 }

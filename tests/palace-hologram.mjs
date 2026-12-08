@@ -82,6 +82,10 @@ test('replacement, recall and late loads preserve the most recent selection', as
   assert.equal(await holo.show('shank'),false);
   assert.match(holo.message,/retry/);assert.equal(holo.subject,'room');
   holo.dock();near(holo.root.position,projectorHome);assert.equal(holo.root.scale.x,projectorSize);
+  holo.adjust('larger');assert.ok(holo.root.scale.x>projectorSize);
+  holo.adjust('left');assert.ok(Math.abs(holo.root.rotation.y)>0);
+  holo.adjust('up');assert.ok(holo.root.position.y>projectorHome.y);
+  holo.dock();near(holo.root.position,projectorHome);assert.ok(Math.abs(holo.root.rotation.y)<1e-9);
   holo.suspend(true);assert.equal(holo.root.visible,false);
   holo.suspend(false);assert.equal(holo.root.visible,true);
   holo.hide();holo.suspend(false);assert.equal(holo.root.visible,false);
@@ -138,4 +142,25 @@ test('desktop and touch gestures own model hits, respect occlusion, and release 
   send('pointerup',second);const position=root.position.clone(),size=root.scale.x;
   send('pointermove',{...touch,clientY:5});near(root.position,position);assert.equal(root.scale.x,size);
   pointer.cancel();assert.equal(captures.size,0);assert.equal(send('pointermove',{...touch,clientY:11}),false);
+});
+
+test('controller catalog browsing and browser search reach every row and survive a failed load',async t=>{
+  const {createHologramLibrary}=await import('../src/lib/crystal-palace/hologram-library.js');
+  const entries=Array.from({length:19},(_,i)=>({id:'device:'+i,library:'devices',group:i<11?'Cuffs':'Probes',
+    format:'plate',label:'Implant '+i,detail:'Reference geometry'}));
+  entries.push({id:'cell:9',library:'neurons',format:'paths',group:'H01',label:'Component 9',detail:'Skeleton'});
+  let fail=true, refresh;
+  const changes=()=>new Promise(resolve=>refresh=resolve);
+  t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify(entries),{status:fail?503:200}));
+  const lib=createHologramLibrary(()=>refresh());
+  let done=changes();lib.open('devices');await done;assert.ok(lib.view().error);
+  fail=false;done=changes();lib.navigate('retry');await done;assert.equal(lib.view().items.length,3);
+  lib.navigate('all');const keys=[];
+  for(let i=0;i<3;i++){keys.push(...lib.view().items.map(row=>row[1]));lib.navigate('next');}
+  assert.equal(new Set(keys).size,19);
+  lib.navigate('group:Cuffs');assert.equal(lib.view().total,11);
+  lib.search('implant 10');assert.equal(lib.view().page,0);assert.equal(lib.view().total,1);
+  lib.search('nonexistent');assert.equal(lib.view().total,0);
+  lib.open('neurons');lib.navigate('all');assert.equal(lib.view().items[0][1],'hologram:cell:9');
+  assert.equal(lib.get('cell:9').format,'paths');lib.dispose();
 });

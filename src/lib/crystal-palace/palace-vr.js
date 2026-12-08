@@ -41,6 +41,7 @@ import {createDesktopMonitors} from './desktop-monitors.js';
 import {createRoomProjection} from './hologram-room.js';
 import {createHologramStation, projectorView} from './hologram-station.js';
 import {bindHologramPointer} from './hologram-pointer.js';
+import {hologramSubjects} from './hologram-specimens.js';
 import {createPalaceHologram} from './palace-hologram.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
 import {createBncPatchRuntime} from './bnc-patch-runtime.js';
@@ -55,6 +56,7 @@ import './palace-vr.css';
 const workbenchView = {id:'workbench',label:'Curved workbench',x:.54982,z:1.24188,y:0,yaw:-2.09688,pitch:-.26};
 const interfaceHTML = `<div class="palace-stage">
   <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
+  <button type="button" class="palace-hologram-open" disabled>Hologram controls</button>
   <div class="palace-touch" aria-label="Movement controls">
     <button type="button" data-step="forward" aria-label="Walk forward">↑</button>
     <button type="button" data-step="left" aria-label="Step left">←</button>
@@ -249,6 +251,7 @@ export default function initPalaceVR(root) {
   let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
+  const hologramButton=root.querySelector('.palace-hologram-open');
   const projectorButton=root.querySelector('.palace-projector-enter');
   const projector=createHologramStation();
   scene.add(projector.root);
@@ -265,6 +268,11 @@ export default function initPalaceVR(root) {
       return map;
     }
   });
+  function projectedLabel(){
+    const entry=commandMenu?.getEntry(hologram.subject);
+    if(entry)return entry.label+(entry.format==='components'?' · Component diagram':'');
+    return hologramSubjects[hologram.subject]?.[0]??'';
+  }
   listen(window,'blur',()=>hologram.grip.clear());
   listen(document,'visibilitychange',()=>{if(document.hidden)hologram.grip.clear();});
   const monitors=createDesktopMonitors({scene,onChange:()=>commandMenu?.refresh()});
@@ -462,7 +470,7 @@ export default function initPalaceVR(root) {
     commandMenu?.close();desk.close();atlas.close();referencePanel.close();environmentControls.endXR();
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     resetInput();
-    if(hologram.subject)hologram.dock();else hologram.show('room');
+    if(hologram.subject)hologram.dock();else {hologram.show('room');projector.caption('Room & avatar');}
     visitProjector();
   });
   function visitDesk(){
@@ -738,13 +746,16 @@ export default function initPalaceVR(root) {
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
     getState:()=>({construction:!!construction?.active,mode:targetMenu.value,quality,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
-      hologram:hologram.subject, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
+      hologram:hologram.subject, hologramLabel:projectedLabel(), avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,current:index===locationIndex,available:!!nav&&nav.floorAt(p.x,p.z,p.y)!==null}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
+      if(key.startsWith('adjust:')){
+        hologram.adjust(key.slice(7));return {note:projectedLabel()+' · '+hologram.root.scale.x.toFixed(2)+' m across its longest dimension'};
+      }
       if(key.startsWith('hologram:')){
         const id=key.slice(9);
-        if(id==='hide'){hologram.hide();return {close:true};}
+        if(id==='hide'){hologram.hide();projector.caption('');return {close:true};}
         if(construction?.active)return {note:'Exit construction to show holograms.'};
         const returnToModel=()=>{
           commandMenu.close();
@@ -752,8 +763,10 @@ export default function initPalaceVR(root) {
         };
         if(id==='recall'){hologram.recall();returnToModel();return {close:true};}
         if(id==='dock'){hologram.dock();returnToModel();visitProjector();return {close:true};}
-        const promise=hologram.show(id,()=>commandMenu.isOpen && commandMenu.page==='holograms').then(shown=>{
-          if(shown && commandMenu.isOpen && commandMenu.page==='holograms'){returnToModel();visitProjector();}
+        const revision=commandMenu.revision;
+        const wanted=()=>commandMenu.isOpen && commandMenu.revision===revision;
+        const promise=hologram.show(id,wanted,commandMenu.getEntry(id)).then(shown=>{
+          if(shown && wanted()){projector.caption(projectedLabel());returnToModel();visitProjector();announce(projectedLabel()+' on the atrium projector.');}
           return hologram.message;
         });
         return {promise,note:'Opening hologram…'};
@@ -808,6 +821,7 @@ export default function initPalaceVR(root) {
       return {};
     }});
   listen(commandButton,'click',()=>openCommand());
+  listen(hologramButton,'click',()=>{commandMenu.close();openCommand('holograms');});
   listen(avatarButton,'click',()=>{commandMenu?.close();openCommand('avatar');});
   listen(monitorsButton,'click',()=>{commandMenu?.close();openCommand('monitors');});
   function toggleConstruction(){
@@ -1086,6 +1100,7 @@ export default function initPalaceVR(root) {
     enterButton.disabled=!ready || !xrAvailable || startingXR;
     enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
     placeMenu.disabled=!ready||!!construction?.active;
+    hologramButton.disabled=!ready || !!construction?.active || renderer.xr.isPresenting;
     projectorButton.disabled=resetEquipment.disabled=!ready||!!construction?.active;
     buildButton.disabled=!ready||!construction;commandButton.disabled=monitorsButton.disabled=avatarButton.disabled=!ready;
     patchButton.disabled=!ready||!!construction?.active||renderer.xr.isPresenting;

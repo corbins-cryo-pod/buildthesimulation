@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { modelRegistry } from '../../lib/cortex/model-registry.js';
+import { cellAtlasEntries } from '../../lib/cortex/cell-atlas.js';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 const read = p => JSON.parse(readFileSync(`public${p}`, 'utf8'));
@@ -16,15 +16,13 @@ function drawing(paths) {
  const span=Math.max(maxX-minX,maxY-minY,1), scale=240/span;
  return {d:paths.map(ps=>ps.map((p,i)=>`${i?'L':'M'}${(150+(p[0]-(minX+maxX)/2)*scale).toFixed(2)},${(140-(p[1]-(minY+maxY)/2)*scale).toFixed(2)}`).join(' ')).join(' '),span:Math.round(span)};
 }
-const entries=modelRegistry.map(m=>{
- const asset=`/models/cortex/${m.dataset}/${m.specimenId}.swc`;
- return {...m,kind:'Electrical model',asset,preview:drawing(swcPaths(asset)),launch:`/cortex/?cell=${encodeURIComponent(m.id)}`};
+const entries=cellAtlasEntries(manifest,h01).map(entry=>{
+ let paths;
+ if(entry.format==='swc') paths=swcPaths(entry.asset);
+ else if(entry.format==='paths') paths=JSON.parse(gunzipSync(readFileSync(`public${entry.asset}`))).paths.map(p=>p.points);
+ else paths=h01.templates.find(t=>`h01:${t.sourceId}`===entry.id).paths.map(p=>p.points.map(v=>v.map(x=>x*1000)));
+ return {...entry, preview:drawing(paths)};
 });
-for(const t of manifest.templates.filter(t=>t.sourceRegion==='cortex'&&!modelRegistry.some(m=>m.specimenId===t.sourceCellId))){
- const s=t.metadata.specimen, raw=JSON.parse(gunzipSync(readFileSync(`public${t.url}`)));
- entries.push({id:t.key,label:`Allen specimen ${t.sourceCellId}`,kind:'Morphology only',class:s.tag__dendrite_type==='spiny'?'excitatory':'unknown',datasetLabel:'Allen · Finger Atlas',layer:`L${s.structure__layer}`,cellType:`${s.tag__dendrite_type} reconstruction`,region:'Human middle temporal gyrus',source:t.metadata.source,scope:'Measured tracing, no matched active fit here. Atlas display surfaces and optional spines are not measured EM membranes.',asset:t.url,preview:drawing(raw.paths.map(p=>p.points))});
-}
-for(const t of h01.templates)entries.push({id:`h01:${t.sourceId}`,label:`H01 component ${t.sourceId}`,kind:'Morphology only',class:'unknown',datasetLabel:'H01 · proofread EM skeletons',layer:`L${t.layer}`,cellType:'Connected neurite component',region:t.sourceRegion,source:h01.sourceUrl,scope:'Largest connected component; incomplete cell, no fitted membrane dynamics. Preview uses the retained simplified skeleton. Temporal cortex, not measured M1/S1.',asset:'/assets/finger-pathway-atlas/v4/h01/reference-neurites.json',preview:drawing(t.paths.map(p=>p.points.map(v=>v.map(x=>x*1000))))});
 ---
 <Layout pageTitle="Cell Model Atlas" subtitle="" description="Source-traceable human neuron models and measured morphology references.">
  <p class="intro">16 distinct electrical models · 9 additional Allen reconstructions · 12 H01 neurite components. Browse real source anatomy and open fitted cells in the Cortex Laboratory.</p>
