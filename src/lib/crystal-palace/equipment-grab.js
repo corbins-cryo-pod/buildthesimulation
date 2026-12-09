@@ -1,6 +1,6 @@
 import {
   BufferGeometry, CanvasTexture, Group, Line, LineBasicMaterial, Matrix4,
-  Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Sprite, SpriteMaterial,
+  Mesh, MeshBasicMaterial, Quaternion, Raycaster, SphereGeometry, Sprite, SpriteMaterial,
   SRGBColorSpace, Vector2, Vector3
 } from 'three';
 import { EASY_LIFT_KG, MAX_LIFT_KG, POUNDS_TO_KG } from './equipment-masses.js';
@@ -135,6 +135,7 @@ export function createEquipmentGrab({
   const raycaster = new Raycaster();
   raycaster.far = REACH;
   const ndc = new Vector2(), viewDirection = new Vector3();
+  const handRotation=new Quaternion(),twistRotation=new Quaternion();
   const desired = new Matrix4(), relative = new Matrix4(), rotation = new Matrix4();
   const point = new Vector3(), translation = new Vector3();
   const pointer = {x: 0, y: 0, inside: false, pointerId: null,
@@ -170,7 +171,10 @@ export function createEquipmentGrab({
   function pick(whole, preview = false, handIndex=0) {
     if (patchMode()) return preview && enabled() ? patchHover?.(raycaster) : null;
     const hit=enabled()?pickTarget(raycaster,whole,preview,handIndex):null;
-    if (hit) hit.caption = hint(hit);
+    if (hit) {
+      if(preview)hit.prepare?.();
+      hit.caption = hint(hit);
+    }
     return hit;
   }
   function pickTarget(ray,whole=false,preview=false,handIndex=0) {
@@ -178,10 +182,16 @@ export function createEquipmentGrab({
     const instrumentHit=stationOffer?instruments.pick(ray,handIndex):null;
     const hit=targets.pick(ray,{wholeStation:whole,preview,stationOffer,instrumentHit});
     if(stationOffer&&hit&&!hit.command&&instruments.occludes(ray,hit.distance))return null;
-    if(stationOffer&&hit&&!hit.partId&&!hit.wholeStation&&!hit.command)return instruments.offer(hit);
+    if(stationOffer&&hit&&!hit.partId&&!hit.wholeStation&&!hit.command)return instruments.offer(hit,ray);
     return hit;
   }
   function hint(hit) {
+    if (hit.physical&&!hit.prepare) {
+      const vr=renderer.xr.isPresenting;
+      const instruction=hit.motion==='turn'?(vr?'Grip and twist':'Click or drag to turn'):
+        hit.motion==='pull'?(vr?'Grip and pull':'Click or drag to operate'):(vr?'Trigger to operate':'Click to operate');
+      return hit.label+'\n'+(hit.feedback||instruction);
+    }
     if (hit.mass) return hit.label+'\n'+massText(hit.mass);
     if (!hit.jointType) return hit.label;
     const motion=hit.jointType==='slide'?'slide':'swing';
@@ -282,12 +292,14 @@ export function createEquipmentGrab({
     showHeld(pointer);
   }
   listen(canvas, 'pointerdown', e => {
-    if (renderer.xr.isPresenting || e.button !== 0 || pointer.hold) return;
+    if (renderer.xr.isPresenting || e.button !== 0 || pointer.hold || pointer.commandId!=null) return;
     setPointer(e);
     if (!aimMouse()) return;
     const hit=pick(wholeStation());
     if(hit?.command) {
-      hit.press(0);pointer.commandId=e.pointerId;
+      pointer.commandId=e.pointerId;
+      if(hit.motion)pointer.gesture={hit,x:e.clientX,y:e.clientY,dx:0,dy:0,fired:false};
+      else hit.press(0);
       canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});claim(e);return;
     }
     const hold = acquire(pointer, hit);
@@ -306,6 +318,22 @@ export function createEquipmentGrab({
   listen(canvas, 'pointermove', e => {
     if (renderer.xr.isPresenting || (pointer.hold && pointer.pointerId !== e.pointerId)) return;
     setPointer(e);
+    if(pointer.commandId===e.pointerId){
+      const gesture=pointer.gesture;
+      if(gesture&&(!gesture.fired||gesture.hit.motion==='turn')){
+        const locked=document.pointerLockElement===canvas;
+        gesture.dx=locked?gesture.dx+(e.movementX||0):e.clientX-gesture.x;
+        gesture.dy=locked?gesture.dy+(e.movementY||0):e.clientY-gesture.y;
+        if(gesture.hit.motion==='turn'){
+          const travel=gesture.dx-gesture.dy;
+          if(Math.abs(travel)>=(gesture.fired?22:7)){
+            gesture.hit.press(0,travel<0);gesture.fired=true;
+            gesture.x=e.clientX;gesture.y=e.clientY;gesture.dx=0;gesture.dy=0;
+          }
+        }else if(Math.hypot(gesture.dx,gesture.dy)>=7){gesture.hit.press(0);gesture.fired=true;}
+      }
+      claim(e);return;
+    }
     if (pointer.hold) {
       checkClick(e);
       claim(e);
@@ -316,6 +344,7 @@ export function createEquipmentGrab({
       canvas.style.cursor = previousCursor;
     }
   }, {capture:true});
+  listen(canvas,'pointerenter',e=>{if(e.pointerType!=='touch')setPointer(e);});
   listen(canvas, 'pointerleave', () => {
     pointer.inside = false;
     if (!pointer.hold) {
@@ -324,8 +353,10 @@ export function createEquipmentGrab({
     }
   });
   listen(canvas, 'pointerup', e => {
+    if(e.pointerType!=='touch')setPointer(e);
     if(pointer.commandId===e.pointerId) {
-      instruments?.release(0);pointer.commandId=null;
+      if(pointer.gesture&&!pointer.gesture.fired)pointer.gesture.hit.press(0);
+      pointer.gesture=null;instruments?.release(0);pointer.commandId=null;
       if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
       claim(e);return;
     }
@@ -342,7 +373,7 @@ export function createEquipmentGrab({
   }, {capture:true});
   for (const event of ['pointercancel', 'lostpointercapture']) {
     listen(canvas, event, e => {
-      if(pointer.commandId===e.pointerId){instruments?.release(0);pointer.commandId=null;}
+      if(pointer.commandId===e.pointerId){pointer.gesture=null;instruments?.release(0,true);pointer.commandId=null;}
       if (pointer.pointerId === e.pointerId) finish(pointer, true);
     });
   }
@@ -378,11 +409,18 @@ export function createEquipmentGrab({
     point.copy(hold.contact).applyMatrix4(relative);
     showHeld(hand);
   }
+  function endGripCommand(hand,cancelled){
+    const held=hand.command;
+    if(!held)return;
+    hand.command=null;
+    if(held.fired)instruments.release(hands.indexOf(hand),cancelled);
+    hand.indicator.hide();lastHover=-Infinity;
+  }
   for (const hand of hands) {
     const controller = hand.controller;
     listenThree(controller, 'connected', e => { hand.source = e.data; });
     listenThree(controller, 'disconnected', () => {
-      finish(hand, true);
+      endGripCommand(hand,true);finish(hand, true);
       hand.source = null;
       hand.restorePressed = false;
       hand.hit = null;
@@ -391,9 +429,16 @@ export function createEquipmentGrab({
     listenThree(controller, 'squeezestart', e => {
       if (e.data?.hand && !e.optical) return;
       if (e.data) hand.source = e.data;
-      if (!renderer.xr.isPresenting || !controller.visible || hand.hold || handBlocked(controller)) return;
+      if (!renderer.xr.isPresenting || !controller.visible || hand.hold || hand.command || handBlocked(controller)) return;
       aimHand(hand);
       const hit = pick(wholeStation(),false,hands.indexOf(hand));
+      if(hit?.physical){
+        hit.prepare?.();
+        hand.command={hit,position:controller.getWorldPosition(new Vector3()),
+          rotation:controller.getWorldQuaternion(new Quaternion()),fired:!hit.motion&&!hit.prepare};
+        if(hand.command.fired)hit.press(hands.indexOf(hand));
+        return;
+      }
       const other = hands.find(h => h !== hand && h.hold && !h.hold.hit.partId && h.hold.hit.id === hit?.id);
       if (other) {
         const hold = other.hold;
@@ -415,6 +460,7 @@ export function createEquipmentGrab({
     });
     listenThree(controller, 'squeezeend', e => {
       if (e.data?.hand && !e.optical) return;
+      if(hand.command){endGripCommand(hand,!!e.lost);return;}
       if (e.lost) { finish(hand, true); return; }
       if (hand.hold) {
         if (!pair) dragHand(hand);
@@ -423,7 +469,10 @@ export function createEquipmentGrab({
     });
   }
   function finishAll(cancel) {
-    instruments?.release(0);instruments?.release(1);pointer.commandId=null;
+    for(const hand of hands)endGripCommand(hand,true);
+    instruments?.release(0,true);instruments?.release(1,true);pointer.gesture=null;
+    const commandId=pointer.commandId;pointer.commandId=null;
+    if(commandId!=null&&canvas.hasPointerCapture(commandId))canvas.releasePointerCapture(commandId);
     finish(pointer, cancel);
     pointer.inside = false;
     pointer.indicator.hide();
@@ -469,7 +518,22 @@ export function createEquipmentGrab({
             }
           }
           hand.restorePressed = restore;
-          if (hand.hold) {
+          if(hand.command){
+            const held=hand.command;aimHand(hand);
+            if(held.hit.motion==='turn'){
+              hand.controller.getWorldQuaternion(handRotation);
+              const relative=twistRotation.copy(held.rotation).invert().multiply(handRotation);
+              const twist=2*Math.atan2(relative.z,relative.w);
+              const angle=Math.atan2(Math.sin(twist),Math.cos(twist));
+              if(Math.abs(angle)>=.22){
+                held.hit.press(i,angle>0);held.fired=true;held.rotation.copy(handRotation);
+              }
+            }else if(!held.fired&&(held.position.distanceTo(raycaster.ray.origin)>=.035||
+                (held.hit.prepare&&held.rotation.angleTo(hand.controller.getWorldQuaternion(handRotation))>=.22))){
+              held.hit.press(i);held.fired=true;
+            }
+            hand.indicator.show(held.hit.point,held.hit.distance,held.hit.caption,true,raycaster.ray.direction);
+          }else if (hand.hold) {
             if (!pair) dragHand(hand);
           } else if (!hand.controller.visible || controllers[i].aiming || handBlocked(hand.controller)) {
             hand.hit = null;
@@ -503,9 +567,9 @@ export function createEquipmentGrab({
       } else action?.cancel();
       return true;
     },
-    get pointerHeld() { return !!pointer.hold; },
+    get pointerHeld() { return !!pointer.hold || pointer.commandId!=null; },
     get twoHanded() { return !!pair; },
-    isHolding(controller) { return !!hands.find(hand => hand.controller === controller)?.hold; },
+    isHolding(controller) { return hands.some(hand=>hand.controller===controller&&(hand.hold||hand.command)); },
     releaseAll() { finishAll(false); },
     cancelAll() { finishAll(true); },
     dispose() {

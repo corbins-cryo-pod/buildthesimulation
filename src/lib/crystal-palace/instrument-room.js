@@ -2,7 +2,7 @@ import {Box3, Matrix4, Ray, Raycaster, Vector3} from 'three';
 import records from './instrument-packages.json' with {type:'json'};
 import {loadInstrumentDocument} from './instrument-package.js';
 import {createInstrumentHost,createInstrumentMirror} from './instrument-host.js';
-import {createInstrumentPanel,replayPanelControl} from './instrument-panel.js';
+import {accessControl,createInstrumentPanel,replayPanelControl} from './instrument-panel.js';
 
 import {createInstrumentClock,createBenchSave,savedBenchIds,stepMs} from './instrument-session.js';
 
@@ -10,7 +10,8 @@ const up=new Vector3(0,1,0);
 export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail}) {
   const inverse=new Matrix4(),nativeRay=new Ray();
   const anchor=new Vector3(),toward=new Vector3(),side=new Vector3();
-  const runs=new Map();
+  const runs=new Map(), waiting=new Map(), retryAfter=new Map();
+  const pressOwners=new Map();
   let active=null,storage;
   try{storage=globalThis.localStorage;}catch{}
   const pendingRestore=savedBenchIds(storage);
@@ -22,7 +23,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   function releaseHand(run,index,cancelled=false) {
     const end=run.pressed.get(index);
     if(!end)return;
-    run.pressed.delete(index);end(cancelled);
+    run.pressed.delete(index);pressOwners.delete(index);end(cancelled);
     record(run,'release',index,cancelled);
   }
   function close() {
@@ -34,6 +35,8 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function remove(run) {
     if(active===run)close();
+    for(const index of run.pressed.keys())releaseHand(run,index,true);
+    for(const [index,press] of waiting)if(press.run===run)waiting.delete(index);
     if(run.ready)run.saved.save(run.clock.step);
     runs.delete(run.id);onRunningChange?.(run.id,false);run.abort.abort();
     if(run.detail)run.detail.clearLive();else getDetail()?.release(run.id);
@@ -42,6 +45,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function failure(run,error) {
     if(runs.get(run.id)!==run)return;
+    retryAfter.set(run.id,performance.now()+10000);
     remove(run);console.warn('Instrument '+run.id,error);
     announce('Could not open '+run.title+'. '+error.message);
   }
@@ -50,7 +54,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(!records[id]||active?.id===id)return;
     close();
     const run=runs.get(id)||mount(id,hit.label);
-    active=run;
+    active=run;run.preview=false;
     if(run.ready){
       if(!run.operating)run.lastTick=performance.now();
       onRunningChange?.(id,true);
@@ -105,7 +109,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
             run.host.setFixtureVisible(event[9]??true);
             origin.fromArray(event,3);direction.fromArray(event,6);
             run.host.scene.updateMatrixWorld(true);
-            run.host.input(ray,index,false);held.set(index,()=>run.host.release(index));
+            run.host.input(ray,index,false,event[10]);held.set(index,cancelled=>run.host.release(index,cancelled));
           }
           // A few instruments compute proof records asynchronously with WebCrypto.
           await run.host.settled();
@@ -149,6 +153,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function display(run,eye) {
     const detail=run.detail;
+    if(run.preview)return;
     if(active===run&&detail.bounds.distanceToPoint(eye)>7)close();
     // A location jump can reach a resident bench between detail scans.
     if(!detail.anchor.visible)return;
@@ -204,66 +209,148 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   function update(time,eye,show=true) {
     if(show)restoreNearby(time);
     for(const run of runs.values())try {
+      if(run.preview&&!waitingHas(run)&&(time-run.lastAim>5000||!show)){remove(run);continue;}
       advance(run,time);
       if(!run.ready)continue;
+      for(const [index,press] of waiting){
+        if(press.run!==run)continue;
+        waiting.delete(index);
+        if(!show||!run.detail.anchor.visible||run.detail.bounds.distanceToPoint(eye)>5)continue;
+        const surface=getDetail()?.pick(press.ray);
+        if(surface?.stationId!==run.id)continue;
+        const part=partHit(run,press.ray,index,surface);
+        if(part){part.press(index);if(press.released)releaseHand(run,index);}
+        else open({stationId:run.id,label:run.title});
+      }
       if(show)display(run,eye);
       else if(active===run)close();
     }catch(error){failure(run,error);}
   }
+  function waitingHas(run) {
+    for(const press of waiting.values())if(press.run===run)return true;
+    return false;
+  }
+  function prepare(hit) {
+    const id=hit.stationId;
+    let run=runs.get(id);
+    if(!run){
+      if(performance.now()<(retryAfter.get(id)||0))return null;
+      // Only the two pointers can need speculative hosts. Aiming across a
+      // row of benches must not accumulate 199 running exhibit documents.
+      const previews=[...runs.values()].filter(r=>r.preview&&!waitingHas(r));
+      if(previews.length>=2)remove(previews.sort((a,b)=>a.lastAim-b.lastAim)[0]);
+      run=mount(id,hit.label);
+      run.preview=!run.saved.events.length;
+    }
+    run.lastAim=performance.now();
+    return run;
+  }
+  function partHit(run,ray,index,surface) {
+    if(!run.ready||!run.detail.anchor.visible)return null;
+    const matrix=run.detail.group.matrixWorld;
+    inverse.copy(matrix).invert();
+    nativeRay.copy(ray.ray).applyMatrix4(inverse);
+    const selected=run.host.input(nativeRay,index,true);
+    if(!selected)return null;
+    const point=selected.point.applyMatrix4(matrix),distance=point.distanceTo(ray.ray.origin);
+    // Native targets may extend a few millimetres inside their visible trim.
+    // A solid housing in front of one still intercepts a room pointer.
+    if(surface&&distance>surface.distance+.015&&!surface.object.material?.transparent)return null;
+    if(distance<ray.near||distance>ray.far||blocked(ray.ray.origin,ray.ray.direction,distance))return null;
+    const source=nativeRay.clone(),label=selected.label;
+    const motion=Object.hasOwn(selected,'motion')?selected.motion:/\b(knob|dial|wheel|rotary|encoder)\b/i.test(label)?'turn':
+      /\b(handle|door|drawer|lever|lid|hatch|latch|slide|tray)\b/i.test(label)?'pull':null;
+    if(run.access?.label===label){
+      const item=run.access.item;
+      return {point,distance,stationId:run.id,id:run.id,command:true,physical:true,
+        label:item.caption+' · '+label,press(hand){
+          if(run.access?.item!==item||item.el.disabled)return;
+          release(hand,true);
+          const end=item.run(hand);
+          record(run,'panel',hand,item.key);
+          run.pressed.set(hand,cancelled=>{
+            end?.(cancelled);run.access=null;run.feedback=null;run.mirroredStep=null;
+          });
+          pressOwners.set(hand,run);
+        }};
+    }
+    const feedback=run.feedback?.label===label&&performance.now()<run.feedback.until?run.feedback.text:'';
+    let used=false;
+    return {point,distance,stationId:run.id,id:run.id,command:true,physical:true,label,motion,feedback,press(hand,reverse=false){
+      if(runs.get(run.id)!==run)return;
+      if(used&&run.host.input(source,hand,true)?.label!==label)return;
+      used=true;release(hand,true);
+      run.preview=false;
+      if(!run.operating){run.operating=true;run.lastTick=performance.now();onRunningChange?.(run.id,true);}
+      run.host.input(source,hand,false,reverse);
+      run.pressed.set(hand,cancelled=>run.host.release(hand,cancelled));pressOwners.set(hand,run);
+      record(run,'part',hand,...source.origin.toArray(),...source.direction.toArray(),!!run.fixtureVisible,reverse);
+      run.mirroredStep=null;
+      const status=run.host.doc?.querySelector('#message,#msg,#feedback,#notice,[role=status],#status')?.textContent?.trim();
+      const item=status&&accessControl(run.host.doc,status);
+      run.access=item?{label,item}:null;
+      if(status)run.feedback={label,text:status.replace(/\s+/g,' ').slice(0,135),until:performance.now()+2500};
+    }};
+  }
+  function panelHit(ray) {
+    const run=active,hit=run?.panel?.pick(ray);
+    if(!hit)return null;
+    return {...hit,stationId:run.id,id:run.id,command:true,press(index){
+      if(active!==run)return;
+      release(index,true);
+      run.access=null;
+      const end=hit.press(index);
+      if(hit.controlKey)record(run,'panel',index,hit.controlKey);
+      if(end&&run===active){run.pressed.set(index,end);pressOwners.set(index,run);}
+    }};
+  }
   function pick(ray,index=0) {
-    const run=active;
-    let hit=null;
-    if(run?.panel){
-      hit=run.panel.pick(ray);
-      if(hit) {
-        const panelPress=hit.press;
-        const key=hit.controlKey;
-        hit.press=index=>{
-          if(active!==run)return;
-          const end=panelPress(index);
-          if(key)record(run,'panel',index,key);
-          if(end&&run===active)run.pressed.set(index,end);
-        };
-      }
-      inverse.copy(run.detail.group.matrixWorld).invert();
-      nativeRay.copy(ray.ray).applyMatrix4(inverse);
+    const panel=panelHit(ray);
+    const station=getDetail()?.pick(ray);
+    if(panel&&(!station||panel.distance<=station.distance)){
+      return blocked(ray.ray.origin,ray.ray.direction,panel.distance)?null:panel;
+    }
+    if(!station||blocked(ray.ray.origin,ray.ray.direction,station.distance))return null;
+    const run=runs.get(station.stationId);
+    if(run?.ready){
+      run.lastAim=performance.now();
       try{
-        const selected=run.host.input(nativeRay,index,true);
-        if(selected) {
-          const point=selected.point.applyMatrix4(run.detail.group.matrixWorld);
-          const distance=point.distanceTo(ray.ray.origin);
-          if(distance>=ray.near&&distance<=ray.far&&(!hit||hit.distance>distance)){
-            const source=nativeRay.clone();
-            hit={point,distance,label:selected.label,press(index){
-              if(active!==run)return;
-              run.host.input(source,index,false);run.pressed.set(index,()=>run.host.release(index));
-              record(run,'part',index,...source.origin.toArray(),...source.direction.toArray(),!!run.fixtureVisible);
-            }};
-          }
-        }
+        const part=partHit(run,ray,index,station);
+        if(part)return panel&&panel.distance<part.distance?panel:part;
       }catch(error){failure(run,error);return null;}
-      if(hit)hit={...hit,stationId:run.id,id:run.id,command:true};
+      return offer(station);
     }
-    const stationHit=getDetail()?.pick(ray);
-    if(stationHit&&stationHit.stationId!==active?.id&&(!hit||stationHit.distance<hit.distance)){
-      hit=offer(stationHit);
-    }
-    if(!hit||blocked(ray.ray.origin,ray.ray.direction,hit.distance))return null;
-    return hit;
+    return coldHit(station,ray);
+  }
+  function coldHit(hit,ray) {
+    if(!records[hit.stationId])return null;
+    const frozen=new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,ray.far);
+    return {...hit,command:true,label:hit.label+' · Preparing controls',physical:true,
+      prepare:()=>prepare(hit),press(index){
+        release(index,true);
+        const run=prepare(hit);
+        if(!run){announce('Controls are still loading for '+hit.label+'. Try again shortly.');return;}
+        waiting.set(index,{run,ray:frozen,released:false});
+      }};
   }
   function occludes(ray,distance) {
-    const run=active;if(!run?.panel)return false;
     const limit=ray.far,hits=[];
     ray.far=Math.min(limit,distance-.012);
     try{
-      run.panel.mesh.raycast(ray,hits);
-      if(hits.length)return true;
-      return getDetail()?.pick(ray)?.stationId===run.id;
+      active?.panel?.mesh.raycast(ray,hits);
+      return hits.length>0||!!getDetail()?.pick(ray);
     }finally{ray.far=limit;}
   }
-  function release(index) {if(active)releaseHand(active,index);}
-  function offer(hit) {
-    if(!records[hit.stationId]||hit.stationId===active?.id)return null;
+  function release(index,cancelled=false) {
+    const pending=waiting.get(index);
+    if(pending){if(cancelled)waiting.delete(index);else pending.released=true;}
+    const run=pressOwners.get(index);
+    if(run)releaseHand(run,index,cancelled);
+  }
+  function offer(hit,ray) {
+    if(!records[hit.stationId])return null;
+    if(ray&&!runs.get(hit.stationId)?.ready)return coldHit(hit,ray);
+    if(hit.stationId===active?.id)return null;
     return {...hit,mass:null,command:true,label:hit.label+' · Open instrument controls',press:()=>open(hit)};
   }
   function checkpoint(){for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}

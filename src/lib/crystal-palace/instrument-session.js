@@ -50,7 +50,7 @@ function validEvents(events,end) {
     if(type==='release')return data.length===1&&typeof data[0]==='boolean';
     if(type==='panel')return data.length===1&&typeof data[0]==='string';
     if(type!=='part'||!data.slice(0,6).every(Number.isFinite))return false;
-    return data.length===6||(data.length===7&&typeof data[6]==='boolean');
+    return data.length>=6&&data.length<=8&&data.slice(6).every(value=>typeof value==='boolean');
   });
 }
 export function createBenchSave(id,revision,storage,onError) {

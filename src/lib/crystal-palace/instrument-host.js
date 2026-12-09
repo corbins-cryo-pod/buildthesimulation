@@ -1,5 +1,6 @@
 import { Box3, EventDispatcher, Group, Matrix4, Quaternion, Vector3 } from 'three';
 
+import {createLinkedControls} from './instrument-linked-controls.js';
 import {createEquipmentGeometry} from './instrument-geometry.js';
 
 const probeComplete = Symbol('instrument command');
@@ -28,7 +29,7 @@ function commandLabel(doc, command, hit, value) {
 // A same-origin exhibit supplies meshes, canvas displays, target selection and
 // state. Only the Palace renderer draws them. There is no second XR session.
 export function createInstrumentHost(frame,id,clock) {
-  const equipment=createEquipmentGeometry(id);
+  const equipment=createEquipmentGeometry(id),linked=createLinkedControls(id);
   const controllers=[new Group(),new Group()];
   const models=[],pending=new Set();
   let lastHit=null, selecting=false;
@@ -79,17 +80,21 @@ export function createInstrumentHost(frame,id,clock) {
     return hand;
   }
   const savedPosition=new Vector3(), savedRotation=new Quaternion();
-  function input(ray,index,dry) {
+  function input(ray,index,dry,reverse=false) {
     if(!sourceScene||failed)return null;
+    const part=linked?.pick(ray,models,equipment.includes,doc);
+    if(part){if(!dry)part.press(index);return part;}
     const hand=controllers[index];
     if(dry){savedPosition.copy(hand.position);savedRotation.copy(hand.quaternion);}
     pose(ray,index);
     selecting=true;probe=dry;command=null;lastHit=null;
     try{
+      if(reverse)hand.dispatchEvent({type:'squeezestart'});
       hand.dispatchEvent({type:'selectstart'});
       hand.dispatchEvent({type:'select'});
     } catch(e){if(e!==probeComplete)throw e;}
     finally{
+      if(reverse)hand.dispatchEvent({type:'squeezeend'});
       selecting=false;probe=false;
       if(dry){hand.position.copy(savedPosition);hand.quaternion.copy(savedRotation);hand.updateWorldMatrix(true,false);}
     }
@@ -104,14 +109,15 @@ export function createInstrumentHost(frame,id,clock) {
       return promise;
     },
     settled:()=>Promise.all(pending),
-    release:index=>controllers[index].dispatchEvent({type:'selectend'}),
+    release(index,cancelled=false){linked?.release(index,cancelled);controllers[index].dispatchEvent({type:'selectend'});},
     command(args,name) {
       if(!probe)return;
       // For a held two-sided control the first argument is the actual side.
       const held=name==='Ti' && typeof args[1]==='boolean';
       const key=held?'hold':args[0];
       const hit=lastHit;
-      if(hit)command={point:hit.point.clone(),label:commandLabel(doc,key,hit,held?args[0]:args[1])};
+      // Standalone camera presets do not operate anything in the room.
+      if(hit&&!(typeof key==='string'&&key.startsWith('view_')))command={point:hit.point.clone(),label:commandLabel(doc,key,hit,held?args[0]:args[1])};
       throw probeComplete;
     },
     hits(list){

@@ -151,6 +151,9 @@ export async function check(id) {
       if(!mirror.modelBounds().equals(bounds))throw Error('Showing the training fixture changed machine fitting bounds');
     }
     const targets=sampleControls(host);
+    if(['08-05','08-06','08-07','08-08','08-09','08-10','08-12'].includes(id)&&!targets.size){
+      throw Error('No physical mechanism reached its linked exhibit control');
+    }
 
     let dispatched=0;
     const dispatch=host.command;

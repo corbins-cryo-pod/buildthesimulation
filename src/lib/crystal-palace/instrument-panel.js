@@ -2,7 +2,7 @@ import {CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBC
 
 const rowsPerPage=6, width=840, height=760;
 const normalize=text=>String(text??'').trim().replace(/\s+/g,' ');
-function pressButton(el,index) {
+export function pressButton(el,index) {
   const win=el.ownerDocument.defaultView,pointerId=1000+index;
   const pointer=(type,buttons)=>new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId,pointerType:'mouse',button:0,buttons});
   // Pointer capture belongs to the Palace canvas. Deliver the corresponding up
@@ -39,6 +39,13 @@ function controls(doc) {
       }});
   }
   return items;
+}
+
+// Some exhibits require an explicit empty-equipment access review before a
+// handle can move. Offer that same authored button at the handle after a refusal.
+export function accessControl(doc,status){
+  if(!/confirm virtual access review first|authorize (?:the |empty )?(?:de-energized|documentary access|dry viewer)/i.test(status))return null;
+  return controls(doc).find(item=>!item.el.disabled&&/^(?:confirm dry access|authorize empty (?:shell|documentary access|exhibit))$/i.test(item.caption));
 }
 
 export function replayPanelControl(doc,key,index) {

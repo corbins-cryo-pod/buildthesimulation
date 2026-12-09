@@ -6,7 +6,7 @@ import { createEquipmentGrab } from '../src/lib/crystal-palace/equipment-grab.js
 
 // Input-space regressions can be exercised without a browser or headset; the
 // station registry and THREE transforms use the same contract as the live viewer.
-function fixture(t, {moveInstruments = false, registry} = {}) {
+function fixture(t, {moveInstruments = false, registry, instruments} = {}) {
   const document = new EventTarget(), window = new EventTarget(), canvas = new EventTarget();
   document.createElement = () => ({getContext: () => null});
   const globals = {document, window};
@@ -55,7 +55,7 @@ function fixture(t, {moveInstruments = false, registry} = {}) {
     },
     reset(id) {resetId=id;return true;}
   };
-  const grab = createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers,targets:registry ?? targets,wholeStation:()=>moveInstruments,announce:s=>messages.push(s)});
+  const grab = createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers,targets:registry ?? targets,instruments,wholeStation:()=>moveInstruments,announce:s=>messages.push(s)});
   t.after(() => grab.dispose());
   function event(type, fields) {
     const e = Object.assign(new Event(type,{cancelable:true}), fields);
@@ -203,4 +203,40 @@ test('two grips translate and rotate a single instrument around their midpoint, 
   assert.ok(Math.abs(body.position.y-position.y-.07)<1e-8);
   right.dispatchEvent({type:'squeezeend'});
   assert.equal(f.messages.filter(m=>m.startsWith('Released')).length,1);
+});
+
+test('working parts accept clicks, pulls and signed dial turns without opening a cabinet', t=>{
+  const presses=[],releases=[];
+  let motion='pull';
+  const instruments={
+    pick:ray=>({stationId:'bench',command:true,physical:true,motion,label:'Control',distance:1,
+      point:ray.ray.at(1,new Vector3()),press:(index,reverse=false)=>presses.push([index,reverse])}),
+    release:(index,cancelled=false)=>releases.push([index,cancelled]),occludes:()=>false
+  };
+  const f=fixture(t,{instruments,registry:{pick:(_ray,options)=>options.instrumentHit}});
+  const pos={button:0,clientX:100,clientY:100,pointerId:3};
+  f.event('pointerdown',pos);
+  f.event('pointermove',{...pos,clientX:115,buttons:1});
+  f.event('pointermove',{...pos,clientX:126,buttons:1});
+  f.event('pointerup',pos);
+  assert.deepEqual(presses,[[0,false]]);
+  f.event('pointerdown',pos);f.event('pointerup',pos);
+  assert.equal(presses.length,2);
+  f.event('pointerdown',pos);f.event('pointercancel',pos);
+  assert.equal(presses.length,2);
+  motion='turn';
+  f.event('pointerdown',pos);f.event('pointermove',{...pos,clientX:130,buttons:1});
+  f.event('pointermove',{...pos,clientX:95,buttons:1});f.event('pointerup',pos);
+  assert.deepEqual(presses.slice(2),[[0,false],[0,true]]);
+  f.xr.isPresenting=true;
+  const hand=f.controllers[1].controller;
+  hand.dispatchEvent({type:'squeezestart'});hand.rotation.z=.4;f.grab.update(300);
+  hand.rotation.z=0;f.grab.update(400);hand.dispatchEvent({type:'squeezeend'});
+  assert.deepEqual(presses.slice(4),[[1,true],[1,false]]);
+  motion='pull';hand.dispatchEvent({type:'squeezestart'});
+  hand.position.z+=.06;f.grab.update(500);f.grab.update(600);hand.dispatchEvent({type:'squeezeend'});
+  assert.equal(presses.length,7);assert.deepEqual(releases.at(-1),[1,false]);
+  motion=null;
+  assert.equal(f.grab.activate(new Raycaster(),0),true);
+  assert.deepEqual(presses.at(-1),[0,false]);
 });
