@@ -28,6 +28,9 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 with tempfile.TemporaryDirectory() as directory:
     base = Path(directory)
     (base / 'equipment-revised').symlink_to(ROOT / args.assets / 'equipment-revised')
+    (base / 'simulations' / 'crystal-palace').mkdir(parents=True)
+    (base / 'simulations' / 'crystal-palace' / 'working-models').symlink_to(
+        ROOT / args.assets / 'simulations' / 'crystal-palace' / 'working-models')
     (base / 'index.html').write_text('<!doctype html><title>Instrument checks</title>')
     subprocess.run([ROOT / 'node_modules/.bin/esbuild', 'scripts/equipment/check-room-instrument.mjs',
                     '--bundle', '--format=esm', '--outfile=' + str(base / 'check.js')], cwd=ROOT, check=True)
@@ -44,7 +47,7 @@ with tempfile.TemporaryDirectory() as directory:
             page.evaluate('()=>fixture.benchSessions(false)')
             page.reload()
             page.evaluate("async()=>{window.fixture=await import('/check.js');return fixture.benchSessions(true)}")
-            print('Concurrent benches, timed background work, pause and reload passed.', flush=True)
+            print('Working detail, cabinet identity, distance transitions, concurrent operation, pause and reload passed.', flush=True)
         for device in args.ids or ([] if args.sessions else ids):
             try:
                 result = page.evaluate('id=>fixture.check(id)', device)

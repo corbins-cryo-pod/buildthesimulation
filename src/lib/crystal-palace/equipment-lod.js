@@ -143,5 +143,5 @@ export function createEquipmentLOD({ overview, base, loader, signal, disposeMode
   }
   signal?.addEventListener('abort', dispose, { once: true });
   if (signal?.aborted) dispose();
-  return { update, dispose, stats, setEnabled(value){enabled=!!value;lastEye=null;lastCheck=-Infinity;if(!enabled){queue=[];for(const tile of tiles)tile.wanted=false;showAvailable();}} };
+  return { update, dispose, stats, setEnabled(value){if(enabled===!!value)return;enabled=!!value;lastEye=null;lastCheck=-Infinity;if(!enabled){queue=[];for(const tile of tiles)tile.wanted=false;showAvailable();}} };
 }

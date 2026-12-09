@@ -1,3 +1,5 @@
+import fixtures from './instrument-fixtures.json' with {type:'json'};
+
 // Most exhibits attach their live readouts and mechanisms to the loaded GLB.
 // These pinned exhibits mount a second canvas directly in the studio scene.
 // Identify the instrument screen by its authored backing resolution. The XR
@@ -23,12 +25,61 @@ export function createEquipmentGeometry(id) {
   const mounted = mountedDisplays[id];
   const studioProp = bakedStudioProps[id];
 
-  function includes(node) {
+  const profile=fixtures[id],fixtureRoots=new WeakSet(),keys=new WeakMap(),fitExcluded=new WeakSet();
+  const groupNames=new Set(profile?.groups);
+  let fixtureVisible=false,hasFixture=false;
+
+  function register(root) {
+    roots.add(root);
+    // Capture ownership before the exhibit can rename or reparent loaded parts.
+    // The glTF loader preserves the raw, unsanitized node name in userData.
+    const first=root.children[0];
+    const prefix=[first?.name,first?.children[0]?.name].map(name=>encodeURIComponent(name||'')).join(':');
+    let next=0;
+    root.traverse(node=>{
+      keys.set(node,prefix+':'+next++);
+      const name=node.userData.name||node.name;
+      if(profile?.modelMarker===name){fixtureRoots.add(root);hasFixture=true;}
+      if(groupNames.has(name)){fixtureRoots.add(node);hasFixture=true;}
+      if(id==='08-07'&&name==='DUMMY_TRANSFER_POSITION')fitExcluded.add(node);
+      if(id==='03-08'&&name==='Rev48_brochure_optional_chiller_envelope')fitExcluded.add(root);
+    });
+    // Preserve membership if a running simulation reattaches a moving part.
+    root.traverse(node=>{
+      if(fixtureRoots.has(node.parent))fixtureRoots.add(node);
+      if(fitExcluded.has(node.parent))fitExcluded.add(node);
+    });
+  }
+
+  function meshKey(node) {
+    if(keys.has(node))return keys.get(node);
+    // Generated screens and readouts have no GLB node index. Use the authored
+    // hierarchy, ignoring the insertion order of asynchronously attached GLBs.
+    const path=[];
+    for(let part=node;part;part=part.parent){
+      if(keys.has(part)){path.push(keys.get(part));break;}
+      let index=0;
+      for(const sibling of part.parent?.children||[]){
+        if(sibling===part)break;
+        if(!keys.has(sibling)&&sibling.type===part.type&&sibling.name===part.name)index++;
+      }
+      path.push(encodeURIComponent(part.name||part.type)+':'+index);
+    }
+    return 'generated/'+path.reverse().join('/');
+  }
+
+  function includes(node,forFit=false) {
+    // This exhibit adds the external gauge's live LCD beside its original
+    // backplate, under the shared machine/fixture parent.
+    if(id==='03-05'&&node.userData.screen&&node.geometry?.parameters.width===.205
+      &&node.geometry.parameters.height===.155)return !forFit&&fixtureVisible;
     for (let ancestor = node; ancestor; ancestor = ancestor.parent) {
       if (studioProp && ancestor.name === studioProp) return false;
+      if (forFit&&fitExcluded.has(ancestor))return false;
+      if (fixtureRoots.has(ancestor))return !forFit&&fixtureVisible;
       if (roots.has(ancestor)) return true;
     }
-
+    if(forFit)return false;
     // Standalone rooms also create floors, tables, freestanding tablets and
     // transparent action tiles. Only admit the known off-model components.
     const map = node.material?.map;
@@ -42,7 +93,7 @@ export function createEquipmentGeometry(id) {
       case '03-04': // Translating carrier
         return !!node.parent?.isGroup && ['BoxGeometry','CylinderGeometry'].includes(geometry?.type);
       case '03-08': // Two gauge endpoints and their measurement line
-        return geometry?.type === 'SphereGeometry' || (node.isLine && node.parent?.children.some(child => child.geometry?.type === 'SphereGeometry'));
+        return fixtureVisible && (geometry?.type === 'SphereGeometry' || (node.isLine && node.parent?.children.some(child => child.geometry?.type === 'SphereGeometry')));
       case '09-12': return geometry?.type === 'CylinderGeometry'; // Cable segments
       case '10-05': return geometry?.type === 'CircleGeometry'; // Optical spot
       case '11-06': // Collision volume and outline
@@ -52,5 +103,5 @@ export function createEquipmentGeometry(id) {
       default: return false;
     }
   }
-  return {register: root => roots.add(root), includes};
+  return {register,includes,meshKey,setFixtureVisible(value){fixtureVisible=!!value;},get hasFixture(){return hasFixture;}};
 }

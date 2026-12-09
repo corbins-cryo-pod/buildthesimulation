@@ -113,6 +113,10 @@ export async function check(id) {
     const triangles=renderer.info.render.triangles;
     if(!triangles)throw Error('No instrument geometry rendered');
     checkStudioGeometry(id,host,mirror);
+    if(host.hasFixture){
+      host.setFixtureVisible(true);mirror.sync();
+      if(!mirror.modelBounds().equals(bounds))throw Error('Showing the training fixture changed machine fitting bounds');
+    }
     const targets=sampleControls(host);
 
     let dispatched=0;

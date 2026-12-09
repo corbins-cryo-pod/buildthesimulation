@@ -29,6 +29,16 @@ export function createInstrumentClock() {
 }
 
 const prefix='palace.bench.v1.';
+export function savedBenchIds(storage){
+  const ids=new Set();
+  try{
+    for(let index=0;index<storage?.length;index++){
+      const key=storage.key(index);
+      if(key?.startsWith(prefix))ids.add(key.slice(prefix.length));
+    }
+  }catch{}
+  return ids;
+}
 function validEvents(events,end) {
   if(!Number.isSafeInteger(end)||end<0||!Array.isArray(events))return false;
   let previous=0;
@@ -39,7 +49,8 @@ function validEvents(events,end) {
     previous=step;
     if(type==='release')return data.length===1&&typeof data[0]==='boolean';
     if(type==='panel')return data.length===1&&typeof data[0]==='string';
-    return type==='part'&&data.length===6&&data.every(Number.isFinite);
+    if(type!=='part'||!data.slice(0,6).every(Number.isFinite))return false;
+    return data.length===6||(data.length===7&&typeof data[6]==='boolean');
   });
 }
 export function createBenchSave(id,revision,storage,onError) {

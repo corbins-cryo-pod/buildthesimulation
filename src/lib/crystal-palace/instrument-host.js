@@ -96,7 +96,8 @@ export function createInstrumentHost(frame,id,clock) {
     return command;
   }
   return {renderer,bindWindow,model(root){equipment.register(root);models.push(root);},models,controllers,tick,input,
-    isEquipment:equipment.includes,
+    isEquipment:equipment.includes,meshKey:equipment.meshKey,setFixtureVisible:equipment.setFixtureVisible,
+    get hasFixture(){return equipment.hasFixture;},
     task(promise){
       pending.add(promise);
       promise.then(()=>pending.delete(promise),()=>pending.delete(promise));
@@ -147,6 +148,7 @@ export function createInstrumentMirror(host) {
       let copy=copies.get(node);
       if(!copy){
         copy=node.clone(false);
+        copy.userData.benchMeshKey=host.meshKey(node);
         copy.matrixAutoUpdate=false;
         copies.set(node,copy);group.add(copy);
       }
@@ -164,7 +166,7 @@ export function createInstrumentMirror(host) {
     for(const root of host.models) {
       if(!root.parent)continue;
       root.traverse(node=>{
-        if(!node.geometry||!host.isEquipment(node))return;
+        if(!node.geometry||!host.isEquipment(node,true))return;
         const geometry=node.isInstancedMesh||node.isSkinnedMesh?node:node.geometry;
         if(!geometry.boundingBox)geometry.computeBoundingBox();
         if(geometry.boundingBox)bounds.union(part.copy(geometry.boundingBox).applyMatrix4(node.matrixWorld));

@@ -19,6 +19,7 @@ import controlViewpoints from './control-viewpoints.json';
 import { createRoomInstruments } from './instrument-room.js';
 import { createEquipmentGrab } from './equipment-grab.js';
 import { createEquipmentLOD } from './equipment-lod.js';
+import { createWorkingDetail } from './working-detail.js';
 import { createPalaceDaylight } from './palace-daylight.js';
 import { createPalaceLamps } from './palace-lamps.js';
 import { createPalaceStorm } from './palace-storm.js';
@@ -242,7 +243,7 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, updateAtriumDoors, equipmentLOD, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
+  let updateArchitecture, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
   const hologramButton=root.querySelector('.palace-hologram-open');
@@ -659,7 +660,7 @@ export default function initPalaceVR(root) {
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
-  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,
+  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
     onRunningChange(id,running){
       const option=placeMenu.querySelector('option[data-bench="'+id+'"]');
       if(option)option.textContent=destinations[Number(option.value)].label+(running?' · Running':'');
@@ -818,7 +819,7 @@ export default function initPalaceVR(root) {
       if(key.startsWith('construct:')){const result=construction.menuAction(key.slice(10));construction.hidePanel();return {tab:result.active?'build':'modes',close:result.placing,note:result.message};}
       if(key.startsWith('env:')){const [,field,raw]=key.split(':');const value=raw==='true'?true:raw==='false'?false:raw;environmentControls.change(field,value);return {};}
       if(key.startsWith('hour:')){const current=targetHour??settings.hour??PRESET_HOURS[settings.time]??12;environmentControls.change('hour',((current+Number(key.slice(5)))%24+24)%24);return {};}
-      if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:.35);equipmentLOD?.setEnabled(!fast);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled: overview equipment and stronger foveation.':'Balanced performance restored.'};}
+      if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:.35);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled with stronger foveation.':'Balanced performance restored.'};}
       if(key==='draft:save')return {note:construction?.active&&construction.save()?'Construction draft saved on this headset.':'No active draft saved.'};
       if(key==='world:save'){if(accountRole!=='owner')return {note:'Sign in as owner in the browser to save the shared simulation.'};worldSession.edited();return {note:'Owner changes queued for the existing five-minute checkpoint.'};}
       if(key==='world:reset'){resetEquipment.click();return {note:'Original equipment reset.'};}
@@ -1226,6 +1227,9 @@ export default function initPalaceVR(root) {
       projector.update(hologram.projecting);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+      const operating=!construction?.active && targetMenu.value==='parts';
+      workingDetail?.update(time,eyePosition,operating,renderer.xr.isPresenting||performanceMode==='fast');
+      equipmentLOD?.setEnabled(!operating&&!construction?.active&&performanceMode!=='fast');
       if(!construction?.active){equipmentLOD?.update(feet);furniture?.updateLights();}
       advanceEnvironment(elapsed);
     }
@@ -1349,6 +1353,8 @@ export default function initPalaceVR(root) {
     if (id === 'machines') {
       originalMachines=gltf.scene;
       targets.register(gltf.scene);
+      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,
+        signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
@@ -1502,7 +1508,7 @@ export default function initPalaceVR(root) {
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
-    equipmentLOD?.dispose();
+    workingDetail?.dispose();equipmentLOD?.dispose();
     targets.dispose();
     furniture?.dispose();
     physics?.dispose();

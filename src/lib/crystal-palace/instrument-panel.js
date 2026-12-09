@@ -47,7 +47,7 @@ export function replayPanelControl(doc,key,index) {
   return item.run(index);
 }
 
-export function createInstrumentPanel(title,doc,close) {
+export function createInstrumentPanel(title,doc,close,fixture) {
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
@@ -59,7 +59,7 @@ export function createInstrumentPanel(title,doc,close) {
     page=Math.min(page,pages-1);
     const shown=items.slice(page*rowsPerPage,(page+1)*rowsPerPage);
     const status=normalize(doc.querySelector('[role=status],#message,#msg,#feedback,#notice,#status')?.textContent);
-    const signature=JSON.stringify([page,pages,status,shown.map(x=>[x.caption,x.el.disabled])]);
+    const signature=JSON.stringify([page,pages,status,fixture?.available(),fixture?.visible(),shown.map(x=>[x.caption,x.el.disabled])]);
     if(signature===last)return;
     last=signature;buttons=[];
     ctx.fillStyle='#20312f';ctx.fillRect(0,0,width,height);
@@ -74,6 +74,10 @@ export function createInstrumentPanel(title,doc,close) {
     button(590,14,226,52,'Pause & save',close);
     shown.forEach(({caption,el,run,key},i)=>button(24,84+i*76,792,64,caption,run,el.disabled,key));
     text(status,25,585,23,790);
+    if(fixture?.available()){
+      const caption=fixture.visible()?'Hide training fixture':'Show training fixture';
+      button(250,710,340,40,caption,fixture.toggle);
+    }
     if(page>0)button(24,631,230,78,'Previous',()=>page--);
     text((page+1)+' / '+pages,373,679,26,130);
     if(page+1<pages)button(573,631,241,78,'Next',()=>page++);
