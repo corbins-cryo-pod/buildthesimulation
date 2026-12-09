@@ -1,6 +1,7 @@
 // Browser fixture for test-room-instrument-controls.py. Uses the production
 // adapter and the exhibit's original geometry, ray selection and command code.
 import {HemisphereLight,PerspectiveCamera,Raycaster,Scene,Vector3,WebGLRenderer} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadInstrumentDocument} from '../../src/lib/crystal-palace/instrument-package.js';
 import {createInstrumentHost,createInstrumentMirror} from '../../src/lib/crystal-palace/instrument-host.js';
 import {createInstrumentPanel} from '../../src/lib/crystal-palace/instrument-panel.js';
@@ -13,6 +14,37 @@ const renderer=new WebGLRenderer({antialias:false});
 renderer.setSize(160,160);
 scene.add(new HemisphereLight(0xffffff,0xaeb5b8,2));
 const directions=[[0,0,1],[0,1,0],[1,0,0],[0,0,-1],[-1,0,0]];
+
+// The point is on the visible trim where its supporting face used to coincide.
+// Use source keys because the live and exported meshes can have different names.
+const surfaceChecks={
+  '03-09':['Assembly:Nominal_lower_alumina_chassis',8,2,[.068,.074,.1397],[0,0,1]],
+  '04-01':['Assembly:Structural_nominal_762x940_cabinet',11,2,[.255,.975,.285],[0,1,0]],
+  '04-10':['Assembly:LPKF_R4_candidate_photo_anchored_dormant_exterior',61,3,[.455,.790,.036],[1,0,0]],
+  '12-03':['12-03__placement:12-03_%C2%B7_11_placement',42,28,[-.65,1.0,-1.035],[0,0,1]],
+  '14-02':['14-02__placement:base_coupling',44,43,[.15,.979997,-1.15],[0,1,0]]
+};
+async function checkFacingSurfaces(id,live){
+  if(!surfaceChecks[id])return;
+  const [prefix,trim,backing,point,normal]=surfaceChecks[id];
+  const response=await fetch('/simulations/crystal-palace/working-models/'+id+'.glb.gz');
+  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const resting=(await new GLTFLoader().parseAsync(bytes,'')).scene;
+  for(const group of [resting,live]){
+    group.updateMatrixWorld(true);
+    const part=index=>group.children.find(n=>n.userData.benchMeshKey===prefix+':'+index);
+    const outer=part(trim),inner=part(backing);
+    if(!outer||!inner)throw Error(id+' surface check lost its model parts');
+    const tangent=normal[0]?[0,0,1]:[1,0,0];
+    for(const angle of [-70,-35,0,35,70]){
+      const view=new Vector3(...normal).addScaledVector(new Vector3(...tangent),Math.tan(angle*Math.PI/180)).normalize();
+      const origin=new Vector3(...point).addScaledVector(view,1);
+      const ray=new Raycaster(origin,view.negate(),0,2);
+      const a=ray.intersectObject(outer,false)[0],b=ray.intersectObject(inner,false)[0];
+      if(!a||!b||b.distance-a.distance<.0002)throw Error(id+' surface depth at '+angle+' degrees: '+a?.distance+' versus '+b?.distance);
+    }
+  }
+}
 
 function sampleControls(host) {
   const targets=new Map(),origin=new Vector3(),direction=new Vector3(),center=new Vector3(),size=new Vector3();
@@ -112,6 +144,7 @@ export async function check(id) {
     scene.add(mirror.group);renderer.render(scene,camera);
     const triangles=renderer.info.render.triangles;
     if(!triangles)throw Error('No instrument geometry rendered');
+    await checkFacingSurfaces(id,mirror.group);
     checkStudioGeometry(id,host,mirror);
     if(host.hasFixture){
       host.setFixtureVisible(true);mirror.sync();

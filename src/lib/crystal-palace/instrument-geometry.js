@@ -1,3 +1,4 @@
+import {fitInstrumentSurface} from './instrument-surfaces.js';
 import fixtures from './instrument-fixtures.json' with {type:'json'};
 
 // Most exhibits attach their live readouts and mechanisms to the loaded GLB.
@@ -37,7 +38,9 @@ export function createEquipmentGeometry(id) {
     const prefix=[first?.name,first?.children[0]?.name].map(name=>encodeURIComponent(name||'')).join(':');
     let next=0;
     root.traverse(node=>{
-      keys.set(node,prefix+':'+next++);
+      const key=prefix+':'+next++;
+      keys.set(node,key);
+      fitInstrumentSurface(id,key,node);
       const name=node.userData.name||node.name;
       if(profile?.modelMarker===name){fixtureRoots.add(root);hasFixture=true;}
       if(groupNames.has(name)){fixtureRoots.add(node);hasFixture=true;}
