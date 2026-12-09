@@ -1,11 +1,19 @@
-import test from 'node:test';
+import test,{before} from 'node:test';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import packages from '../src/lib/crystal-palace/instrument-packages.json' with {type:'json'};
 import revisions from '../src/data/equipment-revisions.generated.json' with {type:'json'};
+import {unpack} from '../scripts/unpack-equipment-revisions.mjs';
 import {adaptStaticScript} from '../scripts/viewer-publication.mjs';
 import {adaptInstrument,originalInstrumentProgram} from '../src/lib/crystal-palace/instrument-package.js';
+
+// CI runs tests on a clean checkout before Astro materializes the exhibits.
+before(async()=>{
+  await unpack(fileURLToPath(new URL('../payloads/equipment-revised',import.meta.url)),
+    fileURLToPath(new URL('../public/equipment-revised',import.meta.url)));
+});
 
 test('every installed exhibit retains a pinned source action dispatcher, native raycaster and model loader',async()=>{
   assert.deepEqual(Object.keys(packages).sort(),revisions.records.map(r=>r.id).sort());
