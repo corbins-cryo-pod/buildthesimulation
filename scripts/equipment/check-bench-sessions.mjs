@@ -12,7 +12,7 @@ export async function benchSessions(reload) {
   // Production footprint half-extents and heights, with long aisles for LOD tests.
   for(const [id,x,w,d,h] of [
     ['15-06',0,.477,.59525,.94],['02-05',36,1.075,.99075,2.506],
-    ['04-02',72,.815,.3915,1.592],['04-04',108,.77375,.54025,1.64],['09-02',144,.7,.6,.85]
+    ['04-02',72,.815,.3915,1.592],['04-04',108,.77375,.54025,1.64],['09-02',144,.7,.6,.85],['06-12',180,.4,.4,.6]
   ]){
     const group=new Group();group.position.x=x;group.updateMatrixWorld();
     group.userData={equipmentId:id,equipmentLabel:id,equipmentLocalBounds:[-w,0,-d,w,h,d],equipmentBasis:new Group().matrix.toArray()};
@@ -119,6 +119,22 @@ export async function benchSessions(reload) {
     }
     throw Error('No exterior sightline to '+id+' '+name);
   }
+  async function walkUpFixture(){
+    const id='06-12';eye.set(stations.get(id).position.x,1.65,1.1);
+    await until(()=>covered.has(id));
+    const ray=exteriorRay(id,'Complete_560_long_documentary_dark_bed');
+    const cabinet=lab.pick(ray,1);
+    assert(cabinet?.fixtureAction&&!panel(id),'Missing optional fixture action on cabinet');
+    cabinet.fixtureAction(1);lab.release(1);
+    const handle=detail.get(id),paddle='Abstract_dry_press_carrier_knuckle';
+    await until(()=>meshes(handle.group).some(node=>node.name===paddle));
+    const press=lab.pick(exteriorRay(id,paddle),0);
+    assert(press?.motion==='pull'&&!lab.active,'Fixture paddle is not directly operable');
+    press.press(0);lab.release(0);
+    await until(()=>/Touch/i.test(doc(id).querySelector('button[data-action="select"][aria-pressed="true"]')?.textContent));
+    lab.pick(ray,1).fixtureAction(1);advance();
+    assert(!meshes(handle.group).some(node=>node.name===paddle),'Fixture did not hide');
+  }
   async function walkUpAnalyzer(){
     const id='09-02';
     eye.set(stations.get(id).position.x,1.65,1.1);
@@ -213,7 +229,7 @@ export async function benchSessions(reload) {
       click(/play archive/i,1);
       assert(doc('15-06').getElementById('read').textContent.includes('playing'),'Archive did not start');
       const message=doc('15-06').getElementById('message').textContent;
-      await walkUpAnalyzer();await walkUpDoor();
+      await walkUpFixture();await walkUpAnalyzer();await walkUpDoor();
       assert(doc('02-05').getElementById('door').textContent.startsWith('OPEN'),'Door did not open');
       await until(()=>!covered.has('15-06')&&!model.visible&&!panel('15-06'));
       await until(()=>doc('15-06').getElementById('message').textContent!==message);

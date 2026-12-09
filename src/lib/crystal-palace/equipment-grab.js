@@ -186,6 +186,7 @@ export function createEquipmentGrab({
     return hit;
   }
   function hint(hit) {
+    if(hit.fixtureAction)return hit.label+'\n'+(renderer.xr.isPresenting?'Grip':'Shift-click')+' to '+(hit.fixtureVisible?'hide':'show')+' training fixture';
     if (hit.physical&&!hit.prepare) {
       const vr=renderer.xr.isPresenting;
       const instruction=hit.motion==='turn'?(vr?'Grip and twist':'Click or drag to turn'):
@@ -298,7 +299,8 @@ export function createEquipmentGrab({
     const hit=pick(wholeStation());
     if(hit?.command) {
       pointer.commandId=e.pointerId;
-      if(hit.motion)pointer.gesture={hit,x:e.clientX,y:e.clientY,dx:0,dy:0,fired:false};
+      if(hit.fixtureAction&&e.shiftKey)hit.fixtureAction(0);
+      else if(hit.motion)pointer.gesture={hit,x:e.clientX,y:e.clientY,dx:0,dy:0,fired:false};
       else hit.press(0);
       canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});claim(e);return;
     }
@@ -330,7 +332,7 @@ export function createEquipmentGrab({
             gesture.hit.press(0,travel<0);gesture.fired=true;
             gesture.x=e.clientX;gesture.y=e.clientY;gesture.dx=0;gesture.dy=0;
           }
-        }else if(Math.hypot(gesture.dx,gesture.dy)>=7){gesture.hit.press(0);gesture.fired=true;}
+        }else if(Math.hypot(gesture.dx,gesture.dy)>=7){gesture.hit.press(0,!!gesture.hit.directional&&gesture.dx-gesture.dy<0);gesture.fired=true;}
       }
       claim(e);return;
     }
@@ -432,6 +434,7 @@ export function createEquipmentGrab({
       if (!renderer.xr.isPresenting || !controller.visible || hand.hold || hand.command || handBlocked(controller)) return;
       aimHand(hand);
       const hit = pick(wholeStation(),false,hands.indexOf(hand));
+      if(hit?.fixtureAction){hit.fixtureAction(hands.indexOf(hand));return;}
       if(hit?.physical){
         hit.prepare?.();
         hand.command={hit,position:controller.getWorldPosition(new Vector3()),
@@ -530,7 +533,9 @@ export function createEquipmentGrab({
               }
             }else if(!held.fired&&(held.position.distanceTo(raycaster.ray.origin)>=.035||
                 (held.hit.prepare&&held.rotation.angleTo(hand.controller.getWorldQuaternion(handRotation))>=.22))){
-              held.hit.press(i);held.fired=true;
+              const delta=translation.copy(raycaster.ray.origin).sub(held.position).applyQuaternion(twistRotation.copy(held.rotation).invert());
+              const travel=Math.abs(delta.x)>Math.abs(delta.z)?delta.x:delta.z;
+              held.hit.press(i,!!held.hit.directional&&travel<0);held.fired=true;
             }
             hand.indicator.show(held.hit.point,held.hit.distance,held.hit.caption,true,raycaster.ray.direction);
           }else if (hand.hold) {

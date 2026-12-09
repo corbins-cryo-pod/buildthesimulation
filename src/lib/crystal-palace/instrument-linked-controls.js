@@ -4,7 +4,39 @@
 import {Raycaster} from 'three';
 import {pressButton} from './instrument-panel.js';
 
+const fixtureParts={
+  // These documentary cabinets have a separate selectable training fixture.
+  // Bind only its moving geometry, so a hidden fixture never intercepts a ray.
+  '06-09':{EDU_NE1000_ART_CARRIAGE:['Card carriage','cycle:select','pull']},
+  '06-12':{EDU_G2_DRY_PADDLE:['Compression paddle','cycle:select','pull']},
+  '07-02':{EDU_VIOS_DRAFT_PIVOT:['Drawing pivot','cycle:select','turn']},
+  '07-05':{EDU_S3_MASK_SLIDE:['Mask slide','cycle:select','pull']},
+  '07-08':{EDU_OCTO_GEOMETRY_INDEX:['Medal index','cycle:select','turn']},
+  '07-09':{EDU_LONZA_DRAWING_COVER_SLIDE:['Drawing cover','cycle:select','pull']},
+  '07-13':{EDU_LS6000_ART_TILE_B_SLIDE:['Tile slide','cycle:select','pull']},
+  '07-14':{
+    EDU_TSX_ROTATE_RECTANGLE:['Rectangle','action:rotate','turn'],
+    EDU_TSX_ROTATE_SQUARE:['Square','action:rotate','turn'],EDU_TSX_ROTATE_STRIP:['Strip','action:rotate','turn'],
+    EDU_TSX_GALLERY_CARRIAGE:['Gallery carriage','cycle:select','pull']
+  },
+  '13-01':{PASSIVE_GRATING_TILT:['Grating tilt','a-frame-0-2','turn']},
+  '13-02':{PASSIVE_SECTION_YAW:['Section dial','cycle:detent','turn']},
+  '13-03':{
+    XY_PASSIVE_VERTICAL_CURSOR:['Vertical cursor','step:step','pull'],
+    XZ_PASSIVE_DEPTH_CURSOR:['Depth cursor','step:step','pull']
+  },
+  '13-04':{OFFLINE_INDEX_WHEEL_PIVOT:['Plane selector','step:step','turn']},
+  '13-06':{OFFLINE_ARCHIVE_FLIP_YAW:['Reverse-face grip','cycle:face','turn']},
+  '13-08':{DETACHED_TILE_SHUTTLE_X:['Comparison shuttle','cycle:select','pull']},
+  '13-10':{EDU_CROSSHAIR_X:['Raised witness','action:raised','pull'],EDU_CROSSHAIR_Y:['Surrounding witness','action:floor','pull']},
+  '13-12':{INERT_DRAWING_CAROUSEL_YAW:['Card carousel','cycle:card','turn']},
+  '13-14':{EDU_DRAFT_STAGE_X:['Draft translation stage','cycle:select','pull']},
+};
+
+export const hasFixtureShortcut=id=>Object.hasOwn(fixtureParts,id);
+
 const parts={
+  ...fixtureParts,
   '08-05':{
     Keyboard_rectangle:['Dry panel','a-power-0-0'],
     witness_emitter_frame:['Witness carrier','a-load-0-1','pull'],
@@ -56,7 +88,7 @@ export function createLinkedControls(id){
   function release(index,cancelled=false){
     held.get(index)?.(cancelled);held.delete(index);
   }
-  function pick(ray,models,isEquipment,doc){
+  function pick(ray,models,isEquipment,doc,reverse){
     raycaster.ray.copy(ray);
     const hits=raycaster.intersectObjects(models.filter(root=>root.parent),true);
     for(const hit of hits){
@@ -69,10 +101,21 @@ export function createLinkedControls(id){
       if(!visible)continue;
       if(!binding)return null;
       const [part,button,motion]=binding;
-      const closing=owner.name==='COVER_REAR_HINGE'&&Math.abs(owner.rotation.x)>.05;
-      const el=doc?.getElementById(closing?'a-request-0-1':button);
+      let el;
+      if(button.includes(':')){
+        const [kind,action]=button.split(':');
+        const choices=[...doc.querySelectorAll('button[data-action="'+action+'"]')];
+        const current=choices.findIndex(choice=>choice.getAttribute('aria-pressed')==='true');
+        if(kind==='step')el=choices[reverse?0:1];
+        else if(kind==='cycle'&&choices.length)el=choices[(Math.max(current,0)+(reverse?-1:1)+choices.length)%choices.length];
+        else el=choices[0];
+      }else{
+        const closing=owner.name==='COVER_REAR_HINGE'&&Math.abs(owner.rotation.x)>.05;
+        const gratingTilted=owner.name==='PASSIVE_GRATING_TILT'&&Math.abs(owner.rotation.y)+Math.abs(owner.rotation.x)+Math.abs(owner.rotation.z)>.05;
+        el=doc.getElementById(closing?'a-request-0-1':gratingTilted?'a-frame-0-1':button);
+      }
       if(!el||el.disabled)return null;
-      return {point:hit.point,label:part+' · '+el.textContent.trim(),motion:motion==='hold'?null:motion,
+      return {point:hit.point,key:owner.uuid,directional:button.startsWith('step:')||button.startsWith('cycle:'),label:part+' · '+el.textContent.trim(),motion:motion==='hold'?null:motion,
         press(index){
           release(index,true);
           if(motion==='hold')held.set(index,pressButton(el,index));

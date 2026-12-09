@@ -82,7 +82,7 @@ export function createInstrumentHost(frame,id,clock) {
   const savedPosition=new Vector3(), savedRotation=new Quaternion();
   function input(ray,index,dry,reverse=false) {
     if(!sourceScene||failed)return null;
-    const part=linked?.pick(ray,models,equipment.includes,doc);
+    const part=linked?.pick(ray,models,equipment.includes,doc,reverse);
     if(part){if(!dry)part.press(index);return part;}
     const hand=controllers[index];
     if(dry){savedPosition.copy(hand.position);savedRotation.copy(hand.quaternion);}
