@@ -46,6 +46,18 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   }
   function pair(list,y=182,h=78){list.forEach((a,i)=>button(38+i%2*566,y+Math.floor(i/2)*(h+12),548,h,a[0],a[1],a[2]||{}));}
   function heading(t,sub){text(t,38,139,32,'#efe2c5',true);if(sub)text(fit(sub,1115,21),38,168,21,'#aeb9aa');}
+  let lastCountLabel='';
+  function detailCount(visible,total){
+    const label=visible+' / '+total+' devices at simulation detail';
+    if(label===lastCountLabel)return;
+    lastCountLabel=label;
+    if(xr){
+      rect(38,490,1100,58,'#222b26');text(label,38,529,24);texture.needsUpdate=true;
+    }else{
+      const output=desktop.querySelector('[data-detail-count]');
+      if(output)output.textContent=label;
+    }
+  }
   function paint(){
     if(disposed||!open)return;
     const s=getState(),env=s.environment||{};targets.length=0;
@@ -169,11 +181,17 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       text('Room ambience',38,680,25);
       ['off','quiet','normal','full'].forEach((level,i)=>button(320+i*210,642,197,62,level[0].toUpperCase()+level.slice(1),'ambience:'+level,{selected:s.ambience===level}));
     }else if(tab==='graphics'){
-      heading('Graphics & performance','Both settings use the detailed palace and jungle.');
+      lastCountLabel='';
+      heading('Graphics & performance','Equipment detail applies in Operate mode.');
       pair([
-        ['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard headset foveation and equipment detail'}],
-        ['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Stronger foveation and overview equipment models'}],
+        ['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard render resolution and headset foveation'}],
+        ['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Lower desktop resolution and stronger headset foveation'}],
       ],194,105);
+      text('Equipment detail',38,353,26);
+      pair([
+        ['Half-room detail','detail:nearby',{selected:!s.allDeviceDetail,detail:'Prioritize nearby benches within 15 metres'}],
+        ['All 199 devices at simulation detail','detail:all',{selected:s.allDeviceDetail,detail:'Stream every placed device, nearest first'}]
+      ],377,88);
     }else if(tab==='session'){
       heading('Save and session',s.account||'Shared-world status unavailable');
       pair([['Save construction draft','draft:save',{disabled:!s.construction,detail:'Save on this browser/headset'}],['Load construction draft','build:saved',{detail:'Open the saved local layout'}],['Queue shared save','world:save',{disabled:!s.owner,detail:'Owner only · five-minute checkpoint'}],['Reset original equipment','world:reset',{disabled:s.construction,danger:true,detail:'Restore original instrument positions'}],['Exit VR','session:exit',{disabled:!xr,detail:'Return to the browser'}],['Return to simulation','mode:parts',{detail:'Leave construction without publishing'}]],194,90);
@@ -218,6 +236,10 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         }
         button.setAttribute('aria-pressed',String(target.selected||false));
         button.onclick=()=>choose(target.key);desktop.append(button);
+      }
+      if(tab==='graphics'){
+        const count=document.createElement('p');count.dataset.detailCount='';
+        count.style.flexBasis='100%';desktop.append(count);
       }
       if(tab==='monitor-guide'){
         const guide=document.createElement('div');guide.style.flexBasis='100%';
@@ -267,5 +289,5 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
   function hit(controller){if(!controller.visible)return null;controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(q);ray.ray.direction.set(0,0,-1).applyQuaternion(q);const h=ray.intersectObject(panel,false)[0];if(!h?.uv)return null;const x=h.uv.x*W,y=(1-h.uv.y)*H;return {h,target:targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)};}
   function select(controller){if(!open)return false;const h=hit(controller);if(h?.target&&!h.target.disabled)choose(h.target.key);return true;}
   function frame(controllers){if(!open||!xr)return;let next=null;dot.visible=false;for(const item of controllers){item.aiming=false;item.line.visible=item.controller.visible;item.line.material.color.setHex(0xe5c68d);const h=hit(item.controller);item.line.scale.z=h?.h.distance||1.5;if(h){next=h.target?.key||null;dot.position.copy(panel.worldToLocal(h.h.point.clone()));dot.position.z=.004;dot.visible=true;}}if(next!==hovered){hovered=next;paint();}}
-  return {getEntry:library.get,get revision(){return revision;},get isOpen(){return open;},get page(){return tab;},show,close,select,frame,refresh:paint,dispose(){disposed=true;library.dispose();close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
+  return {getEntry:library.get,get revision(){return revision;},get isOpen(){return open;},get page(){return tab;},show,close,select,frame,detailCount,refresh:paint,dispose(){disposed=true;library.dispose();close();panel.removeFromParent();panel.geometry.dispose();panel.material.dispose();dot.geometry.dispose();dot.material.dispose();texture.dispose();desktop.remove();}};
 }

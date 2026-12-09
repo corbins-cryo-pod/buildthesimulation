@@ -157,9 +157,11 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   const entries=new Map(Object.keys(records).map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   let enabled=false,stopped=false,transfers=0,nextScan=0,queue=[];
+  let visibleCount=0,allPreviouslyRequested=false;
   function show(entry,value) {
     const anchor=entry.handle?.anchor;
     if(!anchor||anchor.visible===value)return;
+    visibleCount+=value?1:-1;
     anchor.visible=value;targets.coverInstrument(entry.id,value);invalidateShadows?.();
   }
   function release(id) {
@@ -228,8 +230,9 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     if(!entry.loading&&transfers<maxTransfers)void load(entry);
     return pending;
   }
-  function update(time,eye,active=true,immersive=false) {
+  function update(time,eye,active=true,immersive=false,allDevices=false) {
     if(stopped)return;
+    if(allDevices!==allPreviouslyRequested){allPreviouslyRequested=allDevices;nextScan=0;}
     if(enabled!==active){enabled=active;nextScan=0;}
     if(!enabled){
       for(const e of entries.values())if(e.wanted){e.wanted=false;show(e,false);}
@@ -246,7 +249,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
         box.min.fromArray(data.equipmentLocalBounds);box.max.fromArray(data.equipmentLocalBounds,3);
         pose.fromArray(data.equipmentBasis).premultiply(station.matrixWorld);
         e.distance=box.applyMatrix4(pose).distanceToPoint(eye);
-        if(e.distance<=(e.wanted?leaveDistance:enterDistance)){
+        if(allDevices||e.distance<=(e.wanted?leaveDistance:enterDistance)){
           e.handle?.place(station);candidates.push(e);continue;
         }
       }
@@ -259,7 +262,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     for(const e of candidates){
       const cost=e.handle||e.cost||{draws:20,triangles:20000};
       const withinBudget=draws+cost.draws<=maxDraws&&triangles+cost.triangles<=maxTriangles;
-      e.wanted=e.distance<4.1||withinBudget;
+      e.wanted=allDevices||e.distance<4.1||withinBudget;
       if(e.wanted){draws+=cost.draws;triangles+=cost.triangles;e.lastUse=time;}
       show(e,e.wanted);
     }
@@ -296,5 +299,6 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   signal?.addEventListener('abort',dispose,{once:true});
   if(signal?.aborted)dispose();
-  return {get:id=>entries.get(id)?.handle,request,release,update,pick,dispose};
+  return {get:id=>entries.get(id)?.handle,request,release,update,pick,dispose,
+    get visibleCount(){return visibleCount;},total:entries.size};
 }

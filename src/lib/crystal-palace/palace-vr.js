@@ -246,6 +246,8 @@ export default function initPalaceVR(root) {
   let updateArchitecture, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
+  const allDeviceDetail={desktop:false,vr:false};
+  const detailContext=()=>renderer.xr.isPresenting?'vr':'desktop';
   const hologramButton=root.querySelector('.palace-hologram-open');
   const projectorButton=root.querySelector('.palace-projector-enter');
   const projector=createHologramStation();
@@ -755,7 +757,7 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
+    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,running:instruments.isRunning(p.instrument),current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
@@ -819,6 +821,10 @@ export default function initPalaceVR(root) {
       if(key.startsWith('construct:')){const result=construction.menuAction(key.slice(10));construction.hidePanel();return {tab:result.active?'build':'modes',close:result.placing,note:result.message};}
       if(key.startsWith('env:')){const [,field,raw]=key.split(':');const value=raw==='true'?true:raw==='false'?false:raw;environmentControls.change(field,value);return {};}
       if(key.startsWith('hour:')){const current=targetHour??settings.hour??PRESET_HOURS[settings.time]??12;environmentControls.change('hour',((current+Number(key.slice(5)))%24+24)%24);return {};}
+      if(key==='detail:all'||key==='detail:nearby'){
+        allDeviceDetail[detailContext()]=key==='detail:all';
+        return {note:targetMenu.value==='parts'&&!construction?.active?'':'Applies in Operate mode.'};
+      }
       if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:.35);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled with stronger foveation.':'Balanced performance restored.'};}
       if(key==='draft:save')return {note:construction?.active&&construction.save()?'Construction draft saved on this headset.':'No active draft saved.'};
       if(key==='world:save'){if(accountRole!=='owner')return {note:'Sign in as owner in the browser to save the shared simulation.'};worldSession.edited();return {note:'Owner changes queued for the existing five-minute checkpoint.'};}
@@ -1143,6 +1149,7 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    allDeviceDetail.vr=false;
     hologramPointer.cancel();
     patchPanel.hide();
     avatar.sessionChange();
@@ -1228,7 +1235,10 @@ export default function initPalaceVR(root) {
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       const operating=!construction?.active && targetMenu.value==='parts';
-      workingDetail?.update(time,eyePosition,operating,renderer.xr.isPresenting||performanceMode==='fast');
+      workingDetail?.update(time,eyePosition,operating,renderer.xr.isPresenting||performanceMode==='fast',allDeviceDetail[detailContext()]);
+      if(workingDetail&&commandMenu?.isOpen&&commandMenu.page==='graphics'){
+        commandMenu.detailCount(workingDetail.visibleCount,workingDetail.total);
+      }
       equipmentLOD?.setEnabled(!operating&&!construction?.active&&performanceMode!=='fast');
       if(!construction?.active){equipmentLOD?.update(feet);furniture?.updateLights();}
       advanceEnvironment(elapsed);
