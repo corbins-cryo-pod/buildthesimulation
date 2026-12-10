@@ -14,7 +14,7 @@ const organization = n => entries.find(entry => entry.slug.startsWith(`${String(
 const atlasEntry = n => {const entry = organization(n); return {slug: entry.slug, title: entry.data.title, kind: entry.data.kind, region: 'Other', tags: [], interfaces: [], devices: [], applications: [], classification: classifyOrganization(entry)};};
 
 test('every organization has explicitly scoped evidence and authorization records', () => {
-  assert.equal(entries.length, 92);
+  assert.equal(entries.length, 93);
   assert.deepEqual(Object.keys(catalog).sort(), entries.map(entry => entry.slug).sort());
   for (const entry of entries) {
     const classification = classifyOrganization(entry);
@@ -28,6 +28,12 @@ test('every organization has explicitly scoped evidence and authorization record
       } else assert.notEqual(program.stage, 4);
     }
   }
+});
+
+test('Kaon clinical plans do not transfer the UCSF research system stage', () => {
+  const kaon = classifyOrganization(organization(93));
+  assert.equal(kaon.primary.code, 'C?R');
+  assert.deepEqual(kaon.primary.interfaces, ['Cortical surface']);
 });
 
 test('clinical component authorization stays separate from future BCI and biohybrid programs', () => {
