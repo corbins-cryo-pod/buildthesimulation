@@ -37,8 +37,12 @@
   .palace-actions {gap:.4rem;}
 }
 
-.palace-poster {display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none;}
-.palace-poster[hidden] {display:none;}
+.palace-loading {
+  position:absolute; inset:0; pointer-events:none;
+  background:var(--bg, Canvas) url('/favicon-48.png') center / 32px 32px no-repeat;
+}
+.palace-loading[hidden] {display:none;}
+.palace-stage:has(> .palace-loading:not([hidden])) > :is(.palace-environment,.palace-hologram-open,.palace-touch) {display:none;}
 
 .palace-environment {
   position:absolute; z-index:2; top:.7rem; right:.7rem; width:max-content;
