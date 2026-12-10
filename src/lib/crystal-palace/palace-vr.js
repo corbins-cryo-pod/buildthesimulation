@@ -56,7 +56,7 @@ import {createBncScopePreview} from './bnc-scope-preview.js';
 import './bnc-patch-panel.css';
 import './palace-vr.css';
 
-const workbenchView = {id:'workbench',label:'Curved workbench',x:.54982,z:1.24188,y:0,yaw:-2.09688,pitch:-.26};
+const workbenchView = {id:'workbench',label:'Curved workbench',x:3.6,z:5.8,y:0,yaw:-2.69,pitch:-.42};
 const interfaceHTML = `<div class="palace-stage">
   <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
   <div class="palace-part-tooltip" role="tooltip" hidden></div>
