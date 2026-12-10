@@ -60,6 +60,7 @@ import './palace-vr.css';
 const workbenchView = {id:'workbench',label:'Curved workbench',x:3.6,z:5.8,y:0,yaw:-2.69,pitch:-.42};
 const interfaceHTML = `<div class="palace-stage">
   <canvas tabindex="0" aria-label="Simulation Laboratory walkthrough. Use W A S D or arrow keys to move. Drag a labeled moving part to operate it. Drag the background to look around."></canvas>
+  <div class="palace-loading" aria-hidden="true"></div>
   <div class="palace-part-tooltip" role="tooltip" hidden></div>
   <button type="button" class="palace-hologram-open" disabled>Hologram controls</button>
   <div class="palace-touch" aria-label="Movement controls">
@@ -138,13 +139,7 @@ export default function initPalaceVR(root) {
   root.innerHTML = interfaceHTML;
   const stage = root.querySelector('.palace-stage');
   const canvas = stage.querySelector('canvas');
-  const poster = document.createElement('img');
-  poster.className='palace-poster';
-  poster.alt='The glass dome of the Simulation Laboratory surrounded by tropical forest';
-  poster.src=new URL('palace-exterior.webp',base).href;
-  poster.decoding='async';
-  poster.fetchPriority='high';
-  stage.insertBefore(poster, canvas.nextSibling);
+  const loadingScreen = stage.querySelector('.palace-loading');
   const enterButton = root.querySelector('.palace-vr-enter');
   const placeMenu = root.querySelector('.palace-destination select');
   const fullButton = root.querySelector('.palace-fullscreen');
@@ -1260,7 +1255,7 @@ export default function initPalaceVR(root) {
       scopePreview.update(time,eyePosition);
     }
     renderer.render(scene,camera);
-    if(ready && !poster.hidden)poster.hidden=true;
+    if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
 
   const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
@@ -1525,7 +1520,7 @@ export default function initPalaceVR(root) {
     }
   }
   listen(retry,'click',load);
-  listen(canvas,'webglcontextlost',()=>{ready=false;atlas.close();referencePanel.close();poster.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
+  listen(canvas,'webglcontextlost',()=>{ready=false;atlas.close();referencePanel.close();loadingScreen.hidden=false;syncButtons();announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');});
   const dispose=()=>{
     if(closed)return;closed=true;worldSession.dispose();instruments.dispose();equipmentGrab.dispose();abort.abort();
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
