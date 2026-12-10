@@ -1279,6 +1279,7 @@ export default function initPalaceVR(root) {
     reflectionMap.flipY = true;
     reflectionMap.needsUpdate = true;
     scene.environment = reflectionMap;
+    daylight.setReflectionMap(reflectionMap);
   }
   const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
   async function fetchModel(id) {

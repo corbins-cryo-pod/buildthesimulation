@@ -3,6 +3,8 @@ import {
   MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 
+import { createPalaceGlazing } from './palace-glazing.js';
+
 const { clamp, lerp, smoothstep } = MathUtils;
 const palette = {
   zenithDay: 0x598cc0, horizonDay: 0xd1e3e6, zenithNight: 0x111d35, horizonNight: 0x233244,
@@ -83,6 +85,7 @@ function createSky() {
 export function createPalaceDaylight({ scene, renderer, detailed }) {
   const sky = createSky();
   const uniforms = sky.material.uniforms;
+  const glazing = createPalaceGlazing(uniforms);
   const hemi = new HemisphereLight();
   hemi.name = 'Sky and ground bounce';
   const key = new DirectionalLight();
@@ -119,6 +122,7 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
   function invalidateShadows() { dirty = true; }
 
   function prepareModel(id, root) {
+    if (id === 'palace') glazing.prepare(root);
     const casters = [];
     root.traverse(mesh => {
       if (!mesh.isMesh) return;
@@ -224,6 +228,7 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
       lightDirection.copy(direction).multiplyScalar(elevation >= 0 ? 1 : -1);
       key.position.copy(lightDirection).multiplyScalar(57).add(key.target.position);
       scene.environmentIntensity = (.062 + .46*day) * (1-.43*cloud);
+      glazing.setDaylight(day);
       renderer.toneMappingExposure = lerp(1.16, 1.00, day) + .07*cloud;
       forestTint.setRGB(.045+.96*day, .072+.94*day, .13+.86*day);
       forestTint.r += twilight*.18;
@@ -261,5 +266,5 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
   }
 
   update(14.5, 0, 0);
-  return { update, prepareModel, invalidateShadows, dispose };
+  return { update, prepareModel, invalidateShadows, dispose, setReflectionMap: glazing.setReflectionMap };
 }
