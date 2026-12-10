@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
 import {galleryBay, planAtriumGallery} from './atrium-gallery.js';
-import {createAtriumGallery, openUpperGalleryRail} from './atrium-gallery-model.js';
+import {installAtriumGallery} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
@@ -1297,8 +1297,7 @@ export default function initPalaceVR(root) {
     gltf.scene.name='Simulation Laboratory | '+id;
     if (id === 'palace') {
       updateAtriumDoors = createAtriumDoors(gltf.scene);
-      openUpperGalleryRail(gltf.scene,galleryBay,roomLayout.balconyY);
-      gltf.scene.add(createAtriumGallery(roomLayout.atriumGallery));
+      installAtriumGallery(gltf.scene,roomLayout.atriumGallery,galleryBay,roomLayout.balconyY);
     }
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);

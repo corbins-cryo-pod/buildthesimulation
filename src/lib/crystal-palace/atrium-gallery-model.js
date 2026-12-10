@@ -5,6 +5,7 @@ const V = p=>new THREE.Vector3(...p);
 const interpolate = (a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const lift = ([x,y,z],h)=>[x,y+h,z];
 const distance = (a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+const whiteEnamel = {color:0xf0efe7,metalness:.24,roughness:.4};
 
 function railPaths(edges){
   const key=p=>p.map(v=>Math.round(v*10000)).join('/');
@@ -42,19 +43,23 @@ function treadMaterial() {
   return new THREE.MeshStandardMaterial({color:0xbfc3be,metalness:.42,roughness:.52,bumpMap:bump,bumpScale:.0017});
 }
 
-export function createAtriumGallery(plan) {
+function createAtriumGallery(plan, grain) {
   const root=new THREE.Group();root.name='Hologram gallery and cast-iron stairs';
   const materials={
-    enamel:new THREE.MeshStandardMaterial({color:0xf0efe7,metalness:.24,roughness:.4}),
+    enamel:new THREE.MeshStandardMaterial(whiteEnamel),
     edge:new THREE.MeshStandardMaterial({color:0xd5d8ce,metalness:.36,roughness:.41}),
-    wood:new THREE.MeshStandardMaterial({color:0x63452e,metalness:.05,roughness:.36}),
+    wood:new THREE.MeshStandardMaterial({color:0x705038,metalness:.02,roughness:.30,map:grain}),
     tread:treadMaterial(),
   };
   const batches=new Map();
-  function vertices(mat,points,indices){
+  function vertices(mat,points,indices,grainUV){
     if(!batches.has(mat))batches.set(mat,{pts:[],ids:[],uv:[]});
     const {pts,ids,uv}=batches.get(mat), start=pts.length/3;
-    for(const p of points){pts.push(...p);uv.push(p[0]*4,p[2]*4);}
+    for(const [i,p] of points.entries()){
+      pts.push(...p);
+      if(grainUV)uv.push(grainUV[2*i],grainUV[2*i+1]);
+      else uv.push(p[0]*4,p[2]*4);
+    }
     for(const i of indices)ids.push(i+start);
   }
   function face(mat,a,b,c,d){vertices(mat,[a,b,c,d],[0,1,2,0,2,3]);}
@@ -62,8 +67,10 @@ export function createAtriumGallery(plan) {
   // keeps the paint continuous around handrail bends and cast scrolls.
   function tube(path,radii,mat='enamel',sides=8){
     const pts=[],ids=[];
-    let right;
+    const grainUV=mat==='wood'?[]:null;
+    let right, length=0;
     for(let i=0;i<path.length;i++){
+      if(grainUV && i)length+=distance(path[i-1],path[i]);
       const tangent=V(path[Math.min(i+1,path.length-1)]).sub(V(path[Math.max(0,i-1)])).normalize();
       if(!right)right=Math.abs(tangent.y)<.85?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0);
       right.addScaledVector(tangent,-right.dot(tangent)).normalize();
@@ -72,6 +79,8 @@ export function createAtriumGallery(plan) {
       for(let j=0;j<sides;j++){
         const a=j*2*Math.PI/sides;
         pts.push(V(path[i]).addScaledVector(right,r*Math.cos(a)).addScaledVector(across,r*Math.sin(a)).toArray());
+        // Run the grain along the rail, including through the spiral's turns.
+        if(grainUV)grainUV.push(length/.95,.5+.45*Math.cos(a));
         if(i){
           const curr=i*sides+j, next=i*sides+(j+1)%sides;
           ids.push(curr-sides,next-sides,curr,next-sides,next,curr);
@@ -82,7 +91,7 @@ export function createAtriumGallery(plan) {
       const end=pts.length-sides;
       ids.push(0,j+1,j,end,end+j,end+j+1);
     }
-    vertices(mat,pts,ids);
+    vertices(mat,pts,ids,grainUV);
   }
   function shaft(p,profile,mat='enamel',sides=12){
     tube(profile.map(([y])=>lift(p,y)),profile.map(([,r])=>r),mat,sides);
@@ -99,7 +108,7 @@ export function createAtriumGallery(plan) {
     let p=corners;
     if(V(p[1]).sub(V(p[0])).cross(V(p[2]).sub(V(p[0]))).y<0)p=[...p].reverse();
     const bottom=p.map(v=>lift(v,-depth));
-    face('tread',...p);face('edge',...bottom.slice().reverse());
+    face('tread',...p);face('enamel',...bottom.slice().reverse());
     for(let i=0;i<4;i++){const j=(i+1)%4;face('edge',p[i],bottom[i],bottom[j],p[j]);}
     if(kind==='spiral'){
       const [h,o]=corners;
@@ -171,7 +180,7 @@ export function createAtriumGallery(plan) {
   for(const kind of ['gallery','spiral','flight']){
     const classic=kind==='gallery';
     for(const path of railPaths(plan.rails.filter(e=>e.kind===kind))){
-      tube(path.map(p=>lift(p,1.03)),classic?.046:.032,classic?'wood':'enamel',10);
+      tube(path.map(p=>lift(p,1.03)),classic?.046:.032,'wood',10);
       if(kind==='flight')for(let j=1;j<path.length;j++)beam(lift(path[j-1],-.14),lift(path[j],-.14),.077,.18);
       if(classic){
         tube(path.map(p=>lift(p,.93)),.017,'enamel');
@@ -210,12 +219,50 @@ export function createAtriumGallery(plan) {
   return root;
 }
 
-// Retire the parapet of one native bay. The deck, fascia and both detail
-// levels of the other 35 bays stay authored in the original Palace GLB.
-export function openUpperGalleryRail(root,bay,deckY){
+// The native planks and handrail share a textured mesh. Split its downward
+// plank faces, keeping the original triangles and instancing for both tiers.
+function separateBalconySoffit(mesh,deckY){
+  const geometry=mesh.geometry, position=geometry.attributes.position, index=geometry.index;
+  const bayToRoom=new THREE.Matrix4();
+  mesh.getMatrixAt(0,bayToRoom);
+  bayToRoom.premultiply(mesh.matrixWorld);
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),normal=new THREE.Vector3();
+  const wood=[],paint=[];
+  for(let i=0;i<(index?.count??position.count);i+=3){
+    const ia=index?index.getX(i):i, ib=index?index.getX(i+1):i+1, ic=index?index.getX(i+2):i+2;
+    a.fromBufferAttribute(position,ia).applyMatrix4(bayToRoom);
+    b.fromBufferAttribute(position,ib).applyMatrix4(bayToRoom);
+    c.fromBufferAttribute(position,ic).applyMatrix4(bayToRoom);
+    const belowDeck=Math.max(a.y,b.y,c.y)<deckY-.002;
+    normal.crossVectors(b.sub(a),c.sub(a)).normalize();
+    (belowDeck && normal.y<-.05?paint:wood).push(ia,ib,ic);
+  }
+  if(!paint.length)return null;
+  const soffit=mesh.clone(false);
+  soffit.geometry=geometry.clone();
+  soffit.geometry.setIndex(paint);
+  soffit.material=new THREE.MeshStandardMaterial(whiteEnamel);
+  soffit.material.name=mesh.material.name.replace(/Wood$/,'Soffit');
+  geometry.setIndex(wood);
+  return soffit;
+}
+
+export function installAtriumGallery(root,plan,bay,deckY){
   const transform=new THREE.Matrix4(), position=new THREE.Vector3(), additions=[];
+  let grain=null;
+  root.updateWorldMatrix(true,true);
   root.traverse(mesh=>{
     if(!mesh.isInstancedMesh || !/^(Far|Near) \/ Gallery \/ (Metal|Wood)$/.test(mesh.material.name))return;
+    if(mesh.material.name.endsWith('Wood')){
+      if(!grain && mesh.material.map){
+        grain=mesh.material.map.clone();
+        grain.offset.set(0,0);grain.repeat.set(1,1);grain.wrapS=THREE.RepeatWrapping;
+        grain.needsUpdate=true;
+      }
+      const soffit=separateBalconySoffit(mesh,deckY);
+      if(soffit)additions.push([mesh.parent,soffit]);
+    }
+    // Open the native railing where the upper flight meets the balcony.
     for(let i=0;i<mesh.count;i++){
       mesh.getMatrixAt(i,transform);
       const angle=Math.atan2(transform.elements[8],transform.elements[10]);
@@ -230,12 +277,16 @@ export function openUpperGalleryRail(root,bay,deckY){
           const cut=geom.clone();cut.setIndex(keep);
           const remaining=new THREE.Mesh(cut,mesh.material);
           remaining.applyMatrix4(transform);remaining.castShadow=remaining.receiveShadow=true;
-          additions.push([mesh,remaining]);
+          remaining.applyMatrix4(mesh.matrix);
+          additions.push([mesh.parent,remaining]);
         }
       }
       const last=new THREE.Matrix4();mesh.getMatrixAt(mesh.count-1,last);mesh.setMatrixAt(i,last);
       mesh.count--;mesh.instanceMatrix.needsUpdate=true;break;
     }
   });
-  for(const [mesh,part] of additions){mesh.parent.add(part);part.applyMatrix4(mesh.matrix);}
+  for(const [parent,part] of additions)parent.add(part);
+  const gallery=createAtriumGallery(plan,grain);
+  root.add(gallery);
+  return gallery;
 }
