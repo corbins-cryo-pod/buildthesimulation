@@ -5,6 +5,7 @@ import {Box3, Raycaster, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {planAtriumGallery, galleryBay, galleryY} from '../src/lib/crystal-palace/atrium-gallery.js';
+import {createIronworkFinish} from '../src/lib/crystal-palace/palace-ironwork.js';
 import {installAtriumGallery} from '../src/lib/crystal-palace/atrium-gallery-model.js';
 import {createApprovedPalaceLayout} from '../src/lib/crystal-palace/table-layout.js';
 import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js';
@@ -86,6 +87,19 @@ test('native balcony opening and new ironwork clear standing headroom from first
   const file=readFileSync(new URL(base+'palace-detail.glb',import.meta.url));
   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
   const model=installAtriumGallery(scene,gallery,galleryBay,layout.balconyY);
+  await t.test('finish comparison covers the shell and both galleries and restores their authored colours',()=>{
+    const originals=new Map();
+    scene.traverse(o=>{if(o.isMesh)originals.set(o,o.material.color.clone());});
+    const finish=createIronworkFinish(scene);
+    finish('charcoal');
+    for(const [mesh,colour] of originals){
+      const painted=/ \/ (Joinery|Soffit)$/.test(mesh.material.name) || mesh.material.name.includes('graphite-green baked enamel') ||
+        /^Atrium gallery · (enamel|edge|tread)$/.test(mesh.name);
+      assert.equal(mesh.material.color.equals(colour),!painted,mesh.material.name || mesh.name);
+    }
+    finish('white');
+    for(const [mesh,colour] of originals)assert.ok(mesh.material.color.equals(colour));
+  });
   assert.equal(model.children.length,4);
   assert.ok(!new Box3().setFromObject(model).isEmpty());
   const candidates=[...model.children];

@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
 import {galleryBay, planAtriumGallery} from './atrium-gallery.js';
+import {createIronworkFinish} from './palace-ironwork.js';
 import {installAtriumGallery} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
@@ -331,7 +332,7 @@ export default function initPalaceVR(root) {
   scene.add(preview);
 
   const cloudCover = {clear:0, rain:.67, storm:.95};
-  let settings, hour, clouds, lampLevel, worldSession;
+  let settings, hour, clouds, lampLevel, worldSession, setIronworkFinish;
   let worldEnvironment, serverOffset = 0, lastClockMinute = -1;
   const worldNow = () => Date.now()+serverOffset;
   let targetHour, targetClouds;
@@ -350,6 +351,7 @@ export default function initPalaceVR(root) {
     blocked: (origin, direction, distance) => !ready || nav.blocksWallControl(origin, direction, distance),
     onChange(state, userGesture, key, commit) {
       const first = !settings;
+      if (state.finish !== settings?.finish) setIronworkFinish?.(state.finish);
       settings = state;
       targetHour = state.hour ?? PRESET_HOURS[state.time];
       if (!worldEnvironment) {
@@ -1298,6 +1300,8 @@ export default function initPalaceVR(root) {
     if (id === 'palace') {
       updateAtriumDoors = createAtriumDoors(gltf.scene);
       installAtriumGallery(gltf.scene,roomLayout.atriumGallery,galleryBay,roomLayout.balconyY);
+      setIronworkFinish = createIronworkFinish(gltf.scene);
+      setIronworkFinish(settings.finish);
     }
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);
