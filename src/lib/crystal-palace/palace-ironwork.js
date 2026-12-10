@@ -17,8 +17,8 @@ export function createIronworkFinish(architecture) {
   });
   return finish => {
     for (const [material, {original, charcoal}] of surfaces) {
-      if (finish === 'charcoal') material.color.setHex(charcoal);
-      else material.color.copy(original);
+      if (finish === 'white') material.color.copy(original);
+      else material.color.setHex(charcoal);
     }
   };
 }

@@ -134,17 +134,17 @@ test('only a thunderstorm produces brief, separated flashes, and visitors can su
 test('shared environment links retain other walk settings and honor explicit flash and sound choices', () => {
   const params = new URLSearchParams('location=gallery&detail=light&hour=23.5&time=night&weather=storm');
   const shared = readPalaceEnvironment(params, true);
-  assert.deepEqual(shared, {time:'night', hour:23.5, weather:'storm', lamps:'auto', finish:'white', lightning:false, sound:false});
+  assert.deepEqual(shared, {time:'night', hour:23.5, weather:'storm', lamps:'auto', finish:'charcoal', lightning:false, sound:false});
   writePalaceEnvironment(params, 'time', 'dusk');
   writePalaceEnvironment(params, 'sound', true);
   writePalaceEnvironment(params, 'lightning', false);
   writePalaceEnvironment(params, 'lamps', 'off');
-  writePalaceEnvironment(params, 'finish', 'charcoal');
+  writePalaceEnvironment(params, 'finish', 'white');
   assert.equal(params.get('location'), 'gallery');
   assert.equal(params.get('detail'), 'light');
   assert.deepEqual(readPalaceEnvironment(new URLSearchParams(params.toString())), {
-    time:'dusk', weather:'storm', lamps:'off', finish:'charcoal', lightning:false, sound:true
+    time:'dusk', weather:'storm', lamps:'off', finish:'white', lightning:false, sound:true
   });
   const invalid = new URLSearchParams('time=noonish&weather=fog&lamps=invalid&hour=24.5&finish=invalid');
-  assert.deepEqual(readPalaceEnvironment(invalid), {time:'day', weather:'clear', lamps:'auto', finish:'white', lightning:true, sound:false});
+  assert.deepEqual(readPalaceEnvironment(invalid), {time:'day', weather:'clear', lamps:'auto', finish:'charcoal', lightning:true, sound:false});
 });

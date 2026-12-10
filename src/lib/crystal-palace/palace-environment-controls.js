@@ -7,7 +7,7 @@ const fields = [
   {key:'time', label:'Time of day', options:[['day','Day'], ['dusk','Dusk'], ['night','Night']]},
   {key:'weather', label:'Weather', options:[['clear','Clear'], ['rain','Rain'], ['storm','Thunderstorm']]},
   {key:'lamps', label:'Interior lamps', options:[['auto','Automatic'], ['on','On'], ['off','Off']]},
-  {key:'finish', label:'Ironwork finish', options:[['white','White'], ['charcoal','Charcoal']]},
+  {key:'finish', label:'Ironwork finish', options:[['charcoal','Charcoal'], ['white','White']]},
 ];
 const effects = [
   {key:'lightning', label:'Lightning flashes'},

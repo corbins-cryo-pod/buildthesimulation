@@ -5,6 +5,7 @@ import {Box3, Raycaster, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {planAtriumGallery, galleryBay, galleryY} from '../src/lib/crystal-palace/atrium-gallery.js';
+import {readPalaceEnvironment} from '../src/lib/crystal-palace/palace-environment-controls.js';
 import {createIronworkFinish} from '../src/lib/crystal-palace/palace-ironwork.js';
 import {installAtriumGallery} from '../src/lib/crystal-palace/atrium-gallery-model.js';
 import {createApprovedPalaceLayout} from '../src/lib/crystal-palace/table-layout.js';
@@ -91,7 +92,7 @@ test('native balcony opening and new ironwork clear standing headroom from first
     const originals=new Map();
     scene.traverse(o=>{if(o.isMesh)originals.set(o,o.material.color.clone());});
     const finish=createIronworkFinish(scene);
-    finish('charcoal');
+    finish(readPalaceEnvironment(new URLSearchParams()).finish);
     for(const [mesh,colour] of originals){
       const painted=/ \/ (Joinery|Soffit)$/.test(mesh.material.name) || mesh.material.name.includes('graphite-green baked enamel') ||
         /^Atrium gallery · (enamel|edge|tread)$/.test(mesh.name);
