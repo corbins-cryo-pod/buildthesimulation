@@ -45,12 +45,14 @@ export function galleryNavigation(plan) {
   }
   function floorAt(x,z,y){
     if(!Number.isFinite(y))return null;
-    let nearest=null;
+    // At a shared nosing both adjacent tread polygons contain the point.
+    // Take the upper surface so the lower one cannot strand a foot on the riser.
+    let highest=null;
     for(const s of cells.get(key(x,z))?.slabs??[]){
-      if(Math.abs(s.y-y)>.205 || (nearest!==null && Math.abs(nearest-y)<=Math.abs(s.y-y)))continue;
-      if(contains(s,x,z))nearest=s.y;
+      if(Math.abs(s.y-y)>.205 || (highest!==null && s.y<=highest))continue;
+      if(contains(s,x,z))highest=s.y;
     }
-    return nearest;
+    return highest;
   }
   function raycast(origin,dir,max){
     if(Math.abs(dir.y)<1e-8)return null;

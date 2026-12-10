@@ -111,43 +111,62 @@ export function createAtriumGallery(plan) {
     shaft(p,[[0,r*1.72],[.07,r*1.72],[.10,r*1.46],[.26,r*1.37],[.31,r],[h-.28,r*.87],
       [h-.23,r*1.14],[h-.18,r*1.06],[h-.10,r*1.4],[h,r*1.4]]);
   }
-  for(let i=1;i<plan.columns.length;i++){
-    const left=plan.columns[i-1],right=plan.columns[i],middle=V(interpolate(left,right,.5));
-    middle.y=0;middle.normalize();
-    const setback=i===4?1.52:0; // header behind the spiral opening
-    const bay=(u,h,d)=>V(lift(interpolate(left,right,u),h)).addScaledVector(middle,d+setback).toArray();
-    // The twin flanged girders bear on the same capitals. Each haunch has a
-    // scroll with a tangent tail following the rise of the elliptical arch.
-    for(const d of [-.078,.078]){
-      const y=galleryY-.27;
-      if(setback) for(const [u,p] of [[0,left],[1,right]]){
-        const foot=V(lift(p,y-2.12)).addScaledVector(middle,d).toArray();
-        tube([foot,bay(u,y-1.68,d),bay(u,y,d)],.058);
+  // Sweep the web and both flanges through common sections. The curved
+  // girders have continuous corners, including around the spiral landing.
+  function girder(at,divisions){
+    const centers=Array.from({length:divisions+1},(_,i)=>at(i/divisions));
+    const sections=centers.map((p,i)=>{
+      const a=centers[Math.max(0,i-1)],b=centers[Math.min(divisions,i+1)];
+      const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+      return (offset,h)=>[p[0]-offset*dz/length,p[1]+h,p[2]+offset*dx/length];
+    });
+    for(const [w,bottom,top,mat] of [[.045,-.13,.13,'edge'],[.135,-.165,-.13,'enamel'],[.135,.13,.165,'enamel']]){
+      let previous;
+      for(const section of sections){
+        const corners=[section(-w/2,bottom),section(w/2,bottom),section(w/2,top),section(-w/2,top)];
+        if(!previous)face(mat,...corners);
+        else for(let i=0;i<4;i++){const j=(i+1)%4;face(mat,corners[i],corners[j],previous[j],previous[i]);}
+        previous=corners;
       }
-      beam(bay(0,y,d),bay(1,y,d),.049,.31,'edge');
-      for(const dh of [-.155,.155])beam(bay(0,y+dh,d),bay(1,y+dh,d),.13,.036);
-      const curve=[];
-      for(let k=0;k<=32;k++){
-        const a=Math.PI*k/32;
-        curve.push(bay((1-Math.cos(a))/2,y-1.68+1.48*Math.sin(a),d));
-      }
-      tube(curve,.054,'enamel');
-      for(const sign of [-1,1]){
-        const u=t=>sign===1?t:1-t;
-        const path=[bay(u(.007),y-1.0,d),bay(u(.024),y-.74,d),bay(u(.058),y-.56,d)];
-        for(let k=0;k<=32;k++){
-          const phase=2.57-1.25*2*Math.PI*k/32, radius=.245*(1-.88*k/32);
-          path.push(bay(u(.145+radius*Math.cos(phase)/distance(left,right)),y-.49+radius*Math.sin(phase),d));
-        }
-        tube(path,.023);
-      }
+      face(mat,...previous.slice().reverse());
     }
   }
-  for(const p of plan.columns){
-    const normal=V(p).normalize(), edge=V(p).addScaledVector(normal,plan.width+.05).toArray();
-    beam(lift(p,galleryY-.20),lift(edge,galleryY-.20),.13,.19);
-    const bracket=[lift(p,galleryY-1.1),lift(interpolate(p,edge,.22),galleryY-.70),lift(interpolate(p,edge,.57),galleryY-.32),lift(edge,galleryY-.23)];
-    tube(bracket,.052);
+  function castArch(at,rise,scrollRadius){
+    const y=galleryY-.27;
+    const span=distance(at(0),at(1));
+    const point=(u,h)=>lift(at(u),h);
+    const arc=[];
+    for(let i=0;i<=32;i++){
+      const a=Math.PI*i/32;
+      arc.push(point((1-Math.cos(a))/2,y-.195-rise*(1-Math.sin(a))));
+    }
+    tube(arc,.049);
+    for(const hand of [-1,1]){
+      const u=t=>hand===1?t:1-t;
+      const path=[point(u(.006),y-.195-rise*.68),point(u(.03),y-.195-rise*.43)];
+      for(let i=0;i<=28;i++){
+        const angle=2.57-2.5*Math.PI*i/28, r=scrollRadius*(1-.88*i/28);
+        path.push(point(u(.145+r*Math.cos(angle)/span),y-.195-scrollRadius*1.22+r*Math.sin(angle)));
+      }
+      tube(path,.022);
+    }
+  }
+  for(const {at,arched} of plan.spans){
+    for(const offset of [-.078,.078]){
+      const bearing=u=>{
+        const [x,y,z]=at(u),radius=Math.hypot(x,z);
+        return [x+offset*x/radius,y,z+offset*z/radius];
+      };
+      girder(u=>lift(bearing(u),galleryY-.27),arched?28:3);
+      if(arched)castArch(bearing,1.48,.235);
+    }
+  }
+  // Transverse girders tie each pair of capitals together. Cast arches
+  // spring from both posts and bear against the underside of the cross girder.
+  for(const [inside,outside] of plan.frames){
+    const cross=u=>interpolate(inside,outside,u);
+    girder(u=>lift(cross(u),galleryY-.27),1);
+    castArch(cross,.65,.115);
   }
   for(const kind of ['gallery','spiral','flight']){
     const classic=kind==='gallery';

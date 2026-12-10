@@ -10,15 +10,16 @@ const local = (q, t, y) => [q*cos-t*sin, y, q*sin+t*cos];
 const point = ([x,y,z]) => ({x,y,z});
 
 export function planAtriumGallery(layout) {
-  const inner = 4.2, width = 2 * layout.groundRadius * Math.tan(5*rad), outer = inner + width;
+  const inner = 4.2, width = 1.50, outer = inner + width;
   const spiralRadius = 1.24, hub = .145;
   const mast = Math.sqrt(inner**2 - spiralRadius**2);
   const spiral = (r, a, y) => local(mast+r*Math.cos(a),r*Math.sin(a),y);
   const portalHalf = layout.balconyInner * Math.tan(5*rad);
-  const mouth = outer + .48;
+  const flightHalf = width/2;
+  // Preserve a full-width passage behind the stairwell at the bowed landing.
+  const mouth = mast + spiralRadius + width;
   const slabs = [], rails = [], posts = [], walks = [];
-  const bayAngles = [-75,-38,0,32,68,100,132,165].map(a=>a*rad);
-  const columns = bayAngles.map(a=>polar(inner-.04,a,0));
+  const start = -75*rad, end = 165*rad;
   const slab = (kind, corners, depth) => slabs.push({kind,corners,depth,y:corners[0][1]});
   const rail = (kind,a,b) => rails.push({kind,a,b});
   const strip = (a,b,innerRail=true,outerRail=true) => {
@@ -33,18 +34,18 @@ export function planAtriumGallery(layout) {
     const count = Math.ceil((end-start)/(4*rad));
     for(let i=0;i<count;i++) strip(ordinary(start+(end-start)*i/count),ordinary(start+(end-start)*(i+1)/count));
   }
-  arc(bayAngles[0],bridgeAngle-seamAngle);
-  arc(bridgeAngle+seamAngle,bayAngles.at(-1));
-  for (const a of [bayAngles[0],bayAngles.at(-1)]) rail('gallery',...ordinary(a));
+  arc(start,bridgeAngle-seamAngle);
+  arc(bridgeAngle+seamAngle,end);
+  for (const a of [start,end]) rail('gallery',...ordinary(a));
 
   // A crescent cut into the deck gives a full standing-height opening above
   // the spiral. Its final wedge opens onto the flat tongue on the left.
-  const cuts = [-seam,-spiralRadius,-portalHalf,-hub,0,portalHalf,spiralRadius,seam];
+  const cuts = [-seam,-spiralRadius,-flightHalf,-hub,0,flightHalf,spiralRadius,seam];
   function section(t,pocket) {
     const a = Math.asin(t/inner);
     let q = inner*Math.cos(a);
     if (Math.abs(t)<=spiralRadius) q = mast + (pocket ? Math.sqrt(Math.max(0,spiralRadius**2-t*t)) : 0);
-    const blend = Math.min(1, Math.max(0,(Math.abs(t)-portalHalf)/(seam-portalHalf)));
+    const blend = Math.min(1, Math.max(0,(Math.abs(t)-flightHalf)/(seam-flightHalf)));
     const s = blend*blend*(3-2*blend);
     return [local(q,t,galleryY),local(mouth*(1-s)+outer*Math.cos(a)*s,t*(1-s)+outer*Math.sin(a)*s,galleryY)];
   }
@@ -54,7 +55,7 @@ export function planAtriumGallery(layout) {
     const openSpiral=mid>-spiralRadius && mid< -hub;
     const count=Math.ceil((to-from)/.12);
     for(let j=0;j<count;j++) strip(section(from+(to-from)*j/count,pocket),
-      section(from+(to-from)*(j+1)/count,pocket),!openSpiral,Math.abs(mid)>portalHalf);
+      section(from+(to-from)*(j+1)/count,pocket),!openSpiral,Math.abs(mid)>flightHalf);
   }
   rail('gallery', section(-hub,false)[0],section(-hub,true)[0]);
 
@@ -72,9 +73,9 @@ export function planAtriumGallery(layout) {
 
   const upper = layout.balconyY, pier = layout.balconyInner;
   const flightStart = mouth+.32, flightEnd=pier-.50, count=Math.ceil((upper-galleryY)/.18);
-  function bridge(q0,q1,y,previous,kind) {
-    slab(kind,[local(q0,-portalHalf,y),local(q1,-portalHalf,y),local(q1,portalHalf,y),local(q0,portalHalf,y)],kind==='flight'?.055:.11);
-    for(const t of [-portalHalf,portalHalf])rail('flight',local(q0,t,previous),local(q1,t,y));
+  function bridge(q0,q1,y,previous,kind,endHalf=flightHalf) {
+    slab(kind,[local(q0,-flightHalf,y),local(q1,-endHalf,y),local(q1,endHalf,y),local(q0,flightHalf,y)],kind==='flight'?.055:.11);
+    for(const side of [-1,1])rail('flight',local(q0,side*flightHalf,previous),local(q1,side*endHalf,y));
   }
   bridge(mouth,flightStart,galleryY,galleryY,'landing');
   for(let i=0;i<count;i++){
@@ -83,12 +84,33 @@ export function planAtriumGallery(layout) {
     bridge(q,next,y,galleryY+(upper-galleryY)*i/count,'flight');
     walks.push(point(local((q+next)/2,0,y)));
   }
-  bridge(flightEnd,pier,upper,upper,'landing');
+  bridge(flightEnd,pier,upper,upper,'landing',portalHalf);
   walks.push(point(local(pier+.40,0,upper)));
-  for(const p of columns) posts.push({p,r:.105,h:galleryY-.24});
+  // Inner and outer bearings follow their respective deck edges around the
+  // stair opening. Keep the end plinths clear of the cleanroom jambs and benches.
+  function bearing(angle,side) {
+    const delta=angle-bridgeAngle;
+    const edge=Math.abs(delta)<seamAngle ? section(inner*Math.sin(delta),true)[side] : ordinary(angle)[side];
+    const radius=Math.hypot(edge[0],edge[2]);
+    const nearEnd=Math.min(angle-start,end-angle);
+    const endRelief=Math.max(0,Math.min(1,(11*rad-nearEnd)/(6*rad)));
+    const offset=side===0 ? .04-.30*endRelief : -.04;
+    return [edge[0]*(1+offset/radius),0,edge[2]*(1+offset/radius)];
+  }
+  const stations=[[-71,-70],[-42,-42],[0,0],[28,28],[72,72],[112,112],[136,136],[164,160]];
+  const frames=stations.map(angles=>angles.map((deg,side)=>bearing(deg*rad,side)));
+  const spans=[];
+  for(const side of [0,1]){
+    const angles=[start,...stations.map(station=>station[side]*rad),end];
+    for(let i=1;i<angles.length;i++){
+      const a=angles[i-1],b=angles[i];
+      spans.push({at:u=>bearing(a+(b-a)*u,side),arched:i>1 && i<angles.length-1});
+    }
+  }
+  for(const pair of frames)for(const p of pair) posts.push({p,r:.105,h:galleryY-.24});
   posts.push({p:local(mast,0,0),r:hub,h:galleryY+1.02});
 
-  return {slabs,rails,columns,posts,bayAngles,inner,outer,width,portalHalf,spiral,spiralRadius,hub,
+  return {slabs,rails,frames,spans,posts,start,end,inner,outer,width,portalHalf,spiral,spiralRadius,hub,
     startAngle,spiralCount,turn,walks,locations:[
       {id:'gallery-stairs',label:'Atrium · spiral stair',...point(spiral(.85,startAngle-.65,0)),
         yaw:Math.atan2(Math.sin(bridgeAngle+startAngle),-Math.cos(bridgeAngle+startAngle))},

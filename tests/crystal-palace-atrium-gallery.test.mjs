@@ -18,6 +18,36 @@ const furnished=createApprovedPalaceLayout(fixtures,layout,read('../src/lib/crys
 const nav=navigationFromData({...layout,atriumGallery:gallery,landmarks:[...layout.landmarks,...gallery.locations]},
   furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
 
+test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
+  const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
+  assert.equal(gallery.width,1.5);
+  assert.equal(gallery.frames.length,8);
+  for(const pair of gallery.frames){
+    assert.equal(pair.length,2);
+    assert.ok(Math.hypot(pair[1][0],pair[1][2])-Math.hypot(pair[0][0],pair[0][2])>1.30);
+    for(const [x,,z] of pair){
+      // The plinth flares to 1.72 times the cast shaft radius.
+      assert.equal(room.floorAt(x,z,0,.105*1.72),0,'plinth must fit beside installed equipment and glazing');
+      assert.equal(nav.floorAt(x,z,0),null,'installed pillar must block the visitor');
+    }
+  }
+  assert.ok(nav.landmarks.some(p=>p.id===room.spawn.id));
+});
+
+test('the gallery provides a continuous path around the stair opening from one cleanroom return to the other',()=>{
+  const stops=gallery.slabs.filter(s=>s.kind==='deck').map(({corners:[a,b,c,d]})=>{
+    // Walk in the outer half of each panel to pass behind the stairwell.
+    const x=(a[0]+d[0]+2*b[0]+2*c[0])/6, z=(a[2]+d[2]+2*b[2]+2*c[2])/6;
+    return {x,z,y:galleryY,angle:Math.atan2(z,x)};
+  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.start+.08 && p.angle<gallery.end-.08);
+  let current=stops[0];
+  for(const p of [...stops,...stops.toReversed()]){
+    current=nav.move(current,p.x-current.x,p.z-current.z);
+    assert.ok(Math.hypot(p.x-current.x,p.z-current.z)<.002);
+    assert.equal(current.y,galleryY);
+  }
+});
+
 test('walk both flights in both directions with the approved lab installed',()=>{
   let current=gallery.walks[0];
   for(const target of [...gallery.walks,...gallery.walks.toReversed()]){
@@ -29,7 +59,7 @@ test('walk both flights in both directions with the approved lab installed',()=>
 });
 
 test('the cleanroom sector is open, the gallery protects its edge, and rays meet the uppermost floor',()=>{
-  assert.ok(Math.abs((gallery.bayAngles.at(-1)-gallery.bayAngles[0])-4*Math.PI/3)<1e-8);
+  assert.ok(Math.abs((gallery.end-gallery.start)-4*Math.PI/3)<1e-8);
   assert.equal(nav.floorAt(-3.82,-3.82,galleryY),null);
   const stop=gallery.locations[1], radius=Math.hypot(stop.x,stop.z);
   const end=nav.move(stop,-3*stop.x/radius,-3*stop.z/radius);
