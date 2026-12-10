@@ -87,6 +87,14 @@ function buildRoom(world,layout,footprints) {
     fixedBox(world,(ax+bx)/2,(bottom+top)/2,(az+bz)/2,Math.hypot(bx-ax,bz-az)/2,
       (top-bottom)/2,Math.max(.025,thickness),Math.atan2(az-bz,bx-ax));
   }
+  if (layout.atriumGallery) {
+    for (const {corners,depth} of layout.atriumGallery.slabs) fixedSlab(world,corners,depth);
+    for (const {p:[x,y,z],r,h} of layout.atriumGallery.posts) fixedBox(world,x,y+h/2,z,r,h/2,r);
+    for (const {a,b} of layout.atriumGallery.rails) {
+      const dx=b[0]-a[0], dz=b[2]-a[2];
+      fixedBox(world,(a[0]+b[0])/2,(a[1]+b[1])/2+.52,(a[2]+b[2])/2,Math.hypot(dx,dz)/2,.50,.021,Math.atan2(-dz,dx));
+    }
+  }
   for (const pane of layout.roofPanels ?? []) fixedSlab(world,pane,.05);
   for (const [x,z,hx,hz,yaw,top,bottom=0] of footprints.benches ?? []) {
     const bench=new Body({mass:0,position:new Vec3(x,top,z)});

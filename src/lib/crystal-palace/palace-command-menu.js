@@ -178,8 +178,10 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       const h=Number.isFinite(env.hour)?env.hour:({day:14.5,dusk:17.8,night:22}[env.time]??12),mins=Math.round(h*60)%1440,clock=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
       text('Solar time '+clock,38,494,25);button(320,450,270,60,'− 30 minutes','hour:-.5');button(600,450,270,60,'+ 30 minutes','hour:.5');button(880,450,270,60,'Clock '+(env.clock?'on':'off'),'env:clock:'+(!env.clock),{selected:env.clock});
       pair([['Lightning: '+(env.lightning?'on':'off'),'env:lightning:'+(!env.lightning),{selected:env.lightning}],['Weather sound: '+(env.sound?'on':'off'),'env:sound:'+(!env.sound),{selected:env.sound}]],535,65);
-      text('Room ambience',38,680,25);
-      ['off','quiet','normal','full'].forEach((level,i)=>button(320+i*210,642,197,62,level[0].toUpperCase()+level.slice(1),'ambience:'+level,{selected:s.ambience===level}));
+      text('Ironwork finish',38,642,25);
+      for(const [i,finish] of ['charcoal','white'].entries())button(320+i*280,614,270,54,finish==='white'?'White':'Charcoal','env:finish:'+finish,{selected:env.finish===finish});
+      text('Room ambience',38,710,25);
+      ['off','quiet','normal','full'].forEach((level,i)=>button(320+i*210,681,197,56,level[0].toUpperCase()+level.slice(1),'ambience:'+level,{selected:s.ambience===level}));
     }else if(tab==='graphics'){
       lastCountLabel='';
       heading('Graphics & performance','Equipment detail applies in Operate mode.');

@@ -7,6 +7,7 @@ const fields = [
   {key:'time', label:'Time of day', options:[['day','Day'], ['dusk','Dusk'], ['night','Night']]},
   {key:'weather', label:'Weather', options:[['clear','Clear'], ['rain','Rain'], ['storm','Thunderstorm']]},
   {key:'lamps', label:'Interior lamps', options:[['auto','Automatic'], ['on','On'], ['off','Off']]},
+  {key:'finish', label:'Ironwork finish', options:[['charcoal','Charcoal'], ['white','White']]},
 ];
 const effects = [
   {key:'lightning', label:'Lightning flashes'},
@@ -14,7 +15,7 @@ const effects = [
 ];
 export const PRESET_HOURS = {day:14.5, dusk:17.8, night:22};
 const panelEffects = [...effects,{key:'clock',label:'Advance lab time'}];
-const WIDTH = 864, HEIGHT = 724, PANEL_WIDTH = 1.00;
+const WIDTH = 864, HEIGHT = 805, PANEL_WIDTH = 1.00;
 const PANEL_HEIGHT = PANEL_WIDTH * HEIGHT / WIDTH;
 
 export function readPalaceEnvironment(params, reducedMotion = false) {

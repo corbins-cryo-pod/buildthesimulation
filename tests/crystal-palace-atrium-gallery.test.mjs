@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Box3, Raycaster, Vector3} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {planAtriumGallery, galleryBay, galleryY} from '../src/lib/crystal-palace/atrium-gallery.js';
+import {readPalaceEnvironment} from '../src/lib/crystal-palace/palace-environment-controls.js';
+import {createIronworkFinish} from '../src/lib/crystal-palace/palace-ironwork.js';
+import {installAtriumGallery} from '../src/lib/crystal-palace/atrium-gallery-model.js';
+import {createApprovedPalaceLayout} from '../src/lib/crystal-palace/table-layout.js';
+import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js';
+
+const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
+const base='../public/models/crystal-palace-vr/';
+const layout=read(base+'navigation.json'),fixtures=read(base+'equipment-footprints.json');
+const gallery=planAtriumGallery(layout);
+const furnished=createApprovedPalaceLayout(fixtures,layout,read('../src/lib/crystal-palace/control-viewpoints.json'),
+  read('../src/lib/crystal-palace/approved-furniture-layout.json'));
+const nav=navigationFromData({...layout,atriumGallery:gallery,landmarks:[...layout.landmarks,...gallery.locations]},
+  furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
+
+test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
+  const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
+  assert.equal(gallery.width,1.5);
+  assert.equal(gallery.frames.length,8);
+  for(const pair of gallery.frames){
+    assert.equal(pair.length,2);
+    assert.ok(Math.hypot(pair[1][0],pair[1][2])-Math.hypot(pair[0][0],pair[0][2])>1.30);
+    for(const [x,,z] of pair){
+      // The plinth flares to 1.72 times the cast shaft radius.
+      assert.equal(room.floorAt(x,z,0,.105*1.72),0,'plinth must fit beside installed equipment and glazing');
+      assert.equal(nav.floorAt(x,z,0),null,'installed pillar must block the visitor');
+    }
+  }
+  assert.ok(nav.landmarks.some(p=>p.id===room.spawn.id));
+});
+
+test('the gallery provides a continuous path around the stair opening from one cleanroom return to the other',()=>{
+  const stops=gallery.slabs.filter(s=>s.kind==='deck').map(({corners:[a,b,c,d]})=>{
+    // Walk in the outer half of each panel to pass behind the stairwell.
+    const x=(a[0]+d[0]+2*b[0]+2*c[0])/6, z=(a[2]+d[2]+2*b[2]+2*c[2])/6;
+    return {x,z,y:galleryY,angle:Math.atan2(z,x)};
+  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.start+.08 && p.angle<gallery.end-.08);
+  let current=stops[0];
+  for(const p of [...stops,...stops.toReversed()]){
+    current=nav.move(current,p.x-current.x,p.z-current.z);
+    assert.ok(Math.hypot(p.x-current.x,p.z-current.z)<.002);
+    assert.equal(current.y,galleryY);
+  }
+});
+
+test('walk both flights in both directions with the approved lab installed',()=>{
+  let current=gallery.walks[0];
+  for(const target of [...gallery.walks,...gallery.walks.toReversed()]){
+    current=nav.move(current,target.x-current.x,target.z-current.z);
+    assert.ok(Math.hypot(target.x-current.x,target.z-current.z)<.002);
+    assert.ok(Math.abs(current.y-target.y)<.002);
+  }
+  assert.ok(gallery.locations.every(stop=>nav.landmarks.some(p=>p.id===stop.id)));
+});
+
+test('the cleanroom sector is open, the gallery protects its edge, and rays meet the uppermost floor',()=>{
+  assert.ok(Math.abs((gallery.end-gallery.start)-4*Math.PI/3)<1e-8);
+  assert.equal(nav.floorAt(-3.82,-3.82,galleryY),null);
+  const stop=gallery.locations[1], radius=Math.hypot(stop.x,stop.z);
+  const end=nav.move(stop,-3*stop.x/radius,-3*stop.z/radius);
+  assert.equal(end.y,galleryY);
+  assert.ok(Math.hypot(end.x,end.z)>gallery.inner+.18);
+  assert.equal(nav.floorAt(stop.x,stop.z,0),0);
+  const origin={x:stop.x,y:galleryY+1.55,z:stop.z};
+  const hit=nav.raycastLanding(origin,{x:0,y:-1,z:0});
+  assert.equal(hit?.y,galleryY);
+  assert.ok(nav.blocksGrab(origin,{x:0,y:-1,z:0},3));
+  for(const i of [3,15,30,48]){
+    const p=gallery.walks[i],o={...p,y:p.y+1.5};
+    assert.equal(nav.raycastLanding(o,{x:0,y:-1,z:0})?.y,p.y);
+  }
+});
+
+test('native balcony opening and new ironwork clear standing headroom from first tread to last',async t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'self');
+  Object.defineProperty(globalThis,'self',{value:globalThis,configurable:true});
+  t.after(()=>old?Object.defineProperty(globalThis,'self',old):delete globalThis.self);
+  const bitmap=Object.getOwnPropertyDescriptor(globalThis,'createImageBitmap');
+  Object.defineProperty(globalThis,'createImageBitmap',{value:async()=>({width:1,height:1,close(){}}),configurable:true});
+  t.after(()=>bitmap?Object.defineProperty(globalThis,'createImageBitmap',bitmap):delete globalThis.createImageBitmap);
+  const file=readFileSync(new URL(base+'palace-detail.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const model=installAtriumGallery(scene,gallery,galleryBay,layout.balconyY);
+  await t.test('finish comparison covers the shell and both galleries and restores their authored colours',()=>{
+    const originals=new Map();
+    scene.traverse(o=>{if(o.isMesh)originals.set(o,o.material.color.clone());});
+    const finish=createIronworkFinish(scene);
+    finish(readPalaceEnvironment(new URLSearchParams()).finish);
+    for(const [mesh,colour] of originals){
+      const painted=/ \/ (Joinery|Soffit)$/.test(mesh.material.name) || mesh.material.name.includes('graphite-green baked enamel') ||
+        /^Atrium gallery · (enamel|edge|tread)$/.test(mesh.name);
+      assert.equal(mesh.material.color.equals(colour),!painted,mesh.material.name || mesh.name);
+    }
+    finish('white');
+    for(const [mesh,colour] of originals)assert.ok(mesh.material.color.equals(colour));
+  });
+  assert.equal(model.children.length,4);
+  assert.ok(!new Box3().setFromObject(model).isEmpty());
+  const candidates=[...model.children];
+  scene.traverse(mesh=>{
+    if(mesh.isMesh && mesh.material.name.includes('Gallery'))candidates.push(mesh);
+  });
+  scene.updateMatrixWorld(true);model.updateMatrixWorld(true);
+  await t.test('both balcony tiers have white undersides and retain wooden walking faces',()=>{
+    const enamel=model.getObjectByName('Atrium gallery · enamel').material;
+    for(const tier of ['Near','Far']){
+      const layers=candidates.filter(mesh=>mesh.material.name.startsWith(tier+' / Gallery / '));
+      for(const bay of [0,galleryBay,18]){
+        const angle=bay*Math.PI/18;
+        const origin=new Vector3(12*Math.sin(angle),layout.balconyY-.20,12*Math.cos(angle));
+        const under=new Raycaster(origin,new Vector3(0,1,0),0,.20).intersectObjects(layers,false)[0];
+        assert.equal(under?.object.material.name,tier+' / Gallery / Soffit');
+        assert.ok(under.object.material.color.equals(enamel.color));
+        assert.equal(under.object.material.map,null);
+        // At the stair opening the retained floor is a single near-detail mesh.
+        if(tier==='Far' && bay===galleryBay)continue;
+        origin.y=layout.balconyY+.20;
+        const top=new Raycaster(origin,new Vector3(0,-1,0),0,.21).intersectObjects(layers,false)[0];
+        assert.equal(top?.object.material.name,tier+' / Gallery / Wood');
+      }
+    }
+  });
+  await t.test('the spiral and upper flight have wood grips over white tread undersides',()=>{
+    for(const kind of ['spiral','flight']){
+      const rails=gallery.rails.filter(rail=>rail.kind===kind);
+      const {a,b}=rails[Math.floor(rails.length/2)];
+      const grip=new Vector3(...a).lerp(new Vector3(...b),.5);
+      grip.y+=1.13;
+      const hit=new Raycaster(grip,new Vector3(0,-1,0),0,.13).intersectObjects(model.children,false)[0];
+      assert.equal(hit?.object.name,'Atrium gallery · wood');
+      assert.ok(hit.object.material.map);
+    }
+    for(const kind of ['deck','landing','flight','spiral']){
+      const slab=gallery.slabs.find(s=>s.kind===kind);
+      const origin=new Vector3();
+      for(const corner of slab.corners)origin.add(new Vector3(...corner));
+      origin.multiplyScalar(.25);origin.y-=slab.depth+.007;
+      const hit=new Raycaster(origin,new Vector3(0,1,0),0,.015).intersectObjects(model.children,false)[0];
+      assert.equal(hit?.object.name,'Atrium gallery · enamel',kind);
+    }
+  });
+  const ray=new Raycaster(),up=new Vector3(0,1,0);
+  for(const [i,p] of gallery.walks.entries()){
+    ray.set(new Vector3(p.x,p.y+.20,p.z),up);ray.far=1.56;
+    assert.equal(ray.intersectObjects(candidates,false).length,0,'headroom at route sample '+i);
+  }
+  const top=gallery.walks.at(-1),dir=new Vector3(top.x,0,top.z).normalize();
+  ray.set(new Vector3(top.x,top.y+.90,top.z).addScaledVector(dir,-1.3),dir);ray.far=1.65;
+  assert.equal(ray.intersectObjects(candidates,false).length,0,'the wall balcony handrail has a physical opening');
+});

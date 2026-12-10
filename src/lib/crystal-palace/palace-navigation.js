@@ -1,3 +1,5 @@
+import {galleryNavigation} from './gallery-navigation.js';
+
 // All positions are in metres in glTF coordinates (east +X, up +Y, south +Z).
 const BODY_RADIUS = 0.23;
 const MAX_RADIUS = .36;
@@ -107,6 +109,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
   function setExteriorWalk(walk) {
     exteriorWalk = walk && [walk.floorAt,walk.raycast,walk.occludes].every(fn => typeof fn === 'function') ? walk : null;
   }
+  const gallery = layout.atriumGallery && galleryNavigation(layout.atriumGallery);
   const roof = roofPanels.map(roofPlane);
   const cellSize = 2.4;
   const cells = new Map();
@@ -170,11 +173,15 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
   function clearAt(x,z,y,cushion = BODY_RADIUS) {
     if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(y)) return false;
     const r = apothem(x,z);
-    if (y === balconyY) {
-      if (r < balconyInner + cushion || r > balconyOuter - cushion) return false;
-    } else {
-      if (y !== groundY || (r > groundRadius - cushion && !onLanding(x,z,cushion))) return false;
-      for (const w of walls) if (wallDistanceSquared(x,z,w) < (cushion + (w[5] ?? .05)) ** 2) return false;
+    if (gallery && !gallery.clear(x,z,y,cushion)) return false;
+    if (gallery?.floorAt(x,z,y) !== y) {
+      if (y === balconyY) {
+        const innerMargin=gallery?.atPortal(x,z,cushion) ? 0 : cushion;
+        if (r < balconyInner + innerMargin || r > balconyOuter - cushion) return false;
+      } else {
+        if (y !== groundY || (r > groundRadius - cushion && !onLanding(x,z,cushion))) return false;
+        for (const w of walls) if (wallDistanceSquared(x,z,w) < (cushion + (w[5] ?? .05)) ** 2) return false;
+      }
     }
     for (const box of nearby(x,z)) {
       if (box.top > y + .001 && box.bottom < y + 1.8 && boundsDistanceSquared(x,z,box) <= cushion*cushion) return false;
@@ -184,7 +191,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
   function move(current,dx,dz,cushion=BODY_RADIUS) {
     const {x:x0,z:z0} = current;
     if (![x0,z0,dx,dz,current.y].every(Number.isFinite)) return {...spawn};
-    let x = x0, z = z0, y = exteriorWalk
+    let x = x0, z = z0, y = exteriorWalk || gallery
       ? floorAt(x0,z0,current.y,cushion) ?? current.y : nearestFloor(current.y);
     const steps = Math.ceil(Math.hypot(dx,dz) / STEP);
     if (steps > 1024 || !steps) return {x,y,z};
@@ -195,7 +202,9 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
         const nextY=floorAt(nextX,nextZ,y,cushion);
         // Project analog/head movement onto the deck without letting a
         // diagonal step snap to a disconnected terrace above or below.
-        if(nextY===null || Math.abs(nextY-y)>.085+Math.hypot(nextX-x,nextZ-z)*.22)return false;
+        const heightLimit = gallery && (gallery.floorAt(nextX,nextZ,nextY) != null || gallery.floorAt(x,z,y) != null)
+          ? .205 : .085+Math.hypot(nextX-x,nextZ-z)*.22;
+        if(nextY===null || Math.abs(nextY-y)>heightLimit)return false;
         x=nextX;y=nextY;z=nextZ;return true;
       }
       if(advance(x+sx,z+sz))continue;
@@ -215,7 +224,8 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     const a = apothem(x,z);
     if (a > groundRadius && !onLanding(x,z,0) &&
         (!allowOutdoors || exteriorWalk?.occludes(x,y,z))) return true;
-    if (y >= balconyY && y <= balconyY + 1.05 && Math.abs(a-balconyInner) < .11) return true;
+    if (gallery?.railAt(x,y,z)) return true;
+    if (y >= balconyY && y <= balconyY + 1.05 && Math.abs(a-balconyInner) < .11 && !gallery?.atPortal(x,z,0)) return true;
     for (const w of walls) {
       if (y >= groundY && y <= w[4] && wallDistanceSquared(x,z,w) < ((w[5] ?? .05)+.035) ** 2) return true;
     }
@@ -233,6 +243,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     if ((Math.abs(y-groundY)<=radius&&(!exteriorWalk||apothem(x,z)<=groundRadius||onLanding(x,z,0))) ||
         (Number.isFinite(outdoor)&&Math.abs(y-outdoor)<=radius) ||
         (onDeck(x,z)&&Math.abs(y-balconyY)<=radius)) return true;
+    if (gallery?.railAt(x,y,z,radius) || Math.abs((gallery?.floorAt(x,z,y) ?? Infinity)-y)<=radius) return true;
     if (wallBoxes.some(nearBox)) return true;
     const facade=Math.abs(apothem(x,z)-groundRadius);
     if (facade<=radius && y>=groundY && !onLanding(x,z,0)) return true;
@@ -244,7 +255,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     const length = Math.hypot(direction.x,direction.y,direction.z);
     if (length < .0001 || direction.y >= -.0001) return null;
     const rx = direction.x/length, ry = direction.y/length, rz = direction.z/length;
-    if(exteriorWalk){
+    if(exteriorWalk || gallery){
       const ray={x:rx,y:ry,z:rz};
       const candidates=[];
       for(const y of [balconyY,groundY]){
@@ -253,7 +264,9 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
         const x=origin.x+distance*rx,z=origin.z+distance*rz;
         if(clearAt(x,z,y))candidates.push({x,y,z,distance});
       }
-      const outside=exteriorWalk.raycast(origin,ray,MAX_RAY,BODY_RADIUS);
+      const indoor=gallery?.raycast(origin,ray,MAX_RAY);
+      if(indoor && clearAt(indoor.x,indoor.z,indoor.y))candidates.push(indoor);
+      const outside=exteriorWalk?.raycast(origin,ray,MAX_RAY,BODY_RADIUS);
       if(outside&&apothem(outside.x,outside.z)>groundRadius+.5)candidates.push(outside);
       candidates.sort((a,b)=>a.distance-b.distance);
       for(const {x,y,z,distance} of candidates){
@@ -291,9 +304,11 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     // Use the body position again on release. The actual controller ray is tested separately.
     const origin={x:current.x,y:current.y+1.5,z:current.z};
     const hit=raycastLanding(origin,{x:x-origin.x,y:y-origin.y,z:z-origin.z});
-    return hit && (!exteriorWalk || Math.hypot(hit.x-x,hit.z-z)<.13 && Math.abs(hit.y-y)<.13) ? hit : null;
+    return hit && (!(exteriorWalk || gallery) || Math.hypot(hit.x-x,hit.z-z)<.13 && Math.abs(hit.y-y)<.13) ? hit : null;
   }
   function floorAt(x,z,preferredY=groundY,cushion=BODY_RADIUS) {
+    const added = gallery?.floorAt(x,z,preferredY);
+    if (added != null && clearAt(x,z,added,cushion)) return added;
     const floor = nearestFloor(preferredY);
     if(clearAt(x,z,floor,cushion))return floor;
     if(!exteriorWalk||!Number.isFinite(preferredY)||apothem(x,z)<=groundRadius+.50)return null;
@@ -306,6 +321,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     if (!Number.isFinite(distance)) return true;
     const end = distance - .003;
     if (end <= 0) return false;
+    if (gallery && (gallery.raycast(origin,direction,end) || gallery.blocksGuards(origin,direction,end))) return true;
     if (wallBoxes.some(wall => rayIntersectsBox(origin,direction,end,wall))) return true;
     const dy = direction.y * end;
     if (Math.max(origin.y,origin.y+dy) >= layout.roofY-.12 &&
@@ -415,7 +431,7 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     m[14]=cz-m[2]*home.cx-m[10]*home.cz;
     return pose;
   }
-  const valid = landmarks.filter(p=>clearAt(p.x,p.z,nearestFloor(p.y)));
+  const valid = landmarks.filter(p=>clearAt(p.x,p.z,p.y ?? groundY));
   const spawn = valid.find(p=>p.id==='hall') ?? valid[0];
   if (!spawn) throw new Error('The palace has no walkable entry point.');
   return { spawn, landmarks:valid, move, teleport, floorAt, touchesSupport, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement, setExteriorWalk };

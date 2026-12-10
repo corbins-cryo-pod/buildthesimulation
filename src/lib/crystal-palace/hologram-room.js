@@ -36,6 +36,13 @@ export function createRoomProjection(layout, plan, avatar) {
     const height = table.row[5];
     outline(table.polygon.map(([x,z]) => [x,height,z]), 0xc0ffed);
   }
+  for (const {kind,corners} of layout.atriumGallery?.slabs ?? []) {
+    if(kind==='deck') {
+      line(corners[0],corners[3],0x79e8de);
+      line(corners[1],corners[2],0x79e8de);
+    } else outline(corners,0xa1e8dc);
+  }
+  for (const {p,h} of layout.atriumGallery?.posts ?? []) line(p,[p[0],h,p[2]],0x539b9b);
   const wire = new THREE.BufferGeometry();
   wire.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   wire.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
