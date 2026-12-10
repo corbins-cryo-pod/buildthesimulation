@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
+import {galleryBay, planAtriumGallery} from './atrium-gallery.js';
+import {createAtriumGallery, openUpperGalleryRail} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
@@ -91,7 +93,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a machine part for its label. Click a button, drag a handle, or drag a dial to operate it. Click the cabinet housing for its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Drag a drawer for partial travel or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a machine part and pull the trigger to operate it. On labeled handles and dials, hold the side grip and pull or twist. Select the housing for the operator panel. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the atrium workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
+<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a machine part for its label. Click a button, drag a handle, or drag a dial to operate it. Click the cabinet housing for its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Drag a drawer for partial travel or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a machine part and pull the trigger to operate it. On labeled handles and dials, hold the side grip and pull or twist. Select the housing for the operator panel. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the west aisle workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -513,7 +515,7 @@ export default function initPalaceVR(root) {
       ? chairs.tick(dt,dx,dz,rig.rotation.y,nav,feet)
       : nav.move(feet,dx*speed*dt,dz*speed*dt);
     if (!next) return;
-    rig.position.x+=next.x-feet.x; rig.position.z+=next.z-feet.z; rig.position.y=next.y+heightOffset;
+    rig.position.x+=next.x-feet.x; rig.position.z+=next.z-feet.z;
     feet=next;
   }
   function turnAtHead(angle) {
@@ -1027,7 +1029,7 @@ export default function initPalaceVR(root) {
       const dx=trackedHead.x-feet.x,dz=trackedHead.z-feet.z;
       if(dx || dz) {
         const next=nav.move(feet,dx,dz,chairs.riding?chairRadius:undefined);
-        if(next){rig.position.x+=next.x-trackedHead.x;rig.position.z+=next.z-trackedHead.z;rig.position.y=next.y+heightOffset;feet=next;}
+        if(next){rig.position.x+=next.x-trackedHead.x;rig.position.z+=next.z-trackedHead.z;feet=next;}
       }
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
@@ -1211,6 +1213,9 @@ export default function initPalaceVR(root) {
       }
     }
     if (ready && feet) {
+      // Feet resolve to the physical tread immediately. Ease the eye and both
+      // hands through the rise together, including on the final step at rest.
+      rig.position.y=THREE.MathUtils.damp(rig.position.y,feet.y+heightOffset,18,dt);
       const yaw=renderer.xr.isPresenting?Math.atan2(-headForward.x,-headForward.z):freeYaw;
       chairs.follow(feet,yaw);
       eyePosition.set(feet.x, rig.position.y + (renderer.xr.isPresenting ? localHead.y : camera.position.y), feet.z);
@@ -1231,7 +1236,7 @@ export default function initPalaceVR(root) {
       }
       avatar.update(avatarEye,avatarForward,feet.y,controllers,dt,renderer.xr.isPresenting,effectivePosture());
       hologram.update(avatarEye, avatarForward, feet.y);
-      projector.update(hologram.projecting);
+      projector.update(hologram.projecting,hologram.selected);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
       updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
       const operating=!construction?.active && targetMenu.value==='parts';
@@ -1290,7 +1295,11 @@ export default function initPalaceVR(root) {
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
-    if (id === 'palace') updateAtriumDoors = createAtriumDoors(gltf.scene);
+    if (id === 'palace') {
+      updateAtriumDoors = createAtriumDoors(gltf.scene);
+      openUpperGalleryRail(gltf.scene,galleryBay,roomLayout.balconyY);
+      gltf.scene.add(createAtriumGallery(roomLayout.atriumGallery));
+    }
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
     daylight.prepareModel(id, gltf.scene);
     if (id === 'palace') {
@@ -1388,9 +1397,11 @@ export default function initPalaceVR(root) {
         const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
         const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
         revisedStationRows=benches.revisedFootprints.stations;
-        installedPlan=benches;installedWalls=layout.walls;roomLayout=layout;
+        installedPlan=benches;installedWalls=layout.walls;
         const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
-        const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
+        const atriumGallery=planAtriumGallery(layout);
+        const revisedLayout={...layout,atriumGallery,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView,...atriumGallery.locations]};
+        roomLayout=revisedLayout;
         const fixedFurniture={...benches.sourceFootprints,benches:[...benches.sourceFootprints.benches,deskFootprint]};
         const preliminaryNavigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
         revisedControls=workingControlViewpoints(controlViewpoints,benches.defaultPoses,preliminaryNavigation);

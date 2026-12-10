@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const x = -2.05, z = 1.55, yaw = .34;
+const x = -7.9, z = 5.1, yaw = .34;
 export const deskFootprint = [x,z,.81,.405,yaw,.80,0];
-export const deskView = {id:'workstation', label:'Atrium internet workstation',
+export const deskView = {id:'workstation', label:'West aisle internet workstation',
   x:x+1.14*Math.sin(yaw), y:0, z:z+1.14*Math.cos(yaw), yaw, pitch:-.20};
 
 export function makeWorkstation(display) {
   const group = new THREE.Group();
-  group.name = 'Atrium internet workstation';
+  group.name = 'West aisle internet workstation';
   group.position.set(x,0,z); group.rotation.y = yaw;
   const finish = (color,metalness,roughness) => new THREE.MeshStandardMaterial({color,metalness,roughness});
   const steel = finish(0xb3b4ad,.76,.29), brass = finish(0xb49a67,.68,.36);
