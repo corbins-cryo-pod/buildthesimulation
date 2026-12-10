@@ -1227,5 +1227,17 @@ export default {
         "Cortical surface"
       ]
     }
+  ],
+  "93-kaon-company-brief": [
+    {
+      "name": "Wireless cortical speech interface",
+      "stage": null,
+      "regulatory": "R",
+      "evidenceUrl": "https://innovation.ucsf.edu/media/news/kaon-emerges-stealth-265-million-decipher-brains-neural-code",
+      "notes": "In development. Initial clinical studies expected in 2027, subject to regulatory approval. No public evidence establishes the stage of Kaon hardware; earlier UCSF BRAVO data are separate.",
+      "interfaces": [
+        "Cortical surface"
+      ]
+    }
   ]
 };
