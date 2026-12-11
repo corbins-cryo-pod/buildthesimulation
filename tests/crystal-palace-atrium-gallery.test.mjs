@@ -7,7 +7,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {planAtriumGallery, galleryBay, galleryY} from '../src/lib/crystal-palace/atrium-gallery.js';
 import {readPalaceEnvironment} from '../src/lib/crystal-palace/palace-environment-controls.js';
 import {createIronworkFinish} from '../src/lib/crystal-palace/palace-ironwork.js';
-import {installAtriumGallery} from '../src/lib/crystal-palace/atrium-gallery-model.js';
+import {installAtriumGallery,palaceColumnSection} from '../src/lib/crystal-palace/atrium-gallery-model.js';
 import {createApprovedPalaceLayout} from '../src/lib/crystal-palace/table-layout.js';
 import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js';
 
@@ -19,6 +19,24 @@ const furnished=createApprovedPalaceLayout(fixtures,layout,read('../src/lib/crys
   read('../src/lib/crystal-palace/approved-furniture-layout.json'));
 const nav=navigationFromData({...layout,atriumGallery:gallery,landmarks:[...layout.landmarks,...gallery.locations]},
   furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
+
+test('Downes Plate VIII sections preserve four flats, curved corners and octagonal connecting flanges',()=>{
+  const radius=.105, pts=palaceColumnSection(radius);
+  const flat=radius*Math.cos(Math.PI/8);
+  assert.equal(pts.length,32);
+  for(const [x,z] of pts){
+    assert.ok(Math.abs(x)<=flat+1e-9 && Math.abs(z)<=flat+1e-9);
+    assert.ok(Math.hypot(x,z)<=radius+1e-9);
+  }
+  for(let i=0;i<32;i+=8){
+    const axis=i%16===0?0:1;
+    for(const j of [-1,0,1])assert.ok(Math.abs(Math.abs(pts[(i+j+32)%32][axis])-flat)<1e-9);
+    assert.ok(Math.abs(Math.hypot(...pts[(i+4)%32])-radius)<1e-9);
+  }
+  const flange=palaceColumnSection(radius*1.58,'octagon');
+  assert.ok(Math.max(...flange.map(p=>Math.hypot(...p)))<=radius*1.72);
+  assert.ok(Math.max(...flange.map(p=>Math.hypot(...p)))>radius);
+});
 
 test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
   const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
@@ -128,6 +146,19 @@ test('native balcony opening and new ironwork clear standing headroom from first
     }
     finish('white');
     for(const [mesh,colour] of originals)assert.ok(mesh.material.color.equals(colour));
+  });
+  await t.test('all ten historical columns have visible socket bands within their old plinth envelope',()=>{
+    const mesh=model.getObjectByName('Atrium gallery · enamel');
+    model.updateMatrixWorld(true);
+    for(const [x,,z] of gallery.frames.flat()){
+      const radial=new Vector3(x,0,z).normalize();
+      const rayAt=y=>new Raycaster(new Vector3(x,y,z).addScaledVector(radial,.25),
+        radial.clone().negate(),0,.25).intersectObject(mesh,false)[0];
+      const shaft=rayAt(1.65),socket=rayAt(1.40);
+      assert.ok(shaft && socket);
+      assert.ok(socket.distance<shaft.distance-.008,'socket projects from the shaft');
+      assert.ok(.25-socket.distance<=.105*1.72);
+    }
   });
   assert.equal(model.children.length,5);
   assert.equal(model.getObjectByName('Atrium gallery · parquet').material.map,parquet);
