@@ -44,7 +44,7 @@ test('reuses one lightweight material per source, keeps LOD names, geometry and 
   assert.equal(m.side,DoubleSide);
   assert.ok(m.transparent && m.depthTest && !m.depthWrite && m.forceSinglePass && m.fog);
   assert.ok(!a.castShadow && !a.receiveShadow);
-  assert.ok(m.uniforms.baseAlpha.value >= .105);
+  assert.equal(m.uniforms.baseAlpha.value,.155);
   assert.equal(m.uniforms.zenith,env.zenith);
   glazing.setDaylight(.2);
   assert.equal(m.uniforms.daylight.value,.2);
@@ -56,7 +56,27 @@ test('reuses one lightweight material per source, keeps LOD names, geometry and 
   assert.equal(a.material,m);
   assert.match(glazingVertex,/USE_INSTANCING/);
   assert.match(glazingFragment,/reflect\(-v,n\)/);
-  assert.match(glazingFragment,/0\.40\*fresnel/);
+  assert.match(glazingFragment,/0\.50\*fresnel/);
+  assert.match(glazingFragment,/grazing\*grazing;/);
+  assert.match(glazingFragment,/pow\(solar,72\.0\)/);
+  assert.match(glazingFragment,/pow\(lunar,64\.0\)/);
+  assert.match(glazingFragment,/0\.0,0\.68\)/);
   assert.equal((glazingFragment.match(/texture2D\(/g)||[]).length,1);
   assert.doesNotMatch(glazingFragment,/transmission|shadowmap/);
+});
+
+test('exterior glazing gets the stronger reflection blend while interior partitions remain clear', () => {
+  const glazing=createPalaceGlazing(sky()), root=new Group(), geo=new BoxGeometry(1,1,.01);
+  const exterior=new Mesh(geo,material('Near / Window / Glass',.093));
+  const partition=new Mesh(geo,material('Enclosure | low-iron partition glass',.093));
+  const roof=new Mesh(geo,material('Near / Dome / Glass',.50));
+  root.add(exterior,partition,roof);
+  glazing.prepare(root);
+  assert.equal(exterior.material.uniforms.baseAlpha.value,.155);
+  assert.equal(partition.material.uniforms.baseAlpha.value,.12);
+  assert.equal(roof.material.uniforms.baseAlpha.value,.21);
+  for(const mesh of [exterior,partition,roof]){
+    assert.ok(mesh.material.transparent && !mesh.material.depthWrite && mesh.material.forceSinglePass);
+    assert.ok(!mesh.castShadow);
+  }
 });
