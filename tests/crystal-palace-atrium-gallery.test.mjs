@@ -23,7 +23,7 @@ const nav=navigationFromData({...layout,atriumGallery:gallery,landmarks:[...layo
 test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
   const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
   assert.equal(gallery.width,1.5);
-  assert.equal(gallery.frames.length,8);
+  assert.equal(gallery.frames.length,4);
   for(const pair of gallery.frames){
     assert.equal(pair.length,2);
     assert.ok(Math.hypot(pair[1][0],pair[1][2])-Math.hypot(pair[0][0],pair[0][2])>1.30);
@@ -36,12 +36,12 @@ test('both rows of pillars clear the approved furniture and block walking at flo
   assert.ok(nav.landmarks.some(p=>p.id===room.spawn.id));
 });
 
-test('the gallery provides a continuous path around the stair opening from one cleanroom return to the other',()=>{
+test('the retained gallery provides a continuous path from the cleanroom return to the stair landing',()=>{
   const stops=gallery.slabs.filter(s=>s.kind==='deck').map(({corners:[a,b,c,d]})=>{
     // Walk in the outer half of each panel to pass behind the stairwell.
     const x=(a[0]+d[0]+2*b[0]+2*c[0])/6, z=(a[2]+d[2]+2*b[2]+2*c[2])/6;
     return {x,z,y:galleryY,angle:Math.atan2(z,x)};
-  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.start+.08 && p.angle<gallery.end-.08);
+  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.landingStart+.08 && p.angle<gallery.end-.08);
   let current=stops[0];
   for(const p of [...stops,...stops.toReversed()]){
     current=nav.move(current,p.x-current.x,p.z-current.z);
@@ -61,7 +61,13 @@ test('walk both flights in both directions with the approved lab installed',()=>
 });
 
 test('the cleanroom sector is open, the gallery protects its edge, and rays meet the uppermost floor',()=>{
-  assert.ok(Math.abs((gallery.end-gallery.start)-4*Math.PI/3)<1e-8);
+  assert.ok(Math.abs((gallery.end-gallery.start)-2*Math.PI/3)<1e-8);
+  // The only extension is the existing full-width stair landing.
+  assert.ok(gallery.start-gallery.landingStart<Math.PI/9);
+  for(const degrees of [-70,-50,-30,0,20]){
+    const a=degrees*Math.PI/180;
+    assert.equal(nav.floorAt(4.95*Math.cos(a),4.95*Math.sin(a),galleryY),null);
+  }
   assert.equal(nav.floorAt(-3.82,-3.82,galleryY),null);
   const stop=gallery.locations[1], radius=Math.hypot(stop.x,stop.z);
   const end=nav.move(stop,-3*stop.x/radius,-3*stop.z/radius);
