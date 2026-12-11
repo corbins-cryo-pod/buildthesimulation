@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Box3, Raycaster, Vector3} from 'three';
+import {Box3, Raycaster, Texture, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {planAtriumGallery, galleryBay, galleryY} from '../src/lib/crystal-palace/atrium-gallery.js';
@@ -87,7 +87,8 @@ test('native balcony opening and new ironwork clear standing headroom from first
   t.after(()=>bitmap?Object.defineProperty(globalThis,'createImageBitmap',bitmap):delete globalThis.createImageBitmap);
   const file=readFileSync(new URL(base+'palace-detail.glb',import.meta.url));
   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
-  const model=installAtriumGallery(scene,gallery,galleryBay,layout.balconyY);
+  const parquet=new Texture();
+  const model=installAtriumGallery(scene,gallery,galleryBay,layout.balconyY,parquet);
   await t.test('finish comparison covers the shell and both galleries and restores their authored colours',()=>{
     const originals=new Map();
     scene.traverse(o=>{if(o.isMesh)originals.set(o,o.material.color.clone());});
@@ -101,7 +102,9 @@ test('native balcony opening and new ironwork clear standing headroom from first
     finish('white');
     for(const [mesh,colour] of originals)assert.ok(mesh.material.color.equals(colour));
   });
-  assert.equal(model.children.length,4);
+  assert.equal(model.children.length,5);
+  assert.equal(model.getObjectByName('Atrium gallery · parquet').material.map,parquet);
+  assert.notEqual(model.getObjectByName('Atrium gallery · tread').material.map,parquet);
   assert.ok(!new Box3().setFromObject(model).isEmpty());
   const candidates=[...model.children];
   scene.traverse(mesh=>{

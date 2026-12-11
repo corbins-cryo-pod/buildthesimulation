@@ -43,13 +43,14 @@ function treadMaterial() {
   return new THREE.MeshStandardMaterial({color:0xbfc3be,metalness:.42,roughness:.52,bumpMap:bump,bumpScale:.0017});
 }
 
-function createAtriumGallery(plan, grain) {
+function createAtriumGallery(plan, grain, parquetTexture) {
   const root=new THREE.Group();root.name='Hologram gallery and cast-iron stairs';
   const materials={
     enamel:new THREE.MeshStandardMaterial(whiteEnamel),
     edge:new THREE.MeshStandardMaterial({color:0xd5d8ce,metalness:.36,roughness:.41}),
     wood:new THREE.MeshStandardMaterial({color:0x705038,metalness:.02,roughness:.30,map:grain}),
     tread:treadMaterial(),
+    ...(parquetTexture?{parquet:new THREE.MeshStandardMaterial({name:'Atrium gallery walking surface',color:0xffffff,roughness:.64,metalness:0,map:parquetTexture})}:{}),
   };
   const batches=new Map();
   function vertices(mat,points,indices,grainUV){
@@ -58,6 +59,7 @@ function createAtriumGallery(plan, grain) {
     for(const [i,p] of points.entries()){
       pts.push(...p);
       if(grainUV)uv.push(grainUV[2*i],grainUV[2*i+1]);
+      else if(mat==='parquet')uv.push(p[0]/1.8,-p[2]/1.8);
       else uv.push(p[0]*4,p[2]*4);
     }
     for(const i of indices)ids.push(i+start);
@@ -108,7 +110,7 @@ function createAtriumGallery(plan, grain) {
     let p=corners;
     if(V(p[1]).sub(V(p[0])).cross(V(p[2]).sub(V(p[0]))).y<0)p=[...p].reverse();
     const bottom=p.map(v=>lift(v,-depth));
-    face('tread',...p);face('enamel',...bottom.slice().reverse());
+    face(parquetTexture&&kind==='deck'?'parquet':'tread',...p);face('enamel',...bottom.slice().reverse());
     for(let i=0;i<4;i++){const j=(i+1)%4;face('edge',p[i],bottom[i],bottom[j],p[j]);}
     if(kind==='spiral'){
       const [h,o]=corners;
@@ -247,7 +249,7 @@ function separateBalconySoffit(mesh,deckY){
   return soffit;
 }
 
-export function installAtriumGallery(root,plan,bay,deckY){
+export function installAtriumGallery(root,plan,bay,deckY,parquetTexture=null){
   const transform=new THREE.Matrix4(), position=new THREE.Vector3(), additions=[];
   let grain=null;
   root.updateWorldMatrix(true,true);
@@ -286,7 +288,7 @@ export function installAtriumGallery(root,plan,bay,deckY){
     }
   });
   for(const [parent,part] of additions)parent.add(part);
-  const gallery=createAtriumGallery(plan,grain);
+  const gallery=createAtriumGallery(plan,grain,parquetTexture);
   root.add(gallery);
   return gallery;
 }

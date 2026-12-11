@@ -12,6 +12,7 @@ import {createIronworkFinish} from './palace-ironwork.js';
 import {installAtriumGallery} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
+import { loadPalaceParquet, applyPalaceParquet } from './palace-parquet.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
 import { createAtriumWorkstation } from './atrium-workstation.js';
 import { deskView, deskFootprint } from './workstation-fixture.js';
@@ -1265,7 +1266,7 @@ export default function initPalaceVR(root) {
     machines: 'machines-grab.glb?v=atrium1',
     forest: 'forest-detail.glb',
   };
-  let reflectionMap, floorLight;
+  let reflectionMap, floorLight, parquetTexture;
   async function loadReflections() {
     if (reflectionMap) return;
     const response = await fetch(new URL('hall-reflections.hdr', base), {signal: abort.signal});
@@ -1294,8 +1295,13 @@ export default function initPalaceVR(root) {
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
     if (id === 'palace') {
+      parquetTexture = await loadPalaceParquet(base).catch(error => {
+        console.warn('Palace parquet texture; keeping original floor finish',error);
+        return null;
+      });
+      if(closed){parquetTexture?.dispose();disposeModel(gltf.scene);return;}
       updateAtriumDoors = createAtriumDoors(gltf.scene);
-      installAtriumGallery(gltf.scene,roomLayout.atriumGallery,galleryBay,roomLayout.balconyY);
+      installAtriumGallery(gltf.scene,roomLayout.atriumGallery,galleryBay,roomLayout.balconyY,parquetTexture);
       setIronworkFinish = createIronworkFinish(gltf.scene);
       setIronworkFinish(settings.finish);
     }
@@ -1310,6 +1316,7 @@ export default function initPalaceVR(root) {
         applyFloorLighting(gltf.scene,floorLight);
         targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
+      if(parquetTexture)applyPalaceParquet(gltf.scene,parquetTexture,roomLayout.groundY??0,roomLayout.balconyY);
       updateArchitecture=createArchitectureDetail(gltf.scene);
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
