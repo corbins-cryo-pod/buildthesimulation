@@ -2,8 +2,8 @@
 title: "Paradromics (company brief)"
 order: 3
 pubDate: 2026-02-02
-updatedDate: 2026-11-28
-lastVerified: 2026-11-28
+updatedDate: 2026-12-11
+lastVerified: 2026-12-11
 description: "Paradromics’ Connexus BCI: high-channel-count intracortical recording aimed at restoring speech and computer control, plus what’s known publicly about the company."
 region: "American"
 kind: "Company"
@@ -123,3 +123,7 @@ Paradromics looks like a classic “high‑bandwidth intracortical” bet:
 ### 2026 update (reviewed Nov 28, 2026)
 
 - *NVIDIA technical collaboration (Nov 23, 2026, company-announced):* Paradromics announced a technical collaboration with NVIDIA to integrate NVIDIA Holoscan and NVIDIA edge computing into its BCI development stack, beginning with speech and communication applications. The company frames its latency figures as roadmap targets, not measured results: under 10 ms compute and data-transport latency for direct brain-to-speech, and under 100 ms for multi-stage brain-to-text-to-speech. Work starts this year with porting Paradromics' speech decoders and synthesis pipelines to Holoscan; the roadmap expands in 2027 to high-degree-of-freedom motor control and vision-language-action models. Through the APEX program, Paradromics plans to supply academic research partners with NVIDIA IGX and Holoscan-ready systems. Sources: <https://paradromics.com/news/paradromics-advances-high-performance-ai-computing-for-brain-computer-interfaces-with-nvidia/> and <https://www.mobihealthnews.com/news/paradromics-partners-nvidia-brain-interfaces>
+
+### December 2026 update (reviewed Dec 11, 2026)
+
+- *Free speech milestone (Dec 3, 2026, company announcement):* Paradromics reported that the first Connect-One participant, a Michigan woman in her 60s with a progressive motor neuron disease and severe dysarthria, moved beyond researcher-selected copy tasks to choosing her own words: she answered open-ended questions and spoke with her grandchildren on a live phone call, and the company says the decoded text and synthesized speech matched her intended words in the released examples. Paradromics also reports identifying distinct neural activity patterns associated with attempted speech and with imagined (inner) speech across hundreds of recording channels. Company-reported, not peer reviewed; no error-rate or words-per-minute figures were disclosed. Source (trade-press write-up of the company announcement): <https://www.mpo-mag.com/breaking-news/paradromics-achieves-real-time-speech-with-connexus-brain-computer-interface/>
