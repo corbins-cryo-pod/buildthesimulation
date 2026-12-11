@@ -3,7 +3,7 @@ import { TextureLoader, RepeatWrapping, SRGBColorSpace, LinearMipmapLinearFilter
 // Three square panels per 1.8 m repeat. All levels share the same photo;
 // use world metres rather than the original baked plank UVs.
 export async function loadPalaceParquet(base) {
-  const texture=await new TextureLoader().loadAsync(new URL('parquet-versailles.webp?v=1',base).href);
+  const texture=await new TextureLoader().loadAsync(new URL('parquet-versailles.webp?v=2',base).href);
   texture.colorSpace=SRGBColorSpace;
   texture.wrapS=texture.wrapT=RepeatWrapping;
   texture.magFilter=LinearFilter;
