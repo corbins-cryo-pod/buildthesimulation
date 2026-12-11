@@ -7,6 +7,25 @@ const lift = ([x,y,z],h)=>[x,y+h,z];
 const distance = (a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const whiteEnamel = {color:0xf0efe7,metalness:.24,roughness:.4};
 
+// Downes, The Building Erected in Hyde Park (1852), Plate VIII, Figs 1–2,
+// 12–13: round bore, four flats alternating with four curved faces,
+// socket band and octagonal bolted connecting pieces. Dimensionless
+// profiles retain the existing simulation column envelope.
+export function palaceColumnSection(radius,kind='shaft',sides=32){
+  return Array.from({length:sides},(_,i)=>{
+    const a=2*Math.PI*i/sides, x=Math.cos(a),z=Math.sin(a);
+    if(kind==='octagon'){
+      const sector=((a+Math.PI/8)%(Math.PI/4))-Math.PI/8;
+      const r=radius*Math.cos(Math.PI/8)/Math.cos(sector);
+      return [r*x,r*z];
+    }
+    if(kind==='shaft'){
+      const k=Math.min(1,Math.cos(Math.PI/8)/Math.max(Math.abs(x),Math.abs(z)));
+      return [radius*x*k,radius*z*k];
+    }
+    return [radius*x,radius*z];
+  });
+}
 function railPaths(edges){
   const key=p=>p.map(v=>Math.round(v*10000)).join('/');
   const adjacency=new Map(), remaining=new Set(edges);
@@ -118,8 +137,59 @@ function createAtriumGallery(plan, grain, parquetTexture) {
       tube([lift(h,-.265),lift(interpolate(h,o,.37),-.148),lift(interpolate(h,o,.7),-.072)],.021,'edge');
     }
   }
+  // Build the ten gallery posts as hollow castings. The axis of the four
+  // flats follows the radial/tangential frame, not a fixed world direction.
+  function downesColumn(p,r,h){
+    const yaw=Math.atan2(p[2],p[0]), c=Math.cos(yaw),s=Math.sin(yaw);
+    const world=(x,z,y)=>[p[0]+x*c-z*s,p[1]+y,p[2]+x*s+z*c];
+    const ring=(y,radius,kind)=>palaceColumnSection(radius,kind).map(([x,z])=>world(x,z,y));
+    function casting(y0,y1,radius,kind='shaft',bore=r*.75,mat='enamel'){
+      const a=ring(y0,radius,kind),b=ring(y1,radius,kind);
+      const i=ring(y0,bore,'round'),j=ring(y1,bore,'round');
+      for(let k=0;k<a.length;k++){
+        const n=(k+1)%a.length;
+        face(mat,a[k],b[k],b[n],a[n]);
+        face(mat,i[k],i[n],j[n],j[k]);
+        face(mat,b[k],j[k],j[n],b[n]);
+        face(mat,a[k],a[n],i[n],i[k]);
+      }
+    }
+    // Fig. 1: flared foundation shoulders are below the finished floor.
+    // Keep the visible base plate shallow, within the existing plinth clearance.
+    casting(-.035,.025,r*1.60,'octagon');
+    for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+      const ux=Math.cos(a),uz=Math.sin(a),vx=-uz,vz=ux;
+      const poly=[[r*.93,-.26],[r*1.55,-.26],[r*1.40,-.245],[r*1.21,-.21],[r*1.05,-.14],[r*.93,-.035]];
+      const rim=side=>poly.map(([q,y])=>world(ux*q+vx*side,uz*q+vz*side,y));
+      const l=rim(-r*.10),b=rim(r*.10);
+      const tris=[];for(let k=1;k<l.length-1;k++)tris.push(0,k,k+1);
+      vertices('enamel',l,tris);vertices('enamel',b,[...tris].reverse());
+      for(let k=0;k<l.length;k++){const n=(k+1)%l.length;face('enamel',l[k],b[k],b[n],l[n]);}
+    }
+    casting(-.26,h,r);
+    // Fig. 2: the socket top is 4 ft 9 in above finished floor.
+    // The 9 3/8 in collar over an 8 in shaft is retained proportionally.
+    casting(1.3462,1.4478,r*(9.375/8),'octagon',r*.89);
+    // The curved gallery needs seats for its two existing arch spring levels.
+    // These are adapted from the drawing's bolted connecting-piece language,
+    // not claimed as original Hyde Park arch dimensions.
+    for(const y of [galleryY-.27-.195-1.48,galleryY-.27-.195-.65]){
+      casting(y-.055,y+.055,r*1.34,'octagon',r*.88);
+    }
+    // Figs 12–13: top and bottom octagonal plates and four corner fasteners.
+    casting(h-.31,h-.26,r*1.58,'octagon',r*.88);
+    casting(h-.26,h-.055,r*1.12,'shaft',r*.88);
+    casting(h-.055,h,r*1.58,'octagon',r*.88);
+    for(const a of [Math.PI/4,3*Math.PI/4,5*Math.PI/4,7*Math.PI/4]){
+      const pin=world(r*1.23*Math.cos(a),r*1.23*Math.sin(a),0);
+      shaft(pin,[[h-.315,r*.105],[h-.045,r*.105]],'edge',8);
+      shaft(pin,[[h-.33,r*.19],[h-.29,r*.19]],'enamel',6);
+      shaft(pin,[[h-.085,r*.19],[h-.045,r*.19]],'enamel',6);
+    }
+  }
   for(const {p,r,h} of plan.posts){
-    shaft(p,[[0,r*1.72],[.07,r*1.72],[.10,r*1.46],[.26,r*1.37],[.31,r],[h-.28,r*.87],
+    if(h<galleryY)downesColumn(p,r,h);
+    else shaft(p,[[0,r*1.72],[.07,r*1.72],[.10,r*1.46],[.26,r*1.37],[.31,r],[h-.28,r*.87],
       [h-.23,r*1.14],[h-.18,r*1.06],[h-.10,r*1.4],[h,r*1.4]]);
   }
   // Sweep the web and both flanges through common sections. The curved
