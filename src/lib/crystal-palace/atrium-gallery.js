@@ -21,7 +21,8 @@ export function planAtriumGallery(layout) {
   const slabs = [], rails = [], posts = [], walks = [];
   // Retain the opposite 120-degree sector, with a small extension for the spiral exit.
   const start = 45*rad, end = 165*rad;
-  const landingT = -1.35;
+  // Extend just the stair-end landing to bear over its restored frame.
+  const landingT = -1.74;
   const landingStart = bridgeAngle + Math.asin(landingT/inner);
   const slab = (kind, corners, depth) => slabs.push({kind,corners,depth,y:corners[0][1]});
   const rail = (kind,a,b) => rails.push({kind,a,b});
@@ -101,14 +102,20 @@ export function planAtriumGallery(layout) {
     const offset=side===0 ? .04-.30*endRelief : -.04;
     return [edge[0]*(1+offset/radius),0,edge[2]*(1+offset/radius)];
   }
-  const stations=[[72,72],[112,112],[136,136],[164,160]];
+  // Restore the two columns at the stair-end frame. Preserve the wider
+  // spiral bay; the regular bays use nearly uniform angular spacing. The
+  // final outer station is inset to clear the cleanroom jamb and furniture.
+  const stations=[[28,28],[76,76],[108,108],[135,135],[164,160]];
   const frames=stations.map(angles=>angles.map((deg,side)=>bearing(deg*rad,side)));
   const spans=[];
   for(const side of [0,1]){
     const angles=[landingStart,...stations.map(station=>station[side]*rad),end];
     for(let i=1;i<angles.length;i++){
       const a=angles[i-1],b=angles[i];
-      spans.push({at:u=>bearing(a+(b-a)*u,side),arched:i>1 && i<angles.length-1});
+      // Only the short end overhangs are unarched. Every complete bay,
+      // including the stair landing, springs between actual column frames.
+      spans.push({at:u=>bearing(a+(b-a)*u,side),arched:i>1 && i<angles.length-1,
+        divisions:Math.max(4,Math.ceil((b-a)/(1.5*rad)))});
     }
   }
   for(const pair of frames)for(const p of pair) posts.push({p,r:.105,h:galleryY-.24});
