@@ -23,7 +23,8 @@ const nav=navigationFromData({...layout,atriumGallery:gallery,landmarks:[...layo
 test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
   const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
   assert.equal(gallery.width,1.5);
-  assert.equal(gallery.frames.length,4);
+  assert.equal(gallery.frames.length,5);
+  assert.equal(gallery.posts.length,11);
   for(const pair of gallery.frames){
     assert.equal(pair.length,2);
     assert.ok(Math.hypot(pair[1][0],pair[1][2])-Math.hypot(pair[0][0],pair[0][2])>1.30);
@@ -34,6 +35,26 @@ test('both rows of pillars clear the approved furniture and block walking at flo
     }
   }
   assert.ok(nav.landmarks.some(p=>p.id===room.spawn.id));
+});
+
+test('the restored stair-end frame anchors both arches and regular bays are evenly spaced',()=>{
+  const angle=p=>Math.atan2(p[2],p[0])*180/Math.PI;
+  assert.ok(angle(gallery.frames[0][0])<gallery.start*180/Math.PI);
+  assert.ok(angle(gallery.frames[1][0])>gallery.start*180/Math.PI);
+  for(let side=0;side<2;side++){
+    const spans=gallery.spans.filter(s=>s.arched && s.at(0).every((v,i)=>Math.abs(v-gallery.frames[0][side][i])<1e-7));
+    assert.equal(spans.length,1);
+    assert.ok(spans[0].at(1).every((v,i)=>Math.abs(v-gallery.frames[1][side][i])<1e-7));
+    for(let i=2;i<gallery.frames.length;i++){
+      const delta=angle(gallery.frames[i][side])-angle(gallery.frames[i-1][side]);
+      assert.ok(delta>=24 && delta<=34,'regular pillar bays should be approximately even');
+    }
+    for(let i=0;i<gallery.frames.length-1;i++){
+      assert.ok(gallery.spans.some(s=>s.arched && s.at(0).every((v,k)=>Math.abs(v-gallery.frames[i][side][k])<1e-7) &&
+        s.at(1).every((v,k)=>Math.abs(v-gallery.frames[i+1][side][k])<1e-7)));
+    }
+  }
+  assert.equal(gallery.spans.filter(s=>s.arched).length,8);
 });
 
 test('the retained gallery provides a continuous path from the cleanroom return to the stair landing',()=>{
