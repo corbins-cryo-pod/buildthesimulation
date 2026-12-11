@@ -162,13 +162,14 @@ function createAtriumGallery(plan, grain, parquetTexture) {
       tube(path,.022);
     }
   }
-  for(const {at,arched} of plan.spans){
+  for(const {at,arched,divisions} of plan.spans){
     for(const offset of [-.078,.078]){
       const bearing=u=>{
         const [x,y,z]=at(u),radius=Math.hypot(x,z);
         return [x+offset*x/radius,y,z+offset*z/radius];
       };
-      girder(u=>lift(bearing(u),galleryY-.27),arched?28:3);
+      // Follow the actual stair-end deck curve rather than a coarse chord.
+      girder(u=>lift(bearing(u),galleryY-.27),divisions??(arched?28:3));
       if(arched)castArch(bearing,1.48,.235);
     }
   }
