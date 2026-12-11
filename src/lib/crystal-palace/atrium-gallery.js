@@ -4,7 +4,8 @@ const rad = Math.PI / 180;
 const bridgeAngle = 50 * rad;
 const cos = Math.cos(bridgeAngle), sin = Math.sin(bridgeAngle);
 export const galleryBay = 4; // Blender gallery bays count from +Z toward +X.
-export const galleryY = 7.71;
+// Lower intermediate gallery; outer balcony remains at its authored elevation.
+export const galleryY = 6.75;
 export const polar = (r, a, y) => [r * Math.cos(a), y, r * Math.sin(a)];
 const local = (q, t, y) => [q*cos-t*sin, y, q*sin+t*cos];
 const point = ([x,y,z]) => ({x,y,z});
@@ -64,7 +65,7 @@ export function planAtriumGallery(layout) {
   // Close the new terminal edge without blocking the upper flight entrance.
   rail('gallery',...section(landingT,false));
 
-  const spiralCount=44, turn=2*Math.PI/20, finalAngle=-Math.PI/2;
+  const spiralCount=Math.ceil(galleryY/.18), turn=2*Math.PI/20, finalAngle=-Math.PI/2;
   const startAngle=finalAngle-spiralCount*turn;
   for(let i=0;i<spiralCount;i++) {
     const a=startAngle+i*turn, b=a+turn, y=galleryY*(i+1)/spiralCount, previous=galleryY*i/spiralCount;
