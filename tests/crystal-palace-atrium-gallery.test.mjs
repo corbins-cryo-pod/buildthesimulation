@@ -41,7 +41,7 @@ test('the retained gallery provides a continuous path from the cleanroom return 
     // Walk in the outer half of each panel to pass behind the stairwell.
     const x=(a[0]+d[0]+2*b[0]+2*c[0])/6, z=(a[2]+d[2]+2*b[2]+2*c[2])/6;
     return {x,z,y:galleryY,angle:Math.atan2(z,x)};
-  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.start+.08 && p.angle<gallery.landingEnd-.08);
+  }).sort((a,b)=>a.angle-b.angle).filter(p=>p.angle>gallery.landingStart+.08 && p.angle<gallery.end-.08);
   let current=stops[0];
   for(const p of [...stops,...stops.toReversed()]){
     current=nav.move(current,p.x-current.x,p.z-current.z);
@@ -63,8 +63,8 @@ test('walk both flights in both directions with the approved lab installed',()=>
 test('the cleanroom sector is open, the gallery protects its edge, and rays meet the uppermost floor',()=>{
   assert.ok(Math.abs((gallery.end-gallery.start)-2*Math.PI/3)<1e-8);
   // The only extension is the existing full-width stair landing.
-  assert.ok(gallery.landingEnd-gallery.end<Math.PI/9);
-  for(const degrees of [80,100,120,140,160]){
+  assert.ok(gallery.start-gallery.landingStart<Math.PI/9);
+  for(const degrees of [-70,-50,-30,0,20]){
     const a=degrees*Math.PI/180;
     assert.equal(nav.floorAt(4.95*Math.cos(a),4.95*Math.sin(a),galleryY),null);
   }
