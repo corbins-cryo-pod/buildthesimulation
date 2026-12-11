@@ -33,7 +33,7 @@ function bays(layer) {
   return result;
 }
 
-test('a stationary visitor can turn, see either eye’s sectors, and return to full coverage', () => {
+test('a stationary visitor can turn and both VR eyes retain detailed sectors', () => {
   const scene = new Group(), near = instanceLayer('Near', 'Window'), far = instanceLayer('Far', 'Window');
   scene.add(near, far);
   const update = createArchitectureDetail(scene);
@@ -41,19 +41,53 @@ test('a stationary visitor can turn, see either eye’s sectors, and return to f
   const north = cameraLookingAt(origin, new Vector3(0, 1.62, 15));
   const south = cameraLookingAt(origin, new Vector3(0, 1.62, -15));
   update(origin, north);
-  assert.ok(bays(far).includes(0));
-  assert.ok(!bays(far).includes(18));
-  update(origin, south);
-  assert.ok(!bays(far).includes(0));
-  assert.ok(bays(far).includes(18));
-  update(origin, new ArrayCamera([north, south]));
-  assert.ok(bays(far).includes(0) && bays(far).includes(18));
-  update(new Vector3(0, 1.62, 14));
   assert.ok(bays(near).includes(0));
-  assert.ok(!bays(far).includes(0));
-  const chosen = [...bays(near), ...bays(far)];
-  assert.equal(chosen.length, 36);
-  assert.equal(new Set(chosen).size, 36);
+  assert.ok(!bays(near).includes(18));
+  assert.equal(far.count, 0);
+  update(origin, south);
+  assert.ok(!bays(near).includes(0));
+  assert.ok(bays(near).includes(18));
+  assert.equal(far.count, 0);
+  update(origin, new ArrayCamera([north, south]));
+  assert.ok(bays(near).includes(0) && bays(near).includes(18));
+  assert.equal(far.count, 0);
+  update(new Vector3(0, 1.62, 14));
+  assert.equal(near.count, 36);
+  assert.equal(new Set(bays(near)).size, 36);
+  assert.equal(far.count, 0);
+});
+
+test('all six architectural sections retain high detail at every distance', () => {
+  const scene = new Group();
+  const pairs = ['Door', 'Window', 'Shoulder', 'Gallery', 'Upper', 'Dome'].map(section => {
+    const near = instanceLayer('Near', section), far = instanceLayer('Far', section);
+    scene.add(near, far);
+    return { near, far };
+  });
+  const update = createArchitectureDetail(scene);
+  for (const eye of [new Vector3(0, 1.62, 14), new Vector3(0, 1.62, 0),
+    new Vector3(0, 1.62, -30), new Vector3(0, 30, 70)]) {
+    update(eye);
+    for (const { near, far } of pairs) {
+      assert.equal(near.count, 36);
+      assert.equal(far.count, 0);
+      assert.equal(far.visible, false);
+      assert.equal(new Set(bays(near)).size, 36);
+    }
+  }
+});
+
+test('a genuinely missing detailed bay retains its available geometry without duplicates', () => {
+  const scene = new Group(), near = instanceLayer('Near', 'Gallery'), far = instanceLayer('Far', 'Gallery');
+  near.count = 35;
+  scene.add(near, far);
+  const update = createArchitectureDetail(scene);
+  for (const eye of [new Vector3(0, 9.4, 13), new Vector3(0, 1.62, -70)]) {
+    update(eye);
+    assert.equal(near.count, 35);
+    assert.deepEqual(bays(far), [35]);
+    assert.equal(new Set([...bays(near), ...bays(far)]).size, 36);
+  }
 });
 
 test('a narrow view of the inner dome keeps a wedge whose outer perimeter lies outside the view', () => {
@@ -64,5 +98,6 @@ test('a narrow view of the inner dome keeps a wedge whose outer perimeter lies o
   camera.fov = 7;
   camera.updateProjectionMatrix();
   createArchitectureDetail(scene)(eye, camera);
-  assert.ok([...bays(near), ...bays(far)].includes(0));
+  assert.ok(bays(near).includes(0));
+  assert.equal(far.count, 0);
 });
