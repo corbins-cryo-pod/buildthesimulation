@@ -2,8 +2,8 @@
 title: "NeuroXess (company brief)"
 order: 10
 pubDate: 2026-02-02
-updatedDate: 2026-11-01
-lastVerified: 2026-10-10
+updatedDate: 2026-12-11
+lastVerified: 2026-12-11
 description: "NeuroXess (Shanghai): a Chinese implantable BCI company cited in reporting for multi-patient implants and Chinese speech decoding demos."
 region: "Chinese"
 kind: "Company"
@@ -62,6 +62,10 @@ Accuracy, throughput, training time, stability over months.
 - *Registration trial record:* ClinicalTrials.gov lists NCT07720882 (NeuroXess Technology (Shanghai) as lead sponsor), recruiting, actual start Jul 7, 2026, estimated enrollment 32, estimated primary completion Jan 30, 2027. This is one day earlier than the Jul 8 start the company gives above. Source: <https://clinicaltrials.gov/study/NCT07720882>. Inside BCI (secondary) reports Huashan Hospital as collaborator, a primary endpoint of ARAT response rate at three months, and that the Sep 30 demonstrations are not among the trial's listed outcomes: <https://insidebci.com/news/2026-10-02-neuroxess-triple-full-bci-ai-3d-printed-figurine-smart-glasses-huashan-registration-trial/>
 - *Series B (Oct 28, 2026, company announcement via trade press):* NeuroXess raised RMB 700M (roughly $96-105M) in a Series B co-led by SDIC Juli, Shenzhen Capital Group and Qinzhi Capital, described by 36Kr as state-capital dominated. Proceeds fund the registration trial, regulatory review, manufacturing and next-generation products. The company also says 65 clinical cases are complete and about 20 hospitals now participate in the registration trial; the 15-hospital figure earlier in this brief is the older number. Sources: <https://www.technode.com/2026/10/28/brain-computer-interface-startup-neuroxess-raises-rmb-700-million-in-series-b-funding/> and <https://insidebci.com/market/2026-10-29-neuroxess-rmb-700-million-series-b-sdic-juli-shenzhen-capital-registration-trial/>
 - Funding amounts for Chinese firms in this directory are reported by media or the companies and are not independently audited.
+
+### December 2026 update (reviewed Dec 11, 2026)
+
+- *Speech BCI registrational trial (Dec 8, 2026, company announcement):* NeuroXess formally initiated a GCP registrational clinical trial of its Triple-F speech BCI at Huashan Hospital, Fudan University, led by Prof. Ying Mao's team and conducted with hospitals across Shanghai, Jiangxi, Jiangsu and Tianjin. The trial is designed primarily for patients with severe speech dysfunction from conditions such as stroke; the company calls it the first implantable speech BCI to reach the registrational stage for this population. It follows the July 2026 registrational start for the Triple-F motor BCI (above), so both motor and speech programs are now in registrational trials. The company also reports phased-research Mandarin decoding at 94.7% accuracy at 112 characters per minute using EEG-based speech-event detection without large-language-model assistance, and a cross-regional silent real-time dialogue demo between participants in Shanghai and Fuzhou; the peer-reviewed end-2024 figure (Science Advances) remains 71.2% pure neural decoding accuracy at 49.6 characters per minute, and the 93.4% and 94.7% figures are company-reported. Sources: <https://en.neuroxess.com/news/worlds-first-neuroxess-formally-initiates-gcp-registrational-clinical-trial-for-its-triple-f-speech-bci/> (company) and <https://insidebci.com/news/2026-12-09-neuroxess-speech-bci-registration-trial-huashan-mao-ying-stroke-fully-implanted/> (secondary)
 
 ### Device entries
 
