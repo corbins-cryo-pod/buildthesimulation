@@ -2,8 +2,8 @@
 title: "Neuralink (company brief)"
 order: 1
 pubDate: 2026-02-02
-updatedDate: 2026-11-28
-lastVerified: 2026-11-28
+updatedDate: 2026-12-11
+lastVerified: 2026-12-11
 description: "A grounded snapshot of Neuralink: what it is building, where it is, how big it is, and what is publicly known from primary sources."
 region: "American"
 kind: "Company"
@@ -80,3 +80,7 @@ Neuralink pairs *high-channel-count intracortical recording* with a *hardware an
 ## Late November 2026 updates (reviewed Nov 28, 2026)
 
 - *FDA approval of the LINK Pivotal Study (Nov 25, 2026, company-announced):* Neuralink said the FDA approved its LINK Pivotal Study, which the company describes as the first pivotal trial for an implantable BCI in the United States. The study evaluates safety and effectiveness in people with severe paralysis due to ALS, across multiple clinical sites, and enrollment is open. The announcement says the study builds on early feasibility studies in the US, Canada and the UK with "over 30 implanted participants" - a newer company figure than the 21 participants Neuralink reported in January 2026 and the 27+ in Neura Pod's October 2026 table; the company did not break the new count down by study or country. The FDA does not itself announce trial approvals of this kind, so the approval remains company-reported; independent outlets confirmed the announcement, not the underlying FDA action. Sources: <https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/> and <https://www.bloomberg.com/news/articles/2026-11-25/neuralink-gets-clearance-for-brain-implant-trial-in-als-patients> and <https://www.theverge.com/tech/1043118/neuralink-fda-approval-implantable-brain-computer-interface-amyotrophic-lateral-sclerosis>
+
+## December 2026 updates (reviewed Dec 11, 2026)
+
+- *Robotic arm embodiment (Dec 8, 2026, company engineering update):* Neuralink reported that participants in its CONVOY study are controlling a seven-degree-of-freedom robotic arm (six for hand position and orientation, one for the gripper) with the N1 implant, and that it received what it describes as the first FDA approval to investigate independent robotic-arm use with an implantable BCI, allowing some participants to use the arm at home without Neuralink engineers present. Company-reported engineering figures from the update: compound (multi-axis) calibration reduced eating cycle times by over 40%; nonlinear velocity mapping plus dynamic speed attenuation raised usable speed dynamic range from 20x to 67x; continuous learning from unlabeled independent-use data raised peak output speed on a fast-move evaluation from about 20 cm/s to about 2 m/s. These are company engineering metrics from a blog post, not peer-reviewed results. Stated next steps: higher-DoF hand and finger decoding, stimulation feedback, foundation models and shared autonomy. Source: <https://neuralink.com/updates/robotic-arm-embodiment/>
