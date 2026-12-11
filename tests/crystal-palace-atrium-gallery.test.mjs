@@ -38,6 +38,22 @@ test('Downes Plate VIII sections preserve four flats, curved corners and octagon
   assert.ok(Math.max(...flange.map(p=>Math.hypot(...p)))>radius);
 });
 
+test('lower platform and recalculated stair flights preserve the outer gallery height',()=>{
+  assert.equal(galleryY,6.75);
+  const decks=gallery.slabs.filter(s=>s.kind==='deck');
+  assert.ok(decks.length>0 && decks.every(s=>s.y===galleryY));
+  const spiral=gallery.slabs.filter(s=>s.kind==='spiral');
+  const flight=gallery.slabs.filter(s=>s.kind==='flight');
+  assert.equal(spiral.length,38);
+  assert.equal(flight.length,15);
+  assert.ok(galleryY/spiral.length<=.18);
+  assert.ok((layout.balconyY-galleryY)/flight.length<=.18);
+  assert.ok(flight.every(({corners:[a,b]})=>Math.hypot(a[0]-b[0],a[2]-b[2])>=.23));
+  assert.equal(gallery.walks.at(-1).y,layout.balconyY);
+  assert.ok(gallery.posts.slice(0,-1).every(p=>p.h===galleryY-.24));
+  assert.equal(gallery.locations.find(p=>p.id==='hologram-gallery').y,galleryY);
+});
+
 test('both rows of pillars clear the approved furniture and block walking at floor level',()=>{
   const room=navigationFromData(layout,furnished.sourceFootprints,furnished,furnished.revisedFootprints.stations);
   assert.equal(gallery.width,1.5);
