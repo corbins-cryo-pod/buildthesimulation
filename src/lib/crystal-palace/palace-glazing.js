@@ -39,7 +39,9 @@ export const glazingFragment = `
     vec3 v = normalize(paneView);
     if (dot(n,v) < 0.0) n = -n;
     float grazing = 1.0 - clamp(dot(n,v),0.0,1.0);
-    float fresnel = grazing*grazing*grazing;
+    // A stronger, smoother Fresnel response across the pane; keep the
+    // front-facing portion clear enough to see the forest and lab.
+    float fresnel = grazing*grazing;
     vec3 r = reflect(-v,n);
     // Convert the reflected direction to world space, independently for
     // each XR eye. The baked equirectangular map never needs a scene capture.
@@ -49,17 +51,23 @@ export const glazingFragment = `
     if (hasHallReflection > 0.5) {
       vec2 uv = vec2(atan(r.z,r.x)*0.159154943 + 0.5,
                      asin(clamp(r.y,-1.0,1.0))*0.318309886 + 0.5);
-      vec3 hall = min(texture2D(hallReflection,uv).rgb,vec3(4.0));
-      reflection = mix(sky,hall*(0.16+0.84*daylight)*(1.0-0.44*cloud),0.68);
+      vec3 hall = min(texture2D(hallReflection,uv).rgb,vec3(5.0));
+      reflection = mix(sky,hall*(0.23+0.77*daylight)*(1.0-0.34*cloud),0.84);
     }
-    // Broad highlight rather than a sharp, flickering point in a VR headset.
-    float sun = pow(max(dot(r,sunDirection),0.0),24.0)*daylight*(1.0-cloud);
-    float moon = pow(max(dot(r,-sunDirection),0.0),24.0)*(1.0-daylight)*(1.0-cloud);
-    reflection += vec3(1.0,0.88,0.70)*sun*0.65 + vec3(0.55,0.70,1.0)*moon*0.20;
-    reflection += vec3(0.35,0.48,0.70)*flash*0.25;
-    float opacity = clamp(baseAlpha + 0.40*fresnel + 0.07*sun + 0.035*moon,0.0,0.62);
+    // Two smooth specular lobes give the glass a polished finish without
+    // tiny, alias-prone glints or additional render passes in stereo VR.
+    float solar = max(dot(r,sunDirection),0.0);
+    float lunar = max(dot(r,-sunDirection),0.0);
+    float sun = pow(solar,24.0)*daylight*(1.0-cloud);
+    float moon = pow(lunar,24.0)*(1.0-daylight)*(1.0-cloud);
+    float sunGlint = pow(solar,72.0)*daylight*(1.0-cloud);
+    float moonGlint = pow(lunar,64.0)*(1.0-daylight)*(1.0-cloud);
+    reflection += vec3(1.0,0.88,0.70)*(sun*0.85+sunGlint*0.80)
+                + vec3(0.55,0.70,1.0)*(moon*0.30+moonGlint*0.28);
+    reflection += vec3(0.35,0.48,0.70)*flash*0.38;
+    float opacity = clamp(baseAlpha + 0.50*fresnel + 0.08*sun + 0.045*moon,0.0,0.68);
     vec3 tint = glassTint*mix(0.22,0.70,daylight);
-    gl_FragColor = vec4(mix(tint,reflection,0.76+0.20*fresnel),opacity);
+    gl_FragColor = vec4(mix(tint,reflection,0.88+0.12*fresnel),opacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -83,7 +91,10 @@ export function createPalaceGlazing(sky) {
           uniforms: {
             ...UniformsUtils.clone(UniformsLib.fog), ...shared,
             glassTint: { value: material.color.clone() },
-            baseAlpha: { value: Math.max(0.105, Math.min(0.18, material.opacity)) },
+            // Keep partitions a little clearer than the exterior envelope.
+            baseAlpha: { value: /^(Ground & lab|Enclosure)/i.test(material.name)
+              ? Math.max(0.12, Math.min(0.17, material.opacity))
+              : Math.max(0.155, Math.min(0.21, material.opacity)) },
           },
           vertexShader: glazingVertex, fragmentShader: glazingFragment,
           transparent: true, depthTest: true, depthWrite: false,
