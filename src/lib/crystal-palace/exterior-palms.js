@@ -54,6 +54,13 @@ class PlantBatch {
   p=[]; c=[]; scatter=[]; index=[]; uv=new LeafCoordinates();
   vertex(point,color,scatter=0,x,t){
     this.uv.push(x,t);
+    return this.append(point,color,scatter);
+  }
+  wood(point,color,index){
+    this.uv.pushScar(index);
+    return this.append(point,color,0);
+  }
+  append(point,color,scatter){
     const i=this.p.length/3;this.p.push(point.x,point.y,point.z);this.c.push(color.r,color.g,color.b);
     this.scatter.push(Math.round(scatter*255));return i;
   }
@@ -102,6 +109,9 @@ function trunk(b,s,base,detailed,phase){
   rings.push({t:1,k:.80,m:1.0,green:shaft});
   let prev;
   for(const r of rings){const cen=center(r.t),width=radius(r.t)*r.k, ring=[];
+    // Both lips use the same scar index so the shading follows their
+    // undulating geometry, including on young palms with fewer internodes.
+    const scarIndex=Math.round(Math.max(0,r.t)*(steps+1));
     for(let k=0;k<n;k++){
       const a=TAU*k/n,mod=1+.025*Math.sin(a*3+phase);
       // Uneven scars wrap the trunk. Keep both lips of a scar parallel so
@@ -111,11 +121,11 @@ function trunk(b,s,base,detailed,phase){
       const sun = r.green ? green : mix(bark,C(0x443d2f),.34*Math.exp(-Math.max(0,r.t)*9));
       const col=tone(sun,r.m*shade);
       const rise = r.t>0 && r.t<1 ? scar*Math.min(s.h*.28,1) : 0;
-      ring.push(b.vertex(V(cen.x+width*mod*Math.cos(a),cen.y+rise,cen.z+width*mod*Math.sin(a)),col));
+      ring.push(b.wood(V(cen.x+width*mod*Math.cos(a),cen.y+rise,cen.z+width*mod*Math.sin(a)),col,scarIndex));
     }
     if(prev)for(let k=0;k<n;k++){const j=(k+1)%n;b.quad(prev[k],ring[k],ring[j],prev[j]);}prev=ring;
   }
-  const cap=b.vertex(center(1),shaft?green:bark);for(let k=0;k<n;k++)b.tri(prev[k],cap,prev[(k+1)%n]);
+  const cap=b.wood(center(1),shaft?green:bark,steps+1);for(let k=0;k<n;k++)b.tri(prev[k],cap,prev[(k+1)%n]);
   return center(1);
 }
 

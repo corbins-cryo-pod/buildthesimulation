@@ -38,7 +38,9 @@ for(const detailed of [false,true])test((detailed?'Detailed':'Lightweight')+' re
   assert.equal(group.children.length,1);
   assert.equal(group.children[0].castShadow,false);
   assert.ok(group.userData.walkStats.triangles<7200);
-  assert.equal(locations.length,5);
+  assert.equal(locations.length,6);
+  const roots=locations.find(p=>p.id==='root-garden');
+  assert.ok(roots && roots.pitch<-.6 && walk.floorAt(roots.x,roots.z,roots.y)===roots.y);
   const bank=locations.find(p=>p.id==="fern-bank");
   assert.ok(bank && walk.floorAt(bank.x,bank.z,bank.y)===bank.y);
   const cascade=locations.find(p=>p.id==='cascade-terrace');

@@ -3,6 +3,7 @@ import { monsteraGeometry, monsteraOutlines } from './exterior-monstera.js';
 import { loadCanopyAtlas, applyCanopyAtlas } from './exterior-compression.js';
 import { createPalaceBenchmark, palaceViews } from './palace-benchmark.js';
 import { applyLeafTransmission } from './exterior-leaf-material.js';
+import { createExteriorShadows } from './exterior-shadows.js';
 import { createPlantVisibility } from './exterior-visibility.js';
 import { createPalaceCinematic, supportsCinematic } from './palace-cinematic.js';
 import { createRefinedExterior, EXTERIOR_VIEWS } from './exterior-scene.js';
@@ -296,7 +297,7 @@ export default function initPalaceVR(root) {
   const studyStart = Object.hasOwn(palaceViews, studyId) ? palaceViews[studyId] :
     EXTERIOR_VIEWS.find(view => view.id === studyId);
   // Resolve the garden's exact walking surface after the terrain loads.
-  const gardenStudy = ['fern-bank','glass-garden','cascade-terrace','garden-rill','ravine-garden'].includes(studyId);
+  const gardenStudy = ['fern-bank','glass-garden','cascade-terrace','garden-rill','ravine-garden','root-garden'].includes(studyId);
   const study = !!studyStart || gardenStudy;
   const benchmark = study && createPalaceBenchmark(root, renderer);
   const cinematicSupported = supportsCinematic(renderer);
@@ -1597,13 +1598,20 @@ export default function initPalaceVR(root) {
         console.warn('Palace exterior habitats', error);
       }
       try {
-        const planting = createPalacePlanting(gltf.scene, refinedExterior);
+        if (refinedExterior) scene.add(createExteriorShadows(gltf.scene, refinedExterior.group));
+      } catch (error) {
+        console.warn('Palace canopy shadows', error);
+      }
+      let planting;
+      try {
+        planting = createPalacePlanting(gltf.scene, refinedExterior);
         scene.add(planting);
         updatePlants = createPlantVisibility(planting, refinedExterior?.group);
       } catch (error) {
         // Exterior decoration must never prevent the laboratory from loading.
         console.warn('Palace exterior planting', error);
       }
+      daylight.prepareExterior(gltf.scene, refinedExterior?.group, exteriorWalk?.group, planting);
     }
     daylight.invalidateShadows();
     if (id === 'machines') {

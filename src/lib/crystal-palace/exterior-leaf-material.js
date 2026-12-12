@@ -1,4 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, ShaderChunk, Uint8BufferAttribute } from 'three';
+import { finishForestTimber, finishPalmTrunk } from './exterior-bark.js';
+
+export { finishForestTimber };
 
 // A local frame follows each blade from insertion to tip, even on curved,
 // torn and asymmetric leaves. The zero row is reserved for bark, stalks and
@@ -12,6 +15,10 @@ export class LeafCoordinates {
     }
     this.bytes.push(Math.round(127.5 * (1 + Math.max(-1, Math.min(1, across)))),
       1 + Math.round(254 * Math.max(0, Math.min(1, along))));
+  }
+  // Palms use the vacant u channel of the stem row for the scar number.
+  pushScar(index) {
+    this.bytes.push(1 + index, 0);
   }
   attach(geometry) {
     geometry.setAttribute('uv', new Uint8BufferAttribute(this.bytes, 2, true));
@@ -176,76 +183,4 @@ export function finishExteriorFoliage(root, forest) {
     if (mat.name !== 'Leaf-cuticle and vein network' && mat.name !== 'Authored botanical pigments and ground litter') return;
     applyLeafTransmission(mat);
   });
-}
-
-// Reuse the surveyed fig's colour and normal plates on the large, otherwise
-// untextured secondary trunks. Project in world metres across the two vertical
-// planes, blending between them around the bole. No new image or draw call.
-export function finishForestTimber(forest) {
-  const timber = new Set();
-  let bark;
-  forest.traverse(mesh => {
-    const m = mesh.material;
-    if (m?.name === 'Weathered banyan cortex and fluted bark') bark = m;
-    if (m?.isMeshStandardMaterial && m.name === 'Forest timber, lianas and moss') timber.add(m);
-  });
-  if (!bark?.map || !bark.normalMap) return;
-  for (const mat of timber) {
-    if (treated.has(mat) || mat.map) continue;
-    treated.add(mat);
-    const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => key + '|forest-bole';
-    mat.onBeforeCompile = function(shader, renderer) {
-      previous.call(this, shader, renderer);
-      shader.uniforms.barkColour = {value:bark.map};
-      shader.uniforms.barkNormal = {value:bark.normalMap};
-      shader.vertexShader = 'varying vec3 vTimber;\n' + shader.vertexShader.replace(
-        '#include <project_vertex>', `#include <project_vertex>
-          vTimber = (modelMatrix * vec4(transformed,1.)).xyz;`);
-      shader.fragmentShader = 'varying vec3 vTimber;\nuniform sampler2D barkColour, barkNormal;\n' +
-        shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          vec3 nWorld = inverseTransformDirection(normal,viewMatrix);
-          float axis = smoothstep(.25,.75,abs(nWorld.x));
-          vec2 a = vTimber.xy * vec2(.78,-.49);
-          vec2 b = vTimber.zy * vec2(.78,-.49) + .25;
-          vec3 cortex = mix(texture2D(barkColour,a).rgb,texture2D(barkColour,b).rgb,axis);
-          vec2 slope = mix(texture2D(barkNormal,a).rg,texture2D(barkNormal,b).rg,axis) * 2. - 1.;
-          vec3 relief = vec3(slope.x*(1.-axis),slope.y,slope.x*axis);
-          normal = normalize(normal + mat3(viewMatrix) * relief * .46);
-          diffuseColor.rgb *= vec3(.24,.28,.28) + cortex * vec3(.86,1.01,1.16);
-        `);
-    };
-    mat.needsUpdate = true;
-  }
-  return bark;
-}
-
-// Render fibrous bark between the modeled leaf scars. The stem mask comes
-// from the same per-blade UVs as the translucent palm material. Sample the
-// original forest's bark and keep the smooth green crownshaft at the top.
-function finishPalmTrunk(mat, bark) {
-  const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + '|palm-stem';
-  mat.onBeforeCompile = function(shader, renderer) {
-    previous.call(this, shader, renderer);
-    shader.uniforms.palmBark = {value:bark.map};
-    shader.vertexShader = 'varying vec3 vPalmPoint;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\n vPalmPoint = position;');
-    shader.fragmentShader = 'varying vec3 vPalmPoint;\nuniform sampler2D palmBark;\n' +
-      shader.fragmentShader.replace('#include <normal_fragment_maps>', `$&
-        if (lamina < .001) {
-          float woody = 1. - smoothstep(.01,.08,diffuseColor.g-diffuseColor.r);
-          vec3 q = vPalmPoint * vec3(1.2, -.76, 1.2);
-          vec3 n = inverseTransformDirection(normal,viewMatrix);
-          float axis = smoothstep(.22,.78,abs(n.x));
-          vec3 bark = mix(texture2D(palmBark,q.xy).rgb,texture2D(palmBark,q.zy+.23).rgb,axis);
-          float grain = dot(bark,vec3(.32,.56,.12));
-          float scar = 6.15*vPalmPoint.y + .07*sin(q.x*8.+q.z*4.) + .10*grain;
-          float seam = abs(fract(scar+.5)-.5);
-          float width = max(.02,fwidth(scar));
-          float ridge = (1. - smoothstep(.02,.04+width,seam)) * min(1.,.105/width);
-          diffuseColor.rgb *= mix(1.,clamp(.62 + 1.65*grain - .38*ridge,.23,1.38),woody);
-        }
-      `);
-  };
 }

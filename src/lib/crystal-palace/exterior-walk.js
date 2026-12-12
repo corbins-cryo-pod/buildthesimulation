@@ -1,8 +1,8 @@
 // Outdoor walking is supported by the same 3D geometry visitors see. The
 // rest of the terrain stays decorative, including the steep slopes and pools.
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh } from 'three';
 
-import { boardwalkTimber } from './boardwalk-timber.js';
+import { boardwalkMaterial } from './boardwalk-timber.js';
 import { exposed, exposedEdge, overlap } from './boardwalk-junctions.js';
 
 const D=Math.PI/180, GRADE=.16, HALF=.89, EPS=1e-7, CELL=2.5;
@@ -88,6 +88,7 @@ function walkRoutes(){
   stations.push({id:'fern-bank',label:'Garden · fern bank',node:circle[138],look:[-2.9,-24.8],pitch:.20});
   stations.push({id:'garden-rill',label:'Garden · rill bridge',node:circle[102],look:[-23,-8]});
   stations.push({id:'glass-garden',label:'Garden · east glass walk',node:circle[174],look:[22,-8]});
+  stations.push({id:'root-garden',label:'Garden · banyan roots',node:circle[158],look:[15.6526,-14.4173],pitch:-.6564});
   return {all,stations};
 }
 function corners(route){
@@ -284,7 +285,7 @@ export function createExteriorWalk({sampleGround,sampleWater=()=>null}={}){
         const left=lerp(L,T,t),right=lerp(R,S,t),width=span(left,right);
         const ux=(right.x-left.x)/width,uz=(right.z-left.z)/width;
         const seed=(Math.imul(++j,0x45d9f3b)^(j>>>7))>>>0;
-        const map=q=>[(q.x-left.x)*ux*.9+(q.z-left.z)*uz*.9+(seed%236)/256,
+        const map=q=>[(q.x-left.x)*ux*.48+(q.z-left.z)*uz*.48+(seed%236)/256,
           ((q.z-left.z)*ux-(q.x-left.x)*uz)*2.1+((seed>>>8)%194)/64];
         // A very thin groove between individual planks. Valid floor spans the
         // hairline; the visible subdeck covers it with actual dark wood.
@@ -317,10 +318,10 @@ export function createExteriorWalk({sampleGround,sampleWater=()=>null}={}){
     }
   }
   const geometry=b.finish();
-  const material=new MeshLambertMaterial({name:'Garden decking | oiled warm hardwood',vertexColors:true,map:boardwalkTimber(),side:DoubleSide});
+  const material=boardwalkMaterial();
   const mesh=new Mesh(geometry,material);
   mesh.name='Garden promenade, threshold ramps and the cascade/valley decks';
-  mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);
+  mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
 
   function contains(x,z,extra=0){
     if(![x,z,extra].every(finite))return false;

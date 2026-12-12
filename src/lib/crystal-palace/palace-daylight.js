@@ -3,6 +3,7 @@ import {
   MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 
+import { createExteriorAtmosphere } from './exterior-atmosphere.js';
 import { createPalaceGlazing } from './palace-glazing.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -86,6 +87,7 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
   const sky = createSky();
   const uniforms = sky.material.uniforms;
   const glazing = createPalaceGlazing(uniforms, probes);
+  const atmosphere = createExteriorAtmosphere();
   const hemi = new HemisphereLight();
   hemi.name = 'Sky and ground bounce';
   const key = new DirectionalLight();
@@ -227,6 +229,7 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
       uniforms.night.value = night;
       uniforms.twilight.value = twilight;
       uniforms.flash.value = flash;
+      atmosphere.update(skyLow, direction, day, cloud, twilight, flash);
       fog.color.copy(skyLow);
       fog.density = lerp(.0065, .0057, day) + .010*cloud;
 
@@ -281,5 +284,5 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
   }
 
   update(14.5, 0, 0);
-  return { update, prepareModel, invalidateShadows, setCinematic, sun:key, dispose, setReflectionMap: glazing.setReflectionMap };
+  return { update, prepareModel, prepareExterior: atmosphere.apply, invalidateShadows, setCinematic, sun:key, dispose, setReflectionMap: glazing.setReflectionMap };
 }

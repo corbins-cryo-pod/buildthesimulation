@@ -74,6 +74,7 @@ test('cinematic path reuses scene and shadow depth, restores render target and f
   assert.equal(draws[1].target.width,691);
   assert.equal(draws[1].object.material.uniforms.sceneDepth.value,draws[0].target.depthTexture);
   assert.equal(draws[1].object.material.uniforms.sunDepth.value,sun.shadow.map.depthTexture);
+  assert.equal(draws[1].object.material.uniforms.eyeToWorld.value,camera.matrixWorld);
   assert.equal(draws[2].target,output);
   for(const {target} of draws.slice(0,2))target.addEventListener('dispose',()=>disposed++);
   renderer.render=()=>{throw Error('interrupted');};

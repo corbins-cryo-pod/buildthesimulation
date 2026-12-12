@@ -1,4 +1,7 @@
 import { finishExteriorFoliage } from './exterior-leaf-material.js';
+import { finishForestSoil } from './exterior-soil.js';
+import { createExteriorRoots } from './exterior-roots.js';
+import { createExteriorLitter } from './exterior-litter.js';
 import { Group } from 'three';
 import { createExteriorTerrain } from './exterior-terrain.js';
 import { createExteriorCanopy } from './exterior-canopy.js';
@@ -93,6 +96,10 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
     ['far forest', () => createExteriorHorizon({ sampleGround: samplePlantableGround, detailed })],
     ['forest floor detail', () => createExteriorFloorDetails({ sampleGround: samplePlantableGround, detailed })],
     ['uphill escarpment', () => escarpment],
+    ['buttress roots', () => walk ? createExteriorRoots({
+      forest, sampleGround: sampleHillsideSoil, sampleWater: terrain.sampleWater, walk, detailed,
+    }) : null],
+    ['fallen leaves', () => createExteriorLitter({ sampleGround: samplePlantableGround, walk, detailed })],
     ['downhill ravine', () => createExteriorRavine({ sampleGround: samplePlantableGround, detailed })],
     ['hillside plants', () => createExteriorHillsideBotany({ samplePlantableGround: sampleHillsideSoil, detailed })],
     ['fern bank', () => walk ? createExteriorFernBank({sampleSoil:sampleHillsideSoil,walk,detailed}) : null],
@@ -114,8 +121,8 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
   }
 
   root.traverse(object => {
-    // Retain the original sun/moon shadow pass. Flora responds to scene
-    // lighting without adding new casters or light sources to that pass.
+    // The visible batches compact against the visitor. A separate, static
+    // silhouette batch supplies their shadows even when they leave the view.
     if (object.isMesh) object.castShadow = false;
   });
   try {
@@ -132,6 +139,8 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
   if (detailed) {
     try { finishExteriorFoliage(root, forest); }
     catch (error) { report('leaf surfaces', error); }
+    try { finishForestSoil(forest, root); }
+    catch (error) { report('forest soil', error); }
   }
   return { group: root, sampleHeight, sampleDryGround, samplePlantableGround,
     sampleWater:terrain.sampleWater, walk, perimeterPlanting:perimeterGarden?.extras };

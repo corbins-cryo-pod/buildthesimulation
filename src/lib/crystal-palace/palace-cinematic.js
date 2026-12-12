@@ -24,7 +24,7 @@ const depthGLSL = `
 `;
 const lightGLSL = depthGLSL + `
   uniform highp sampler2DShadow sunDepth;
-  uniform mat4 viewToShadow;
+  uniform mat4 viewToShadow, eyeToWorld;
   uniform vec2 rayScale, texel;
   uniform vec3 toSun;
   uniform float sunWeight;
@@ -65,14 +65,22 @@ const lightGLSL = depthGLSL + `
     if (sunWeight < .001) return 0.;
     vec3 dir = normalize(p);
     float travel = min(length(p), 32.);
-    vec3 stepWS = (viewToShadow * vec4(dir * (travel / 16.),0.)).xyz;
-    vec3 shadowUV = viewToShadow[3].xyz + stepWS * noise;
+    vec3 stride = dir * (travel / 16.);
+    vec3 stepUV = mat3(viewToShadow) * stride;
+    vec3 stepWS = mat3(eyeToWorld) * stride;
+    vec3 shadowUV = viewToShadow[3].xyz + stepUV * noise;
+    vec3 world = eyeToWorld[3].xyz + stepWS * noise;
     float visibility = 0.;
     for (int i = 0; i < 16; ++i) {
       if (all(greaterThan(shadowUV, vec3(0.))) && all(lessThan(shadowUV, vec3(1.)))) {
-        visibility += texture(sunDepth, shadowUV);
+        // Moist air beneath the canopy scatters more direct light. Use
+        // the same jittered samples for the window and leaf silhouettes.
+        float outside = smoothstep(15.8*15.8, 18.*18., dot(world.xz, world.xz));
+        float damp = 1. - smoothstep(1., 14., world.y);
+        visibility += texture(sunDepth, shadowUV) * (1. + 2.9 * outside * damp);
       }
-      shadowUV += stepWS;
+      shadowUV += stepUV;
+      world += stepWS;
     }
     float forward = max(0.,dot(dir,toSun));
     float phase = .18 + 1.25 * pow(forward,5.);
@@ -137,7 +145,7 @@ export function createPalaceCinematic(renderer, camera, sun) {
     atmosphere:{value:lightTarget.texture}, clipPlanes:{value:new Vector2()},
     pixel:{value:new Vector2()}, texel:{value:new Vector2()}, rayScale:{value:new Vector2()},
     sunDepth:{value:null}, viewToShadow:{value:new Matrix4()}, toSun:{value:new Vector3()},
-    sunWeight:{value:0}, sunlight:{value:sun.color},
+    sunWeight:{value:0}, sunlight:{value:sun.color}, eyeToWorld:{value:camera.matrixWorld},
   };
   function pass(fragmentShader, toneMapped) {
     return new FullScreenQuad(new ShaderMaterial({
