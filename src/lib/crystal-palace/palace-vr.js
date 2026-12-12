@@ -233,7 +233,8 @@ export default function initPalaceVR(root) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.xr.enabled = true;
-  renderer.xr.setReferenceSpaceType('local-floor');
+  const desktopXR = /Windows/i.test(navigator.platform) || /Windows/i.test(navigator.userAgent);
+  renderer.xr.setReferenceSpaceType(desktopXR ? 'local' : 'local-floor');
   renderer.xr.setFramebufferScaleFactor(1);
   renderer.xr.setFoveation(.35);
 
@@ -381,11 +382,16 @@ export default function initPalaceVR(root) {
   let isVisible = true, lastFrameTime, freeYaw = 0, pitch = 0;
   const heights={standing:1.64,seated:1.16};
   let posture='tracked', heightOffset=0, gripAxes;
+  let localOriginEyeY=0;
   if(!study)try {const saved=localStorage.getItem('palace.posture');if(Object.hasOwn(heights,saved))posture=saved;}catch{}
   function effectivePosture(){return chairs.riding?'seated':posture;}
   function fitPosture(){
     const target=heights[effectivePosture()];
-    heightOffset=target && renderer.xr.isPresenting ? target-localHead.y : 0;
+    heightOffset=0;
+    if(renderer.xr.isPresenting){
+      if(target)heightOffset=target-localHead.y;
+      else if(desktopXR)heightOffset=heights.standing-localOriginEyeY;
+    }
     if(!renderer.xr.isPresenting)camera.position.y=target??1.62;
     if(feet)rig.position.y=feet.y+heightOffset;
   }
@@ -1230,6 +1236,7 @@ export default function initPalaceVR(root) {
     if(firstHeadPose){
       // Enter at the previous viewing direction even when a headset's local origin
       // is off-centre, rotated, or seated. Floor space supplies actual eye height.
+      localOriginEyeY=position.y;
       firstHeadPose=false;fitPosture();
       place(null,{...feet,yaw:freeYaw},true);
     } else {
@@ -1363,20 +1370,24 @@ export default function initPalaceVR(root) {
     if(!ready || startingXR)return;
     if(renderer.xr.isPresenting){await renderer.xr.getSession()?.end();return;}
     startingXR=true;syncButtons();
+    let step='requesting the VR session';
     try{
       document.exitPointerLock?.();
-      // Call requestSession in the button's activation task. Requesting local-floor
-      // allows seated and standing users to keep the height reported by the headset.
-      const session=await navigator.xr.requestSession('immersive-vr',{
+      // Windows PC VR can start with the default local reference space. On the
+      // headset, use floor tracking and keep hand tracking available.
+      const session=await navigator.xr.requestSession('immersive-vr',desktopXR?{
+        optionalFeatures:['layers']
+      }:{
         requiredFeatures:['local-floor'], optionalFeatures:['bounded-floor','layers','hand-tracking']
       });
       sessionRequested=session;
       if(closed){await session.end();return;}
+      step='starting the VR renderer';
       await renderer.xr.setSession(session);
     }catch(error){
+      console.error(`Crystal Palace failed while ${step}.`,error);
       if(sessionRequested && !renderer.xr.isPresenting)await sessionRequested.end().catch(()=>{});
-      announce(error?.name==='NotAllowedError'?'VR permission was declined. You can still walk on screen.':
-        'Could not enter VR. Open this page directly in Meta Quest Browser and try again.');
+      announce(`Could not enter VR while ${step}${error?.name ? ` (${error.name})` : ''}. You can still walk on screen.`);
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
