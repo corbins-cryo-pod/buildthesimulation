@@ -81,7 +81,8 @@ export function intersectsDevice(cell,placed,offset=0){
   const boxes=m.kind==='neuropixels'?[[[-half,-h,0],[half,h,m.length]]]:
     m.kind==='flat-cuff'?cuffBoxes(m):[[[-half,-m.length/2,-m.thickness],[half,m.length/2,0]]];
   const p=new Vector3(),q=new Vector3();
-  const point=(v,a)=>v.set(a[0]+offset,a[1],a[2]).applyMatrix4(inverse);
+  const [dx,dy,dz]=Array.isArray(offset)?offset:[offset,0,0];
+  const point=(v,a)=>v.set(a[0]+dx,a[1]+dy,a[2]+dz).applyMatrix4(inverse);
   function crosses(radius){
     for(const [lo,hi] of boxes){
       let enter=0,exit=1;

@@ -17,7 +17,8 @@ export function createView(canvas,signal,callbacks){
   const pad=marker(0xffc468), target=marker(0xb2ffdd), reference=marker(0xf6a2ff);
   scene.add(key,fill,pad,target,reference);
   const ray=new T.Raycaster(),pointer=new T.Vector2();
-  let width=1,height=1,span=334,frameId,cell,neuron,second,probe,placed,state,field,run,frame;
+  const neurons=[],somata=[];
+  let width=1,height=1,span=334,frameId,cell,probe,placed,state,field,run,frame,padCurrents;
   function resize(){
     width=canvas.clientWidth||1; height=canvas.clientHeight||1;
     renderer.setSize(width,height,false);
@@ -33,13 +34,18 @@ export function createView(canvas,signal,callbacks){
       frameId=0;
       if(!cell) return;
       const pitch=span/(camera.zoom*Math.min(width,height));
+      camera.updateMatrixWorld();
+      const screen=position=>{
+        const p=position.clone().project(camera);
+        return [(1+p.x)*width/2,(1-p.y)*height/2];
+      };
       const project=obj=>{
         obj.quaternion.copy(camera.quaternion);
         obj.scale.setScalar(10*pitch);
-        const p=obj.position.clone().project(camera);
-        return [(1+p.x)*width/2,(1-p.y)*height/2];
+        return screen(obj.position);
       };
-      const positions=[project(pad),project(target),project(reference)];
+      const positions=[project(pad),project(target),padCurrents&&!reference.visible?[NaN,NaN]:project(reference)];
+      if(run.population) positions.push(...somata.map(screen));
       callbacks.project(positions,scaleBar(pitch,Math.min(123,width*.25)));
       renderer.render(scene,camera);
     });
@@ -52,9 +58,13 @@ export function createView(canvas,signal,callbacks){
     if(kind==='pair'){
       t.lerp(pad.position,.5);
       extent=Math.max(150,t.distanceTo(pad.position)*3.25,placed.probe.size*3);
+    }else if(kind==='group'){
+      const b=new T.Box3().setFromPoints(somata).expandByPoint(pad.position);
+      b.getCenter(t);
+      extent=Math.max(150,1.5*b.getSize(new T.Vector3()).length(),placed.probe.size*3);
     }else if(kind==='cell'||kind==='all'){
-      const b=new T.Box3().setFromObject(neuron.root);
-      if(second) b.expandByObject(second.root);
+      const b=new T.Box3();
+      for(const neuron of neurons) b.expandByObject(neuron.root);
       if(kind==='all') b.expandByObject(probe.root);
       b.getCenter(t);extent=1.15*b.getSize(new T.Vector3()).length();
     }else if(kind==='site'){
@@ -77,24 +87,36 @@ export function createView(canvas,signal,callbacks){
   }
   function update(nextCell,nextState,nextPlacement,nextRun,nextFrame,reset=false){
     const newCell=nextCell!==cell;
+    // The passive desk stores membrane current traces in a typed array.
+    // Only the selectivity view supplies a map of physical pad currents.
+    const hadCurrents=!!padCurrents;
+    padCurrents=nextRun.currents instanceof Map?nextRun.currents:null;
     state=nextState;run=nextRun;frame=nextFrame;cell=nextCell;
-    if(newCell){
-      remove(neuron);remove(second);second=null;
-      neuron=makeNeuron(cell);
-      scene.add(neuron.root);
+    let population=run.population;
+    if(!population){
+      population=[{cell,offset:[0,0,0]}];
+      if(state.neighbor) population.push({cell,offset:[state.neighbor,0,0]});
     }
-    if(state.neighbor){
-      if(!second){second=makeNeuron(cell,true);scene.add(second.root);}
-      second.root.position.x=state.neighbor;
-    }else if(second){remove(second);second=null;}
+    while(neurons.length>population.length) remove(neurons.pop());
+    somata.length=population.length;
+    population.forEach(({cell:specimen,offset},i)=>{
+      if(neurons[i]?.cell!==specimen){
+        remove(neurons[i]);
+        neurons[i]={cell:specimen,...makeNeuron(specimen,i>0)};
+        scene.add(neurons[i].root);
+      }
+      const position=neurons[i].root.position.fromArray(offset);
+      somata[i]=new T.Vector3(...specimen.nodes[specimen.focus].centerUm).add(position);
+    });
     if(placed?.probe!==nextPlacement.probe){
-      remove(probe);probe=makeProbe(nextPlacement);scene.add(probe.root);
-    }else if(placed!==nextPlacement) probe.update(nextPlacement);
+      remove(probe);probe=makeProbe(nextPlacement,padCurrents);scene.add(probe.root);
+    }else if(placed!==nextPlacement||padCurrents||hadCurrents) probe.update(nextPlacement,padCurrents);
     placed=nextPlacement;
     pad.position.fromArray(placed.site.center);
-    reference.visible=!!placed.ref;
+    reference.visible=!!placed.ref&&(!padCurrents||!!padCurrents.get(placed.ref.index));
     if(placed.ref) reference.position.fromArray(placed.ref.center);
-    target.position.fromArray(cell.nodes[run.target].centerUm);
+    const neuron=neurons[0];
+    target.position.fromArray(cell.nodes[run.target].centerUm).add(neuron.root.position);
     remove(field);field=null;
     const membrane=neuron.paint(state.layer==='membrane'?run:null,frame);
     if(state.layer==='field'||state.layer==='voltage'){
@@ -104,7 +126,7 @@ export function createView(canvas,signal,callbacks){
       field=fieldSlice(run,frame,state,center.toArray(),mapSpan);
       scene.add(field.root);
     }
-    if(reset||newCell) focus();
+    if(reset||newCell) focus(run.population?'group':undefined);
     redraw();
     return field?.max??membrane;
   }
@@ -137,7 +159,7 @@ export function createView(canvas,signal,callbacks){
     const [x,y,z]=[down.px+delta.x,down.py+delta.y,down.pz+delta.z].map(v=>Math.round(T.MathUtils.clamp(v,-40000,40000)));
     down.pose={x,y,z};
     const preview=placement({...state,x,y,z});
-    probe.update(preview);
+    probe.update(preview,padCurrents);
     pad.position.fromArray(preview.site.center);
     if(preview.ref) reference.position.fromArray(preview.ref.center);
     if(field) field.root.visible=false;
@@ -149,7 +171,7 @@ export function createView(canvas,signal,callbacks){
     if(prev.pose) callbacks.move(cancel?{x:prev.px,y:prev.py,z:prev.pz}:prev.pose);
     else if(!cancel&&!prev.drag){
       cast(e);
-      const index=neuron.identify(ray);
+      const index=neurons[0].identify(ray);
       if(prev.index!==undefined&&!e.shiftKey) callbacks.pad(prev.index);
       else if(index!==undefined) callbacks.cell(index);
     }
@@ -160,7 +182,7 @@ export function createView(canvas,signal,callbacks){
   signal.addEventListener('abort',()=>{
     observer.disconnect();controls.dispose();
     cancelAnimationFrame(frameId);
-    [field,neuron,second,probe].forEach(remove);
+    [field,...neurons,probe].forEach(remove);
     for(const o of [target,pad,reference]){o.geometry.dispose();o.material.dispose();}
     renderer.dispose();
   });
