@@ -7,6 +7,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   <div class="walkthrough-heading">
     <h1>Simulation Laboratory</h1>
     <div class="walkthrough-heading-actions">
+      <a href="?experiment=nerve" data-nerve-link>Nerve experiment</a>
       <a href="/simulations/crystal-palace/layout/">Furniture Layout Studio</a>
       <a data-palace-equipment-jump href="#palace-equipment">Equipment files</a>
       <a data-send-palace href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fbuildthesimulation.com%2Fsimulations%2Fcrystal-palace%2F">Send to Meta Quest</a>
@@ -20,13 +21,19 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   import initPalaceVR from '../../../lib/crystal-palace/palace-vr.js';
   const host = document.querySelector('[data-palace-vr]');
   if (host) initPalaceVR(host);
+  document.querySelector('[data-nerve-link]')?.addEventListener('click',event=>{
+    const button=host?.querySelector<HTMLButtonElement>('.palace-research-enter');
+    if(button&&!button.disabled&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey){
+      event.preventDefault();button.click();
+    }
+  });
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
   function updateQuestLink() {
     if (!send) return;
     const current = new URL(window.location.href);
     const palaceHost = current.hostname.endsWith('.buildthesimulation.pages.dev') ? current.origin : 'https://buildthesimulation.com';
     const page = new URL('/simulations/crystal-palace/', palaceHost);
-    for (const key of ['location', 'atlas', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
+    for (const key of ['location', 'atlas', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);
     }

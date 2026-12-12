@@ -80,6 +80,7 @@ export function createResearchSession({notebook=createNotebook(),onChange=()=>{}
           message='Imported '+counts.specimens+' specimens and '+counts.runs+' runs. Skipped '+counts.skipped+'.';
           break;
         }
+        case 'notice':message=String(value);break;
         case 'error':throw Error(value);
         default:throw Error('Unknown research command.');
       }

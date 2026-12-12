@@ -75,9 +75,10 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(604,625,267,65,'Avatar','tab:avatar');
       button(885,625,267,65,'Posture & chair','tab:posture');
       button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
-      text('Click the left stick to close.',604,733,23,'#d9c89e');
+      button(604,701,548,48,'Nerve experiment','research',{disabled:s.construction});
     }else if(tab==='holograms'){
       heading('Hologram controls','Choose a model to add it to the room.');
+      button(365,68,348,44,'Nerve experiment','research',{disabled:s.construction});
       pair([['Neuron atlas','browse:neurons',{detail:'Allen cells and H01 neurite reconstructions'}],
         ['Neural devices','browse:devices',{detail:'Device geometry and component diagrams'}],
         ['Move, rotate & scale','tab:hologram-controls',{detail:s.hologramLabel||'Select a model',disabled:!s.hologram}],
