@@ -82,10 +82,10 @@ function createSky() {
   return sky;
 }
 
-export function createPalaceDaylight({ scene, renderer, detailed }) {
+export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
   const sky = createSky();
   const uniforms = sky.material.uniforms;
-  const glazing = createPalaceGlazing(uniforms);
+  const glazing = createPalaceGlazing(uniforms, probes);
   const hemi = new HemisphereLight();
   hemi.name = 'Sky and ground bounce';
   const key = new DirectionalLight();

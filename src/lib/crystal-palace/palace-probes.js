@@ -1,17 +1,20 @@
 import {
-  DataArrayTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping,
+  DataArrayTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2,
 } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
-// Four Cycles panoramas in one array. Filtering stays within a single layer,
-// including at the seam and at the coarsest mip. WebGL2 guarantees mipmap
-// generation for RGBA8. The bake's peak radiance is below 2.0 in linear RGB.
+// Bake order is four wings by day followed by the same four under the
+// pendant lights. Keep filtering local to each panorama at every mip level.
+const dayPeak = 2, nightPeak = 2.5;
 export function decodePalaceProbes(buffer) {
   const { data, width, height } = new HDRLoader().setDataType(FloatType).parse(buffer);
-  if (width !== 256 || height !== 512) throw new Error('Invalid Palace reflection atlas');
+  if (width !== 256 || height !== 1024) throw new Error('Invalid Palace reflection atlas');
   const texels = new Uint8ClampedArray(data.length);
-  for (let i = 0; i < data.length; ++i) texels[i] = i % 4 === 3 ? 255 : data[i] * 127.5;
-  const texture = new DataArrayTexture(new Uint8Array(texels.buffer), width, height / 4, 4);
+  for (let i = 0; i < data.length; ++i) {
+    const peak = i < data.length / 2 ? dayPeak : nightPeak;
+    texels[i] = i % 4 === 3 ? 255 : data[i] * (255 / peak);
+  }
+  const texture = new DataArrayTexture(new Uint8Array(texels.buffer), width, height / 8, 8);
   texture.name = 'Laboratory | local reflections';
   texture.wrapS = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
@@ -21,40 +24,93 @@ export function decodePalaceProbes(buffer) {
   return texture;
 }
 
-// Reuse the lamps' world position and the standard material's IBL intensity.
-// The common hall HDR takes over at the borders of the four probe regions
-// and above the lower lab. Only one local sample is needed at any point.
+export function probeUniforms() {
+  return {
+    palaceProbeMap: {value:null},
+    palaceProbeLevel: {value:0},
+    palaceProbeEnergy: {value:new Vector2(1,0)},
+  };
+}
+
+// A single sampler shared by inward-facing glass and polished surfaces.
+// A level ray from the glazing can travel the full diameter of the drum.
+// Ray/cylinder intersection avoids the slipping corners of a box projection.
+export const probeGLSL = `
+  uniform highp sampler2DArray palaceProbeMap;
+  uniform float palaceProbeLevel;
+  uniform vec2 palaceProbeEnergy;
+
+  vec3 palaceProbeHit(vec3 p, vec3 r) {
+    float a = max(.00001, dot(r.xz,r.xz));
+    float b = dot(p.xz,r.xz);
+    float c = min(dot(p.xz,p.xz) - 15.65 * 15.65, -.01);
+    float wall = (sqrt(b*b-a*c)-b)/a;
+    float cap = (r.y > 0.0 ? 19.0-p.y : p.y) / max(.00001,abs(r.y));
+    return p + r * min(wall,max(0.,cap));
+  }
+
+  vec3 palaceProbeWing(vec2 wing, vec3 hit, float mip) {
+    float layer = wing.x + 2.0 * wing.y;
+    vec2 origin = (2.0 * wing - 1.0) * (layer == 1.0 ? 6.75 : 8.5);
+    vec3 dir = hit - vec3(origin.x,1.65,origin.y);
+    vec2 uv = equirectUv(dir / max(.0001,length(dir)));
+    uv.y = 1.0 - uv.y;
+    vec3 light = vec3(0.);
+    if (palaceProbeEnergy.x > .001)
+      light += textureLod(palaceProbeMap,vec3(uv,layer),mip).rgb * palaceProbeEnergy.x;
+    if (palaceProbeEnergy.y > .001)
+      light += textureLod(palaceProbeMap,vec3(uv,layer+4.),mip).rgb * palaceProbeEnergy.y;
+    return light;
+  }
+
+  vec3 palaceLocalReflection(vec3 p, vec3 ray, float mip, float weight, vec3 fallback) {
+    if (palaceProbeLevel <= .001 || weight <= .001) return fallback;
+    vec2 edge = abs(p.xz);
+    float radius2 = dot(p.xz,p.xz);
+    float amount = palaceProbeLevel * weight * smoothstep(4.,16.,radius2)
+                 * (1. - smoothstep(248.,272.,radius2))
+                 * (1. - smoothstep(4.0,8.4,p.y));
+    if (amount <= .001) return fallback;
+    vec2 wing = step(vec2(0.),p.xz);
+    vec3 hit = palaceProbeHit(p,ray);
+    vec3 local = palaceProbeWing(wing,hit,mip);
+    // Cross only the nearer axis. The centre of the hall already fades to
+    // the global map, so even at the crossing two probes suffice.
+    if (min(edge.x,edge.y) < 1.4) {
+      vec2 nextWing = edge.x < edge.y ? vec2(1.0-wing.x,wing.y) : vec2(wing.x,1.0-wing.y);
+      float seam = .5 * (1. - smoothstep(0.,1.4,min(edge.x,edge.y)));
+      local = mix(local,palaceProbeWing(nextWing,hit,mip),seam);
+    }
+    return mix(fallback,local,amount);
+  }
+`;
+
 const reflectionGLSL = `
 #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
-  if (palaceProbeLevel > 0.0) {
-    vec3 p = vPalaceLampPosition;
-    float weight = smoothstep(0.0, 2.5, min(abs(p.x), abs(p.z)))
-                 * (1.0 - smoothstep(3.5, 7.5, p.y))
-                 * (1.0 - smoothstep(0.48, 0.76, material.roughness));
-    if (weight > 0.001) {
-      vec2 wing = step(vec2(0.0), p.xz);
-      float layer = wing.x + 2.0 * wing.y;
-      vec2 origin = (2.0 * wing - 1.0) * (layer == 1.0 ? 6.75 : 8.5);
-      vec3 ray = reflect(-geometryViewDir, geometryNormal);
-      ray = inverseTransformDirection(mix(ray, geometryNormal, pow4(material.roughness)), viewMatrix);
-      // Box-project into the hall envelope so reflected windows stay anchored
-      // as a polished tool moves. Fade back to the hall at quadrant crossings.
-      vec3 side = step(vec3(0.0), ray);
-      vec3 limit = mix(vec3(-15.2, 0.0, -15.2), vec3(15.2, 14.0, 15.2), side);
-      vec3 travel = abs(limit - p) / max(abs(ray), vec3(0.0001));
-      vec3 hit = p + min(travel.x, min(travel.y, travel.z)) * ray;
-      vec2 uv = equirectUv(normalize(hit - vec3(origin.x, 1.65, origin.y)));
-      uv.y = 1.0 - uv.y;
-      float mip = log2(1.0 + 52.0 * pow2(material.roughness));
-      vec3 local = textureLod(palaceProbeMap, vec3(uv, layer), mip).rgb * 2.0;
-      radiance = mix(radiance, local * envMapIntensity, palaceProbeLevel * weight);
-    }
+  if (palaceProbeLevel > .001) {
+    float weight = 1.0 - smoothstep(0.48, 0.76, material.roughness);
+    vec3 ray = reflect(-geometryViewDir, geometryNormal);
+    ray = inverseTransformDirection(mix(ray,geometryNormal,pow4(material.roughness)),viewMatrix);
+    float mip = log2(1.0 + 44.0 * pow2(material.roughness));
+    radiance = palaceLocalReflection(vPalaceLampPosition,ray,mip,weight,radiance);
   }
 #endif
 `;
 
 export function createPalaceProbes() {
-  const map = { value: null }, level = { value: 0 };
+  const uniforms = probeUniforms();
+  const {palaceProbeMap:map, palaceProbeLevel:level, palaceProbeEnergy:energy} = uniforms;
+  // Apply radiometric weights here, once. The hall fallback already contains
+  // scene.environmentIntensity. Multiplying the night bake by that daylight
+  // factor would dim the reflected lamps a second time.
+  function setLighting(day, cloud, lamps) {
+    const sun = Math.max(0,Math.min(1,day));
+    const cover = Math.max(0,Math.min(1,cloud));
+    const artificial = Math.max(0,Math.min(1,lamps));
+    energy.value.set(dayPeak * (.075 + .64 * sun) * (1. - .42 * cover),
+      nightPeak * artificial * (.76 - .28 * sun));
+  }
+  setLighting(1,0,0);
   const abort = new AbortController();
   let enabled = false, requested = false;
   async function load() {
@@ -65,7 +121,7 @@ export function createPalaceProbes() {
       const bytes = await response.arrayBuffer();
       if (abort.signal.aborted) return;
       map.value = decodePalaceProbes(bytes);
-      if (enabled) level.value = .72;
+      if (enabled) level.value = .83;
     } catch (error) {
       if (!abort.signal.aborted) console.warn('Using the hall reflection map', error);
     }
@@ -73,7 +129,7 @@ export function createPalaceProbes() {
   function setEnabled(value) {
     if (enabled === value || abort.signal.aborted) return;
     enabled = value;
-    level.value = enabled && map.value ? .72 : 0;
+    level.value = enabled && map.value ? .83 : 0;
     if (enabled && !requested && typeof window !== 'undefined') {
       requested = true;
       void load();
@@ -86,15 +142,12 @@ export function createPalaceProbes() {
         surface.roughness >= .76 || surface.metalness < .1 ||
         Object.values(surface).filter(value => value?.isTexture).length > 5) return;
     const previous = surface.onBeforeCompile, key = surface.customProgramCacheKey();
-    surface.customProgramCacheKey = () => key + '|palace-probes-v1';
+    surface.customProgramCacheKey = () => key + '|palace-probes-v2';
     surface.onBeforeCompile = function(shader, renderer) {
       previous.call(this, shader, renderer);
-      shader.uniforms.palaceProbeMap = map;
-      shader.uniforms.palaceProbeLevel = level;
-      shader.fragmentShader = `
-        uniform highp sampler2DArray palaceProbeMap;
-        uniform float palaceProbeLevel;
-      ` + shader.fragmentShader.replace('#include <lights_fragment_maps>',
+      Object.assign(shader.uniforms, uniforms);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + probeGLSL)
+        .replace('#include <lights_fragment_maps>',
         '#include <lights_fragment_maps>\n' + reflectionGLSL);
     };
   }
@@ -104,5 +157,5 @@ export function createPalaceProbes() {
     map.value?.dispose();
     map.value = null;
   }
-  return { prepare, setEnabled, dispose };
+  return { prepare, setEnabled, setLighting, uniforms, dispose };
 }

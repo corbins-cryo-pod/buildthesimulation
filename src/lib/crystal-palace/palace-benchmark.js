@@ -3,6 +3,8 @@
 export const palaceViews = Object.freeze({
   reference: {id:'instrument-aisle', label:'Instrument aisle · north windows',
     x:7.8036, y:0, z:-.5978, yaw:-.26806, pitch:.19698},
+  worktop: {id:'instrument-worktop', label:'Instrument aisle · stainless bench',
+    x:7.87, y:0, z:-3.88, yaw:-.24, pitch:-.4},
   cleanroom: {id:'fabrication-study', label:'Microfabrication · bench study',
     x:-4.84, y:0, z:-4.84, yaw:-.60, pitch:.035},
 });

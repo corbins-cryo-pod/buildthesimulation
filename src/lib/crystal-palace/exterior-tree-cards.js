@@ -1,4 +1,5 @@
 import { Color, Float32BufferAttribute, Matrix4, Uint8BufferAttribute, Vector3 } from 'three';
+import { finishCrownMargins } from './exterior-crowns-leaves.js';
 import { inRavineClearing } from './exterior-clearing.js';
 
 // Linear multipliers on the baked tree illustrations. Keep variation within
@@ -63,6 +64,10 @@ export function shapeExteriorTreeCards(forest, sampleSoil) {
       const seed = Math.imul(Math.round(foot.x*19),73856093) ^ Math.imul(Math.round(foot.z*19),19349663);
       const leaf = crowns[Math.floor(noise(seed)*crowns.length)];
       const wood = bark[Math.floor(noise(seed+91)*bark.length)];
+      // Match the pair at the trunk. Favour one side of the upper crown,
+      // combining the crossing planes into one irregular flush of foliage.
+      const warmth = noise(seed ^ 0x2ad1ca);
+      const flush = .89 + .28 * noise(seed ^ 0x83ef53);
       let dx=0, dy=0, dz=0;
       if (inRavineClearing(foot.x,foot.z)) {
         // Stagger the displaced trees in several rows behind the terrace.
@@ -92,6 +97,12 @@ export function shapeExteriorTreeCards(forest, sampleSoil) {
         // Per-vertex interpolation gives each card a shaded base and a greener crown.
         const channels = j%4<2 ? wood : leaf;
         tint.setRGB(...channels).multiplyScalar(1-.12*distance);
+        if (j%4>=2) {
+          const sun = (j%4===2 ? 1 : -1) * (j<4 ? warmth-.5 : .5-warmth);
+          tint.multiplyScalar(flush + .29*sun);
+          tint.r *= .92 + .19*warmth;
+          tint.b *= 1.19 - .23*warmth;
+        }
         const k=(i+j)*3;
         pigment[k]=Math.round(255*tint.r);
         pigment[k+1]=Math.round(255*tint.g);
@@ -105,6 +116,7 @@ export function shapeExteriorTreeCards(forest, sampleSoil) {
     mesh.material.needsUpdate=true;
   });
   for (const material of woodMaterials) material.color.multiply(new Color('#bb957a'));
+  finishCrownMargins(forest);
   treated.set(forest,moved);
   return moved;
 }

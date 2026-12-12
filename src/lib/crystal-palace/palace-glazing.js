@@ -1,3 +1,4 @@
+import { probeGLSL, probeUniforms } from './palace-probes.js';
 import { DoubleSide, ShaderMaterial, UniformsLib, UniformsUtils } from 'three';
 
 // Only the building's actual GLB glazing: not optics, screens, gaskets or
@@ -31,6 +32,7 @@ export const glazingVertex = `
 export const glazingFragment = `
   #include <common>
   #include <fog_pars_fragment>
+  ${probeGLSL}
   uniform sampler2D hallReflection, forestReflection;
   uniform float hasHallReflection, hasForestReflection, exteriorPane;
   uniform float daylight, baseAlpha;
@@ -72,7 +74,7 @@ export const glazingFragment = `
     vec3 sky = mix(horizon,zenith,smoothstep(0.0,0.85,r.y));
     vec3 reflection = sky;
     float illumination = (0.12+0.88*daylight)*(1.0-0.42*cloud);
-    // One lookup per fragment. The outward-facing glass reflects the
+    // The outward-facing glass reflects the
     // panorama already bound to the forest ridge, never the room behind it.
     if (outside && hasForestReflection > 0.5) {
       vec2 uv = vec2(fract(atan(r.z,r.x)*0.159154943 + 1.0),
@@ -85,7 +87,10 @@ export const glazingFragment = `
       vec2 uv = vec2(atan(ray.z,ray.x)*0.159154943 + 0.5,
                      asin(clamp(ray.y,-1.0,1.0))*0.318309886 + 0.5);
       vec3 hall = min(panorama(hallReflection,uv).rgb,vec3(4.0));
-      reflection = mix(hall * illumination,sky,0.04 + 0.36*smoothstep(0.0,0.95,ray.y));
+      // The roof, atrium centre, XR and fast mode keep the original hall.
+      // Nearby interior panes see the same wing and lit fixtures as the steel.
+      vec3 room = palaceLocalReflection(paneWorld,r,.42,.88,hall * illumination);
+      reflection = mix(room,sky,0.04 + 0.36*smoothstep(0.0,0.95,ray.y));
     }
 
     float solar = max(dot(r,sunDirection),0.0);
@@ -110,8 +115,9 @@ export const glazingFragment = `
   }
 `;
 
-export function createPalaceGlazing(sky) {
+export function createPalaceGlazing(sky, probes = probeUniforms()) {
   const shared = {
+    ...probes,
     zenith: sky.zenith, horizon: sky.horizon, sunDirection: sky.sunDirection,
     cloud: sky.cloud, flash: sky.flash,
     daylight: { value: 1 }, hallReflection: { value: null },

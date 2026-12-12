@@ -1,10 +1,11 @@
+import { crownAnchors } from './exterior-crowns.js';
 import { LeafCoordinates } from './exterior-leaf-material.js';
 // A planted middle storey between the detailed root gardens and the distant
 // canopy. Palm specimens and the waterfall keep their own foreground. These
 // are illustrative growth forms, not an ecological census or tagged species.
 import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh,
-  Matrix4, MeshLambertMaterial, Quaternion, Uint8BufferAttribute, Vector3,
+  Matrix4, Mesh, MeshLambertMaterial, Quaternion, Uint8BufferAttribute, Vector3,
 } from 'three';
 import { inRavineClearing } from './exterior-clearing.js';
 import { admitsExteriorVolume } from './exterior-sightlines.js';
@@ -83,8 +84,10 @@ function laurel(detailed){
   const branchCount=detailed?7:5;
   for(let i=0;i<branchCount;i++){
     const a=.3+i*GOLD, t=i/(branchCount-1);
-    const root=vec(.02+.23*t,2.55+t*2.69,.05*(1-t));
-    const reach=1.05+1.20*Math.sin((.25+.70*t)*Math.PI);
+    // Grow directly out of the bent leader, including at its narrow tip.
+    const joint=2.55+t*2.69, j=joint<trunk[3].y?2:3;
+    const root=trunk[j].clone().lerp(trunk[j+1],(joint-trunk[j].y)/(trunk[j+1].y-trunk[j].y));
+    const reach=1.13+1.17*Math.sin((.25+.70*t)*Math.PI);
     const fork=root.clone().add(radial(a-.08,reach*.59,.61));
     const end=root.clone().add(radial(a,reach,1.14+.23*t));
     spar(b,[root,fork,end],[.102*(1-.43*t),.066,.029],bark[1],3);
@@ -97,11 +100,17 @@ function laurel(detailed){
       for(let k=0;k<n;k++){
         const s=(k+.25)/n, node=base.clone().lerp(tip,s);
         const side=k%2?1:-1;
-        const yaw=ang+side*(.41+.42*(1-s));
+        const yaw=ang+side*(.41+.42*(1-s))+.18*Math.cos(3*i+2*k);
         const shade=(i===branchCount-1 && k>n-3)?fresh[k%3]:leaves[(3*i+k+(branchSide>0?1:0))%leaves.length];
-        leaflet(b,node,yaw,.52+.19*Math.sin(k*1.8+i),.22-.44*s,.19+.06*Math.sin(k+2),shade,.081,side*.067);
+        leaflet(b,node,yaw,.59+.17*Math.sin(k*1.8+i),.21-.58*s,.21+.06*Math.sin(k+2),
+          tint(shade,.74+.29*t+.1*s),.095,side*.067);
       }
     }
+  }
+  // Young central flush closes the bare tip between the outer tiers.
+  for(let i=0;i<7;i++){
+    const base=trunk[3].clone().lerp(trunk[4],.77+.038*i);
+    leaflet(b,base,GOLD*i,.72-.062*i,.19+.082*i,.165,i>4?fresh[i%3]:leaves[i],.09);
   }
   return b.finish();
 }
@@ -224,7 +233,7 @@ function planting(i,j,sampleGround){
     tint:.89+.12*r(9), warmth:r(10),sector:((x>=0)?1:0)+((z>=0)?2:0)};
 }
 
-export function createExteriorMidstory({sampleGround,detailed=false}={}){
+export function createExteriorMidstory({sampleGround,detailed=false,forest}={}){
   const group=new Group();group.name='Middle canopy | seeded forest groves';
   const stands=[],stats={instances:0,triangles:0,batches:0,sectors:[0,0,0,0],forms:[0,0,0],depth:{slope:0,valley:0}};
   group.userData.midstoryStats=stats;
@@ -255,5 +264,72 @@ export function createExteriorMidstory({sampleGround,detailed=false}={}){
     mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=false;
     stats.triangles+=g.index.count/3*sites.length;stats.batches++;group.add(mesh);
   }
+  if (forest && detailed) {
+    const hosts = crownAnchors(forest,sampleGround);
+    if (hosts.length) {
+      const branches = new Mesh(drapeCrowns(hosts),material);
+      branches.name = 'Canopy forks | leaf sprays and pendant climbers';
+      branches.userData.hosts = hosts.map(({p})=>p.toArray());
+      branches.matrixAutoUpdate = false;
+      group.add(branches);
+      stats.triangles += branches.geometry.index.count/3;
+      stats.batches++;
+    }
+  }
   return group;
+}
+
+// Nested sprays sit along the upper side of a branch. Older blades cascade
+// past its elbow while young shoots angle toward the light. Every insertion
+// follows the actual path of the woody spar or the pendant stem.
+function drapeCrowns(hosts) {
+  const out=writer();
+  for (const {p,yaw} of hosts) {
+    const rnd=salt=>hash(Math.round(p.x*100),Math.round(p.z*100+p.y),salt);
+    const side=rnd(0)<.5?-1:1;
+    const scale=.77+.23*rnd(1), angle=yaw+side*.53;
+    const elbow=p.clone().add(radial(yaw,.78*scale,.13+.29*rnd(2)));
+    const leader=elbow.clone().add(radial(angle,.91*scale,.46+.28*rnd(3)));
+    const fork=elbow.clone().add(radial(yaw-side*.90,.74*scale,.17+.17*rnd(4)));
+    spar(out,[p,elbow,leader],[.139,.094,.024],bark,5);
+    spar(out,[elbow,fork],[.079,.024],bark[2],4);
+    for (const [i,tip] of [leader,fork,elbow].entries()) {
+      const base=i===2?p:elbow, phase=TAU*rnd(7+i);
+      const hue=leaves[Math.floor(rnd(11+i)*leaves.length)];
+      // A longer, bright central tuft and two spreading lateral fans.
+      for (let k=0;k<10;k++) {
+        const seed=20+10*i+k, young=k>7;
+        const t=.24+.084*k, root=base.clone().lerp(tip,t);
+        const len=scale*(.66+.45*rnd(seed));
+        const bearing=phase+GOLD*k+.23*rnd(seed+33);
+        const color=tint(young?wax[i]:hue,.78+.31*rnd(seed+64));
+        const lift=(young?.51:.17)*len, drop=len*(young?.17:.65+.45*rnd(seed+90));
+        const along=radial(bearing,len*(young?.51:1)), across=radial(bearing+Math.PI/2,len*.157);
+        const blade=(s,w,bow,pigment)=>out.vertex(root.clone().addScaledVector(along,s)
+          .addScaledVector(across,w+.51*side*s*s).addScaledVector(up,lift*s+bow-drop*s*s),
+          tint(color,pigment),w,s);
+        const start=blade(0,0,0,.62), left=blade(.37,1,.092,.89), right=blade(.37,-1,.10,.80);
+        const mid=blade(.64,0,.146,1.09), end=blade(1,0,0,.93);
+        out.tri(start,left,mid); out.tri(start,mid,right); out.tri(left,end,mid); out.tri(mid,end,right);
+      }
+    }
+    const length=1.20+1.84*rnd(124);
+    for(let n=0;n<(rnd(125)>.42?2:1);n++){
+      const start=n?leader:fork;
+      const nodes=[start], hang=length*(n?.61:1);
+      for (let k=1;k<=5;k++) {
+        const s=k/5;
+        nodes.push(start.clone().add(radial(angle+side*(n?-.8:.3),.16*s+.09*Math.sin(4*s),-hang*s))
+          .add(radial(angle+Math.PI/2,.071*Math.sin(s*7))));
+      }
+      spar(out,nodes,[.023,.020,.016,.013,.010,.006],stems[0],3);
+      for (let k=0;k<10;k++) {
+        const j=Math.floor(k/2), root=nodes[j].clone().lerp(nodes[j+1],k%2?.73:.16);
+        const size=(.41+.21*rnd(133+k))*(1-.055*k);
+        leaflet(out,root,yaw+(k%2?1:-1)*(.9+.78*rnd(144+k)),.8*size,-.85*size,.34*size,
+          wax[(j+n)%4],.08,.05*side);
+      }
+    }
+  }
+  return out.finish();
 }

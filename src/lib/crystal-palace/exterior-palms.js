@@ -1,3 +1,4 @@
+import { addPinna, sampledShoot } from './exterior-fronds.js';
 import { LeafCoordinates } from './exterior-leaf-material.js';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, ShaderChunk, Uint8BufferAttribute, Vector3 } from 'three';
 
@@ -8,12 +9,12 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh,
 // specimen art direction in metres. No billboards, alpha cards or texture fetches.
 export const PALM_SPECIMENS = Object.freeze([
   {id:'bottle', common:'Bottle palm', taxon:'Hyophorbe lagenicaulis', x:15.85, z:14.61, h:3.55, r:.39, reach:2.65, count:7, type:'feather', blade:0x487842, bark:0x968e7c},
-  {id:'blue', common:'Mexican blue palm', taxon:'Brahea armata', x:12.83, z:17.39, h:5.25, r:.35, reach:1.70, count:16, type:'fan', blade:0x93afa4, bark:0x8c7960},
+  {id:'blue', common:'Mexican blue palm', taxon:'Brahea armata', x:12.83, z:17.39, h:5.25, r:.35, reach:1.70, count:16, type:'fan', blade:0x90a999, bark:0x8c7960},
   {id:'foxtail', common:'Foxtail palm', taxon:'Wodyetia bifurcata', x:14.49, z:19.94, h:8.5, r:.22, reach:3.15, count:9, type:'plume', blade:0x4e8244, bark:0xa49c88},
   {id:'royal', common:'Cuban royal palm', taxon:'Roystonea regia', x:8.83, z:20.50, h:9.25, r:.34, reach:3.6, count:13, type:'feather', blade:0x427a48, bark:0xa5a59a},
   {id:'ruffled', common:'Ruffled fan palm', taxon:'Licuala grandis', x:4.81, z:19.52, h:1.85, r:.06, reach:.78, count:11, type:'ruffle', blade:0x478948, bark:0x8e795a},
   {id:'triangle', common:'Triangle palm', taxon:'Chrysalidocarpus decaryi', synonym:'Dypsis decaryi', x:11.51, z:26.43, h:5.35, r:.26, reach:3.2, count:12, type:'tristichous', blade:0x819c81, bark:0x978777},
-  {id:'bismarck', common:'Bismarck palm', taxon:'Bismarckia nobilis', x:8.78, z:25.91, h:7.0, r:.40, reach:2.2, count:17, type:'fan', blade:0xaebcb6, bark:0x898476},
+  {id:'bismarck', common:'Bismarck palm', taxon:'Bismarckia nobilis', x:8.78, z:25.91, h:7.0, r:.40, reach:2.2, count:17, type:'fan', blade:0xa2b4a8, bark:0x898476},
 ].map(Object.freeze));
 
 const TAU=Math.PI*2, golden=Math.PI*(3-Math.sqrt(5)), up=new Vector3(0,1,0);
@@ -103,8 +104,14 @@ function trunk(b,s,base,detailed,phase){
   for(const r of rings){const cen=center(r.t),width=radius(r.t)*r.k, ring=[];
     for(let k=0;k<n;k++){
       const a=TAU*k/n,mod=1+.025*Math.sin(a*3+phase);
-      const col=tone(r.green?green:bark,r.m*(.93+.07*Math.cos(a*2+.4*r.t)+.025*Math.sin(a*3+phase)));
-      ring.push(b.vertex(V(cen.x+width*mod*Math.cos(a),cen.y,cen.z+width*mod*Math.sin(a)),col));
+      // Uneven scars wrap the trunk. Keep both lips of a scar parallel so
+      // they cannot cross on the narrow neck of a bottle palm.
+      const scar = .015*Math.sin(2*a+phase+r.t*6) + .009*Math.cos(3*a+r.t*8);
+      const shade = .90+.10*Math.cos(a*2+.4*r.t)+.06*Math.sin(a*5+phase+12*r.t);
+      const sun = r.green ? green : mix(bark,C(0x443d2f),.34*Math.exp(-Math.max(0,r.t)*9));
+      const col=tone(sun,r.m*shade);
+      const rise = r.t>0 && r.t<1 ? scar*Math.min(s.h*.28,1) : 0;
+      ring.push(b.vertex(V(cen.x+width*mod*Math.cos(a),cen.y+rise,cen.z+width*mod*Math.sin(a)),col));
     }
     if(prev)for(let k=0;k<n;k++){const j=(k+1)%n;b.quad(prev[k],ring[k],ring[j],prev[j]);}prev=ring;
   }
@@ -112,16 +119,18 @@ function trunk(b,s,base,detailed,phase){
   return center(1);
 }
 
-// Each pinna has a curved ridged blade, tapering from its oblique attachment
-// through the widest section into a sharp tip. Lighting reads from either side.
-function pinna(b,root,dir,radial,span,width,down,col){
-  const mid=spread(root,dir,span*.52).addScaledVector(radial,span*.12).addScaledVector(up,span*.04);
-  const end=spread(root,dir,span).addScaledVector(radial,span*.34).addScaledVector(up,-down*span);
-  const w=radial.clone().multiplyScalar(width);
-  const q=b.vertex(root,tone(col,.73),.27,0,0), l=b.vertex(mid.clone().sub(w),tone(col,.90),.48,-1,.52),
-        c=b.vertex(spread(mid,up,width*.37),tone(col,1.04),.37,0,.52),
-        r=b.vertex(mid.clone().add(w),tone(col,.97),.48,1,.52), z=b.vertex(end,tone(col,.86),.52,0,1);
-  b.tri(q,l,c);b.tri(q,c,r);b.tri(l,z,c);b.tri(c,z,r);
+// Use the local rachis direction for both edges. A vertical inner frond
+// has its blades spaced along the vertical axis, never horizontally stacked.
+function pinna(b,root,dir,tangent,span,width,down,col,twist){
+  addPinna(b,(t,w)=>{
+    const curve=.48*t*t-.10*t;
+    const height=.12*Math.sin(t*Math.PI)-down*t*t;
+    const point=spread(root,dir,span*t)
+      .addScaledVector(tangent,span*curve+width*w)
+      .addScaledVector(up,span*height + width*w*(.34-t)*twist);
+    const shade=.71+.30*Math.sin(2.53*t)+w*.065;
+    return b.vertex(point,tone(col,shade),.23+.30*t,w,t);
+  },true);
 }
 
 function feather(b,s,crown,angle,j,detailed){
@@ -130,10 +139,12 @@ function feather(b,s,crown,angle,j,detailed){
   const reach=s.reach*(.86+.14*Math.sin(j*2.3+1));
   const plume=s.type==='plume', triangle=s.type==='tristichous';
   // Fanned upright inner whorls and arching older fronds, with a slight lateral twist.
-  const at=t=>spread(crown,radial,reach*t*(.71+.28*tier)).addScaledVector(side,Math.sin(t*Math.PI)*reach*.07*Math.sin(j*5)).addScaledVector(up,reach*((upright+.79)*t-(triangle?.63:.95)*t*t));
-  const col=tone(C(s.blade),.86+.20*Math.sin(j*2.05+.7)*.5+(1-tier)*.09);
+  const curve=t=>spread(crown,radial,reach*t*(.71+.28*tier)).addScaledVector(side,Math.sin(t*Math.PI)*reach*.07*Math.sin(j*5)).addScaledVector(up,reach*((upright+.79)*t-(triangle?.63:.95)*t*t));
+  const age = tier**4;
+  const mature=mix(C(s.blade),C(0xad8f4b),.17*age);
+  const col=tone(mature,.83+.13*Math.sin(j*2.05+.7)+(1-tier)*.15);
   const midrib=C(triangle?0xaca17a:0x84905b),samples=6;
-  const points=Array.from({length:samples},(_,k)=>at(k/(samples-1)));
+  const {points,at}=sampledShoot(curve,Array.from({length:samples},(_,k)=>k/(samples-1)));
   stalk(b,points,points.map((_,k)=>.012*reach*(1-k/(samples-.5))+.002),midrib);
   if(triangle){ // Broad sheathing leaf bases arranged on three faces of the stem.
     const root=spread(crown,up,-.62), r=spread(crown,radial,.24), end=at(.20), w=.16;
@@ -142,10 +153,15 @@ function feather(b,s,crown,angle,j,detailed){
   const pairs=(detailed?(plume?25:22):(plume?14:12));
   for(let i=0;i<pairs;i++)for(const sign of [-1,1]){
     const t=.125+.84*((i+(sign<0?.45:.12))/pairs), root=at(t);
-    const span=reach*(plume?.27:.25)*(.16+.88*Math.pow(Math.sin(Math.PI*t),.74));
+    const variation=Math.sin(i*4.73+j*1.52+sign);
+    const span=reach*(plume?.31:.26)*(.16+.90*Math.pow(Math.sin(Math.PI*t),.74))*(1+.086*variation);
     const angleUp=plume?( .12 + [.9,-.74,.43,-.25][i%4] ):triangle?.68:.22+.13*Math.sin(i*.61);
-    const dir=side.clone().multiplyScalar(sign*Math.cos(angleUp)).addScaledVector(up,Math.sin(angleUp));
-    pinna(b,root,dir,radial,span,(detailed?.021:.034)*reach*(1-.40*t),plume?.14:.33,tone(col,.96+.055*Math.sin(i*1.73+j)));
+    const tangent=at(t+.012).sub(at(t-.012)).normalize();
+    const normal=side.clone().cross(tangent).normalize();
+    const dir=side.clone().multiplyScalar(sign*Math.cos(angleUp)).addScaledVector(normal,Math.sin(angleUp));
+    const down=(plume?.19:triangle?.24:.40)+.13*age+.14*variation;
+    const width=(detailed?.024:.039)*reach*(1-.43*t);
+    pinna(b,root,dir,tangent,span,width,down,tone(col,.96+.11*variation),variation);
   }
 }
 
@@ -164,19 +180,33 @@ function fan(b,s,crown,angle,j,detailed){
   const scatter=lic?.63:blue?.52:.50, base=b.vertex(heel,tone(blade,.71),.14,0,0);
   function point(a,t,fold=0){
     const len=size*(1-(lic?.12:.22)*Math.pow(Math.abs(a)/open,1.6));
+    const curl=.095*Math.sin(3*a+j*4.72)*(1+.33*tier);
     const pt=spread(heel,D,Math.cos(a)*t*len).addScaledVector(side,Math.sin(a)*t*len);
     // Fan plane creases, slightly cupped outer margins and drooping tips. The
     // Bismarck's extended costa folds the fan on two planes about its midrib.
-    pt.addScaledVector(normal,len*(fold*(lic?.078:.055)*t+(lic?.11:blue?.13:.29)*Math.sin(Math.abs(a))*t));
+    pt.addScaledVector(normal,len*(fold*(lic?.063:.042)*t+(lic?.11:blue?.13:.29)*Math.sin(Math.abs(a))*t+curl*t*t));
     pt.y-=len*(lic?.11:blue?.20:.14)*t*t*t;return pt;
   }
-  const c=tone(blade,.86+.16*(1-tier)+.09*Math.sin(j*3.5));
+  const age=tier**3;
+  const c=tone(mix(blade,C(0xab8d58),.19*age),.84+.18*(1-tier)+.13*Math.sin(j*3.5));
+  // Shared web heights keep contiguous pleats watertight. The gaps begin
+  // at different depths along the outer edge of a weathered fan.
+  const split=k=>web+(lic?.033:.09)*Math.sin(k*3.41+j*2.3)
+    - (k%7===j%7?.12*age:0);
   for(let k=0;k<segments;k++){
     const a0=-open+2*open*k/segments,a1=-open+2*open*(k+1)/segments,ac=(a0+a1)/2;
-    const margin=lic?.015:.09, spreadAngle=a1-a0, longest=1+.024*Math.sin(k*1.7+j);
-    const lo=b.vertex(point(a0,web),tone(c,.77),scatter,-1,web),hi=b.vertex(point(a1,web),tone(c,.77),scatter,1,web),
-          rib=b.vertex(point(ac,web,1),tone(c,1.06),scatter*.68,0,web),left=b.vertex(point(a0+margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.88),scatter,-1,1),
-          tip=b.vertex(point(ac,longest,1),tone(c,.98),scatter,0,1),right=b.vertex(point(a1-margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.95),scatter,1,1);
+    const wave=Math.sin(k*1.7+j*2.3), notch=Math.cos(k*4.49+j*.73);
+    const margin=lic?.02:.12+.04*notch, spreadAngle=a1-a0;
+    const longest=1+(lic?.046:.09)*wave-(k%8===j%8?.19*age:0);
+    const len=longest*(lic?.984:.83+.075*notch);
+    const atLo=split(k),atHi=split(k+1),atRib=.5*(atLo+atHi);
+    const tipColor=mix(c,C(0xd5a55f),age*Math.max(0,notch)*.38);
+    const lo=b.vertex(point(a0,atLo),tone(c,.74),scatter,-1,atLo),
+          hi=b.vertex(point(a1,atHi),tone(c,.78),scatter,1,atHi),
+          rib=b.vertex(point(ac,atRib,1),tone(c,1.12),scatter*.68,0,atRib),
+          left=b.vertex(point(a0+margin*spreadAngle,Math.max(atLo+.012,len)),tone(c,.90),scatter,-1,1),
+          tip=b.vertex(point(ac,Math.max(atRib+.018,longest),1),tone(tipColor,.98),scatter,0,1),
+          right=b.vertex(point(a1-margin*spreadAngle,Math.max(atHi+.012,len)),tone(c,.95),scatter,1,1);
     b.tri(base,lo,rib);b.tri(base,rib,hi);b.quad(lo,left,tip,rib);b.quad(rib,tip,right,hi);
   }
 }

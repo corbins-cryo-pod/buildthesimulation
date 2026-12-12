@@ -89,7 +89,7 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
       forest, detail, heroAnchor: UMBRELLA_ANCHOR,
     })],
     ['low understory', () => createExteriorUnderstory({ samplePlantableGround: sampleHillsideSoil, detailed })],
-    ['middle forest', () => createExteriorMidstory({ sampleGround: samplePlantableGround, detailed })],
+    ['middle forest', () => createExteriorMidstory({ forest, sampleGround: samplePlantableGround, detailed })],
     ['far forest', () => createExteriorHorizon({ sampleGround: samplePlantableGround, detailed })],
     ['forest floor detail', () => createExteriorFloorDetails({ sampleGround: samplePlantableGround, detailed })],
     ['uphill escarpment', () => escarpment],

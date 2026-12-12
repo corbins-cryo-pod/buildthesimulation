@@ -3,6 +3,7 @@
 // +X east, +Z south, physical metres. Matched to the released soils and basalt.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Matrix3, Mesh,
   MeshStandardMaterial, Uint8BufferAttribute, Vector2, Vector3 } from 'three';
+import { finishCascade } from './exterior-cascade.js';
 import { admitsExteriorVolume } from './exterior-sightlines.js';
 
 const TAU = Math.PI * 2;
@@ -314,6 +315,7 @@ export function createExteriorEscarpment({ forest, sampleGround, detailed=false 
   group.userData.sampleRelief=()=>null;
   group.userData.sampleLoam=()=>null;
   if(typeof sampleGround!=='function')return group;
+  if(detailed)finishCascade(forest);
   const palette=readReleaseSurfaces(forest);
   const ground=readSampler(sampleGround), data=buildSwells(ground,detailed,palette);
   const {p,colors,uvs,edgeNormals,indices,stats:features}=data;

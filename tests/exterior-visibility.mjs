@@ -69,3 +69,17 @@ test('culling includes off-center scaled silhouettes and parent transforms witho
   assert.equal(plants.instanceMatrix.array[12],-5);
   assert.equal(caster.count,3);
 });
+
+test('the garden and climbing plants share a frustum when both grow around the room',()=>{
+  const garden = new Group(), vines = new Group();
+  const plant = () => new InstancedMesh(new BoxGeometry(.3,.3,.3),new MeshLambertMaterial(),1);
+  garden.add(plant()); vines.add(plant());
+  garden.position.z=6; vines.position.z=-8;
+  const update=createPlantVisibility(garden,null,vines);
+  update(look(0,-1));
+  assert.equal(garden.children[0].count,0);
+  assert.equal(vines.children[0].count,1);
+  update(look(0,1));
+  assert.equal(garden.children[0].count,1);
+  assert.equal(vines.children[0].count,0);
+});

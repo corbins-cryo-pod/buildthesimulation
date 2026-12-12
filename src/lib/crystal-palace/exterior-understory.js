@@ -1,3 +1,4 @@
+import { addPinna, sampledShoot } from './exterior-fronds.js';
 import { LeafCoordinates } from './exterior-leaf-material.js';
 // The low layer is a series of interlocking, contour-following drifts, not a
 // circular hedge. Dimensions are in Palace world metres. All life in this
@@ -20,8 +21,8 @@ const rnd = seed => () => ((seed = (Math.imul(1664525,seed) + 1013904223) >>> 0)
 const wrap = a => (a % TAU + TAU) % TAU;
 export const understoryNames = ['Pinnate ground fern', 'Herringbone prayer plant', 'Creeping shingle vine', 'Fan of ginger paddles'];
 const foliage = [
-  ['#486d38','#76944f','#9aa866'], ['#345f4c','#758c68','#a1ad7a'],
-  ['#567858','#76966e','#acb47b'], ['#466b3d','#809153','#a89b58'],
+  ['#315839','#739347','#b8c56a'], ['#214936','#4e7d58','#b8bf81'],
+  ['#385f4f','#6d9667','#9eb168'], ['#315c38','#709450','#bda657'],
 ].map(arr => arr.map(C));
 
 function geometryBuilder() {
@@ -73,20 +74,21 @@ function paddle(b,base,az,len,width,lift,bend,palette,opts={}){
   let prev=null,start=b.vertex(p(0),edge,0,0);
   for(let j=1;j<steps;j++){
     const t=j/steps,mid=p(t),w=width*Math.pow(Math.sin(Math.PI*t**(opts.skew||1)),.79);
-    const roll=.16*Math.sin(az*1.7+t*4.8);
-    const left=mid.clone().addScaledVector(sd,-w*(opts.asym||1)).addScaledVector(Y,(-.27+roll)*w);
-    const right=mid.clone().addScaledVector(sd,w).addScaledVector(Y,(-.15-roll)*w);
-    let row=[b.vertex(left,edge,-1,t)];
+    const roll=.26*Math.sin(az*1.7+t*4.8),outer=lerp(edge,face,.24+.14*Math.sin(8*az+j));
+    const sweep=.13*w*Math.sin(az*3.7+t*5.7);
+    const left=mid.clone().addScaledVector(sd,-w*(opts.asym||1)).addScaledVector(Y,(-.19+roll)*w).addScaledVector(fd,sweep);
+    const right=mid.clone().addScaledVector(sd,w).addScaledVector(Y,(-.13-roll)*w).addScaledVector(fd,-sweep);
+    let row=[b.vertex(left,outer,-1,t)];
     if(opts.painted){
       const shoulder=mid.clone().lerp(left,.59).addScaledVector(fd,.22*w);
-      row.push(b.vertex(shoulder,j%2===1?rib:face,-.59,t));
+      row.push(b.vertex(shoulder,j%2===1?rib:edge,-.59,t));
     }
     row.push(b.vertex(mid,lerp(face,rib,.41),0,t));
     if(opts.painted){
       const shoulder=mid.clone().lerp(right,.59).addScaledVector(fd,.22*w);
-      row.push(b.vertex(shoulder,j%2===1?rib:face,.59,t));
+      row.push(b.vertex(shoulder,j%2===1?rib:edge,.59,t));
     }
-    row.push(b.vertex(right,face,1,t));
+    row.push(b.vertex(right,outer,1,t));
     for(let i=0;i+1<row.length;i++){
       if(!prev)b.tri(start,row[i],row[i+1]);
       else {b.tri(prev[i],row[i],prev[i+1]);b.tri(prev[i+1],row[i],row[i+1]);}
@@ -105,29 +107,25 @@ export function makeUnderstorySpecimen(kind,detailed) {
     const n=detailed?6:5,pairs=detailed?5:4;
     for(let f=0;f<n;f++){
       const az=f*GOLD+.31,reach=.48+.28*rand(),h=.39+.24*rand();
-      const path=t=>radial(az,reach*t,h*(1.64*t-1.00*t*t));
-      // Four bends resolve the arched rachis; it needn't be tessellated at
-      // every leaflet insertion on the same smooth trajectory.
-      const nRachis=Math.min(4,pairs),nodes=[V()];
-      for(let k=0;k<nRachis;k++)nodes.push(path(.16+.68*k/(nRachis-1)));nodes.push(path(1));
-      stalk(b,nodes,.013,cp[1]);
+      const swing=radial(az+Math.PI/2,.076*Math.sin(f*3.7));
+      const curve=t=>radial(az,reach*t,h*(1.90*t-(1.47-.13*f)*t*t))
+        .addScaledVector(swing,Math.sin(Math.PI*t));
+      const {points,at}=sampledShoot(curve,[0,.17,.48,.76,1]);
+      const shade=lerp(cp[0],cp[1],f/n);
+      stalk(b,points,.010,shade);
       for(let k=0;k<pairs;k++){
-        const t=.16+.68*k/(pairs-1),l=(.20+.05*rand())*Math.sin(Math.PI*(.18+.76*t));
+        const t=.16+.68*k/(pairs-1),l=(.23+.045*rand())*Math.sin(Math.PI*(.18+.76*t));
         for(const hand of [-1,1]){
-          const start=path(t+(hand===1?.022:0)),dir=az+hand*(1.10-.36*t);
-          const ridge=start.clone().add(radial(dir,l*.51,l*.21)),side=radial(dir+Math.PI/2,l*.19);
-          const a=b.vertex(start,cp[0],0,0);
-          const lft=b.vertex(ridge.clone().sub(side).addScaledVector(Y,-.02),cp[0],-1,.51);
-          const rgt=b.vertex(ridge.clone().add(side).addScaledVector(Y,-.019),cp[1],1,.51);
-          const tip=b.vertex(start.clone().add(radial(dir,l,l*.025)),cp[1],0,1);
-          if(detailed && (k===0 || k===pairs-1)){
-            // At both extremes the pinnae narrow to simple diamond tips.
-            // Remove the tiny inner crease, not the outline or number of leaves.
-            b.tri(a,lft,rgt);b.tri(lft,tip,rgt);
-          } else {
-            const mid=b.vertex(ridge,cp[2],0,.51);
-            b.tri(a,lft,mid);b.tri(a,mid,rgt);b.tri(lft,tip,mid);b.tri(mid,tip,rgt);
-          }
+          const start=at(t+(hand===1?.026:0)),dir=az+hand*(1.27-.56*t);
+          const side=radial(dir+Math.PI/2,l*(.215-.088*t));
+          const phase=Math.cos(3.71*k+4.03*f+hand);
+          addPinna(b,(u,w)=>{
+            const drop=.35*u*u*(1-.11*f)+.11*phase*u;
+            const p=start.clone().add(radial(dir,l*u,l*(.27*u-drop)))
+              .addScaledVector(side,w+.65*u*u*hand)
+              .addScaledVector(Y,w*l*(.044*phase+.095*u));
+            return b.vertex(p,lerp(shade,cp[2],.11+.15*u+.08*phase-.068*w),w,u);
+          },false);
         }
       }
     }
@@ -157,7 +155,7 @@ export function makeUnderstorySpecimen(kind,detailed) {
       const ring=[[-.035,-.040,.024],[.004,-w,.038],[len*.45,-w*.81,.046],[len,0,.023],
         [len*.46,w*.92,.038],[-.002,w,.029],[-.041,.039,.018],[0,0,0]];
       const ids=ring.map(([l,off,h],j)=>b.vertex(at(l,off,h), j<4?cp[0]:cp[1],off/w,(l+.041)/(len+.041)));
-      const mid=b.vertex(at(len*.37,0,.075),cp[2],0,(len*.37+.041)/(len+.041));
+      const mid=b.vertex(at(len*.37,0,.055+.018*Math.sin(i*2.3)),lerp(cp[1],cp[2],.22+.078*i),0,(len*.37+.041)/(len+.041));
       for(let j=0;j<ids.length;j++)b.tri(ids[j],ids[(j+1)%ids.length],mid);
     });
   } else {
@@ -166,11 +164,19 @@ export function makeUnderstorySpecimen(kind,detailed) {
     const stems=[{x:-.09,z:0,a:1.4,h:.87},{x:.12,z:.07,a:.2,h:.64}];
     for(const {x,z,a,h} of stems){
       const foot=V(x,0,z),tip=V(x+.09,h,z+.065),count=detailed?5:4;
-      stalk(b,[foot,lerp(foot,tip,.55),tip],.027,C('#a28b59'));
+      // A narrow three-sided pseudostem stays round when viewed edge on.
+      const stalkShade=C('#75633e');
+      const ring=(p,w)=>[0,1,2].map(j=>b.vertex(p.clone().add(radial(a+j*TAU/3,w)),
+        lerp(stalkShade,cp[1],.1*j+.60*p.y)));
+      const start=ring(foot,.026),end=ring(tip,.010);
+      for(let j=0;j<3;j++){
+        const k=(j+1)%3;
+        b.tri(start[j],end[j],start[k]);b.tri(start[k],end[j],end[k]);
+      }
       for(let i=0;i<count;i++){
         const t=.28+i*.72/(count-1),pos=lerp(foot,tip,t);
-        const heading=a+Math.PI*(i%2)+.21*i;
-        paddle(b,pos,heading,(.56-.29*t)*(.87+.27*rand()),(.112-.045*t),.86,.68,cp,
+        const heading=a+Math.PI*(i%2)+.27*i;
+        paddle(b,pos,heading,(.56-.29*t)*(.87+.27*rand()),(.112-.045*t),.72+.14*t,.87-.40*t,cp,
           {steps:detailed?4:3,asym:.87,skew:1.14,twist:.14});
       }
     }

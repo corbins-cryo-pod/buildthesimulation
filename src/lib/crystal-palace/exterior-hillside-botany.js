@@ -1,3 +1,4 @@
+import { addPinna, sampledShoot } from './exterior-fronds.js';
 import { LeafCoordinates } from './exterior-leaf-material.js';
 // Read the grade through the planting: upright, clearly silhouetted specimens
 // hold soil pockets under the NW shelf; close, recumbent fans echo the contour
@@ -86,20 +87,45 @@ function fernOrCycad(b,kind,full,rand) {
     const arch=young?(cycad?.73:.93):cycad?.35:.47;
     const path=t=>lip.clone().add(polar(a,l*Math.pow(t,young?1.35:1),
       l*(arch*Math.sin(Math.PI*t*.67)-(young?.26:cycad?.28:.72)*t*t)));
-    const points=[path(0),path(.26),path(.61),path(1)];
-    shoot(b,points,i=>.023*(1-.24*i),()=>leaves[1]);
-    const pairs=cycad?(full?7:6):(full?6:5);
+    // The fine stems rise toward the crown, then bend as they age. Sample
+    // the actual curved strip for each insertion, including the terminal fan.
+    const {points,at}=sampledShoot(path,[0,.22,.44,.65,.84,1]);
+    const rib=blend(leaves[1],stem,young?.11:.37);
+    shoot(b,points,j=>.018*(1-.18*j),()=>rib);
+    const pairs=cycad?(full?7:5):(full&&!young?8:5);
+    const flush=blend(leaves[1],leaves[2],young?.65:.17);
+    const handTint=leaves[0].clone().multiplyScalar(.77+.39*rand());
     for(let j=0;j<pairs;j++){
-      const t=.18+j*.72/(pairs-1),long=(cycad?.275:.31)*l*Math.sin(Math.PI*(.12+.84*t))**.80;
-      const broad=long*(cycad?.105:.245);
-      for(let hand of [-1,1]){
-        const st=path(t+(hand===1?.018:0)),aa=a+hand*(cycad?.79:1.18)*(1-.32*t);
-        pinna(b,st,aa,long,broad,cycad?.026:-.041,
-          [leaves[0],leaves[1],young?leaves[2]:blend(leaves[1],leaves[2],.48)],
-          !cycad&&(full||j>0&&j<pairs-1));
+      for(const hand of [-1,1]){
+        const t=.13+.72*(j+(hand>0?.34:0))/(pairs-.5),root=at(t);
+        const variation=Math.cos(i*7.4+j*4.68+hand);
+        const tangent=at(t+.018).sub(at(t-.018)).normalize();
+        const lateral=polar(a+hand*Math.PI/2,1);
+        const span=(cycad?.26:.30)*l*Math.sin(Math.PI*(.10+.88*t))**.78*(1+.08*variation);
+        const width=(cycad?.041:.058)*l*(1-.39*t);
+        const shade=blend(handTint,flush,.32+.23*t+.10*variation);
+        const vertex=(u,w)=>{
+          const sweep=(cycad?.67:.27)+.46*t;
+          const rise=(young?.25:.13)*u-(cycad?.08:.41)*u*u;
+          const q=root.clone().addScaledVector(lateral,span*u*(1-.39*t))
+            .addScaledVector(tangent,span*u*(sweep+.13*u)+width*w)
+            .addScaledVector(UP,span*(rise+.13*variation*u*u)+w*width*.26*hand);
+          return b.vertex(q,blend(shade,flush,.24+.14*u-.17*w),w,u);
+        };
+        if(!cycad && (full||j>0&&j<pairs-1))addPinna(b,vertex,false);
+        else {
+          const foot=vertex(0,0),left=vertex(.34,-1),right=vertex(.56,1),tip=vertex(1,0);
+          b.tri(foot,left,right);b.tri(left,tip,right);
+        }
       }
     }
-    pinna(b,path(.86),a,l*.18,cycad?.024:.061,young?.053:-.067,leaves,true);
+    // Grow the final blade around the end of the rachis.
+    const shoulder=at(.94),end=at(1),base=b.vertex(at(.82),rib,0,0);
+    const side=polar(a+Math.PI/2,cycad?.019:.035);
+    const left=b.vertex(shoulder.clone().sub(side),handTint,-1,.48);
+    const right=b.vertex(shoulder.clone().add(side),handTint,1,.48);
+    const tip=b.vertex(end.add(polar(a,l*.07,young?.021:-.045)),flush,0,1);
+    b.tri(base,left,right);b.tri(left,tip,right);
   }
 }
 // Peltate blades are attached well inside the outline, not to its end. Two
@@ -115,23 +141,27 @@ function elephantEar(b,full,rand){
     const foot=polar(a,.065,-.014),heel=polar(a,r,h);
     shoot(b,[foot,polar(a,r*.73,h*.62),heel],j=>.027*(1-.29*j),j=>blend(stem,leaves[1],.12*j),full?4:3);
     const port=polar(a+Math.PI/2,1),fwd=polar(a,1);
-    const turn=.28+.17*rand();
-    const fall=.03+.11*Math.sin(i*1.31);
+    const open=(1.27-h)/.87;
+    const turn=.28+.15*rand()+.27*open;
+    const fall=.045+.12*Math.sin(i*1.31)+.33*open;
+    const shade=blend(leaves[0],rgb('#164339'),open*.55);
+    const blade=blend(leaves[1],shade,.52*open);
+    const lip=blend(blade,leaves[2],.24);
     // Broad leaves cup around the insertion, with the tip hanging farther
     // down on older leaves. Twist each half slightly around the midrib.
-    const sag=(u,w)=>fall*u*u+.23*w*u*Math.cos(i*2.12);
-    const at=(u,w,dy)=>heel.clone().addScaledVector(fwd,s*u)
-      .addScaledVector(port,s*w).addScaledVector(UP,s*(dy+.29*w*turn-.30*u*turn-sag(u,w)));
-    const hub=b.vertex(heel,leaves[2],0,.31);
-    const rim=ribs.map(([u,w,dy],j)=>b.vertex(at(u,w,dy),leaves[j%3===1?1:0],w/.4,u+.31));
+    const sag=(u,w)=>fall*u*u+.42*w*u*Math.cos(i*2.12)+.081*Math.sin(11*u+i)*w;
+    const at=(u,w,dy)=>heel.clone().addScaledVector(fwd,s*(u+.033*Math.sin(12*w)*w))
+      .addScaledVector(port,s*(w+.13*u*u*Math.cos(i*1.8))).addScaledVector(UP,s*(dy+.29*w*turn-.30*u*turn-sag(u,w)));
+    const hub=b.vertex(heel,lip,0,.31);
+    const rim=ribs.map(([u,w,dy],j)=>b.vertex(at(u,w,dy),j%3===1?blade:shade,w/.4,u+.31));
     if(full){
-      const veins=ribs.map(([u,w,dy],j)=>b.vertex(at(u*.52,w*.50,dy*.58+.056),blend(leaves[1],leaves[2],j%3===1?.50:.19),w/.8,u*.52+.31));
+      const veins=ribs.map(([u,w,dy],j)=>b.vertex(at(u*.52,w*.50,dy*.58+.045),j%3===1?lip:blade,w/.8,u*.52+.31));
       for(let j=0;j<rim.length;j++){
         // Add detail at the outer contour only. A cubic midpoint rounds the
         // lobes and the slight edge ripple lifts alternating vein endings.
         const k=(j+1)%rim.length,prev=(j+rim.length-1)%rim.length,next=(k+1)%rim.length;
         const [u,w,dy]=ribs[j].map((q,n)=>(9*(q+ribs[k][n])-ribs[prev][n]-ribs[next][n])/16);
-        const edge=b.vertex(at(u,w,dy+.019*Math.sin(j*2.5+i)),blend(leaves[0],leaves[1],.22),w/.4,u+.31);
+        const edge=b.vertex(at(u,w,dy+.035*Math.sin(j*2.5+i)),blend(shade,blade,.19),w/.4,u+.31);
         b.tri(hub,veins[j],veins[k]);
         b.tri(veins[j],rim[j],edge);
         b.tri(veins[j],edge,veins[k]);
@@ -352,16 +382,47 @@ function floweringGinger(full){
       face(foot,shoulder,rib);face(shoulder,edge,rib);face(edge,outer,rib);face(outer,end,rib);
     }
   }
-  const red=['#9c2935','#db534e','#f69267'].map(rgb);
+  // Each spike grows as a stack of cupped, overlapping bracts. The three
+  // corners of one tier sit in the gaps of the next. Giving the petals
+  // their own rim pigments avoids applying a green leaf vein to the flower.
+  const red=['#6e142c','#bd2843','#f06a56'].map(rgb);
   for(let i=0;i<3;i++){
     const a=i*GOLD+.29,h=[1.01,.79,.88][i],rad=.20+.11*r();
     const p=t=>polar(a,.07+t*t*rad,t*h-.015);
-    shoot(b,[p(0),p(.42),p(.79),p(1)],j=>.023-.004*j,()=>foliage[0],4);
-    const n=full?9:7;
-    for(let j=0;j<n;j++){
-      const t=.70+.31*j/(n-1),a0=j*GOLD+a,l=.15*(1-.64*j/n);
-      pinna(b,p(t),a0,l,l*.43,l*.58,red,true);
+    shoot(b,[p(0),p(.32),p(.58),p(.75)],j=>.022-.004*j,j=>j===3?red[0]:foliage[0],3);
+    const tiers=full?3:2;
+    const baseCap=b.vertex(p(.697),red[0]);
+    let prev;
+    for(let k=0;k<=tiers;k++){
+      const u=k/tiers,t=.72+.28*u,base=p(t);
+      const radius=(.034+.049*Math.sin(u*Math.PI))*(1-.17*u);
+      const phase=a+Math.PI*k/3;
+      const rim=[];
+      for(let j=0;j<3;j++){
+        const angle=phase+TAU*j/3;
+        const q=base.clone().add(polar(angle,radius,.007*Math.sin(j*2.25+k)));
+        rim.push(b.vertex(q,blend(red[0],red[1],.28+.51*u)));
+      }
+      for(let j=0;j<3;j++){
+        const next=(j+1)%3;
+        if(!prev){b.tri(baseCap,rim[j],rim[next]);continue;}
+        const angle=phase+TAU*j/3;
+        const flare=.016+.018*Math.sin(u*Math.PI);
+        const high=.031+.012*Math.cos(j*1.73+k);
+        const color=blend(red[1],red[2],.34+.21*Math.sin(j*1.7+i));
+        const left=b.vertex(base.clone().add(polar(angle-.52,radius+flare,high*.76)),color);
+        const right=b.vertex(base.clone().add(polar(angle+.37,radius+flare*1.06,high)),color);
+        b.tri(prev[j],left,prev[next]);
+        b.tri(prev[next],left,right);
+        b.tri(prev[j],rim[j],left);
+        b.tri(left,rim[j],right);
+        b.tri(prev[next],right,rim[j]);
+        b.tri(prev[next],rim[j],rim[next]);
+      }
+      prev=rim;
     }
+    const tip=b.vertex(p(1.078),rgb('#f8b393'));
+    for(let j=0;j<3;j++)b.tri(prev[j],tip,prev[(j+1)%3]);
   }
   return b.geometry();
 }

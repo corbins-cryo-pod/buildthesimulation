@@ -232,8 +232,16 @@ export function createPalaceLamps(scene) {
   prepare(group);
   scene.add(group);
   let pendingSources=[],lastCapture=-Infinity;
+  let skyLevel = 1, cloudLevel = 0;
+  function setDaylight(day, cloud = 0) {
+    skyLevel = day;
+    cloudLevel = cloud;
+    bounce.setDaylight(day, cloud);
+    probes.setLighting(day, cloud, level.value);
+  }
   function setLevel(value) {
     level.value=Math.min(1,Math.max(0,value));
+    probes.setLighting(skyLevel, cloudLevel, level.value);
     material.glass.emissiveIntensity=level.value*3.1;
     for (const surface of serviceDiffusers) surface.emissiveIntensity=level.value*2.4;
   }
@@ -260,5 +268,5 @@ export function createPalaceLamps(scene) {
     probes.dispose();
   }
   return {prepare,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose,
-    setDaylight:bounce.setDaylight,setLocalReflections:probes.setEnabled};
+    setDaylight,probeUniforms:probes.uniforms,setLocalReflections:probes.setEnabled};
 }

@@ -19,10 +19,9 @@ function upload(attribute, first, last) {
 // for a whole batch almost always intersects the view, even when most of its
 // leaves are behind the visitor. Test individual bounds without splitting
 // batches or dropping distant geometry.
-export function createPlantVisibility(group) {
+export function createPlantVisibility(...groups) {
   const batches = [], transform = new Matrix4();
-  group.updateWorldMatrix(true, true);
-  group.traverse(mesh => {
+  function register(mesh) {
     if (!mesh.isInstancedMesh || !mesh.count || mesh.castShadow) return;
     // Keep the full batch bound for Three's own culling, even when a later
     // view uses only a subset. The input matrices here are static TRS.
@@ -40,7 +39,12 @@ export function createPlantVisibility(group) {
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.instanceColor?.setUsage(DynamicDrawUsage);
     batches.push({ mesh, matrices, colors, spheres, slots });
-  });
+  }
+  for (const group of groups) {
+    if (!group) continue;
+    group.updateWorldMatrix(true, true);
+    group.traverse(register);
+  }
 
   const views = [], projection = new Matrix4();
   let previousCount = 0;
