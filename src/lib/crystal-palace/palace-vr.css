@@ -117,3 +117,14 @@
 .palace-fallback-intro strong {font:normal 1.7rem Georgia,serif}
 .palace-fallback-intro p {max-width:45ch;margin:14px 0}
 .palace-fallback-intro button {font:inherit;padding:.6em .9em}
+
+[data-palace-vr] .palace-stage.palace-study:not(:fullscreen) {
+  aspect-ratio: 1381 / 654;
+  height: auto;
+  box-sizing: content-box;
+}
+.palace-benchmark {
+  font: 0.85rem/1.6 ui-monospace, monospace;
+  padding-top: .45rem;
+  font-variant-numeric: tabular-nums;
+}

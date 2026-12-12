@@ -1,3 +1,4 @@
+import { LeafCoordinates } from './exterior-leaf-material.js';
 // The low layer is a series of interlocking, contour-following drifts, not a
 // circular hedge. Dimensions are in Palace world metres. All life in this
 // planted collection is illustrative; these are growth forms, not survey data.
@@ -24,8 +25,9 @@ const foliage = [
 ].map(arr => arr.map(C));
 
 function geometryBuilder() {
-  const xyz=[], rgb=[], idx=[];
-  const vertex = (p,c) => {
+  const xyz=[], rgb=[], idx=[], uv=new LeafCoordinates();
+  const vertex = (p,c,x,t) => {
+    uv.push(x,t);
     const id = xyz.length/3;
     xyz.push(p.x,p.y,p.z);
     rgb.push(...[c.r,c.g,c.b].map(v=>Math.round(clamp(v,0,1)*255)));
@@ -35,6 +37,7 @@ function geometryBuilder() {
     vertex, tri:(a,b,c)=>idx.push(a,b,c),
     finish(){
       const g=new BufferGeometry();
+      uv.attach(g);
       g.setIndex(idx);
       g.setAttribute('position',new Float32BufferAttribute(xyz,3));
       g.setAttribute('color',new Uint8BufferAttribute(rgb,3,true));
@@ -67,29 +70,30 @@ function paddle(b,base,az,len,width,lift,bend,palette,opts={}){
   const p=t=>base.clone().addScaledVector(fd,len*t)
     .addScaledVector(sd,len*(opts.twist||0)*t*t)
     .addScaledVector(Y,len*(lift*Math.sin(Math.PI*t*.64)-bend*t*t));
-  let prev=null,start=b.vertex(p(0),edge);
+  let prev=null,start=b.vertex(p(0),edge,0,0);
   for(let j=1;j<steps;j++){
     const t=j/steps,mid=p(t),w=width*Math.pow(Math.sin(Math.PI*t**(opts.skew||1)),.79);
-    const left=mid.clone().addScaledVector(sd,-w*(opts.asym||1)).addScaledVector(Y,-.27*w);
-    const right=mid.clone().addScaledVector(sd,w).addScaledVector(Y,-.15*w);
-    let row=[b.vertex(left,edge)];
+    const roll=.16*Math.sin(az*1.7+t*4.8);
+    const left=mid.clone().addScaledVector(sd,-w*(opts.asym||1)).addScaledVector(Y,(-.27+roll)*w);
+    const right=mid.clone().addScaledVector(sd,w).addScaledVector(Y,(-.15-roll)*w);
+    let row=[b.vertex(left,edge,-1,t)];
     if(opts.painted){
       const shoulder=mid.clone().lerp(left,.59).addScaledVector(fd,.22*w);
-      row.push(b.vertex(shoulder,j%2===1?rib:face));
+      row.push(b.vertex(shoulder,j%2===1?rib:face,-.59,t));
     }
-    row.push(b.vertex(mid,lerp(face,rib,.41)));
+    row.push(b.vertex(mid,lerp(face,rib,.41),0,t));
     if(opts.painted){
       const shoulder=mid.clone().lerp(right,.59).addScaledVector(fd,.22*w);
-      row.push(b.vertex(shoulder,j%2===1?rib:face));
+      row.push(b.vertex(shoulder,j%2===1?rib:face,.59,t));
     }
-    row.push(b.vertex(right,face));
+    row.push(b.vertex(right,face,1,t));
     for(let i=0;i+1<row.length;i++){
       if(!prev)b.tri(start,row[i],row[i+1]);
       else {b.tri(prev[i],row[i],prev[i+1]);b.tri(prev[i+1],row[i],row[i+1]);}
     }
     prev=row;
   }
-  const tip=b.vertex(p(1),face);
+  const tip=b.vertex(p(1),face,0,1);
   for(let i=0;i+1<prev.length;i++)b.tri(prev[i],tip,prev[i+1]);
 }
 
@@ -112,16 +116,16 @@ export function makeUnderstorySpecimen(kind,detailed) {
         for(const hand of [-1,1]){
           const start=path(t+(hand===1?.022:0)),dir=az+hand*(1.10-.36*t);
           const ridge=start.clone().add(radial(dir,l*.51,l*.21)),side=radial(dir+Math.PI/2,l*.19);
-          const a=b.vertex(start,cp[0]);
-          const lft=b.vertex(ridge.clone().sub(side).addScaledVector(Y,-.02),cp[0]);
-          const rgt=b.vertex(ridge.clone().add(side).addScaledVector(Y,-.019),cp[1]);
-          const tip=b.vertex(start.clone().add(radial(dir,l,l*.025)),cp[1]);
+          const a=b.vertex(start,cp[0],0,0);
+          const lft=b.vertex(ridge.clone().sub(side).addScaledVector(Y,-.02),cp[0],-1,.51);
+          const rgt=b.vertex(ridge.clone().add(side).addScaledVector(Y,-.019),cp[1],1,.51);
+          const tip=b.vertex(start.clone().add(radial(dir,l,l*.025)),cp[1],0,1);
           if(detailed && (k===0 || k===pairs-1)){
             // At both extremes the pinnae narrow to simple diamond tips.
             // Remove the tiny inner crease, not the outline or number of leaves.
             b.tri(a,lft,rgt);b.tri(lft,tip,rgt);
           } else {
-            const mid=b.vertex(ridge,cp[2]);
+            const mid=b.vertex(ridge,cp[2],0,.51);
             b.tri(a,lft,mid);b.tri(a,mid,rgt);b.tri(lft,tip,mid);b.tri(mid,tip,rgt);
           }
         }
@@ -152,8 +156,8 @@ export function makeUnderstorySpecimen(kind,detailed) {
       const at=(f,k,h)=>joint.clone().addScaledVector(d,f).addScaledVector(s,k).addScaledVector(Y,h);
       const ring=[[-.035,-.040,.024],[.004,-w,.038],[len*.45,-w*.81,.046],[len,0,.023],
         [len*.46,w*.92,.038],[-.002,w,.029],[-.041,.039,.018],[0,0,0]];
-      const ids=ring.map(([l,off,h],j)=>b.vertex(at(l,off,h), j<4?cp[0]:cp[1]));
-      const mid=b.vertex(at(len*.37,0,.075),cp[2]);
+      const ids=ring.map(([l,off,h],j)=>b.vertex(at(l,off,h), j<4?cp[0]:cp[1],off/w,(l+.041)/(len+.041)));
+      const mid=b.vertex(at(len*.37,0,.075),cp[2],0,(len*.37+.041)/(len+.041));
       for(let j=0;j<ids.length;j++)b.tri(ids[j],ids[(j+1)%ids.length],mid);
     });
   } else {

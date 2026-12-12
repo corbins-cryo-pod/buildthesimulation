@@ -11,7 +11,7 @@ const palette = {
   zenithDusk: 0x706d93, horizonDusk: 0xf0a372,
   cloudHigh: 0x697d91, cloudLow: 0xa0b2be, nightCloud: 0x172332,
   overhead: 0xbacfe8, ground: 0xb4987d, moonSky: 0x92acd5, moonGround: 0x425066,
-  daylight: 0xffedd3, sunset: 0xffa568, moonlight: 0xa9c7ef, overcast: 0xd0ddea,
+  daylight: 0xffebcd, sunset: 0xffa568, moonlight: 0xa9c7ef, overcast: 0xd0ddea,
 };
 for (const key in palette) palette[key] = new Color(palette[key]);
 
@@ -99,7 +99,7 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
   key.shadow.mapSize.set(size, size);
   key.shadow.bias = -.00009;
   key.shadow.normalBias = .016;
-  key.shadow.radius = 1.2;
+  key.shadow.radius = 1.4;
   key.shadow.autoUpdate = false;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.enabled = true;
@@ -121,6 +121,19 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
 
   function invalidateShadows() { dirty = true; }
 
+  function setCinematic(active) {
+    const nextSize = active ? 4096 : size;
+    if (key.shadow.mapSize.x === nextSize) return;
+    // r182 allocates a fresh depth target only when the map is absent.
+    key.shadow.map?.dispose();
+    key.shadow.map = null;
+    key.shadow.mapSize.set(nextSize, nextSize);
+    key.shadow.normalBias = active ? .009 : .016;
+    key.shadow.radius = active ? 2.6 : 1.4;
+    lastCapture = -Infinity;
+    invalidateShadows();
+  }
+
   function prepareModel(id, root) {
     if (id === 'palace') glazing.prepare(root);
     const casters = [];
@@ -140,6 +153,7 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
         }
         for (const mat of materials) {
           if (!mat.name.startsWith('Distant forest image')) continue;
+          glazing.setForestMap(mat.map);
           // The distant forest photograph has a feathered alpha channel above the
           // tree line. Its GLB alpha cutoff turns the haze into a hard rectangle.
           mat.transparent = true;
@@ -214,22 +228,23 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
       uniforms.twilight.value = twilight;
       uniforms.flash.value = flash;
       fog.color.copy(skyLow);
-      fog.density = lerp(.0055, .0042, day) + .010*cloud;
+      fog.density = lerp(.0065, .0057, day) + .010*cloud;
 
       hemi.color.copy(palette.moonSky).lerp(palette.overhead, day).lerp(palette.overcast, cloud*day*.5);
       hemi.groundColor.copy(palette.moonGround).lerp(palette.ground, day);
-      hemi.intensity = .22 + .50*day + .13*cloud*day;
+      // Keep ambient fill below the directional and baked contributions.
+      hemi.intensity = .19 + .34*day + .20*cloud*day;
       key.color.copy(palette.moonlight);
       if (elevation >= 0) {
         key.color.copy(palette.sunset).lerp(palette.daylight, smoothstep(elevation,.03,.64));
       }
       key.color.lerp(palette.overcast, cloud*.64);
-      key.intensity = direct * (sunUp*(2.65 + .62*Math.max(0,elevation)) + moonUp*.34);
+      key.intensity = direct * (sunUp*(3.12 + 1.55*Math.max(0,elevation)) + moonUp*.34);
       lightDirection.copy(direction).multiplyScalar(elevation >= 0 ? 1 : -1);
       key.position.copy(lightDirection).multiplyScalar(57).add(key.target.position);
-      scene.environmentIntensity = (.062 + .46*day) * (1-.43*cloud);
+      scene.environmentIntensity = (.078 + .59*day) * (1-.39*cloud);
       glazing.setDaylight(day);
-      renderer.toneMappingExposure = lerp(1.16, 1.00, day) + .07*cloud;
+      renderer.toneMappingExposure = lerp(1.20, 1.19, day) + .09*cloud;
       forestTint.setRGB(.045+.96*day, .072+.94*day, .13+.86*day);
       forestTint.r += twilight*.18;
       forestTint.b *= 1 - twilight*.25;
@@ -266,5 +281,5 @@ export function createPalaceDaylight({ scene, renderer, detailed }) {
   }
 
   update(14.5, 0, 0);
-  return { update, prepareModel, invalidateShadows, dispose, setReflectionMap: glazing.setReflectionMap };
+  return { update, prepareModel, invalidateShadows, setCinematic, sun:key, dispose, setReflectionMap: glazing.setReflectionMap };
 }

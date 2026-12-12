@@ -1,7 +1,8 @@
+import { LeafCoordinates } from './exterior-leaf-material.js';
 // Fine-scale life at the roots and on real hosts, positioned in Palace world metres.
 // This is a landscape composition, not a reconstructed biological survey.
 // Keep the authored waterfall, SW stream, pools, rockwork and climbing Monstera:
-// no second water surface, terrain cap, shadow caster, texture or frame callback.
+// no second water surface, terrain cap, shadow caster or frame callback.
 import * as THREE from 'three';
 
 const PI=Math.PI, TAU=2*PI, GOLD=PI*(3-Math.sqrt(5));
@@ -20,15 +21,16 @@ function rng(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;ret
 // Indexed opaque sheets with vertex pigmentation, one bounded batch per habitat.
 // Double sided for both eye levels. No alpha planes or sprite-facing rotation.
 function batch() {
-  const pos=[],col=[],indices=[];
+  const pos=[],col=[],indices=[],uv=new LeafCoordinates();
   return {
-    vertex(p,c){let i=pos.length/3;pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b);return i;},
+    vertex(p,c,x,t){uv.push(x,t);let i=pos.length/3;pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b);return i;},
     tri(a,b,c){indices.push(a,b,c);},
     geometry(){
       if(!indices.length) return null;
       let g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
       g.setAttribute('color',new THREE.Uint8BufferAttribute(col.map(n=>Math.round(255*THREE.MathUtils.clamp(n,0,1))),3,true));
+      uv.attach(g);
       g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
       return g;
     },
@@ -52,7 +54,7 @@ function blade(b,at,angle,len,width,shape,shade) {
   const center=t=> at.clone().addScaledVector(d,len*(shape.reach*t+.06*t*t))
     .addScaledVector(side,len*(shape.curl??0)*t*t)
     .add(v(0,len*(shape.lift*Math.sin(PI*t/2)-shape.droop*t*t),0));
-  let start=b.vertex(center(0),shade),prev=null;
+  let start=b.vertex(center(0),shade,0,0),prev=null;
   for(let i=1;i<n;i++){
     const t=i/n, p=center(t), widthT=width*Math.pow(Math.sin(PI*Math.pow(t,shape.skew??1)),shape.power??.8);
     const rib=mix(shade,shape.light??vein,shape.rib??.22);
@@ -64,18 +66,18 @@ function blade(b,at,angle,len,width,shape,shade) {
     const left=edge(-1),right=edge(1);
     // Paint a broken pewter chevron *into* the lamina; never layer translucent
     // stripes. It is specific to a few begonia leaves, not every tropical plant.
-    const here=[b.vertex(left,shade)];
-    if(shape.pattern)here.push(b.vertex(mix(p,left,.50+.13*Math.sin(5*t)),mix(shade,vein,i%3===0?.13:.38)));
-    here.push(b.vertex(p,rib));
-    if(shape.pattern)here.push(b.vertex(mix(p,right,.55+.14*Math.sin(6*t+.6)),mix(shade,vein,i%3===1?.10:.31)));
-    here.push(b.vertex(right,shade));
+    const here=[b.vertex(left,shade,-1,t)];
+    if(shape.pattern)here.push(b.vertex(mix(p,left,.50+.13*Math.sin(5*t)),mix(shade,vein,i%3===0?.13:.38),-.5,t));
+    here.push(b.vertex(p,rib,0,t));
+    if(shape.pattern)here.push(b.vertex(mix(p,right,.55+.14*Math.sin(6*t+.6)),mix(shade,vein,i%3===1?.10:.31),.55,t));
+    here.push(b.vertex(right,shade,1,t));
     for(let j=0;j<here.length-1;j++){
       if(prev){b.tri(prev[j],prev[j+1],here[j]);b.tri(prev[j+1],here[j+1],here[j]);}
       else b.tri(start,here[j+1],here[j]);
     }
     prev=here;
   }
-  let tip=b.vertex(center(1),shade);
+  let tip=b.vertex(center(1),shade,0,1);
   for(let j=0;j<prev.length-1;j++)b.tri(prev[j],prev[j+1],tip);
 }
 function begonia(b,base,s,rand){
@@ -102,8 +104,8 @@ function fern(b,root,s,rand,full){
       for(let sign of [-1,1]){
         const aa=a+sign*(1.05-.28*t),w=l*.16, mid=p.clone().add(radial(aa,l*.53,l*.15));
         const side=radial(aa+PI/2,w);
-        let x=b.vertex(p,leafShades[1]), y=b.vertex(mid.clone().sub(side),leafShades[0]),
-          z=b.vertex(mid.clone().add(side),leafShades[4]),pt=b.vertex(p.clone().add(radial(aa,l,l*.06)),leafShades[2]);
+        let x=b.vertex(p,leafShades[1],0,0), y=b.vertex(mid.clone().sub(side),leafShades[0],-1,.53),
+          z=b.vertex(mid.clone().add(side),leafShades[4],1,.53),pt=b.vertex(p.clone().add(radial(aa,l,l*.06)),leafShades[2],0,1);
         b.tri(x,y,z);b.tri(y,pt,z);
       }
     }
@@ -140,10 +142,14 @@ function orchid(b,p,s,rand){
         let l=s*(lip?.071:.057), w=l*(lip?.37:i%2?.32:.48);
         let m=f.clone().addScaledVector(d,l*.6).addScaledVector(out,l*(lip?.48:.24));
         let c0=lip?violet:i%2?cream:mix(cream,violet,.52);
-        let x=b.vertex(f,gold), y=b.vertex(m.clone().addScaledVector(across,-w),c0),
-          z=b.vertex(m.clone().addScaledVector(across,w),c0),
-          tip=b.vertex(f.clone().addScaledVector(d,l).addScaledVector(out,lip?l*.6:0),c0);
-        b.tri(x,y,z);b.tri(y,tip,z);
+        // A cupped pair of lobes folds forward into the lip. Keep a warm
+        // orange throat at the center of each flower.
+        const x=b.vertex(f,gold);
+        const y=b.vertex(m.clone().addScaledVector(across,-w),c0);
+        const z=b.vertex(m.clone().addScaledVector(across,w),c0);
+        const fold=b.vertex(m.clone().addScaledVector(out,-l*.22),mix(c0,gold,lip?.42:.12));
+        const tip=b.vertex(f.clone().addScaledVector(d,l).addScaledVector(out,lip?l*.6:0),c0);
+        b.tri(x,y,fold);b.tri(x,fold,z);b.tri(y,tip,fold);b.tri(fold,tip,z);
       }
     }
   }

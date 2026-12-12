@@ -295,10 +295,10 @@ function createXRPanel(scene, {wall = false, blocked} = {}) {
   };
 }
 
-export function createEnvironmentControls({root, scene, onChange, onOpen, blocked}) {
+export function createEnvironmentControls({root, scene, onChange, onOpen, blocked, clock = true}) {
   const state = readPalaceEnvironment(new URL(location.href).searchParams, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const abort = new AbortController();
-  state.clock = true;
+  state.clock = clock;
   let xrPanel, open = false, thumbPressed = false;
   const desktop = createDesktopPanel(root, abort.signal, change);
   const wall = createXRPanel(scene, {wall:true, blocked});

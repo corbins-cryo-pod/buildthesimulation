@@ -1,3 +1,4 @@
+import { LeafCoordinates } from './exterior-leaf-material.js';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, ShaderChunk, Uint8BufferAttribute, Vector3 } from 'three';
 
 // Corbin's seven-palm slope, composed for the source south-walk camera at
@@ -49,14 +50,15 @@ export function makePalmMaterial(){
 // Bark, veins, stalks and fully opaque blades share one lit material across
 // three indexed sector batches. A normalized byte marks blade transmission.
 class PlantBatch {
-  p=[]; c=[]; scatter=[]; index=[];
-  vertex(point,color,scatter=0){
+  p=[]; c=[]; scatter=[]; index=[]; uv=new LeafCoordinates();
+  vertex(point,color,scatter=0,x,t){
+    this.uv.push(x,t);
     const i=this.p.length/3;this.p.push(point.x,point.y,point.z);this.c.push(color.r,color.g,color.b);
     this.scatter.push(Math.round(scatter*255));return i;
   }
   tri(a,b,c){this.index.push(a,b,c);}
   quad(a,b,c,d){this.tri(a,b,c);this.tri(a,c,d);}
-  finish(){const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(this.p,3));g.setAttribute('color',new Float32BufferAttribute(this.c,3));g.setAttribute('palmScatter',new Uint8BufferAttribute(this.scatter,1,true));g.setIndex(this.index);g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+  finish(){const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(this.p,3));g.setAttribute('color',new Float32BufferAttribute(this.c,3));g.setAttribute('palmScatter',new Uint8BufferAttribute(this.scatter,1,true));this.uv.attach(g);g.setIndex(this.index);g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
 }
 
 // Connected ring strips for tapered petioles/midribs, no overlapping cylinders.
@@ -116,9 +118,9 @@ function pinna(b,root,dir,radial,span,width,down,col){
   const mid=spread(root,dir,span*.52).addScaledVector(radial,span*.12).addScaledVector(up,span*.04);
   const end=spread(root,dir,span).addScaledVector(radial,span*.34).addScaledVector(up,-down*span);
   const w=radial.clone().multiplyScalar(width);
-  const q=b.vertex(root,tone(col,.73),.27), l=b.vertex(mid.clone().sub(w),tone(col,.90),.48),
-        c=b.vertex(spread(mid,up,width*.37),tone(col,1.04),.37),
-        r=b.vertex(mid.clone().add(w),tone(col,.97),.48), z=b.vertex(end,tone(col,.86),.52);
+  const q=b.vertex(root,tone(col,.73),.27,0,0), l=b.vertex(mid.clone().sub(w),tone(col,.90),.48,-1,.52),
+        c=b.vertex(spread(mid,up,width*.37),tone(col,1.04),.37,0,.52),
+        r=b.vertex(mid.clone().add(w),tone(col,.97),.48,1,.52), z=b.vertex(end,tone(col,.86),.52,0,1);
   b.tri(q,l,c);b.tri(q,c,r);b.tri(l,z,c);b.tri(c,z,r);
 }
 
@@ -159,7 +161,7 @@ function fan(b,s,crown,angle,j,detailed){
   const tilt=.18+1.30*tier+.09*Math.sin(j*3.8), D=radial.clone().multiplyScalar(Math.sin(tilt)).addScaledVector(up,Math.cos(tilt)),
         normal=radial.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(up,-Math.sin(tilt));
   const open=lic?2.68:blue?2.08:2.27, web=lic?.88:blue?.43:.54, segments=detailed?(lic?20:24):(lic?13:15);
-  const scatter=lic?.63:blue?.52:.50, base=b.vertex(heel,tone(blade,.71),.14);
+  const scatter=lic?.63:blue?.52:.50, base=b.vertex(heel,tone(blade,.71),.14,0,0);
   function point(a,t,fold=0){
     const len=size*(1-(lic?.12:.22)*Math.pow(Math.abs(a)/open,1.6));
     const pt=spread(heel,D,Math.cos(a)*t*len).addScaledVector(side,Math.sin(a)*t*len);
@@ -172,9 +174,9 @@ function fan(b,s,crown,angle,j,detailed){
   for(let k=0;k<segments;k++){
     const a0=-open+2*open*k/segments,a1=-open+2*open*(k+1)/segments,ac=(a0+a1)/2;
     const margin=lic?.015:.09, spreadAngle=a1-a0, longest=1+.024*Math.sin(k*1.7+j);
-    const lo=b.vertex(point(a0,web),tone(c,.77),scatter),hi=b.vertex(point(a1,web),tone(c,.77),scatter),
-          rib=b.vertex(point(ac,web,1),tone(c,1.06),scatter*.68),left=b.vertex(point(a0+margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.88),scatter),
-          tip=b.vertex(point(ac,longest,1),tone(c,.98),scatter),right=b.vertex(point(a1-margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.95),scatter);
+    const lo=b.vertex(point(a0,web),tone(c,.77),scatter,-1,web),hi=b.vertex(point(a1,web),tone(c,.77),scatter,1,web),
+          rib=b.vertex(point(ac,web,1),tone(c,1.06),scatter*.68,0,web),left=b.vertex(point(a0+margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.88),scatter,-1,1),
+          tip=b.vertex(point(ac,longest,1),tone(c,.98),scatter,0,1),right=b.vertex(point(a1-margin*spreadAngle,longest*(lic?.98:.93)),tone(c,.95),scatter,1,1);
     b.tri(base,lo,rib);b.tri(base,rib,hi);b.quad(lo,left,tip,rib);b.quad(rib,tip,right,hi);
   }
 }

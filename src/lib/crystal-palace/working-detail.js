@@ -1,5 +1,7 @@
 import {Box3, Float32BufferAttribute, Group, Matrix4, Mesh, Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createPalaceFinishes} from './palace-finishes.js';
+import {cabinetBevel, instrumentFinish, usesCabinetBevel} from './instrument-finishes.js';
 import records from './instrument-packages.json' with {type:'json'};
 
 const enterDistance=15,leaveDistance=18;
@@ -27,7 +29,6 @@ function restingGeometry(mesh) {
 // live transforms and readouts. Transparent parts retain their original sort order.
 function batchRestingModel(group) {
   const sets=new Map(),batches=[],originals=[];
-  group.updateMatrixWorld(true);
   group.traverseVisible(mesh=>{
     if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.morphTargetInfluences||
       mesh.matrixWorld.determinant()<=0||Array.isArray(mesh.material)||mesh.material.transparent)return;
@@ -45,6 +46,8 @@ function batchRestingModel(group) {
     for(const copy of copies)copy.dispose();
     if(!geometry)continue;
     const batch=new Mesh(geometry,members[0].material);
+    batch.castShadow=members.some(mesh=>mesh.castShadow);
+    batch.receiveShadow=members.some(mesh=>mesh.receiveShadow);
     group.add(batch);batches.push(batch);originals.push(...members);
     for(const mesh of members)mesh.visible=false;
   }
@@ -54,7 +57,7 @@ function batchRestingModel(group) {
   }};
 }
 
-function createHandle(id,group,station) {
+function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows) {
   const native=group.userData.equipmentBounds;
   if(!Array.isArray(native)||native.length!==6||!native.every(Number.isFinite))throw Error('Missing instrument bounds');
   const nativeBox=new Box3(new Vector3().fromArray(native),new Vector3().fromArray(native,3));
@@ -64,15 +67,21 @@ function createHandle(id,group,station) {
   const anchor=new Group(),bounds=new Box3(),pickBounds=new Box3(),pose=new Matrix4();
   const byKey=new Map(),byIndex=new Map(),bindings=[],extras=new Map();
   let live=false;
+  group.updateMatrixWorld(true);
   group.traverse(node=>{
+    prepare(node);
     if(!Number.isInteger(node.userData.benchMeshIndex))return;
-    const binding={node,position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone(),
-      geometry:node.geometry,material:node.material,visible:node.visible,
+    const bevel=cabinetBevel(node);
+    const originalBox=bevel && node.geometry.boundingBox;
+    if(bevel)node.geometry=bevel;
+    const binding={node,originalBox,position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone(),
+      geometry:node.geometry,material:node.material,visible:node.visible,castShadow:node.castShadow,receiveShadow:node.receiveShadow,
       morph:node.morphTargetInfluences,instances:node.instanceMatrix,colors:node.instanceColor,count:node.count};
     bindings.push(binding);
     if(node.userData.benchMeshKey)byKey.set(node.userData.benchMeshKey,binding);
     byIndex.set(node.userData.benchMeshIndex,binding);
   });
+  prepareLighting?.(group);
   const batch=batchRestingModel(group);
   let draws=0,triangles=0;
   group.traverseVisible(node=>{
@@ -102,6 +111,8 @@ function createHandle(id,group,station) {
   }
   let visibleDraws=draws,visibleTriangles=triangles;
   function setLive(mirror) {
+    let newMaterials=false,shadowsChanged=!live;
+    const previousDraws=visibleDraws;
     visibleDraws=0;visibleTriangles=0;nativePick.makeEmpty();
     if(!live){batch.setLive(true);live=true;}
     for(const binding of bindings)binding.node.visible=false;
@@ -109,35 +120,44 @@ function createHandle(id,group,station) {
     for(const [index,source] of mirror.children.entries()){
       if(!source.visible)continue;
       visibleDraws+=Array.isArray(source.material)?source.geometry.groups.length:1;
-      if(source.isMesh)visibleTriangles+=Math.ceil((source.geometry.index?.count??source.geometry.attributes.position.count)/3)*(source.count??1);
       const shape=source.isInstancedMesh||source.isSkinnedMesh?source:source.geometry;
       if(shape&&!shape.boundingBox)shape.computeBoundingBox();
       if(shape?.boundingBox)nativePick.union(piece.copy(shape.boundingBox).applyMatrix4(source.matrix));
       const key=source.userData.benchMeshKey;
       const binding=key&&byKey.size?byKey.get(key):byIndex.get(index);
-      let node=binding?.node;
+      let node=binding?.node,added=false;
       // Multi-material imports may be split into a group of glTF primitives.
       if(!node?.geometry||!!node.isInstancedMesh!==!!source.isInstancedMesh){
         node=extras.get(source);
-        if(!node){node=source.clone(false);group.add(node);extras.set(source,node);}
+        if(!node){node=source.clone(false);group.add(node);extras.set(source,node);added=true;}
       }
+      if(node.castShadow && !node.matrix.equals(source.matrix))shadowsChanged=true;
       node.visible=true;node.matrixAutoUpdate=false;node.matrix.copy(source.matrix);node.matrixWorldNeedsUpdate=true;
-      node.geometry=source.geometry;node.material=source.material;
+      node.geometry=usesCabinetBevel(binding,source)?binding.geometry:source.geometry;
+      if(source.isMesh)visibleTriangles+=Math.ceil((node.geometry.index?.count??node.geometry.attributes.position.count)/3)*(source.count??1);
+      if(added || node.material!==source.material){
+        node.material=source.material;
+        if(prepare(node))newMaterials=true;
+      }
       if(source.morphTargetInfluences)node.morphTargetInfluences=source.morphTargetInfluences;
       if(source.isInstancedMesh){node.instanceMatrix=source.instanceMatrix;node.instanceColor=source.instanceColor;node.count=source.count;}
     }
+    if(newMaterials)prepareLighting?.(group);
+    if(shadowsChanged||previousDraws!==visibleDraws)invalidateShadows?.();
     anchor.updateMatrixWorld(true);
     pickBounds.copy(nativePick).applyMatrix4(group.matrixWorld);
   }
   function reset(){
     if(!live)return;
+    invalidateShadows?.();
     live=false;visibleDraws=draws;visibleTriangles=triangles;
     for(const node of extras.values())node.removeFromParent();
     extras.clear();
     for(const b of bindings){
       const n=b.node;
+      b.sourceBox=null;
       if(n.geometry){
-        n.geometry=b.geometry;n.material=b.material;
+        n.geometry=b.geometry;n.material=b.material;n.castShadow=b.castShadow;n.receiveShadow=b.receiveShadow;
         if(b.morph)n.morphTargetInfluences=b.morph;
         if(n.isInstancedMesh){n.instanceMatrix=b.instances;n.instanceColor=b.colors;n.count=b.count;}
       }
@@ -152,12 +172,37 @@ function createHandle(id,group,station) {
   return {anchor,group,bounds,pickBounds,get draws(){return visibleDraws;},get triangles(){return visibleTriangles;},setLive,reset,place};
 }
 
-export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,signal,
+export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
   base=new URL('/simulations/crystal-palace/working-models/',location.href)}) {
   const entries=new Map(Object.keys(records).map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   let enabled=false,stopped=false,transfers=0,nextScan=0,queue=[];
   let visibleCount=0,allPreviouslyRequested=false;
+  const finishes=createPalaceFinishes(),prepared=new WeakSet();
+  const extent=new Vector3(),scale=new Vector3();
+  // The resting GLB and the live exhibit have distinct materials. Attach the
+  // same lamp fields and grain to both, leaving live readouts and tints intact.
+  function prepare(node){
+    if(!node.isMesh)return false;
+    const materials=[].concat(node.material);
+    let added=false;
+    for(const material of materials){
+      if(!material?.isMeshStandardMaterial||prepared.has(material))continue;
+      prepared.add(material);added=true;
+      const profile=instrumentFinish(material);
+      if(profile)finishes.apply(material,profile);
+    }
+    node.receiveShadow=materials.every(m=>m?.isMeshStandardMaterial&&!m.transparent&&!m.emissiveMap);
+    // Reserve shadow draws for broad surfaces. A moving dial or a row of
+    // indicator lights shouldn't force a new capture of the entire room.
+    node.castShadow=false;
+    if(node.receiveShadow&&materials.every(m=>!m.map&&!m.emissive?.getHex())){
+      if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+      node.geometry.boundingBox.getSize(extent).multiply(scale.setFromMatrixScale(node.matrix));
+      node.castShadow=extent.toArray().filter(span=>span>.08).length>=2;
+    }
+    return added;
+  }
   function show(entry,value) {
     const anchor=entry.handle?.anchor;
     if(!anchor||anchor.visible===value)return;
@@ -194,7 +239,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
       group=(await loader.parseAsync(bytes,base.href)).scene;
       const station=targets.portFrame(entry.id);
       if(stopped||!station||(!entry.wanted&&!entry.pinned))return;
-      const handle=createHandle(entry.id,group,station);group=null;
+      const handle=createHandle(entry.id,group,station,prepare,prepareLighting,invalidateShadows);group=null;
       handle.clearLive=()=>release(entry.id);
       entry.cost={draws:handle.draws,triangles:handle.triangles};
       entry.handle=handle;scene.add(handle.anchor);
@@ -296,6 +341,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
       e.resolve?.(null);e.resolve=null;
       if(e.handle)unload(e);
     }
+    finishes.dispose();
   }
   signal?.addEventListener('abort',dispose,{once:true});
   if(signal?.aborted)dispose();

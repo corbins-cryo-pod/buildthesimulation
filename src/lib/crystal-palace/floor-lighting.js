@@ -48,6 +48,30 @@ export function applyFloorLighting(architecture, texture) {
   }
 }
 
+// The metal tops are a single merged mesh. Occlude indirect light, including
+// the specular lobe that carries most of the energy in brushed stainless.
+export function applyBenchContacts(furniture, texture) {
+  const surface = furniture.getObjectByName('Rolled stainless work surfaces')?.material;
+  if (!surface) return;
+  const compile = surface.onBeforeCompile, key = surface.customProgramCacheKey();
+  surface.customProgramCacheKey = () => key + '|bench-contacts-v1';
+  surface.onBeforeCompile = function(shader, renderer) {
+    compile.call(this, shader, renderer);
+    shader.uniforms.benchContact = {value:texture};
+    shader.vertexShader = 'varying vec3 vBenchPoint;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vBenchPoint = (modelMatrix * vec4(transformed,1.0)).xyz;`);
+    shader.fragmentShader = 'uniform sampler2D benchContact;\nvarying vec3 vBenchPoint;\n' + shader.fragmentShader
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        vec2 benchUV = vBenchPoint.xz * vec2(1.,-1.) / 32. + .5;
+        float benchAttenuation = texture2D(benchContact,benchUV).r;
+        float contact = mix(1.,benchAttenuation,smoothstep(.877,.898,vBenchPoint.y));
+        reflectedLight.indirectDiffuse *= contact;
+        reflectedLight.indirectSpecular *= contact;`);
+  };
+  surface.needsUpdate = true;
+}
+
 // Preserve the original bake everywhere except where a floor-standing tool has
 // moved. Those patches use a second bake containing the fixed benches and shell.
 export async function createEquipmentFloorShadows(texture, base) {
@@ -96,7 +120,7 @@ export async function createEquipmentFloorShadows(texture, base) {
 // fixed-resolution world-space texture replaces stale baked equipment silhouettes.
 // Stamps describe footprint approximations, not full ray-traced occlusion.
 const CONTACT_SIZE=1024, CONTACT_WIDTH=32;
-export function makeFloorContactData({tables=[],stations={},walls=[]},size=CONTACT_SIZE){
+export function makeFloorContactData({tables=[],stations={},walls=[],benchtop=false},size=CONTACT_SIZE){
   const data=new Uint8Array(size*size);data.fill(255);
   const pixel=CONTACT_WIDTH/size;
   function stamp(x,z,w,d,yaw,soft,opacity){
@@ -110,12 +134,21 @@ export function makeFloorContactData({tables=[],stations={},walls=[]},size=CONTA
       const k=i+size*j;data[k]=Math.min(data[k],shade);
     }
   }
+  if(benchtop){
+    for(const [x,z,w,d,yaw,top,bottom] of Object.values(stations)){
+      // A floor-standing unit behind a table must never stain the worktop.
+      if(bottom<.87 || bottom>1.08 || top<.9)continue;
+      const lift=Math.max(0,bottom-.90);
+      stamp(x,z,w*.90,d*.90,yaw,.075+lift,.56*(1-lift/.19));
+    }
+    return data;
+  }
   for(const [x,z,X,Z] of walls){
     stamp((x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z)/2,.045,Math.atan2(z-Z,X-x),.11,.15);
   }
   for(const r of Object.values(stations)){
     const [x,z,w,d,yaw,top,bottom]=r;
-    if(bottom<.18&&top>.08)stamp(x,z,w,d,yaw,.15,.30);
+    if(bottom<.18&&top>.08)stamp(x,z,w,d,yaw,.14,.41);
   }
   for(const t of tables){
     for(const m of t.modules??[]){
@@ -123,11 +156,11 @@ export function makeFloorContactData({tables=[],stations={},walls=[]},size=CONTA
       const point=(u,v)=>[m.x+c*u+s*v,m.z-s*u+c*v];
       const depth=Math.max(.12,m.depth),width=Math.max(.12,m.width);
       // A faint broad worktop ambient shadow and tighter contact at the legs.
-      stamp(m.x,m.z,width*.48,depth*.48,yaw,.23,.105);
-      for(const u of [-width/2+.05,width/2-.05])for(const v of [-depth/2+.06,depth/2-.06])stamp(...point(u,v),.032,.032,yaw,.08,.32);
+      stamp(m.x,m.z,width*.48,depth*.48,yaw,.26,.15);
+      for(const u of [-width/2+.05,width/2-.05])for(const v of [-depth/2+.06,depth/2-.06])stamp(...point(u,v),.032,.032,yaw,.07,.42);
       if(m.cabinet){
         const w=Math.min(width*.56,.505),d=Math.min(depth-.084,.64);
-        if(d>.1)stamp(...point(-(width-w)*.46,(depth-d)/2),w/2,d/2,yaw,.12,.29);
+        if(d>.1)stamp(...point(-(width-w)*.46,(depth-d)/2),w/2,d/2,yaw,.12,.36);
       }
     }
   }
@@ -136,12 +169,23 @@ export function makeFloorContactData({tables=[],stations={},walls=[]},size=CONTA
 export function createLayoutFloorLighting({plan,walls=[],size=CONTACT_SIZE}){
   const source=plan.sourceFootprints.stations,stations={...plan.revisedFootprints.stations};
   const data=makeFloorContactData({tables:plan.tables,stations,walls},size);
-  const texture=new DataTexture(data,size,size,RedFormat,UnsignedByteType);
-  texture.minFilter=texture.magFilter=LinearFilter;texture.needsUpdate=true;
+  function contactMap(bytes){
+    const map=new DataTexture(bytes,size,size,RedFormat,UnsignedByteType);
+    map.minFilter=map.magFilter=LinearFilter;
+    map.needsUpdate=true;
+    return map;
+  }
+  const texture=contactMap(data);
+  const benchTexture=contactMap(makeFloorContactData({stations,benchtop:true},size));
   let dirty=false,last=-Infinity,enabled=true;
-  return {texture,
+  return {texture,benchTexture,
     update(id,_bounds,delta,phase){
-      const r=source[id];if(!r||phase==='begin'||phase==='update')return;
+      const r=source[id];if(!r||phase==='update')return;
+      if(phase==='begin'){
+        // Remove the old footprint while a tool is in the visitor's hands.
+        if(stations[id]){delete stations[id];dirty=true;}
+        return;
+      }
       const m=delta.elements,[x,z,w,d,a,top,bottom]=r;
       const X=m[0]*x+m[4]*bottom+m[8]*z+m[12],Z=m[2]*x+m[6]*bottom+m[10]*z+m[14],Y=m[1]*x+m[5]*bottom+m[9]*z+m[13];
       const angle=a+Math.atan2(m[8],m[0]),old=stations[id];
@@ -152,8 +196,11 @@ export function createLayoutFloorLighting({plan,walls=[],size=CONTACT_SIZE}){
     flush(now=performance.now()){
       if(!dirty||now-last<160)return false;
       if(enabled)data.set(makeFloorContactData({tables:plan.tables,stations,walls},size));else data.fill(255);
+      const bench=benchTexture.image.data;
+      if(enabled)bench.set(makeFloorContactData({stations,benchtop:true},size));else bench.fill(255);
+      benchTexture.needsUpdate=true;
       texture.needsUpdate=true;dirty=false;last=now;return true;
     },
-    dispose(){texture.dispose();}
+    dispose(){texture.dispose();benchTexture.dispose();}
   };
 }

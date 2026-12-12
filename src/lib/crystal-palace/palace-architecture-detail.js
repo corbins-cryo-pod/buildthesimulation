@@ -1,4 +1,5 @@
 import { Box3, DynamicDrawUsage, Frustum, Matrix4, Vector3 } from 'three';
+import { installBayCastings } from './palace-castings.js';
 
 // The six repeating sections use the original Blender bay rotations. Match every
 // material in both mesh tiers to the same physical bay, including the four doors.
@@ -12,6 +13,7 @@ const sections = {
 };
 
 export function createArchitectureDetail(scene) {
+  installBayCastings(scene);
   const groups = new Map();
   const transform = new Matrix4();
   const frusta = [new Frustum(), new Frustum()];

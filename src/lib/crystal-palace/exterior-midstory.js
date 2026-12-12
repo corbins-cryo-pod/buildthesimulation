@@ -1,3 +1,4 @@
+import { LeafCoordinates } from './exterior-leaf-material.js';
 // A planted middle storey between the detailed root gardens and the distant
 // canopy. Palm specimens and the waterfall keep their own foreground. These
 // are illustrative growth forms, not an ecological census or tagged species.
@@ -23,8 +24,9 @@ const stems = palette([0x6d7850,0x959461,0x77674c]);
 // Shared indexed prototype buffers: no alpha cards, texture requests, new
 // shadow casters, tick callbacks or per-leaf objects in the scene graph.
 function writer(){
-  const positions=[], colors=[], indices=[];
-  const vertex=(p,c)=>{
+  const positions=[], colors=[], indices=[], uv=new LeafCoordinates();
+  const vertex=(p,c,x,t)=>{
+    uv.push(x,t);
     const i=positions.length/3;positions.push(p.x,p.y,p.z);
     for(const n of [c.r,c.g,c.b])colors.push(Math.round(Math.max(0,Math.min(1,n))*255));
     return i;
@@ -35,6 +37,7 @@ function writer(){
     const g=new BufferGeometry();
     g.setAttribute('position',new Float32BufferAttribute(positions,3));
     g.setAttribute('color',new Uint8BufferAttribute(colors,3,true));
+    uv.attach(g);
     g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
     return g;
   }
@@ -66,9 +69,9 @@ function leaflet(b, p, yaw, reach, rise, width, shade, bow, curl=0){
   const aim=radial(yaw,1),side=radial(yaw+Math.PI/2,1);
   const mid=p.clone().addScaledVector(aim,reach*.50).addScaledVector(up,rise*.57+bow);
   const apex=p.clone().addScaledVector(aim,reach).addScaledVector(side,curl).addScaledVector(up,rise);
-  const r=b.vertex(p,tint(shade,1.04));
-  const l=b.vertex(mid.clone().addScaledVector(side,width),tint(shade,.84));
-  const h=b.vertex(mid.clone().addScaledVector(side,-width),shade),e=b.vertex(apex,tint(shade,.86));
+  const r=b.vertex(p,tint(shade,1.04),0,0);
+  const l=b.vertex(mid.clone().addScaledVector(side,width),tint(shade,.84),1,.50);
+  const h=b.vertex(mid.clone().addScaledVector(side,-width),shade,-1,.50),e=b.vertex(apex,tint(shade,.86),0,1);
   b.tri(r,e,l);b.tri(r,h,e);
 }
 
@@ -129,9 +132,9 @@ export function banana(detailed){
             .addScaledVector(up,-w*(.36+.17*handed*Math.sin(k+.75)));
         };
         const notch=j>0&&age>.28&&(j+k+(handed>0?1:0))%3===0?.052:0;
-        const r0=b.vertex(blade(t0),tint(hue,1.10)),r1=b.vertex(blade(t1),tint(hue,1.08));
-        const e0=b.vertex(edge(t0,notch),tint(hue,.80+.09*Math.sin(k+j)));
-        const e1=b.vertex(edge(t1,0),tint(hue,.92+.07*Math.sin(j+k)));
+        const r0=b.vertex(blade(t0),tint(hue,1.10),0,t0),r1=b.vertex(blade(t1),tint(hue,1.08),0,t1);
+        const e0=b.vertex(edge(t0,notch),tint(hue,.80+.09*Math.sin(k+j)),handed,t0+notch);
+        const e1=b.vertex(edge(t1,0),tint(hue,.92+.07*Math.sin(j+k)),handed,t1);
         if(j===0)b.tri(r0,r1,e1);
         else if(j===bands-1)b.tri(r0,r1,e0);
         else b.quad(r0,r1,e1,e0);
@@ -157,16 +160,16 @@ export function cycad(detailed){
       const ang=a+sign*(1.04-.33*t),shade=young&&j<2?fresh[(j+1)%3]:leaves[(k+j)%4];
       const wide=radial(ang+Math.PI/2,.061*(1-.4*t)*(detailed?1:1.4));
       const mid=root.clone().add(radial(ang,span*.46,.09));
-      const i=b.vertex(root,tint(shade,.80));
-      const end=b.vertex(root.clone().add(radial(ang,span,.16-.22*t)),tint(shade,.86));
+      const i=b.vertex(root,tint(shade,.80),0,0);
+      const end=b.vertex(root.clone().add(radial(ang,span,.16-.22*t)),tint(shade,.86),0,1);
       // Alternate finer pinnae are asymmetric narrow blades. Their second
       // facet falls below a pixel at middle distance; keep every leaflet
       // tip and every pair rather than thinning out the visible crown.
       if((j+k)%2===0){
-        const edge=b.vertex(mid.clone().addScaledVector(wide,sign),shade);
+        const edge=b.vertex(mid.clone().addScaledVector(wide,sign),shade,sign,.46);
         b.tri(i,edge,end);
       }else{
-        const l=b.vertex(mid.clone().sub(wide),shade),r=b.vertex(mid.clone().add(wide),tint(shade,.94));
+        const l=b.vertex(mid.clone().sub(wide),shade,-1,.46),r=b.vertex(mid.clone().add(wide),tint(shade,.94),1,.46);
         b.tri(i,l,r);b.tri(l,end,r);
       }
     }

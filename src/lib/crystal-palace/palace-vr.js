@@ -1,3 +1,8 @@
+import { loadCanopyAtlas, applyCanopyAtlas } from './exterior-compression.js';
+import { createPalaceBenchmark, palaceViews } from './palace-benchmark.js';
+import { applyLeafTransmission } from './exterior-leaf-material.js';
+import { createPlantVisibility } from './exterior-visibility.js';
+import { createPalaceCinematic, supportsCinematic } from './palace-cinematic.js';
 import { createRefinedExterior, EXTERIOR_VIEWS } from './exterior-scene.js';
 import {createAppLauncher} from './browser-apps.js';
 import {chairRadius, createRollingChairs} from './rolling-chair.js';
@@ -11,7 +16,7 @@ import {galleryBay, planAtriumGallery} from './atrium-gallery.js';
 import {createIronworkFinish} from './palace-ironwork.js';
 import {installAtriumGallery} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
-import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
+import { applyBenchContacts, applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { loadPalaceParquet, applyPalaceParquet } from './palace-parquet.js';
 import { atlasView, makeAtlasFixture, pickAtlasFixture, updateAtlasSign } from './neural-atlas-fixture.js';
 import { createAtriumWorkstation } from './atrium-workstation.js';
@@ -282,9 +287,30 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
 
-  let updateArchitecture, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
+  let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
+  const studyId = firstParams.get('benchmark');
+  const study = Object.hasOwn(palaceViews, studyId) ? palaceViews[studyId] : null;
+  const benchmark = study && createPalaceBenchmark(root, renderer);
+  const cinematicSupported = supportsCinematic(renderer);
+  let cinematic;
+  function setPerformance(mode) {
+    const xr = renderer.xr.isPresenting;
+    const fast = mode === 'fast';
+    performanceMode = mode === 'cinematic' && !cinematicSupported ? 'balanced' : mode;
+    renderer.xr.setFoveation(fast ? 1 : .35);
+    if (!xr) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, fast ? 1 : 1.6));
+    const active = !xr && performanceMode === 'cinematic';
+    if (active && !cinematic) cinematic = createPalaceCinematic(renderer, camera, daylight.sun);
+    if (!active && cinematic) {cinematic.dispose(); cinematic = null;}
+    daylight.setCinematic(active);
+  }
+  function renderPalace() {
+    if (cinematic && !renderer.xr.isPresenting) cinematic.render(scene);
+    else renderer.render(scene,camera);
+  }
+  if (firstParams.get('graphics') === 'cinematic') setPerformance('cinematic');
   const allDeviceDetail={desktop:false,vr:false};
   const detailContext=()=>renderer.xr.isPresenting?'vr':'desktop';
   const hologramButton=root.querySelector('.palace-hologram-open');
@@ -342,7 +368,7 @@ export default function initPalaceVR(root) {
   let isVisible = true, lastFrameTime, freeYaw = 0, pitch = 0;
   const heights={standing:1.64,seated:1.16};
   let posture='tracked', heightOffset=0, gripAxes;
-  try {const saved=localStorage.getItem('palace.posture');if(Object.hasOwn(heights,saved))posture=saved;}catch{}
+  if(!study)try {const saved=localStorage.getItem('palace.posture');if(Object.hasOwn(heights,saved))posture=saved;}catch{}
   function effectivePosture(){return chairs.riding?'seated':posture;}
   function fitPosture(){
     const target=heights[effectivePosture()];
@@ -401,7 +427,7 @@ export default function initPalaceVR(root) {
     return 1 - daylightLevel * (1 - .58 * clouds);
   }
   const environmentControls = createEnvironmentControls({
-    root, scene, onOpen: () => equipmentGrab?.cancelAll(),
+    root, scene, clock: !study, onOpen: () => equipmentGrab?.cancelAll(),
     blocked: (origin, direction, distance) => !ready || nav.blocksWallControl(origin, direction, distance),
     onChange(state, userGesture, key, commit) {
       const first = !settings;
@@ -409,7 +435,7 @@ export default function initPalaceVR(root) {
       settings = state;
       targetHour = state.hour ?? PRESET_HOURS[state.time];
       if (!worldEnvironment) {
-        worldEnvironment = {time:state.time,weather:state.weather,lamps:state.lamps,clock:true,hour:targetHour,anchor:worldNow()};
+        worldEnvironment = {time:state.time,weather:state.weather,lamps:state.lamps,clock:state.clock,hour:targetHour,anchor:worldNow()};
       } else if (userGesture && ['time','hour','clock','weather','lamps','lightning','sound'].includes(key)) {
         if (key === 'time' || key === 'hour' || key === 'clock') {
           const anchor=worldNow();
@@ -431,6 +457,7 @@ export default function initPalaceVR(root) {
         lampLevel = requestedLampLevel(solarDaylight());
         daylight.update(hour, clouds, 0);
         lamps.setLevel(lampLevel);
+        lamps.setDaylight(solarDaylight(), clouds);
       }
     }
   });
@@ -450,6 +477,8 @@ export default function initPalaceVR(root) {
     const desired = requestedLampLevel(naturalLight);
     lampLevel = Math.abs(desired - lampLevel) < .001 ? desired : THREE.MathUtils.lerp(lampLevel, desired, blend);
     lamps.setLevel(lampLevel);
+    lamps.setDaylight(naturalLight, clouds);
+    lamps.setLocalReflections(!renderer.xr.isPresenting && performanceMode !== 'fast');
     const benchLevel=settings.lamps==='off'?0:1;
     lamps.setBenchLevel(benchLevel);
     furniture?.setLampLevel(benchLevel);
@@ -848,7 +877,13 @@ export default function initPalaceVR(root) {
   listen(window,'pageshow',()=>worldSession.tick());
   listen(window,'pagehide',instruments.checkpoint);
   listen(document,'visibilitychange',()=>{if(document.hidden)instruments.checkpoint();});
-  const openingWorld=worldSession.start();
+  // Keep comparison runs isolated from the shared layout and its clock.
+  const openingWorld = study ? Promise.resolve() : worldSession.start();
+  if (study) {
+    sessionStatus.textContent = 'Local graphics benchmark · Shared changes are disabled';
+    signIn.hidden = true;
+    listen(document,'visibilitychange',benchmark.reset);
+  }
   function openCommand(page='home'){
     if(!ready||!commandMenu)return;
     research?.close();shiftHand=shiftContact=null;
@@ -869,7 +904,7 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({fields:hologram.selected?.fields?.state,anatomy:hologram.selected?.anatomy,construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
+    getState:()=>({fields:hologram.selected?.fields?.state,anatomy:hologram.selected?.anatomy,construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,cinematicSupported,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,running:instruments.isRunning(p.instrument),current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
@@ -955,7 +990,12 @@ export default function initPalaceVR(root) {
         allDeviceDetail[detailContext()]=key==='detail:all';
         return {note:targetMenu.value==='parts'&&!construction?.active?'':'Applies in Operate mode.'};
       }
-      if(key.startsWith('performance:')){performanceMode=key.slice(12);const fast=performanceMode==='fast';renderer.xr.setFoveation(fast?1:.35);if(!renderer.xr.isPresenting)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,fast?1:1.6));daylight.invalidateShadows();return {note:fast?'Fast mode enabled with stronger foveation.':'Balanced performance restored.'};}
+      if(key.startsWith('performance:')){
+        setPerformance(key.slice(12));
+        const notes = {fast:'Fast mode enabled with stronger foveation.', balanced:'Balanced performance restored.',
+          cinematic:'Cinematic lighting enabled on desktop.'};
+        return {note:notes[performanceMode]};
+      }
       if(key==='draft:save')return {note:construction?.active&&construction.save()?'Construction draft saved on this headset.':'No active draft saved.'};
       if(key==='world:save'){if(accountRole!=='owner')return {note:'Sign in as owner in the browser to save the shared simulation.'};worldSession.edited();return {note:'Owner changes queued for the existing five-minute checkpoint.'};}
       if(key==='world:reset'){resetEquipment.click();return {note:'Original equipment reset.'};}
@@ -1327,6 +1367,7 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    setPerformance(performanceMode);
     allDeviceDetail.vr=false;
     hologramPointer.cancel();
     patchPanel.hide();
@@ -1352,6 +1393,7 @@ export default function initPalaceVR(root) {
     environmentControls.endXR();
     syncWeatherActivity();
     sessionRequested=null;if(closed)return;
+    setPerformance(performanceMode);
     chairs.stop();heightOffset=0;
     if(desk.isOpen)desk.open(false);
     const yaw=Math.atan2(-headForward.x,-headForward.z);
@@ -1417,7 +1459,9 @@ export default function initPalaceVR(root) {
       hologram.update(avatarEye, avatarForward, feet.y);
       projector.update(hologram.projecting,hologram.selected);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
-      updateArchitecture?.(eyePosition, renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
+      const viewCamera = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+      updateArchitecture?.(eyePosition, viewCamera);
+      updatePlants?.(viewCamera);
       const operating=!construction?.active && targetMenu.value==='parts';
       workingDetail?.update(time,eyePosition,operating,renderer.xr.isPresenting||performanceMode==='fast',allDeviceDetail[detailContext()]);
       if(workingDetail&&commandMenu?.isOpen&&commandMenu.page==='graphics'){
@@ -1439,7 +1483,9 @@ export default function initPalaceVR(root) {
     // Loading and the modal desk cover the canvas. Keep clocks and assets
     // progressing without submitting hidden frames to the headset or GPU.
     if(!renderer.xr.isPresenting && (research?.visible || !ready))return;
-    renderer.render(scene,camera);
+    if (benchmark) renderer.info.reset();
+    renderPalace();
+    benchmark?.record(time,performanceMode,workingDetail?.visibleCount ?? 0);
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
 
@@ -1472,9 +1518,7 @@ export default function initPalaceVR(root) {
     const url=new URL(configured[id]||modelFiles[id],base);
     const response=await fetch(url,{signal:abort.signal});
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
-    const canopyImage = id === 'forest'
-      ? new THREE.ImageLoader().loadAsync(new URL('../../assets/jungle-canopy.webp', import.meta.url).href).catch(() => null)
-      : null;
+    const canopyImage = id === 'forest' ? loadCanopyAtlas(renderer,abort.signal) : null;
     const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
     if(closed){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
@@ -1498,6 +1542,7 @@ export default function initPalaceVR(root) {
         floorShadows=createLayoutFloorLighting({plan:installedPlan,walls:installedWalls});
         floorLight=floorShadows.texture;
         applyFloorLighting(gltf.scene,floorLight);
+        applyBenchContacts(furniture.group,floorShadows.benchTexture);
         targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
       if(parquetTexture)applyPalaceParquet(gltf.scene,parquetTexture,roomLayout.groundY??0,roomLayout.balconyY);
@@ -1506,22 +1551,10 @@ export default function initPalaceVR(root) {
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
     if (id === 'forest') {
-      // The new illustrations use the embedded atlas's exact UV slots. Swap
-      // its image once decoded so both eyes and the existing shadow pass use
-      // the same silhouettes. The embedded image renders while it loads.
-      canopyImage.then(image => {
-        if (closed || !image) return;
-        const maps = new Set();
-        gltf.scene.traverse(mesh => {
-          if (mesh.material?.name === 'Canopy | original tree and leaf forms' && mesh.material.map) {
-            maps.add(mesh.material.map);
-          }
-        });
-        for (const map of maps) {
-          map.image = image;
-          map.needsUpdate = true;
-        }
-        daylight.invalidateShadows();
+      // The embedded image remains usable while the headset or desktop
+      // atlas arrives. Its alpha silhouette also feeds the cached shadow.
+      canopyImage.then(atlas => {
+        if (!closed && applyCanopyAtlas(gltf.scene,atlas)) daylight.invalidateShadows();
       });
       let refinedExterior;
       try {
@@ -1552,7 +1585,9 @@ export default function initPalaceVR(root) {
         console.warn('Palace exterior habitats', error);
       }
       try {
-        scene.add(createPalacePlanting(gltf.scene, refinedExterior));
+        const planting = createPalacePlanting(gltf.scene, refinedExterior);
+        scene.add(planting);
+        updatePlants = createPlantVisibility(planting);
       } catch (error) {
         // Exterior decoration must never prevent the laboratory from loading.
         console.warn('Palace exterior planting', error);
@@ -1562,7 +1597,7 @@ export default function initPalaceVR(root) {
     if (id === 'machines') {
       originalMachines=gltf.scene;
       targets.register(gltf.scene);
-      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,
+      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
@@ -1665,6 +1700,9 @@ export default function initPalaceVR(root) {
         const places = nav.landmarks.filter(point => !controlIds.has(point.id));
         if (nav.floorAt(workbenchView.x,workbenchView.z,workbenchView.y) !== null) places.push(workbenchView);
         places.push(projectorView,atlasView,deskView);
+        for (const view of Object.values(palaceViews)) {
+          if (nav.floorAt(view.x,view.z,view.y) === view.y) places.push(view);
+        }
         addGroup('Places', places);
         addGroup('Exterior viewpoints', EXTERIOR_VIEWS.filter(view =>
           nav.floorAt(view.x,view.z,view.y)===view.y));
@@ -1672,7 +1710,7 @@ export default function initPalaceVR(root) {
         const requested = pendingVisit ?? new URL(location.href).searchParams.get('location') ??
           (initialProjection ? projectorView.id : null);
         pendingVisit=null;
-        const start = destinations.find(point => point.id === requested) ?? nav.spawn;
+        const start = study ?? destinations.find(point => point.id === requested) ?? nav.spawn;
         locationIndex = Math.max(0, destinations.indexOf(start));
         placeMenu.value = String(locationIndex);
         place(null,start);
@@ -1733,6 +1771,9 @@ export default function initPalaceVR(root) {
     furniture?.dispose();
     physics?.dispose();
     floorShadows?.dispose();
+    setIronworkFinish?.dispose();
+    parquetTexture?.dispose();
+    cinematic?.dispose();
     desk.dispose();atlas.dispose();referencePanel.dispose();
     patchPanel.dispose();patch.dispose();scopePreview.dispose();
     environmentControls.dispose();
@@ -2023,6 +2064,7 @@ function createPalacePlanting(forest, exterior) {
     mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=false;group.add(mesh);
   }
   const leafMat=new THREE.MeshStandardMaterial({name:'Monstera | satin cuticle',map:cuticle(),color:0xffffff,side:THREE.DoubleSide,roughness:.56,metalness:0});
+  applyLeafTransmission(leafMat);
   for(let i=0;i<leaves.length;i++)batch('Monstera stage '+(i+1),leafGeometry(monsteraOutlines[i]),leafMat,leaves[i]);
   if(!leaves.some(a=>a.length)){leafMat.map?.dispose();leafMat.dispose();}
   if(stems.length)batch('Monstera petioles and climbing stems',new THREE.CylinderGeometry(.80,1,1,5,1),new THREE.MeshStandardMaterial({roughness:.82}),stems);

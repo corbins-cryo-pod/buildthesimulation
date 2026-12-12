@@ -4,7 +4,8 @@ import {
   PlaneGeometry, Quaternion, SRGBColorSpace, Vector2, Vector3
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {brushedRoughness,tableSurface} from './table-surfaces.js';
+import {createPalaceFinishes} from './palace-finishes.js';
+import {tableSurface} from './table-surfaces.js';
 import {tableBayDepth} from './table-profiles.js';
 
 const up=new Vector3(0,1,0), unit=new Vector3(1,1,1), identity=new Quaternion();
@@ -20,8 +21,8 @@ export function createTableModel(layout) {
   const group=new Group();
   group.name='Crystal Palace | fitted steel worktables';
   const controls=[],occluders=[],heads=[],batches=new Map(),moving=[],staticTops=[],plaques=[];
-  const grain=brushedRoughness();
-  const steel=paint('Directional satin stainless',0xd4d9d8,.87,.31,{roughnessMap:grain});
+  const finishes=createPalaceFinishes();
+  const steel=paint('Directional satin stainless',0xd4d9d8,.87,.29);
   const bright=paint('Polished steel edges',0xc8ced0,.9,.19);
   const frame=paint('Deep olive enamel',0x565e51,.46,.33);
   const enamel=paint('Graphite-olive drawer enamel',0x747c6d,.43,.34);
@@ -39,7 +40,10 @@ export function createTableModel(layout) {
   const lens=turned([[0,-.046],[.058,-.049],[.077,-.051],[.077,-.048],[0,-.043]]);
   glass.side=DoubleSide;
   const materials=[steel,bright,frame,enamel,sand,charcoal,ash,graphite,brass,glass,proxyMaterial];
-  const geometries=[box,tube,foot,shade,lampBase,lens],textures=[grain];
+  for(const m of [steel,bright])finishes.apply(m,'steel');
+  for(const m of [frame,enamel,sand,charcoal])finishes.apply(m,'enamel');
+  for(const m of [brass,ash])finishes.apply(m,'brass');
+  const geometries=[box,tube,foot,shade,lampBase,lens],textures=[];
   const matrix=new Matrix4(),vector=new Vector3();
   const drivers=new Map();
   function shape(parent,geometry,material,position,scale,rotation=identity,hit=false) {
@@ -328,6 +332,7 @@ export function createTableModel(layout) {
   function setLampLevel(value){glass.emissiveIntensity=1.9*Math.max(0,Math.min(1,value));}
   function dispose(){
     group.removeFromParent();
+    finishes.dispose();
     for(const batch of batches.values())batch.mesh.dispose();
     for(const geometry of geometries)geometry.dispose();
     for(const texture of textures)texture.dispose();

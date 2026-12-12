@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {createPalaceFinishes} from './palace-finishes.js';
 import {tableSurface} from './table-surfaces.js';
 import {hideLegacyBenchMeshes} from './legacy-bench-removal.js';
 
@@ -57,11 +58,14 @@ export function validTableSpec(s){
 export function makeCustomTable(spec){
   const polygon=customTablePolygon(spec),group=new THREE.Group();
   const steel=new THREE.MeshStandardMaterial({color:0xc9cfcd,metalness:.72,roughness:.28}), frame=new THREE.MeshStandardMaterial({color:0x737b74,metalness:.55,roughness:.33});
+  const finishes=createPalaceFinishes();
+  finishes.apply(steel,'steel');
+  finishes.apply(frame,'enamel');
   const surface=new THREE.Mesh(tableSurface(polygon,spec.height),steel);group.add(surface);
   const legs=[];
   if(spec.shape==='straight'){for(const x of [-spec.width/2+.12,spec.width/2-.12])for(const z of [-spec.depth/2+.1,spec.depth/2-.1])legs.push([x,z]);}
   else {const a=THREE.MathUtils.degToRad(spec.arc)/2, count=Math.max(2,Math.ceil(spec.radius*a*2/1.5));for(let i=0;i<=count;i++){const t=(-a+(2*a)*i/count)*.9;for(const r of [spec.radius-spec.depth/2+.12,spec.radius+spec.depth/2-.12])legs.push([r*Math.sin(t),spec.radius-r*Math.cos(t)]);}}
   const geometry=new THREE.BoxGeometry(.045,spec.height-.09,.045);
   for(const [x,z] of legs){const m=new THREE.Mesh(geometry,frame);m.position.set(x,(spec.height-.09)/2,z);group.add(m);}
-  return {group,polygon,dispose(){surface.geometry.dispose();geometry.dispose();steel.dispose();frame.dispose();}};
+  return {group,polygon,dispose(){finishes.dispose();surface.geometry.dispose();geometry.dispose();steel.dispose();frame.dispose();}};
 }

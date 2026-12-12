@@ -1,3 +1,4 @@
+import { LeafCoordinates } from './exterior-leaf-material.js';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 
 // The glasshouse's specimen tree, not a botanical scale model. Its broad, exaggerated
@@ -27,13 +28,13 @@ function outside(p) {
   if(r>0 && r<guard+1.2){const q=(guard+1.2*Math.exp((r-guard-1.2)/1.2))/r;p.x*=q;p.z*=q;}
   return p;
 }
-function stream() {
+function stream(uv) {
   const xyz=[], colors=[], triangles=[];
-  function vertex(p,c){const i=xyz.length/3;xyz.push(p.x,p.y,p.z);colors.push(c.r,c.g,c.b);return i;}
+  function vertex(p,c,x,t){uv?.push(x,t);const i=xyz.length/3;xyz.push(p.x,p.y,p.z);colors.push(c.r,c.g,c.b);return i;}
   function tri(a,b,c){triangles.push(a,b,c);}
   function mesh(name,material){
     const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(xyz,3));
-    g.setAttribute('color',new Float32BufferAttribute(colors,3));g.setIndex(triangles);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+    g.setAttribute('color',new Float32BufferAttribute(colors,3));uv?.attach(g);g.setIndex(triangles);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
     const m=new Mesh(g,new MeshStandardMaterial({name,vertexColors:true,...material}));m.name=name;
     m.castShadow=false; m.receiveShadow=false;return m;
   }
@@ -87,7 +88,7 @@ export function createExteriorCanopy({sampleHeight, anchor={x:-16.5,z:-23}, deta
   const {x,z}=anchor;const radius=Math.hypot(x,z),y=sampleHeight?.(x,z);
   if(!Number.isFinite(y)||radius<19.4||Math.min(Math.abs(x),Math.abs(z))<3.7)return group;
   const rich=detail==='detailed', inward=V(-x/radius,0,-z/radius), across=V(-inward.z,0,inward.x);
-  const center=V(x,y,z), wood=stream(), foliage=stream();
+  const center=V(x,y,z), wood=stream(), foliage=stream(new LeafCoordinates());
   const bark=new Color(0x7e7060), rootBark=new Color(0x766953), twigColor=new Color(0x777946);
   const leafPalette=[0x305d40,0x396744,0x45734c,0x537e48,0x487852,0x5b844d,0x678d50,0x8ba455].map(c=>new Color(c));
   // Small deviations in sweep, branching and bed level are site-locked and
@@ -136,8 +137,8 @@ export function createExteriorCanopy({sampleHeight, anchor={x:-16.5,z:-23}, deta
       const drop=.26+pitch*Math.cos(ang-tilt), skew=.10*(noise(id,31+n)-.5);
       const shade=.84+.24*noise(id,128+n),c=tint(col,shade);
       const p=(f,w,dip)=>point(hub,ux*(off+f*len)+sx*(w*width+skew*f),len*(f*.22-f*f*(.58+drop)+dip),uz*(off+f*len)+sz*(w*width+skew*f));
-      const add=(f,w,h,k)=>foliage.vertex(p(f,w,h),tint(c,k));
-      const stem=foliage.vertex(hub,tint(c,.72)),stL=add(.015,.09,0,.88),stR=add(.015,-.09,0,.88);foliage.tri(stem,stR,stL);
+      const add=(f,w,h,k)=>foliage.vertex(p(f,w,h),tint(c,k),w,f);
+      const stem=foliage.vertex(hub,tint(c,.72)),stL=foliage.vertex(p(.015,.09,0),tint(c,.88)),stR=foliage.vertex(p(.015,-.09,0),tint(c,.88));foliage.tri(stem,stR,stL);
       const base=add(.014,0,0,.92),L=add(.4,1,-.045,.88),R=add(.4,-1,-.052,.92),rib=add(.40,0,.015,1.14),
         LL=add(.73,.78,-.044,.96),RR=add(.73,-.78,-.042,.99),tip=add(1,0,-.06,.89);
       // Upward-facing normals on the top; Three flips shading below.

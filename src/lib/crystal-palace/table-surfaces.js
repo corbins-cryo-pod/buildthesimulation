@@ -1,34 +1,6 @@
 // Cross section of a folded stainless work surface: a radiused top lip, vertical
 // fascia, and rolled lower return. The planar triangulation also handles inside curves.
-import {
-  BufferGeometry, DataTexture, Float32BufferAttribute, LinearFilter,
-  LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, ShapeUtils, Vector2
-} from 'three';
-
-export function brushedRoughness() {
-  const width=256,height=128,data=new Uint8Array(width*height*4);
-  let seed=0x58dd710;
-  function noise() {
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    return seed/4294967296;
-  }
-  for(let y=0;y<height;y++){
-    const stripe=noise()*55;
-    const offset=noise()*6.28;
-    for(let x=0;x<width;x++){
-      const n=Math.round(172+stripe+12*Math.sin(x/width*2*Math.PI+offset)+noise()*9);
-      data.set([n,n,n,255],4*(y*width+x));
-    }
-  }
-  const texture=new DataTexture(data,width,height,RGBAFormat);
-  texture.wrapS=texture.wrapT=RepeatWrapping;
-  texture.magFilter=LinearFilter;
-  texture.minFilter=LinearMipmapLinearFilter;
-  texture.generateMipmaps=true;
-  texture.anisotropy=4;
-  texture.needsUpdate=true;
-  return texture;
-}
+import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'three';
 
 export function tableSurface(polygon,top) {
   const points=polygon.map(([x,z])=>new Vector2(x,z));

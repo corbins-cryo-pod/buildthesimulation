@@ -220,9 +220,12 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       lastCountLabel='';
       heading('Graphics & performance','Equipment detail applies in Operate mode.');
       pair([
-        ['Balanced performance','performance:balanced',{selected:s.performance==='balanced',detail:'Standard render resolution and headset foveation'}],
+        ['Balanced performance','performance:balanced',{selected:s.performance==='balanced'||(xr&&s.performance==='cinematic'),detail:'Standard render resolution and headset foveation'}],
         ['Fast performance','performance:fast',{selected:s.performance==='fast',detail:'Lower desktop resolution and stronger headset foveation'}],
       ],194,105);
+      if(!xr) button(38,560,1114,92,'Cinematic lighting','performance:cinematic',{
+        selected:s.performance==='cinematic', disabled:!s.cinematicSupported,
+        detail:s.cinematicSupported?'Desktop · 4K shadows, ambient occlusion and sun shafts':'Requires floating-point render targets and 4K textures'});
       text('Equipment detail',38,353,26);
       pair([
         ['Half-room detail','detail:nearby',{selected:!s.allDeviceDetail,detail:'Prioritize nearby benches within 15 metres'}],

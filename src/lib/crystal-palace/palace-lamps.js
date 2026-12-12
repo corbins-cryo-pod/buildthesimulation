@@ -4,20 +4,13 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BENCH_FIELD, createBenchField } from './task-light-field.js';
+import { fixtures } from './palace-fixtures.js';
+import { createPalaceIrradiance, irradianceGLSL } from './palace-irradiance.js';
+import { createPalaceProbes } from './palace-probes.js';
 
 const TAU = Math.PI * 2;
 const WARM = 0xffce95;
 const TASK = 0xffefd5;
-
-// Coordinates are in metres in the installed Palace. The pendants meet a radial
-// dome rib 5° off the centre of a bay. The gallery rose bears on its centre joist.
-const fixtures = [
-  { name: 'Dome pendants', radius: 8.4, mount: 19.44, drop: 6.48, size: 1, count: 9, start: -5, step: 40, power: 39, range: 24 },
-  { name: 'Gallery lanterns', radius: 12.24, mount: 9.30, drop: .78, size: .56, count: 12, start: 0, step: 30, power: 20, range: 13 },
-  // Opal strips are part of the Blender clerestory. Each bay contributes its
-  // own neutral source to the field and the nearest-light specular pass.
-  { name: 'Clerestory strips', radius: 11.94, mount: 4.88, drop: 0, size: 1, count: 12, start: 170, step: 10, power: 11, range: 9, task: true },
-];
 
 // Build profiles around a vertical axis. The shallow moulded ribs catch the
 // environment on unlit opal glass and break up the highlights around lit shades.
@@ -111,7 +104,7 @@ function lightFields(sources) {
 // All three fields store world-space irradiance and its principal direction.
 // A broadened, inexpensive rational specular lobe replaces proximity-selected
 // point/spot lights. The reflection vector still changes naturally with view.
-const fieldGLSL = `
+const fieldGLSL = irradianceGLSL + `
 varying vec3 vPalaceLampPosition;
 uniform highp sampler3D hallLampField;
 uniform highp sampler3D taskLampField;
@@ -141,9 +134,12 @@ void palaceFieldContribution(vec4 field, vec3 n, vec3 v, vec3 colour, float roug
 }
 `;
 const lightGLSL = `
+vec3 palaceNormalWS=inverseTransformDirection(geometryNormal,viewMatrix);
+vec3 palaceIndirect=palaceBounce(vPalaceLampPosition,palaceNormalWS.y,palaceLampLevel);
+reflectedLight.indirectDiffuse+=palaceIndirect*BRDF_Lambert(material.diffuseContribution);
 if (palaceLampLevel > 0.001 || palaceBenchLevel > 0.001) {
   vec3 uv=(vPalaceLampPosition+vec3(17.0,1.0,17.0))/vec3(34.0,24.0,34.0);
-  vec3 n=inverseTransformDirection(geometryNormal,viewMatrix);
+  vec3 n=palaceNormalWS;
   vec3 v=inverseTransformDirection(geometryViewDir,viewMatrix);
   vec3 artificialDiffuse=vec3(0.0),artificialSpecular=vec3(0.0);
   if(palaceLampLevel>.001 && all(greaterThanEqual(uv,vec3(0.0))) && all(lessThanEqual(uv,vec3(1.0)))) {
@@ -194,6 +190,8 @@ export function createPalaceLamps(scene) {
     }
   }
   const volumes=lightFields(sources);
+  const bounce=createPalaceIrradiance();
+  const probes=createPalaceProbes();
   const bench=createBenchField(),benchTexture=new Data3DTexture(bench.bytes,BENCH_FIELD.nx,BENCH_FIELD.ny,BENCH_FIELD.nz);
   benchTexture.format=RGBAFormat;benchTexture.minFilter=benchTexture.magFilter=LinearFilter;benchTexture.needsUpdate=true;
   const level={value:0}, benchLevel={value:1}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)}, benchColour={value:new Color(0xffe7c2)};
@@ -210,10 +208,10 @@ export function createPalaceLamps(scene) {
           surface.emissiveIntensity = level.value * 2.4;
         }
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
-        surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v2';
+        surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v3';
         surface.onBeforeCompile=function(shader,renderer) {
           previous.call(this,shader,renderer);
-          Object.assign(shader.uniforms,{hallLampField:{value:volumes[0]},taskLampField:{value:volumes[1]},
+          Object.assign(shader.uniforms,bounce.uniforms,{hallLampField:{value:volumes[0]},taskLampField:{value:volumes[1]},
             hallLampColour:warm,taskLampColour:neutral,benchLampField:{value:benchTexture},benchLampColour:benchColour,palaceLampLevel:level,palaceBenchLevel:benchLevel});
           shader.vertexShader='varying vec3 vPalaceLampPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
             vec4 lampPosition=vec4(transformed,1.0);
@@ -226,6 +224,7 @@ export function createPalaceLamps(scene) {
             vPalaceLampPosition=(modelMatrix*lampPosition).xyz;`);
           shader.fragmentShader=fieldGLSL+'\n'+shader.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+lightGLSL);
         };
+        probes.prepare(surface);
         surface.needsUpdate=true;
       }
     });
@@ -257,6 +256,9 @@ export function createPalaceLamps(scene) {
     for (const finish of Object.values(material)) finish.dispose();
     for (const volume of volumes) volume.dispose();
     benchTexture.dispose();
+    bounce.dispose();
+    probes.dispose();
   }
-  return {prepare,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose};
+  return {prepare,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose,
+    setDaylight:bounce.setDaylight,setLocalReflections:probes.setEnabled};
 }

@@ -1,3 +1,4 @@
+import { finishExteriorFoliage } from './exterior-leaf-material.js';
 import { Group } from 'three';
 import { createExteriorTerrain } from './exterior-terrain.js';
 import { createExteriorCanopy } from './exterior-canopy.js';
@@ -128,6 +129,10 @@ export function createRefinedExterior(forest, { detailed, walking=false, report 
   try {
     root.userData.groundedNorthCard = groundLightweightNorthTrunk(forest,{detailed,sampleGround:sampleHeight});
   } catch (error) { report('grounded north silhouette',error); }
+  if (detailed) {
+    try { finishExteriorFoliage(root, forest); }
+    catch (error) { report('leaf surfaces', error); }
+  }
   return { group: root, sampleHeight, sampleDryGround, samplePlantableGround,
     sampleWater:terrain.sampleWater, walk, perimeterPlanting:perimeterGarden?.extras };
 }
