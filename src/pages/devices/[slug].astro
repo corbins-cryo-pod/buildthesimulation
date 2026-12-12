@@ -10,6 +10,7 @@ import HandwritingDecoder from "../../components/HandwritingDecoder";
 import NeuropixelsExplorer from "../../components/NeuropixelsExplorer";
 import DeviceModelViewer from "../../components/DeviceModelViewer";
 import { getDeviceFamily } from "../../lib/device-families.js";
+import {instruments} from "../../lib/crystal-palace/fields/instruments.js";
 import { getDeviceModel } from "../../lib/devices/catalog.js";
 import { getDevicePhoto, getDevicePhotoReference } from "../../lib/device-photos.js";
 import { buildDeviceCodes } from "../../lib/device-code.js";
@@ -131,6 +132,8 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     {getDeviceModel(entry.data.device_id) && <details class="supplement">
       <summary>Models and reference visualizations</summary>
+      {instruments.some(([id])=>id===entry.data.device_id) &&
+        <p><a href={'/simulations/crystal-palace/fields/?device='+entry.data.device_id}>Place this device beside a neuron in Neural electric fields</a></p>}
       <DeviceModelViewer deviceId={entry.data.device_id} client:visible />
     </details>}
 

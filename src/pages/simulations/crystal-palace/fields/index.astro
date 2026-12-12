@@ -1,0 +1,95 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../lib/crystal-palace/fields/desk.css';
+import {limits} from '../../../../lib/crystal-palace/fields/geometry.js';
+const groups=[
+  [['x','X · µm'],['y','Y · µm'],['z','Z · µm']],
+  [['spin','Spin · °'],['tilt','Tilt · °'],['slice','Slice Z · µm']],
+  [['drive','Drive · µA',.1],['phase','Phase · µs',10],['input','Input · nA',.1],['sigma','Tissue · S/m',.01]]
+];
+---
+<Layout pageTitle="Neural electric fields" compactHeader={true} wide={true} description="Place a probe beside a neuron and compare extracellular measurements with passive membrane polarization at the same physical scale.">
+  <section class="ef" data-fields>
+    <header>
+      <div><a class="ef-label" href="/simulations/crystal-palace/">Crystal Palace / Simulation Laboratory</a>
+        <h1>Neural electric fields</h1></div>
+      <div class="ef-switch" role="group" aria-label="Experiment">
+        <button data-mode="stim" aria-pressed="true">Stimulation</button>
+        <button data-mode="record" aria-pressed="false">Recording</button>
+      </div>
+    </header>
+    <div class="ef-grid">
+      <div class="ef-work">
+        <div class="ef-view">
+          <canvas data-scene data-bts-preserve-backdrop aria-label="Neuron and device in micrometers. Drag the probe to move it or drag the background to rotate."></canvas>
+          <span class="ef-tag ef-pad"></span><span class="ef-tag ef-target"></span><span class="ef-tag ef-ref"></span>
+          <div class="ef-legend"><span data-map></span><i></i><span data-max></span></div>
+          <div class="ef-controls" role="group" aria-label="Frame the scene">
+            <button data-focus="pair">Contact + cell</button><button data-focus="cell">Neuron</button><button data-focus="all">Full assembly</button>
+          </div>
+          <span class="ef-scale"></span><span class="ef-hint">Drag probe to move · Orbit on background · Pinch to zoom</span>
+          <div role="status" data-status>Preparing cell…</div>
+        </div>
+        <div class="ef-readouts">
+          <div><span>Center distance</span><b data-distance></b></div>
+          <div><span data-field-title></span><b data-field></b></div>
+          <div><span data-metric></span><b data-reading></b></div>
+        </div>
+        <div class="ef-scope">
+          <div class="ef-strip"><strong data-trace></strong><span data-peak></span></div>
+          <canvas data-plot aria-label="Time response over three milliseconds. Use the time slider to inspect a sample."></canvas>
+          <div class="ef-scrub">
+            <button data-peak-button>Peak</button>
+            <input name="frame" aria-label="Sample time in steps of 0.01 milliseconds" type="range" min="0" max="300" value="40" />
+            <output data-time></output>
+          </div>
+        </div>
+      </div>
+      <aside>
+        <label>Neuron<select name="cell"></select></label>
+        <label>Device<select name="device"></select></label>
+        <div class="ef-row">
+          <label>Contact<select name="site"></select></label>
+          <label><span data-return></span><select name="ref"></select></label>
+        </div>
+        <div class="ef-note" data-dim></div>
+        <div class="ef-strip ef-rule"><strong>Placement</strong><button data-center>Align to target</button><button data-reset>Reset</button></div>
+        {groups.map((group,i)=><Fragment>
+          {i===2 && <div class="ef-strip ef-rule"><strong data-experiment></strong></div>}
+          <div class="ef-row">{group.map(([key,label,step])=>
+            <label>{label}<input name={key} type="number" min={limits[key][0]} max={limits[key][1]} step={step??1}/></label>
+          )}</div>
+        </Fragment>)}
+        <div class="ef-row">
+          <label>Display<select name="layer">
+            <option value="voltage">Potential</option><option value="field">Field strength</option><option value="membrane">Membrane ΔV</option><option value="off">Anatomy only</option>
+          </select></label>
+          <label>Neighbor at +X<select name="neighbor"><option value="0">None</option>
+            {[25,50,100,150,250,500,1000].map(n=><option value={n}>{n} µm</option>)}
+          </select></label>
+        </div>
+        <div class="ef-strip ef-rule"><strong data-focus-label></strong><button data-soma>Reset target</button></div>
+        <div class="ef-note" data-tip></div>
+        <div class="ef-note" data-conflict></div>
+        <div class="ef-actions"><button data-csv>Export CSV</button><a data-room>Project in lab ↗︎</a></div>
+      </aside>
+    </div>
+    <p class="ef-caption" data-caption></p>
+    <details>
+      <summary>Geometry, sources and model limits</summary>
+      <p><a data-cell-source>Neuron model</a> · <span data-cell-note></span></p>
+      <p><a data-device-source>Device geometry</a> · <span data-device-note></span></p>
+      <p>All models share micrometers. X, Y and Z position a fixed anchor pad. Spin rotates about Z after tilt about Y. The distance readout connects the chosen contact center and compartment center. A placement warning flags possible intersections. Hold Shift and drag to orbit over a large device. Geometry remains editable and tissue is never displaced.</p>
+      <p>Membrane ΔV colors the primary neuron by its local voltage change from rest. The XY slice samples extracellular potential relative to infinity or electric field magnitude. Arrows show the in-plane field direction. Colors use a compressed scale with a new maximum at each sample. A hidden slice leaves the electrical calculation unchanged. The neighbor trace runs the same experiment separately at a translated position. The slice always shows the primary experiment. Field components in the CSV refer to the primary target center during stimulation and the sensing pad center during recording.</p>
+      <p>Recording uses a prescribed inward membrane current at the selected compartment with a 0.2 ms rise to peak. All outward membrane currents, including capacitive return, contribute to the contact average. A second contact subtracts its voltage. Stimulation uses a cathodic-first, charge-balanced rectangular pulse and reports the passive voltage change from rest. The two phases have equal width. Drive starts at 0.2 ms. Samples describe the interval just completed.</p>
+      <p>The model assumes a uniform infinite conductor and ideal contacts. Finite pad samples and compartment radii soften the near field. It omits substrate shielding, electrode impedance, tissue boundaries, noise and active ion channels. Driving a recording probe here is a hypothetical geometry test. Results cannot establish firing thresholds, hardware capability or safe use.</p>
+      <p><a href="/models/cortex/human-eap/LICENSE.txt">Allen Institute license</a> · <a href="/models/cortex/human-epilepsy/LICENSE.txt">Basket cell license</a> · <a href="https://doi.org/10.3389/fninf.2013.00041">Extracellular forward modeling</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/22036892/">Electrical stimulation modeling</a> · <a href="/simulations/crystal-palace/anatomy/" data-atlas>Anatomy atlas</a></p>
+    </details>
+    <noscript>Enable JavaScript to run the field experiment.</noscript>
+  </section>
+</Layout>
+<script>
+  import {mountFields} from '../../../../lib/crystal-palace/fields/desk.js';
+  const host=document.querySelector<HTMLElement>('[data-fields]');
+  if(host) mountFields(host);
+</script>

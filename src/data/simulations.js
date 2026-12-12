@@ -10,6 +10,11 @@ export const simulationIndexGroups = [
         desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
       },
       {
+        title: "Neural electric fields",
+        href: "/simulations/crystal-palace/fields/",
+        desc: "Place a device beside a neuron at the same scale. Compare the recording and passive stimulation response as the contacts move."
+      },
+      {
         title: "Cortical Stimulation Laboratory",
         href: "/simulations/cortical-stimulation/",
         desc: "Change electrode shape and pulse waveform to see where current flows and which cortical neurons respond."

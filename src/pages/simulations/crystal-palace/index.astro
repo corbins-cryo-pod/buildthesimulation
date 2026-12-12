@@ -8,6 +8,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     <h1>Simulation Laboratory</h1>
     <div class="walkthrough-heading-actions">
       <a href="/simulations/crystal-palace/anatomy/" data-anatomy-link>Anatomy atlas</a>
+      <a href="/simulations/crystal-palace/fields/" data-fields-link>Neural electric fields</a>
       <a href="?experiment=nerve" data-nerve-link>Nerve experiment</a>
       <a href="/simulations/crystal-palace/layout/">Furniture Layout Studio</a>
       <a data-palace-equipment-jump href="#palace-equipment">Equipment files</a>
@@ -31,6 +32,14 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
   const anatomy = document.querySelector<HTMLAnchorElement>('[data-anatomy-link]');
   let selectedPlate: string | undefined;
+  let selectedFields: URLSearchParams | undefined;
+  const fields = document.querySelector<HTMLAnchorElement>('[data-fields-link]');
+  host?.addEventListener('palace:fields',event=>{
+    const state=(event as CustomEvent).detail;
+    selectedFields=state?new URLSearchParams(state):undefined;
+    if(fields) fields.href='/simulations/crystal-palace/fields/'+(selectedFields?'?'+selectedFields:'');
+    updateQuestLink();
+  });
   function updateQuestLink() {
     if (!send) return;
     const current = new URL(window.location.href);
@@ -47,6 +56,12 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     for (const key of ['location', 'atlas', 'anatomy', 'level', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);
+    }
+    if(selectedFields || (selectedPlate===undefined && current.searchParams.get('experiment')==='fields')){
+      page.searchParams.set('experiment','fields');
+      for(const [key,value] of selectedFields??current.searchParams){
+        if(['cell','device','mode','site','ref','x','y','z','spin','tilt','sigma','drive','phase','input','target','neighbor','layer','slice','frame'].includes(key))page.searchParams.set(key,value);
+      }
     }
     const launcher = new URL(send.href);
     launcher.searchParams.set('url', page.href);

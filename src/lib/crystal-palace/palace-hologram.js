@@ -84,7 +84,8 @@ export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSp
       if(subject==='room'){room=makeRoom();content=room.root;}
       else content=await loadSpecimen(subject,request.signal,entry);
       if(request.signal.aborted||!stillWanted()){releaseContent(content,room);return false;}
-      const sourceBounds=new THREE.Box3().setFromObject(content);
+      const fields=entry?.format==='fields'?content.userData.fields:null;
+      const sourceBounds=fields?.bounds.clone()??new THREE.Box3().setFromObject(content);
       sourceBounds.getSize(size);
       const extent=Math.max(size.x,size.y,size.z);
       if(!(extent>0 && Number.isFinite(extent)))throw Error('Empty model');
@@ -100,7 +101,8 @@ export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSp
         grip:createHologramGrip(root,bounds),content,room,appearance,blue:isDevice};
       if(entry?.format==='components')item.label+=' · Component diagram';
       item.anatomy=projectedAnatomy(content);
-      install(item,!!item.anatomy);
+      if(fields){item.fields=fields;item.label=fields.label;}
+      install(item,!!item.anatomy||!!fields);
       return true;
     }catch{
       appearance?.dispose();

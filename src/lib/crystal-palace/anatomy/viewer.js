@@ -147,6 +147,7 @@ export function mountAnatomy(host) {
       const query = anatomySearch(entry);
       history.replaceState(history.state, '', query);
       $('[data-room]').href = '/simulations/crystal-palace/' + query;
+      $('[data-electric]').href = '/simulations/crystal-palace/fields/?anatomy=' + entry.key;
       for (const el of host.querySelectorAll('[data-tissue]')) pressed(el, el.dataset.tissue === entry.key);
       for (const el of host.querySelectorAll('[data-level]')) pressed(el, Number(el.dataset.level) === entry.level);
       $('[data-number]').textContent = 'Plate ' + String(entries.indexOf(entry) + 1).padStart(2, '0') + ' / 12';

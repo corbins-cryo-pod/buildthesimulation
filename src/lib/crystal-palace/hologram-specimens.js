@@ -110,6 +110,13 @@ function partLabel(name) {
 }
 
 export async function loadHologramSpecimen(id,signal,entry) {
+  if(entry?.format==='fields'){
+    const {projectFields}=await import('./fields/projection.js');
+    signal?.throwIfAborted();
+    const root=await projectFields(entry.query,signal);
+    releaseGeometry.set(root,root.userData.fields.dispose);
+    return root;
+  }
   if(entry?.format==='anatomy'){
     const {prepareModel}=await import('./anatomy/model.js');
     const {model}=await prepareModel(entry,signal);

@@ -160,6 +160,9 @@ export default function initPalaceVR(root) {
   const researchButton=root.querySelector('.palace-research-enter');
   const directResearch=firstParams.get('experiment')==='nerve';
   const directAnatomy=anatomyFromURL(firstParams);
+  const fieldEntry={id:'neural-fields',format:'fields',label:'Neural electric fields',query:firstParams.toString()};
+  const directFields=firstParams.get('experiment')==='fields';
+  const initialProjection=directFields?fieldEntry:directAnatomy;
   let research,openingResearch=false,reopenResearchXR=false,shiftHand=null,shiftContact=null;
   const reviewEntry=firstParams.get('review');
   listen(window,'pageshow',e=>{if(e.persisted)research?.resume();});
@@ -296,6 +299,7 @@ export default function initPalaceVR(root) {
     scene, disposeModel,
     onSelect:item=>{
       projector.caption(item?.label??'');
+      root.dispatchEvent(new CustomEvent('palace:fields',{detail:item?.fields?.state}));
       const entry=anatomyEntries.find(e=>e.id===item?.subject);
       root.dispatchEvent(new CustomEvent('palace:anatomy',{detail:entry?anatomySearch(entry):''}));
     },
@@ -865,11 +869,19 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({anatomy:hologram.selected?.anatomy,construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
+    getState:()=>({fields:hologram.selected?.fields?.state,anatomy:hologram.selected?.anatomy,construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,running:instruments.isRunning(p.instrument),current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
+      if(key.startsWith('fields:')){
+        const item=hologram.selected;
+        if(!item?.fields)return {tab:'holograms'};
+        item.fields.update(key.slice(7));item.label=item.fields.label;
+        projector.caption(item.label);announce(item.label);
+        root.dispatchEvent(new CustomEvent('palace:fields',{detail:item.fields.state}));
+        return {note:item.label};
+      }
       if(key.startsWith('structure:')){
         const model=hologram.selected?.anatomy;
         if(!model)return {tab:'holograms'};
@@ -897,7 +909,7 @@ export default function initPalaceVR(root) {
         if(id==='dock'){hologram.dock();returnToModel();visitProjector();return {close:true};}
         const revision=commandMenu.revision;
         const wanted=()=>commandMenu.isOpen && commandMenu.revision===revision;
-        const entry=anatomyEntries.find(e=>e.id===id) ?? commandMenu.getEntry(id);
+        const entry=id===fieldEntry.id?fieldEntry:anatomyEntries.find(e=>e.id===id) ?? commandMenu.getEntry(id);
         const promise=hologram.show(id,wanted,entry).then(shown=>{
           if(shown && wanted()){returnToModel();visitProjector();announce('Added '+projectedLabel()+' to the atrium.');}
           return hologram.message;
@@ -1596,7 +1608,7 @@ export default function initPalaceVR(root) {
         atlasFixture.updateMatrixWorld(true);research?.refresh();
         targets.attachTables(furniture);
         nav = originalNav = navigation;
-        if(!directAnatomy || !await hologram.show(directAnatomy.id,()=>!closed,directAnatomy)){
+        if(!initialProjection || !await hologram.show(initialProjection.id,()=>!closed,initialProjection)){
           await hologram.show('room');
         }
         if(closed)return;
@@ -1658,7 +1670,7 @@ export default function initPalaceVR(root) {
           nav.floorAt(view.x,view.z,view.y)===view.y));
         addGroup('Working controls', revisedControls.filter(p=>nav.floorAt(p.x,p.z,p.y??0)!==null));
         const requested = pendingVisit ?? new URL(location.href).searchParams.get('location') ??
-          (directAnatomy ? projectorView.id : null);
+          (initialProjection ? projectorView.id : null);
         pendingVisit=null;
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;
         locationIndex = Math.max(0, destinations.indexOf(start));
@@ -1694,6 +1706,8 @@ export default function initPalaceVR(root) {
         const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
         announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Select Retry to load it again.');
         retry.hidden=false;
+      }else if(directFields){
+        announce(hologram.selected?.fields ? projectedLabel()+' · Use Holograms → Field controls to adjust the probe.' : 'Field model unavailable. Retry in Holograms.');
       }else if(directAnatomy && !hologram.selected?.anatomy){
         announce('Anatomy model unavailable. Open Hologram controls and choose Anatomy atlas to retry.');
       }else if(directAnatomy){

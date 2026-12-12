@@ -150,6 +150,12 @@ function loop(c,j) {
     [.022,.004],[.031,.016],[.033,h-.028],[.026,h-.009],[.0065,h]].map(([x,y])=>[c+x,y]);
 }
 
+export function nodalRadius(y) {
+  const u=Math.abs(y);
+  return 1.12+.15*Math.min(1,Math.max(0,(u-.5)/.95))
+    +.64*Math.min(1,Math.max(0,(u-1.45)/1.95))+.14*Math.min(1,Math.max(0,(u-3.4)/1.1));
+}
+
 function node(g) {
   const tilt=.62, end=6.7, knots=[4.5,3.4,1.45,.5];
   const xyz=(x,y,z)=>{
@@ -157,11 +163,7 @@ function node(g) {
     return [cos(tilt)*x+sin(tilt)*y,cos(tilt)*y-sin(tilt)*x,z];
   };
   const radial=(y,r,a)=>xyz(r*cos(a),y,r*sin(a));
-  const radius=y=>{
-    const u=Math.abs(y);
-    return 1.12+.15*Math.min(1,Math.max(0,(u-.5)/.95))
-      +.64*Math.min(1,Math.max(0,(u-1.45)/1.95))+.14*Math.min(1,Math.max(0,(u-3.4)/1.1));
-  };
+  const radius=nodalRadius;
   const ring=(y,r,t)=>radial(y,r,1.72+t*(tau-1.72));
   const axis=[-end,...knots.map(x=>-x),...knots.slice().reverse(),end];
   // Remove the front of the axolemma as well to reveal the cytoskeleton.

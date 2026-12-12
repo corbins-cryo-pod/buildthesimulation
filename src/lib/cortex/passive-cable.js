@@ -1,12 +1,12 @@
 // Finite-volume passive cable; sealed ends; backward Euler; Hines tree solve.
 // mV, ms, nA, nF, µS. Every parent must precede its children.
-export function createPassiveCable(nodes, membrane) {
+export function allocatePassiveCable(nodes, restMv) {
   const n = nodes.length,
     f = () => new Float64Array(n);
-  const c = {
+  return {
     nodes,
     n,
-    voltageMv: f().fill(membrane.restMv),
+    voltageMv: f().fill(restMv),
     capacitanceNf: f(),
     leakUs: f(),
     edgeUs: f(),
@@ -15,8 +15,11 @@ export function createPassiveCable(nodes, membrane) {
     rhs: f(),
     previous: f(),
     membraneCurrentNa: f(),
-    restMv: membrane.restMv,
+    restMv,
   };
+}
+export function createPassiveCable(nodes, membrane) {
+  const c = allocatePassiveCable(nodes, membrane.restMv);
   nodes.forEach((node, i) => {
     if (
       !Number.isInteger(node.parent) ||

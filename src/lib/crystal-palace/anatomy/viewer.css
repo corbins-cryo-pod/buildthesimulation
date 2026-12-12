@@ -76,3 +76,4 @@
   .ma-window [data-bar] {left:.65rem}
   .ma-legend button {font-size:.86rem;gap:.4rem;overflow-wrap:anywhere}
 }
+.micro-atlas [data-electric]{display:block;margin:.3rem 0 .9rem;font:1rem var(--font-heading),sans-serif}

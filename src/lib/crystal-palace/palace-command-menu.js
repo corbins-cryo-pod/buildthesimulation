@@ -88,6 +88,18 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         ...Object.entries(hologramSubjects).map(([id,[name,detail]])=>[name,'hologram:'+id,{detail,selected:s.hologram===id}]),
         ['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],['Remove selected object','hologram:hide',{disabled:!s.hologram}]],184,84);
       if(s.anatomy)button(38,670,548,62,'Identify & isolate structures','tab:hologram-structures');
+      button(604,670,548,62,s.fields?'Field controls':'Neural electric fields',s.fields?'tab:hologram-fields':'hologram:neural-fields',{disabled:s.construction});
+    }else if(tab==='hologram-fields'){
+      button(364,68,294,44,'Hologram controls','tab:holograms');
+      heading('Neural electric fields',s.hologramLabel);
+      if(s.fields)button(680,68,472,44,'Membrane polarization','fields:membrane',{selected:s.fields.layer==='membrane'});
+      if(s.fields){
+        const f=s.fields;
+        pair([['Stimulation','fields:stim',{selected:f.mode==='stim'}],['Recording','fields:record',{selected:f.mode==='record'}],
+          ...['x','y','z'].flatMap(axis=>['-','+'].map(sign=>[axis.toUpperCase()+' '+sign+'10 µm','fields:'+axis+sign,{detail:'Anchor at '+f[axis]+' µm'}])),
+          ['Potential','fields:voltage',{selected:f.layer==='voltage'}],['Field magnitude','fields:field',{selected:f.layer==='field'}],
+          ['Hide slice','fields:off',{selected:f.layer==='off'}],['Back to projection','close']],186,76);
+      }
     }else if(tab==='hologram-anatomy'){
       heading('Anatomy atlas','Illustrative 3D models · Select a surface on the projection to identify it. Grip to rotate or resize.');
       button(364,68,294,44,'Hologram controls','tab:holograms');
@@ -237,7 +249,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       }
       if(projection)title.textContent=tab==='hologram-objects'?'Objects in room':tab==='hologram-library'?library.view().title:tab==='hologram-controls'?'Move, rotate & scale':'Hologram controls';
       if(tab==='hologram-anatomy')title.textContent='Anatomy atlas';
-      if(tab==='hologram-structures')title.textContent=s.hologramLabel;
+      if(tab==='hologram-structures'||tab==='hologram-fields')title.textContent=s.hologramLabel;
       if(projection)title.setAttribute('class','palace-hologram-title');
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
