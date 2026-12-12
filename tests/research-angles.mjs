@@ -37,3 +37,38 @@ test('overlap samples stay in the export but never enter the rotation ranking',(
   assert.ok(angleCsv(setup,[invalid]).includes(invalid.overlaps.join('|')));
   assert.throws(()=>solveAngle({...setup,design:'sieve'},15),/cuff/);
 });
+
+import {createRotation} from '../src/lib/crystal-palace/research-rotation.js';
+test('desk submits the setup to its worker, rejects stale results and applies only the chosen angle',t=>{
+  const jobs=[],events=[],ui=new Map();
+  const context={setTransform(){},fillRect(){},beginPath(){},arc(){},fill(){},stroke(){},lineTo(){},fillText(){}};
+  const get=key=>{
+    if(!ui.has(key))ui.set(key,{getContext:()=>context});
+    return ui.get(key);
+  };
+  const old=globalThis.Worker;
+  globalThis.Worker=class{
+    constructor(){jobs.push(this);}
+    postMessage(data){this.setup=data;}
+    terminate(){this.cancelled=true;}
+  };
+  t.after(()=>{if(old)globalThis.Worker=old;else delete globalThis.Worker;});
+  const controller=createRotation({host:{querySelector:get},dispatch:(...args)=>events.push(args),back:()=>{}});
+  const first=normalizeSetup(),second=normalizeSetup({offset:2});
+  controller.paint({result:{setup:first}});
+  assert.deepEqual(jobs[0].setup,first);
+  controller.paint({result:{setup:second}});
+  assert.ok(jobs[0].cancelled);
+  assert.deepEqual(jobs[1].setup,second);
+  const rows=angles.map(angle=>({angle,target:2,other:1,otherId:'A10',margin:angle===-30?1:0,overlaps:[]}));
+  jobs[0].onmessage({data:rows});
+  assert.ok(get('[data-rr="best"]').disabled);
+  jobs[1].onmessage({data:rows});
+  assert.ok(jobs[1].cancelled);
+  get('[data-rr="best"]').onclick();
+  assert.equal(get('output').textContent,'-30°');
+  assert.deepEqual(events,[]);
+  get('[data-rr="apply"]').onclick();
+  assert.deepEqual(events,[['set',{angle:-30}]]);
+  controller.stop();
+});

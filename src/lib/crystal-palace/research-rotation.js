@@ -141,6 +141,7 @@ export function createRotation({host,dispatch,saveFile,back}){
       job=worker;
       worker.onmessage=e=>{if(job===worker)refresh(e.data);};
       worker.onerror=e=>{e.preventDefault();if(job===worker)fallback();};
+      worker.postMessage({...setup});
     }catch{fallback();}
   }
   function preview(e){
