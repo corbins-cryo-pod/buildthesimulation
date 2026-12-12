@@ -126,3 +126,14 @@ test('drawing references follow contact geometry, including equivalent half turn
   assert.notEqual(key,drawingKey({angle:180,offset:1}));
   assert.notEqual(drawingKey({design:'microchannel'}),drawingKey({design:'microchannel',opposing:true}));
 });
+
+test('drawing keys survive export to engines with different trigonometric rounding', () => {
+  // Golden keys for atlas-passive-v1. Derived from canonical placement fields,
+  // independent of the JS engine's path samples or the numerical resolution.
+  assert.equal(drawingKey({}), 'DFC25DE1');
+  assert.equal(drawingKey({angle:-30}), '447A44B1');
+  assert.equal(drawingKey({angle:'-30', offset:-0, target:'A18', conductivity:.52}), '447A44B1');
+  assert.equal(drawingKey({angle:-180}), '381C92BC');
+  assert.equal(drawingKey({angle:11.5}), '63CFE058');
+  assert.notEqual(drawingKey({angle:11.501}), '63CFE058');
+});

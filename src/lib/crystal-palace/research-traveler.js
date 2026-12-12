@@ -1,4 +1,4 @@
-import {MODEL_VERSION,geometryFor} from './research-model.js';
+import {MODEL_VERSION,normalizeSetup} from './research-model.js';
 import {inspectPlacement,placementMatches} from './research-notebook.js';
 
 export const stationIds=Object.freeze(['01-01','05-02']);
@@ -9,9 +9,10 @@ export const specimenIn=view=>view.specimens.find(s=>s.id===view.activeId);
 // This short drawing reference is for visual comparison. It grants no trust.
 // The full setup, station and specimen ID are checked when crossing a boundary.
 export function drawingKey(setup){
-  const {contacts,setup:s}=geometryFor(setup);
-  const source=JSON.stringify([MODEL_VERSION,s.design,s.opposing,s.angle===-180?180:s.angle,s.offset,
-    contacts.map(c=>[c.id,c.role,c.r,c.remote,c.path])]);
+  // Match placementMatches(). Sampled arc coordinates can differ by a few
+  // floating point bits between JS engines even for the same saved setup.
+  const s=normalizeSetup(setup);
+  const source=JSON.stringify([MODEL_VERSION,s.design,s.opposing,s.angle===-180?180:s.angle,s.offset]);
   let value=2166136261;
   for(let i=0;i<source.length;i++)value=Math.imul(value^source.charCodeAt(i),16777619);
   return (value>>>0).toString(16).padStart(8,'0').toUpperCase();
