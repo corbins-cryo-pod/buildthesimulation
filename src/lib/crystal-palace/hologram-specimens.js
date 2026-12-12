@@ -62,8 +62,14 @@ function instanceSites(root) {
 }
 
 const releaseGeometry=new WeakMap();
+const anatomyModels=new WeakMap();
+
+export function projectedAnatomy(root) {
+  return anatomyModels.get(root);
+}
 
 export function disposeHologramContent(content, fallback) {
+  anatomyModels.delete(content);
   const dispose=releaseGeometry.get(content);
   if(dispose){releaseGeometry.delete(content);dispose();}
   else fallback(content);
@@ -104,6 +110,13 @@ function partLabel(name) {
 }
 
 export async function loadHologramSpecimen(id,signal,entry) {
+  if(entry?.format==='anatomy'){
+    const {prepareModel}=await import('./anatomy/model.js');
+    const {model}=await prepareModel(entry,signal);
+    anatomyModels.set(model.root,model);
+    releaseGeometry.set(model.root,model.dispose);
+    return model.root;
+  }
   if(entry?.format==='plate'){
     const [{getPlateRecord},{loadPlateGeometry}]=await Promise.all([
       import('../registry-plate/records.js'),import('../registry-plate/geometry.js')]);

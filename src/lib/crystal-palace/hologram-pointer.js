@@ -1,9 +1,9 @@
 import {Quaternion, Vector2, Vector3} from 'three';
 import {clampHologramSize} from './hologram-grip.js';
 
-export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, blocked, listen}) {
+export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, blocked, listen, onTap, beginShift}) {
   const fingers = new Map();
-  let model=null;
+  let model=null,tap=null,shift=null;
   const right = new Vector3(), up = new Vector3(), local = new Vector3();
   const rotation = new Quaternion(), cameraRotation = new Quaternion();
   const capture = {capture:true, passive:false};
@@ -24,7 +24,7 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       fingers.delete(id);
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     }
-    model=null;delete canvas.dataset.hologramPointer;
+    model=null;tap=null;shift=null;delete canvas.dataset.hologramPointer;
   }
   function pan(dx,dy) {
     const depth = -camera.worldToLocal(local.copy(model.position)).z;
@@ -41,6 +41,9 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       consume(e);
       return;
     }
+    tap=!fingers.size && !panMouse && !e.shiftKey && (hologram.selected?.live || hologram.selected?.anatomy) ? new Vector2(e.clientX,e.clientY) : null;
+    shift=tap && hologram.selected?.live ? beginShift?.(rayFor(e),hologram.selected):null;
+    if(shift)tap=null;
     fingers.set(e.pointerId,new Vector2(e.clientX,e.clientY));
     canvas.focus({preventScroll:true});
     if (canvas.ownerDocument.pointerLockElement!==canvas) canvas.setPointerCapture(e.pointerId);
@@ -58,10 +61,13 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
     }
     consume(e);
     if (!enabled() || !model.visible) {cancel();return;}
+    if(shift){shift(rayFor(e));return;}
     camera.getWorldQuaternion(cameraRotation);
     right.set(1,0,0).applyQuaternion(cameraRotation); up.set(0,1,0).applyQuaternion(cameraRotation);
     const locked = canvas.ownerDocument.pointerLockElement===canvas;
     const dx=locked?e.movementX:e.clientX-point.x, dy=locked?e.movementY:e.clientY-point.y;
+    if(tap && (Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>4 || (locked && (dx||dy))))tap=null;
+    if(tap)return;
     if (fingers.size===2) {
       const other=[...fingers.values()].find(p=>p!==point);
       const before=point.distanceTo(other);
@@ -84,6 +90,13 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       if (!fingers.delete(e.pointerId)) return;
       consume(e);
       if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      if(shift && event==='pointerup' && enabled())shift(rayFor(e),true);
+      shift=null;
+      if(tap && event==='pointerup' && enabled() && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=4){
+        const item=hit(e);
+        if(item?.root===model)onTap?.(rayFor(e),item);
+      }
+      tap=null;
       if(!fingers.size){model=null;delete canvas.dataset.hologramPointer;}
     },capture);
   }

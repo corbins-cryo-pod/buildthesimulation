@@ -43,3 +43,4 @@
 }
 .palace-stage:has(> .neural-atlas-overlay:not([hidden])){z-index:20}
 body:has(.neural-atlas-overlay:not([hidden])){overflow:hidden}
+.neural-atlas .na-pane select {min-width:0;max-width:100%}

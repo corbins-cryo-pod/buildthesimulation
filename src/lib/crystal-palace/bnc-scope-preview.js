@@ -1,5 +1,6 @@
-// Educational trace for an explicitly active virtual patch, not an emulation
-// of the Tektronix 465B controls, triggering, bandwidth, or voltage loading.
+// Educational traces from virtual patch cables or an opt-in passive model snapshot.
+// These overlays do not emulate the hardware
+// controls, triggering, bandwidth, or voltage loading.
 import {
   BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Matrix4,
   Mesh, MeshBasicMaterial, Vector3,
@@ -24,7 +25,7 @@ const glyphs={
   M:['10001','11011','10101','10101','10001','10001','10001'],
   O:['0110','1001','1001','1001','1001','1001','0110'],
 };
-function overlayGrid(){
+function overlayGrid(label='VIRTUAL DEMO'){
   const xyz=[], rgb=[], z=0, dim=new Color(0x365747), gold=new Color(0xd1c39b);
   const fill=(x,y,w,h,c)=>{
     xyz.push(x,y,z,x+w,y,z,x+w,y+h,z,x,y,z,x+w,y+h,z,x,y+h,z);
@@ -33,7 +34,7 @@ function overlayGrid(){
   const w=x1-x0,h=y1-y0;
   for(let i=0;i<=10;i++)fill(x0+w*i/10,y0,.00026,h,dim);
   for(let i=0;i<=8;i++)fill(x0,y0+h*i/8,w,.00026,dim);
-  const px=.00070, label='VIRTUAL DEMO', width=Array.from(label).reduce((acc,c)=>acc+(glyphs[c]?.[0].length??3)+1,0)*px;
+  const px=.00070, width=Array.from(label).reduce((acc,c)=>acc+(glyphs[c]?.[0].length??3)+1,0)*px;
   let x=-width/2;const y=.019;
   for(const c of label){
     const g=glyphs[c];
@@ -47,7 +48,7 @@ function overlayGrid(){
   geo.setAttribute('color',new BufferAttribute(new Float32Array(rgb),3));
   geo.computeBoundingSphere();
   const m=new Mesh(geo,new MeshBasicMaterial({vertexColors:true,toneMapped:false,depthWrite:false}));
-  m.name='CRT graticule and VIRTUAL DEMO label'; m.renderOrder=6; m.raycast=()=>{};
+  m.name='CRT graticule and '+label+' label'; m.renderOrder=6; m.raycast=()=>{};
   return m;
 }
 function traceMesh(hex,i){
@@ -86,7 +87,50 @@ export function createBncScopePreview({parent,targets,state}){
   const basis=new Matrix4(), local=new Matrix4().makeTranslation(...BNC_SCOPE_CRT.center);
   const relative=new Matrix4(),world=new Matrix4(),position=new Vector3();
   let lastTime=-Infinity,lastSignature='', hasTrace=false;
+  // A snapshot is a display-only source. It never changes patch state,
+  // and even a silent physical connection overrides both simulated channels.
+  let snapshot=null;
+  const occupied=()=>portIds.some(ref=>state.trace(ref)?.attachment);
+  function clearSnapshot(){
+    if(!snapshot)return;
+    grid.geometry.dispose();grid.geometry=overlayGridGeometry;
+    grid.name='CRT graticule and VIRTUAL DEMO label';
+    traces[0].material.color.setHex(0x92f5a5);
+    traces[1].material.color.setHex(0xf5bf6f);
+    snapshot=null;lastSignature='';lastTime=-Infinity;group.visible=hasTrace=false;
+  }
+  const overlayGridGeometry=grid.geometry;
+  function showSnapshot(result){
+    const station=targets.portFrame(BNC_SCOPE_CRT.deviceId);
+    if(occupied()||!station||!Array.isArray(station.userData.equipmentBasis))return false;
+    clearSnapshot();
+    const curves=[result.target.trace,result.rival.trace];
+    const peak=Math.max(0,...curves.flatMap(row=>row.map(Math.abs)));
+    const sample={
+      valueAt(i,time){
+        const {times}=result;
+        let j=1;
+        while(j<times.length-1 && times[j]<time)j++;
+        const f=(time-times[j-1])/(times[j]-times[j-1]);
+        return curves[i][j-1]*(1-f)+curves[i][j]*f;
+      }
+    };
+    const label=overlayGrid('MODEL');
+    grid.geometry=label.geometry;grid.name=label.name;label.material.dispose();
+    traces.forEach((mesh,i)=>{
+      mesh.material.color.setHex(i?0xff9581:0xffc871);
+      mesh.visible=drawTrace(mesh,sample,i,result.times.at(-1),peak||1);
+    });
+    snapshot=result;hasTrace=true;return true;
+  }
+  function patchChanged(){
+    if(snapshot&&occupied())clearSnapshot();
+  }
   function update(timeMs,eye=null) {
+    if(snapshot && (timeMs-lastTime>=120||timeMs<lastTime)){
+      lastTime=timeMs;
+      patchChanged();
+    }
     const station=targets.portFrame(BNC_SCOPE_CRT.deviceId);
     if(!station || !Array.isArray(station.userData.equipmentBasis)){
       group.visible=false;return;
@@ -96,7 +140,7 @@ export function createBncScopePreview({parent,targets,state}){
     world.multiplyMatrices(station.matrixWorld,basis).multiply(local);
     position.setFromMatrixPosition(world);
     if(eye&&position.distanceToSquared(eye)>7*7){group.visible=false;return;}
-    if(!Number.isFinite(timeMs)||timeMs-lastTime>=120||timeMs<lastTime){
+    if(!snapshot&&(!Number.isFinite(timeMs)||timeMs-lastTime>=120||timeMs<lastTime)){
       lastTime=timeMs;
       const profiles=portIds.map(p=>active(state,p)), signature=JSON.stringify(profiles);
       if(signature!==lastSignature){
@@ -123,8 +167,8 @@ export function createBncScopePreview({parent,targets,state}){
     group.matrix.copy(relative);group.matrixWorldNeedsUpdate=true;
   }
   function dispose(){
-    parent.remove(group);
+    clearSnapshot();parent.remove(group);
     for(const item of [grid,...traces]){item.geometry.dispose();item.material.dispose();}
   }
-  return {update,dispose,group};
+  return {update,dispose,group,showSnapshot,clearSnapshot,patchChanged,get snapshot(){return snapshot;}};
 }

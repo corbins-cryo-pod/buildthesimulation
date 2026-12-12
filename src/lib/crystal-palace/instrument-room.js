@@ -8,7 +8,7 @@ import {accessControl,createInstrumentPanel,replayPanelControl} from './instrume
 import {createInstrumentClock,createBenchSave,savedBenchIds,stepMs} from './instrument-session.js';
 
 const up=new Vector3(0,1,0);
-export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail}) {
+export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction}) {
   const inverse=new Matrix4(),nativeRay=new Ray();
   const anchor=new Vector3(),toward=new Vector3(),side=new Vector3();
   const runs=new Map(), waiting=new Map(), retryAfter=new Map();
@@ -52,7 +52,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function open(hit) {
     const id=hit.stationId;
-    if(!records[id]||active?.id===id)return;
+    if(!records[id])return;
+    if(active?.id===id){
+      if(hit.recall)active.recall=true;
+      return;
+    }
     close();
     const run=runs.get(id)||mount(id,hit.label);
     active=run;run.preview=false;
@@ -161,6 +165,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       run.detail.reset();run.preview=true;run.lastAim=performance.now();
     }
   }
+  function readyAt(id) {
+    const panel=active?.panel?.mesh;
+    return !!(panel && active.id===id && active.ready && active.operating &&
+      panel.parent===scene && panel.visible && scene.visible && active.detail.anchor.visible);
+  }
   function display(run,eye) {
     const detail=run.detail;
     if(run.preview)return;
@@ -176,6 +185,9 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(active!==run)return;
     detail.bounds.getCenter(anchor);
     if(!run.panel) {
+      // Gate the shortcut on the actual registered station, never its display title.
+      const review=getSpecimenAction && (run.id==='01-01'||run.id==='05-02')
+        ? ()=>readyAt(run.id)?getSpecimenAction(run.id):null : null;
       run.panel=createInstrumentPanel(run.title,run.host.doc,()=>{
         close();
         const saved=run.saved.save(run.clock.step);
@@ -185,8 +197,13 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         available:()=>run.host.hasFixture,
         visible:()=>!!run.fixtureVisible,
         toggle:()=>toggleTrainingFixture(run)
-      });
+      },review);
       scene.add(run.panel.mesh);
+      if(review)run.panel.render();
+      run.recall=true;
+    }
+    if(run.recall&&!run.panel.moving){
+      run.recall=false;
       toward.copy(eye).sub(anchor);toward.y=0;
       if(toward.lengthSq()<1e-6)toward.set(0,0,1);
       toward.normalize();side.crossVectors(up,toward);
@@ -195,7 +212,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       run.panel.mesh.position.copy(surface).addScaledVector(toward,.18).addScaledVector(side,.34);
       run.panel.mesh.position.y=Math.max(.70,Math.min(eye.y-.10,surface.y+.25));
       run.panel.mesh.lookAt(eye);run.panel.mesh.updateMatrixWorld(true);
-      announce(run.title+' ready. Point at a part or use the operator panel.');
+      announce(run.title+' ready. Drag or grip the panel title to move it. Select the housing to bring it back.');
     }
     if(performance.now()-(run.panelTime||0)>175){run.panel.render();run.panelTime=performance.now();}
   }
@@ -284,10 +301,10 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     const feedback=run.feedback?.label===label&&performance.now()<run.feedback.until?run.feedback.text:'';
     let used=false;
     return {point,distance,stationId:run.id,id:run.id,command:true,physical:true,label,motion,feedback,directional:selected.directional,press(hand,reverse=false){
-      if(runs.get(run.id)!==run)return;
+      if(runs.get(run.id)!==run)return false;
       if(used){
         const current=run.host.input(source,hand,true);
-        if(!current||(selected.key?current.key!==selected.key:current.label!==label))return;
+        if(!current||(selected.key?current.key!==selected.key:current.label!==label))return false;
       }
       used=true;release(hand,true);
       run.preview=false;
@@ -300,6 +317,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       const item=status&&accessControl(run.host.doc,status);
       run.access=item?{label,item}:null;
       if(status)run.feedback={label,text:status.replace(/\s+/g,' ').slice(0,135),until:performance.now()+2500};
+      return status?run.feedback.text:true;
     }};
   }
   function panelHit(ray) {
@@ -308,7 +326,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return {...hit,stationId:run.id,id:run.id,command:true,press(index){
       if(active!==run)return;
       release(index,true);
-      run.access=null;
+      if(hit.controlKey)run.access=null;
       const end=hit.press(index);
       if(hit.controlKey)record(run,'panel',index,hit.controlKey);
       if(end&&run===active){run.pressed.set(index,end);pressOwners.set(index,run);}
@@ -364,8 +382,9 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(ray&&!runs.get(hit.stationId)?.ready)return coldHit(hit,ray);
     const run=runs.get(hit.stationId);
     const fixture=run?.ready&&hasFixtureShortcut(hit.stationId);
-    if(hit.stationId===active?.id&&!fixture)return null;
-    return {...hit,mass:null,command:true,label:hit.label+' · Open instrument controls',press:()=>open(hit),
+    const recall=run&&active===run;
+    return {...hit,mass:null,command:true,label:hit.label+(recall?' · Recall operator panel':' · Open instrument controls'),
+      press:()=>{if(recall&&active===run)run.recall=true;else open(hit);},
       fixtureAction:fixture?()=>toggleTrainingFixture(run):null,fixtureVisible:run?.fixtureVisible};
   }
   function checkpoint(){for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}
@@ -403,5 +422,5 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return null;
   }
   function isRunning(id){const run=runs.get(id);return !!run?.ready&&!!run.operating;}
-  return {offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,get active(){return active?.id;}};
+  return {offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
 }

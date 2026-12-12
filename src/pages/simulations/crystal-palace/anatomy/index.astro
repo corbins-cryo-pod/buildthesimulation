@@ -1,0 +1,65 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {tissues, levelNames} from '../../../../lib/crystal-palace/anatomy/catalog.js';
+import '../../../../lib/crystal-palace/anatomy/viewer.css';
+---
+<Layout pageTitle="Anatomy atlas" compactHeader={true} wide={true}
+  description="Explore four interactive anatomical models from tissue sections to synaptic vesicles and myelin membranes.">
+  <section class="micro-atlas" data-anatomy>
+    <header>
+      <div>
+        <a class="ma-kicker" href="/simulations/crystal-palace/">Crystal Palace / Simulation Laboratory</a>
+        <h1>Anatomy atlas</h1>
+      </div>
+      <div role="group" aria-label="Tissue">
+        {tissues.map(([key, name],i) => <button type="button" data-tissue={key}><span>0{i+1}</span>{name}</button>)}
+      </div>
+    </header>
+    <div class="ma-desk">
+      <div class="ma-field">
+        <div class="ma-levels" role="group" aria-label="Scale">
+          {levelNames.map((name,i) => <button type="button" data-level={i}>{name}</button>)}
+        </div>
+        <div class="ma-window">
+          <canvas data-bts-preserve-backdrop aria-label="Rotate with a drag, pan with a right drag, and zoom with the wheel or a pinch. Select any structure for details."></canvas>
+          <span data-number></span>
+          <span data-bar hidden></span>
+          <svg aria-hidden="true"><line/><circle r="5"/><circle r="5"/></svg>
+          <p data-status role="status">Opening the tissue model…</p>
+          <noscript>Enable JavaScript for the interactive models.</noscript>
+        </div>
+        <div class="ma-tools">
+          <label>Depth <input type="range" min="1" max="100" value="100" step="1" aria-label="Keep this percentage of the depth from the back face" /><output>100%</output></label>
+          <button type="button" data-ruler aria-pressed="false">Measure</button>
+          <button type="button" data-reset>Reset view</button>
+        </div>
+      </div>
+      <aside>
+        <div class="ma-kicker" data-span></div>
+        <h2 data-title>Loading anatomy</h2>
+        <p data-description></p>
+        <div class="ma-legend" role="group" aria-label="Identify a structure"></div>
+        <div class="ma-detail">
+          <p aria-live="polite" data-detail></p>
+          <div class="ma-actions">
+            <button type="button" data-isolate aria-pressed="false" disabled>Isolate</button>
+            <button type="button" data-all disabled>Show all</button>
+          </div>
+        </div>
+        <a data-room>Project in the VR lab <span aria-hidden="true">↗︎</span></a>
+      </aside>
+    </div>
+    <p class="ma-instructions"><strong>Illustrative anatomy.</strong> Each scale opens a separate model. Drag to rotate. Right-drag or use two fingers to pan. Scroll or pinch to zoom. Depth cuts along the original front-to-back axis. Measure gives a straight line between two model surfaces.</p>
+    <details>
+      <summary>Scale, assumptions and sources</summary>
+      <p data-intro></p>
+      <p>These false-color 3D illustrations combine reference dimensions with synthetic geometry. Each scale shows a separate example. The views do not register to a single specimen, reproduce an electron microscopy volume or change the passive nerve experiment.</p>
+      <ul data-sources></ul>
+    </details>
+  </section>
+</Layout>
+<script>
+  import {mountAnatomy} from '../../../../lib/crystal-palace/anatomy/viewer.js';
+  const host = document.querySelector<HTMLElement>('[data-anatomy]');
+  if (host) mountAnatomy(host);
+</script>

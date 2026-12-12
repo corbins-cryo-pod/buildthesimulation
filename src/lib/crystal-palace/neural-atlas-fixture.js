@@ -31,14 +31,17 @@ export function makeAtlasFixture() {
       ctx.fillStyle='#242621';ctx.fillRect(0,0,c.width,c.height);
       ctx.fillStyle='#c4a775';ctx.fillRect(32,28,960,2);
       ctx.font='600 25px sans-serif';ctx.fillText('CRYSTAL PALACE   /   DESIGN COLLECTION',36,70);
+      ctx.fillStyle='#dcc08d';ctx.fillRect(660,40,328,55);
+      ctx.fillStyle='#232b28';ctx.font='bold 29px sans-serif';ctx.fillText('NERVE EXPERIMENT  ›',679,78,290);
       ctx.fillStyle='#fff1d6';ctx.font='bold 65px Georgia,serif';ctx.fillText('Neural Interface Design Atlas',32,153,955);
-      ctx.fillStyle='#ddc69e';ctx.font='32px sans-serif';ctx.fillText('Choose a specimen to inspect',35,213);
+      ctx.fillStyle='#ddc69e';ctx.font='32px sans-serif';ctx.fillText('Choose a specimen or open the nerve experiment',35,213);
       ctx.font='23px sans-serif';ctx.fillText('I   CUFF',36,282);ctx.fillText('II   INTRAFASCICULAR',295,282);ctx.fillText('III   MICROCHANNEL',695,282);
       const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
       panelMat=new THREE.MeshBasicMaterial({map,toneMapped:false});
     }
   }
-  mesh(board,new THREE.PlaneGeometry(.622,.207),panelMat,0,0,.0082);
+  const sign=mesh(board,new THREE.PlaneGeometry(.622,.207),panelMat,0,0,.0082);
+  sign.name='Atlas experiment sign';
   ['cuff','intrafascicular','microchannel'].forEach((design,i)=>{
     const mount=new THREE.Group();mount.position.set((i-1)*.202,.043,.053);
     mount.name='Inspect '+design;mount.userData.atlasSpecimen=design;group.add(mount);
@@ -65,7 +68,25 @@ export function pickAtlasFixture(fixture,ray,blocked) {
   if(!fixture)return null;
   const hit=ray.intersectObject(fixture,true)[0];
   if(!hit || hit.distance>4 || blocked?.(ray.ray.origin,ray.ray.direction,hit.distance-.006))return null;
+  if(hit.object.name==='Atlas experiment sign' && hit.uv?.x>.63 && hit.uv.y>.68)
+    return {experiment:true,distance:hit.distance};
   let specimen=hit.object;
   while(specimen && !specimen.userData.atlasSpecimen && specimen!==fixture)specimen=specimen.parent;
   return {design:specimen?.userData.atlasSpecimen,distance:hit.distance};
+}
+
+// A local in-world readout, independent of the editable layout and public saves.
+export function updateAtlasSign(fixture,view){
+  const map=fixture?.getObjectByName('Atlas experiment sign')?.material.map;
+  if(!map||!view)return;
+  const {result:r,activeId,specimens}=view;
+  const active=specimens.find(s=>s.id===activeId);
+  const label=r.overlaps.length?'Overlap · '+r.overlaps.join(', '):r.setup.drive?'Passive peak '+r.target.score.toPrecision(3)+' mV':'Zero drive';
+  const line=[r.target.id,label,active?.stage||'draft',view.runs.length+(view.runs.length===1?' run':' runs')].join('    /    ');
+  if(map.userData.line===line)return;
+  map.userData.line=line;
+  const ctx=map.image.getContext('2d');
+  ctx.fillStyle='#242621';ctx.fillRect(24,173,975,60);
+  ctx.fillStyle=r.overlaps.length?'#ff9581':'#94d8cc';ctx.font='bold 30px sans-serif';
+  ctx.fillText(line,35,213,950);map.needsUpdate=true;
 }

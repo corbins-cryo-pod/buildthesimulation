@@ -13,7 +13,7 @@ import {installAtriumGallery} from './atrium-gallery-model.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { loadPalaceParquet, applyPalaceParquet } from './palace-parquet.js';
-import { atlasView, makeAtlasFixture, pickAtlasFixture } from './neural-atlas-fixture.js';
+import { atlasView, makeAtlasFixture, pickAtlasFixture, updateAtlasSign } from './neural-atlas-fixture.js';
 import { createAtriumWorkstation } from './atrium-workstation.js';
 import { deskView, deskFootprint } from './workstation-fixture.js';
 import { createNeuralAtlas } from './neural-atlas.js';
@@ -48,6 +48,7 @@ import {createRoomProjection} from './hologram-room.js';
 import {createHologramStation, projectorView} from './hologram-station.js';
 import {bindHologramPointer} from './hologram-pointer.js';
 import {createPalaceHologram} from './palace-hologram.js';
+import {entries as anatomyEntries, anatomyFromURL, anatomySearch} from './anatomy/catalog.js';
 import {createPalaceCommandMenu} from './palace-command-menu.js';
 import {createBncPatchRuntime} from './bnc-patch-runtime.js';
 import {createBncPatchPanel} from './bnc-patch-panel.js';
@@ -74,6 +75,7 @@ const interfaceHTML = `<div class="palace-stage">
 <div class="palace-actions">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
   <button type="button" class="palace-command-enter" disabled>Laboratory Menu</button>
+  <button type="button" class="palace-research-enter">Nerve experiment</button>
   <button type="button" class="palace-projector-enter" title="Visit the central projector and return the current model to its stand" disabled>Hologram station</button>
   <button type="button" class="palace-construction-enter" disabled>Construction Mode</button>
   <button type="button" class="palace-atlas-enter" title="Open the Neural Interface Design Atlas on the curved stainless bench">Design Atlas</button>
@@ -96,7 +98,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a machine part for its label. Click a button, drag a handle, or drag a dial to operate it. Click the cabinet housing for its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Drag a drawer for partial travel or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a machine part and pull the trigger to operate it. On labeled handles and dials, hold the side grip and pull or twist. Select the housing for the operator panel. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the west aisle workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
+<p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a machine part for its label. Click a button, drag a handle, or drag a dial to operate it. Click the cabinet housing for its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Drag a drawer for partial travel or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a machine part and pull the trigger to operate it. On labeled handles and dials, hold the side grip and pull or twist. Select the housing for the operator panel. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Choose Nerve experiment to model a fiber and save runs. Shift-click a dial to reverse it. Drag the operator panel title to reposition it. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the west aisle workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
 const keyMoves = new Map([
@@ -155,6 +157,27 @@ export default function initPalaceVR(root) {
   const commandButton=root.querySelector(".palace-command-enter");
   const atlasButton=root.querySelector('.palace-atlas-enter');
   const firstParams=new URL(location.href).searchParams;
+  const researchButton=root.querySelector('.palace-research-enter');
+  const directResearch=firstParams.get('experiment')==='nerve';
+  const directAnatomy=anatomyFromURL(firstParams);
+  let research,openingResearch=false,reopenResearchXR=false,shiftHand=null,shiftContact=null;
+  const reviewEntry=firstParams.get('review');
+  listen(window,'pageshow',e=>{if(e.persisted)research?.resume();});
+  async function launchResearch(options,setup,entry){
+    if(closed||openingResearch)return;
+    openingResearch=true;
+    try{
+      if(!research){
+        const {createResearchLab}=await import('./research-lab.js');
+        if(closed)return;
+        research=createResearchLab({host:root,announce,...options});
+      }
+      if(!closed)research.open(setup,entry);
+    }catch(error){
+      console.warn('Nerve experiment',error);
+      announce('The nerve experiment could not open. Retry with the Nerve experiment button.');
+    }finally{openingResearch=false;}
+  }
   const directAtlas=firstParams.get('location')==='atlas' && firstParams.get('atlas')==='1';
   // The scientific inspection surface is independent of GPU support. If WebGL is missing,
   // the same in-stage desktop exhibit remains usable, without pretending the room loaded.
@@ -169,15 +192,27 @@ export default function initPalaceVR(root) {
     for (const button of root.querySelectorAll('button, select')) {
       if(!button.closest('.palace-webdesk'))button.disabled=true;
     }
-    const fallbackAtlas=createNeuralAtlas({scene:new THREE.Scene(),host:stage,announce});
+    loadingScreen.hidden=true;
+    root.querySelector('[data-world-status]').textContent='Desktop research mode';
+    stage.classList.add('palace-research-fallback');
+    const prompt=document.createElement('div');
+    prompt.className='palace-fallback-intro';
+    prompt.innerHTML='<strong>Desktop research mode</strong><p>The 3D room needs WebGL 2. This browser can still run the nerve experiment and open your notebook.</p><button type="button">Open nerve experiment</button>';
+    stage.prepend(prompt);
+    const fallbackAtlas=createNeuralAtlas({scene:new THREE.Scene(),host:stage,announce,onExperiment:setup=>launchResearch({},setup)});
+    const openResearch=()=>{fallbackAtlas.close();desk.close();launchResearch({});};
+    researchButton.disabled=false;
+    listen(prompt.querySelector('button'),'click',openResearch);
+    listen(researchButton,'click',openResearch);
     deskButton.disabled=false;
     listen(deskButton,'click',()=>{fallbackAtlas.close();desk.open(false);});
     if(firstParams.get('location')==='workstation')desk.open(false);
     atlasButton.disabled=false;
     const openFallback=()=>fallbackAtlas.open(null,{xr:false});
     listen(atlasButton,'click',openFallback);
-    if(directAtlas)openFallback();
-    const disposeFallback=()=>{closed=true;abort.abort();apps.dispose();desk.dispose();fallbackAtlas.dispose();root.replaceChildren();instances.delete(root);};
+    if(reviewEntry==='foundry'||reviewEntry==='bench')launchResearch({},null,'foundry');
+    else if(directResearch)openResearch();else if(directAtlas)openFallback();
+    const disposeFallback=()=>{closed=true;abort.abort();research?.dispose();apps.dispose();desk.dispose();fallbackAtlas.dispose();root.replaceChildren();instances.delete(root);};
     instances.set(root,disposeFallback);
     listen(document,'astro:before-swap',disposeFallback);
     listen(window,'pagehide',e=>{if(!e.persisted)disposeFallback();});
@@ -194,9 +229,10 @@ export default function initPalaceVR(root) {
   const scene = new THREE.Scene();
   const referencePanel = createPalaceInroomReference({scene,announce,
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
-  const atlas=createNeuralAtlas({scene,host:stage,announce});
+  const atlas=createNeuralAtlas({scene,host:stage,announce,onExperiment:openResearch});
   let atlasFixture=null, reopenAtlasXR=false;
   function openAtlas(design) {
+    research?.close();
     desk.close();
     const xr=renderer.xr.isPresenting;
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
@@ -216,6 +252,7 @@ export default function initPalaceVR(root) {
   function useAtlasFixture(ray) {
     if(!atlasFixture || !ready || environmentControls.isOpen || referencePanel.isOpen)return false;
     const hit=pickAtlasFixture(atlasFixture,ray,nav.blocksWallControl);
+    if(hit?.experiment){openResearch();return true;}
     return hit?openAtlas(hit.design):false;
   }
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
@@ -257,7 +294,11 @@ export default function initPalaceVR(root) {
   const avatarEye=new THREE.Vector3(), avatarForward=new THREE.Vector3();
   const hologram = createPalaceHologram({
     scene, disposeModel,
-    onSelect:item=>projector.caption(item?.label??''),
+    onSelect:item=>{
+      projector.caption(item?.label??'');
+      const entry=anatomyEntries.find(e=>e.id===item?.subject);
+      root.dispatchEvent(new CustomEvent('palace:anatomy',{detail:entry?anatomySearch(entry):''}));
+    },
     getView: () => ({eye:avatarEye, direction:avatarForward}),
     makeRoom() {
       const map = createRoomProjection(roomLayout, installedPlan, avatar);
@@ -266,8 +307,21 @@ export default function initPalaceVR(root) {
     }
   });
   function projectedLabel(){return hologram.selected?.label??'';}
-  listen(window,'blur',()=>hologram.grip.clear());
-  listen(document,'visibilitychange',()=>{if(document.hidden)hologram.grip.clear();});
+  function identifyAnatomy(ray,item){
+    if(!item?.anatomy || targetMenu.value!=='parts' || research?.visible)return false;
+    hologram.select(item.id);
+    const model=item.anatomy;
+    const index=model.identify(ray);
+    model.focus(index===model.active ? -1 : index);
+    announce(model.plate.structures[model.active]?.join(' · ') ?? item.label);
+    return true;
+  }
+  function cancelPresentationGrip(){
+    hologram.grip.clear();
+    research?.panel?.endGrip(null,true);
+  }
+  listen(window,'blur',cancelPresentationGrip);
+  listen(document,'visibilitychange',()=>{if(document.hidden)cancelPresentationGrip();});
   const monitors=createDesktopMonitors({scene,onChange:()=>commandMenu?.refresh()});
   function openPickedMonitor(ray){
     if(desk.isOpen||atlas.isOpen||referencePanel.isOpen||environmentControls.isOpen)return false;
@@ -451,13 +505,14 @@ export default function initPalaceVR(root) {
     locationIndex=index;
     placeMenu.value=String(index);
     place(point.id===projectorView.id?'At the hologram station. Select the brass floor plate to change models.':'At ' + point.label + '.', face?{...point,yaw:Math.atan2(point.x-face.x, point.z-face.z)}:point);
-    if(point.instrument)instruments.open({stationId:point.instrument,label:point.label});
+    if(point.instrument)instruments.open({stationId:point.instrument,label:point.label,recall:true});
+    return true;
   }
   let pendingVisit=null;
-  function visitProjector() {
+  function visitProjector(face=hologram.root?.position) {
     if (!ready || construction?.active) return;
     const index=destinations.findIndex(p=>p.id===projectorView.id);
-    if(index>=0)jumpTo(index,hologram.root?.position);
+    if(index>=0)jumpTo(index,face);
     if(!renderer.xr.isPresenting){
       canvas.focus({preventScroll:true});
       stage.scrollIntoView({block:'center'});
@@ -476,7 +531,52 @@ export default function initPalaceVR(root) {
     if(hologram.subject)hologram.dock();else hologram.show('room');
     visitProjector();
   });
+  function openResearch(setup,entry){
+    if(construction?.active){announce('Finish construction before opening the workbench.');return;}
+    commandMenu?.close();desk.close();atlas.close();referencePanel.close();environmentControls.endXR();
+    equipmentGrab?.cancelAll();resetInput();hologram.grip.clear();preview.visible=false;
+    for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
+    if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+    return launchResearch({
+      readyAt:id=>ready&&!construction?.active&&targetMenu.value==='parts'&&instruments.readyAt(id),
+      visitBench(id,specimen){
+        const index=destinations.findIndex(p=>p.instrument===id);
+        if(index<0||!jumpTo(index))return 'No clear approach to '+id+'. Check the station layout.';
+        if(instruments.active!==id)return 'The instrument is unavailable. Your specimen is still in the tray.';
+        // The canvas is inert until the caller closes the desktop dialog.
+        if(!renderer.xr.isPresenting)queueMicrotask(()=>{
+          if(closed||research?.visible||renderer.xr.isPresenting)return;
+          canvas.focus({preventScroll:true});stage.scrollIntoView({block:'center'});
+        });
+        announce('At '+id+' with '+specimen.name+'. Select Review on the operator panel to check the drawing.');
+      },
+      sendScope(result){
+        if(!result){scopePreview.clearSnapshot();return;}
+        if(!ready||construction?.active)return 'The instrument is unavailable while the room is loading or being edited.';
+        const stop=instruments.approach('09-05',nav,targets.blocksInstrument);
+        if(!stop)return 'No clear approach to scope 09-05. Check the station layout.';
+        if(!scopePreview.showSnapshot(result))return 'Both scope inputs must be free. Your BNC cables were left in place.';
+        if(targetMenu.value!=='parts')selectMode('parts');
+        const index=destinations.findIndex(p=>p.instrument==='09-05');
+        if(index>=0){locationIndex=index;placeMenu.value=String(index);}
+        instruments.close();equipmentGrab?.cancelAll();resetInput();referencePanel.close();
+        place('09-05 · MODEL · 1 ms snapshot · '+result.target.id+' gold / '+
+          (result.setup.drive?result.rival.id+' rose':'all fibers at rest')+
+          '. Reopen the workbench to clear. Patching either input also clears the display.',stop);
+        if(!renderer.xr.isPresenting){canvas.focus({preventScroll:true});stage.scrollIntoView({block:'center'});}
+      },
+      scene,hologram,visitProjector,onReadout:view=>updateAtlasSign(atlasFixture,view),canProject:()=>ready&&!construction?.active,
+      viewer:()=>{
+        if(!renderer.xr.isPresenting)return null;
+        camera.updateWorldMatrix(true,false);
+        renderer.xr.updateCamera(camera);
+        return camera;
+      }
+    },setup,entry);
+  }
+  listen(researchButton,'click',()=>openResearch());
   function visitDesk(){
+    research?.close();
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     resetInput();equipmentGrab?.cancelAll();atlas.close();referencePanel.close();environmentControls.endXR();
     const weatherUI=stage.querySelector('.palace-environment');
@@ -541,7 +641,8 @@ export default function initPalaceVR(root) {
     return consoleRay;
   }
   const hologramPointer=bindHologramPointer({
-    canvas,camera,hologram,listen,
+    canvas,camera,hologram,listen,onTap:(ray,item)=>identifyAnatomy(ray,item)||research?.target(ray,item),
+    beginShift:(ray,item)=>research?.beginShift(ray,item),
     rayFor(event){const ray=desktopPatchRay(event);ray.far=12;return ray;},
     enabled:()=>ready && !renderer.xr.isPresenting && !construction?.active && !commandMenu?.isOpen &&
       !desk.isOpen && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen &&
@@ -663,17 +764,23 @@ export default function initPalaceVR(root) {
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
+    getSpecimenAction(id){
+      const active=research?.specimen;
+      return {label:active?'Review · '+active.id.slice(-6):'Review specimen',open:()=>{
+        if(instruments.readyAt(id)&&!construction?.active)openResearch(null,id);
+      }};
+    },
     onRunningChange(id,running){
       const option=placeMenu.querySelector('option[data-bench="'+id+'"]');
       if(option)option.textContent=destinations[Number(option.value)].label+(running?' · Running':'');
       commandMenu?.refresh();
     },
     blocked:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
-  let patchStorage;
+  let patchStorage,scopePreview;
   try {patchStorage=window.localStorage;} catch {}
   patch=createBncPatchRuntime({parent:scene,targets:equipmentTargets,announce,persist:patchStorage,detailed:true,
-    onChange:()=>patchPanel?.refresh(),occluded:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
-  const scopePreview=createBncScopePreview({parent:scene,targets:equipmentTargets,state:patch.state});
+    onChange:()=>{scopePreview?.patchChanged();patchPanel?.refresh();},occluded:(origin,direction,distance)=>nav?.blocksGrab(origin,direction,distance)??false});
+  scopePreview=createBncScopePreview({parent:scene,targets:equipmentTargets,state:patch.state});
   patchPanel=createBncPatchPanel({host:stage,state:patch.state,ports:patch.ports,
     coverage:BNC_AUDIT_COUNTS,isPortRendered:patch.isPortRendered,
     onChange:()=>patch.commit(),onClose:()=>canvas.focus({preventScroll:true})});
@@ -740,6 +847,7 @@ export default function initPalaceVR(root) {
   const openingWorld=worldSession.start();
   function openCommand(page='home'){
     if(!ready||!commandMenu)return;
+    research?.close();shiftHand=shiftContact=null;
     if(commandMenu.isOpen){commandMenu.close();return;}
     hologram.grip.clear();
     desk.close();atlas.close();referencePanel.close();environmentControls.endXR();equipmentGrab?.cancelAll();resetInput();
@@ -757,11 +865,19 @@ export default function initPalaceVR(root) {
     targetMenu.value=mode;targetMenu.dispatchEvent(new Event('change'));
   }
   commandMenu=createPalaceCommandMenu({scene,host:root,
-    getState:()=>({construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
+    getState:()=>({anatomy:hologram.selected?.anatomy,construction:!!construction?.active,mode:targetMenu.value,performance:performanceMode,allDeviceDetail:allDeviceDetail[detailContext()],posture:effectivePosture(),riding:chairs.riding,ambience:ambience.level,environment:{...settings,hour:targetHour},owner:accountRole==='owner',account:sessionStatus.textContent,
       hologram:hologram.subject, hologramLabel:projectedLabel(), objects:hologram.list(), selectedObject:hologram.selected?.id, deviceView:hologram.selected?.appearance?hologram.selected.blue:null, avatar:avatar.state(), monitors:monitors.state(), locations:destinations.map((p,index)=>({index,label:p.label,control:!!p.part,instrument:!!p.instrument,running:instruments.isRunning(p.instrument),current:index===locationIndex,available:!!nav&&(p.instrument||nav.floorAt(p.x,p.z,p.y)!==null)}))}),
     getConstruction:()=>construction?.menuModel(),
     onClose:()=>{hologram.cancelLoad();commandButton.textContent='Laboratory Menu';for(const item of controllers){item.aiming=false;item.line.visible=false;}},
     dispatch(key){
+      if(key.startsWith('structure:')){
+        const model=hologram.selected?.anatomy;
+        if(!model)return {tab:'holograms'};
+        const part=key.slice(10);
+        model.focus(part==='isolate'?model.active:part==='all'?-1:Number(part),part==='isolate');
+        announce(model.plate.structures[model.active]?.join(' · ') ?? projectedLabel());
+        return {close:true};
+      }
       if(key.startsWith('object:')){
         return hologram.select(Number(key.slice(7)))?{tab:'hologram-controls'}:{note:'This projection has been removed.'};
       }
@@ -781,7 +897,8 @@ export default function initPalaceVR(root) {
         if(id==='dock'){hologram.dock();returnToModel();visitProjector();return {close:true};}
         const revision=commandMenu.revision;
         const wanted=()=>commandMenu.isOpen && commandMenu.revision===revision;
-        const promise=hologram.show(id,wanted,commandMenu.getEntry(id)).then(shown=>{
+        const entry=anatomyEntries.find(e=>e.id===id) ?? commandMenu.getEntry(id);
+        const promise=hologram.show(id,wanted,entry).then(shown=>{
           if(shown && wanted()){returnToModel();visitProjector();announce('Added '+projectedLabel()+' to the atrium.');}
           return hologram.message;
         });
@@ -812,6 +929,7 @@ export default function initPalaceVR(root) {
         const mode=key.slice(5);selectMode(mode);
         return {tab:mode==='construction'?'build':'modes',close:mode==='patch'};
       }
+      if(key==='research'){openResearch();return {close:true};}
       if(key==='atlas'||key==='desk'){if(construction?.active)return {note:'Exit construction to use scientific exhibits.'};commandMenu.close();if(key==='atlas')visitAtlas();else visitDesk();return {close:true};}
       if(key.startsWith('location:')||key==='entrance'){const i=key==='entrance'?destinations.findIndex(p=>p.id===nav.spawn.id):Number(key.slice(9));if(i<0&&nav.spawn){place(null,nav.spawn);return {close:true};}const p=destinations[i];if(!p||(!p.instrument&&nav.floorAt(p.x,p.z,p.y)===null))return {note:'Location is blocked by the current layout.'};jumpTo(i);return {close:true};}
       if(key.startsWith('build:')){
@@ -838,6 +956,7 @@ export default function initPalaceVR(root) {
   listen(monitorsButton,'click',()=>{commandMenu?.close();openCommand('monitors');});
   function toggleConstruction(){
     if(!ready||!construction)return;
+    research?.close();
     if(construction.active){construction.exit();return;}
     desk.close();atlas.close();referencePanel.close();environmentControls.endXR();
     equipmentGrab?.cancelAll();resetInput();preview.visible=false;
@@ -851,9 +970,9 @@ export default function initPalaceVR(root) {
   // makes equipmentGrab.enabled false for this event, so the bench stays bolted down.
   let atlasSqueezeConsumed=false;
   for(const {controller,grip,handSpace} of controllers){
-    const releaseGrip=()=>{
+    const releaseGrip=(cancel=false)=>{
       for(const space of [grip,handSpace.joints.wrist]){
-        if(space){hologram.grip.release(space);chairs.release(space);}
+        if(space){research?.panel?.endGrip(space,cancel);hologram.grip.release(space);chairs.release(space);}
       }
     };
     const squeeze=e=>{
@@ -866,6 +985,10 @@ export default function initPalaceVR(root) {
       controller.getWorldQuaternion(rayQuat);
       referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
       referenceRay.far=4;
+      if(shiftHand || research?.panel?.holding)return;
+      if(research?.panel?.visible && !hologram.grip.active && !patch.isHolding() &&
+         !controllers.some(h=>equipmentGrab?.isHolding(h.controller)) &&
+         research.panel.startGrip(referenceRay.ray,e.optical?handSpace.joints.wrist:grip))return;
       if(!atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && !patch.isHolding() &&
           !controllers.some(h => chairs.pushing(h.grip) || chairs.pushing(h.handSpace.joints.wrist) || equipmentGrab?.isHolding(h.controller)) &&
           hologram.grip.start(e.optical ? handSpace.joints.wrist : grip, referenceRay, nav.blocksWallControl)) {
@@ -873,6 +996,7 @@ export default function initPalaceVR(root) {
         preview.visible=false;
         return;
       }
+      if(research?.visible)return;
       if(chairs.riding&&!atlas.isOpen&&!environmentControls.isOpen&&!referencePanel.isOpen
         &&!controllers.some(h=>equipmentGrab?.isHolding(h.controller))&&chairs.grip(e.optical ? handSpace.joints.wrist : grip,nav))return;
       const wasOpen=atlas.isOpen;
@@ -884,11 +1008,11 @@ export default function initPalaceVR(root) {
     controller.addEventListener('squeezestart',squeeze);
     controller.addEventListener('squeezeend',e=>{
       if(e.data?.hand && !e.optical)return;
-      releaseGrip();
+      releaseGrip(!!e.lost);
       if(e.lost && construction?.placing)construction.cancel();
       else construction?.gripEnd(controller);
     });
-    controller.addEventListener('disconnected',()=>{releaseGrip();if(construction?.placing)construction.cancel();});
+    controller.addEventListener('disconnected',()=>{releaseGrip(true);if(construction?.placing)construction.cancel();});
     abort.signal.addEventListener('abort',()=>controller.removeEventListener('squeezestart',squeeze),{once:true});
   }
   equipmentGrab = createEquipmentGrab({
@@ -900,7 +1024,7 @@ export default function initPalaceVR(root) {
     },
     wholeStation: () => targetMenu.value === 'station',
     patchMode: () => targetMenu.value==='patch', patchHover: ray=>patch.hover(ray),
-    enabled: () => ready && !closed && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
+    enabled: () => ready && !closed && !shiftHand && !research?.visible && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
@@ -938,6 +1062,18 @@ export default function initPalaceVR(root) {
     const distance=Math.hypot(target.x-rayOrigin.x,target.y-rayOrigin.y,target.z-rayOrigin.z);
     return distance<=18 ? {target,distance} : null;
   }
+  function moveContact(finish=false){
+    if(!shiftHand)return;
+    const hand=shiftHand.controller;
+    if(!hand.visible||construction?.active||!renderer.xr.isPresenting){
+      shiftHand=shiftContact=null;return;
+    }
+    hand.getWorldPosition(referenceRay.ray.origin);
+    hand.getWorldQuaternion(rayQuat);
+    referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
+    shiftContact(referenceRay,finish);
+    if(finish)shiftHand=shiftContact=null;
+  }
   for (const item of controllers) {
     item.controller.addEventListener('selectstart', e=>{
       item.aiming=false;
@@ -946,12 +1082,21 @@ export default function initPalaceVR(root) {
       unlockSound();
       if(commandMenu?.isOpen){commandMenu.select(item.controller);return;}
       if(construction?.active){construction.click(construction.setRay(item.controller));return;}
-      if (hologram.grip.active || equipmentGrab.isHolding(item.controller)) return;
+      if (shiftHand || hologram.grip.active || research?.panel?.holding || equipmentGrab.isHolding(item.controller)) return;
       if (renderer.xr.isPresenting && item.controller.visible && e.data?.targetRayMode==='tracked-pointer') {
         item.controller.getWorldPosition(referenceRay.ray.origin);
         item.controller.getWorldQuaternion(rayQuat);
         referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
         referenceRay.far=4;
+        if(research?.panel?.select(referenceRay.ray))return;
+        if(ready&&!atlas.isOpen&&!desk.isOpen&&!referencePanel.isOpen&&!environmentControls.isOpen){
+          const hit=hologram.pick(referenceRay,null,nav.blocksWallControl);
+          if(identifyAnatomy(referenceRay,hit?.item))return;
+          const shift=research?.beginShift(referenceRay,hit?.item);
+          if(shift){shiftHand=item;shiftContact=shift;return;}
+          if(research?.target(referenceRay,hit?.item))return;
+        }
+        if(research?.visible)return;
         if(useProjector(referenceRay) || openPickedMonitor(referenceRay))return;
         if(atlas.isOpen){atlas.select(referenceRay);return;}
         if(pickChair(referenceRay) || useDesk(referenceRay) || desk.isOpen)return;
@@ -972,15 +1117,15 @@ export default function initPalaceVR(root) {
         item.aiming=!environmentControls.isOpen;
         return;
       }
-      item.aiming=!desk.isOpen && !atlas.isOpen && !referencePanel.isOpen && !environmentControls.selectXR(item.controller);
+      item.aiming=!research?.visible && !desk.isOpen && !atlas.isOpen && !referencePanel.isOpen && !environmentControls.selectXR(item.controller);
     });
-    item.controller.addEventListener('disconnected',()=>{instruments.release(controllers.indexOf(item));item.aiming=false;item.line.visible=false;});
+    item.controller.addEventListener('disconnected',()=>{if(shiftHand===item)shiftHand=shiftContact=null;item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',e=>{
-      if(!equipmentGrab.isHolding(item.controller))instruments.release(controllers.indexOf(item));
+      if(shiftHand===item){moveContact(true);return;}
       if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible || !item.controller.visible)){
         item.aiming=false;item.line.visible=false;return;
       }
-      if(commandMenu?.isOpen||construction?.active||hologram.grip.active)return;
+      if(research?.visible||commandMenu?.isOpen||construction?.active||hologram.grip.active)return;
       if (equipmentGrab.isHolding(item.controller)) {item.aiming=false;item.line.visible=false;preview.visible=false;return;}
       if (!item.aiming || desk.isOpen || atlas.isOpen || referencePanel.isOpen || !renderer.xr.isPresenting) return;
       const hit=landing(item);item.aiming=false;item.line.visible=false;preview.visible=false;
@@ -1065,6 +1210,26 @@ export default function initPalaceVR(root) {
     }
     buildChord=chord;buildX=x;buildY=y;buildA=a;buildB=b;
     if(chord)return;
+    if(shiftHand){moveContact();preview.visible=false;return;}
+    if(reopenResearchXR){reopenResearchXR=false;openResearch();}
+    if(research?.panel?.visible){
+      const panel=research.panel;
+      camera.updateWorldMatrix(true,false);renderer.xr.updateCamera(camera);
+      panel.tick(camera);
+      let hovered=false;
+      for(const item of controllers){
+        item.aiming=false;item.line.visible=item.controller.visible&&!panel.holding;
+        if(!item.line.visible)continue;
+        item.controller.getWorldPosition(referenceRay.ray.origin);
+        item.controller.getWorldQuaternion(rayQuat);
+        referenceRay.ray.direction.set(0,0,-1).applyQuaternion(rayQuat);
+        item.line.scale.z=1.2;item.line.material.color.setHex(0xd9bb82);
+        if(!hovered)hovered=panel.hover(referenceRay.ray);
+      }
+      if(!hovered)panel.hover(null);
+      nextControlHeld=x;nextPlaceHeld=a;preview.visible=false;
+      return;
+    }
     if(reopenAtlasXR){reopenAtlasXR=false;renderer.xr.updateCamera(camera);openAtlas();}
     if(atlas.isOpen || desk.isOpen){
       // Keep an aiming ray on the inspection plane while disabling locomotion and teleport.
@@ -1118,6 +1283,7 @@ export default function initPalaceVR(root) {
     enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
     placeMenu.disabled=!ready||!!construction?.active;
     hologramButton.disabled=!ready || !!construction?.active || renderer.xr.isPresenting;
+    researchButton.disabled=!!construction?.active;research?.refresh();
     projectorButton.disabled=resetEquipment.disabled=!ready||!!construction?.active;
     buildButton.disabled=!ready||!construction;commandButton.disabled=monitorsButton.disabled=avatarButton.disabled=!ready;
     patchButton.disabled=!ready||!!construction?.active||renderer.xr.isPresenting;
@@ -1154,6 +1320,7 @@ export default function initPalaceVR(root) {
     patchPanel.hide();
     avatar.sessionChange();
     if(desk.isOpen)desk.open(true);
+    reopenResearchXR=!!research?.visible;research?.close();
     reopenAtlasXR=atlas.isOpen;atlas.close();
     referencePanel.close();
     syncWeatherActivity();
@@ -1167,6 +1334,7 @@ export default function initPalaceVR(root) {
     for(const item of controllers)item.gestures.reset();
     avatar.sessionChange();
     commandMenu?.close();menuPressed=false;construction?.sessionEnd();
+    shiftHand=shiftContact=null;reopenResearchXR=false;research?.close();
     reopenAtlasXR=false;atlas.close();
     referencePanel.close();
     environmentControls.endXR();
@@ -1233,6 +1401,7 @@ export default function initPalaceVR(root) {
         patch.aim(referenceRay,eyePosition,time);
       }
       avatar.update(avatarEye,avatarForward,feet.y,controllers,dt,renderer.xr.isPresenting,effectivePosture());
+      if(!construction?.active)research?.tick(time/1000);
       hologram.update(avatarEye, avatarForward, feet.y);
       projector.update(hologram.projecting,hologram.selected);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
@@ -1255,6 +1424,9 @@ export default function initPalaceVR(root) {
       equipmentGrab.update(time,gripAxes);
       scopePreview.update(time,eyePosition);
     }
+    // Loading and the modal desk cover the canvas. Keep clocks and assets
+    // progressing without submitting hidden frames to the headset or GPU.
+    if(!renderer.xr.isPresenting && (research?.visible || !ready))return;
     renderer.render(scene,camera);
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
@@ -1421,10 +1593,12 @@ export default function initPalaceVR(root) {
         lamps.setBenchSources(furniture.lampSources());
         lamps.update();
         atlasFixture=makeAtlasFixture();scene.add(atlasFixture);
-        atlasFixture.updateMatrixWorld(true);
+        atlasFixture.updateMatrixWorld(true);research?.refresh();
         targets.attachTables(furniture);
         nav = originalNav = navigation;
-        await hologram.show('room');
+        if(!directAnatomy || !await hologram.show(directAnatomy.id,()=>!closed,directAnatomy)){
+          await hologram.show('room');
+        }
         if(closed)return;
         for (const point of [deskView,workbenchView,workstationView,nav.spawn]){
           for(const lateral of [.52,-.52,.8,-.8,0]){
@@ -1483,7 +1657,8 @@ export default function initPalaceVR(root) {
         addGroup('Exterior viewpoints', EXTERIOR_VIEWS.filter(view =>
           nav.floorAt(view.x,view.z,view.y)===view.y));
         addGroup('Working controls', revisedControls.filter(p=>nav.floorAt(p.x,p.z,p.y??0)!==null));
-        const requested = pendingVisit ?? new URL(location.href).searchParams.get('location');
+        const requested = pendingVisit ?? new URL(location.href).searchParams.get('location') ??
+          (directAnatomy ? projectorView.id : null);
         pendingVisit=null;
         const start = destinations.find(point => point.id === requested) ?? nav.spawn;
         locationIndex = Math.max(0, destinations.indexOf(start));
@@ -1519,6 +1694,10 @@ export default function initPalaceVR(root) {
         const names = { machines: 'the equipment', forest: 'the jungle', lighting: 'the hall lighting' };
         announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Select Retry to load it again.');
         retry.hidden=false;
+      }else if(directAnatomy && !hologram.selected?.anatomy){
+        announce('Anatomy model unavailable. Open Hologram controls and choose Anatomy atlas to retry.');
+      }else if(directAnatomy){
+        announce(projectedLabel()+' · Select a surface to identify it. Drag to rotate, scroll to zoom or grip in VR.');
       }else{
         announce(renderer.xr.isPresenting?'VR session active.':xrAvailable?'Ready to walk. Select Enter VR to use your headset.':'Ready to walk. Open this page in Meta Quest Browser to enter VR.');
       }
@@ -1534,7 +1713,7 @@ export default function initPalaceVR(root) {
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
-    hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
+    research?.dispose();hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
     workingDetail?.dispose();equipmentLOD?.dispose();
     targets.dispose();
     furniture?.dispose();
@@ -1556,7 +1735,8 @@ export default function initPalaceVR(root) {
   listen(window,'pagehide',e=>{if(!e.persisted)dispose();});
   // A slow forest download must not gate the scientific bench. Navigation still
   // installs the requested bench viewpoint as soon as the room mesh arrives.
-  if(directAtlas) openAtlas();
+    if(reviewEntry==='foundry')openResearch(null,'foundry');
+    else if(directResearch)openResearch();else if(directAtlas) openAtlas();
   load();
   return dispose;
 }

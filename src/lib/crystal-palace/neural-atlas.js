@@ -20,7 +20,7 @@ const sharedNote='Geometric comparison only. No activation, threshold, or select
 const routing='Regeneration changes anatomy. Carrying the selected axon ID into an opening is an assumed teaching correspondence, not measured routing.';
 const linkedSolver='<a href="/simulations/biohybrid-axon-interface/" target="_blank" rel="noopener noreferrer">Explore the separate axon-interface solver</a> (different synthetic anatomy; its predictions do not apply to this bench).';
 
-export function createNeuralAtlas({scene,host,announce=()=>{}}){
+export function createNeuralAtlas({scene,host,announce=()=>{},onExperiment}){
  let storage;try{storage=window.localStorage;}catch{}
  const tray=createAtlasTray(storage);
  let showing=false,immersive=false,focusBack,tab='bench',left='cuff',right='intrafascicular',target=AXON_IDS.includes('A09')?'A09':AXON_IDS[0],zoom=1,active='cuff',draft=null,selected=null,status='',filters={},xrCatalogIndex=0,xrFilterIndex=0,typing=null;
@@ -56,9 +56,15 @@ export function createNeuralAtlas({scene,host,announce=()=>{}}){
   const r=sectionReadout(shape(id));if(!r?.contacts?.length)return '';
   return `<p class="na-caption"><b>Illustrative straight-line distance:</b> ${r.contacts.map(c=>`${h(c.id)} to ${h(target)}: ${c.targetDistanceUm.toFixed(1)} μm, nearest other fiber ${h(c.nearestOtherId)} (${c.nearestOtherDistanceUm.toFixed(1)} μm)`).join(' · ')}.</p>`;
  }
+ function experiment(id){
+  const setup=shape(id);
+  close();
+  onExperiment?.({...setup,name:id==='variant'?variant()?.name:undefined});
+ }
  function pane(side,id){
   return `<article class="na-pane"><label>Design ${side==='left'?'A':'B'} <select data-field="${side}">${[...benchIds,...(variant()?['variant']:[])].map(v=>option(v,names(v),id)).join('')}</select></label>
   <canvas width="540" height="380" data-section="${h(id)}" aria-label="${h(names(id))} schematic cross-section"></canvas>
+  ${onExperiment?button('experiment:'+id,side==='left'?'Test design A':'Test design B'):''}
   ${geometryText(id)}
   ${id==='variant'?'<span class="na-badge">Your hypothesis</span><p>No measurements for this variant. Contact role, return and independent control are untested.</p>':evidence(byId(id))}
   </article>`;
@@ -115,6 +121,7 @@ export function createNeuralAtlas({scene,host,announce=()=>{}}){
    switch(act){
     case 'close':close();return;
     case 'tab':setTab(id);break;
+    case 'experiment':experiment(id);return;
     case 'swap':[left,right]=[right,left];break;
     case 'duplicate':draftNew();break;
     case 'save':doSave();break;
@@ -224,6 +231,10 @@ export function createNeuralAtlas({scene,host,announce=()=>{}}){
    }
    word(routing,45,870,{w:1330,size:24,max:2,color:'#d3b990'});
    if(left==='microchannel'||right==='microchannel')xrButton('Duplicate microchannel',45,928,365,50,draftNew);
+   if(onExperiment){
+    xrButton('Test design A',700,928,328,50,()=>experiment(left));
+    xrButton('Test design B',1042,928,353,50,()=>experiment(right));
+   }
    xrButton('Swap designs',430,928,240,50,()=>[left,right]=[right,left]);
   }else if(tab==='catalog'){
    const [filterKey,label]=facets[xrFilterIndex];

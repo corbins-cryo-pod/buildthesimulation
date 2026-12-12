@@ -1,4 +1,4 @@
-import {CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace} from 'three';
+import {CanvasTexture, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace} from 'three';
 
 const rowsPerPage=6, width=840, height=760;
 const normalize=text=>String(text??'').trim().replace(/\s+/g,' ');
@@ -54,49 +54,129 @@ export function replayPanelControl(doc,key,index) {
   return item.run(index);
 }
 
-export function createInstrumentPanel(title,doc,close,fixture) {
+// Standalone camera presets operate the iframe's studio camera only. Omit
+// these and standalone download bars from the visible menu, while retaining
+// the original element ordinals and old control keys for saved replays.
+// Section and cutaway toggles really do alter the mirrored scene.
+function roomControl({el,caption}){
+  if(el.tagName!=='BUTTON')return true;
+  if(/cutaway|section|layer|explode|hide|reveal/i.test(caption))return true;
+  if(el.closest('#cameras,#views,#utility,.downloads'))return false;
+  if(el.closest('.tools')&&/^(overview|.+-view|close|face|side|rear|enter)$/.test(el.id))return false;
+  if(el.closest('.bar')&&/^(overview|top|detail)$/.test(el.id))return false;
+  if(el.closest('.buttons')&&/^(whole|close|closeup)$/.test(el.id))return false;
+  return !/^(?:v-|view-|view$|viewReset$)/i.test(el.id);
+}
+function isSelected(el){
+  return el.getAttribute('aria-pressed')==='true'||el.getAttribute('aria-checked')==='true'||
+    (el.type==='radio'||el.type==='checkbox')&&el.checked;
+}
+
+export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction) {
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
   const mesh=new Mesh(new PlaneGeometry(.46,.46*height/width),new MeshBasicMaterial({map:texture,side:DoubleSide,toneMapped:false}));
   mesh.name=title+' · Operator panel';
-  let page=0, last='',buttons=[];
+  const station=/^(\d\d-\d\d)\s*·\s*(.+)$/.exec(title);
+  let page=0, last='',buttons=[],moving=false;
+  // Panel poses are local to this visit. They must never enter the station
+  // placement registry, instrument clock or saved simulation event stream.
+  function beginMove(){
+    if(moving||!mesh.parent)return null;
+    moving=true;
+    mesh.updateMatrix();
+    const start=mesh.matrix.clone(),local=new Matrix4();
+    function apply(matrix){
+      matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
+      mesh.updateMatrixWorld(true);
+    }
+    return {
+      object:mesh,
+      update(world){
+        if(!mesh.parent)return;
+        mesh.parent.updateWorldMatrix(true,false);
+        apply(local.copy(mesh.parent.matrixWorld).invert().multiply(world));
+      },
+      release(){moving=false;return !!mesh.parent;},
+      cancel(){if(mesh.parent)apply(start);moving=false;}
+    };
+  }
+  function resize(step){
+    const scale=Math.min(1.75,Math.max(.75,Math.round(mesh.scale.x*4+step)/4));
+    mesh.scale.setScalar(scale);
+    mesh.updateMatrixWorld(true);
+  }
+  function toggleOpacity(){
+    const m=mesh.material;
+    m.opacity=m.opacity===1 ? .78 : 1;
+    m.transparent=m.opacity<1;
+    m.depthWrite=!m.transparent;
+    m.needsUpdate=true;
+  }
   function render() {
-    const items=controls(doc),pages=Math.max(1,Math.ceil(items.length/rowsPerPage));
+    const items=controls(doc).filter(roomControl),pages=Math.max(1,Math.ceil(items.length/rowsPerPage));
     page=Math.min(page,pages-1);
     const shown=items.slice(page*rowsPerPage,(page+1)*rowsPerPage);
     const status=normalize(doc.querySelector('[role=status],#message,#msg,#feedback,#notice,#status')?.textContent);
-    const signature=JSON.stringify([page,pages,status,fixture?.available(),fixture?.visible(),shown.map(x=>[x.caption,x.el.disabled])]);
+    const review=normalize(getSpecimenAction?.()?.label);
+    const signature=JSON.stringify([page,pages,status,review,fixture?.available(),fixture?.visible(),mesh.material.opacity,
+      Math.round(mesh.scale.x*100),shown.map(x=>[x.caption,x.el.disabled,isSelected(x.el)])]);
     if(signature===last)return;
     last=signature;buttons=[];
-    ctx.fillStyle='#20312f';ctx.fillRect(0,0,width,height);
-    ctx.strokeStyle='#baaa82';ctx.lineWidth=6;ctx.strokeRect(3,3,width-6,height-6);
+    ctx.fillStyle='#242522';ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle='#bfa16a';ctx.lineWidth=5;ctx.strokeRect(3,3,width-6,height-6);
     function text(line,x,y,size,max,color='#f4efdb'){ctx.font='500 '+size+'px sans-serif';ctx.fillStyle=color;ctx.fillText(line,x,y,max);}
-    text(title,28,51,35,545);
-    function button(x,y,w,h,caption,act,disabled=false,key) {
-      ctx.fillStyle=disabled?'#263533':'#374b47';ctx.fillRect(x,y,w,h);
-      text(caption,x+14,y+h*.68,30,w-28,disabled?'#9ca6a1':'#faf5df');
+    for(let i=0;i<3;i++){ctx.fillStyle='#d4b775';ctx.fillRect(25,23+i*12,42,5);}
+    text('MOVE',22,72,15,53,'#d4b775');
+    text('OPERATOR PANEL'+(station?'    /    '+station[1]:''),86,31,18,483,'#d4b775');
+    text(station?.[2]||title,86,66,32,483);
+    function button(x,y,w,h,caption,act,disabled=false,key,selected=false,fill='#524633') {
+      ctx.fillStyle=disabled?'#30312e':key?(selected?'#475a4a':'#393c37'):fill;ctx.fillRect(x,y,w,h);
+      if(key){
+        ctx.fillStyle=disabled?'#575752':selected?'#a9d8b3':'#bfa16a';
+        ctx.fillRect(x,y,6,h);
+      }
+      if(caption==='−'||caption==='+')text(caption,x+w/2-11,y+h*.68,37,40,disabled?'#a8aaa2':'#faf5df');
+      else text(caption,x+(key?23:14),y+h*.68,h<60?26:30,w-(selected?135:38),disabled?'#a8aaa2':'#faf5df');
+      if(selected)text('ACTIVE',x+w-96,y+h*.64,20,80,'#ccecd1');
       if(!disabled)buttons.push({x,y,w,h,label:caption,act,key});
     }
     button(590,14,226,52,'Pause & save',close);
-    shown.forEach(({caption,el,run,key},i)=>button(24,84+i*76,792,64,caption,run,el.disabled,key));
-    text(status,25,585,23,790);
+    shown.forEach(({caption,el,run,key},i)=>button(24,84+i*76,792,64,caption,run,el.disabled,key,isSelected(el)));
+    text(status,25,572,24,790,'#e5cf9b');
+    // Keep the page and fixture hit zones at their established positions.
+    button(24,600,187,80,'Previous',()=>page--,page===0);
+    text((page+1)+' / '+pages,250,review?613:650,review?20:29,130);
+    text('Size  '+Math.round(mesh.scale.x*100)+'%',418,review?613:650,review?20:26,156,'#d4b775');
+    if(review){
+      // Keep this local navigation action outside the exhibit's replay keys.
+      // A saved pointer hit must not silently switch to a different specimen.
+      button(224,622,371,58,review,()=>{
+        const current=getSpecimenAction();
+        if(!moving&&mesh.parent&&normalize(current?.label)===review)current.open();
+      },false,undefined,false,'#255a4c');
+    }
+    button(608,600,208,80,'Next',()=>page++,page+1>=pages);
+    button(24,692,87,56,'−',()=>resize(-1),mesh.scale.x<=.751);
+    button(124,692,87,56,'+',()=>resize(1),mesh.scale.x>=1.749);
     if(fixture?.available()){
       const caption=fixture.visible()?'Hide training fixture':'Show training fixture';
-      button(250,710,340,40,caption,fixture.toggle);
-    }
-    if(page>0)button(24,631,230,78,'Previous',()=>page--);
-    text((page+1)+' / '+pages,373,679,26,130);
-    if(page+1<pages)button(573,631,241,78,'Next',()=>page++);
+      button(224,692,371,56,caption,fixture.toggle);
+    }else text('Drag title to move',271,730,24,289,'#d4b775');
+    button(608,692,208,56,mesh.material.transparent?'Make solid':'Translucent',toggleOpacity);
     texture.needsUpdate=true;
   }
   function pick(ray) {
     const hit=ray.intersectObject(mesh,false)[0];if(!hit?.uv)return null;
     const x=hit.uv.x*width,y=(1-hit.uv.y)*height;
+    if(!moving&&x<583&&y<79)return {...hit,label:'Move operator panel',beginMove,press(){}};
     const btn=buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
-    if(!btn)return null;
+    // Solid or dimmed, a panel must never pass a trigger through a gap or
+    // disabled button to equipment behind it.
+    if(moving||!btn)return {...hit,label:moving?'Moving panel':title,press(){}};
     return {...hit,label:btn.label,controlKey:btn.key,press(index){const end=btn.act(index);if(mesh.parent)render();return typeof end==='function'?cancelled=>{end(cancelled);if(mesh.parent)render();}:null;}};
   }
   render();
-  return {mesh,render,pick,dispose(){mesh.removeFromParent();texture.dispose();mesh.material.dispose();mesh.geometry.dispose();}};
+  return {mesh,render,pick,get moving(){return moving;},dispose(){mesh.removeFromParent();texture.dispose();mesh.material.dispose();mesh.geometry.dispose();}};
 }

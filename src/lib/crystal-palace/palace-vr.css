@@ -109,3 +109,11 @@
   background:#142923;color:#fff5da;white-space:pre-line;
   font:500 .9rem/1.35 system-ui,sans-serif;
 }
+.palace-actions .palace-research-enter,.palace-fallback-intro button {
+  background:#ead2a4; color:#242b23; border:1px solid #ad9260; cursor:pointer;
+}
+.palace-research-fallback > :is(canvas,.palace-touch,.palace-hologram-open) {display:none}
+.palace-fallback-intro {position:absolute;inset:0;display:grid;place-content:center;justify-items:center;padding:20px;text-align:center;color:#ede5ce;line-height:1.4}
+.palace-fallback-intro strong {font:normal 1.7rem Georgia,serif}
+.palace-fallback-intro p {max-width:45ch;margin:14px 0}
+.palace-fallback-intro button {font:inherit;padding:.6em .9em}
