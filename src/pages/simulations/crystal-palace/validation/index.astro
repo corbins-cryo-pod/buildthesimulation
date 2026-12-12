@@ -1,0 +1,16 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+---
+<Layout pageTitle="Neuron validation · Simulation Laboratory" wide={true} compactHeader={true} description="Compare Allen human cortical recordings with matched active-cell simulations and test a released four-site array.">
+  <div data-neuron-validation></div>
+  <noscript>Enable JavaScript to run the workstation.</noscript>
+</Layout>
+<script>
+  import {createValidation} from '../../../../lib/crystal-palace/validation/workstation.js';
+  const host=document.querySelector('[data-neuron-validation]');
+  if(host){
+    const bench=createValidation({host,standalone:true});
+    bench.open();
+    document.addEventListener('astro:before-swap',()=>bench.dispose(),{once:true});
+  }
+</script>

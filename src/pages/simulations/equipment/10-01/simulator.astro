@@ -25,7 +25,7 @@ const fmt=(v:number)=>Number(v.toPrecision(9)).toString();
 ---
 <Layout pageTitle="MultiClamp 700B · passive model cell" wide={true}>
 <article class="equipment mcc">
-<nav class="eq-nav"><a href="/simulations/equipment/10-01/">← 10-01 equipment record</a><a href="#reference">Photographs & drawings</a><a href="#verify">Verification</a><a href="#files">Model & files</a></nav>
+<nav class="eq-nav"><a href="/simulations/crystal-palace/validation/">Neuron validation</a><a href="/simulations/equipment/10-01/">← 10-01 equipment record</a><a href="#reference">Photographs & drawings</a><a href="#verify">Verification</a><a href="#files">Model & files</a></nav>
 <header><p class="eq-meta">EQUIPMENT 10-01 · ELECTROPHYSIOLOGY</p><h1>MultiClamp 700B</h1><p class="eq-lede">Inject a current step into an electronic model cell and watch its voltage rise. Switch to voltage clamp to see how the very same load draws a transient current.</p></header>
 <div class="bench"><section class="panel"><h2>Instrument bench</h2><div id="mc-view"><img src={asset+'front.png'} alt="Original 700B front view; interactive model loads above this preview" width="720" height="390"/></div><p id="mc-model" role="status">Loading the instrument…</p>
 <div class="buttons" aria-label="Instrument viewpoints">{[['full','Reset view'],['face','Controls'],['cell','Electronic load'],['rear','Rear ports']].map(([v,s])=><button data-view={v}>{s}</button>)}<button id="mc-vr" hidden>Enter VR</button></div><p class="note">Drag to orbit, pinch or scroll to zoom. Select the power switch or model cell in 3D, or use the buttons at right. Only channel 1 is active.</p></section>

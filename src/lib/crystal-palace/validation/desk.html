@@ -1,0 +1,90 @@
+<div class="nv-title">
+  <div><small>Crystal Palace  /  Electrophysiology  ·  10–01</small><h2>Neuron validation</h2></div>
+  <div class="nv-row"><button data-action="export">Export run ↓</button><button data-action="close">Close ×</button></div>
+</div>
+<nav aria-label="Validation experiments">
+  <button data-page="0">01 &nbsp; Recorded cell</button>
+  <button data-page="1">02 &nbsp; Current clamp</button>
+  <button data-page="2">03 &nbsp; Array test</button>
+  <button data-page="3">04 &nbsp; Joint trials</button>
+</nav>
+<div class="nv-grid">
+  <aside>
+    <div data-mode="0">
+      <small>Allen Cell Types / NWB</small>
+      <label>Recording sweep<select name="sweep"></select></label>
+      <label>Voltage reference<select name="offset"><option value="-14">Junction adjusted (−14 mV)</option><option value="0">As recorded</option></select></label>
+    </div>
+    <div data-mode="1">
+      <small>Virtual current clamp</small>
+      <label>Human specimen<select name="cell"></select></label>
+      <div class="nv-cols"><label>Step · pA<input type="number" name="amp" min="-220" max="1600" value="100"></label>
+        <label>Width · ms<input type="number" name="width" min="1" max="1000" value="40"></label></div>
+      <label>Holding current · pA<input type="number" name="bias" min="-150" max="150" value="0" step="any"></label>
+    </div>
+    <div data-mode="0 1">
+      <label>Cell model<select name="variant"><option value="branched">Reconstructed dendrites</option><option value="soma">Isolated soma</option></select></label>
+      <div class="nv-cols"><label>Step · µs<select name="dt"><option>5</option><option>2.5</option></select></label>
+        <label>Mesh · µm<select name="dx"><option>40</option><option>20</option></select></label></div>
+      <button class="nv-primary" data-action="run">Run solver</button>
+      <div class="nv-cell"><canvas aria-label="Neuron morphology, drag horizontally to rotate"></canvas><span></span></div>
+      <button data-action="project">Project cell in atrium</button>
+    </div>
+    <div data-mode="2">
+      <small>Fabrication / release 10</small>
+      <b data-recipe></b>
+      <div class="nv-row"><button data-action="recipe">Import run</button><button data-action="reset">Reference</button></div>
+      <input name="recipe" type="file" accept=".json" hidden>
+      <button data-action="local">Use saved fabrication</button>
+      <label>Drive per active site · µA<input type="number" name="drive" min="0" max="100" step="any" value="20"></label>
+      <label>Minimum arbor gap · µm<select name="gap"><option>5</option><option selected>10</option><option>20</option><option>40</option><option>80</option></select></label>
+      <label>Integration step · µs<select name="arrayDt"><option>5</option><option>2.5</option></select></label>
+      <button class="nv-primary" data-action="array">Test four commands</button>
+      <p>The contact masks are rebuilt from the released recipe. Open, shorted, covered and unintentionally exposed layouts are rejected.</p>
+      <a href="/simulations/microfabrication/" target="_blank">Open Microfabrication ↗</a>
+    </div>
+    <div data-mode="3">
+      <small>Simultaneous binary events</small>
+      <p>Import one row per trial with three simultaneous responses. Assign a separate condition to each delivered stimulus and state.</p>
+      <button class="nv-primary" data-action="trials">Load trial CSV</button>
+      <input type="file" name="trials" accept=".csv" hidden>
+      <button data-action="template">Example CSV ↓</button>
+      <p>Header and sample row</p><code>condition,trial,A,B,C<br>fixed01,1,1,0,0</code>
+      <p>Use 0 or 1. IDs may use letters, numbers, periods, dashes or underscores. Files stay on this device.</p>
+    </div>
+  </aside>
+  <div class="nv-main">
+    <div role="status" class="nv-status"><span></span><button data-action="cancel" hidden>Cancel</button></div>
+    <div data-mode="0 1 2" data-display>
+      <div class="nv-chart">
+        <div class="nv-row nv-cap"><strong data-caption></strong><span data-duration></span></div>
+        <div class="nv-row nv-series"></div>
+        <canvas class="nv-plot" aria-label="Aligned somatic voltages and command timing"></canvas>
+        <input type="range" name="cursor" aria-label="Inspect trace sample" min="0" step="1">
+        <div class="nv-cursor"></div>
+      </div>
+      <div data-results></div>
+    </div>
+    <div data-mode="3">
+      <h3>Do A and B respond independently?</h3>
+      <p data-illustration>Both examples have 50% response rates. They differ in how often the two cells fire together. Try your own measured events to replace the illustrative examples.</p>
+      <div data-pairs></div>
+      <p>Δ = P(A and B) − P(A)P(B), within one condition. A positive value means more joint events than expected under independence. The conservative 95% bounds use three simultaneous Hoeffding bounds per row under independent, identically distributed repeats. A range spanning zero is inconclusive.</p>
+      <p>Cell C monitors off-target events. The histograms cover all eight ABC patterns. Pairwise independence alone cannot establish three-way independence. A silent cell cannot demonstrate useful control.</p>
+    </div>
+    <div data-mode="0 1">
+      <div class="nv-row"><button data-action="analog">Digidata input ↓</button><button data-action="csv">Trace CSV ↓</button><button data-action="save">Save comparison</button><button data-action="restore">Recall saved</button></div>
+      <p data-note></p>
+      <details><summary>Measurement methods &amp; sources</summary>
+        <p data-mode="0">Allen Institute, <a target="_blank" href="https://celltypes.brain-map.org/experiment/electrophysiology/571654895">Cell Types Database, 571654895</a> · <a href="https://api.brain-map.org/api/v2/well_known_file_download/618228920">Original NWB</a>. The short windows use 50 kHz samples. Long windows use every fifth sample (10 kHz). The preliminary test pulse is excluded. The model uses the main square step and adds the reported bias as a constant holding current. Raw voltage is retained. The −14 mV option adds the fitted junction offset. Training-sweep overlap is unknown.</p>
+        <p data-model></p>
+        <p>34 °C · 100 ms conditioning at holding current. No electrode artifacts or synapses. Crossings use sampled somatic voltage, upward −25 mV with 2 ms refractory, through 10 ms after the step. Rate and last/first interspike interval use the step alone. R and 63% rise time use negative long steps with no spikes. Voltage error versus recording excludes 2 ms before to 5 ms after crossings in either trace. Reference error uses every sample.</p>
+        <p>Digidata input exports an ideal 1 V/V simulated soma voltage for <a href="/simulations/equipment/10-02/simulator/" target="_blank">10-02</a>. It bypasses the amplifier. The passive test load on <a href="/simulations/equipment/10-01/simulator/" target="_blank">10-01</a> is unchanged.</p>
+      </details>
+    </div>
+    <div data-mode="2">
+      <p>Use E02 for A and E03 for B. C is a bystander. Each site delivers a negative then positive 200 µs phase separated by 100 µs, referenced to infinity. The timing bar spans the whole pulse. Each cell’s nearest modeled membrane is positioned above the electrode plane at the selected gap, centered laterally by its soma over E02, E03 or E04.</p>
+      <p>Screening model only. Uniform current over exposed 2 µm squares in a 0.3 S/m infinite conductor. No mutual coupling, packing constraints, insulation boundaries, passing fibers or impedance effects. Synthetic axon stubs limit interpretation. Four deterministic responses cannot estimate firing probabilities.</p>
+    </div>
+  </div>
+</div>
