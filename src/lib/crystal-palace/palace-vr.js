@@ -299,7 +299,7 @@ export default function initPalaceVR(root) {
   // Resolve the garden's exact walking surface after the terrain loads.
   const gardenStudy = ['fern-bank','glass-garden','cascade-terrace','garden-rill','ravine-garden','root-garden'].includes(studyId);
   const study = !!studyStart || gardenStudy;
-  const benchmark = study && createPalaceBenchmark(root, renderer);
+  const benchmark = study ? createPalaceBenchmark(root, renderer) : null;
   const cinematicSupported = supportsCinematic(renderer);
   let cinematic, benchReflections;
   function setPerformance(mode) {
