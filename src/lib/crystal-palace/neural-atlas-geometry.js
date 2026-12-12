@@ -36,6 +36,30 @@ function coords(kind,i) {
   const p=nativeCenters[group], q=seven[sub];
   return [p[0]+q[0],p[1]+q[1]];
 }
+// Shared transverse geometry. A wall contact in a drawing has no assigned
+// polarity. A separate experiment must declare the source and return.
+export function atlasCenters(design) {
+  const centers=design==='microchannel'?channelCenters:design==='sieve'?poreCenters:nativeCenters;
+  return centers.map(point=>point.slice());
+}
+export function atlasFibers(design) {
+  return AXON_IDS.map((id,i)=>{
+    const [x,y]=coords(design,i);
+    return {id,x,y,r:sizes[i%7]};
+  });
+}
+export function atlasContact(design,id='C1') {
+  if(design==='microchannel'){
+    const side=id==='C2'?21:-21;
+    return {line:[side,-16,side,14],r:2.5};
+  }
+  if(design==='intrafascicular')return {line:[35,-36.8,53,-35.1],r:2};
+  if(design==='sieve')return {arc:[0,-69,23.6,.75,4.92],r:2};
+  return id==='R'?{arc:[0,0,120,3,3.72],r:3.5}:{arc:[0,0,119,5.44,5.98],r:3.5};
+}
+export function contactDistance(stroke,x,y) {
+  return stroke.arc?toArc(x,y,...stroke.arc,stroke.r):toSegment(x,y,...stroke.line,stroke.r);
+}
 // Distances in the *drawn* toy geometry. Measure from axon centers to
 // exposed contact strokes, including their round end-caps. The C1 comparison
 // is with the closest *other* axon to that same contact, not an activation
@@ -55,12 +79,7 @@ export function sectionReadout({design='cuff',target='A09',opposing=false}={}) {
   if(!['cuff','intrafascicular','sieve','microchannel'].includes(design))return null;
   const si=fiberIndex(target),pos=AXON_IDS.map((_,i)=>coords(design,i)),[sx,sy]=pos[si];
   const others=AXON_IDS.map((id,i)=>({id,i})).filter(q=>q.i!==si);
-  const distance=(x,y,k)=>{
-    if(design==='microchannel'){const side=k==='C2'?21:-21;return toSegment(x,y,side,-16,side,14,2.5)}
-    if(design==='intrafascicular')return toSegment(x,y,35,-36.8,53,-35.1,2);
-    if(design==='sieve')return toArc(x,y,0,-69,23.6,.75,4.92,2);
-    return toArc(x,y,0,0,119,5.44,5.98,3.5);
-  };
+  const distance=(x,y,k)=>contactDistance(atlasContact(design,k),x,y);
   const sites=design==='microchannel'&&opposing?['C1','C2']:['C1'];
   const round=n=>Math.round(n*10)/10;
   const contacts=sites.map(id=>{
@@ -110,20 +129,25 @@ function native(c) {
     path(c,[[x-1,y+2],[x+2.5,y-2]],P.liningInner,1);
   }
 }
+function drawContact(c,kind,id,color) {
+  const stroke=atlasContact(kind,id);
+  if(stroke.arc)arc(c,...stroke.arc,color,2*stroke.r);
+  else path(c,[stroke.line.slice(0,2),stroke.line.slice(2)],color,2*stroke.r);
+}
 function nativeHardware(c,kind) {
   if(kind==='cuff'){
     // Illustrative local bipolar cuff: contact and return on opposite flanks.
     arc(c,0,0,125,.08,Math.PI*1.98,P.ground,12);
     arc(c,0,0,126,.08,Math.PI*1.98,P.lining,5);
-    arc(c,0,0,120,3.0,3.72,P.return,7);
-    arc(c,0,0,119,5.44,5.98,P.drive,7);
+    drawContact(c,kind,'R',P.return);
+    drawContact(c,kind,'C1',P.drive);
     hair(c,99,-69,19,-14,'C1',10,P.drive);hair(c,-113,-40,-11,-14,'R',10,P.return);
   }else{
     // Section through a transverse ribbon. The drawing does not erase axons
     // to imply damage, and the return is outside the transverse view.
     path(c,[[-139,-48],[-51,-42],[37,-38],[60,-35],[38,-32],[-51,-36],[-139,-41]],P.lining,1.5,P.ground2);
     path(c,[[-136,-44],[-48,-39],[41,-35]],P.liningInner,1.5);
-    path(c,[[35,-36.8],[53,-35.1]],P.drive,4);
+    drawContact(c,kind,'C1',P.drive);
     hair(c,54,-36,22,8,'C1',10,P.drive);
   }
 }
@@ -132,7 +156,7 @@ function regrown(c,kind,opposing){
   if(kind==='sieve'){
     oval(c,0,0,108,104,P.matrix,P.lining,2);
     for(const [u,v] of poreCenters) oval(c,u,v,23,23,P.lumen,P.lining,2);
-    arc(c,0,-69,23.6,.75,4.92,P.drive,4);
+    drawContact(c,kind,'C1',P.drive);
     hair(c,9,-91,15,-13,'C1',10,P.drive);
   } else{
     // Three longitudinal bores viewed end-on. Contacts are on the INSIDE
@@ -141,10 +165,10 @@ function regrown(c,kind,opposing){
       rect(c,u-27,v-56,54,112,P.matrix,P.lining,1.8);
       rect(c,u-21,v-50,42,100,P.lumen,P.liningInner,1);
     }
-    path(c,[[-21,-16],[-21,14]],P.drive,5);
+    drawContact(c,kind,'C1',P.drive);
     hair(c,-23,-13,-7,-18,'C1',9,P.drive);
     if(opposing){
-      path(c,[[21,-16],[21,14]],P.spare,5);
+      drawContact(c,kind,'C2',P.spare);
       hair(c,23,9,8,13,'C2',9,P.spare);
     }
   }
