@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { atlasCenters } from './neural-atlas-geometry.js';
 import { potentialMap, valueAt } from './research-plate.js';
+import { inspectPlacement } from './research-notebook.js';
+import { drawingKey, origins, runReviewLabel } from './research-traveler.js';
 
 // Physical width is independent of canvas resolution. All hit regions are
 // measured on the canvas, including after the panel is scaled or folded.
@@ -17,6 +19,12 @@ const colors = {
 const clamp = THREE.MathUtils.clamp;
 const peak = n => n === 0 ? '0' : n.toPrecision(3);
 const cuffAngle = setup => setup.design === 'cuff' ? '   ·   ' + setup.angle + '°' : '';
+const placement = s => 'C1 shift ' + s.offset + ' µm' + cuffAngle(s);
+function gapLabel(value) {
+  const gap = Math.abs(value);
+  const amount = gap && gap < .05 ? '<0.05' : gap.toFixed(1);
+  return amount + ' µm ' + (value < 0 ? 'overlap' : 'clearance');
+}
 const when = t => {
   const d = new Date(t);
   return Number.isNaN(+d) ? '' : d.toLocaleString('en-US', {
@@ -30,8 +38,8 @@ const guide = [
     'Pin a reference on the Pulse page, then change one setting. The cuff and intrafascicular layouts share anatomy. The sieve and microchannel rearrange fibers by assumption.'],
   ['Inspect the drawing',
     'Cuff rotation moves both contacts clockwise for positive angles. The horizontal offset then moves C1 alone. Use the brass track to shift quickly or the end buttons for fine steps.\n' +
-    'Create a specimen, fabricate and inspect. The snapshot keeps the angle, offset and shortest projected gap to C1.\n' +
-    'Overlap means the drawings intersect. Moving C1 can create an impossible placement. No tissue displacement, damage or fabrication yield is modeled.'],
+    'Choose Specimens, then Foundry. Visit 01-01 for mask review and 05-02 to check the gap to C1. Use the specimen button on each operator panel.\n' +
+    'Overlap means the drawings intersect. The checks use virtual geometry. They do not measure a physical sample.'],
   ['Reading a field',
     'C1 sinks current for one rectangular pulse. Its return is the other cuff contact, an optional opposite microchannel contact, or a remote point at infinity. The conductor is uniform and unbounded.\n' +
     'Field shows extracellular voltage at the center plane during the pulse. Blue is negative and amber is positive. Each view uses its own square-root scale. Compare numeric bounds.'],
@@ -86,6 +94,7 @@ export function createResearchPanel({ scene, dispatch }) {
   const controls = [];
   let map, mappedResult, readingNote = false, page = 0;
   let view, camera, owner, tab = 0, specimenPage = 0, runPage = 0, runId;
+  let checkPage = 0, checkIndex = -1;
   let folded = false, follow = false, projected = false, size = 1, disposed = false;
 
   function setWorld(matrix) {
@@ -115,14 +124,18 @@ export function createResearchPanel({ scene, dispatch }) {
     frame.updateWorldMatrix(false, true);
     draw();
   }
-  function open(nextCamera, hasProjection = false) {
+  function open(nextCamera, hasProjection = false, openFoundry = false) {
     if (disposed) return;
     camera = nextCamera;
-    projected = hasProjection;
+    projected = hasProjection && !openFoundry;
+    if (openFoundry) {
+      tab = 5;
+      readingNote = false;
+    }
     frame.visible = true;
     owner = null;
     folded = false;
-    place();
+    place(openFoundry);
     draw();
   }
   function clearHover() {
@@ -143,6 +156,8 @@ export function createResearchPanel({ scene, dispatch }) {
     if (next.activeId !== view?.activeId) {
       const index = next.specimens.findIndex(s => s.id === next.activeId);
       specimenPage = index < 0 ? 0 : Math.floor((next.specimens.length - 1 - index) / 4);
+      checkPage = 0;
+      checkIndex = -1;
     }
     view = next;
     draw();
@@ -316,7 +331,7 @@ export function createResearchPanel({ scene, dispatch }) {
         readingNote = false;
         page = 0;
         draw();
-      }, { selected: tab === i });
+      }, { selected: tab === i || (i === 1 && tab >= 5) });
     });
   }
   function stepper(x, y, width, title, label, previous, next, min = false, max = false) {
@@ -345,7 +360,7 @@ export function createResearchPanel({ scene, dispatch }) {
       dispatch('set', { [field]: clamp(Math.round(next * 1000) / 1000, low, high) });
     } });
   }
-  function section() {
+  function section(foundry = false) {
     const { fibers, target, rival, contacts, setup } = view.result;
     const paths = contacts.filter(c => !c.remote && c.path.length);
     const u = 1.35;
@@ -416,6 +431,7 @@ export function createResearchPanel({ scene, dispatch }) {
       controls.push({ x: x - reach, y: y - reach, w: 2 * reach, h: 2 * reach, circle: true,
         action: () => dispatch('set', { target: f.id }) });
     }
+    if (foundry) return;
     const active = fibers.findIndex(f => f.id === target.id);
     const cycle = d => () => dispatch('set', { target: fibers[(active + d + fibers.length) % fibers.length].id });
     stepper(30, 635, 546, 'Target fiber', target.id, cycle(-1), cycle(1));
@@ -564,8 +580,68 @@ export function createResearchPanel({ scene, dispatch }) {
     text(check ? 'Offset ' + check.offset + ' µm' + cuffAngle(active.history.at(-1).setup) +
       '   ·   C1 path ' + check.sourceSpanUm.toFixed(1) + ' µm' :
       'Fabrication and inspection are simulated.', 631, 584, 610, 24, colors.secondary);
-    button(631, 646, 615, 69, active ? 'Duplicate as new design' : 'Start with this design',
+    const hasTraveler = !!(active && view.traveler);
+    button(631, 646, hasTraveler ? 365 : 615, 69, active ? 'Duplicate as new design' : 'Start with this design',
       () => dispatch('create'));
+    if (hasTraveler) button(1009, 646, 237, 69, 'Foundry', () => { tab = 5; draw(); }, { primary: true });
+  }
+  function foundryPage(active) {
+    const t = view.traveler;
+    if (!active || !t) { specimenPageView(active); return; }
+    section(true);
+    button(30, 635, 546, 80, 'Check log   ·   ' + t.count, () => {
+      checkPage = 0;
+      checkIndex = t.count - 1;
+      tab = 6;
+      draw();
+    }, { disabled: !t.count });
+    text(active.name, 614, 215, 630, 33, colors.paper, 'left', 'book');
+    text('ID  …' + active.id.slice(-10) + '   /   ' + t.key, 614, 255, 630, 23, colors.brass, 'left', 'bold');
+    text(designs[active.setup.design] + '   ·   ' + placement(active.setup), 614, 292, 630, 25);
+    function station(id, y, title, state, detail, label, disabled = false) {
+      const here = view.benchStation === id;
+      line([[614, y], [1249, y]], colors.edge);
+      text(id + '   ' + title, 614, y + 31, 394, 28, colors.paper, 'left', 'bold');
+      text(state, 1249, y + 31, 231, 23, state === 'Overlap' ? colors.rival : colors.fiber, 'right', 'bold');
+      text(detail, 614, y + 68, 635, 25, colors.secondary);
+      button(614, y + 98, 635, 72, here ? label : 'Visit ' + id,
+        () => dispatch(here ? 'review-bench' : 'visit-bench', id), { disabled, primary: here });
+    }
+    station('01-01', 320, 'Mask review', t.maskCurrent ? 'Current' : t.count ? 'Review again' : 'Pending',
+      'C1 path ' + t.span.toFixed(1) + ' µm   ·   Width ' + t.width.toFixed(1) + ' µm', 'Record mask check');
+    station('05-02', 506, 'Optical check', !t.maskCurrent ? 'Mask required' :
+      t.conflict ? 'Overlap' : t.inspected ? 'Checked' : 'Pending',
+      'C1 to ' + t.closestId + '   ·   ' + gapLabel(t.gap),
+      t.conflict ? 'Record overlap' : 'Record clearance', !t.maskCurrent);
+    text('Virtual geometry only. No instrument readings.', 614, 706, 635, 24, colors.secondary);
+  }
+  function checkLog(active) {
+    const checks = active?.checks ?? [];
+    if (!checks.length) { foundryPage(active); return; }
+    entries(checks, checkPage, 'Foundry check log', p => {
+      checkPage = p;
+      checkIndex = checks.length - 1 - p * 4;
+    }, (c, i) => ({
+      label: (i + 1) + '   ·   ' + c.station + '   ·   ' + (c.station === '01-01' ? 'Mask review' : 'Optical check'),
+      detail: when(c.at) + '   ·   ' + origins[c.origin],
+      action: () => { checkIndex = i; draw(); }, selected: i === checkIndex
+    }));
+    const event = checks[checkIndex] ?? checks.at(-1);
+    const saved = inspectPlacement(event.setup);
+    text(active.name, 631, 222, 610, 32, colors.paper, 'left', 'book');
+    line([[631, 252], [1246, 252]], colors.edge);
+    text('ID  …' + active.id.slice(-10) + '   /   ' + drawingKey(event.setup), 631, 293, 615, 24, colors.brass);
+    text(event.at.slice(0, 10) + '   ·   ' + event.at.slice(11, 19) + ' UTC', 631, 337, 615, 25, colors.secondary);
+    text(designs[event.setup.design] + '   ·   ' + placement(event.setup), 631, 391, 615, 26);
+    text('C1 path ' + saved.sourceSpanUm.toFixed(1) + ' µm   ·   Width ' + saved.widthUm.toFixed(1) + ' µm',
+      631, 437, 615, 26);
+    if (event.station === '05-02') {
+      text('C1 to ' + saved.closestId + '   ·   ' + gapLabel(saved.clearanceUm), 631, 488, 615, 27,
+        saved.overlaps ? colors.rival : colors.fiber, 'left', 'bold');
+    } else text('Mask geometry reviewed', 631, 488, 615, 27, colors.fiber, 'left', 'bold');
+    text(origins[event.origin] + '   ·   Saved geometry', 631, 562, 615, 24, colors.secondary);
+    text('Recomputed here. No instrument readings.', 631, 598, 615, 24, colors.secondary);
+    button(631, 646, 615, 69, 'Back to Foundry', () => { tab = 5; draw(); });
   }
   // A nearby page of print can be repositioned and scaled with the same
   // controls as the instrument. Wrap before paginating, even for long IDs.
@@ -637,7 +713,8 @@ export function createResearchPanel({ scene, dispatch }) {
     const spec = view.specimens.find(s => s.id === run.specimenId);
     const s = run.setup;
     const pinned = view.baselineId === run.id;
-    text(spec?.name || 'Saved specimen', 631, 222, 610, 32, colors.paper, 'left', 'book');
+    text(spec?.name || 'Saved specimen', 631, run.checkCount ? 207 : 222, 610, run.checkCount ? 29 : 32, colors.paper, 'left', 'book');
+    if (run.checkCount) text(runReviewLabel(spec, run), 631, 237, 615, 20, colors.brass);
     line([[631, 252], [1246, 252]], colors.edge);
     const parameters = [
       ['Target', s.target], [s.design === 'cuff' ? 'Offset / angle' : 'C1 offset', s.offset + ' µm' + cuffAngle(s)],
@@ -668,7 +745,9 @@ export function createResearchPanel({ scene, dispatch }) {
     const action = !active ? 'create' : active.stage === 'inspected' ? 'record' : 'advance';
     const label = !active ? 'Create specimen' :
       { design: 'Fabricate', fabricated: 'Inspect', inspected: 'Save run' }[active.stage];
-    button(889, 744, 360, 76, label, () => {
+    if (tab >= 5 && active && view.traveler) {
+      button(889, 744, 360, 76, 'Back to specimens', () => { tab = 1; draw(); });
+    } else button(889, 744, 360, 76, label, () => {
       readingNote = false;
       tab = action === 'record' ? 3 : 1;
       dispatch(action);
@@ -696,7 +775,7 @@ export function createResearchPanel({ scene, dispatch }) {
     header();
     if (!folded && view?.result) {
       const active = view.specimens.find(s => s.id === view.activeId);
-      [designPage, specimenPageView, pulsePage, notebookPage, () => reader(guide)][tab](active);
+      [designPage, specimenPageView, pulsePage, notebookPage, () => reader(guide), foundryPage, checkLog][tab](active);
       footer(active);
     }
     texture.needsUpdate = true;

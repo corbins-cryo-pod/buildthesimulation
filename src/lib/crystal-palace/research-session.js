@@ -1,5 +1,6 @@
 import {normalizeSetup,simulate} from './research-model.js';
 import {createNotebook} from './research-notebook.js';
+import {travelerFor,origins,stationLabel} from './research-traveler.js';
 
 export const DESIGN_NAMES = {
   cuff:'Surface cuff', intrafascicular:'Intrafascicular · TIME',
@@ -10,10 +11,14 @@ const structureChanged = (a,b) => a.design !== b.design || a.opposing !== b.oppo
 
 // A single experiment powers the panel, desk and room. Results are regenerated
 // from settings, so a file can never substitute its own voltages or rankings.
-export function createResearchSession({notebook=createNotebook(),onChange=()=>{}}={}) {
+export function createResearchSession({notebook=createNotebook(),onChange=()=>{},currentBench=()=>null}={}) {
   let result=simulate(activeIn(notebook.get())?.setup ?? normalizeSetup());
   let baseline=null,baselineId=null,layer='anatomy',phase=null,message='',error=false;
-  const view=()=>({...notebook.get(),result,layer,phase,baseline,baselineId,message,error});
+  const view=()=>{
+    const book=notebook.get(),specimen=activeIn(book);
+    return {...book,result,layer,phase,baseline,baselineId,message,error,
+      traveler:travelerFor(specimen),benchStation:currentBench(specimen)};
+  };
   function create(name,setup) {
     const n=notebook.get().specimens.length+1;
     return notebook.create(name?.trim()||DESIGN_NAMES[setup.design]+' '+String(n).padStart(2,'0'),setup);
@@ -49,6 +54,19 @@ export function createResearchSession({notebook=createNotebook(),onChange=()=>{}
         case 'select':
           result=simulate(notebook.select(value).setup);
           message='Working settings restored.';break;
+        case 'review-desk':
+        case 'review-foundry':
+        case 'review-bench':{
+          const origin=action.slice(7);
+          if(!active)throw Error('Create or choose a specimen first.');
+          if(origin==='bench' && (!value || currentBench(active)!==value))
+            throw Error('Reopen this specimen on the matching instrument panel before recording a bench check.');
+          const updated=notebook.review(value,origin,active.id);
+          const t=travelerFor(updated);
+          message=stationLabel(value)+' saved · '+origins[origin]+' · '+t.key+
+            (value==='05-02' && t.conflict?' · Overlap flagged. Revise the placement and review it again.':'');
+          break;
+        }
         case 'advance':{
           const next=active?notebook.advance():create('',setup);
           message=next.history.at(-1)?.label||'Specimen updated.';break;
@@ -88,5 +106,18 @@ export function createResearchSession({notebook=createNotebook(),onChange=()=>{}
     onChange(view(),action);
     return !error;
   }
-  return {view,change,serialize:()=>notebook.serialize()};
+  function resume(){
+    if(!notebook.resume())return;
+    const book=notebook.get();
+    if(book.warning)return change('error','Export this copy before leaving.');
+    result=simulate(activeIn(book)?.setup ?? normalizeSetup());
+    phase=null;
+    if(baselineId){
+      const run=book.runs.find(r=>r.id===baselineId);
+      baseline=run?simulate(run.setup):null;
+      if(!run)baselineId=null;
+    }
+    change('notice','Notebook refreshed. Review the current placement before continuing.');
+  }
+  return {view,change,resume,serialize:()=>notebook.serialize()};
 }

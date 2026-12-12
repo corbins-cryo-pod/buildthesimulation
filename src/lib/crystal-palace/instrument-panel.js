@@ -72,7 +72,7 @@ function isSelected(el){
     (el.type==='radio'||el.type==='checkbox')&&el.checked;
 }
 
-export function createInstrumentPanel(title,doc,close,fixture) {
+export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction) {
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
@@ -119,7 +119,8 @@ export function createInstrumentPanel(title,doc,close,fixture) {
     page=Math.min(page,pages-1);
     const shown=items.slice(page*rowsPerPage,(page+1)*rowsPerPage);
     const status=normalize(doc.querySelector('[role=status],#message,#msg,#feedback,#notice,#status')?.textContent);
-    const signature=JSON.stringify([page,pages,status,fixture?.available(),fixture?.visible(),mesh.material.opacity,
+    const review=normalize(getSpecimenAction?.()?.label);
+    const signature=JSON.stringify([page,pages,status,review,fixture?.available(),fixture?.visible(),mesh.material.opacity,
       Math.round(mesh.scale.x*100),shown.map(x=>[x.caption,x.el.disabled,isSelected(x.el)])]);
     if(signature===last)return;
     last=signature;buttons=[];
@@ -130,8 +131,8 @@ export function createInstrumentPanel(title,doc,close,fixture) {
     text('MOVE',22,72,15,53,'#d4b775');
     text('OPERATOR PANEL'+(station?'    /    '+station[1]:''),86,31,18,483,'#d4b775');
     text(station?.[2]||title,86,66,32,483);
-    function button(x,y,w,h,caption,act,disabled=false,key,selected=false) {
-      ctx.fillStyle=disabled?'#30312e':key?(selected?'#475a4a':'#393c37'):'#524633';ctx.fillRect(x,y,w,h);
+    function button(x,y,w,h,caption,act,disabled=false,key,selected=false,fill='#524633') {
+      ctx.fillStyle=disabled?'#30312e':key?(selected?'#475a4a':'#393c37'):fill;ctx.fillRect(x,y,w,h);
       if(key){
         ctx.fillStyle=disabled?'#575752':selected?'#a9d8b3':'#bfa16a';
         ctx.fillRect(x,y,6,h);
@@ -146,8 +147,16 @@ export function createInstrumentPanel(title,doc,close,fixture) {
     text(status,25,572,24,790,'#e5cf9b');
     // Keep the page and fixture hit zones at their established positions.
     button(24,600,187,80,'Previous',()=>page--,page===0);
-    text((page+1)+' / '+pages,250,650,29,130);
-    text('Size  '+Math.round(mesh.scale.x*100)+'%',418,650,26,156,'#d4b775');
+    text((page+1)+' / '+pages,250,review?613:650,review?20:29,130);
+    text('Size  '+Math.round(mesh.scale.x*100)+'%',418,review?613:650,review?20:26,156,'#d4b775');
+    if(review){
+      // Keep this local navigation action outside the exhibit's replay keys.
+      // A saved pointer hit must not silently switch to a different specimen.
+      button(224,622,371,58,review,()=>{
+        const current=getSpecimenAction();
+        if(!moving&&mesh.parent&&normalize(current?.label)===review)current.open();
+      },false,undefined,false,'#255a4c');
+    }
     button(608,600,208,80,'Next',()=>page++,page+1>=pages);
     button(24,692,87,56,'−',()=>resize(-1),mesh.scale.x<=.751);
     button(124,692,87,56,'+',()=>resize(1),mesh.scale.x>=1.749);

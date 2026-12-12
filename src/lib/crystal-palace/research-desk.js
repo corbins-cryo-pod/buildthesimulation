@@ -1,5 +1,7 @@
 import {DESIGN_NAMES} from './research-session.js';
 import {createSectionPlate,drawScope} from './research-plate.js';
+import {createFoundryView} from './research-foundry.js';
+import {runReviewLabel} from './research-traveler.js';
 import {createRotation} from './research-rotation.js';
 import {createAnalysis} from './research-analysis.js';
 import {simulateRefined} from './research-model.js';
@@ -33,7 +35,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
   el.innerHTML=`<div class="rd-head"><div><small>Crystal Palace &nbsp; / &nbsp; Neuroengineering</small>
     <h2>Nerve experiment</h2></div>
     <div class="rd-row">${action('project','Project in atrium','','rd-brass')}${action('close','Close')}</div></div>
-    <nav aria-label="Research pages">${[['bench','Workbench'],['analysis','Placement study'],['rotation','Rotation'],['book','Notebook'],['guide','Methods']].map(([id,name])=>action('tab',name,id)).join('')}</nav>
+    <nav aria-label="Research pages">${[['bench','Workbench'],['analysis','Placement study'],['rotation','Rotation'],['foundry','Foundry'],['book','Notebook'],['guide','Methods']].map(([id,name])=>action('tab',name,id)).join('')}</nav>
     <div class="rd-body">
     <div data-page="bench">
       <div class="rd-layout">
@@ -70,6 +72,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     </div>
     <div data-page="analysis"></div>
     <div data-page="rotation"></div>
+    <div data-page="foundry"></div>
     <div data-page="book">
       <div class="rd-row rd-toolbar">
         <label>New specimen name<input name="specimen" maxlength="80" placeholder="Use current design"></label>
@@ -100,6 +103,9 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
         ${action('refine','Check current settings')}<p class="rd-fine" role="status"></p>
         <h4>Specimen history</h4>
         <p>Fabricate freezes the chosen interface and calculates its ideal contact geometry. Inspection checks planar clearance at the current offset. These synthetic steps do not operate a foundry machine or establish manufacturability. Test settings can change afterward. Save each run to preserve the setup and add a note in the notebook.</p>
+        <h4>Carry a drawing to the foundry</h4>
+        <p>Start a specimen and choose Foundry. Review its mask at 01-01 and check its projected clearance at 05-02. You can also run both reviews at the desk. Each record names its source. Review the mask again after changing the angle, return or C1 shift. An overlap stays in history and cannot complete the foundry inspection.</p>
+        <p>Export a drawing as SVG or one specimen with its runs as JSON. Import that file in Notebook on another device. Offline copies retain their recorded source labels. Those labels are not authenticated measurements.</p>
         <h4>On the scope</h4>
         <p>Send a one-millisecond snapshot to 09-05. The gold target and rose comparison traces use one shared vertical scale. The MODEL display is a simulated overlay, independent of the scope settings. Connecting either BNC input clears it. Return to the workbench for numeric readings or to send updated settings.</p>
         <h4>In the Palace</h4>
@@ -110,6 +116,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     <div class="rd-status" role="status"></div>`;
   host.append(el);
   const plate=createSectionPlate($('.rd-section'),dispatch);
+  const foundry=createFoundryView({host:$('[data-page="foundry"]'),dispatch,canVisit:canProject,saveFile});
   const analysis=createAnalysis({host:$('[data-page="analysis"]'),dispatch});
   const rotation=createRotation({host:$('[data-page="rotation"]'),dispatch,saveFile,back:()=>showTab('bench')});
   const animate=ms=>{
@@ -128,6 +135,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
       <small>Run ${v.runs.length-i} &nbsp; / &nbsp; ${html(new Date(r.createdAt).toLocaleString())}</small>
       <h4>${html(v.specimens.find(s=>s.id===r.specimenId)?.name)}</h4>
       <p>${caption(r.setup)}</p>
+      <p>${html(runReviewLabel(v.specimens.find(s=>s.id===r.specimenId),r))}</p>
       <textarea maxlength="1600" data-note="${html(r.id)}" aria-label="Note for run ${v.runs.length-i}" placeholder="Record an observation…">${html(drafts.get(r.id)??r.note)}</textarea>
       <div class="rd-row">${action('annotate','Save note',r.id)}${action('restore','Restore settings',r.id)}${action('compare','Use as reference',r.id)}</div></article>`).join('')||'<p>Inspect a specimen, then save a run from the workbench.</p>';
   }
@@ -150,6 +158,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     $('[data-do="project"]').hidden=!canProject();
     $('.rd-send').hidden=!canProject();
     if(changed)$('.rd-fine').textContent='';
+    if(tab==='foundry'){foundry.paint(v);return;}
     if(tab==='rotation'){rotation.paint(v);return;}
     if(tab==='analysis'){analysis.paint(v);return;}
     if(tab==='book'){book(v);return;}
@@ -186,6 +195,9 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     advance.textContent=!a?'Start specimen':a.stage==='design'?'Fabricate':'Inspect';
     $('[data-do="record"]').hidden=!inspected;
     $('.rd-history').textContent=a?.inspection?('At inspection ('+(cuff?a.inspection.angle+'° · ':'')+a.inspection.offset+' µm shift) · '+a.inspection.summary):a?.assembly?.summary||'Fabrication and inspection use ideal geometry. Recording saves the current experiment in this browser.';
+    if(v.traveler?.count&&!v.traveler.inspected){
+      $('.rd-history').textContent+=' · '+(!v.traveler.maskCurrent?'Placement changed. Review the mask in Foundry.':v.traveler.conflict?'Foundry overlap flagged.':'Foundry clearance pending.');
+    }
     const compare=$('.rd-comparison');
     compare.hidden=!ref;
     if(ref){
@@ -253,6 +265,6 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
   el.addEventListener('cancel',e=>{e.preventDefault();dispatch('close');});
   const close=()=>{rotation.stop();cancelAnimationFrame(frame);if(el.open)el.close();};
   return {paint,close,get visible(){return el.open;},
-    open(v){if(!el.open)el.showModal();view=v;showTab('bench');},
+    open(v,initial='bench'){if(!el.open)el.showModal();view=v;showTab(initial);},
     dispose(){close();analysis.dispose();el.remove();}};
 }

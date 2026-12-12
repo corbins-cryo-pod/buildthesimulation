@@ -2,12 +2,14 @@ import {createResearchSession} from './research-session.js';
 import {createResearchDesk} from './research-desk.js';
 import {createResearchPanel} from './research-panel.js';
 import {createResearchProjection} from './research-projection.js';
+import {specimenIn,stationIds,stationTicket,ticketStation} from './research-traveler.js';
 
 // Lazy surfaces share one computation and notebook across XR transitions.
 // The projected specimen remains live after the controls are closed.
-export function createResearchLab({host,scene,hologram,viewer,canProject=()=>false,visitProjector,announce,onReadout,sendScope}){
-  let desk,panel,live,pinned;
-  const session=createResearchSession({onChange:paint});
+export function createResearchLab({host,scene,hologram,viewer,canProject=()=>false,visitProjector,announce,onReadout,sendScope,
+  visitBench,readyAt=()=>false}){
+  let desk,panel,live,pinned,ticket=null;
+  const session=createResearchSession({onChange:paint,currentBench:s=>ticketStation(ticket,s,readyAt)});
   function paint(v){
     onReadout?.(v);
     desk?.paint(v);
@@ -16,17 +18,20 @@ export function createResearchLab({host,scene,hologram,viewer,canProject=()=>fal
     if(live)live.update(v.result,{...v,caption:pinned?'WORKING':''});
     if(pinned)pinned.update(v.baseline,{...v,caption:'REFERENCE'});
   }
-  function close(){desk?.close();panel?.close();}
-  function open(setup){
+  function close(){ticket=null;desk?.close();panel?.close();}
+  function open(setup,entry){
+    ticket=null;
     if(setup)session.change('atlas',setup);
+    if(stationIds.includes(entry)&&readyAt(entry))ticket=stationTicket(entry,specimenIn(session.view()));
+    const review=entry==='foundry'||stationIds.includes(entry);
     onReadout?.(session.view());
     const camera=viewer?.();
     if(camera){
       panel??=createResearchPanel({scene,dispatch});
-      panel.paint(session.view());panel.open(camera,!!live);
+      panel.paint(session.view());panel.open(camera,!!live,review);
     }else{
       desk??=createResearchDesk({host,dispatch,serialize:session.serialize,canProject});
-      desk.open(session.view());
+      desk.open(session.view(),review?'foundry':'bench');
     }
   }
   function target(ray,item){
@@ -82,6 +87,17 @@ export function createResearchLab({host,scene,hologram,viewer,canProject=()=>fal
   }
   function dispatch(key,value){
     if(key==='close'){close();return true;}
+    if(key==='visit-bench'){
+      if(!stationIds.includes(value)||!visitBench||!canProject())
+        return session.change('error','The instrument is unavailable until the 3D laboratory is ready.');
+      const specimen=specimenIn(session.view());
+      if(!specimen)return session.change('error','Start a specimen before visiting a station.');
+      const error=visitBench(value,specimen);
+      if(error)return session.change('error',error);
+      close();return true;
+    }
+    if(key==='select'||key==='restore'||key==='create'||key==='import'||
+        (key==='set' && ['angle','offset','opposing','design'].some(k=>k in value)))ticket=null;
     if(key==='project')return project();
     if(key==='scope'){
       const v=session.view();
@@ -96,6 +112,8 @@ export function createResearchLab({host,scene,hologram,viewer,canProject=()=>fal
     return session.change(key,value);
   }
   return {open,close,target,beginShift,
+    resume(){ticket=null;session.resume();paint(session.view());},
+    get specimen(){return specimenIn(session.view());},
     get visible(){return !!(panel?.visible||desk?.visible);},
     get panel(){return panel;},
     refresh(){onReadout?.(session.view());if(desk?.visible)desk.paint(session.view());},

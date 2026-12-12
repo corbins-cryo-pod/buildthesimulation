@@ -1,0 +1,53 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+---
+<Layout pageTitle="Specimen review" compactHeader={true} wide={true} description="Review a synthetic Crystal Palace contact drawing, inspect projected clearance and bring the same specimen back to the experiment.">
+  <article class="specimen-review">
+    <nav aria-label="Specimen resources">
+      <a href="/simulations/foundry/">Device foundry</a>
+      <a href="/simulations/crystal-palace/?experiment=nerve">Nerve experiment</a>
+      <a href="/simulations/equipment/">Equipment register</a>
+    </nav>
+    <header><h1>Specimen review</h1><span>Crystal Palace &nbsp; / &nbsp; Digital drawings</span></header>
+    <p role="status" data-foundry-status>Opening the notebook in this browser…</p>
+    <div data-foundry-specimen></div>
+    <noscript>Enable JavaScript to read the local notebook.</noscript>
+  </article>
+</Layout>
+<script>
+  import {createResearchSession} from '../../../../lib/crystal-palace/research-session.js';
+  import {createFoundryView} from '../../../../lib/crystal-palace/research-foundry.js';
+  const host=document.querySelector<HTMLElement>('[data-foundry-specimen]');
+  const status=document.querySelector<HTMLElement>('[data-foundry-status]');
+  if(host&&status){
+    const session=createResearchSession({onChange:render});
+    const view=createFoundryView({
+      host,dispatch:session.change,standalone:true,
+      saveFile(text:string,name:string,type:string){
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
+        link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+      }
+    });
+    function render(state:ReturnType<typeof session.view>){
+      status!.textContent=[state.warning,state.message].filter(Boolean).join(' ')||
+        'This page shares the notebook in this browser with the laboratory. Review records stay on this device.';
+      status!.dataset.error=String(!!state.warning||state.error);
+      view.paint(state);
+    }
+    render(session.view());
+    window.addEventListener('pageshow',e=>{if(e.persisted&&host.isConnected)session.resume();});
+  }
+</script>
+<style>
+  .specimen-review{max-width:1140px;margin:0 auto 2rem}
+  .specimen-review nav,.specimen-review header{display:flex;align-items:baseline;gap:.5rem 1.4rem;flex-wrap:wrap}
+  .specimen-review nav{border-bottom:1px solid var(--border);padding:.5rem 0 .9rem}
+  .specimen-review a{color:inherit;text-underline-offset:.18em}
+  .specimen-review h1{font-size:clamp(1.7rem,4vw,3.1rem);margin:0}
+  .specimen-review header{justify-content:space-between;padding:1rem 0}
+  .specimen-review header span{font:600 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em}
+  [data-foundry-status]{margin:0;padding:12px 20px;background:#20352e;color:#fff4dc;font-size:1rem}
+  [data-foundry-status][data-error=true]{background:#7d3123}
+  [data-foundry-specimen]{background:#f6f1e6;padding:clamp(12px,2vw,22px);border:1px solid #c3b7a2}
+</style>

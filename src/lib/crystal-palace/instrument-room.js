@@ -8,7 +8,7 @@ import {accessControl,createInstrumentPanel,replayPanelControl} from './instrume
 import {createInstrumentClock,createBenchSave,savedBenchIds,stepMs} from './instrument-session.js';
 
 const up=new Vector3(0,1,0);
-export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail}) {
+export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction}) {
   const inverse=new Matrix4(),nativeRay=new Ray();
   const anchor=new Vector3(),toward=new Vector3(),side=new Vector3();
   const runs=new Map(), waiting=new Map(), retryAfter=new Map();
@@ -52,7 +52,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function open(hit) {
     const id=hit.stationId;
-    if(!records[id]||active?.id===id)return;
+    if(!records[id])return;
+    if(active?.id===id){
+      if(hit.recall)active.recall=true;
+      return;
+    }
     close();
     const run=runs.get(id)||mount(id,hit.label);
     active=run;run.preview=false;
@@ -161,6 +165,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       run.detail.reset();run.preview=true;run.lastAim=performance.now();
     }
   }
+  function readyAt(id) {
+    const panel=active?.panel?.mesh;
+    return !!(panel && active.id===id && active.ready && active.operating &&
+      panel.parent===scene && panel.visible && scene.visible && active.detail.anchor.visible);
+  }
   function display(run,eye) {
     const detail=run.detail;
     if(run.preview)return;
@@ -176,6 +185,9 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(active!==run)return;
     detail.bounds.getCenter(anchor);
     if(!run.panel) {
+      // Gate the shortcut on the actual registered station, never its display title.
+      const review=getSpecimenAction && (run.id==='01-01'||run.id==='05-02')
+        ? ()=>readyAt(run.id)?getSpecimenAction(run.id):null : null;
       run.panel=createInstrumentPanel(run.title,run.host.doc,()=>{
         close();
         const saved=run.saved.save(run.clock.step);
@@ -185,8 +197,9 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         available:()=>run.host.hasFixture,
         visible:()=>!!run.fixtureVisible,
         toggle:()=>toggleTrainingFixture(run)
-      });
+      },review);
       scene.add(run.panel.mesh);
+      if(review)run.panel.render();
       run.recall=true;
     }
     if(run.recall&&!run.panel.moving){
@@ -409,5 +422,5 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return null;
   }
   function isRunning(id){const run=runs.get(id);return !!run?.ready&&!!run.operating;}
-  return {offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,get active(){return active?.id;}};
+  return {offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
 }

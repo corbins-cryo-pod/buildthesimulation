@@ -4,7 +4,7 @@ import { MODEL_VERSION, geometryFor, normalizeSetup } from './research-model.js'
 
 export const NOTEBOOK_STORAGE = 'bts:crystal-palace:research-notebook:v1';
 export const NOTEBOOK_LIMITS = Object.freeze({
-  specimens: 96, runs: 384, name: 80, note: 1600, bytes: 1024 * 1024,
+  specimens: 96, runs: 384, checks: 64, name: 80, note: 1600, bytes: 1024 * 1024,
 });
 const header = Object.freeze({
   format: 'bts.crystal-palace.research-notebook', version: 1, modelVersion: MODEL_VERSION,
@@ -53,6 +53,22 @@ function matchLayout(a, b) {
     'Create a new specimen to change the fabricated contact layout.');
 }
 
+// The two half turns are the same orientation. Relabeling a target or
+// changing the electrical drive never moves a contact.
+export function placementMatches(a, b) {
+  return !!a && !!b && a.design === b.design && a.opposing === b.opposing &&
+    a.offset === b.offset && (a.angle === b.angle || Math.abs(a.angle - b.angle) === 360);
+}
+
+function checkStation(station, origin) {
+  requireValue(station === '01-01' || station === '05-02', 'Unknown review station.');
+  requireValue(['desk', 'foundry', 'bench'].includes(origin), 'Unknown review origin.');
+}
+
+function requireMask(mask, setup) {
+  requireValue(placementMatches(mask, setup), 'Review this placement at 01-01 before checking clearance at 05-02.');
+}
+
 // This is an idealized 2D inspection. C1 path length is the sum of the displayed
 // segments. Clearance subtracts each drawn fiber radius from its center-to-C1
 // distance. It can be negative and says nothing about axonal recruitment.
@@ -94,7 +110,7 @@ export function inspectPlacement(input) {
 // Rebuild all derived fields both when advancing a specimen and when reading a
 // file. Placement and pulse settings may change after inspection, so use the
 // historical setup for the inspection rather than the current live controls.
-function buildSpecimen(id, name, setup, entries) {
+function buildSpecimen(id, name, setup, entries, checks = []) {
   let assembly = null, inspection = null;
   const history = entries.map(({ stage, at, setup: saved }, i) => {
     requireValue(stage === stages[i], 'Specimen stages are out of order.');
@@ -111,7 +127,7 @@ function buildSpecimen(id, name, setup, entries) {
     }
     return { stage, at, setup: saved, label };
   });
-  return { id, name, setup, stage: history.at(-1).stage, createdAt: history[0].at, history, assembly, inspection };
+  return { id, name, setup, stage: history.at(-1).stage, createdAt: history[0].at, history, assembly, inspection, checks };
 }
 
 function stamp(raw, earliest = '') {
@@ -140,6 +156,32 @@ function checkId(value, pattern, used) {
   return value;
 }
 
+// Check results are always recomputed from their own saved placement.
+// A later successful inspection must not erase a flagged attempt.
+function readChecks(raw, specimen) {
+  if (raw === undefined) return [];
+  requireValue(Array.isArray(raw) && raw.length <= NOTEBOOK_LIMITS.checks, 'Invalid specimen check count.');
+  let earliest = specimen.history[1]?.at, mask;
+  return raw.map(row => {
+    requireValue(earliest && object(row) && (!Object.hasOwn(row, 'specimenId') || row.specimenId === specimen.id),
+      'Check does not belong to a fabricated specimen.');
+    const { station, origin } = row;
+    checkStation(station, origin);
+    earliest = stamp(row.at, earliest);
+    const setup = snapshot(row.setup, true);
+    matchLayout(specimen.setup, setup);
+    if (station === '01-01') mask = setup;
+    else {
+      requireMask(mask, setup);
+      if (!inspectPlacement(setup).overlaps) {
+        requireValue(specimen.stage === 'inspected' && specimen.history[2].at <= earliest,
+          'Clear inspection disagrees with the specimen history.');
+      }
+    }
+    return { station, origin, at: earliest, setup };
+  });
+}
+
 function readBook(raw) {
   bounded(raw);
   let data;
@@ -162,6 +204,7 @@ function readBook(raw) {
     const specimen = buildSpecimen(id, text(s.name, 'name'), snapshot(s.setup, true), entries);
     requireValue(specimen.stage === s.stage && specimen.createdAt === s.createdAt,
       'Specimen history disagrees with its stage or creation date.');
+    specimen.checks = readChecks(s.checks, specimen);
     return specimen;
   });
   const byId = new Map(specimens.map(s => [s.id, s]));
@@ -173,8 +216,13 @@ function readBook(raw) {
     const id = checkId(r.id, /^run-[\w-]{1,80}$/, ids);
     const setup = snapshot(r.setup, true);
     matchLayout(parent.setup, setup);
-    return { id, specimenId: parent.id, setup, note: text(r.note, 'note'),
-      createdAt: stamp(r.createdAt, parent.history.at(-1).at) };
+    const checkCount = Object.hasOwn(r, 'checkCount') ? r.checkCount : 0;
+    const createdAt = stamp(r.createdAt, parent.history.at(-1).at);
+    requireValue(Number.isInteger(checkCount) && checkCount >= 0 && checkCount <= parent.checks.length &&
+      (!checkCount || parent.checks[checkCount - 1].at <= createdAt) &&
+      (checkCount === parent.checks.length || createdAt <= parent.checks[checkCount].at),
+      'Run check count disagrees with the specimen timeline.');
+    return { id, specimenId: parent.id, setup, note: text(r.note, 'note'), createdAt, checkCount };
   });
   return { ...header, activeId: data.activeId, specimens, runs };
 }
@@ -267,6 +315,15 @@ export function createNotebook({ storage, now = Date.now } = {}) {
     const iso = new Date(now()).toISOString();
     return iso < earliest ? earliest : stamp(iso);
   }
+  function specimenTime(s) {
+    // Keep check prefixes consistent even if the local clock moves backward.
+    let latest = s.history.at(-1).at;
+    if (s.checks.at(-1)?.at > latest) latest = s.checks.at(-1).at;
+    for (const run of book.runs) {
+      if (run.specimenId === s.id && run.createdAt > latest) latest = run.createdAt;
+    }
+    return time(latest);
+  }
   function revised(s, patch) {
     const setup = snapshot({ ...s.setup, ...patch });
     if (s.stage !== 'design') matchLayout(s.setup, setup);
@@ -278,6 +335,23 @@ export function createNotebook({ storage, now = Date.now } = {}) {
   }
   return Object.freeze({
     get: () => view,
+    // A same-tab trip to Foundry can leave a cached Palace with an older
+    // notebook. Never discard a local fallback or accept a partial replacement.
+    resume() {
+      if (!writable || warning) return false;
+      try {
+        const raw = storage.getItem(NOTEBOOK_STORAGE) ?? null;
+        if (raw === previous) return false;
+        const restored = readBook(raw);
+        book = restored;
+        previous = raw;
+      } catch {
+        writable = false;
+        warning = 'The updated notebook could not be read. Your previous copy is still open.' + fallback;
+      }
+      view = freeze({ ...book, warning });
+      return true;
+    },
     create(name, input = {}) {
       const setup = snapshot(input);
       const id = freshId('spec', new Set(book.specimens.map(s => s.id)));
@@ -300,8 +374,28 @@ export function createNotebook({ storage, now = Date.now } = {}) {
       const s = active();
       const stage = stages[s.history.length];
       requireValue(stage, 'This specimen is already inspected.');
-      const step = { stage, at: time(s.history.at(-1).at), setup: s.setup };
-      return save(buildSpecimen(s.id, s.name, s.setup, [...s.history, step]));
+      const step = { stage, at: specimenTime(s), setup: s.setup };
+      return save(buildSpecimen(s.id, s.name, s.setup, [...s.history, step], s.checks));
+    },
+    review(station, origin, expectedId) {
+      const s = active();
+      requireValue(s.id === expectedId, 'Active specimen changed. Reopen the review for this specimen.');
+      checkStation(station, origin);
+      requireValue(s.checks.length < NOTEBOOK_LIMITS.checks,
+        'This specimen has reached its check limit. Start a new specimen to continue.');
+      const setup = s.setup;
+      let stage;
+      if (station === '01-01') {
+        if (s.stage === 'design') stage = 'fabricated';
+      } else {
+        requireMask(s.checks.findLast(c => c.station === '01-01')?.setup, setup);
+        if (s.stage === 'fabricated' && !inspectPlacement(setup).overlaps) stage = 'inspected';
+      }
+      const at = specimenTime(s);
+      const checks = [...s.checks, { station, origin, at, setup }];
+      // Advance and append with one bounded write, never in separate commits.
+      return save(stage ? buildSpecimen(s.id, s.name, setup, [...s.history, { stage, at, setup }], checks)
+        : { ...s, checks });
     },
     record(input = {}, note = '') {
       const current = active();
@@ -309,7 +403,7 @@ export function createNotebook({ storage, now = Date.now } = {}) {
       const s = revised(current, input);
       const id = freshId('run', new Set(book.runs.map(row => row.id)));
       const run = { id, specimenId: s.id, setup: s.setup, note: text(note, 'note'),
-        createdAt: time(s.history.at(-1).at) };
+        createdAt: specimenTime(s), checkCount: s.checks.length };
       save(s, [...book.runs, run]);
       return run;
     },

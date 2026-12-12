@@ -51,6 +51,27 @@ $$
 
 The synthetic constants are τ = 0.5 ms and λ = 120 µm. Intracellular axial current vanishes at the sealed ends. Symmetry around z = 0 permits a half-cable calculation with mirrored boundary nodes. The implementation uses a centered second difference with spacing 2 µm and implicit Euler with a tridiagonal solve. There are 40 steps during the drive and 40 after release, ending at 1 ms. Sample spacing changes at release. Use the returned time array when plotting or interpolating.
 
+## Following a specimen through Foundry
+
+Open **Nerve experiment → Foundry** at the desk or **Specimens → Foundry** in the headset. Create a specimen or choose one from the tray. The desktop **Open in Device foundry** link opens the same notebook at `/simulations/foundry/specimen/`. Use the same browser profile and site origin. A separate reference workflow has its own demonstration design.
+
+| Review | What is saved | When to repeat |
+| --- | --- | --- |
+| 01-01 · Mask console | The drawing placement, source path length and width. The first review freezes the contact layout. | When the cuff angle or C1 shift changes. A change in design or return configuration after fabrication starts a new specimen. |
+| 05-02 · Clearance | The nearest fiber and signed projected gap, reconstructed from the saved placement. | After a new mask review. Only a clear placement completes this inspection. An overlap stays in the history. |
+
+For an in-room entry, choose **Visit** and select **Review** on the instrument's operator panel. Confirm the review there. The panel must still be active for that instrument and the same specimen and placement must be selected. A desk or Foundry page entry records its own origin. A visit alone never records a check. None of these actions inserts a fixture, replays an equipment action or connects a BNC cable.
+
+The drawing represents the synthetic section at z = 0. C1 length is the sum of its centerline segments. Width is twice its drawn radius. The minimum gap subtracts each fiber's drawn radius from its distance to the C1 surface. Negative values mark projected overlap. This review does not measure instrument output, check every fabrication constraint or certify the geometry. The eight-character drawing key is a visual aid. The model version, design, return configuration, angle and shift determine the placement. The two half turns are equivalent. Electrical settings and target selection leave geometry unchanged.
+
+The original **Fabricate** and **Inspect** controls remain available for exploratory runs, including diagnostic overlaps. The specimen stage records the original milestone. The Foundry status describes the current placement. Each run remembers how many checks existed when saved. Later reviews cannot retroactively certify earlier runs.
+
+### Export and restore
+
+**Drawing SVG** saves the current section with the specimen ID, model revision, scale and placement. **Specimen JSON** includes only the selected specimen, its review history and its own runs and notes. Open **Notebook → Import notebook** to bring that file to another browser. The complete notebook export is still available. Both files use version 1. Older notebooks load with no implied station reviews. Imports validate the event order and regenerate geometry and model results. Recorded origins and dates are user-supplied history, without authentication.
+
+The local notebook holds up to 64 checks per specimen, 96 specimens and 384 runs within 1 MiB. If a warning says the copy is in memory, export it before leaving. Browser Back restores a changed, readable notebook without replacing a local fallback copy.
+
 ## Numerical checks
 
 Run `node --test tests/research-model.mjs` from the repository root. The tests check geometric correspondence to the Atlas, exact zero input, linear scaling, symmetry, far-field cancellation, a closed-form line integral and an independent discrete cosine-mode solution of the sealed cable.

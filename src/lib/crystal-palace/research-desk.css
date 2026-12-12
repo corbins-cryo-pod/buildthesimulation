@@ -137,3 +137,7 @@
   .research-desk nav {display:flex;flex-wrap:nowrap}
   .research-desk nav button {flex:1 1 auto;line-height:1.15;font-size:clamp(10px,3.1vw,13px)}
 }
+@media(max-width:540px){
+  .research-desk nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .research-desk nav button {font-size:13px;padding:5px 2px;min-height:32px}
+}

@@ -159,7 +159,9 @@ export default function initPalaceVR(root) {
   const researchButton=root.querySelector('.palace-research-enter');
   const directResearch=firstParams.get('experiment')==='nerve';
   let research,openingResearch=false,reopenResearchXR=false,shiftHand=null,shiftContact=null;
-  async function launchResearch(options,setup){
+  const reviewEntry=firstParams.get('review');
+  listen(window,'pageshow',e=>{if(e.persisted)research?.resume();});
+  async function launchResearch(options,setup,entry){
     if(closed||openingResearch)return;
     openingResearch=true;
     try{
@@ -168,7 +170,7 @@ export default function initPalaceVR(root) {
         if(closed)return;
         research=createResearchLab({host:root,announce,...options});
       }
-      if(!closed)research.open(setup);
+      if(!closed)research.open(setup,entry);
     }catch(error){
       console.warn('Nerve experiment',error);
       announce('The nerve experiment could not open. Retry with the Nerve experiment button.');
@@ -206,7 +208,8 @@ export default function initPalaceVR(root) {
     atlasButton.disabled=false;
     const openFallback=()=>fallbackAtlas.open(null,{xr:false});
     listen(atlasButton,'click',openFallback);
-    if(directResearch)openResearch();else if(directAtlas)openFallback();
+    if(reviewEntry==='foundry'||reviewEntry==='bench')launchResearch({},null,'foundry');
+    else if(directResearch)openResearch();else if(directAtlas)openFallback();
     const disposeFallback=()=>{closed=true;abort.abort();research?.dispose();apps.dispose();desk.dispose();fallbackAtlas.dispose();root.replaceChildren();instances.delete(root);};
     instances.set(root,disposeFallback);
     listen(document,'astro:before-swap',disposeFallback);
@@ -483,7 +486,8 @@ export default function initPalaceVR(root) {
     locationIndex=index;
     placeMenu.value=String(index);
     place(point.id===projectorView.id?'At the hologram station. Select the brass floor plate to change models.':'At ' + point.label + '.', face?{...point,yaw:Math.atan2(point.x-face.x, point.z-face.z)}:point);
-    if(point.instrument)instruments.open({stationId:point.instrument,label:point.label});
+    if(point.instrument)instruments.open({stationId:point.instrument,label:point.label,recall:true});
+    return true;
   }
   let pendingVisit=null;
   function visitProjector(face=hologram.root?.position) {
@@ -508,13 +512,25 @@ export default function initPalaceVR(root) {
     if(hologram.subject)hologram.dock();else hologram.show('room');
     visitProjector();
   });
-  function openResearch(setup){
+  function openResearch(setup,entry){
     if(construction?.active){announce('Finish construction before opening the workbench.');return;}
     commandMenu?.close();desk.close();atlas.close();referencePanel.close();environmentControls.endXR();
     equipmentGrab?.cancelAll();resetInput();hologram.grip.clear();preview.visible=false;
     for(const hand of controllers){hand.aiming=false;hand.line.visible=false;}
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     return launchResearch({
+      readyAt:id=>ready&&!construction?.active&&targetMenu.value==='parts'&&instruments.readyAt(id),
+      visitBench(id,specimen){
+        const index=destinations.findIndex(p=>p.instrument===id);
+        if(index<0||!jumpTo(index))return 'No clear approach to '+id+'. Check the station layout.';
+        if(instruments.active!==id)return 'The instrument is unavailable. Your specimen is still in the tray.';
+        // The canvas is inert until the caller closes the desktop dialog.
+        if(!renderer.xr.isPresenting)queueMicrotask(()=>{
+          if(closed||research?.visible||renderer.xr.isPresenting)return;
+          canvas.focus({preventScroll:true});stage.scrollIntoView({block:'center'});
+        });
+        announce('At '+id+' with '+specimen.name+'. Select Review on the operator panel to check the drawing.');
+      },
       sendScope(result){
         if(!result){scopePreview.clearSnapshot();return;}
         if(!ready||construction?.active)return 'The instrument is unavailable while the room is loading or being edited.';
@@ -537,7 +553,7 @@ export default function initPalaceVR(root) {
         renderer.xr.updateCamera(camera);
         return camera;
       }
-    },setup);
+    },setup,entry);
   }
   listen(researchButton,'click',()=>openResearch());
   function visitDesk(){
@@ -729,6 +745,12 @@ export default function initPalaceVR(root) {
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
+    getSpecimenAction(id){
+      const active=research?.specimen;
+      return {label:active?'Review · '+active.id.slice(-6):'Review specimen',open:()=>{
+        if(instruments.readyAt(id)&&!construction?.active)openResearch(null,id);
+      }};
+    },
     onRunningChange(id,running){
       const option=placeMenu.querySelector('option[data-bench="'+id+'"]');
       if(option)option.textContent=destinations[Number(option.value)].label+(running?' · Running':'');
@@ -1676,7 +1698,8 @@ export default function initPalaceVR(root) {
   listen(window,'pagehide',e=>{if(!e.persisted)dispose();});
   // A slow forest download must not gate the scientific bench. Navigation still
   // installs the requested bench viewpoint as soon as the room mesh arrives.
-  if(directResearch)openResearch();else if(directAtlas) openAtlas();
+    if(reviewEntry==='foundry')openResearch(null,'foundry');
+    else if(directResearch)openResearch();else if(directAtlas) openAtlas();
   load();
   return dispose;
 }
