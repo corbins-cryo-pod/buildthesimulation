@@ -10,7 +10,7 @@ const header = Object.freeze({
   format: 'bts.crystal-palace.research-notebook', version: 1, modelVersion: MODEL_VERSION,
 });
 const stages = ['design', 'fabricated', 'inspected'];
-const fields = ['design', 'target', 'opposing', 'offset', 'drive', 'width', 'conductivity'];
+const fields = ['design', 'target', 'opposing', 'offset', 'angle', 'drive', 'width', 'conductivity'];
 const emptyBook = () => ({ ...header, activeId: null, specimens: [], runs: [] });
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -39,6 +39,9 @@ function text(value, field) {
 // snapshots so an out-of-range import can never silently become another experiment.
 function snapshot(value, strict = false) {
   requireValue(object(value), 'Expected experiment settings.');
+  // The first v1 files had a fixed orientation. Only absence implies 0°.
+  // An explicit null, a string, or a rotation on another interface is invalid.
+  if (strict && !Object.hasOwn(value, 'angle')) value = { ...value, angle: 0 };
   const normalized = normalizeSetup(value);
   if (strict) requireValue(fields.every(k => Object.hasOwn(value, k) && value[k] === normalized[k]),
     'This file contains missing or invalid experiment settings.');
@@ -84,7 +87,8 @@ export function inspectPlacement(input) {
   const magnitude = gap > 0 && gap < 0.05 ? '<0.05' : gap.toFixed(1);
   const summary = 'C1 to ' + closestId + ' · ' + magnitude + ' µm projected ' +
     (overlaps ? 'overlap (' + overlaps + ' total)' : 'clearance');
-  return { closestId, clearanceUm, overlaps, sourceSpanUm, widthUm, contactCount, offset: setup.offset, summary };
+  return { closestId, clearanceUm, overlaps, sourceSpanUm, widthUm, contactCount,
+    offset: setup.offset, angle: setup.angle, summary };
 }
 
 // Rebuild all derived fields both when advancing a specimen and when reading a

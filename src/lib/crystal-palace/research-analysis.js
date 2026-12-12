@@ -4,12 +4,12 @@ import { MODEL_VERSION, simulate } from './research-model.js';
 export const PLACEMENTS = Object.freeze(Array.from({length:21}, (_, i) => i * 2 - 20));
 const designNames = {cuff:'Surface cuff', intrafascicular:'Intrafascicular', sieve:'Sieve', microchannel:'Microchannel'};
 const originNames = {measurement:'Measurement', simulation:'External simulation', desk:'Desk replay'};
-const fields = ['source','design','target','opposing','drive_uA','width_us','conductivity_S_m','offset_um','target_peak_mV'];
+const fields = ['source','design','target','opposing','drive_uA','width_us','conductivity_S_m','angle_deg','offset_um','target_peak_mV'];
 const extraFields = ['model','rival','rival_peak_mV','margin_mV','overlap_ids','reference_source','reference_peak_mV','residual_mV'];
 const maxBytes = 32768;
-const fixed = s => [s.design,s.target,Number(s.opposing),s.drive,s.width,s.conductivity];
+const fixed = s => [s.design,s.target,Number(s.opposing),s.drive,s.width,s.conductivity,s.angle??0];
 const key = s => fixed(s).join(',');
-const settings = ['design','target','return','drive','phase width','conductivity'];
+const settings = ['design','target','return','drive','phase width','conductivity','cuff angle'];
 const differences = (a,b) => {
   const x=fixed(a), y=fixed(b);
   return settings.filter((_,i)=>x[i]!==y[i]);
@@ -57,7 +57,9 @@ export function parseReference(text) {
   const lines=text.replace(/^\uFEFF/,'').trim().split(/\r\n?|\n/);
   const cells=line=>line.split(',').map(x=>x.trim().replace(/^"([^"]*)"$/,'$1').trim());
   const head=cells(lines[0]);
-  if(!fields.every(x=>head.includes(x)) || new Set(head).size!==head.length ||
+  // Older desk exports predate cuff rotation, so a missing angle column means 0°.
+  // An explicitly blank angle in the new format is ambiguous and must fail.
+  if(!fields.every(x=>x==='angle_deg'||head.includes(x)) || new Set(head).size!==head.length ||
      head.some(x=>!fields.includes(x)&&!extraFields.includes(x))) {
     throw Error('Use the template headers and units, with commas between fields.');
   }
@@ -75,10 +77,12 @@ export function parseReference(text) {
       throw Error(`Line ${line} needs “measurement” or “simulation” as its source, or an export from this desk model.`);
     }
     const s={design:get('design'), target:get('target'), opposing:get('opposing')==='1',
-      drive:num('drive_uA'),width:num('width_us'),conductivity:num('conductivity_S_m')};
+      drive:num('drive_uA'),width:num('width_us'),conductivity:num('conductivity_S_m'),
+      angle:head.includes('angle_deg')?num('angle_deg'):0};
     const x=num('offset_um'), y=num('target_peak_mV');
     if(!Object.hasOwn(designNames,s.design) || !/^A(?:0[1-9]|1\d|2[01])$/.test(s.target) ||
        !['0','1'].includes(get('opposing')) || (s.opposing&&s.design!=='microchannel') ||
+       Math.abs(s.angle)>180 || (s.design!=='cuff'&&s.angle!==0) ||
        s.drive<0 || s.drive>100 || s.width<50 || s.width>500 || s.conductivity<.1 || s.conductivity>1){
       throw Error(`Line ${line} has unsupported setup values. Start with a new template.`);
     }
@@ -212,12 +216,13 @@ const markup=`
     <p role="alert" data-ra="error" hidden></p>
     <details><summary>Matching rules and units</summary>
       <p>Use the template for this setup. Peak means the largest positive membrane polarization across the target cable and all sampled times. For each measured or computed peak enter <code>measurement</code> or <code>simulation</code> in <code>source</code> and a nonnegative value in <code>target_peak_mV</code>. Leave unknown peaks blank. Keep one source per file. Maximum size 32 KiB.</p>
+      <p>The <code>angle_deg</code> column records the cuff rotation from −180° to +180°, positive clockwise. Other designs use 0°. Files without this column use 0°.</p>
       <p>Only compare peaks with a matching definition, observation window, fiber mapping and contact placement. The observation window is 0–1 ms. The desk checks declared settings and exact grid offsets. It cannot verify anatomy, acquisition method or provenance. Residuals equal modeled minus reference peaks. The file stays in this tab.</p>
     </details>
   </div>
   <div class="ra-section ra-method">
     <h4>Reading the sweep</h4>
-    <p>Each point moves the source along x and keeps the return fixed. The margin subtracts the largest peak among the 20 other fibers from the target peak. Peaks may occur at different positions and times. The strongest other fiber can change between placements.</p>
+    <p>At a fixed orientation, the source moves along x while the return stays fixed. For cuffs, both contacts rotate before this sweep. The margin subtracts the largest peak among the 20 other fibers from the target peak. Peaks may occur at different positions and times. The strongest other fiber can change between placements.</p>
     <p>Contact overlaps are excluded from curves, ranking and reference statistics. The table and export retain those flagged calculations. Passive voltage alone cannot establish firing or selective activation.</p>
   </div>`;
 
@@ -341,7 +346,7 @@ export function createAnalysis({host,dispatch}) {
     const s=result.setup, current=key(s);
     if(current!==lastKey || before!==s.offset){
       index=between(Math.round((s.offset+20)/2),0,20);
-      el.setup.textContent=[designNames[s.design]+(s.opposing?' · opposing return':''),s.target,
+      el.setup.textContent=[designNames[s.design]+(s.design==='cuff'?' · '+signed(s.angle)+'°':s.opposing?' · opposing return':''),s.target,
         pretty(s.drive)+' µA',pretty(s.width)+' µs',pretty(s.conductivity)+' S/m'].join('  ·  ');
       el.target.textContent='━ '+s.target;
       if(current!==lastKey){lastKey=current;start();}

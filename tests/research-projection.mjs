@@ -238,3 +238,52 @@ test('every face and contact is reachable from the actual projector viewpoint',(
   }
   p.dispose();
 });
+
+test('a saved cuff pose and later turns move the source, return and seam together without turning the nerve',()=>{
+  const initial=simulate({angle:37,offset:8});
+  const p=createResearchProjection(initial,{layer:'field'});
+  const frame=find(p,'Atlas coordinates (µm)');
+  const source=find(p,'C1'),mount=find(p,'Interface and return');
+  const fibers=find(p,'Pickable Atlas fibres');
+  const map=find(p,'Cathodic extracellular potential at z = 0').material.map;
+  const ray=(x,y)=>at(p,vector(x,-y,50),vector(0,0,-1));
+  const hit=(mesh,x,y)=>{
+    const {origin,direction}=ray(x,y);
+    mesh.updateWorldMatrix(true,false);
+    const nearest=new THREE.Raycaster(origin,direction).intersectObject(mesh,false)[0];
+    return nearest && frame.worldToLocal(nearest.point).z;
+  };
+  const first=initial.contacts[0];
+  const grab=p.beginShift(ray(first.x,first.y));
+  assert.equal(typeof grab,'function');
+  for(const angle of [37,-90,130,180,-180,0]){
+    const before=map.version;
+    const r=angle===37 ? initial : simulate({...initial.setup,angle});
+    p.update(r);
+    if(angle!==37) {
+      assert.ok(map.version>before,'angle alone must refresh the field');
+      assert.equal(grab(ray(first.x,first.y)),null,'turning the cuff releases an old C1 drag');
+    }
+    assert.equal(find(p,'C1'),source);
+    assert.equal(find(p,'Interface and return'),mount);
+    assert.equal(find(p,'Pickable Atlas fibres'),fibers);
+    assert.equal(find(p,'Cathodic extracellular potential at z = 0').material.map,map);
+    close(p.fieldPeak,fieldPlane(r.setup).peak);
+    const [c1,ret]=r.contacts;
+    assert.ok(hit(source,c1.x,c1.y)>3,'actual C1 mesh covers the rotated, translated contact');
+    assert.ok(hit(mount,ret.x,ret.y)>3,'actual return mesh covers the rotated remote flank');
+    const a=angle*Math.PI/180;
+    assert.equal(hit(mount,126*Math.cos(a),126*Math.sin(a)),undefined,'the rotating slot remains open');
+    const move=p.beginShift(ray(c1.x,c1.y));
+    assert.equal(move(ray(c1.x-6,c1.y)),2,'a grip still translates in Atlas x after rotating');
+    assert.equal(p.beginShift(ray(ret.x,ret.y)),null);
+    assert.equal(p.pick(ray(r.target.x,r.target.y)),r.target.id);
+    for(const [contact,negative] of [[c1,true],[ret,false]]){
+      const n=map.image.width;
+      const row=Math.floor((contact.y+160)*n/320), col=Math.floor((contact.x+160)*n/320);
+      const i=4*(row*n+col);
+      assert.equal(map.image.data[i+2]>map.image.data[i],negative);
+    }
+  }
+  p.dispose();
+});

@@ -20,6 +20,7 @@ export function normalizeSetup(input = {}) {
   return {
     design, target: AXON_IDS.includes(input?.target) ? input.target : 'A09',
     opposing: design === 'microchannel' && input?.opposing === true,
+    angle: design === 'cuff' ? bounded(input?.angle, 0, -180, 180) : 0, // clockwise degrees
     offset: bounded(input?.offset, 0, -20, 20),      // translation of C1 in x, µm
     drive: bounded(input?.drive, 1, 0, 100),         // magnitude of cathodic step, µA
     width: bounded(input?.width, 200, 50, 500),     // µs
@@ -42,13 +43,13 @@ export function sampleAt(times, ms) {
 
 // Equal arc-length subdivisions. The same centerline drives the projected
 // model and integration points. Exact distances use the analytic Atlas stroke.
-function localContact(stroke, id, role, offset, refinement) {
+function localContact(stroke, id, role, offset, refinement, rotation) {
   let point, length;
   if (stroke.arc) {
     const [cx, cy, radius, start, end] = stroke.arc;
     length = radius * (end - start);
     point = t => {
-      const a = start + t * (end - start);
+      const a = start + t * (end - start) + rotation;
       return [offset + cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
     };
   } else {
@@ -63,18 +64,26 @@ function localContact(stroke, id, role, offset, refinement) {
 }
 
 function section(setup, refinement) {
-  const {design, opposing, offset} = setup;
+  const {design, opposing, offset, angle} = setup;
+  // +y points down. Increasing polar angles rotate both cuff arcs clockwise
+  // around the native origin. Give the two half-turns identical coordinates.
+  const rotation = angle === -180 ? Math.PI : angle * Math.PI / 180;
+  const cos = Math.cos(rotation), sin = Math.sin(rotation);
   const source = atlasContact(design);
-  const contacts = [localContact(source, 'C1', 'source', offset, refinement)];
+  const contacts = [localContact(source, 'C1', 'source', offset, refinement, rotation)];
   // C2 on the Atlas tray is an unassigned contact. Only this experiment
   // interprets an opposing-wall layout as a bipolar pair.
   const returnId = design === 'cuff' ? 'R' : opposing ? 'C2' : null;
   contacts.push(returnId
-    ? localContact(atlasContact(design, returnId), returnId, 'return', 0, refinement)
+    ? localContact(atlasContact(design, returnId), returnId, 'return', 0, refinement, rotation)
     : {id: 'R', role: 'return', remote: true, path: [], x: null, y: null, r: 0});
-  const fibers = atlasFibers(design).map(f => ({
-    ...f, distance: contactDistance(source, f.x - offset, f.y),
-  }));
+  // Undo horizontal C1 translation first, then undo cuff rotation. Keeping
+  // the original Atlas arc fixed avoids angle-wrap errors across 0 and 2π.
+  const fibers = atlasFibers(design).map(f => {
+    const x = f.x - offset;
+    const distance = contactDistance(source, cos * x + sin * f.y, cos * f.y - sin * x);
+    return {...f, distance};
+  });
   const overlaps = fibers.filter(f => f.distance < f.r).map(f => f.id);
   return {setup, fibers, contacts, overlaps};
 }

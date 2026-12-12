@@ -65,6 +65,68 @@ test('specimen history locks the fabricated layout while preserving adjustable p
   assert.equal(stored.get().specimens[0].inspection.offset, 4);
 });
 
+test('cuff rotation is a placement adjustment, with separate inspection and run angles', () => {
+  const storage = storageAdapter();
+  const n = setupBook(storage);
+  const cuff = n.create('Rotating cuff', { angle: -180 });
+  n.advance();
+  n.update({ angle: 90.25 });
+  const checked = n.advance();
+  assert.equal(checked.inspection.angle, 90.25);
+  assert.notEqual(checked.inspection.clearanceUm, inspectPlacement({ angle: 0 }).clearanceUm);
+  assert.deepEqual(checked.history.map(e => e.setup.angle), [-180, -180, 90.25]);
+  const first = n.record({ angle: -37.5 });
+  n.record({ angle: 180 });
+  assert.equal(n.get().activeId, cuff.id);
+  assert.equal(n.get().specimens.length, 1);
+  const raw = JSON.parse(n.serialize());
+  assert.deepEqual(raw.runs.map(r => r.setup.angle), [-37.5, 180]);
+  assert.equal(raw.specimens[0].setup.angle, 180);
+  assert.equal(raw.specimens[0].inspection.angle, 90.25);
+  const reloaded = setupBook(storage);
+  assert.deepEqual(reloaded.get(), n.get());
+  raw.specimens[0].inspection.angle = 0;
+  const other = setupBook();
+  other.importText(JSON.stringify(raw));
+  assert.deepEqual(other.get(), n.get());
+  assert.deepEqual(simulate(other.get().runs[0].setup).target.trace, simulate(first.setup).target.trace);
+});
+
+test('v1 notebooks with no angle restore the original fixed orientation without duplicating records', () => {
+  const current = trial();
+  const old = JSON.stringify(JSON.parse(current.serialize()), (key, value) => key === 'angle' ? undefined : value);
+  const storage = storageAdapter(old);
+  const n = setupBook(storage);
+  assert.equal(storage.writes, 0);
+  assert.deepEqual(n.get(), current.get());
+  assert.equal(n.get().runs[0].setup.angle, 0);
+  assert.equal(n.get().specimens[0].inspection.angle, 0);
+  assert.deepEqual(n.importText(old), { specimens: 0, runs: 0, skipped: 2, copies: 0 });
+  assert.equal(n.serialize(), current.serialize());
+  const other = setupBook();
+  other.importText(old);
+  assert.deepEqual(other.get(), current.get());
+});
+
+test('imports reject malformed, out-of-range or inapplicable angles in all snapshots', () => {
+  const n = trial();
+  const before = n.serialize();
+  for (const angle of [null, '0', false, -180.001, 181]) {
+    for (const select of [d => d.specimens[0].setup, d => d.specimens[0].history[2].setup, d => d.runs[0].setup]) {
+      const data = JSON.parse(before);
+      select(data).angle = angle;
+      assert.throws(() => n.importText(JSON.stringify(data)), /invalid experiment settings/);
+    }
+  }
+  const other = setupBook();
+  other.create('Microchannel', { design: 'microchannel' });
+  const nonCuff = JSON.parse(other.serialize());
+  assert.equal(nonCuff.specimens[0].setup.angle, 0);
+  nonCuff.specimens[0].setup.angle = 1;
+  assert.throws(() => n.importText(JSON.stringify(nonCuff)), /invalid experiment settings/);
+  assert.equal(n.serialize(), before);
+});
+
 test('ideal C1 clearance follows the Atlas centerline, stroke and fiber radius', () => {
   const micro = inspectPlacement({ design: 'microchannel' });
   assert.equal(micro.closestId, 'A10');

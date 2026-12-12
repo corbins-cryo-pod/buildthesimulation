@@ -5,7 +5,7 @@ import {PLACEMENTS, placementRow, summarizeSweep, referenceTemplate, parseRefere
 
 const setup=normalizeSetup();
 const header=referenceTemplate(setup).split('\r\n')[0];
-const sample=(offset,y)=>['measurement','cuff','A09',0,1,200,.3,offset,y].join(',');
+const sample=(offset,y,angle=0)=>['measurement','cuff','A09',0,1,200,.3,angle,offset,y].join(',');
 const csv=(...rows)=>[header,...rows].join('\n');
 const row=(offset,target,rival,overlaps=[])=>({offset,target,rival,rivalId:'A10',margin:target-rival,overlaps});
 
@@ -52,7 +52,7 @@ test('Template accepts sparse measurements, quoted cells, BOM and scientific not
 test('A reference with different settings is never silently compared',()=>{
   const ref=parseReference(csv(sample(0,.8)));
   const rows=[row(0,.7,.4)];
-  for(const edit of [{target:'A10'},{design:'microchannel'},{drive:0},{width:201},{conductivity:.31},{opposing:true}]){
+  for(const edit of [{target:'A10'},{design:'microchannel'},{drive:0},{width:201},{conductivity:.31},{opposing:true},{angle:12}]){
     const mismatch={...setup,...edit};
     const comparison=compareReference(mismatch,rows,ref);
     assert.ok(comparison.mismatch.length);
@@ -120,4 +120,35 @@ test('The nominal cuff example changes the target ranking without changing the c
   const nominal=placementRow(simulate({...setup,target:'A10'}));
   assert.deepEqual(retargeted[10],nominal);
   assert.equal(placementRow(simulate({...setup,drive:0})).rivalId,null);
+});
+
+test('Each cuff sweep holds the signed angle fixed in its template, export and comparisons',()=>{
+  const fixed={...setup,angle:-32.5};
+  const template=referenceTemplate(fixed).trim().split('\r\n');
+  const col=template[0].split(',').indexOf('angle_deg');
+  assert.ok(col>0);
+  assert.ok(template.slice(1).every(line=>line.split(',')[col]==='-32.5'));
+  const actual=placementRow(simulate(fixed));
+  const replay=parseReference(sweepCsv(fixed,[actual]));
+  assert.equal(replay.setup.angle,-32.5);
+  assert.equal(compareReference(fixed,[actual],replay).rmse,0);
+  const wrongAngle=compareReference({...fixed,angle:32.5},[actual],replay);
+  assert.deepEqual(wrongAngle.mismatch,['cuff angle']);
+  assert.equal(wrongAngle.pairs.size,0);
+  assert.notEqual(actual.target,placementRow(simulate(setup)).target);
+  for(const angle of [-180,180])assert.equal(parseReference(csv(sample(0,2,angle))).setup.angle,angle);
+  for(const angle of [-181,181,'','NaN'])assert.throws(()=>parseReference(csv(sample(0,1,angle))));
+  assert.throws(()=>parseReference(csv(sample(0,1,30),sample(2,2,31))),/one setup/);
+  assert.throws(()=>parseReference(csv(sample(0,1,22).replace('cuff','sieve'))),/unsupported/);
+});
+
+test('Legacy CSV with no angle column only matches the unrotated setup',()=>{
+  const legacy='source,design,target,opposing,drive_uA,width_us,conductivity_S_m,offset_um,target_peak_mV\nmeasurement,cuff,A09,0,1,200,.3,0,1';
+  const reference=parseReference(legacy);
+  const rows=[row(0,1,.3)];
+  assert.equal(reference.setup.angle,0);
+  assert.equal(compareReference(setup,rows,reference).mae,0);
+  assert.equal(compareReference({...setup,angle:90},rows,reference).pairs.size,0);
+  const oldDesk=sweepCsv(setup,rows).trim().split('\r\n').map(line=>line.split(',').filter((_,i)=>i!==7).join(',')).join('\n');
+  assert.equal(parseReference(oldDesk).setup.angle,0);
 });

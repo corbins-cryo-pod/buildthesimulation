@@ -1,3 +1,4 @@
+import {atlasCenters} from './neural-atlas-geometry.js';
 import {fieldPlane} from './research-model.js';
 
 export const gold='#ffc871',rose='#ff9581',mint='#94d8cc';
@@ -76,15 +77,15 @@ export function createSectionPlate(canvas,dispatch){
     oval(0,0,121,119,'#32443d',border,1.4);
     oval(0,0,116,114,null,'#728578',.5);
     if(design==='microchannel'){
-      for(const x of [-67,0,67]){
+      for(const [x] of atlasCenters(design)){
         c.fillStyle='#182825';c.fillRect(x-21,-50,42,100);
         c.strokeStyle=border;c.lineWidth=1.5;c.strokeRect(x-27,-56,54,112);c.strokeRect(x-21,-50,42,100);
       }
     }else if(design==='sieve'){
       oval(0,0,108,104,'#48564b',border);
-      for(const [x,y] of [[-65,-51],[0,-69],[65,-48],[-78,19],[0,0],[77,25],[0,71]])oval(x,y,23,23,'#182825',border);
+      for(const [x,y] of atlasCenters(design))oval(x,y,23,23,'#182825',border);
     }else{
-      for(const [i,[x,y]] of [[-58,-42],[46,-48],[7,58]].entries()){
+      for(const [i,[x,y]] of atlasCenters(design).entries()){
         oval(x,y,42,37,'#1c2e2b',border,1.8,i*.42-.45);
         oval(x,y,38.4,33.8,null,'#53695c',.8,i*.42-.45);
       }

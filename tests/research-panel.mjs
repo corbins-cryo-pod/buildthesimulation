@@ -40,7 +40,7 @@ function bench(t) {
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   panel = createResearchPanel({ scene, dispatch: (key, value) => {
     commands.push([key, value]);
-    if (key !== 'project' && key !== 'close') assert.ok(session.change(key, value), session.view().message);
+    if (!['project', 'close', 'scope', 'scope-clear'].includes(key)) assert.ok(session.change(key, value), session.view().message);
   } });
   t.after(() => panel.dispose());
   panel.paint(session.view());
@@ -254,4 +254,40 @@ test('At the projector the plate docks below the line of sight, and recenter bri
   assert.equal(panel.hover(sight), true);
   click('Fold');
   assert.equal(panel.hover(sight), false);
+});
+
+test('XR cuff rotation moves both contacts, preserves inspected and saved angles, and leaves scope controls accessible', t => {
+  const { session, panel, aim, labels, click, commands } = bench(t);
+  const original = session.view().result.contacts;
+  const angleTitle = 'Cuff rotation   ·   clockwise +';
+  assert.ok(labels.has(angleTitle));
+  assert.ok(panel.select(aim(1209, 568))); // Fine clockwise step
+  assert.equal(session.view().result.setup.angle, 5);
+  for (const [i, contact] of session.view().result.contacts.entries()) {
+    assert.notDeepEqual(contact.path, original[i].path);
+  }
+  assert.ok(panel.select(aim(1039, 603))); // Brass track at three quarters
+  assert.equal(session.view().result.setup.angle, 90);
+  click('Create specimen');
+  click('Fabricate');
+  click('Inspect');
+  click('01   Design');
+  assert.ok(panel.select(aim(654, 568)));
+  assert.equal(session.view().result.setup.angle, 85);
+  click('02   Specimens');
+  assert.ok([...labels.keys()].some(k => k.startsWith('Offset 0 µm   ·   90°')));
+  click('Save run');
+  assert.ok(labels.has('0 µm   ·   85°'));
+  click('Compare');
+  assert.ok(labels.has('Dashed reference   ·   Surface cuff   ·   85°'));
+  click('View on scope 09-05');
+  click('Clear scope');
+  assert.deepEqual(commands.slice(-2).map(([k]) => k), ['scope', 'scope-clear']);
+  click('01   Design');
+  click('Sieve');
+  assert.equal(session.view().result.setup.angle, 0);
+  assert.ok(!labels.has(angleTitle));
+  click('04   Notebook');
+  click('Restore');
+  assert.equal(session.view().result.setup.angle, 85);
 });

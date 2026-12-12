@@ -28,7 +28,9 @@ Positions come from the same [section definitions](../src/lib/crystal-palace/neu
 
 A second contact in the Atlas is unassigned. This experiment gives it a return role. Comparing either microchannel layout with the other changes the return path. Fiber identities across sieve or microchannel layouts express assumed routing, with no simulated regrowth.
 
-The horizontal offset translates C1 alone. It is a sensitivity probe and can move an electrode away from its supporting structure. Distance means the closest point from a fiber center to the exposed C1 stroke, accounting for its round end caps. If that distance is smaller than the drawn fiber radius, the two projected shapes overlap. For example, A13 overlaps the default intrafascicular contact. The numerical calculation stays finite in this case. Treat that layout as geometrically conflicted. A clear projection alone cannot establish feasibility.
+The surface cuff rotates C1 and its return together about the section origin, keeping the fibers fixed. A positive angle turns clockwise in the drawing. The Atlas orientation is 0°, and −180° and +180° describe the same placement. Other layouts use 0°. After rotation the horizontal offset translates C1 alone along the drawing’s x axis. This sensitivity probe can move a contact away from its support.
+
+Distance means the closest point from a fiber center to the exposed C1 stroke, accounting for its round end caps. If that distance is smaller than the drawn fiber radius, the two projected shapes overlap. For example, A13 overlaps the default intrafascicular contact. The numerical calculation stays finite in this case. Treat that layout as geometrically conflicted. A clear projection alone cannot establish feasibility.
 
 ## Field and cable calculation
 
@@ -53,7 +55,14 @@ The synthetic constants are τ = 0.5 ms and λ = 120 µm. Intracellular axial cu
 
 Run `node --test tests/research-model.mjs` from the repository root. The tests check geometric correspondence to the Atlas, exact zero input, linear scaling, symmetry, far-field cancellation, a closed-form line integral and an independent discrete cosine-mode solution of the sealed cable.
 
-At the default test settings of 1 µA, 200 µs, 0.3 S/m and zero offset, the cuff gives a peak of about 1.79 mV on A09 and 3.21 mV on A10. With the same settings, halving spatial, time and contact quadrature steps together changes each of 105 sampled peaks across the five layouts by less than 3% relative to the finer run. This is a numerical regression check for these inputs. Other configurations require their own checks. The implementation exposes `simulateRefined(setup)` for that comparison.
+At the default test settings of 1 µA, 200 µs, 0.3 S/m and zero offset, the strongest other fiber for A09 is A10 at both orientations below. Turning the cuff 30° counterclockwise reverses their peak ranking. The margin is the target peak minus the strongest other peak.
+
+| Cuff angle | A09 peak (mV) | A10 peak (mV) | Margin (mV) |
+| ---: | ---: | ---: | ---: |
+| 0° | 1.786 | 3.215 | −1.429 |
+| −30° | 2.852 | 1.856 | +0.996 |
+
+At −30° the finer calculation preserves the ranking and changes both listed peaks by less than 1%. At the default orientation, halving spatial, time and contact quadrature steps together changes each of 105 sampled peaks across the five layouts by less than 3% relative to the finer run. These numerical regression checks apply to the specified inputs. Other configurations require their own checks. The implementation exposes `simulateRefined(setup)` for that comparison.
 
 ## Background
 

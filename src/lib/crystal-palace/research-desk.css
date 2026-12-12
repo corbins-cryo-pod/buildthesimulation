@@ -116,3 +116,24 @@
   .research-desk .rd-history {font-size:14px}
 }
 .research-desk .rd-send {margin-top:7px}
+.research-desk .rr-layout {display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(18px,3vw,40px);align-items:center;max-width:1100px;margin:auto}
+.research-desk .rr-plate {background:#172724;align-self:center}
+.research-desk .rr-plate canvas {display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.research-desk .rr-key {display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;padding:8px 6px 18px;font:500 14px system-ui,sans-serif;color:#f7eedb}
+.research-desk .rr-key span:first-child {color:#90ddc5}
+.research-desk .rr-key span:nth-child(2) {color:#ff9e84}
+.research-desk .rr-controls h3 {margin:7px 0 11px;font-size:clamp(21px,2vw,30px)}
+.research-desk .rr-controls p {margin:10px 0;font-size:16px;line-height:1.38}
+.research-desk .rr-controls label {display:block;font:600 15px system-ui,sans-serif;padding:9px 0}
+.research-desk .rr-controls output {float:right;font:600 18px ui-monospace,monospace}
+.research-desk .rr-controls .rd-results {margin:0}
+.research-desk .rr-controls p:nth-last-child(-n+2) {font-size:14px;color:#554f42}
+.research-desk .rr-controls [data-rr=summary] {font-weight:bold;color:#285347}
+@media(max-width:780px){
+  .research-desk .rr-layout {grid-template-columns:1fr;max-width:490px}
+  .research-desk .rr-key {font-size:12px;column-gap:12px}
+}
+@media(max-width:640px){
+  .research-desk nav {display:flex;flex-wrap:nowrap}
+  .research-desk nav button {flex:1 1 auto;line-height:1.15;font-size:clamp(10px,3.1vw,13px)}
+}

@@ -19,13 +19,74 @@ test('normalization preserves fractional settings and zero controls, rejects mea
     opposing: true, offset: Infinity, conductivity: {}, forged: 'extra'}), normalizeSetup());
   const setup = normalizeSetup({design: 'microchannel', opposing: true, offset: '1.25', target: 'A21',
     drive: '0', conductivity: 3, width: 12});
-  assert.deepEqual(setup, {design: 'microchannel', target: 'A21', opposing: true, offset: 1.25,
+  assert.deepEqual(setup, {design: 'microchannel', target: 'A21', opposing: true, angle: 0, offset: 1.25,
     drive: 0, width: 50, conductivity: 1});
   assert.deepEqual(normalizeSetup(setup), setup);
   assert.equal(normalizeSetup({design: 'microchannel', opposing: 'false'}).opposing, false);
   assert.equal(normalizeSetup({design: 'sieve', opposing: true}).opposing, false);
   assert.deepEqual(normalizeSetup({drive: 1000, offset: -23, width: 800, conductivity: -1}),
     {...normalizeSetup(), drive: 100, offset: -20, width: 500, conductivity: 0.1});
+});
+
+test('cuff rotation is clockwise in section coordinates and precedes the C1-only x shift', () => {
+  assert.equal(normalizeSetup().angle, 0);
+  assert.equal(normalizeSetup({angle: '12.5'}).angle, 12.5);
+  assert.equal(normalizeSetup({angle: 200}).angle, 180);
+  assert.equal(normalizeSetup({angle: -200}).angle, -180);
+  for (const other of families.slice(1))
+    assert.deepEqual(geometryFor({...other, angle: 90}), geometryFor(other));
+  const base = geometryFor({});
+  for (const sign of [-1, 1]) {
+    const rotated = geometryFor({angle: sign * 90, offset: 7});
+    for (const [i, contact] of base.contacts.entries()) {
+      const path = rotated.contacts[i].path;
+      assert.equal(path.length, contact.path.length);
+      for (const [j, [x,y]] of contact.path.entries()) {
+        near(path[j][0], -sign * y + (i === 0 ? 7 : 0));
+        near(path[j][1], sign * x);
+      }
+    }
+    for (const [i, f] of base.fibers.entries()) {
+      assert.equal(rotated.fibers[i].x, f.x);
+      assert.equal(rotated.fibers[i].y, f.y);
+    }
+  }
+});
+
+test('cuff distances are continuous across the arc seam and half turns coincide', () => {
+  const half = geometryFor({angle: -180});
+  assert.deepEqual(half.contacts, geometryFor({angle: 180}).contacts);
+  assert.deepEqual(half.fibers, geometryFor({angle: 180}).fibers);
+  // The C1 arc straddles the positive x axis at this angle. Compare the
+  // analytic distance to a dense independent sampling of the rotated arc.
+  const {fibers, contacts: [c]} = geometryFor({angle: 32, offset: -13});
+  const a = c.path[0], b = c.path.at(-1);
+  const start = Math.atan2(a[1], a[0] + 13), end = Math.atan2(b[1], b[0] + 13);
+  assert.ok(start < 0 && end > 0);
+  for (const f of fibers) {
+    let d = Infinity;
+    for (let i = 0; i <= 4096; i++) {
+      const t = start + i * (end - start) / 4096;
+      d = Math.min(d, Math.hypot(f.x + 13 - 119 * Math.cos(t), f.y - 119 * Math.sin(t)));
+    }
+    near(f.distance, Math.max(0, d - c.r), 1e-5);
+  }
+});
+
+test('the synthetic A09 and A10 peak ranking reverses at −30° and survives refinement', () => {
+  const standard = simulate(), rotated = simulate({angle: -30}), fine = simulateRefined({angle: -30});
+  for (const run of [standard, rotated, fine]) {
+    assert.equal(run.target.id, 'A09');
+    assert.equal(run.rival.id, 'A10');
+    assert.deepEqual(run.overlaps, []);
+  }
+  near(standard.target.score, 1.786077, 1e-6);
+  near(standard.rival.score, 3.214896, 1e-6);
+  near(rotated.target.score, 2.852267, 1e-6);
+  near(rotated.rival.score, 1.856037, 1e-6);
+  assert.ok(fine.target.score > fine.rival.score);
+  near(rotated.target.score / fine.target.score, 1, 0.01);
+  near(rotated.rival.score / fine.rival.score, 1, 0.01);
 });
 
 test('each modeled fiber agrees with the Atlas center-to-C1-edge readout in every layout', () => {

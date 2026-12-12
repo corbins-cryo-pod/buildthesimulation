@@ -13,6 +13,9 @@ const BRASS = 0xd9ae6a, STEEL = 0x3b5252;
 const v = (x,y,z) => new THREE.Vector3(x,y,z);
 const clamp = n => Math.max(0, Math.min(1,n));
 const paint = color => new THREE.Color(color);
+// The Atlas angle increases clockwise, while Three's positive z rotation
+// increases counterclockwise on the face of the projection.
+const cuffRotation = setup => setup.design==='cuff' ? -THREE.MathUtils.degToRad(setup.angle??0) : 0;
 
 // Bake local lighting into a small number of vertex-coloured buffers. This
 // keeps the same contrast at the sunny projector, in night mode and on the
@@ -178,8 +181,12 @@ function buildAnatomy(group, result) {
       shell.closePath();
       solid.surface(new THREE.ExtrudeGeometry(shell,{depth:25,bevelEnabled:false,curveSegments:64})
         .translate(0,0,-25.2),0x3c4b4d);
-      for(const z of [-25,-22,0]) ring(0,0,z,130.2,130.2,BRASS,.08,TAU-.16,128);
-      ring(0,0,0,123,123,BRASS,.08,TAU-.16,128);
+      // Keep the brass trim in the rotating batch, including the open seam.
+      for(const z of [-25.4,0]) solid.surface(new THREE.RingGeometry(129,130.2,128,1,.08,TAU-.16)
+        .translate(0,0,z),BRASS);
+      solid.surface(new THREE.CylinderGeometry(130.2,130.2,1.2,128,1,true,.08+Math.PI/2,TAU-.16)
+        .rotateX(Math.PI/2).translate(0,0,-22),BRASS);
+      solid.surface(new THREE.RingGeometry(122.5,123.5,128,1,.08,TAU-.16),BRASS);
     } else {
       const ribbon = new THREE.Shape([[-139,-48],[-51,-42],[37,-38],[60,-35],[38,-32],[-51,-36],[-139,-41]]
         .map(([x,y])=>new THREE.Vector2(x,-y)));
@@ -189,11 +196,14 @@ function buildAnatomy(group, result) {
   }
   // Only the sampled electrodes have metal surfaces. Remote returns have
   // no local geometry. The overlay is a schematic, not a collision model.
+  // Initially projected experiments may already have a rotated cuff.
+  // Remove that pose once so future edits use only two rigid transforms.
+  const rest = new THREE.Matrix4().makeRotationZ(-cuffRotation(result.setup));
   for(const {role,r,path,remote} of result.contacts) {
     if(remote || path.length<2) continue;
     const color = role==='source' ? 0xffb64f : 0x94cafe;
     const offset=role==='source'?result.setup.offset:0;
-    const points=path.map(([x,y])=>point(x-offset,y,0));
+    const points=path.map(([x,y])=>point(x-offset,y,0).applyMatrix4(rest));
     const metal=role==='source'?source:solid;
     const curve=new THREE.CatmullRomCurve3(points);
     metal.surface(new THREE.TubeGeometry(curve,Math.max(8,points.length*2),r,12,false),color);
@@ -210,7 +220,7 @@ function buildAnatomy(group, result) {
   wire.name='Section rims and axial guides'; shell.name='Cutaway sheaths';
   interfaceMesh.name='Interface and return'; active.name='C1';
   group.add(shell,wire,interfaceMesh,active);
-  return active;
+  return {source:active,mount:interfaceMesh};
 }
 
 function marker(target) {
@@ -292,7 +302,7 @@ export function createResearchProjection(initialResult, initialOptions={}) {
   specimen.position.z=LENGTH/640;
   root.add(pose); pose.add(specimen);
   let result, layer='anatomy', phase=null, time=0, shown=0, fieldPeak=0, maxScore=0;
-  let cables, source, field, tints, targetMark, rivalMark;
+  let cables, source, mount, field, tints, targetMark, rivalMark;
   let disposed=false, lastSample=-1, mapDirty=true;
   let badge;
   function setCaption(label){
@@ -322,7 +332,7 @@ export function createResearchProjection(initialResult, initialOptions={}) {
     const geometryChanged=!prev || prev.design!==setup.design || prev.opposing!==setup.opposing;
     if(geometryChanged){
       release(specimen);
-      source=buildAnatomy(specimen,next);
+      ({source,mount}=buildAnatomy(specimen,next));
       field=null;
       cables=new THREE.InstancedMesh(cableGeometry(),material(),fibers.length);
       cables.name='Pickable Atlas fibres';
@@ -335,13 +345,16 @@ export function createResearchProjection(initialResult, initialOptions={}) {
       targetMark=marker(true); rivalMark=marker(false);
       specimen.add(cables,targetMark,rivalMark);
     }
-    if(geometryChanged || setup.offset!==prev.offset || setup.drive!==prev.drive ||
+    if(geometryChanged || setup.angle!==prev.angle || setup.offset!==prev.offset || setup.drive!==prev.drive ||
         setup.conductivity!==prev.conductivity){
       fieldPeak=0;
       mapDirty=true;
     }
     result=next;
     maxScore=Math.max(0,...fibers.map(f=>f.score));
+    // Both contacts turn around the nerve. The C1 translation stays in
+    // Atlas x, applied after the rotation in the electrode's own matrix.
+    mount.rotation.z=source.rotation.z=cuffRotation(setup);
     source.position.x=setup.offset;
     const rival=maxScore>0 ? result.rival : null;
     tints=fibers.map(f=>paint(f.id===result.target.id ? GOLD : f.id===rival?.id ? CORAL : MINT));
@@ -454,9 +467,9 @@ export function createResearchProjection(initialResult, initialOptions={}) {
     if(distance>(r+4)**2)return null;
     const hit=firstFiberHit();
     if(hit && (distance>r*r || hit.distance<depth-Math.sqrt(r*r-distance)-1e-5))return null;
-    const handle=source, start=result.setup.offset;
+    const handle=source, start=result.setup.offset, angle=result.setup.angle;
     return nextRay=>{
-      if(handle!==source)return null;
+      if(handle!==source || angle!==result.setup.angle)return null;
       const x=planeX(nextRay);
       if(x===null)return null;
       if(Math.abs(x-startX)<.5)return start;
@@ -470,7 +483,7 @@ export function createResearchProjection(initialResult, initialOptions={}) {
     release(specimen);
     if(badge){badge.material.map.dispose();badge.material.dispose();badge.geometry.dispose();badge=null;}
     root.clear();
-    cables=source=field=tints=targetMark=rivalMark=result=null;
+    cables=source=mount=field=tints=targetMark=rivalMark=result=null;
   }
   update(initialResult,initialOptions);
   return {root,update,tick,pick,beginShift,dispose,get fieldPeak(){return fieldPeak;},get phase(){return shown;},get maxScore(){return maxScore;}};

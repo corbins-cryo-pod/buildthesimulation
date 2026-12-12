@@ -16,6 +16,7 @@ const colors = {
 };
 const clamp = THREE.MathUtils.clamp;
 const peak = n => n === 0 ? '0' : n.toPrecision(3);
+const cuffAngle = setup => setup.design === 'cuff' ? '   ·   ' + setup.angle + '°' : '';
 const when = t => {
   const d = new Date(t);
   return Number.isNaN(+d) ? '' : d.toLocaleString('en-US', {
@@ -28,7 +29,8 @@ const guide = [
     'Choose Design and select a target on the cross-section. The gold ring follows that fiber. Use the target buttons for fine selection. Rose marks the other fiber with the highest positive membrane voltage change.\n' +
     'Pin a reference on the Pulse page, then change one setting. The cuff and intrafascicular layouts share anatomy. The sieve and microchannel rearrange fibers by assumption.'],
   ['Inspect the drawing',
-    'Create a specimen, fabricate its virtual contact paths, then inspect. The inspection records the offset at that moment. It reports the shortest projected gap from C1 to the edge of a fiber.\n' +
+    'Cuff rotation moves both contacts clockwise for positive angles. The horizontal offset then moves C1 alone. Use the brass track to shift quickly or the end buttons for fine steps.\n' +
+    'Create a specimen, fabricate and inspect. The snapshot keeps the angle, offset and shortest projected gap to C1.\n' +
     'Overlap means the drawings intersect. Moving C1 can create an impossible placement. No tissue displacement, damage or fabrication yield is modeled.'],
   ['Reading a field',
     'C1 sinks current for one rectangular pulse. Its return is the other cuff contact, an optional opposite microchannel contact, or a remote point at infinity. The conductor is uniform and unbounded.\n' +
@@ -329,7 +331,7 @@ export function createResearchPanel({ scene, dispatch }) {
     const change = sign => () => dispatch('set', {
       [field]: clamp(Math.round((n + sign * step) * 1000) / 1000, low, high)
     });
-    stepper(x, y, width, title, n + ' ' + unit, change(-1), change(1), n <= low, n >= high);
+    stepper(x, y, width, title, n + (unit === '°' ? '' : ' ') + unit, change(-1), change(1), n <= low, n >= high);
     // Ray-select the brass track for coarse adjustments, then fine-tune
     // using the large end buttons, even with an unsteady pointing ray.
     const start = x + 103, span = width - 206;
@@ -427,12 +429,13 @@ export function createResearchPanel({ scene, dispatch }) {
         () => dispatch('set', { design: id }), { selected: setup.design === id });
     });
     adjust(614, 432, 635, 'C1 horizontal offset', 'offset', 'µm', 1, -20, 20);
-    if (setup.design === 'microchannel') {
+    if (setup.design === 'cuff') {
+      adjust(614, 528, 635, 'Cuff rotation   ·   clockwise +', 'angle', '°', 5, -180, 180);
+    } else if (setup.design === 'microchannel') {
       button(614, 528, 635, 73, setup.opposing ? 'Return at C2' : 'Remote return',
         () => dispatch('set', { opposing: !setup.opposing }), { selected: setup.opposing });
     } else {
-      text(setup.design === 'cuff' ? 'Local return on the opposite wall' : 'Remote return at infinity',
-        614, 563, 630, 26, colors.secondary);
+      text('Remote return at infinity', 614, 563, 630, 26, colors.secondary);
     }
     for (const [i, f] of [target, rival].entries()) {
       const color = i ? colors.rival : colors.target;
@@ -510,7 +513,7 @@ export function createResearchPanel({ scene, dispatch }) {
       const a = result.setup, b = baseline.setup;
       const matched = a.target === b.target &&
         (a.design === b.design || [a, b].every(s => ['cuff', 'intrafascicular'].includes(s.design)));
-      text('Dashed reference   ·   ' + designs[b.design], 716, 657, 531, 25, colors.fiber);
+      text('Dashed reference   ·   ' + designs[b.design] + cuffAngle(b), 716, 657, 531, 25, colors.fiber);
       const delta = !matched ? 'Different targets or fiber layouts.' :
         baseline.overlaps.length || result.overlaps.length ? 'Overlap in at least one placement.' :
           'Target peak difference    ' + peak(result.target.score - baseline.target.score) + ' mV';
@@ -541,7 +544,7 @@ export function createResearchPanel({ scene, dispatch }) {
   }
   function specimenPageView(active) {
     entries(view.specimens, specimenPage, 'Specimen tray', p => { specimenPage = p; }, s => ({
-      label: s.name, detail: stageNames[s.stage] + '   ·   ' + designs[s.setup.design] + '   ·   ' + s.setup.target,
+      label: s.name, detail: stageNames[s.stage] + '   ·   ' + designs[s.setup.design] + '   ·   ' + s.setup.target + cuffAngle(s.setup),
       selected: s.id === view.activeId, action: () => dispatch('select', s.id)
     }));
     text(active?.name || 'Create a specimen', 631, 222, 610, 32, colors.paper, 'left', 'book');
@@ -558,7 +561,8 @@ export function createResearchPanel({ scene, dispatch }) {
     const check = active?.inspection;
     text(check?.summary || 'Virtual geometry only', 631, 546, 615, 25,
       check?.overlaps ? colors.rival : colors.fiber, 'left', 'bold');
-    text(check ? 'At offset ' + check.offset + ' µm   ·   C1 path ' + check.sourceSpanUm.toFixed(1) + ' µm' :
+    text(check ? 'Offset ' + check.offset + ' µm' + cuffAngle(active.history.at(-1).setup) +
+      '   ·   C1 path ' + check.sourceSpanUm.toFixed(1) + ' µm' :
       'Fabrication and inspection are simulated.', 631, 584, 610, 24, colors.secondary);
     button(631, 646, 615, 69, active ? 'Duplicate as new design' : 'Start with this design',
       () => dispatch('create'));
@@ -618,7 +622,7 @@ export function createResearchPanel({ scene, dispatch }) {
       runId = view.runs[view.runs.length - 1 - p * 4]?.id;
     }, (r, i) => ({
       label: 'Run ' + (i + 1) + '   ·   ' + designs[r.setup.design] + '   ·   ' + r.setup.target,
-      detail: when(r.createdAt) + (r.id === view.baselineId ? '   ·   Pinned reference' : ''),
+      detail: when(r.createdAt) + cuffAngle(r.setup) + (r.id === view.baselineId ? '   ·   Pinned' : ''),
       selected: r.id === runId, action: () => { runId = r.id; draw(); }
     }));
     if (!run) {
@@ -636,7 +640,7 @@ export function createResearchPanel({ scene, dispatch }) {
     text(spec?.name || 'Saved specimen', 631, 222, 610, 32, colors.paper, 'left', 'book');
     line([[631, 252], [1246, 252]], colors.edge);
     const parameters = [
-      ['Target', s.target], ['C1 offset', s.offset + ' µm'],
+      ['Target', s.target], [s.design === 'cuff' ? 'Offset / angle' : 'C1 offset', s.offset + ' µm' + cuffAngle(s)],
       ['Return', s.opposing ? 'Opposing wall' : s.design === 'cuff' ? 'Local' : 'Remote'],
       ['Pulse', s.drive + ' µA   ·   ' + s.width + ' µs'], ['Conductivity', s.conductivity + ' S/m']
     ];

@@ -1,5 +1,6 @@
 import {DESIGN_NAMES} from './research-session.js';
 import {createSectionPlate,drawScope} from './research-plate.js';
+import {createRotation} from './research-rotation.js';
 import {createAnalysis} from './research-analysis.js';
 import {simulateRefined} from './research-model.js';
 import './research-desk.css';
@@ -10,12 +11,13 @@ const fmt=n=>Number(n.toPrecision(4)).toString();
 const option=(k,label)=>`<option value="${html(k)}">${html(label)}</option>`;
 const action=(id,name,value='',cls='')=>`<button type="button" class="${cls}" data-do="${id}" data-value="${html(value)}">${html(name)}</button>`;
 const knobs=[
+  ['angle','Cuff rotation','°',-180,180,5],
   ['offset','C1 shift','µm',-20,20,1],
   ['drive','Current','µA',0,100,.1],
   ['width','Pulse width','µs',50,500,10],
   ['conductivity','Conductivity','S/m',.1,1,.01],
 ];
-const caption=s=>`${DESIGN_NAMES[s.design]}${s.opposing?' · C2 return':''} / ${s.target} / ${s.offset} µm / ${s.drive} µA / ${s.width} µs / ${s.conductivity} S/m`;
+const caption=s=>`${DESIGN_NAMES[s.design]}${s.opposing?' · C2 return':''} / ${s.target}${s.design==='cuff'?' / '+s.angle+'°':''} / ${s.offset} µm / ${s.drive} µA / ${s.width} µs / ${s.conductivity} S/m`;
 const hasSameAnatomy=(a,b)=>a.design===b.design||[a,b].every(s=>['cuff','intrafascicular'].includes(s.design));
 function saveFile(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type})),link=document.createElement('a');
@@ -31,7 +33,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
   el.innerHTML=`<div class="rd-head"><div><small>Crystal Palace &nbsp; / &nbsp; Neuroengineering</small>
     <h2>Nerve experiment</h2></div>
     <div class="rd-row">${action('project','Project in atrium','','rd-brass')}${action('close','Close')}</div></div>
-    <nav aria-label="Research pages">${[['bench','Workbench'],['analysis','Placement study'],['book','Notebook'],['guide','Methods']].map(([id,name])=>action('tab',name,id)).join('')}</nav>
+    <nav aria-label="Research pages">${[['bench','Workbench'],['analysis','Placement study'],['rotation','Rotation'],['book','Notebook'],['guide','Methods']].map(([id,name])=>action('tab',name,id)).join('')}</nav>
     <div class="rd-body">
     <div data-page="bench">
       <div class="rd-layout">
@@ -67,6 +69,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
       <p class="rd-history"></p><div class="rd-comparison"></div>
     </div>
     <div data-page="analysis"></div>
+    <div data-page="rotation"></div>
     <div data-page="book">
       <div class="rd-row rd-toolbar">
         <label>New specimen name<input name="specimen" maxlength="80" placeholder="Use current design"></label>
@@ -85,6 +88,8 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
         <small>Technical notes &nbsp; / &nbsp; 01</small>
         <h3>Does moving the contact help A09?</h3>
         <p>Start with a cuff. Pin its response, change the interface or drag the gold contact, and inspect which other fiber has the largest positive voltage change. Use the placement study to vary one parameter. Check the zero-drive control. A larger peak alone cannot establish that an axon fires.</p>
+        <h4>Rotate the cuff</h4>
+        <p>Pin the default A09 cuff and open Rotation. The study turns both contacts around the nerve in 5° steps, keeping the horizontal C1 shift fixed. Try Largest margin, then Apply angle. At −30° the model reverses the order of A09 and A10. Use Check current settings to repeat with a finer grid. A new target, pulse or contact position can change the result.</p>
         <h4>Geometry and drive</h4>
         <p>The 21 synthetic fibers use the Design Atlas coordinates. The cuff and TIME share anatomy. The sieve and microchannel rearrange the fibers by hypothesis. Repeated IDs across different anatomies are illustrative. A lateral shift translates C1 alone and can produce impossible placements.</p>
         <p>C1 sinks a rectangular current step in an unbounded, uniform conductor. The cuff uses its opposite contact as return. The optional second microchannel contact is assigned as a return only in this experiment. Other returns are at infinity. The field view samples extracellular voltage at the center plane during the step. It uses a signed square-root color scale.</p>
@@ -106,6 +111,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
   host.append(el);
   const plate=createSectionPlate($('.rd-section'),dispatch);
   const analysis=createAnalysis({host:$('[data-page="analysis"]'),dispatch});
+  const rotation=createRotation({host:$('[data-page="rotation"]'),dispatch,saveFile,back:()=>showTab('bench')});
   const animate=ms=>{
     if(!el.open||tab!=='bench'||view.layer!=='response'||view.phase!==null)return;
     if(ms-last>32){last=ms;plate.tick(ms/1000);$('.rd-time input').value=String(ms%4000/4000);}
@@ -130,6 +136,10 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     const changed=view?.result!==v.result;view=v;
     if(!el.open)return;
     cancelAnimationFrame(frame);
+    const cuff=v.result.setup.design==='cuff';
+    $('[data-do="tab"][data-value="rotation"]').hidden=!cuff;
+    if(tab==='rotation'&&!cuff)tab='bench';
+    if(tab!=='rotation')rotation.stop();
     for(const p of el.querySelectorAll('[data-page]'))p.hidden=p.dataset.page!==tab;
     for(const b of el.querySelectorAll('[data-do="tab"],[data-do="layer"]')){
       b.setAttribute('aria-pressed',String(b.dataset.value===(b.dataset.do==='tab'?tab:v.layer)));
@@ -140,6 +150,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     $('[data-do="project"]').hidden=!canProject();
     $('.rd-send').hidden=!canProject();
     if(changed)$('.rd-fine').textContent='';
+    if(tab==='rotation'){rotation.paint(v);return;}
     if(tab==='analysis'){analysis.paint(v);return;}
     if(tab==='book'){book(v);return;}
     if(tab==='guide')return;
@@ -152,6 +163,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
       if(k==='opposing')field.checked=val;else field.value=String(val);
       const range=$('[data-range="'+k+'"]');if(range)range.value=String(val);
     }
+    $('[name=angle]').closest('label').hidden=!cuff;
     $('.rd-check').hidden=s.design!=='microchannel';
     $('.rd-results').innerHTML=[[r.target,'Target'],[r.rival,'Strongest other']].map(([f,title],i)=>
       `<div><small>${title}</small><strong>${i&&!hasDrive?'Tie':f.id}</strong> ${fmt(f.score)} mV<br><span>${i&&!hasDrive?'All fibers at rest':f.distance.toFixed(1)+' µm to C1'}</span></div>`).join('');
@@ -173,7 +185,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     advance.hidden=inspected;
     advance.textContent=!a?'Start specimen':a.stage==='design'?'Fabricate':'Inspect';
     $('[data-do="record"]').hidden=!inspected;
-    $('.rd-history').textContent=a?.inspection?('At inspection ('+a.inspection.offset+' µm shift) · '+a.inspection.summary):a?.assembly?.summary||'Fabrication and inspection use ideal geometry. Recording saves the current experiment in this browser.';
+    $('.rd-history').textContent=a?.inspection?('At inspection ('+(cuff?a.inspection.angle+'° · ':'')+a.inspection.offset+' µm shift) · '+a.inspection.summary):a?.assembly?.summary||'Fabrication and inspection use ideal geometry. Recording saves the current experiment in this browser.';
     const compare=$('.rd-comparison');
     compare.hidden=!ref;
     if(ref){
@@ -194,7 +206,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     switch(key){
       case 'tab':return showTab(value);
       case 'play':return dispatch('phase',view.phase===null?Number($('.rd-time input').value):null);
-      case 'reset':return dispatch('set',{design:'cuff',target:'A09',opposing:false,offset:0,drive:1,width:200,conductivity:.3});
+      case 'reset':return dispatch('set',{design:'cuff',target:'A09',opposing:false,angle:0,offset:0,drive:1,width:200,conductivity:.3});
       case 'zero':return dispatch('set',{drive:0});
       case 'create':{
         const name=$('[name="specimen"]');
@@ -206,8 +218,8 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
       case 'export':return saveFile(serialize(),'palace-notebook.json','application/json');
       case 'import':return $('.rd-toolbar input[type="file"]').click();
       case 'trace':{
-        const meta=['design','target','opposing','offset','drive','width','conductivity'];
-        const rows=['model,design,target,opposing,offset_um,drive_uA,width_us,conductivity_S_per_m,time_ms,'+r.fibers.map(f=>f.id+'_mV').join(',')];
+        const meta=['design','target','opposing','angle','offset','drive','width','conductivity'];
+        const rows=['model,design,target,opposing,angle_deg,offset_um,drive_uA,width_us,conductivity_S_per_m,time_ms,'+r.fibers.map(f=>f.id+'_mV').join(',')];
         r.times.forEach((t,i)=>rows.push([r.version,...meta.map(k=>r.setup[k]),t,...r.fibers.map(f=>f.trace[i])].join(',')));
         return saveFile(rows.join('\n'),'palace-traces.csv','text/csv');
       }
@@ -239,7 +251,7 @@ export function createResearchDesk({host,dispatch,serialize,canProject}){
     else if(e.target.matches('.rd-time input'))dispatch('phase',e.target.valueAsNumber);
   });
   el.addEventListener('cancel',e=>{e.preventDefault();dispatch('close');});
-  const close=()=>{cancelAnimationFrame(frame);if(el.open)el.close();};
+  const close=()=>{rotation.stop();cancelAnimationFrame(frame);if(el.open)el.close();};
   return {paint,close,get visible(){return el.open;},
     open(v){if(!el.open)el.showModal();view=v;showTab('bench');},
     dispose(){close();analysis.dispose();el.remove();}};
