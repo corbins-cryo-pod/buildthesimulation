@@ -21,11 +21,14 @@ function browser(t){
   });
 }
 
-function fixture(t,pick){
+function fixture(t,pick,other){
   const canvas=browser(t),scene=new Scene(),camera=new PerspectiveCamera(70,640/480,.01,10);
   const xr=new EventDispatcher(),controller=new Group(),grip=new Group(),releases=[];
+  const handSpace={visible:true,joints:{wrist:new Group()}};
+  const controllers=[{controller,grip,handSpace}];
+  if(other)controllers.push(other);
   scene.add(controller,grip);
-  const grab=createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers:[{controller,grip}],
+  const grab=createEquipmentGrab({canvas,camera,scene,renderer:{xr},controllers,
     targets:{pick:(_ray,{instrumentHit})=>instrumentHit,begin(){throw Error('Unexpected cabinet grab');}},
     instruments:{pick,release:(i,cancelled=false)=>releases.push([i,cancelled])}});
   t.after(()=>grab.dispose());
@@ -34,7 +37,7 @@ function fixture(t,pick){
     canvas.dispatchEvent(e);
     return e.defaultPrevented;
   }
-  return {canvas,scene,controller,grip,xr,grab,event,releases};
+  return {canvas,scene,controller,grip,handSpace,xr,grab,event,releases};
 }
 
 test('dial travel accumulates signed increments independently of frame grouping and bounds tracking jumps',()=>{
@@ -62,6 +65,83 @@ test('tracked wrist rolls are independent of finger aiming, including across the
   assert.equal(movement.pull(true,false),-1);
   wrist.visible=false;
   assert.equal(movement.tracked(),false);
+});
+
+function dial(t){
+  const presses=[];
+  const f=fixture(t,ray=>({id:'dial',physical:true,command:true,motion:'turn',label:'Level',
+    distance:1,point:ray.ray.at(1,new Vector3()),press:(i,reverse=false)=>presses.push([i,reverse])}));
+  f.xr.isPresenting=true;
+  return {...f,presses,trigger:()=>f.grab.activate(new Raycaster()),send:type=>f.controller.dispatchEvent({type})};
+}
+
+test('a trigger press keeps ownership when the grip overlaps it, in either release order',t=>{
+  const f=dial(t);
+  for(const releaseTriggerFirst of [true,false]){
+    assert.ok(f.trigger());
+    f.send('squeezestart');
+    f.grip.rotation.z+=.5;
+    f.grab.update();
+    assert.deepEqual(f.presses.splice(0),[[0,false]]);
+    if(!releaseTriggerFirst)f.send('squeezeend');
+    assert.equal(f.grab.isHolding(f.controller),true);
+    assert.equal(f.releases.length,0);
+    f.send('selectend');
+    if(releaseTriggerFirst)f.send('squeezeend');
+    assert.equal(f.grab.isHolding(f.controller),false);
+    assert.deepEqual(f.releases.splice(0),[[0,false]]);
+  }
+});
+
+test('grip-first dial action ignores trigger presses and late trigger releases',t=>{
+  const f=dial(t);
+  f.send('squeezestart');
+  f.trigger();
+  assert.equal(f.presses.length,0);
+  f.grip.rotation.z=.25;
+  f.grab.update();
+  f.send('selectend');
+  assert.ok(f.grab.isHolding(f.controller));
+  assert.equal(f.releases.length,0);
+  f.grip.rotation.z=.5;
+  f.grab.update();
+  f.send('squeezeend');
+  f.send('selectend');
+  assert.deepEqual(f.presses,[[0,true],[0,true]]);
+  assert.deepEqual(f.releases,[[0,false]]);
+});
+
+test('trigger tracking loss cancels once and leaves the next gesture free',t=>{
+  const f=dial(t);
+  f.trigger();
+  f.controller.visible=false;
+  f.grab.update();
+  f.controller.visible=true;
+  f.send('selectend');
+  assert.equal(f.grab.isHolding(f.controller),false);
+  f.controller.dispatchEvent({type:'connected',data:{hand:{}}});
+  f.trigger();
+  f.handSpace.joints.wrist.visible=false;
+  f.send('selectend');
+  f.handSpace.joints.wrist.visible=true;
+  f.trigger();
+  f.send('disconnected');
+  f.send('selectend');
+  assert.equal(f.grab.isHolding(f.controller),false);
+  assert.deepEqual(f.releases,[[0,true],[0,true],[0,true]]);
+  f.trigger();
+  f.send('selectend');
+  assert.deepEqual(f.releases.at(-1),[0,false]);
+});
+
+test('a panel action that hands off to another menu can cancel itself without leaving a trigger held',t=>{
+  const f=fixture(t,ray=>({id:'panel',command:true,label:'Review specimen',distance:1,
+    point:ray.ray.at(1,new Vector3()),press:()=>f.grab.cancelAll()}));
+  f.xr.isPresenting=true;
+  assert.ok(f.grab.activate(new Raycaster()));
+  assert.equal(f.grab.isHolding(f.controller),false);
+  f.controller.dispatchEvent({type:'selectend'});
+  assert.deepEqual(f.releases.filter(([index])=>index===0),[[0,true]]);
 });
 
 test('panel gestures do not move an instrument or enter its reset stack',t=>{
@@ -97,6 +177,51 @@ test('panel gestures do not move an instrument or enter its reset stack',t=>{
   buttons[5].pressed=true;
   f.grab.update(200); // No targets.reset implementation. Panels never qualify.
   assert.equal(panel.moving,false);
+});
+
+test('loss of panel tracking cancels only its own move, including between the last frame and release',t=>{
+  let panel, turns=0;
+  const other={controller:new Group(),grip:new Group()};
+  const f=fixture(t,(ray,index)=>{
+    if(index===1)return {id:'dial',command:true,physical:true,motion:'turn',label:'Dial',distance:1,
+      point:ray.ray.at(1,new Vector3()),press:()=>{turns++;}};
+    const hit=panel.pick(ray);
+    return hit && {...hit,id:'panel',command:true};
+  },other);
+  panel=createInstrumentPanel('Test',{querySelectorAll:()=>[],querySelector:()=>null},()=>{});
+  t.after(()=>panel.dispose());
+  f.scene.add(panel.mesh,other.controller,other.grip);
+  panel.mesh.position.set(.05,-.185,-1);
+  panel.mesh.updateMatrixWorld(true);
+  const original=panel.mesh.matrix.clone();
+  f.xr.isPresenting=true;
+  other.controller.dispatchEvent({type:'squeezestart'});
+  for(const lost of [f.controller,f.handSpace.joints.wrist,f.handSpace]){
+    const optical=lost!==f.controller;
+    for(const releaseFirst of [false,true]){
+      f.controller.position.x=0;
+      f.controller.dispatchEvent({type:'squeezestart',optical});
+      assert.ok(panel.moving);
+      f.controller.position.x=.1;
+      f.grab.update();
+      assert.ok(panel.mesh.position.x>.14);
+      lost.visible=false;
+      f.controller.position.x=.7;
+      if(releaseFirst)f.controller.dispatchEvent({type:'squeezeend',optical});
+      else f.grab.update();
+      assert.equal(panel.moving,false);
+      assert.equal(f.grab.isHolding(f.controller),false);
+      assert.ok(panel.mesh.matrix.equals(original));
+      assert.ok(f.grab.isHolding(other.controller));
+      lost.visible=true;
+      if(!releaseFirst)f.controller.dispatchEvent({type:'squeezeend',optical});
+    }
+  }
+  other.grip.rotation.z=.25;
+  f.grab.update();
+  assert.equal(turns,1);
+  other.controller.dispatchEvent({type:'squeezeend'});
+  assert.deepEqual(f.releases,[[1,false]]);
 });
 
 test('size and transparency stay bounded, panel gaps intercept triggers, and dragging has a single owner',t=>{

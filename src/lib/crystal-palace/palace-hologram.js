@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {projectorHome,projectorSize} from './hologram-station.js';
 import {createHologramGrip,clampHologramSize} from './hologram-grip.js';
-import {disposeHologramContent,hologramSubjects,loadHologramSpecimen} from './hologram-specimens.js';
+import {disposeHologramContent,hologramSubjects,loadHologramSpecimen,projectedAnatomy} from './hologram-specimens.js';
 import {createDeviceProjection} from './device-hologram-material.js';
 
 export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSpecimen=loadHologramSpecimen,onSelect}) {
@@ -99,7 +99,8 @@ export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSp
       const item={id:nextId++,subject,label:entry?.label??hologramSubjects[subject][0],root,bounds,
         grip:createHologramGrip(root,bounds),content,room,appearance,blue:isDevice};
       if(entry?.format==='components')item.label+=' · Component diagram';
-      dock(item);objects.set(item.id,item);scene.add(root);select(item);
+      item.anatomy=projectedAnatomy(content);
+      install(item,!!item.anatomy);
       return true;
     }catch{
       appearance?.dispose();
@@ -118,14 +119,17 @@ export function createPalaceHologram({scene,makeRoom,disposeModel,getView,loadSp
     bounds.expandByScalar(.018);
     const item={id:nextId++,subject,label,live,onRemove,root,bounds,
       grip:createHologramGrip(root,bounds)};
-    // The default room cutaway yields its home position to the experiment.
-    const map=[...objects.values()].find(o=>o.subject==='room' &&
+    install(item,true);
+    return item;
+  }
+  function install(item,preferCenter){
+    // Only the untouched room cutaway yields its bay. Held or moved objects stay put.
+    const map=preferCenter && [...objects.values()].find(o=>o.subject==='room' &&
       o.root.position.distanceToSquared(projectorHome)<.0001 &&
       o.root.scale.x===projectorSize && !o.grip.active);
     if(map)objects.delete(map.id);
-    dock(item);objects.set(item.id,item);scene.add(root);select(item);
+    dock(item);objects.set(item.id,item);scene.add(item.root);select(item);
     if(map){objects.set(map.id,map);dock(map);}
-    return item;
   }
   function focusLive(live,reference){
     const item=[...objects.values()].find(o=>o.live===live);

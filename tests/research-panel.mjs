@@ -291,3 +291,99 @@ test('XR cuff rotation moves both contacts, preserves inspected and saved angles
   click('Restore');
   assert.equal(session.view().result.setup.angle, 85);
 });
+
+test('A gripped handbook leaf curls under the owning hand without moving or repainting the panel', t => {
+  const { panel, scene, frame, camera, texture, labels, aim, click, commands } = bench(t);
+  click('Handbook');
+  click('+');
+  const a = new THREE.Group(), b = new THREE.Group();
+  scene.add(a, b);
+  const pose = frame.matrixWorld.clone();
+  const right = new THREE.Vector3(1, 0, 0).transformDirection(pose);
+  assert.ok(panel.startGrip(aim(1206, 436), a));
+  assert.ok(panel.turning && panel.holds(a));
+  const leaf = frame.getObjectByName('Turning page');
+  assert.ok(leaf.visible);
+  const snapshot = leaf.material.map;
+  const versions = [texture.version, snapshot.version];
+  a.position.addScaledVector(right, -.14);
+  panel.tick(camera);
+  const xyz = leaf.geometry.attributes.position;
+  assert.ok(xyz.array.every(Number.isFinite));
+  assert.ok(xyz.array.some((v, i) => i % 3 === 2 && v > .05));
+  assert.ok(frame.matrixWorld.equals(pose));
+  // The second ray is entirely outside the panel. Neither a room gesture
+  // nor a trigger on a live footer control should pass through this drag.
+  assert.ok(panel.startGrip(aim(-50, 440), b));
+  assert.ok(panel.select(aim(-50, 440)));
+  click('Create specimen');
+  assert.equal(commands.length, 0);
+  assert.equal(panel.endGrip(b), false);
+  assert.ok(panel.holds(a));
+  a.position.addScaledVector(right, .12);
+  panel.tick(camera);
+  assert.deepEqual([texture.version, snapshot.version], versions);
+  assert.ok(panel.endGrip(a));
+  assert.ok(labels.has('One nerve, two contacts'));
+  assert.ok(!panel.turning && !leaf.visible && !panel.holding);
+  // Sample the final pose even if release precedes the next display frame.
+  panel.startGrip(aim(1206, 436), a);
+  a.position.addScaledVector(right, -.15);
+  panel.endGrip(a);
+  assert.ok(labels.has('Inspect the drawing'));
+  panel.startGrip(aim(73, 436), a);
+  a.position.addScaledVector(right, .18);
+  panel.endGrip(a);
+  assert.ok(labels.has('One nerve, two contacts'));
+  let releases = 0;
+  for (const resource of [leaf.geometry, leaf.material, snapshot]) {
+    resource.addEventListener('dispose', () => releases++);
+  }
+  panel.dispose();
+  assert.equal(releases, 3);
+});
+
+test('Loss, explicit cancellation, closing and external updates discard a pending page turn', t => {
+  const { panel, camera, frame, scene, session, labels, aim, click } = bench(t);
+  click('Handbook');
+  const hand = new THREE.Group();
+  scene.add(hand);
+  for (const interrupt of [
+    () => { hand.visible = false; panel.tick(camera); hand.visible = true; },
+    () => panel.endGrip(hand, true),
+    () => { panel.close(); panel.open(camera); },
+    () => panel.paint(session.view())
+  ]) {
+    assert.ok(panel.startGrip(aim(1206, 436), hand));
+    hand.position.addScaledVector(new THREE.Vector3(1, 0, 0).transformDirection(frame.matrixWorld), -.19);
+    panel.tick(camera);
+    interrupt();
+    assert.equal(panel.endGrip(hand), false);
+    assert.ok(!panel.turning && !panel.holding);
+    assert.ok(labels.has('One nerve, two contacts'));
+  }
+  // No earlier page, so the unmarked margin still carries the instrument.
+  assert.ok(panel.startGrip(aim(73, 436), hand));
+  assert.ok(panel.holding && !panel.turning);
+  panel.endGrip(hand);
+});
+
+test('Grip turns work on a saved run note without changing the record', t => {
+  const { panel, frame, scene, session, labels, aim, click } = bench(t);
+  for (const label of ['Create specimen', 'Fabricate', 'Inspect', 'Save run']) click(label);
+  const id = session.view().runs[0].id;
+  assert.ok(session.change('annotate', {id, note: 'First\n' + 'row\n'.repeat(7) + 'Last'}));
+  const saved = session.serialize();
+  click('Read note');
+  const hand = new THREE.Group();
+  scene.add(hand);
+  for (const [x, sign, target] of [[1206, -1, 'Last'], [73, 1, 'First']]) {
+    panel.startGrip(aim(x, 436), hand);
+    assert.ok(panel.turning);
+    hand.position.addScaledVector(new THREE.Vector3(1, 0, 0).transformDirection(frame.matrixWorld), sign * .2);
+    panel.endGrip(hand);
+    assert.ok(labels.has(target));
+  }
+  click('Back to run');
+  assert.equal(session.serialize(), saved);
+});

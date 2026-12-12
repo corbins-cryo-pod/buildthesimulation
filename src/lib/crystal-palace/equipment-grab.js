@@ -140,8 +140,8 @@ export function createEquipmentGrab({
   const point = new Vector3(), translation = new Vector3();
   const pointer = {x: 0, y: 0, inside: false, pointerId: null,
     indicator: makeIndicator(scene, 'Equipment pointer', null, tooltip, canvas), hold: null};
-  const hands = controllers.map(({controller}, i) => ({
-    controller, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
+  const hands = controllers.map(({controller, handSpace}, i) => ({
+    controller, handSpace, trigger: false, hit: null, hold: null, source: null, restorePressed: false, indicator: makeIndicator(scene, 'Equipment grip '+i, controller)
   }));
   let pair = null;
   let lastHover = -Infinity, disposed = false, lastReleased = null;
@@ -433,8 +433,18 @@ export function createEquipmentGrab({
     if (aimMouse() && pick(wholeStation())) claim(e);
   }, {capture:true});
 
+  function tracked(hand, optical = !!hand.source?.hand) {
+    return hand.controller.visible &&
+      (!optical || (hand.handSpace?.visible && hand.handSpace.joints?.wrist?.visible));
+  }
   function dragHand(hand) {
     const hold = hand.hold;
+    // Also runs on squeezeend. Tracking can vanish between the last frame
+    // and a release with no explicit loss flag. Never apply that final pose.
+    if (hold.hit.beginMove && !tracked(hand, hold.optical)) {
+      finish(hand, true);
+      return;
+    }
     aimHand(hand);
     relative.multiplyMatrices(hand.controller.matrixWorld, hold.inverseHand);
     desired.multiplyMatrices(relative, hold.initial);
@@ -448,10 +458,20 @@ export function createEquipmentGrab({
     if(held.fired)instruments.release(hands.indexOf(hand),cancelled);
     hand.indicator.hide();lastHover=-Infinity;
   }
+  // A trigger and the side grip share one instrument input slot per hand.
+  // Only the gesture which opened a press may release that slot.
+  function endTrigger(hand, cancelled) {
+    if (!hand.trigger) return;
+    hand.trigger = false;
+    instruments?.release(hands.indexOf(hand), cancelled);
+    lastHover = -Infinity;
+  }
   for (const hand of hands) {
     const controller = hand.controller;
     listenThree(controller, 'connected', e => { hand.source = e.data; });
+    listenThree(controller, 'selectend', e => endTrigger(hand, !!e.lost || !tracked(hand)));
     listenThree(controller, 'disconnected', () => {
+      endTrigger(hand,true);
       endGripCommand(hand,true);finish(hand, true);
       hand.source = null;
       hand.restorePressed = false;
@@ -461,7 +481,7 @@ export function createEquipmentGrab({
     listenThree(controller, 'squeezestart', e => {
       if (e.data?.hand && !e.optical) return;
       if (e.data) hand.source = e.data;
-      if (!renderer.xr.isPresenting || !controller.visible || hand.hold || hand.command || handBlocked(controller)) return;
+      if (!renderer.xr.isPresenting || !controller.visible || hand.hold || hand.command || hand.trigger || handBlocked(controller)) return;
       aimHand(hand);
       const hit = pick(wholeStation(),false,hands.indexOf(hand));
       if(hit?.fixtureAction){hit.fixtureAction(hands.indexOf(hand));return;}
@@ -481,6 +501,7 @@ export function createEquipmentGrab({
       }
       const hold = acquire(hand, hit);
       if (hold) {
+        if (hit.beginMove) hold.optical = !!e.optical;
         if (hold.hit.mass) {
           const strength = Math.min(.38,.10 + .22*hold.hit.mass.kg/MAX_LIFT_KG);
           feedbackPulse(hand.source,strength,35);
@@ -500,7 +521,7 @@ export function createEquipmentGrab({
     });
   }
   function finishAll(cancel) {
-    for(const hand of hands)endGripCommand(hand,true);
+    for(const hand of hands){hand.trigger=false;endGripCommand(hand,true);}
     instruments?.release(0,true);instruments?.release(1,true);pointer.gesture=null;
     const commandId=pointer.commandId;pointer.commandId=null;
     if(commandId!=null&&canvas.hasPointerCapture(commandId))canvas.releasePointerCapture(commandId);
@@ -542,7 +563,8 @@ export function createEquipmentGrab({
         for (const [i, hand] of hands.entries()) {
           const restore = !!hand.source?.gamepad?.buttons?.[5]?.pressed;
           if (restore && !hand.restorePressed) {
-            if(hand.command)endGripCommand(hand,true);
+            if(hand.trigger)endTrigger(hand,true);
+            else if(hand.command)endGripCommand(hand,true);
             else if (hand.hold) finish(hand, true);
             else if (lastReleased && targets.reset(lastReleased.id)) {
               announce('Reset ' + lastReleased.label + '.');
@@ -550,6 +572,7 @@ export function createEquipmentGrab({
             }
           }
           hand.restorePressed = restore;
+          if(hand.trigger && !tracked(hand))endTrigger(hand,true);
           if(hand.command){
             const held=hand.command;
             if(!held.movement.tracked()){endGripCommand(hand,true);continue;}
@@ -587,9 +610,14 @@ export function createEquipmentGrab({
     },
     activate(ray,index=0) {
       if (!enabled() || wholeStation() || patchMode()) return false;
+      const hand=hands[index];
+      if (hand?.hold || hand?.command || hand?.trigger) return true;
       const hit=pickTarget(ray,false,false,index);
       if(hit?.command){
+        // A panel action can synchronously open a menu and cancel all input.
+        if(hand && renderer.xr.isPresenting)hand.trigger=true;
         const accepted=hit.press(index);
+        if(hand && accepted===false)hand.trigger=false;
         if(hit.physical&&!hit.prepare&&accepted!==false)feedbackPulse(hands[index]?.source);
         lastHover=-Infinity;return true;
       }
@@ -603,7 +631,7 @@ export function createEquipmentGrab({
     },
     get pointerHeld() { return !!pointer.hold || pointer.commandId!=null; },
     get twoHanded() { return !!pair; },
-    isHolding(controller) { return hands.some(hand=>hand.controller===controller&&(hand.hold||hand.command)); },
+    isHolding(controller) { return hands.some(hand=>hand.controller===controller&&(hand.hold||hand.command||hand.trigger)); },
     releaseAll() { finishAll(false); },
     cancelAll() { finishAll(true); },
     dispose() {

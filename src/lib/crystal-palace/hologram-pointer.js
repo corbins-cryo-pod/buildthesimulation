@@ -41,8 +41,8 @@ export function bindHologramPointer({canvas, camera, hologram, rayFor, enabled, 
       consume(e);
       return;
     }
-    tap=!fingers.size && !panMouse && !e.shiftKey && hologram.selected?.live ? new Vector2(e.clientX,e.clientY) : null;
-    shift=tap?beginShift?.(rayFor(e),hologram.selected):null;
+    tap=!fingers.size && !panMouse && !e.shiftKey && (hologram.selected?.live || hologram.selected?.anatomy) ? new Vector2(e.clientX,e.clientY) : null;
+    shift=tap && hologram.selected?.live ? beginShift?.(rayFor(e),hologram.selected):null;
     if(shift)tap=null;
     fingers.set(e.pointerId,new Vector2(e.clientX,e.clientY));
     canvas.focus({preventScroll:true});

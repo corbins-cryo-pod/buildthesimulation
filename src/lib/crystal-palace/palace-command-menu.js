@@ -1,5 +1,6 @@
 import {hologramSubjects} from './hologram-specimens.js';
 import {createHologramLibrary} from './hologram-library.js';
+import {entries as anatomyEntries, levelNames} from './anatomy/catalog.js';
 import {browserApps} from './browser-apps.js';
 import * as THREE from 'three';
 import {minDiagonal, maxDiagonal, monitorLimit} from './desktop-monitors.js';
@@ -79,12 +80,31 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
     }else if(tab==='holograms'){
       heading('Hologram controls','Choose a model to add it to the room.');
       button(365,68,348,44,'Nerve experiment','research',{disabled:s.construction});
+      button(730,68,422,44,'Anatomy atlas','tab:hologram-anatomy',{disabled:s.construction});
       pair([['Neuron atlas','browse:neurons',{detail:'Allen cells and H01 neurite reconstructions'}],
         ['Neural devices','browse:devices',{detail:'Device geometry and component diagrams'}],
         ['Move, rotate & scale','tab:hologram-controls',{detail:s.hologramLabel||'Select a model',disabled:!s.hologram}],
         ['Objects in room ('+s.objects.length+')','tab:hologram-objects',{disabled:!s.objects.length}],
         ...Object.entries(hologramSubjects).map(([id,[name,detail]])=>[name,'hologram:'+id,{detail,selected:s.hologram===id}]),
         ['Bring back to my hands','hologram:recall',{disabled:!s.hologram}],['Remove selected object','hologram:hide',{disabled:!s.hologram}]],184,84);
+      if(s.anatomy)button(38,670,548,62,'Identify & isolate structures','tab:hologram-structures');
+    }else if(tab==='hologram-anatomy'){
+      heading('Anatomy atlas','Illustrative 3D models · Select a surface on the projection to identify it. Grip to rotate or resize.');
+      button(364,68,294,44,'Hologram controls','tab:holograms');
+      if(s.anatomy)button(676,68,476,44,'Identify & isolate structures','tab:hologram-structures');
+      for(const [i,e] of anatomyEntries.entries()){
+        button(38+e.level*375,199+Math.floor(i/3)*127,364,105,e.name+' · '+levelNames[e.level],
+          'hologram:'+e.id,{detail:e.title,selected:s.hologram===e.id});
+      }
+    }else if(tab==='hologram-structures'){
+      heading(s.hologramLabel,'Select a structure to highlight it and read its description on the station display.');
+      button(364,68,294,44,'Anatomy atlas','tab:hologram-anatomy');
+      button(676,68,385,44,'Hologram controls','tab:holograms');
+      if(s.anatomy){
+        pair(s.anatomy.plate.structures.map(([label],i)=>[label,'structure:'+i,{selected:i===s.anatomy.active}]),194,86);
+        button(38,610,548,76,'Show all structures','structure:all');
+        button(604,610,548,76,'Isolate selection','structure:isolate',{disabled:s.anatomy.active<0});
+      }
     }else if(tab==='hologram-objects'){
       const list=menuPageItems(s.objects,objectPage,8);objectPage=list.page;
       heading('Objects in room','Select a projection to change its position, scale or appearance.');
@@ -95,6 +115,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(476,638,252,63,'Next','objects:next',{disabled:list.page+1>=list.pages});
     }else if(tab==='hologram-controls'){
       heading('Move, rotate & scale',s.hologramLabel||'Atrium projector');
+      if(s.anatomy)button(364,68,476,44,'Identify & isolate structures','tab:hologram-structures');
       pair([['Smaller','adjust:smaller'],['Larger','adjust:larger'],['Turn left','adjust:left'],['Turn right','adjust:right'],
         ['Raise model','adjust:up'],['Lower model','adjust:down'],['Bring back to my hands','hologram:recall'],
         ['Return to projector','hologram:dock'],['Remove selected object','hologram:hide'],['Objects in room','tab:hologram-objects'],
@@ -215,6 +236,8 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         title.textContent=m.number?'Monitor '+m.number+' · '+m.inches+'″ diagonal · '+(m.sharing?'Sharing':'No source'):'Desktop monitors';
       }
       if(projection)title.textContent=tab==='hologram-objects'?'Objects in room':tab==='hologram-library'?library.view().title:tab==='hologram-controls'?'Move, rotate & scale':'Hologram controls';
+      if(tab==='hologram-anatomy')title.textContent='Anatomy atlas';
+      if(tab==='hologram-structures')title.textContent=s.hologramLabel;
       if(projection)title.setAttribute('class','palace-hologram-title');
       if(tab==='avatar')title.textContent='Avatar';
       if(tab==='monitor-guide')title.textContent='Connect your computer';
@@ -233,7 +256,7 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
         button.disabled=target.disabled;
         if(target.detail){
           button.title=target.detail;
-          if(tab==='hologram-library'){
+          if(tab==='hologram-library'||tab==='hologram-anatomy'){
             const detail=document.createElement('small');detail.textContent=target.detail;button.append(detail);
           }
         }
@@ -262,6 +285,8 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
           (v.group?v.group+' · ':'')+(v.total?'Page '+(v.page+1)+' of '+v.pages:'No matching entries');
       }
       if(tab==='hologram-controls'&&!note)message.textContent=s.hologramLabel;
+      if(tab==='hologram-anatomy'&&!note)message.textContent='Each selection adds a separate illustrative model. Click or tap a surface to identify it. Drag to rotate and scroll to zoom.';
+      if(tab==='hologram-structures'&&!note)message.textContent=s.anatomy?.plate.structures[s.anatomy.active]?.[1]||'Select a structure to highlight it on the model.';
       if(tab==='monitors'&&!note)message.textContent=s.monitors.saved?'Placement saves on this browser. Choose a source again each session.':'Browser storage is unavailable. Placement lasts for this visit.';
       message.style.flexBasis='100%';desktop.append(message);
     }

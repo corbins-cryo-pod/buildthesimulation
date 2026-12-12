@@ -7,6 +7,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   <div class="walkthrough-heading">
     <h1>Simulation Laboratory</h1>
     <div class="walkthrough-heading-actions">
+      <a href="/simulations/crystal-palace/anatomy/" data-anatomy-link>Anatomy atlas</a>
       <a href="?experiment=nerve" data-nerve-link>Nerve experiment</a>
       <a href="/simulations/crystal-palace/layout/">Furniture Layout Studio</a>
       <a data-palace-equipment-jump href="#palace-equipment">Equipment files</a>
@@ -28,12 +29,22 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     }
   });
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
+  const anatomy = document.querySelector<HTMLAnchorElement>('[data-anatomy-link]');
+  let selectedPlate: string | undefined;
   function updateQuestLink() {
     if (!send) return;
     const current = new URL(window.location.href);
+    if (selectedPlate !== undefined) {
+      current.searchParams.delete('anatomy');
+      current.searchParams.delete('level');
+      for (const [key, value] of new URLSearchParams(selectedPlate)) current.searchParams.set(key, value);
+      if (selectedPlate) {
+        for (const key of ['location', 'atlas', 'experiment']) current.searchParams.delete(key);
+      }
+    }
     const palaceHost = current.hostname.endsWith('.buildthesimulation.pages.dev') ? current.origin : 'https://buildthesimulation.com';
     const page = new URL('/simulations/crystal-palace/', palaceHost);
-    for (const key of ['location', 'atlas', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
+    for (const key of ['location', 'atlas', 'anatomy', 'level', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);
     }
@@ -43,6 +54,11 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   }
   updateQuestLink();
   host?.addEventListener('palace:environment', updateQuestLink);
+  host?.addEventListener('palace:anatomy', event => {
+    selectedPlate = (event as CustomEvent<string>).detail;
+    if (anatomy) anatomy.href = '/simulations/crystal-palace/anatomy/' + selectedPlate;
+    updateQuestLink();
+  });
 </script>
 <style>
   .walkthrough-heading { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; margin: .4rem 0 .85rem; }

@@ -3,6 +3,7 @@ import { atlasCenters } from './neural-atlas-geometry.js';
 import { potentialMap, valueAt } from './research-plate.js';
 import { inspectPlacement } from './research-notebook.js';
 import { drawingKey, origins, runReviewLabel } from './research-traveler.js';
+import { createPageTurn } from './research-page-turn.js';
 
 // Physical width is independent of canvas resolution. All hit regions are
 // measured on the canvas, including after the panel is scaled or folded.
@@ -93,6 +94,7 @@ export function createResearchPanel({ scene, dispatch }) {
   const position = new THREE.Vector3(), orientation = new THREE.Quaternion();
   const controls = [];
   let map, mappedResult, readingNote = false, page = 0;
+  let leaf, turning = 0;
   let view, camera, owner, tab = 0, specimenPage = 0, runPage = 0, runId;
   let checkPage = 0, checkIndex = -1;
   let folded = false, follow = false, projected = false, size = 1, disposed = false;
@@ -142,6 +144,7 @@ export function createResearchPanel({ scene, dispatch }) {
     highlight.visible = cursor.visible = false;
   }
   function close() {
+    cancelPage();
     clearHover();
     owner = camera = null;
     frame.visible = false;
@@ -162,11 +165,16 @@ export function createResearchPanel({ scene, dispatch }) {
     view = next;
     draw();
   }
+  function tracked(space) {
+    for (let node = space; node; node = node.parent) if (!node.visible) return false;
+    return !!space;
+  }
   function tick(nextCamera) {
     if (!frame.visible) return;
     if (nextCamera) camera = nextCamera;
     if (owner) {
-      if (!owner.visible) { endGrip(owner); return; }
+      if (!tracked(owner)) { endGrip(owner, true); return; }
+      if (turning) { leaf.update(owner); return; }
       owner.updateWorldMatrix(true, false);
       setWorld(desired.multiplyMatrices(owner.matrixWorld, relative));
     } else if (follow) {
@@ -210,6 +218,7 @@ export function createResearchPanel({ scene, dispatch }) {
     return true;
   }
   function select(ray) {
+    if (turning) return true;
     const hit = locate(ray);
     if (!hit) return false;
     if (!owner) hit.control?.action(hit);
@@ -218,8 +227,18 @@ export function createResearchPanel({ scene, dispatch }) {
     return true;
   }
   function startGrip(ray, space) {
-    if (!locate(ray)) return false;
-    if (owner || !space?.visible) return true;
+    if (turning) return true;
+    const hit = locate(ray);
+    if (!hit) return false;
+    if (owner || !tracked(space)) return true;
+    if (hit.control?.step) {
+      owner = space;
+      turning = hit.control.step;
+      leaf ??= createPageTurn(frame, canvas, scale);
+      leaf.begin(turning, space);
+      draw(true);
+      return true;
+    }
     space.updateWorldMatrix(true, false);
     relative.copy(space.matrixWorld).invert().multiply(frame.matrixWorld);
     owner = space;
@@ -227,14 +246,26 @@ export function createResearchPanel({ scene, dispatch }) {
     draw();
     return true;
   }
-  function endGrip(space) {
+  function cancelPage() {
+    if (!turning) return;
+    leaf.hide();
+    turning = 0;
+    owner = null;
+  }
+  function endGrip(space, cancel = false) {
     if (!owner || (space && owner !== space)) return false;
+    if (turning) {
+      if (!cancel && tracked(space) && leaf.update(space)) page += turning;
+      cancelPage();
+      draw();
+    }
     owner = null;
     return true;
   }
   function dispose() {
     if (disposed) return;
     close();
+    leaf?.dispose();
     frame.removeFromParent();
     for (const child of frame.children) {
       child.geometry.dispose();
@@ -654,11 +685,11 @@ export function createResearchPanel({ scene, dispatch }) {
         let row = '';
         for (const word of paragraph.trim().split(/\s+/)) {
           const next = row ? row + ' ' + word : word;
-          if (ctx.measureText(next).width <= 1030) { row = next; continue; }
+          if (ctx.measureText(next).width <= 995) { row = next; continue; }
           if (row) rows.push(row);
           row = '';
           for (const char of word) {
-            if (ctx.measureText(row + char).width > 1030) { rows.push(row); row = ''; }
+            if (ctx.measureText(row + char).width > 995) { rows.push(row); row = ''; }
             row += char;
           }
         }
@@ -667,12 +698,13 @@ export function createResearchPanel({ scene, dispatch }) {
       for (let i = 0; i < rows.length; i += 8) pages.push({ title, rows: rows.slice(i, i + 8) });
     }
     page = clamp(page, 0, pages.length - 1);
-    const sheet = pages[page];
+    const preview = page + turning;
+    const sheet = pages[preview];
     box(30, 198, 1219, 517, '#bb9e66');
     box(54, 204, 1184, 498, '#dfcfb2', '#6e5f43');
     box(61, 200, 1168, 491, '#f6edd9', '#91815e');
     line([[120, 204], [120, 689]], '#ccb98f');
-    for (const y of [252, 449, 640]) {
+    for (const y of [252, 640]) {
       dot(86, y, 12, colors.ink, '#ac905f', 3);
       box(31, y - 5, 57, 10, '#82704b', '#52432d');
       box(32, y - 3, 54, 3, '#f7d78f');
@@ -680,12 +712,22 @@ export function createResearchPanel({ scene, dispatch }) {
     text(sheet.title, 152, 245, 832, 38, colors.ink, 'left', 'book');
     text(note ? 'RUN NOTE' : 'HANDBOOK', 1195, 246, 182, 22, '#726144', 'right', 'bold');
     line([[152, 277], [1194, 277]], '#ccb98f');
-    sheet.rows.forEach((s, i) => text(s, 152, 307 + i * 37, 1042, 29, colors.ink, 'left', 'book'));
+    sheet.rows.forEach((s, i) => text(s, 152, 307 + i * 37, 1000, 29, colors.ink, 'left', 'book'));
+    function edge(x, step) {
+      const center = x + 43;
+      box(x, 314, 86, 244, '#655234', '#ab8854');
+      text('GRIP', center, 384, 75, 23, colors.paper, 'center', 'bold');
+      text(step > 0 ? '←' : '→', center, 436, 75, 48, colors.target, 'center', 'bold');
+      for (let j = 0; j < 3; j++) box(center - 21, 481 + 8 * j, 42, 3, colors.brass);
+      controls.push({x, y: 314, w: 86, h: 244, step, action() { page += step; draw(); }});
+    }
+    if (preview > 0) edge(30, -1);
+    if (preview < pages.length - 1) edge(1163, 1);
     button(152, 604, 255, 66, note ? 'Back to run' : 'Open design',
       () => { readingNote = false; tab = note ? 3 : 0; draw(); });
-    button(559, 604, 212, 66, 'Previous', () => { page--; draw(); }, { disabled: page === 0 });
-    text((page + 1) + ' / ' + pages.length, 877, 636, 186, 26, colors.ink, 'center', 'bold');
-    button(981, 604, 212, 66, 'Next', () => { page++; draw(); }, { disabled: page === pages.length - 1 });
+    button(559, 604, 212, 66, 'Previous', () => { page--; draw(); }, { disabled: preview === 0 });
+    text((preview + 1) + ' / ' + pages.length, 877, 636, 186, 26, colors.ink, 'center', 'bold');
+    button(981, 604, 212, 66, 'Next', () => { page++; draw(); }, { disabled: preview === pages.length - 1 });
   }
   function notebookPage() {
     const run = view.runs.find(r => r.id === runId) || view.runs.at(-1);
@@ -760,7 +802,9 @@ export function createResearchPanel({ scene, dispatch }) {
         'Brightness tracks positive passive ΔVm relative to the largest peak in this run.'
     };
     const storage = warning && 'Notebook in memory only. Export before leaving.';
-    const status = (error && message) || storage || message ||
+    const hint = controls.some(c => c.step) || turning
+      ? 'Grip an arrow and slide inward. Release on green to turn the page or slide back to cancel.' : '';
+    const status = (error && message) || storage || hint || message ||
       (!result.setup.drive ? 'Zero-drive control. All fibers are at rest.' : legends[layer]);
     text(status, 30, 864, 1215, 25,
       error || warning ? colors.rival : colors.paper);
@@ -768,8 +812,10 @@ export function createResearchPanel({ scene, dispatch }) {
     text('Synthetic fibers   ·   Passive model   ·   No spike prediction', 30, 902, 804, 23, colors.secondary);
     text(collisions, 1248, 902, 403, 23, colors.rival, 'right', 'bold');
   }
-  function draw() {
+  function draw(preview = false) {
     if (!frame.visible || disposed) return;
+    // A new session, tab or panel pose invalidates a pending page preview.
+    if (!preview) cancelPage();
     controls.length = 0;
     clearHover();
     header();
@@ -783,6 +829,7 @@ export function createResearchPanel({ scene, dispatch }) {
   return {
     open, close, paint, hover, select, startGrip, endGrip, tick, dispose,
     get visible() { return frame.visible; },
+    get turning() { return !!turning; },
     get holding() { return !!owner; },
     holds(space) { return !!owner && owner === space; }
   };

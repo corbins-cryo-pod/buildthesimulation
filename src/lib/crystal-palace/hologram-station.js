@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {lengthLabel} from './anatomy/catalog.js';
 
 export const projectorHome = new THREE.Vector3(0, 1.88, 0);
 export const projectorSize = 2.8;
@@ -88,11 +89,32 @@ export function createHologramStation() {
   const chart=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.56),new THREE.MeshBasicMaterial({map:chartMap,toneMapped:false}));
   chart.position.set(-1.65,1.53,.85);chart.rotation.y=.50;root.add(chart);
   const chartPen=chartFace.getContext('2d'),extent=new THREE.Vector3();
-  let lastItem, lastScale;
+  let lastItem, lastScale, lastStructure;
+  function anatomyChart(item){
+    const {bounds,plate,active}=item.anatomy;
+    const part=plate.structures[active];
+    const span=Math.max(...bounds.getSize(extent).toArray());
+    chartPen.fillStyle='#19342f';chartPen.fillRect(0,0,640,340);
+    chartPen.fillStyle='#a6daca';chartPen.font='bold 24px sans-serif';
+    chartPen.fillText('ANATOMY    /    MODEL SPAN  '+lengthLabel(span),26,43,586);
+    chartPen.fillStyle='#ffdc9d';chartPen.font='bold 36px Georgia,serif';
+    chartPen.fillText(part?.[0]??plate.title,26,100,586);
+    chartPen.fillStyle='#fff6df';chartPen.font='28px sans-serif';
+    const copy=part?.[1]??'Select a surface to identify it. Use Anatomy atlas to isolate a structure. These are illustrative models.';
+    let y=155, line='';
+    for(const word of copy.split(' ')){
+      const next=(line+' '+word).trim();
+      if(line && chartPen.measureText(next).width>585 && y<290){
+        chartPen.fillText(line,26,y,586);y+=35;line=word;
+      }else line=next;
+    }
+    chartPen.fillText(line,26,y,586);chartMap.needsUpdate=true;
+  }
   function plot(item) {
     chart.visible=!!item;
-    if(!item || (lastItem===item && Math.abs(item.root.scale.x-lastScale)<.005))return;
-    lastItem=item;lastScale=item.root.scale.x;
+    if(!item || (lastItem===item && (item.anatomy ? lastStructure===item.anatomy.active : Math.abs(item.root.scale.x-lastScale)<.005)))return;
+    lastItem=item;lastScale=item.root.scale.x;lastStructure=item.anatomy?.active;
+    if(item.anatomy)return anatomyChart(item);
     const spans=item.bounds.getSize(extent).multiply(item.root.scale);
     chartPen.fillStyle='#efede2';chartPen.fillRect(0,0,640,340);
     chartPen.fillStyle='#293c36';chartPen.font='bold 31px Georgia, serif';
