@@ -1,4 +1,4 @@
-import {allocatePassiveCable,stepPassiveCable} from '../../cortex/passive-cable.js';
+import {stepPassiveCable} from '../../cortex/passive-cable.js';
 
 // I in nA, V in µV, E in V/m (= µV/µm). The same softened Green function
 // integrates over the pad in both directions. Field is its negative gradient.
@@ -19,7 +19,16 @@ export function fieldAt([x,y,z],sources,sigma,receiverRadius=0) {
 
 export function makeCable(nodes) {
   // Work in deviations from rest, retaining zero-area Allen junctions.
-  const c=allocatePassiveCable(nodes,0);
+  // The standard cortex constructor assumes positive-area cylinders.
+  // This adapter keeps the measured axial conductances and explicit forks
+  // while reusing the original stepper and its frozen reference source.
+  const vector=()=>new Float64Array(nodes.length);
+  const c={
+    nodes, n:nodes.length, restMv:0,
+    voltageMv:vector(), capacitanceNf:vector(), leakUs:vector(),
+    edgeUs:vector(), sumEdgeUs:vector(), diagonal:vector(), rhs:vector(),
+    previous:vector(), membraneCurrentNa:vector()
+  };
   const half=n=>100*1e4*n.lengthUm/(2*Math.PI*(n.diameterUm/2)**2);
   nodes.forEach((n,i)=>{
     const area=n.areaUm2/(n.insulated?100:1);
