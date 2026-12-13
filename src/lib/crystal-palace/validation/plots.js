@@ -1,4 +1,4 @@
-export const colors=['#ffbd70','#cab4ff','#7ef1d8'];
+export const colors=['#ffbd70','#cab4ff','#7ef1d8','#ff95ad'];
 export function context(canvas){
   const w=canvas.clientWidth||720,h=canvas.clientHeight||290;
   const ratio=Math.min(2,window.devicePixelRatio||1);
@@ -40,7 +40,7 @@ export function graph(ctx,w,h,series,p,cursor=null,font=12){
     [[0,base],[t,base],[t,stepY],[end,stepY],[end,base],[total,base]];
   for(const [x,y] of cmd)ctx.lineTo(X(x),y);
   ctx.stroke();
-  for(const i of [0,2,1]){
+  for(const i of [0,3,2,1]){
     const s=series[i];if(!s?.v||s.off)continue;
     ctx.strokeStyle=colors[i];ctx.lineWidth=font*(i===1 ? .13 : .16);
     if(i===1)ctx.setLineDash([6,6]);

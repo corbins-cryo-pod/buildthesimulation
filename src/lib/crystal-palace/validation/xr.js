@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {graph} from './plots.js';
 
-export function projectCell(nodes){
+export function projectCell(nodes,path){
   const root=new T.Group(),positions=[],colors=[];
-  for(const n of nodes){
+  const main=new Set(path?.route);
+  for(const [j,n] of nodes.entries()){
     if(!n.areaUm2)continue;
-    const tint=new T.Color(n.sectionType==='axon'?0xff9871:n.sectionType==='apic'?0x96f7db:0x82cfff);
+    const tint=new T.Color(main.has(j)?0xffefae:n.sectionType==='axon'?0xff9871:n.sectionType==='apic'?0x96f7db:0x82cfff);
     for(let i=1;i<n.pathUm.length;i++){
       positions.push(...n.pathUm[i-1],...n.pathUm[i]);
       colors.push(...tint.toArray(),...tint.toArray());
@@ -17,11 +18,19 @@ export function projectCell(nodes){
   const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({vertexColors:true,toneMapped:false}));
   const soma=new T.Mesh(new T.SphereGeometry(nodes[0].diameterUm/2,20,14),new T.MeshBasicMaterial({color:0xffcb75,toneMapped:false}));
   const cell=new T.Group();cell.add(lines,soma);
+  const markers=[];
+  path?.probes.forEach((index,i)=>{
+    const marker=new T.Mesh(new T.SphereGeometry(10,14,10),
+      new T.MeshBasicMaterial({color:[0xcab4ff,0x7ef1d8,0xff95ad][i],toneMapped:false}));
+    marker.name='Axon probe '+(i+1);
+    marker.position.fromArray(nodes[index].centerUm);
+    markers.push(marker);cell.add(marker);
+  });
   const bounds=new T.Box3().setFromObject(cell);
   cell.position.copy(bounds.getCenter(new T.Vector3())).negate();
   const scale=1/Math.max(...bounds.getSize(new T.Vector3()).toArray());
   cell.scale.setScalar(scale);cell.position.multiplyScalar(scale);root.add(cell);
-  return {root,dispose(){for(const o of [soma,lines]){o.geometry.dispose();o.material.dispose();}}};
+  return {root,dispose(){for(const o of [soma,lines,...markers]){o.geometry.dispose();o.material.dispose();}}};
 }
 
 // This panel reads the same session as the desktop. No DOM or iframe is placed in XR.
@@ -64,7 +73,10 @@ export function createPanel(scene,session){
     }
     text('Neuron validation',30,58,36);
     button('Close',1070,17,180,()=>s.action('close'));
-    ['Recorded cell','Current clamp','Array test'].forEach((t,i)=>button(t,30+i*350,94,330,()=>s.tab(i),i===s.page));
+    ['Recorded cell','Current clamp','Array test','Axon propagation'].forEach((t,i)=>{
+      const page=[0,1,2,4][i];
+      button(t,30+i*308,94,296,()=>{if(page!==s.page)s.tab(page);},page===s.page);
+    });
     if(s.page===0){
       button('‹  Prior',30,177,155,()=>cycle('sweep',-1));
       button(s.field('sweep').selectedOptions[0].textContent+'    ›',200,177,430,()=>cycle('sweep'));
@@ -78,6 +90,10 @@ export function createPanel(scene,session){
         const f=s.field('width');f.value=({40:100,100:200,200:600})[f.value]||40;s.change('width');
       });
       button('Project cell',1030,177,220,()=>s.action('project'));
+    }else if(s.page===4){
+      ['Neither','A','B','Both','Soma'].forEach((t,i)=>button(t,30+i*149,177,137,()=>s.command(i),s.selected===i));
+      button('Cell '+'ABC'[+s.field('axonCell').value]+'  ›',785,177,172,()=>cycle('axonCell'));
+      button('Project axon',970,177,280,()=>s.action('axonProject'));
     }else{
       ['Neither','A','B','Both'].forEach((t,i)=>button(t,30+i*183,177,168,()=>{if(s.run)s.command(i);},s.selected===i));
       button('Use saved fabrication',766,177,484,()=>s.action('local'));
@@ -86,10 +102,15 @@ export function createPanel(scene,session){
       text(s.title+'    /    '+s.series.filter(t=>t.v).map(t=>t.name).join('   ·   '),30,282,24,'#ffcf92');
       c.save();c.translate(20,298);graph(c,1240,296,s.series,s.protocol,null,21);c.restore();
       const i=s.info;
-      text(s.page===2?'Requested A/B    '+s.run.cases[s.selected].command+'    /    Observed A/B/C    '+s.run.cases[s.selected].pattern:
+      text(s.page===4?i.description:s.page===2?'Requested A/B    '+s.run.cases[s.selected].command+'    /    Observed A/B/C    '+s.run.cases[s.selected].pattern:
         (i.bio?'Recorded '+i.bio.count+'    /    Native '+i.native.count+'    /    ':'')+'Model '+i.sim.count+' somatic events',30,635,29);
     }else text('Select settings, then run the solver.',32,416,31);
-    if(s.page===2){
+    if(s.page===4){
+      button(s.field('arrayDt').value+' µs  ›',30,662,166,()=>cycle('arrayDt'));
+      button(s.field('axonDx').value+' µm  ›',208,662,166,()=>cycle('axonDx'));
+      button('Reference',386,662,184,()=>s.action('reset'));
+      button('Saved array',582,662,170,()=>s.action('local'));
+    }else if(s.page===2){
       button('Drive '+s.field('drive').value+' µA  +5',30,662,300,()=>cycle('drive',5));
       button('− 5 µA',342,662,137,()=>cycle('drive',-5));
       button('Gap '+s.field('gap').value+' µm  ›',494,662,241,()=>cycle('gap'));
@@ -98,9 +119,9 @@ export function createPanel(scene,session){
       button('Recall saved',272,662,220,()=>s.action('restore'));
       if(s.run)button('Save run',509,662,226,()=>s.action('save'));
     }
-    button(s.busy?'Cancel':'Run solver',765,662,485,()=>s.action(s.busy?'cancel':s.page===2?'array':'run'),true);
+    button(s.busy?'Cancel':'Run solver',765,662,485,()=>s.action(s.busy?'cancel':s.page===4?'axonSolve':s.page===2?'array':'run'),true);
     text(s.message,30,780,24,'#b1e4ce');
-    text('Research model   /   Short synthetic axon   /   Propagation unverified',30,841,22,'#c2cbc3');
+    text(s.page===4?'* Mesh-sensitive speed   /   Uniform axon fit   /   Biologically unverified':'Research model   /   Short synthetic axon   /   Propagation unverified',30,841,22,'#c2cbc3');
     tex.needsUpdate=true;
   }
   return {

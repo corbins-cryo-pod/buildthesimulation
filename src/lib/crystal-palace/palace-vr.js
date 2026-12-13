@@ -657,11 +657,11 @@ export default function initPalaceVR(root) {
         renderer.xr.updateCamera(camera);
         return camera;
       },
-      project(live,id){
+      project(live,id,traced=false){
         if(!ready||construction?.active)return false;
-        hologram.addLive('validation-'+id,'Human neuron · '+id,live,()=>{});
+        hologram.addLive((traced?'traced-':'validation-')+id,(traced?'Traced axon · ':'Human neuron · ')+id,live,()=>{});
         visitProjector(hologram.focusLive(live));
-        announce('Human cortical cell '+id+' · reconstructed dendrites and synthetic axon.');
+        announce('Human cortical cell '+id+(traced?' · traced axon with three probe markers.':' · reconstructed dendrites and synthetic axon.'));
         return true;
       }
     });

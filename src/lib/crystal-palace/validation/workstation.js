@@ -1,3 +1,5 @@
+import {loadArbor,readAsset,tracePath} from './propagation.js';
+import {arborMap,bundle,csv as probeCsv,describe,matchesDefault} from './axon-view.js';
 import {cellAsset} from './cell-asset.js';
 import markup from './desk.html?raw';
 import './desk.css';
@@ -51,11 +53,36 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     button('close').textContent='Back to lab';
     button('project').textContent='Open cell in the atrium';
   }
+  const arborCanvas=$('.nv-arbor canvas'),map=arborMap(arborCanvas);
+  let arbors=[],original=null,axonCommand=4,axonAngle=0,anim=0,activeMap=null,handingOff=false;
+  const axonSettings=()=>({dx:num('axonDx'),dt:num('arrayDt')/1000,gap:num('gap'),drive:num('drive')});
+  button('axonProject').hidden=!project&&!standalone;
+  if(standalone)button('axonProject').textContent='Open traced cell in atrium';
+  function stopPlayback(){
+    cancelAnimationFrame(anim);anim=0;button('play').textContent='Play arrivals';
+  }
+  function play(){
+    if(anim){stopPlayback();button('play').textContent='Resume';return;}
+    if(!run||page!==4)return;
+    if(button('play').textContent==='Play arrivals'||cursor>=+field('cursor').max)cursor=0;
+    const start=performance.now()-cursor*protocol.sampleMs*300;
+    button('play').textContent='Pause';
+    function next(now){
+      if(!opened||!series.length||page!==4)return stopPlayback();
+      cursor=Math.min(+field('cursor').max,Math.max(0,Math.floor((now-start)/(300*protocol.sampleMs))));
+      field('cursor').value=cursor;draw();
+      if(cursor>=+field('cursor').max)return stopPlayback();
+      anim=requestAnimationFrame(next);
+    }
+    anim=requestAnimationFrame(next);
+  }
   const specimen=()=>page===0?primary:num('cell');
   function lock(){
     button('cancel').hidden=!worker;
     for(const k of ['export','analog','csv','save'])button(k).disabled=!run||pending;
-    for(const k of ['run','array'])button(k).disabled=!!worker||pending;
+    button('axonProject').disabled=!activeMap||pending;
+    button('axonCsv').disabled=!activeMap||pending;
+    for(const k of ['run','array','axonSolve'])button(k).disabled=!!worker||pending;
     button('project').disabled=!shape;
     field('dx').disabled=field('variant').value==='soma';
     $('[data-display]').hidden=page===3||!series.length;
@@ -64,7 +91,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     serial++;worker?.terminate();worker=null;pending=false;lock();
   }
   function clear(){
-    cancel();run=protocol=null;series=[];info=null;
+    stopPlayback();activeMap=null;cancel();run=protocol=null;series=[];info=null;
     $('[data-results]').replaceChildren();$('[data-note]').textContent='';
     lock();
   }
@@ -72,6 +99,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(!opened)return;
     if(page<2&&shape&&cell.clientWidth)anatomy(cell,shape,angle);
     if(!series.length||!plot.clientWidth)return;
+    if(page===4&&activeMap)map(activeMap.model,activeMap.row,cursor*protocol.sampleMs,axonAngle);
     const {ctx,w,h}=context(plot);
     plotBox=graph(ctx,w,h,series,protocol,cursor);
     $('.nv-cursor').innerHTML='<span>'+fmt(cursor*protocol.sampleMs,2)+' ms</span>'+series.map((s,i)=>
@@ -119,6 +147,48 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     display('Drive  /  '+caption[selected],(selected?run.drive:0)+' µA per site  ·  '+run.gap+' µm gap',
       row.events.map((e,i)=>({name:'ABC'[i]+' · '+run.specimens[i],v:e.voltage})),{sampleMs:.02,start:1,duration:.5,amp:selected?run.drive:0,biphasic:true});
   }
+  function showAxon(){
+    if(!run||page!==4)return;
+    stopPlayback();
+    const i=num('axonCell'),model=arbors[i],row=run.cells[i].cases[axonCommand];
+    const view=describe(run,i,axonCommand,table,original);
+    activeMap={model,row};
+    for(const b of all('[data-axon-command]'))b.setAttribute('aria-pressed',String(+b.dataset.axonCommand===axonCommand));
+    $('[data-path]').textContent=view.path;
+    $('[data-results]').innerHTML=view.html;
+    info={description:view.description};
+    display(view.title,view.subtitle,view.series,view.protocol);
+    // Start midway through the control so that arrived and pending segments
+    // are visible together. Playback rewinds on the first press.
+    cursor=Math.round((axonCommand===4?9:1.5)/protocol.sampleMs);
+    field('cursor').value=cursor;draw();
+  }
+  function selectCommand(i){
+    if(!run)return;
+    if(page===4){axonCommand=i;showAxon();}
+    else if(page===2){selected=i;showArray();}
+  }
+  async function getArbors(p){
+    if(arbors.length===3&&arbors[0].dx===p.dx)return arbors;
+    return Promise.all(ids.map(id=>loadArbor(id,p.dx)));
+  }
+  function controls(p){
+    return matchesDefault(recipe,reference,p)&&p.dt===.005&&p.dx===20
+      ?readAsset('/models/cortex/propagation/height.json'):null;
+  }
+  async function cachedAxons(token){
+    const p=axonSettings();
+    if(!matchesDefault(recipe,reference,p)||p.dx===10&&p.dt===.0025){
+      notify('Custom settings. Recompute all three cells to see the result.');return;
+    }
+    const [models,results,short,matched]=await Promise.all([getArbors(p),
+      Promise.all(ids.map(id=>readAsset('/models/cortex/propagation/replay-'+id+'-'+p.dx+'-'+p.dt+'.json.gz'))),
+      p.dt===.005?json('array'):null,controls(p)]);
+    if(token!==serial)return;
+    const record=bundle(models,results,p,'precomputed',recipe.config,matched);
+    arbors=models;original=short;run=record;showAxon();
+    notify('Traced axons  /  Precomputed · '+p.dx+' µm mesh · '+p.dt*1000+' µs step');
+  }
   function showTrials(text,sample){
     const groups=pairedTrials(text);
     $('[data-illustration]').hidden=!sample;
@@ -157,7 +227,16 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
         run={p,v,somaOnly,source:'computed replay'};showCell();
         notify('Recorded cell  /  Precomputed replay · 5 µs step · '+(somaOnly?'isolated soma':'40 µm mesh'));
       }else if(page===1)notify('Choose a cell and command, then run the solver.');
-      else if(page===2){
+      else if(page===4){
+        original=null;
+        if(!handingOff){
+          recipe=reference;field('drive').value=20;field('gap').value=10;
+          field('arrayDt').value=5;field('axonDx').value=20;
+          $('[data-recipe]').textContent='Reference · 4 sites';
+        }
+        handingOff=false;
+        await cachedAxons(token);
+      }else if(page===2){
         recipe=reference;field('drive').value=20;field('gap').value=10;field('arrayDt').value=5;
         $('[data-recipe]').textContent='Reference · 4 sites';
         const a=await json('array');
@@ -171,24 +250,36 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     finally{if(token===serial){pending=false;lock();}}
   }
   function changePage(next,load=true){
+    if(next===4){
+      handingOff=page===2;
+      axonCommand=handingOff?selected:4;
+      axonAngle=0;
+      if(handingOff)field('axonDx').value=20;
+    }
     page=next;
     for(const node of all('[data-mode]'))node.hidden=!node.dataset.mode.split(' ').includes(String(page));
-    for(const node of all('[data-page]'))node.setAttribute('aria-pressed',String(Number(node.dataset.page)===page));
+    for(const node of all('nav [data-page]'))node.setAttribute('aria-pressed',String(Number(node.dataset.page)===page));
     field('dt').value=5;field('dx').value=40;prior=null;
     if(load)refresh();else clear();
   }
   async function solve(){
     for(const input of all('input[type=number]'))if(!input.closest('[hidden]')&&(!input.value||!input.checkValidity()))
       throw Error('Enter a valid '+input.parentElement.textContent+'.');
-    const array=page===2;
+    const axon=page===4,array=page===2||axon;
     const somaOnly=field('variant').value==='soma';
     const key=JSON.stringify([page,somaOnly,specimen(),num('sweep'),num('amp'),num('bias'),num('width')]);
     if(page<2&&run&&run.somaOnly===somaOnly)prior={key,n:metrics(run.v,run.p).count};
     clear();pending=true;lock();const token=serial;notify('Preparing model…');
-    let p;
+    let p,models,matched;
     try{
-      p=array?{drive:num('drive'),gap:num('gap'),dt:num('arrayDt')/1000}:
+      p=axon?axonSettings():array?{drive:num('drive'),gap:num('gap'),dt:num('arrayDt')/1000}:
         page===0?await json('sweep-'+num('sweep')):{specimen:specimen(),amp:num('amp'),duration:num('width'),bias:num('bias'),start:20,tail:30,settle:100,sampleMs:.05};
+      if(axon){
+        const pair=await Promise.all([getArbors(p),
+          matchesDefault(recipe,reference,p)&&p.dt===.005?json('array'):null,controls(p)]);
+        if(token!==serial)return;
+        [models,original,matched]=pair;
+      }
     }catch(e){if(token===serial)throw e;return;}
     if(token!==serial)return;
     if(!array)Object.assign(p,{dt:num('dt')/1000,dx:somaOnly?40:num('dx')});
@@ -201,20 +292,24 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       if(data.error)return fail(data.error);
       if(data.progress!=null){notify('Computing  /  '+Math.round(data.progress*100)+'%');return;}
       cancel();
-      if(array){run=data.result;showArray();}
+      if(axon){
+        try{
+          run=bundle(models,data.result,p,'live solve',recipe.config,matched);arbors=models;showAxon();
+        }catch(e){clear();notify(e.message,true);return;}
+      }else if(array){run=data.result;showArray();}
       else{
         run={p,v:data.result,somaOnly,source:'live solve',baseCount:prior?.key===key?prior.n:null};
         showCell();
       }
       notify('Live solve complete  /  '+(p.dt*1000)+' µs step');
     };
-    worker.postMessage({p,recipe:array?recipe:null,ids,somaOnly});
+    worker.postMessage({p,recipe:array?recipe:null,ids,somaOnly,arbors:models});
   }
   function importRecipe(data){
     const {config}=release(data);
     recipe={config,stage:9,schema:'microfabrication-1',savedAt:data.savedAt};
     clear();$('[data-recipe]').textContent='Released · '+config.pitchUm+' µm pitch';
-    notify('Fabrication loaded. Run four commands to calculate new responses.');
+    notify(page===4?'Fabrication loaded. Recompute all three cells.':'Fabrication loaded. Run four commands to calculate new responses.');
   }
   function save(){
     const name='palace.validation.v1';
@@ -242,7 +337,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(action==='project'&&page>1)return;
     switch(action){
       case 'close': if(standalone)location.href='/simulations/crystal-palace/';else close();break;
-      case 'run':case 'array':solve().catch(e=>{cancel();notify(e.message,true);});break;
+      case 'run':case 'array':case 'axonSolve':solve().catch(e=>{cancel();notify(e.message,true);});break;
       case 'cancel':cancel();notify('Run cancelled.');break;
       case 'save':save();break;
       case 'restore':restore();break;
@@ -250,6 +345,16 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       case 'reset':refresh(false);break;
       case 'local':importRecipe(JSON.parse(localStorage.getItem('bts-microfabrication-v1')||'{}'));break;
       case 'template':download('joint-trials-example.csv',example);break;
+      case 'play':play();break;
+      case 'axonCsv':if(page===4&&run)download('axon-'+run.cells[num('axonCell')].id+'-'+axonCommand+'.csv',probeCsv(run.cells[num('axonCell')],axonCommand));break;
+      case 'axonProject':{
+        if(!activeMap||page!==4||!run)return;
+        const {model}=activeMap;
+        if(standalone){location.href='/simulations/crystal-palace/?experiment=validation&test=axon&cell='+model.specimenId;return;}
+        const live=projectCell(model.nodes,tracePath(model.nodes));
+        if(!project(live,model.specimenId,true)){live.dispose();notify('The atrium is still loading. Try again shortly.');return;}
+        close();break;
+      }
       case 'project':{
         if(!shape){notify('Waiting for cell geometry.');return;}
         if(standalone){location.href='/simulations/crystal-palace/?experiment=validation&cell='+specimen();return;}
@@ -272,6 +377,13 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     }
   }
   function inputChanged(k){
+    if(page===4){
+      if(k==='axonCell'){axonAngle=0;showAxon();return;}
+      if(k!=='drive'&&matchesDefault(recipe,reference,axonSettings())){
+        handingOff=true;refresh(false);return;
+      }
+      clear();notify('Settings changed. Recompute all three cells.');return;
+    }
     if(k==='offset'){if(run)showCell();return;}
     if(k==='sweep'||(page===0&&k==='variant')){
       field('dt').value=5;field('dx').value=40;prior=null;refresh();return;
@@ -300,13 +412,19 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     try{
       if(d.action)onAction(d.action);
       if(d.page!=null&&Number(d.page)!==page)changePage(Number(d.page));
-      if(d.command!=null){selected=Number(d.command);showArray();}
+      if(d.command!=null)selectCommand(Number(d.command));
+      if(d.axonCommand!=null)selectCommand(Number(d.axonCommand));
+      if(d.axonIndex!=null){field('axonCell').value=d.axonIndex;inputChanged('axonCell');}
       if(d.series!=null){const s=series[Number(d.series)];s.off=!s.off;e.target.setAttribute('aria-pressed',String(!s.off));draw();}
     }catch(err){notify(err.message,true);}
   });
-  listen(field('cursor'),'input',()=>{cursor=num('cursor');draw();});
+  listen(field('cursor'),'input',()=>{stopPlayback();cursor=num('cursor');draw();});
+  listen(arborCanvas,'pointerdown',e=>{arborCanvas.setPointerCapture(e.pointerId);hoverX=e.clientX;});
+  listen(arborCanvas,'pointermove',e=>{if(arborCanvas.hasPointerCapture(e.pointerId)){axonAngle+=(e.clientX-hoverX)*.015;hoverX=e.clientX;draw();}});
   function point(e){
     if(!plotBox||!series.length)return;
+    if(anim&&e.type==='pointermove')return;
+    stopPlayback();
     const {left,right,n}=plotBox;
     cursor=Math.round(Math.max(0,Math.min(1,(e.clientX-plot.getBoundingClientRect().left-left)/(right-left)))*(n-1));
     field('cursor').value=cursor;draw();
@@ -318,23 +436,24 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
   listen(el,'cancel',e=>{e.preventDefault();close();});
   for(const event of ['keydown','keyup','pointerdown','wheel'])listen(el,event,e=>e.stopPropagation());
   function close(){
-    opened=false;panel?.close();if(!standalone&&el.open)el.close();
+    stopPlayback();opened=false;panel?.close();if(!standalone&&el.open)el.close();
   }
   function open(){
     opened=true;
     const camera=viewer?.();
     if(camera){
       if(page===3)changePage(0);
-      panel??=createPanel(scene,()=>({page,series,protocol,info,selected,run,busy:pending,message:status.textContent,
+      panel??=createPanel(scene,()=>({page,series,protocol,info,selected:page===4?axonCommand:selected,run,busy:pending,message:status.textContent,
         title:$('[data-caption]').textContent,field,shape,action:id=>{try{onAction(id);}catch(e){notify(e.message,true);}},tab:changePage,change:inputChanged,
-        command:i=>{selected=i;showArray();}}));
+        command:selectCommand}));
       panel.open(camera);
     }else if(!standalone&&!el.open)el.showModal();
     if(!loaded){
       const params=new URLSearchParams(location.search);
       const id=Number(params.get('cell'));
       if(modelRegistry.some(m=>m.specimenId===id))field('cell').value=id;
-      changePage(params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
+      if(ids.includes(id))field('axonCell').value=ids.indexOf(id);
+      changePage(params.get('test')==='axon'?4:params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
       loaded=true;
     }else draw();
   }

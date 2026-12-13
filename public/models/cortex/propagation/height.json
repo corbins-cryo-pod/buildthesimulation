@@ -1,0 +1,181 @@
+{
+  "protocol": {
+    "dx": 20,
+    "dt": 0.005,
+    "gap": 10,
+    "drive": 20
+  },
+  "rows": [
+    {
+      "id": 571654895,
+      "stubHeight": 34.306500881910324,
+      "tracedHeight": 36.154401,
+      "sameGap": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -92.2642
+        },
+        {
+          "command": "10",
+          "status": "silent",
+          "first": null,
+          "peakMv": -62.827
+        },
+        {
+          "command": "01",
+          "status": "silent",
+          "first": null,
+          "peakMv": -89.3145
+        },
+        {
+          "command": "11",
+          "status": "silent",
+          "first": null,
+          "peakMv": -59.7956
+        }
+      ],
+      "sameHeight": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -92.2642
+        },
+        {
+          "command": "10",
+          "status": "silent",
+          "first": null,
+          "peakMv": -65.3219
+        },
+        {
+          "command": "01",
+          "status": "silent",
+          "first": null,
+          "peakMv": -89.2583
+        },
+        {
+          "command": "11",
+          "status": "silent",
+          "first": null,
+          "peakMv": -62.2642
+        }
+      ]
+    },
+    {
+      "id": 601927090,
+      "stubHeight": 29.758598774671555,
+      "tracedHeight": 41.105598,
+      "sameGap": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -79.9462
+        },
+        {
+          "command": "10",
+          "status": "event",
+          "first": 1.9606,
+          "peakMv": 14.4694
+        },
+        {
+          "command": "01",
+          "status": "uncertain",
+          "first": 1.1523,
+          "peakMv": 8.8099
+        },
+        {
+          "command": "11",
+          "status": "event",
+          "first": 1.1567,
+          "peakMv": 8.1756
+        }
+      ],
+      "sameHeight": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -79.9462
+        },
+        {
+          "command": "10",
+          "status": "silent",
+          "first": null,
+          "peakMv": -76.8033
+        },
+        {
+          "command": "01",
+          "status": "event",
+          "first": 1.9171,
+          "peakMv": 14.6148
+        },
+        {
+          "command": "11",
+          "status": "silent",
+          "first": null,
+          "peakMv": -50.9546
+        }
+      ]
+    },
+    {
+      "id": 508378649,
+      "stubHeight": 29.512698352336884,
+      "tracedHeight": 29.512698,
+      "sameGap": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -93.0557
+        },
+        {
+          "command": "10",
+          "status": "silent",
+          "first": null,
+          "peakMv": -92.8007
+        },
+        {
+          "command": "01",
+          "status": "silent",
+          "first": null,
+          "peakMv": -91.0103
+        },
+        {
+          "command": "11",
+          "status": "silent",
+          "first": null,
+          "peakMv": -90.6428
+        }
+      ],
+      "sameHeight": [
+        {
+          "command": "00",
+          "status": "silent",
+          "first": null,
+          "peakMv": -93.0557
+        },
+        {
+          "command": "10",
+          "status": "silent",
+          "first": null,
+          "peakMv": -92.8007
+        },
+        {
+          "command": "01",
+          "status": "silent",
+          "first": null,
+          "peakMv": -91.0103
+        },
+        {
+          "command": "11",
+          "status": "silent",
+          "first": null,
+          "peakMv": -90.6428
+        }
+      ]
+    }
+  ]
+}
