@@ -22,6 +22,7 @@ out.mkdir(exist_ok=True)
 page = template.read_text().replace('@import url("/models/cortex/validation/culture/replay/fonts.css");',
                                     (web / 'replay/fonts.css').read_text())
 page = page.replace('<a id="home" href="../">← Return to the ten-pattern experiment</a>', '')
+page = page.replace('<a href="../volume/">Explore implant geometry and scarring in a 3D culture →</a>', '')
 script = '\n'.join((player / f).read_text().replace('export function ', 'function ') for f in ('events.js', 'player.js'))
 license_text = (web / 'replay/FONT-LICENSES.txt').read_text()
 page = page.split('<script type="module"')[0] + '<script>\n' + script + '\nwindow.ready=playback(' + study + ',{numbers,unpack,when,evaluate});\n</script>\n<!-- ' + license_text + ' -->\n</body></html>\n'

@@ -4,6 +4,8 @@ Open the [ten-pattern study](PALACE_NETWORK.md), then choose **Compare all 40 fi
 
 **9,167 of 10,000 neurons (91.67%) followed all 40 instructions.** The same test with the original currents passed 7,328 neurons. The gain was 18.39 percentage points. The stricter test passed 8,163 after fitting. The optimized network produced 0 error-free patterns out of 40. These counts describe fitted performance on one synthetic network. They do not estimate a physical upper limit or establish statistical independence.
 
+The [3D implant study](PALACE_VOLUME.md) adds insulating shanks, encapsulation, soma overlap counts and 3D connections. The fitted 40-pattern scores below apply only to the original monolayer.
+
 ## Matched results
 
 The target response rate was 98.88%. That fraction counts only instructions to respond. The primary question is harder. A given cell must respond to every one of its four requests and avoid a full response on all 36 other commands. The first table counts each neuron once in the last column. A cell with both kinds of error is excluded only once.
