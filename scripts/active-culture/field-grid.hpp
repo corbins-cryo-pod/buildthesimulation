@@ -38,7 +38,8 @@ struct Grid {
     w[0]=-p*(p-1)*(p-2)/6;w[1]=(p+1)*(p-1)*(p-2)/2;
     w[2]=-(p+1)*p*(p-2)/2;w[3]=(p+1)*p*(p-1)/6;
   }
-  Grid(const Replay& db,const Cable& ax,double shift=0):nodes(ax.count){
+  Grid(const Replay& db,const Cable& ax,double shift=0,
+       const vector<pair<double,double>>* coordinates=nullptr):nodes(ax.count){
     forward=fftw_plan_dft_r2c_2d(ny,nx,work.data(),temp.data(),64);
     inverse=fftw_plan_dft_c2r_2d(ny,nx,temp.data(),work.data(),64);
     if(!forward||!inverse)throw runtime_error("FFTW plan failed");
@@ -58,8 +59,10 @@ struct Grid {
       for(int j=0;j<nodes;j++){
         int p=i*nodes+j;
         double a=ax.along[j]-20;
-        double x=xs[p]=(c.x+shift+a*cos(c.angle)-5)/10;
-        double y=ys[p]=(c.y+a*sin(c.angle)-5)/10;
+        double px=coordinates?(*coordinates)[p].first:c.x+a*cos(c.angle);
+        double py=coordinates?(*coordinates)[p].second:c.y+a*sin(c.angle);
+        double x=xs[p]=(px+shift-5)/10;
+        double y=ys[p]=(py-5)/10;
         double z=zs[p]=j<=ax.soma?ax.high[j]:c.z;
         auto& s=sample[p];
         s.plane=j<=ax.soma?j+3:1;s.dz=z-5;
@@ -101,7 +104,8 @@ struct Grid {
   }
   Grid(const Grid&)=delete;
   ~Grid(){fftw_destroy_plan(forward);fftw_destroy_plan(inverse);}
-  void apply(const vector<double>& weights,const Cable& ax,vector<Field>& bank){
+  void apply(const vector<double>& weights,const Cable& ax,vector<Field>& bank,
+             const int* parents=nullptr){
     fill(work.begin(),work.end(),0.);
     for(int i=0;i<385*210;i++)work[i/385*nx+i%385]=weights[i];
     fftw_execute(forward);drive=temp;
@@ -111,7 +115,7 @@ struct Grid {
     }
     #pragma omp parallel for schedule(static)
     for(int i=0;i<N;i++){
-      double prev=0;
+      Vec potentialByNode;
       for(int k=0;k<nodes;k++){
         int p=i*nodes+k;
         auto& s=sample[p];
@@ -134,8 +138,12 @@ struct Grid {
         }
         auto& f=bank[i].source;
         f[k]=0;
-        if(k){double flux=ax.edge[k]*(potentialMv-prev);f[k-1]+=flux;f[k]-=flux;}
-        prev=potentialMv;
+        if(k){
+          int parent=parents?parents[k]:k-1;
+          double flux=ax.edge[k]*(potentialMv-potentialByNode[parent]);
+          f[parent]+=flux;f[k]-=flux;
+        }
+        potentialByNode[k]=potentialMv;
       }
     }
   }
