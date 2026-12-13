@@ -6,7 +6,8 @@ import './desk.css';
 import {modelRegistry} from '../../cortex/model-registry.js';
 import {analog,compare,engine,metrics,primary,sweeps} from './experiment.js';
 import {release} from './device.js';
-import {pairedTrials} from './trials.js';
+import {mountStudy} from './joint-view.js';
+import './joint.css';
 import {DEFAULT_CONFIG} from '../../microfabrication/model.js';
 import {context,anatomy,graph,colors} from './plots.js';
 import {createPanel,projectCell} from './xr.js';
@@ -16,8 +17,6 @@ const labels=['1050 pA · 3 ms','1000 pA · 3 ms','1200 pA · 3 ms','−30 pA ·
 const ids=[primary,601927090,508378649];
 const reference={schema:'microfabrication-1',stage:9,config:DEFAULT_CONFIG};
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
-const example='condition,trial,A,B,C\n'+['balanced','coupled'].flatMap((id,j)=>
-  Array.from({length:40},(_,i)=>[id,i+1,i%2,j?i%2:(i>>1)%2,0].join(','))).join('\n');
 const table=(head,rows)=>'<div class="nv-scroll"><table><thead><tr>'+head.map(t=>'<th>'+t+'</th>').join('')+
   '</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 async function json(file){
@@ -82,6 +81,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     for(const k of ['export','analog','csv','save'])button(k).disabled=!run||pending;
     button('axonProject').disabled=!activeMap||pending;
     button('axonCsv').disabled=!activeMap||pending;
+    button('screenStudy').disabled=!run||pending||![2,4].includes(page);
     for(const k of ['run','array','axonSolve'])button(k).disabled=!!worker||pending;
     button('project').disabled=!shape;
     field('dx').disabled=field('variant').value==='soma';
@@ -189,15 +189,10 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     arbors=models;original=short;run=record;showAxon();
     notify('Traced axons  /  Precomputed · '+p.dx+' µm mesh · '+p.dt*1000+' µs step');
   }
-  function showTrials(text,sample){
-    const groups=pairedTrials(text);
-    $('[data-illustration]').hidden=!sample;
-    run={schema:'palace-trials/1',sample,groups};
-    $('[data-pairs]').innerHTML=table(['Condition','n','P(A)','P(B)','P(C)','P(AB)','Δ','95% bounds'],groups.map(g=>
-      [g.condition,g.n,...[g.a,g.b,g.c,g.ab,g.delta].map(x=>fmt(x,3)),fmt(g.low,3)+' to '+fmt(g.high,3)]))+
-      table(['ABC counts','000','001','010','011','100','101','110','111'],groups.map(g=>[g.condition,...g.hist]));
-    notify(sample?'Illustration · synthetic trials':'Imported trials · user-supplied, unverified');lock();
-  }
+  const study=mountStudy(el,{load:()=>json('optotagging'),table,download,commit:(result,text)=>{
+    if(!alive||page!==3)return;
+    run=result;lock();notify(text);
+  }});
   let modelSerial=0;
   async function loadShape(){
     const token=++modelSerial, id=specimen(),meta=modelRegistry.find(m=>m.specimenId===id);
@@ -245,11 +240,12 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
           importRecipe(JSON.parse(localStorage.getItem('bts-microfabrication-v1')||'{}'));return;
         }
         run=a;showArray();notify('Reference fabrication  /  Precomputed four-command test');
-      }else showTrials(example,true);
+      }else await study.open();
     }catch(e){if(token===serial)notify(e.message,true);}
     finally{if(token===serial){pending=false;lock();}}
   }
   function changePage(next,load=true){
+    if(page===3)study.leave();
     if(next===4){
       handingOff=page===2;
       axonCommand=handingOff?selected:4;
@@ -341,10 +337,13 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       case 'cancel':cancel();notify('Run cancelled.');break;
       case 'save':save();break;
       case 'restore':restore();break;
-      case 'recipe':case 'trials':field(action).click();break;
+      case 'recipe':field(action).click();break;
       case 'reset':refresh(false);break;
       case 'local':importRecipe(JSON.parse(localStorage.getItem('bts-microfabrication-v1')||'{}'));break;
-      case 'template':download('joint-trials-example.csv',example);break;
+      case 'screenStudy':{
+        if(!run||pending||![2,4].includes(page))return;
+        const snapshot=run;changePage(3,false);study.attach(snapshot);break;
+      }
       case 'play':play();break;
       case 'axonCsv':if(page===4&&run)download('axon-'+run.cells[num('axonCell')].id+'-'+axonCommand+'.csv',probeCsv(run.cells[num('axonCell')],axonCommand));break;
       case 'axonProject':{
@@ -393,17 +392,17 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(!['dt','dx'].includes(k))prior=null;
     clear();notify('Settings changed. Run again to update the result.');
   }
-  listen(el,'input',e=>{if(e.target.type==='number')inputChanged(e.target.name);});
+  listen(el,'input',e=>{if(page!==3&&e.target.type==='number')inputChanged(e.target.name);});
   listen(el,'change',async e=>{
-    const k=e.target.name;if(!k||k==='cursor')return;
-    if(k==='recipe'||k==='trials'){
+    const k=e.target.name;if(!k||k==='cursor'||k.startsWith('study'))return;
+    if(k==='recipe'){
       const file=field(k).files[0];if(!file)return;
       field(k).value='';
       cancel();const token=serial;
       try{
         if(file.size>5000000)throw Error('File exceeds 5 MB.');
         const data=await file.text();if(token!==serial)return;
-        if(k==='recipe')importRecipe(JSON.parse(data));else showTrials(data,false);
+        importRecipe(JSON.parse(data));
       }catch(e){notify('Import failed. '+e.message,true);}
     }else if(e.target.type!=='number')inputChanged(k);
   });
@@ -442,8 +441,8 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     opened=true;
     const camera=viewer?.();
     if(camera){
-      if(page===3)changePage(0);
-      panel??=createPanel(scene,()=>({page,series,protocol,info,selected:page===4?axonCommand:selected,run,busy:pending,message:status.textContent,
+
+      panel??=createPanel(scene,()=>({page,study,series,protocol,info,selected:page===4?axonCommand:selected,run,busy:pending,message:status.textContent,
         title:$('[data-caption]').textContent,field,shape,action:id=>{try{onAction(id);}catch(e){notify(e.message,true);}},tab:changePage,change:inputChanged,
         command:selectCommand}));
       panel.open(camera);
@@ -453,10 +452,10 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       const id=Number(params.get('cell'));
       if(modelRegistry.some(m=>m.specimenId===id))field('cell').value=id;
       if(ids.includes(id))field('axonCell').value=ids.indexOf(id);
-      changePage(params.get('test')==='axon'?4:params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
+      changePage(params.get('test')==='trials'?3:params.get('test')==='axon'?4:params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
       loaded=true;
     }else draw();
   }
   return {open,close,get visible(){return opened;},get panel(){return panel;},
-    dispose(){alive=false;modelSerial++;cancel();close();panel?.dispose();abort.abort();resize.disconnect();el.remove();}};
+    dispose(){study.leave();alive=false;modelSerial++;cancel();close();panel?.dispose();abort.abort();resize.disconnect();el.remove();}};
 }

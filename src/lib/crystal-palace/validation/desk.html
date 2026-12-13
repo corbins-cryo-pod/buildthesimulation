@@ -57,18 +57,11 @@
         <button data-action="axonCsv">Probe voltages ↓</button>
         <p>Reference runs load immediately at 20 µm / 5 µs and either single refinement. Custom solves can take several minutes. Cancel at any time.</p>
       </div>
+      <button data-action="screenStudy">Check command outcomes →</button>
       <p>The contact masks are rebuilt from the released recipe. Open, shorted, covered and unintentionally exposed layouts are rejected.</p>
       <a href="/simulations/microfabrication/" target="_blank">Open Microfabrication ↗</a>
     </div>
-    <div data-mode="3">
-      <small>Simultaneous binary events</small>
-      <p>Import one row per trial with three simultaneous responses. Assign a separate condition to each delivered stimulus and state.</p>
-      <button class="nv-primary" data-action="trials">Load trial CSV</button>
-      <input type="file" name="trials" accept=".csv" hidden>
-      <button data-action="template">Example CSV ↓</button>
-      <p>Header and sample row</p><code>condition,trial,A,B,C<br>fixed01,1,1,0,0</code>
-      <p>Use 0 or 1. IDs may use letters, numbers, periods, dashes or underscores. Files stay on this device.</p>
-    </div>
+    <div data-mode="3" data-study-side></div>
   </aside>
   <div class="nv-main">
     <div role="status" class="nv-status"><span></span><button data-action="cancel" hidden>Cancel</button></div>
@@ -95,13 +88,7 @@
       <p data-mode="4" class="nv-legend">White marks the longest path. Gold shows recent arrivals and green shows earlier ones. Pink marks unresolved segments for the whole trial. Scrub the time bar to inspect the sequence.</p>
       <div data-results></div>
     </div>
-    <div data-mode="3">
-      <h3>Do A and B respond independently?</h3>
-      <p data-illustration>Both examples have 50% response rates. They differ in how often the two cells fire together. Try your own measured events to replace the illustrative examples.</p>
-      <div data-pairs></div>
-      <p>Δ = P(A and B) − P(A)P(B), within one condition. A positive value means more joint events than expected under independence. The conservative 95% bounds use three simultaneous Hoeffding bounds per row under independent, identically distributed repeats. A range spanning zero is inconclusive.</p>
-      <p>Cell C monitors off-target events. The histograms cover all eight ABC patterns. Pairwise independence alone cannot establish three-way independence. A silent cell cannot demonstrate useful control.</p>
-    </div>
+    <div data-mode="3" data-study-main></div>
     <div data-mode="0 1">
       <div class="nv-row"><button data-action="analog">Digidata input ↓</button><button data-action="csv">Trace CSV ↓</button><button data-action="save">Save comparison</button><button data-action="restore">Recall saved</button></div>
       <p data-note></p>

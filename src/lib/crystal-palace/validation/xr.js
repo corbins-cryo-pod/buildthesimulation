@@ -73,10 +73,43 @@ export function createPanel(scene,session){
     }
     text('Neuron validation',30,58,36);
     button('Close',1070,17,180,()=>s.action('close'));
-    ['Recorded cell','Current clamp','Array test','Axon propagation'].forEach((t,i)=>{
-      const page=[0,1,2,4][i];
-      button(t,30+i*308,94,296,()=>{if(page!==s.page)s.tab(page);},page===s.page);
+    ['Recorded cell','Current clamp','Array test','Joint trials','Axon propagation'].forEach((t,i)=>{
+      const page=i;
+      button(t,30+i*246,94,236,()=>{if(page!==s.page)s.tab(page);},page===s.page);
     });
+    if(s.page===3){
+      const {kind,level,report,rows}=s.study.state();
+      [1.3,1.7,2].forEach((v,j)=>button('Level '+v.toFixed(1),30+190*j,177,180,()=>s.study.level(j),kind==='recording'&&j===level));
+      button('Silent',600,177,170,()=>s.study.open('quiet'));
+      button('Shared errors',780,177,230,()=>s.study.open('coupled'));
+      button('Separate errors',1020,177,230,()=>s.study.open('independent'));
+      if(report&&kind==='recording'){
+        text('Recorded spikes    /    Allen 829720705    /    13 held-out pulses at this level',30,292,28);
+        for(let j=0;j<3;j++){
+          const x=35+j*410;
+          text('ABC'[j]+'   ·   '+report.source.units[j].area,x,343,28,'#ffd192');
+          c.fillStyle='#23454a';c.fillRect(x+28,362,112,260);
+          c.fillStyle='#1c554f';c.fillRect(x+182,362,112,260);
+          c.fillStyle=['#ffbc76','#7aebd1','#c9b6ff'][j];
+          rows.forEach((p,k)=>p.spikesUs[j].forEach(us=>c.fillRect(x+(us/1000+12)*14,365+k*20,3,14)));
+          const count=w=>rows.filter(r=>r[w][j]==='1').length;
+          text('Before '+count('pre')+'   /   After '+count('post'),x,673,26);
+        }
+        text('Blue   −10 to −2 ms        Green   1 to 9 ms        One tick per spike',30,742,25,'#b1e4ce');
+        text('Shared optical pulses do not test individual command control.',30,809,26);
+      }else if(report){
+        text(s.message,30,302,25,'#b1e4ce');
+        const cond=report.selected||report.conditions[0].condition;
+        text(cond+'   /   '+report.conditions.find(g=>g.condition===cond).status,30,367,33,'#ffd192');
+        report.results.filter(g=>g.condition===cond).slice(0,4).forEach((r,i)=>{
+          const rate=r.correct?.rate;
+          text((r.command||'Observed')+'     ·     '+r.n+' trials     ·     match '+(rate==null?'—':(100*rate).toFixed(1)+'%')+
+            '     ·     Δ '+(r.delta==null?'?':(100*r.delta).toFixed(2)+' pp')+'     ·     '+r.status,30,449+i*65,26);
+        });
+        text('Review all bounds, examples and files on the workstation screen.',30,778,24,'#b1e4ce');
+      }else text(s.message,30,395,26);
+      tex.needsUpdate=true;return;
+    }
     if(s.page===0){
       button('‹  Prior',30,177,155,()=>cycle('sweep',-1));
       button(s.field('sweep').selectedOptions[0].textContent+'    ›',200,177,430,()=>cycle('sweep'));
