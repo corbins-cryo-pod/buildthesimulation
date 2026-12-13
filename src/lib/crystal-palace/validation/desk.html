@@ -8,6 +8,7 @@
   <button data-page="2">03 &nbsp; Array test</button>
   <button data-page="3">04 &nbsp; Joint trials</button>
   <button data-page="4">05 &nbsp; Axon propagation</button>
+  <button data-page="5">06 &nbsp; Design search</button>
 </nav>
 <div class="nv-grid">
   <aside>
@@ -57,11 +58,13 @@
         <button data-action="axonCsv">Probe voltages ↓</button>
         <p>Reference runs load immediately at 20 µm / 5 µs and either single refinement. Custom solves can take several minutes. Cancel at any time.</p>
       </div>
+      <button data-action="designBridge">Search this design →</button>
       <button data-action="screenStudy">Check command outcomes →</button>
       <p>The contact masks are rebuilt from the released recipe. Open, shorted, covered and unintentionally exposed layouts are rejected.</p>
       <a href="/simulations/microfabrication/" target="_blank">Open Microfabrication ↗</a>
     </div>
     <div data-mode="3" data-study-side></div>
+    <div data-mode="5" data-design-side></div>
   </aside>
   <div class="nv-main">
     <div role="status" class="nv-status"><span></span><button data-action="cancel" hidden>Cancel</button></div>
@@ -88,6 +91,7 @@
       <p data-mode="4" class="nv-legend">White marks the longest path. Gold shows recent arrivals and green shows earlier ones. Pink marks unresolved segments for the whole trial. Scrub the time bar to inspect the sequence.</p>
       <div data-results></div>
     </div>
+    <div data-mode="5" data-design-main></div>
     <div data-mode="3" data-study-main></div>
     <div data-mode="0 1">
       <div class="nv-row"><button data-action="analog">Digidata input ↓</button><button data-action="csv">Trace CSV ↓</button><button data-action="save">Save comparison</button><button data-action="restore">Recall saved</button></div>

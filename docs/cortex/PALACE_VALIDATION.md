@@ -8,7 +8,8 @@
 - **Array test** starts with a computed four-command reference. The Device foundry now opens the existing four-contact simulator at `/simulations/microfabrication/`. Release a design at step 10 and select **Test on neurons**. In the workstation run **Test four commands**. Saved or downloaded microfabrication-1 recipes can also be loaded explicitly. Array test accepts only this four-contact model. Other foundry routes and the cuff experiment have separate formats.
 - **[Joint trials](PALACE_JOINT_TRIALS.md)** opens on held-out, simultaneously recorded mouse spike trains. Compare pairs or review the four requested commands. Load a CSV, export the run, plan a blank trial worksheet or inspect model outcomes directly from Array test and Axon propagation. Files remain local.
 - **[Axon propagation](PALACE_AXON_PROPAGATION.md)** replays or recomputes the four commands on three traced axons and adds a separate soma control. The screen includes probe timing, uncertain events, tip counts and matched height controls.
-- In XR all five experiments use a controller panel with a subset of controls, including the saved fabrication handoff, solver and projector. Use desktop for files, numeric entry, complete trial statistics and exports. Returning to a workstation in this tab retains the session. Local saves require storage on the same browser and origin.
+- **[Design search](PALACE_DESIGN_SEARCH.md)** compares released masks, placements and steering at fixed cell locations. Inspect the best candidate under small shifts, check for active propagation and export a fabrication recipe.
+- In XR all six experiments use a controller panel with a subset of controls, including the saved fabrication handoff, solver and projector. Use desktop for files, numeric entry, complete trial statistics and exports. Returning to a workstation in this tab retains the session. Local saves require storage on the same browser and origin.
 
 ## Recorded benchmark
 

@@ -8,6 +8,8 @@ import {analog,compare,engine,metrics,primary,sweeps} from './experiment.js';
 import {release} from './device.js';
 import {mountStudy} from './joint-view.js';
 import './joint.css';
+import {mountDesign} from './design-view.js';
+import './design.css';
 import {DEFAULT_CONFIG} from '../../microfabrication/model.js';
 import {context,anatomy,graph,colors} from './plots.js';
 import {createPanel,projectCell} from './xr.js';
@@ -193,6 +195,14 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(!alive||page!==3)return;
     run=result;lock();notify(text);
   }});
+  const design=mountDesign(el,{
+    load:()=>Promise.all(['design','design-best','design-D001','design-sensitivity'].map(json)),
+    makeWorker:()=>new Worker(new URL('./design-worker.js',import.meta.url),{type:'module'}),
+    table,download,commit:(result,text,error)=>{
+      if(!alive||page!==5)return;
+      run=result;lock();notify(text,error);
+    }
+  });
   let modelSerial=0;
   async function loadShape(){
     const token=++modelSerial, id=specimen(),meta=modelRegistry.find(m=>m.specimenId===id);
@@ -240,12 +250,14 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
           importRecipe(JSON.parse(localStorage.getItem('bts-microfabrication-v1')||'{}'));return;
         }
         run=a;showArray();notify('Reference fabrication  /  Precomputed four-command test');
-      }else await study.open();
+      }else if(page===5)await design.open();
+      else await study.open();
     }catch(e){if(token===serial)notify(e.message,true);}
     finally{if(token===serial){pending=false;lock();}}
   }
   function changePage(next,load=true){
     if(page===3)study.leave();
+    if(page===5)design.leave();
     if(next===4){
       handingOff=page===2;
       axonCommand=handingOff?selected:4;
@@ -340,6 +352,11 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       case 'recipe':field(action).click();break;
       case 'reset':refresh(false);break;
       case 'local':importRecipe(JSON.parse(localStorage.getItem('bts-microfabrication-v1')||'{}'));break;
+      case 'designBridge':{
+        if(![2,4].includes(page))return;
+        const p={drive:num('drive'),gap:num('gap')};
+        changePage(5,false);design.attach(recipe,p);break;
+      }
       case 'screenStudy':{
         if(!run||pending||![2,4].includes(page))return;
         const snapshot=run;changePage(3,false);study.attach(snapshot);break;
@@ -392,9 +409,9 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(!['dt','dx'].includes(k))prior=null;
     clear();notify('Settings changed. Run again to update the result.');
   }
-  listen(el,'input',e=>{if(page!==3&&e.target.type==='number')inputChanged(e.target.name);});
+  listen(el,'input',e=>{if(page!==3&&page!==5&&e.target.type==='number')inputChanged(e.target.name);});
   listen(el,'change',async e=>{
-    const k=e.target.name;if(!k||k==='cursor'||k.startsWith('study'))return;
+    const k=e.target.name;if(page===5||!k||k==='cursor'||k.startsWith('study'))return;
     if(k==='recipe'){
       const file=field(k).files[0];if(!file)return;
       field(k).value='';
@@ -442,7 +459,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     const camera=viewer?.();
     if(camera){
 
-      panel??=createPanel(scene,()=>({page,study,series,protocol,info,selected:page===4?axonCommand:selected,run,busy:pending,message:status.textContent,
+      panel??=createPanel(scene,()=>({page,study,design,series,protocol,info,selected:page===4?axonCommand:selected,run,busy:pending,message:status.textContent,
         title:$('[data-caption]').textContent,field,shape,action:id=>{try{onAction(id);}catch(e){notify(e.message,true);}},tab:changePage,change:inputChanged,
         command:selectCommand}));
       panel.open(camera);
@@ -452,10 +469,10 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       const id=Number(params.get('cell'));
       if(modelRegistry.some(m=>m.specimenId===id))field('cell').value=id;
       if(ids.includes(id))field('axonCell').value=ids.indexOf(id);
-      changePage(params.get('test')==='trials'?3:params.get('test')==='axon'?4:params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
+      changePage(params.get('test')==='design'?5:params.get('test')==='trials'?3:params.get('test')==='axon'?4:params.get('test')==='array'?2:id&&id!==primary&&id===num('cell')?1:0);
       loaded=true;
     }else draw();
   }
   return {open,close,get visible(){return opened;},get panel(){return panel;},
-    dispose(){study.leave();alive=false;modelSerial++;cancel();close();panel?.dispose();abort.abort();resize.disconnect();el.remove();}};
+    dispose(){design.leave();study.leave();alive=false;modelSerial++;cancel();close();panel?.dispose();abort.abort();resize.disconnect();el.remove();}};
 }

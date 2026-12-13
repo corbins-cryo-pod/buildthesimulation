@@ -12,7 +12,7 @@ dialog.nv {position:fixed;inset:0;width:min(1230px,96vw);max-width:96vw;max-heig
 .nv :is(button,select,input:not([type=range])){margin:0;background:#fffdf5;border:1px solid var(--rule);font:500 14px/1.25 system-ui,sans-serif;border-radius:3px;padding:8px 11px;min-height:36px;text-transform:none;letter-spacing:normal;color:#193534;cursor:pointer;max-width:100%}
 .nv :is(button,input,select):focus-visible{outline:3px solid #c97637;outline-offset:2px}
 .nv button:is(:hover,[aria-pressed=true]){border-color:var(--pine);background:#e1ebe3}
-.nv nav[aria-label]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-block:1px solid var(--rule);background:#edeadf}
+.nv nav[aria-label]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border-block:1px solid var(--rule);background:#edeadf}
 .nv nav button{flex:1;padding:13px 5px;border:none;border-right:1px solid var(--rule);background:none;border-radius:0}
 .nv nav button[aria-pressed=true],.nv button.nv-primary{background:var(--pine);color:white}
 .nv button.nv-primary:hover{color:white;background:#11453e}.nv button:disabled{opacity:.55;cursor:default}
@@ -73,6 +73,5 @@ dialog.nv {position:fixed;inset:0;width:min(1230px,96vw);max-width:96vw;max-heig
  .nv .nv-arbor{border-top:1px solid #416464}
 }
 @media(max-width:800px){
- .nv nav[aria-label] button:last-child{grid-column:1/-1}
  .nv .nv-commands button{font-size:12px;padding:6px 8px}
 }

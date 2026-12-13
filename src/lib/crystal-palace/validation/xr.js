@@ -33,6 +33,89 @@ export function projectCell(nodes,path){
   return {root,dispose(){for(const o of [soma,lines,...markers]){o.geometry.dispose();o.material.dispose();}}};
 }
 
+// Both contact centers and fixed cell anchors use the array's XY coordinates.
+// Draw nominal opening diameters here. The solver uses the exposed mask.
+function drawContactStrip(c,text,row,anchors){
+  const sites=[0,1,2,3].map(i=>[160+(i-1.5)*row.pitch+row.x,170+row.y]);
+  const x=30,y=322,w=583,h=168,r=row.opening/2;
+  const points=sites.concat(anchors);
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  const loX=Math.min(...xs)-r,hiX=Math.max(...xs)+r;
+  const loY=Math.min(...ys)-r,hiY=Math.max(...ys)+r;
+  const scale=Math.min((w-48)/(hiX-loX),(h-46)/(hiY-loY));
+  const X=v=>x+w/2+(v-(loX+hiX)/2)*scale;
+  const Y=v=>y+h/2+(v-(loY+hiY)/2)*scale;
+  c.save();
+  c.fillStyle='#173d3f';c.fillRect(x,y,w,h);
+  sites.forEach(([a,b],i)=>{
+    c.strokeStyle='#ffcf92';c.lineWidth=3;c.fillStyle='#664f33';
+    c.beginPath();c.arc(X(a),Y(b),r*scale,0,2*Math.PI);c.fill();c.stroke();
+    text('E0'+(i+1),X(a)-18,Y(b)+r*scale+18,17,'#ffcf92');
+  });
+  anchors.forEach(([a,b],i)=>{
+    c.fillStyle='#80e7d0';c.beginPath();c.arc(X(a),Y(b),13,0,2*Math.PI);c.fill();
+    text('ABC'[i],X(a)-7,Y(b)+7,20,'#102d30');
+  });
+  c.restore();
+}
+
+function drawSearch(c,design,text,button){
+  const {study,row,active,busy,message}=design.state();
+  const rows=study?.rows||[],index=row?rows.findIndex(r=>r.id===row.id):-1;
+  const base=row&&row.id===study?.baselineId;
+  const labels=['Best offset','‹  Previous','Next  ›','Baseline'];
+  ['first','prev','next','base'].forEach((k,j)=>{
+    button(labels[j],30+j*200,177,190,()=>design.choose(k),
+      (j===0&&row?.id===study?.bestId)||(j===3&&base),busy||index<0||(j===3&&!rows.some(r=>r.id===study.baselineId)));
+  });
+  const accent='#ffcf92',good='#80e7d0',warn='#ffa89e';
+  const valid=index>=0&&[row.pitch,row.opening,row.x,row.y,row.margin,row.weak,row.spill].every(Number.isFinite)
+    &&row.pitch>0&&row.opening>0;
+  if(valid){
+    const mode={single:'Single · E02 / E03',outer:'25% outer guards',cross:'25% opposing inner',paired:'50% local returns'};
+    text('Nominal '+(index+1)+' / '+rows.length+'   ·   '+mode[row.mode],848,220,26,accent,392);
+    text('Pitch '+row.pitch+' µm   ·   Opening '+row.opening+' µm',30,282,27,'#f9f2dc',577);
+    text('Array shift ('+row.x+', '+row.y+') µm    /    Fixed cells A, B, C',30,310,21,good,577);
+    drawContactStrip(c,text,row,study.anchors);
+    text('Nominal openings    ·    Drive '+study.settings.drive+' µA    ·    Gap '+study.settings.gap+' µm',30,519,21,accent,582);
+    text('Nominal contrast    '+row.margin.toFixed(3)+' mV',30,561,27,row.margin>0?good:warn,580);
+    if(Number.isFinite(row.worst))text('Worst at ±5 µm    '+row.worst.toFixed(3)+' mV',30,598,25,row.worst>0?good:warn);
+    text('Weakest target '+row.weak.toFixed(3)+' mV    ·    Spill '+row.spill.toFixed(3)+' mV',30,638,23,'#f9f2dc',575);
+
+    const check=active?.checks?.[0];
+    text('Active test   /   '+(check?'Nominal placement':'Awaiting validation'),652,282,27,check?good:accent,590);
+    const cols=[652,788,914,1039,1150];
+    ['Drive','Goal','Soma','Path','Outside'].forEach((t,i)=>text(t,cols[i],335,22,'#c4dbd6'));
+    const targets=['000','100','010','110'];
+    ['Neither','A only','B only','Both'].forEach((t,i)=>{
+      const y=384+i*54;
+      c.fillStyle=i%2?'#153638':'#1b4141';c.fillRect(642,y-35,608,49);
+      text(t,cols[0],y,24);text(targets[i],cols[1],y,25,accent);
+      [check?.soma?.[i],check?.path?.[i]].forEach((value,j)=>{
+        const known=typeof value==='string'&&/^[01?!]{3}$/.test(value);
+        text(known?value:check?'?':'—',cols[j+2],y,25,
+          !known?accent:value.includes('!')?warn:value.includes('?')?accent:value===targets[i]?good:warn);
+      });
+      const n=check?.outside?.[i];
+      text(Number.isFinite(n)?String(n):check?'!':'—',cols[4],y,25,n>0||n===null?warn:accent,90);
+    });
+    text(check?'ABC order    ·    ? unresolved    ·    ! numerical failure':
+      'Validate to compare the four commands with active responses.',650,602,21,'#c4dbd6',593);
+    if(check)text('Outside counts unrequested axon segments, including unresolved events.',650,640,20,accent,590);
+  }else{
+    text(row?'Numerical result unavailable':busy?'Preparing the design study…':'No ranked designs',30,359,33,row?warn:accent);
+    text('Use Reference to restore the example or select Saved array and run a search.',30,432,26);
+    text('The passive screen compares layouts with the cells held in place.',30,493,25,good);
+    text('Select a candidate to check the four commands in the active model.',30,542,25,good);
+  }
+  button('Reference',30,676,206,()=>design.action('reset'),false,busy);
+  button('Saved array',246,676,246,()=>design.action('local'),false,busy);
+  button('Run search',502,676,257,()=>design.action('search'),!valid&&!busy,busy);
+  button(busy?'Cancel':'Validate selected design',769,676,481,()=>design.action(busy?'cancel':'active'),true,!busy&&!valid);
+  text(message||'Design search',30,792,24,/fail|invalid|error|unable|reject|diverg/i.test(message)?warn:'#b1e4ce');
+  text('Passive contrast ranks candidates. Active outcomes are model predictions only.',30,845,23,'#c2cbc3');
+}
+
 // This panel reads the same session as the desktop. No DOM or iframe is placed in XR.
 export function createPanel(scene,session){
   const canvas=document.createElement('canvas'),w=1280,h=890;
@@ -60,10 +143,10 @@ export function createPanel(scene,session){
     function text(t,x,y,size=26,color='#f9f2dc',max=1195){
       c.fillStyle=color;c.font=size+'px system-ui';c.fillText(t,x,y,max);
     }
-    function button(label,x,y,width,fn,active=false){
-      c.fillStyle=active?'#277164':'#30494a';c.fillRect(x,y,width,64);
-      text(label,x+15,y+43,26,'#fff4de',width-30);
-      actions.push({x,y,width,fn});
+    function button(label,x,y,width,fn,active=false,disabled=false){
+      c.fillStyle=disabled?'#1e393a':active?'#277164':'#30494a';c.fillRect(x,y,width,64);
+      text(label,x+15,y+43,26,disabled?'#92aaa8':'#fff4de',width-30);
+      if(!disabled)actions.push({x,y,width,fn});
     }
     function cycle(k,inc=1){
       const f=s.field(k);
@@ -73,10 +156,13 @@ export function createPanel(scene,session){
     }
     text('Neuron validation',30,58,36);
     button('Close',1070,17,180,()=>s.action('close'));
-    ['Recorded cell','Current clamp','Array test','Joint trials','Axon propagation'].forEach((t,i)=>{
-      const page=i;
-      button(t,30+i*246,94,236,()=>{if(page!==s.page)s.tab(page);},page===s.page);
+    ['Recorded cell','Current clamp','Array test','Joint trials','Axon propagation','Design search'].forEach((t,page)=>{
+      button(t,30+page*205,94,195,()=>{if(page!==s.page)s.tab(page);},page===s.page);
     });
+    if(s.page===5){
+      drawSearch(c,s.design,text,button);
+      tex.needsUpdate=true;return;
+    }
     if(s.page===3){
       const {kind,level,report,rows}=s.study.state();
       [1.3,1.7,2].forEach((v,j)=>button('Level '+v.toFixed(1),30+190*j,177,180,()=>s.study.level(j),kind==='recording'&&j===level));
