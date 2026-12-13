@@ -2,7 +2,7 @@
 title: "UCSF Chang Lab (lab brief)"
 order: 29
 pubDate: 2026-10-06
-updatedDate: 2026-10-06
+updatedDate: 2026-12-13
 lastVerified: 2026-10-06
 description: "The UCSF lab running the BRAVO clinical trial, which uses ECoG to decode speech attempts into text, speech and an avatar."
 region: "American"
@@ -18,6 +18,10 @@ The *Chang Lab* at UCSF describes its speech work as the *BRAVO* clinical trial 
 
 - Lab page: <https://changlab.ucsf.edu/speech-neuroprosthesis>
 - Lab home: <https://changlab.ucsf.edu/>
+
+### Related company
+
+- [Kaon](/companies/93-kaon-company-brief/): Eddie Chang co-founded Kaon with Peng Cong. Kaon’s speech implant draws on UCSF research but is a separate device from the BRAVO research system. [UCSF Innovation Ventures](https://innovation.ucsf.edu/media/news/kaon-emerges-stealth-265-million-decipher-brains-neural-code)
 
 ### Device entries
 
