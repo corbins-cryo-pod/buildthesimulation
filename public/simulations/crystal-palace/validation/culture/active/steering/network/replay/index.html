@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The responsive culture · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+*{box-sizing:border-box}
+body{background:#061116;color:#e7f2ea;font:16px Lab,sans-serif;margin:0;padding:2vh 2vw}
+main{max-width:1440px;margin:auto}
+canvas{display:block;width:100%;height:auto;cursor:pointer;background:#08171c}
+#stage{position:relative;margin:auto;max-width:min(1440px,calc((100dvh - 134px)*1.7778))}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 0}
+button,select{font:600 16px Lab,sans-serif;cursor:pointer;background:#11292f;border:1px solid #26434b;color:inherit;border-radius:4px;min-height:40px;padding:7px 12px}
+#play{background:#64eac1;color:#071c20;min-width:95px;padding-inline:19px}
+button:hover,button:focus-visible,select:focus-visible{border-color:#69f1c5}
+#clock{font:15px Mono,monospace;color:#bdd3d5}
+input{accent-color:#69f1c5;flex:1;min-width:95px;cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{font-size:15px;font-weight:400;flex:1;white-space:nowrap}button[aria-current="true"]{color:#70efc5;border-color:#5fc6aa}
+article{line-height:1.6;color:#b8cfd0;max-width:900px;margin:25px auto}strong{color:#fffdeb}
+summary{cursor:pointer;color:#69f1c5}
+#stage:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#061116}
+#stage:fullscreen canvas{max-height:calc(100dvh - 80px);object-fit:contain}
+#stage:fullscreen nav{display:none}
+@media(max-width:840px){body{padding:9px}#stage{max-width:100%}header{gap:6px}input{order:-1;flex-basis:100%;margin-bottom:9px}header button,select{font-size:14px;padding:5px 7px}#play{min-width:76px}#clock{font-size:13px;margin:auto}nav button{flex-basis:30%;font-size:13px;padding:6px}article{font-size:15px}#stage:fullscreen canvas{max-height:calc(100dvh - 112px)}}
+@media(orientation:landscape) and (max-height:520px){body{padding:0}#stage canvas{max-height:calc(100dvh - 52px);object-fit:contain}header{padding:4px 8px}input{order:0;flex-basis:20%;margin-bottom:0}}
+a{color:#71eac6}#go{display:inline-block;color:#6ff5ce;text-decoration:none;border-bottom:1px solid currentColor;padding:5px 0;margin:12px 0;font-weight:bold}#go:hover{color:#ecfff9}
+</style></head>
+<body><main><div id="stage"><canvas width="1440" height="810" aria-label="Animation of voltage along simulated axons, two 10,000-cell maps, and a group selectivity test"></canvas>
+<header><button id="play">Play</button><input id="time" type="range" step=".01" min="0" max="69" value="0" aria-label="Animation time in seconds">
+<span id="clock">0:00 / 1:09</span><select id="rate" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="full">Full screen</button></header>
+<nav aria-label="Chapters"><button>01 · Electrode</button><button>02 · Culture</button><button>03 · Cell 6,380</button><button>04 · Cell 1,432</button><button>05 · Strength</button><button>06 · Scores</button></nav>
+</div>
+<article><a href="../" id="go">Explore individual cells in the simulation lab →</a><br><strong>Reading the replay</strong> &nbsp; The upper clock shows elapsed time in the model. Each chapter slows down a different interval. The playback controls show seconds. Select a chapter, pause with the space bar or scrub to inspect individual events.
+<details><summary>Recorded signals and interpretation</summary>
+<p>The first five chapters follow one command, pattern 9131, on the spaced culture. The model used 5 × 9 µm contacts at 10 µm pitch and 5,782 sites with nonzero weights. The first scene shows one 16 µm soma and its axon in plan view, with the axon thickness enlarged at a distance. The contact readout shows pulse shape. The vertical dendrite is hidden. The close-ups highlight selected examples, not a random sample.</p>
+<p>Axon geometry and membrane voltages come from an instrumented replay of the same 123-compartment model at 0.01 ms resolution. Voltages are stored to the nearest 0.01 mV and sampled at the nearest step. Brightness emphasizes depolarization. The axon views label the first post-pulse crossing. Thresholds are 0 mV at the soma and tips and −20 mV at the shaft. The glow and line widths help show small structures.</p>
+<p>Culture maps show soma locations and cumulative full responses. A full response needs a soma crossing and an ordered shaft-to-main-tip crossing. The last chapter uses all ten commands. A pass requires responding on cue once and avoiding unintended responses in all nine other groups. Under the strict rule, each requested neuron must also respond at both side tips and any off-cue soma or tip response disqualifies it.</p>
+<p>These synthetic cells start from rest with deterministic connections. No recordings, spontaneous firing or electrode-interface measurements enter the animation. A group score cannot establish statistical independence between two cells that received identical requests. <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_NETWORK.md">Read the full methods.</a></p></details></article></main>
+<script type="module" src="/models/cortex/validation/culture/replay/player.js"></script>
+</body></html>

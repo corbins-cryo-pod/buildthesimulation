@@ -29,31 +29,85 @@ function start([primary,more]){
   const coverage=groups.map(seed=>bySeed.get(seed));
   const original=population(),spaced=spacedPopulation();
   let on=1,multi=true,focus=-1,paired,run,labels,status,cut,rule;
+  const time=$('time'),play=$('play'),speed=$('speed'),end=Number(time.max);
+  // A score can only change on a recorded event. Between events, move the
+  // clock without repainting 10,000 unchanged markers, especially on mobile.
+  const events=new Uint8Array(end+1);
+  for(const r of runs)for(const t of r.times)if(t)events[t]=1;
+  const finalEvent=events.lastIndexOf(1);
+  const groupButtons=coverage.map(trial=>{
+    const b=document.createElement('button');
+    b.onclick=()=>openPattern(focus,trial.seed);
+    $('history').append(b);
+    return b;
+  });
+  let frame=null,anchor,origin;
+  function showTime(){
+    $('clock').textContent=(cut/100).toFixed(2)+' ms';
+    time.setAttribute('aria-valuetext',$('clock').textContent);
+    const phase=cut<=50?'Pulse in progress. Scoring begins at 0.51 ms.':
+      cut>=finalEvent&&cut<end?'No further first events in the saved trials.':'Scoring starts after the 0.50 ms pulse.';
+    if($('phase').textContent!==phase)$('phase').textContent=phase;
+  }
+  function playing(active){
+    play.textContent=active?'Pause':'Play';
+    play.classList.toggle('playing',active);
+    for(const id of ['stats','detail'])$(id).setAttribute('aria-busy',String(active));
+  }
+  function pause(){
+    if(frame===null)return;
+    cancelAnimationFrame(frame);
+    frame=null;
+    playing(false);
+  }
+  function tick(now){
+    if(document.hidden){pause();return;}
+    // Cutoffs are in 0.01 ms steps, speed is simulated ms per real second.
+    const next=Math.min(end,origin+Math.floor((now-anchor)*Number(speed.value)/10));
+    if(next>cut){
+      time.value=next;
+      const event=events.indexOf(1,cut+1);
+      if(next===end||(event>=0&&event<=next))change();
+      else{
+        cut=next;
+        showTime();
+        if(multi&&focus>=0)details(focus);
+      }
+    }
+    if(next===end)pause();
+    else frame=requestAnimationFrame(tick);
+  }
+  function resume(restart){
+    pause();
+    playing(true);
+    if(restart||cut===end){time.value=0;change();}
+    origin=cut;
+    anchor=performance.now();
+    frame=requestAnimationFrame(tick);
+  }
   function details(i){
     focus=i;
     $('jump').hidden=i<0||!multi;
     $('history').hidden=i<0||!multi;
-    $('history').replaceChildren();
     if(i<0){
       $('detail').textContent=multi?'Inspect a cell to see its assignment and any off-target groups.':'Inspect a cell to compare event times with the same currents and synapses off or on.';
       $('pattern').textContent='';
       return;
     }
-    $('number').value=i+1;
+    if(document.activeElement!==$('number'))$('number').value=i+1;
     const result=paired[on],seed=multi?result.assigned[i]:run.seed;
     let message='Cell '+fmt(i+1)+' · '+labels[status[i]]+' · ';
     if(multi){
-      message+='Assigned group '+(groups.indexOf(seed)+1)+' · '+(result.hits[i]?'Hit on cue':'Missed on cue')+' · Responded in '+result.extras[i]+' other group'+(result.extras[i]===1?'':'s')+' by '+textTime(cut).replace('none','0.00 ms')+'.';
+      message+='Assigned group '+(groups.indexOf(seed)+1)+' · '+(result.hits[i]?'Hit on cue':cut<end?'Awaiting hit':'Missed on cue')+' · Responded in '+result.extras[i]+' other group'+(result.extras[i]===1?'':'s')+' by '+$('clock').textContent+'.';
       $('pattern').textContent='Mask '+seed;
       for(const [index,trial] of coverage.entries()){
         const requested=trial.wanted[i],active=observed(trial,i,on,rule,cut);
-        const key=requested?(active?'Hit':'Miss'):(active?'Extra':'Quiet');
-        const button=document.createElement('button');
+        const key=requested?(active?'Hit':cut<end?'Wait':'Miss'):(active?'Extra':'Quiet');
+        const button=groupButtons[index];
+        if(button.textContent===String(index+1)+' '+key)continue;
         button.textContent=String(index+1)+' '+key;
         button.className=requested?'asked'+(active?'':' missed'):active?'error':'';
         button.setAttribute('aria-label','Open group '+(index+1)+', '+key);
-        button.onclick=()=>openPattern(i,trial.seed);
-        $('history').append(button);
       }
     }else{
       const show=k=>['soma','full','main tip','side A','side B'].map((n,j)=>n+' '+textTime(run.times[10*i+5*k+j])).join(', ');
@@ -66,8 +120,7 @@ function start([primary,more]){
   function change(){
     run=bySeed.get(Number($('run').value));cut=Number($('time').value);rule=$('rule').value;
     const chosen=multi?coverage:[run];
-    $('clock').textContent=(cut/100).toFixed(2)+' ms';
-    $('time').setAttribute('aria-valuetext',$('clock').textContent);
+    showTime();
     $('run').hidden=multi;
     $('scope').textContent=multi?'Ten disjoint groups · Spaced somas':'1,000 targets · '+(run.seed>=9000?'Spaced somas':'Original sheet');
     $('meaning').textContent=rules[rule];
@@ -83,12 +136,12 @@ function start([primary,more]){
       if(off.extras[i]&&!net.extras[i])lost++;
       status[i]=result.extras[i]?(on&&added?4:1):result.hits[i]?3:result.assigned[i]?2:0;
     }
-    labels=multi?['','Responded off cue','Miss only','Passed','Off cue only with synapses']:
-      ['No response','Unintended','Missed target','Target hit','Unintended only with synapses'];
+    labels=multi?['','Responded off cue',cut<end?'No hit yet':'Miss only','Passed','Off cue only with synapses']:
+      ['No response','Unintended',cut<end?'No hit yet':'Missed target','Target hit','Unintended only with synapses'];
     $('legend').innerHTML=labels.map((s,i)=>'<span>'+(status.includes(i)?s:'')+'</span>').join('');
     $('stats').innerHTML=multi?
       metric('Hit when asked',result.fired)+metric('Ever off cue',result.wrong)+metric('Passed both tests',result.pass):
-      metric('Hits of 1,000',result.fired)+metric('Missed targets',1000-result.fired)+metric('Unintended cells',result.wrong);
+      metric('Hits of 1,000',result.fired)+metric(cut<end?'No hit yet':'Missed targets',1000-result.fired)+metric('Unintended cells',result.wrong);
     $('pair').innerHTML=table(multi?['Links','Hits','Off cue','Pass']:['Links','Hits','Miss','Extra'],
       paired.map((v,k)=>[k?'On':'Off',fmt(v.fired),fmt(multi?v.wrong:v.n-v.fired),fmt(multi?v.pass:v.wrong)]),on);
     $('delta').textContent='With links on, '+fmt(gained)+' cells gained an off-cue response and '+fmt(lost)+' lost all off-cue responses.'+
@@ -100,16 +153,30 @@ function start([primary,more]){
   }
   $('run').innerHTML='<optgroup label="Complete coverage">'+groups.map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')+
     '</optgroup><optgroup label="Other earlier patterns">'+primary.filter(r=>r.seed!==9131).map(r=>'<option value="'+r.seed+'">'+label(r.seed)+'</option>').join('')+'</optgroup>';
-  $('run').onchange=()=>{map.reset();change();};
-  $('rule').onchange=change;
-  $('time').oninput=change;
-  document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{$('time').value=b.dataset.stop;change();});
+  play.disabled=$('replay').disabled=false;
+  play.onclick=()=>frame===null?resume(false):pause();
+  $('replay').onclick=()=>resume(true);
+  speed.onchange=()=>{origin=cut;anchor=performance.now();};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+  window.addEventListener('pagehide',pause);
+  // Freeze the displayed cutoff while inspecting, comparing or exporting.
+  for(const id of ['time','map','history','search','run','rule']){
+    $(id).addEventListener('pointerdown',pause);
+    $(id).addEventListener('keydown',pause);
+  }
+  $('history').addEventListener('focusin',pause);
+  $('run').onchange=()=>{pause();map.reset();change();};
+  $('rule').onchange=()=>{pause();change();};
+  time.oninput=()=>{pause();change();};
+  document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{pause();time.value=b.dataset.stop;change();});
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+    pause();
     if(run.seed<9000)map.reset();
     multi=b.dataset.view==='coverage';change();
   });
-  document.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{on=Number(b.dataset.on);change();});
+  document.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{pause();on=Number(b.dataset.on);change();});
   function next(extra){
+    pause();
     for(let j=1;j<=10000;j++){
       const i=(focus+j)%10000,r=paired[on];
       if(extra?r.extras[i]:r.assigned[i]&&!r.hits[i]){map.inspect(i);break;}
@@ -118,10 +185,12 @@ function start([primary,more]){
   $('extra').onclick=()=>next(true);$('miss').onclick=()=>next(false);$('reset').onclick=map.reset;
   $('search').onsubmit=e=>{e.preventDefault();map.inspect(Number($('number').value)-1);};
   function openPattern(i,seed){
+    pause();
     $('run').value=String(seed);multi=false;change();map.inspect(i);
   }
   $('jump').onclick=()=>openPattern(focus,paired[on].assigned[focus]);
   $('export').onclick=()=>{
+    pause();
     const fields=['cell_id','view','pattern_id','requested','rule','cutoff_ms','on_display'];
     for(const name of ['off','on']){
       fields.push(name+'_hit',name+'_extras',name+'_pass');
