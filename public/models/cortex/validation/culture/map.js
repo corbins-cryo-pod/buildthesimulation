@@ -44,6 +44,11 @@ export function mountMap(canvas,describe){
       for(let j=loY;j<rows&&Y(oy+j*pitch-h/2)<bottom;j++){
         for(let i=loX;i<cols&&X(ox+i*pitch-w/2)<right;i++){
           const x=X(ox+i*pitch-w/2),y=Y(oy+j*pitch-h/2);
+          if(data.currents){
+            const value=data.currents[i+j*cols];
+            const opacity=Math.min(1,.28+Math.abs(value)/1.5);
+            c.fillStyle=!value?'#1d4345':value>0?'rgba(255,241,187,'+opacity+')':'rgba(194,125,211,'+opacity+')';
+          }
           c.fillRect(x,y,w*scale,h*scale);c.strokeRect(x,y,w*scale,h*scale);
         }
       }
@@ -56,7 +61,9 @@ export function mountMap(canvas,describe){
     }
     const r=target?3.2:clamp(scale*7,.75,1.28);
     function dot(i,x,y,radius){
-      c.fillStyle=colors[status[i]];
+      const code=status[i];
+      if(data.contrast&&!target)radius*=code===0 ? .58 : code===3 ? 1.36 : 2;
+      c.fillStyle=data.contrast&&code===0?'#557776':code===4?'#edc9ff':colors[code];
       c.beginPath();c.arc(x,y,radius,0,2*Math.PI);c.fill();
     }
     for(let i=0;i<cells.length;i++){
@@ -112,6 +119,7 @@ export function mountMap(canvas,describe){
     if(data?.cells!==next.cells||focus>=next.cells.length)focus=-1;
     data=next;draw();
   }
+  update.inspect=i=>{if(Number.isInteger(i)&&i>=0&&i<data.cells.length)inspect(i);};
   update.reset=()=>{if(focus>=0)inspect(-1);};
   update.dispose=()=>{
     resize.disconnect();abort.abort();

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steering 1,000 targets · Simulation Laboratory</title>
+<link rel="stylesheet" href="/models/cortex/validation/culture/style.css">
+<style>
+.presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+.layout{grid-template-columns:300px minmax(0,1fr)}
+.view{min-width:0} .stats{margin:10px 0 0}
+canvas{height:clamp(244px,28vw,460px)}
+button:disabled{opacity:.48;cursor:default}
+aside h2{font-size:23px} aside small{margin-top:12px}
+#legend span:nth-child(5):before{background:#edc9ff}
+#legend span:empty{display:none}
+#cue{font:12px/1.5 monospace;color:var(--green)}
+#detail{min-height:42px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+nav button{padding:7px 9px;font-size:13px}
+#gain td,#gain th{font-size:12.3px;padding:7px 5px}
+#gain th{background:#dfe7dc}
+.here{background:#dcebe0;font-weight:bold}
+#results p{max-width:95ch}
+aside button{background:#fefcf3} aside button:first-of-type{margin-top:10px}
+.byline{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#strategy{margin-bottom:12px}
+@media(max-width:900px){
+ .layout{display:flex;flex-direction:column}
+ .view{order:1}aside{order:2;border:0;border-top:1px solid var(--line)}
+ #run{max-width:100%;font-size:13px}
+ canvas{height:clamp(220px,54vw,420px)}
+ #gain td,#gain th{font-size:13px}
+ .stats div{font-size:12px}
+ .presets button{font-size:13px}
+ .presets button span{display:block;margin:4px 0 0}
+}
+</style></head>
+<body>
+<main>
+<header><div><small>Simulation laboratory &nbsp; / &nbsp; Neuron validation &nbsp; / &nbsp; 06 D</small>
+<h1>Steering 1,000 targets at once</h1></div>
+<a class="back" href="../">← Active culture</a></header>
+<div class="deck">Same 10,000 active neurons, same 10 µm pitch and 5 × 9 µm contacts. Compare three ways to drive one synchronized pattern. Each switch keeps the requested cells fixed.</div>
+<div class="presets" role="group" aria-label="Current delivery">
+<button data-method="distant" aria-pressed="false">01 <span>Distant return</span></button>
+<button data-method="local" aria-pressed="false">02 <span>Local returns</span></button>
+<button data-method="steered" aria-pressed="true">03 <span>Joint steering</span></button>
+</div>
+<div class="layout">
+<aside>
+<small>Pattern comparison</small>
+<p id="method"></p>
+<div class="scroll" id="gain"></div>
+<p id="sites"></p>
+<h2>What if drive changes?</h2>
+<div class="scroll" id="drift"></div>
+<p id="placement"></p>
+<button id="export">Export 10,000 cells ↓</button>
+</aside>
+<section class="view">
+<div class="line"><label for="run"><small>Recorded pattern</small></label><select id="run" aria-label="Recorded pattern"></select></div>
+<div class="stats" id="stats" aria-live="polite">Loading recorded simulations…</div>
+<div class="plot"><canvas id="map" aria-label="Select a cell or use Enter, arrow keys and Escape to inspect a region"></canvas><div id="legend"></div></div>
+<div id="detail" aria-live="polite"></div>
+<nav aria-label="Inspect errors"><button id="extra">Next unintended hit</button><button id="miss">Next missed target</button><button id="reset">Whole culture</button></nav>
+<p id="cue"></p>
+</section>
+</div>
+<section class="results" id="results">
+<small>New patterns &nbsp; / &nbsp; Four per group &nbsp; / &nbsp; Nominal drive</small>
+<h2>How much does target selection matter?</h2>
+<p>The screened pool contains 9,412 previously isolated cells. The two unrestricted groups draw targets from every cell, including cells that failed calibration. Each range spans four patterns. Every pattern was optimized separately in the simulator using the same frozen rule.</p>
+<div class="scroll" id="ranges"></div>
+<p id="outcome"></p>
+<div class="deck"><b>One target that steering missed</b>
+<p>In the first unrestricted pattern, cells 5,157 and 6,913 had axon initial segment midpoints just 2.54 µm apart in the plane. Individual calibration assigned both to the same contact. The distant and local commands recruited both cells. Steering missed the requested cell and still recruited its neighbor. This is one failure example from the original sheet with overlapping soma projections.</p>
+<div class="byline"><button id="targetCase">Inspect target 5,157</button><button id="rivalCase">Inspect neighbor 6,913</button></div></div>
+<details open><summary>How were the contacts chosen?</summary>
+<p>For local returns, the center has up to four opposite-polarity neighbors in a cross. Each center was recalibrated alone. The coordinated method then adjusts weights using missed targets and unintended events, sometimes changing neighboring contacts too. All cells see the combined field. Both local methods use identical limits after shared currents are summed.</p>
+<div class="scroll" id="radii"></div>
+<p>The distance search used two earlier patterns and nominal drive. We selected the distance with the fewest combined misses and off-target warnings. The final optimizer adds a margin, testing requested cells at 94% drive and unrequested cells at 106% while choosing weights. All reported nominal, −5% and +5% replays then use a common gain for the whole culture.</p>
+</details>
+<details><summary>What counts as an error?</summary>
+<p>A full response requires a soma at or above 0 mV after the pulse plus an ordered axonal signal at two probes. An unintended hit is a full response in an unrequested cell. The broader warning count also includes a strong partial response. Every trial scores all 10,000 cells from rest. The error inspection controls cycle through the two types of full-response errors on the current map.</p>
+<p>These are deterministic active cable simulations without synapses, spontaneous spikes or measurement noise. The algorithm has ideal access to model responses. Real electrode impedance, routing, current limits and repeated joint spike statistics remain unverified. A low error count cannot establish statistical independence.</p>
+</details>
+<details><summary>Sources and reproduction</summary>
+<p><a href="https://doi.org/10.1088/1741-2552/aaeef1">Fan et al.</a> explored local returns and <a href="https://doi.org/10.1016/j.celrep.2025.116917">Vasireddy et al.</a> studied multielectrode stimulation in retina. These studies motivate the comparison. The counts on this page come from the simulated cortical sheets. <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_STEERING.md">Read the methods and validation checks</a>.</p>
+</details>
+</section><footer>Crystal Palace &nbsp; / &nbsp; Synchronous current steering <span>Simulated inputs only</span></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/steering.js"></script>
+</body></html>
