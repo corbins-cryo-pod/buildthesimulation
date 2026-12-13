@@ -76,9 +76,16 @@ struct Case {
   long transmissions = 0;
   int edges = 0, inhibitory_edges = 0;
 
-  Case(const Models& models, const fs::path& path)
+  Case(const Models& models, const fs::path& path, bool loadField=true)
       : m(models), dir(path), status(read_input<uint8_t>(path/"status.bin", N)) {
-    const auto voltage = read_input<float>(dir/"values.bin", N*nodes);
+    graph();
+    if (loadField) reset(read_input<float>(dir/"values.bin", N*nodes),replayScale);
+  }
+
+  void reset(const vector<float>& voltage, double scale) {
+    if(voltage.size()!=N*nodes) throw runtime_error("field size");
+    transmissions = 0;
+    fill(fields.begin(),fields.end(), Field{});
     for (int i = 0; i < N; ++i) {
       const auto& ax = *m.model[i];
       ax.reset(cells[i]);
@@ -90,12 +97,11 @@ struct Case {
         if (!isfinite(v[j])) throw runtime_error("non-finite extracellular potential");
         if (j == 0) continue;
         const int parent = ax.parent[j];
-        const double flux = replayScale * ax.edge[j] * (double(v[j]) - v[parent]);
+        const double flux = scale * ax.edge[j] * (double(v[j]) - v[parent]);
         src[parent] += flux;
         src[j] -= flux;
       }
     }
-    graph();
   }
 
   void graph() {
@@ -214,6 +220,7 @@ struct Case {
   }
 };
 
+#ifndef VOLUME_ENGINE_ONLY
 int main(int argc, char** argv) {
   if (argc < 2) { cerr << "usage: active case_dir [case_dir ...]\n"; return 1; }
   try {
@@ -233,3 +240,4 @@ int main(int argc, char** argv) {
     cerr << "volume replay error: " << e.what() << '\n'; return 1;
   }
 }
+#endif

@@ -2,6 +2,8 @@
 
 Open **Simulation Laboratory → Neuron validation → Connected network → Map a 3D implant** or visit the research build at `/simulations/crystal-palace/validation/culture/active/steering/network/volume/`. Drag to turn the volume. Scan the horizontal section through the tip. Switch the slice layer to **Extracellular potential** for the fixed positive phase and use **Replay pulse** for the separate time-dependent response. **Edit geometry** changes the spatial masks immediately. It intentionally hides the voltage and neural results until a solved case is restored.
 
+Follow the [eight-neuron control study](PALACE_ADDRESSABILITY.md) to replay every on/off combination for a selected set and compare fixed settings with recalibration after a sheath change.
+
 ## Finding
 
 In this synthetic volume, one narrow blade leaves more cells available. Four narrow blades bring more available somas close to a pad. At the same center and insertion depth, widening the single blade puts more cell bodies in the path of the support. The central examples below use a 20 µm electrical sheath plus hypothetical loss around penetrating layouts.

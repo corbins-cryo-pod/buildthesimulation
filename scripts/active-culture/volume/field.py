@@ -13,12 +13,17 @@ from scipy.sparse.linalg import cg,LinearOperator
 from design import N,L,BULK,CUFF,UA,distance,contacts,SHAPES,STATES,states
 
 
-def solve(key,cuff,h):
+def solve(key,cuff,h,*,single=None,mirror=False):
+    """A single zero-based pad may replace the four original sources.
+    For centered shanks an optional X mirror cuts memory in half. The
+    midplane has zero normal flux and the outer wall remains grounded."""
+    if mirror and key not in ('narrow','broad'): raise ValueError(key)
     n=int(L/h)
     assert n*h==L
-    shape=(n,n,n)
+    nx=n//2 if mirror else n
+    shape=(nx,n,n)
     grid=(np.arange(n)+.5)*h
-    d=distance(key,grid[:,None,None],grid[None,:,None],grid[None,None,:])
+    d=distance(key,grid[-nx:,None,None],grid[None,:,None],grid[None,None,:])
     mask=d==0
     shell=(d<=cuff)&~mask
     del d
@@ -29,23 +34,25 @@ def solve(key,cuff,h):
         right=tuple(slice(1,None) if j==axis else slice(None) for j in range(3))
         a,b=sigma[left],sigma[right]
         faces.append((left,right,h*2*a*b/np.maximum(a+b,1.e-20)))
-    ground=[np.s_[0,:,:],np.s_[-1,:,:],np.s_[:,0,:],np.s_[:,-1,:],np.s_[:,:,-1]]
+    ground=[np.s_[-1,:,:],np.s_[:,0,:],np.s_[:,-1,:],np.s_[:,:,-1]]
+    if not mirror:ground.insert(0,np.s_[0,:,:])
     # Connect a finite source to adjacent fluid voxels by exact face overlap.
     def overlap(c,span):
         return np.maximum(0,np.minimum(grid+h/2,c+span/2)-np.maximum(grid-h/2,c-span/2))/span
     b=np.zeros(shape)
-    for x,y,z,on in contacts(key):
-        if not on:continue
+    for pad,(x,y,z,on) in enumerate(contacts(key)):
+        if not (on if single is None else single==pad):continue
         q=UA*1000
         if key=='plate':b[:,:,0]+=q*np.outer(overlap(x,5),overlap(y,9))
         else:
             j=round(y/h)-1
             assert abs(y-(j+1)*h)<1.e-8
-            patch=q*np.outer(overlap(x,5),overlap(z,9))
+            patch=q*np.outer(overlap(x,5)[-nx:],overlap(z,9))
             assert np.all(mask[:,j+1,:][patch>0]) and not np.any(mask[:,j,:][patch>0])
             b[:,j,:]+=patch
     b=b.ravel()
-    assert abs(b.sum()-4*UA*1000)<1.e-8
+    expected=UA*1000*(4 if single is None else 1)/ (2 if mirror else 1)
+    assert abs(b.sum()-expected)<1.e-8
     # Diagonally decoupled unused solid variables enforce zero flux to solid.
     def action(v):
         x=v.reshape(shape)
@@ -61,13 +68,20 @@ def solve(key,cuff,h):
     k=np.arange(n)
     a=4*np.sin(.5*np.pi*(k+1)/n)**2
     c=4*np.sin(.5*np.pi*(k+.5)/n)**2
-    inv=1/(h*BULK*(a[:,None,None]+a[None,:,None]+c[None,None,:]))
+    u=4*np.sin(.5*np.pi*(np.arange(nx)+.5)/nx)**2 if mirror else a
+    inv=1/(h*BULK*(u[:,None,None]+a[None,:,None]+c[None,None,:]))
     def precondition(v):
-        tmp=dstn(v.reshape(shape),type=2,axes=(0,1),norm='ortho',workers=2)
+        if mirror:
+            tmp=dct(v.reshape(shape),type=4,axis=0,norm='ortho',workers=2)
+            tmp=dstn(tmp,type=2,axes=(1,),norm='ortho',workers=2,overwrite_x=True)
+        else:tmp=dstn(v.reshape(shape),type=2,axes=(0,1),norm='ortho',workers=2)
         tmp=dct(tmp,type=4,axis=2,norm='ortho',workers=2,overwrite_x=True)
         tmp*=inv
         tmp=idct(tmp,type=4,axis=2,norm='ortho',workers=2,overwrite_x=True)
-        x=idstn(tmp,type=2,axes=(0,1),norm='ortho',workers=2,overwrite_x=True)
+        if mirror:
+            tmp=idstn(tmp,type=2,axes=(1,),norm='ortho',workers=2,overwrite_x=True)
+            x=idct(tmp,type=4,axis=0,norm='ortho',workers=2,overwrite_x=True)
+        else:x=idstn(tmp,type=2,axes=(0,1),norm='ortho',workers=2,overwrite_x=True)
         x[mask]=0.
         return x.ravel()
     def op(f):return LinearOperator((b.size,b.size),matvec=f,dtype=np.float64)
@@ -79,9 +93,14 @@ def solve(key,cuff,h):
     back=sum(2*h*np.sum(sigma[f]*ph[f]) for f in ground)
     err=abs(back/b.sum()-1)
     assert residual<3.e-8 and err<2.e-6 and v.min()>-1.e-4
+    if mirror:
+        ph=np.concatenate([ph[::-1],ph])
+        mask=np.concatenate([mask[::-1],mask])
+        shell=np.concatenate([shell[::-1],shell])
+        back*=2
     metrics=dict(mesh=h,iterations=len(steps),rel_residual=residual,return_uA=back/1000,
                  flux_error=err,peak_mV=v.max(),solid_um3=int(mask.sum())*h**3,
-                 shell_um3=int(shell.sum())*h**3,source_uA=b.sum()/1000)
+                 shell_um3=int(shell.sum())*h**3,source_uA=expected*(2 if mirror else 1)/1000)
     return ph,mask,metrics
 
 

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eight neurons, 256 commands · Simulation Laboratory</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--bg:#07151b;--ink:#f8f4e7;--muted:#b2c8ce;--mint:#72f0ca;--red:#ff898e;--gold:#ffd187;--line:#2b454e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.47 Lab,system-ui,sans-serif;background:var(--bg);color:var(--ink);border-top:4px solid var(--mint)}
+main{max-width:1480px;margin:auto;padding:22px clamp(15px,3.5vw,50px) 54px}
+.row,header,footer,.buttons,.metrics,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,small,.mono,.kicker,thead,.count{font:13px/1.4 Mono,monospace;letter-spacing:.04em;color:var(--muted)}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+h1,h2,h3{font:normal clamp(36px,4vw,60px)/1.09 Title,Georgia,serif;letter-spacing:-.026em;margin:.4em 0 .25em}
+h2{font-size:clamp(26px,2.5vw,38px)}h3{font-size:24px}
+p{color:var(--muted);margin:.4em 0 .85em;max-width:950px}
+strong{color:var(--ink)}
+a,summary{color:var(--mint);text-underline-offset:4px;cursor:pointer}
+button,select{font:inherit;color:var(--ink);border:1px solid #3b5861;border-radius:4px;background:#10242d;cursor:pointer;padding:7px 12px;min-height:40px}
+button:hover,button:focus-visible,select:focus-visible,button[aria-pressed=true]{border-color:var(--mint);background:#15352f;color:var(--mint)}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
+button.primary{background:var(--mint);color:#08231f;font-weight:700}
+button:disabled{opacity:.5;cursor:auto}
+.metrics{margin:20px 0;align-items:stretch;gap:0;border-block:1px solid var(--line)}
+.metrics>div{flex:1;padding:14px 0}.metrics b{color:var(--mint);font:32px Title,Georgia,serif;display:block}.metrics span{font-size:15px;color:var(--muted)}
+.desk,.lower{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(355px,1fr);border:1px solid var(--line);background:#0b1d24}
+.stage{min-width:0;background:#071820;display:flex;flex-direction:column;justify-content:center}
+canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab}
+.control{padding:19px 23px;background:#0d212a;border-left:1px solid var(--line)}
+.control p{font-size:15px}.buttons{gap:7px;margin:11px 0}.buttons button{font-size:14px;padding:7px 10px}
+.bar{border-top:1px solid var(--line);padding:12px 15px}.bar input{flex:1;min-width:72px;accent-color:var(--mint)}#time{min-width:70px}
+#switches{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+#switches button{display:flex;align-items:center;justify-content:space-between;gap:6px;font:15px Mono,monospace;padding:9px}
+#switches em{font:12px Mono,monospace;color:var(--muted)}#switches button[aria-pressed=true] em{color:var(--mint)}
+#status{padding:12px 0;border-top:1px solid var(--line);margin-top:12px;min-height:82px}
+#status b{font-size:19px}#status p{margin:.25em 0}.bad{color:var(--red)}.good{color:var(--mint)}
+label{display:flex;align-items:center;gap:6px;font-size:15px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--mint)}
+.lower{margin-top:26px;grid-template-columns:minmax(300px,1fr) minmax(0,1.5fr);background:transparent;border:0;gap:38px}
+#board,#subgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:12px 0 10px;max-width:480px}
+#board button,#subgrid button{padding:0;min-height:0;width:100%;aspect-ratio:1;border:0;background:#77464b;border-radius:2px}
+#board .pass,#subgrid .pass{background:#50d5ae}#subgrid button:hover,#board button:hover,#board button[aria-current=true]{outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+.matrix{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:8px 0;max-width:575px}
+.matrix span,.matrix button{display:grid;place-items:center;padding:5px 0;font:14px Mono,monospace;min-height:32px}
+.matrix button{border:1px solid transparent;color:white}.matrix button:hover{border-color:white}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);text-align:left;padding:9px 7px}
+th{font-weight:400;text-transform:uppercase;white-space:nowrap}td:last-child,th:last-child{text-align:right}
+td:nth-child(2){font-family:Mono,monospace;white-space:nowrap;color:var(--mint)}
+details{border-top:1px solid var(--line);padding:14px 0;margin-top:20px}summary{font-size:18px}
+footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:940px){.desk,.lower{grid-template-columns:1fr}.lower{gap:12px}.control{border-left:0;border-top:1px solid var(--line)}
+.metrics>div{flex-basis:50%}.metrics span{font-size:14px}.metrics b{font-size:28px}.metrics>div{padding:9px 3px}}
+@media(max-width:560px){main{padding:14px 12px 42px}.bar{padding:9px;gap:7px}.bar button{padding:6px 8px;font-size:14px}
+.control{padding:14px 11px}.metrics span{font-size:13px}.metrics{margin:15px 0}.metrics b{font-size:25px}
+#switches button{padding:8px;font-size:14px}.matrix span,.matrix button{font-size:12px}.matrix{gap:2px}
+td{font-size:14px}header,small,.kicker{font-size:11px}.row{gap:6px}.bar input{order:5;flex-basis:100%}h1{font-size:35px}}
+</style></head><body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 H</span><a id="prev" href="../volume/">← 3D implant geometry</a></header>
+<h1>Eight neurons, 256 commands</h1>
+<p>Can each cell switch on and off without disturbing its neighbors? We calibrated eight cells in one 3D culture of 10,000. Each switch below selects a recorded simulation from the same starting state.</p>
+<p id="loading" role="status">Loading network responses…</p>
+<div id="ready" hidden>
+<div class="metrics" id="metrics"></div>
+<section class="desk">
+<div class="stage"><canvas id="plot" width="1100" height="760" tabindex="0" aria-label="Projected neural paths and active contacts. Drag horizontally or use arrow keys to rotate."></canvas>
+<div class="bar"><button id="play" class="primary">Replay</button><input type="range" id="clock" min="0" max="1500" value="1500" aria-label="Time in steps of 0.01 ms"><output id="time" class="mono"></output><button id="orbit">Orbit</button><button id="home">Reset view</button></div>
+</div>
+<div class="control">
+<div class="row"><span class="kicker">01 &nbsp; / &nbsp; REQUEST CELLS</span><span class="count" id="code"></span></div>
+<div id="switches" role="group" aria-label="Requested neurons"></div>
+<div class="buttons"><button id="off">None</button><button id="all">All eight</button><button id="best">Largest exact set</button></div>
+<label><input type="checkbox" id="tune">Use pair-specific calibration</label>
+<p id="note"></p>
+<div id="status" aria-live="polite"></div>
+<div class="buttons"><button id="recovery">Recovered pair</button><button id="spill">Extra neuron</button><button id="cycle">Play examples</button></div>
+</div></section>
+<p>Gold marks requested cells during playback. Green marks a full response. Red marks an extra response or a missed target at the end. Paths show modeled anatomy. The contact bars show signed command weights throughout playback.</p>
+<div class="lower">
+<section><span class="kicker">02 &nbsp; / &nbsp; FIXED CALIBRATION</span>
+<h2>Every on/off combination</h2>
+<p>Select a square to replay the original command. Columns encode A–D and rows encode E–H, in binary order.</p>
+<div id="board" aria-label="All 256 recorded commands"></div>
+<span class="good">■ Exact</span> &nbsp; <span class="bad">■ Miss or extra</span> &nbsp; □ Selected
+<p id="subset"></p>
+<h3>Try the same five cells</h3>
+<p>Choose a condition and replay any of the 32 combinations for this group.</p>
+<select id="condition" aria-label="Five-cell test"><option value="original">20 µm · reference</option><option value="subcoarse">20 µm · coarser grid</option><option value="subthick">50 µm · fixed settings</option><option value="adapt">50 µm · recalibrated</option></select>
+<div id="subgrid"></div><p id="subsetResult"></p></section>
+<section><span class="kicker">03 &nbsp; / &nbsp; INTERFERENCE</span>
+<h2>Which switches change other cells?</h2>
+<p>Each row toggles one request while the other seven stay fixed. Each column counts how often that change flipped a cell’s full response across 128 matched comparisons. Select a count to see an example.</p>
+<div id="matrix" class="matrix"></div>
+<p id="influence" aria-live="polite"></p><div class="buttons"><button id="before">Before toggle</button><button id="after">After toggle</button></div>
+<p id="entropy"></p>
+</section></div>
+<section><span class="kicker">04 &nbsp; / &nbsp; SENSITIVITY</span><h2>Does calibration travel?</h2>
+<p>These single-cell tests use the same eight targets and the same 20 × 10 µm shank. We changed one condition at a time. The nearest-contact control also changes the drive budget.</p>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Exact</th><th>What changed</th></tr></thead><tbody id="controls"></tbody></table></div>
+<p id="refit"></p><p id="comparison"></p></section>
+<details><summary>What the experiment measures</summary>
+<p>One 500 µm cube contains the same 10,000 synthetic soma positions as the 3D implant study. A narrow shank with 32 pads excludes 30 overlapping somas. A fixed 30% probability of unavailability within 50 µm excludes another 123. The remaining 9,847 neurons use 123 compartments and recurrent synapses. The 20 µm sheath has half the conductivity of the bulk tissue.</p>
+<p>The calibration screen considered only 48 high-exposure cells per field shape and used 3.5 ms of disconnected activity. It proposed eight cells. The full 15 ms network replay then tested each from rest and all combinations. A hit requires a soma crossing and a main axon tip crossing after a shaft crossing. Any unrequested soma or tip crossing counts as an extra. The first eligible sample is 0.51 ms.</p>
+<p>A fixed command adds the selected single-cell settings. The 247 combinations of two or more targets were excluded from fitting these settings. The follow-up pair search is exploratory and stays separate from the 256-command table. No result establishes independent control of the entire culture. These are deterministic model predictions without measured tissue or electrode calibration.</p>
+</details>
+<footer><button id="download">Export 256 outcomes ↓</button><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_ADDRESSABILITY.md">Read methods and checks ↗</a></footer>
+</div></main><script type="module" src="/models/cortex/validation/culture/address/load.js"></script></body></html>
