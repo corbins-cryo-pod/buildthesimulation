@@ -2,6 +2,8 @@
 
 Can an array elicit A alone, B alone and both together while leaving C quiet? The sixth experiment in **Neuron validation** ranks electrode layouts and checks individual commands against three human cortical models. [Joint trials](PALACE_JOINT_TRIALS.md) addresses statistical dependence with repeated simultaneous observations. Changing a deterministic input or permuting three cells supplies no new independent trials.
 
+For a population-level projection, open [Culture coverage](PALACE_CULTURE.md). This tests threshold competition over 10,000 modeled initiation sites. The active solver below remains a separate three-cell calculation.
+
 ## Workstation
 
 1. Open **Simulation Laboratory → Neuron validation → 06 Design search**, or go directly to `/simulations/crystal-palace/validation/?test=design`. The in-room route is `/simulations/crystal-palace/?experiment=validation&test=design`.
