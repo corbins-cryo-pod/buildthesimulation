@@ -186,7 +186,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     detail.bounds.getCenter(anchor);
     if(!run.panel) {
       // Gate the shortcut on the actual registered station, never its display title.
-      const review=getSpecimenAction && (run.id==='01-01'||run.id==='05-02')
+      const review=getSpecimenAction && (run.id==='01-01'||run.id==='05-02'||run.id==='10-01')
         ? ()=>readyAt(run.id)?getSpecimenAction(run.id):null : null;
       run.panel=createInstrumentPanel(run.title,run.host.doc,()=>{
         close();

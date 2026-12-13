@@ -230,6 +230,12 @@ export default function MicrofabricationLaboratory() {
   };
   const replay = () => { if (playing) { setPlaying(false); return; } setStage(0); setTested(''); setPlaying(true); setNotice('Following the same recipe from carrier to released device.'); };
   const inspectStage = index => { setStage(index); setPlaying(false); setTested(''); setNotice(''); };
+  const testArray = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ schema: MODEL_VERSION, config, stage }));
+      window.location.assign('/simulations/crystal-palace/validation/?test=array&source=fabrication');
+    } catch { setNotice('Browser storage unavailable. Save the run and import it in Neuron validation.'); }
+  };
   const saveRun = () => { download(JSON.stringify(runDocument(config, stage, experiment), null, 2), 'application/json', 'microfabrication-run.json'); setNotice('Run downloaded with recipe, process history and computed measurements.'); };
   const importRun = async event => {
     const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
@@ -252,11 +258,11 @@ export default function MicrofabricationLaboratory() {
   const passes = experiment.channels.filter(c => c.connected && !c.shortedWith?.length && c.exposedAreaUm2 > 0).length;
 
   return <section class="mf" aria-label="Microfabrication Laboratory">
-    <SimHero kicker="Fabrication series 01 / Flexible neural interfaces" title="Microfabrication Laboratory" intro="Build a neural electrode, one material layer at a time." links={[{ href: '/simulations/microfabrication/methods/', label: 'Process & model notes' }]} />
+    <SimHero kicker="Fabrication series 01 / Flexible neural interfaces" title="Microfabrication Laboratory" intro="Build a neural electrode, one material layer at a time." links={[{ href: '/simulations/crystal-palace/validation/?test=array', label: 'Neuron validation' }]} />
     <div class="mf-runbar"><div class="mf-run-select"><span class="mf-label">Experiment</span><select aria-label="Experiment scenario" value={scenario} onChange={e => chooseScenario(e.currentTarget.value)}>
       {scenario === 'custom' && <option value="custom">Custom process</option>}
       {SCENARIOS.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-    </select></div><div class="mf-run-actions"><button onClick={saveRun}>Save run ↓</button><button onClick={() => importInput.current?.click()}>Import run</button><button onClick={exportMask}>Masks ↓</button><input ref={importInput} type="file" accept=".json,application/json" hidden onChange={importRun} /></div></div>
+    </select></div><div class="mf-run-actions"><button disabled={!ready || blocked || stage!==9} onClick={testArray}>Test on neurons</button><button onClick={saveRun}>Save run ↓</button><button onClick={() => importInput.current?.click()}>Import run</button><button onClick={exportMask}>Masks ↓</button><input ref={importInput} type="file" accept=".json,application/json" hidden onChange={importRun} /></div></div>
 
     <nav class="mf-traveler" aria-label="Fabrication process history">{STAGES.map((step, index) => <button key={step.id} class={`${index === actualStage ? 'is-active' : ''} ${index < actualStage ? 'is-complete' : ''}`} aria-current={index === actualStage ? 'step' : undefined} aria-label={`Step ${index + 1}: ${step.label}`} onClick={() => inspectStage(index)}><span class="mf-step-no">{String(index + 1).padStart(2, '0')}</span><span>{step.label}</span></button>)}</nav>
 

@@ -100,7 +100,7 @@ export function makeNeuron(cell,neighbor=false){
   return {root,identify,paint,dispose:()=>disposeDeviceMesh(root)};
 }
 
-export function makeProbe(placed) {
+export function makeProbe(placed,currents) {
   const {group,bodies,contacts}=buildDeviceMesh(placed.probe.model);
   if(placed.probe.model.kind==='flat-cuff'){
     bodies.traverse(o=>{if(o.material)Object.assign(o.material,{transparent:true,opacity:.18,depthWrite:false});});
@@ -120,15 +120,18 @@ export function makeProbe(placed) {
   mats.forEach(m=>m.dispose());
   contacts.clear(); contacts.add(pads);
   group.matrixAutoUpdate=false;
-  function update(next) {
+  const cathode=new T.Color(0xffbd57),anode=new T.Color(0xed91fb),idle=new T.Color(0xc1d1d3);
+  function update(next,drive) {
     group.matrix.copy(next.matrix);
     group.matrixWorldNeedsUpdate=true;
     for(let i=0;i<pads.count;i++){
-      pads.setColorAt(i,new T.Color(i===next.site.index?0xffbd57:i===next.ref?.index?0xed91fb:0xc1d1d3));
+      // Keep the field desk's fixed site/reference colors when no phase is supplied.
+      const current=drive?drive.get(i):i===next.site.index?-1:i===next.ref?.index?1:0;
+      pads.setColorAt(i,current<0?cathode:current>0?anode:idle);
     }
     pads.instanceColor.needsUpdate=true;
   }
-  update(placed);
+  update(placed,currents);
   return {root:group,pads,bodies,update,dispose:()=>{pads.dispose();disposeDeviceMesh(group);}};
 }
 

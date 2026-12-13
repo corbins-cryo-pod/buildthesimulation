@@ -1,0 +1,41 @@
+.nv .ds-line{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin:5px 0}
+.nv .ds-line h3{margin:0}
+.nv [data-design-main] .nv-row{gap:4px}
+.nv [data-design-main] button{font-size:13px;padding:6px 9px;min-height:32px}
+.nv [data-design-main] button[aria-pressed=true]{background:var(--pine);color:white}
+.nv .ds-plot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(285px,1fr);background:#102d30;color:#eff7ee;padding:16px;gap:18px;align-items:center}
+.nv .ds-plot small{color:#bfdbce}
+.nv .ds-plot svg{display:block;width:100%;max-height:276px}
+.nv .ds-buttons{display:flex;gap:5px;margin:10px 0 14px}
+.nv .ds-buttons button{flex:1;padding:3px;color:#c3ded8;border-color:#587975;background:transparent;min-height:28px;font-size:12px}
+.nv .ds-buttons button:hover,.nv .ds-buttons button[aria-pressed=true]{background:#c5e6d5;color:#102d30}
+.nv .ds-bar{display:grid;grid-template-columns:20px minmax(0,1fr) 58px;align-items:center;font:14px/1.8 monospace}
+.nv .ds-bar b{text-align:right}
+.nv .ds-bar div{background:#29474a}
+.nv .ds-bar i{height:10px;display:block}
+.nv .ds-key{font-size:12px;color:#92e4df;margin:6px 0}
+.nv .ds-key span{color:#f7bb77}
+.nv .ds-limit{font:13px/1.5 monospace;border-top:1px solid #507572;padding-top:8px}
+.nv .ds-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#e3ece1;color:#2d564d;font:13px/1.45 system-ui}
+.nv .ds-stats div{padding:10px 14px;border-right:1px solid #c2d4cb}
+.nv .ds-stats b{display:block;font:normal 23px/1.25 Georgia,serif;color:#113e38}
+.nv .ds-fail{color:#97422a}
+.nv .ds-checks{border-bottom:1px solid var(--rule);padding-bottom:10px}
+.nv .ds-checks p{margin:4px}
+.nv [data-design-main] details{border-top:1px solid var(--rule);padding-top:12px}
+.nv [data-design-main] table tr:has([aria-pressed=true]){background:#e3ece1}
+.nv [data-design-side] small:not(:first-child),.nv [data-ds=files]{margin-top:16px;border-top:1px solid var(--rule);padding-top:15px}
+@media(max-width:1080px){
+ .nv .ds-plot{grid-template-columns:minmax(0,1fr)}
+ .nv .ds-plot svg{max-height:225px}
+}
+@media(max-width:800px){
+ .nv .ds-plot{padding:12px;gap:7px}
+ .nv .ds-stats div{padding:8px 5px;font-size:11px}
+ .nv .ds-stats b{font-size:16px}
+ .nv [data-design-side] details{margin:0}
+ .nv [data-design-main] button{padding:5px 6px;font-size:12px}
+ .nv [data-design-side] .nv-row button{margin-bottom:4px}
+ .nv [data-design-side] p{margin:6px 0}
+}
+.nv a.nv-culture-link{display:block;padding:9px 8px;margin-bottom:15px;background:var(--pine);color:#fffdf5;text-align:center;font-weight:600;border-radius:3px;font-size:14px}

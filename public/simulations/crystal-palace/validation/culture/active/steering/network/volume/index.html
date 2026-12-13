@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Implant geometry in three dimensions · Simulation Laboratory</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--bg:#08151b;--fg:#f8f4e7;--mint:#70edc8;--muted:#adbec3;--edge:#2a424b;--orange:#f9a26d;--ice:#88d2fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 Lab,system-ui,sans-serif;border-top:4px solid var(--mint)}
+main{max-width:1540px;margin:0 auto;padding:20px clamp(14px,3.5vw,54px) 50px}
+header,.row,.readout,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,.eyebrow,legend,label,#clock,.charthead{font:14px/1.35 Mono,monospace;color:var(--muted)}
+small,.eyebrow,legend,.charthead{text-transform:uppercase;letter-spacing:.055em}
+a,summary{color:var(--mint);cursor:pointer;text-underline-offset:3px}
+h1,h2{font:400 clamp(32px,3.6vw,58px)/1.09 Title,Georgia,serif;margin:12px 0 8px;letter-spacing:-.035em}
+h2{font-size:clamp(25px,2.5vw,36px);margin:24px 0 12px}
+p{margin:.6em 0;color:#c5d5d6;max-width:1040px}
+p.intro{font-size:17px;margin:0 0 20px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{border:1px solid #3a545c;background:#10252c;border-radius:5px;padding:8px 13px;cursor:pointer;min-height:40px}
+button:hover,select:hover,button:focus-visible,button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#163932}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+button.accent{background:var(--mint);color:#08251c;border-color:var(--mint);font-weight:700}
+input[type=range]{accent-color:var(--mint);cursor:pointer;width:100%;min-height:20px;margin:0;vertical-align:middle}
+input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;vertical-align:middle}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.tabs button{font-size:17px;text-align:left;padding:10px 15px;font-weight:700}
+.tabs span{display:block;color:var(--muted);font:13px/1.6 Mono,monospace;font-weight:400}
+.tabs button[aria-pressed=true] span{color:#b6e7d8}
+.desk{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(350px,1fr);border:1px solid var(--edge);background:#061217;min-width:0}
+.scene,.cut{position:relative;display:flex;flex-direction:column;min-width:0}
+.cut{border-left:1px solid var(--edge);padding:14px 20px 12px;background:#0c1d23}
+canvas{width:100%;display:block;height:auto;cursor:crosshair}
+#volume{touch-action:none;cursor:grab;margin:auto}#volume:active{cursor:grabbing}
+#section{max-width:min(100%,465px);margin:auto}
+#volume:focus-visible,#section:focus-visible{outline:2px solid var(--mint)}
+.charthead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:23px;flex-wrap:wrap}
+.scene .charthead{padding:14px 18px 0}
+.charthead strong{font-weight:400;color:var(--mint)}
+.tools{padding:8px 16px 14px;justify-content:flex-start}
+.tools button,.tools label{font:14px Lab,sans-serif}
+.tools label{margin-left:auto}
+#depthBar{display:grid;grid-template-columns:auto 1fr 65px;gap:12px;align-items:center;margin:4px 0 8px}
+#depthBar output{color:var(--fg);text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:7px 20px;font-size:14px;color:var(--muted);margin:12px 0 20px}
+.key span:before{display:inline-block;content:"";height:9px;width:9px;background:var(--color);border-radius:50%;margin-right:7px}
+.row.settings{margin-top:10px;border-top:1px solid var(--edge);padding:14px 0 0;align-items:center}
+.settings select{color:var(--fg);font:16px Lab,sans-serif;max-width:100%}
+.settings label{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);margin-top:14px;border-block:1px solid var(--edge)}
+.metrics div{padding:16px 12px 16px 0}
+.metrics b{display:block;font-size:clamp(24px,2.6vw,39px);font-weight:600;line-height:1.2;letter-spacing:-.03em}
+.metrics span{color:var(--muted);font-size:15px}
+#solved,.custom{padding:16px;border:1px solid var(--edge);background:#10232b;margin-top:14px}
+#caption{font-size:16px;line-height:1.5}
+#inspect{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}
+#cell{width:99px;margin-left:6px}#who{color:var(--ice);font-size:15px}
+#at{min-width:76px;text-align:right}
+#cutoff{flex:1;min-width:150px}
+#solved button{min-width:115px}
+#solved .readout{gap:14px}
+#solved p{margin:8px 0 0}
+#response{font-size:17px}
+.custom>div{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.custom label{display:grid;grid-template-columns:1fr auto;gap:6px}
+.custom input{grid-column:1/3}output{color:var(--fg)}
+[hidden]{display:none!important}
+details{border-top:1px solid var(--edge);padding:16px 0}
+summary{font-weight:700}
+.scroll{overflow:auto;margin:12px 0}
+table{border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;font-size:15px}
+th{font-weight:400;color:var(--muted);font-size:14px}
+td,th{padding:9px 11px;border-bottom:1px solid var(--edge)}
+td:first-child,th:first-child{text-align:left}
+td button{padding:0 2px;background:none;border:0;color:var(--mint);min-height:32px}
+tr.on{background:#183835}
+footer{margin-top:15px;color:var(--muted);font-size:14px}
+#progress{font:15px Mono,monospace;color:var(--mint)}
+@media (max-width:900px){.desk{grid-template-columns:1fr}.cut{border-left:none;border-top:1px solid var(--edge)}
+#section{max-width:490px}.tabs{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:repeat(3,1fr)}
+.settings label{width:100%;justify-content:space-between}.tools label{margin:0}.custom>div{grid-template-columns:1fr 1fr}}
+@media (max-width:550px){body{font-size:15px}main{padding-top:14px}.tabs{gap:6px}.tabs button{padding:8px;font-size:15px}.tabs span{font-size:11.5px}
+.tabs span{line-height:1.4}.settings select{width:100%}.tools{padding:8px;gap:6px}.tools button{padding:6px 9px}
+.charthead,.eyebrow,small{font-size:11px}.scene .charthead{padding:12px}.cut{padding:12px 9px}
+.metrics b{font-size:25px}.metrics div{padding-block:8px}.metrics span{font-size:12px}
+#solved .readout{gap:8px}#cutoff{order:5;width:100%;flex-basis:100%}h1{font-size:34px}
+.key{gap:6px 12px;margin-top:10px}.key span{font-size:12px}#who{font-size:14px}.custom label{font-size:12px}.custom>div{gap:14px 9px}}
+</style></head>
+<body><main>
+<header><small>Crystal Palace &nbsp; / &nbsp; Simulation laboratory &nbsp; / &nbsp; 06 G</small><a id="prev" href="../optimization/">← 40-pattern study</a></header>
+<h1>Implant geometry in a 3D culture</h1>
+<p class="intro">Start with 10,000 model neurons in a 500 µm cube. Compare where a probe overlaps cells, how far its scar extends and which cells respond to four active contacts.</p>
+<div class="tabs" role="group" aria-label="Probe layout">
+<button data-layout="plate">Surface array<span>32 pads · no track</span></button>
+<button data-layout="narrow">Narrow shank<span>20 × 10 µm · 32 pads</span></button>
+<button data-layout="broad">Broad shank<span>70 × 20 µm · 32 pads</span></button>
+<button data-layout="quad">Four shanks<span>20 × 10 µm · 8 each</span></button>
+</div>
+<div class="row settings">
+<label>Interface state<select id="stage"><option value="clear">No scar</option><option value="sheath" selected>20 µm scar only</option><option value="sparse">20 µm scar + assumed loss</option><option value="thick">50 µm scar + assumed loss</option></select></label>
+<label>Slice layer<select id="layer"><option value="map">Implant and cells</option><option value="field">Extracellular potential</option></select></label>
+<button id="edit">Edit geometry</button>
+</div>
+<div class="custom" id="custom" hidden><div id="sliders"></div>
+<p>Geometry preview only. The layout changes immediately. Choose a preset to restore the solved voltage field and active replay. The wider affected zone stays fixed at 50 µm when local cell loss is selected.</p></div>
+<div id="progress" role="status">Loading the culture…</div>
+<div class="metrics" id="metrics"></div>
+<div class="key"><span style="--color:#87cef1">Available</span><span style="--color:#f3a269">Scar region</span><span style="--color:#ff7382">Solid overlap</span><span style="--color:#c79bff">Assumed loss</span><span style="--color:#f9db80">Driven pad</span><span style="--color:#6dfac1">Full response</span><span style="--color:#ffdf8e">Gold ring · partial response</span></div>
+<section class="desk">
+<div class="scene"><div class="charthead"><strong>01 &nbsp; Culture volume</strong><span id="volumeTag">Drag to rotate</span></div>
+<canvas id="volume" width="1000" height="770" tabindex="0" aria-label="3D map. Drag or use the arrow keys to rotate."></canvas>
+<div class="tools"><button id="rotate">Orbit</button><button id="home">Reset view</button><button id="zoom">Zoom in</button>
+<label><input type="checkbox" id="axons" checked> Sample axons</label><label><input type="checkbox" id="sliceOn" checked> Slice plane</label></div></div>
+<div class="cut"><div class="charthead"><strong>02 &nbsp; Horizontal slice</strong><span id="sliceTag" style="text-transform:none"></span></div>
+<canvas id="section" width="760" height="760" tabindex="0" aria-label="XY tissue section. Click a neuron to inspect it."></canvas>
+<label id="depthBar">Depth <input type="range" id="depth" min="0" max="499" step="1" value="195"><output id="depthValue">195 µm</output></label>
+<div class="row"><button id="sweep">Scan depth</button><button id="pad">Next active pad</button><button id="focus">Follow cell</button></div></div>
+</section>
+<div id="inspect"><label>Cell ID<input type="number" id="cell" min="1" max="10000" required step="1"></label><span id="who" aria-live="polite"></span></div>
+<div id="solved">
+<div class="readout"><button id="play" class="accent">Replay pulse</button><input type="range" min="0" max="1500" value="1500" step="1" id="cutoff" aria-label="Time from onset"><span id="at"></span><button id="event">Next response</button></div>
+<p id="response"></p></div>
+<p id="caption"></p>
+<h2>Compare the same starting population</h2>
+<p>Each layout carries 32 contacts measuring 5 × 9 µm at 10 µm pitch within each row. Four contacts are driven together. Each row below is a fresh 15 ms replay. Select a row to open it.</p>
+<div class="scroll"><table aria-label="Paired geometry and scar conditions"><thead><tr><th>Geometry · state</th><th>Overlap</th><th>Assumed loss</th><th>Available</th><th>Within scar</th><th>Near a pad</th><th>Full</th><th>Soma or tip</th></tr></thead><tbody id="table"></tbody></table></div>
+<p>“Near a pad” counts available soma centers within 50 µm of any opening in a straight line. It measures physical proximity. The field calculation separately accounts for insulating material.</p>
+<details><summary>How to interpret scar and cell loss</summary>
+<p>The gray shaft occupies space. Any 16 µm soma that intersects it is flagged and excluded. Orange shows an idealized lower-conductivity layer around the entire solid, including its tip. Cells can remain inside it. For the local loss scenario, each remaining cell center within 50 µm of a shank has a fixed 30% chance of being unavailable. All layouts share the same random draws.</p>
+<p>The model separates an electrical sheath from an assumed reduction in available neurons. Neither the orange nor purple region predicts an individual culture’s histology. The electrodes do not physically push the modeled cells. A process that crosses a shank receives a new collision-free trajectory, which can also change its connections.</p></details>
+<details><summary>What the pulse replay measures</summary>
+<p>The 2.5 µm finite-volume model assigns bulk conductivity of ⅓ S/m and half that value inside the sheath. The color map shows extracellular potential during the positive phase, averaged into 5 µm display voxels. Four contacts each carry 0.5 model µA. Five grounded outer faces provide the return. Pad flux is integrated over each exposed face. A separate 5 µm mesh checks numerical sensitivity.</p>
+<p>Each active model has 123 compartments. Before exclusions, each cell receives 100 links from distinct nearby neurons, measured from terminals to somas in three dimensions. Full response requires a soma crossing and a main axon tip crossing following a shaft crossing. A soma or any tip can trigger the broader count. The first eligible observation is 0.51 ms.</p>
+<p>These are recruitment counts from a shared test pulse. The earlier 91.67% measured performance on 40 fitted commands in a different culture. This experiment has no requested target labels and cannot estimate independent control.</p></details>
+<details><summary>Why the geometry matters</summary>
+<p>Each penetrating shaft extends 450 µm into the 500 µm volume and tapers over its last 50 µm. All contacts lie on the front face of the shaft. The four-shank layout distributes the same number of sites at fewer depths. Differences between layouts therefore include placement, rerouted neurites and changes to the network. Compare two scar states on the same shank to isolate interface effects.</p>
+<p>The white ring marks the inspected neuron. Select a cell in the slice to see its distances. Sample paths are shown only in solved layouts. The volume uses point markers and a few projected paths for clarity. Horizontal slices show the cross-sections of the 16 µm somas at their physical size.</p>
+<p>The field assumes isotropic ohmic regions, ideal current sources and insulating supports. No tissue mechanics, time-dependent immune response, impedance spectroscopy or device qualification is included. The available cells, assumed loss and scar membership counts are evaluated on the original soma center positions.</p></details>
+<footer><button id="download">Export cell map ↓</button> &nbsp; <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_VOLUME.md">Methods and numerical checks</a></footer>
+</main><script type="module" src="/models/cortex/validation/culture/volume/load.js"></script>
+</body></html>

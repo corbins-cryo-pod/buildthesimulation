@@ -109,7 +109,7 @@
   background:#142923;color:#fff5da;white-space:pre-line;
   font:500 .9rem/1.35 system-ui,sans-serif;
 }
-.palace-actions .palace-research-enter,.palace-fallback-intro button {
+.palace-actions .palace-validation-enter,.palace-actions .palace-research-enter,.palace-fallback-intro button {
   background:#ead2a4; color:#242b23; border:1px solid #ad9260; cursor:pointer;
 }
 .palace-research-fallback > :is(canvas,.palace-touch,.palace-hologram-open) {display:none}

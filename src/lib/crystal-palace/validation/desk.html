@@ -1,0 +1,120 @@
+<div class="nv-title">
+  <div><small>Crystal Palace  /  Electrophysiology  ·  10–01</small><h2>Neuron validation</h2></div>
+  <div class="nv-row"><button data-action="export">Export run ↓</button><button data-action="close">Close ×</button></div>
+</div>
+<nav aria-label="Validation experiments">
+  <button data-page="0">01 &nbsp; Recorded cell</button>
+  <button data-page="1">02 &nbsp; Current clamp</button>
+  <button data-page="2">03 &nbsp; Array test</button>
+  <button data-page="3">04 &nbsp; Joint trials</button>
+  <button data-page="4">05 &nbsp; Axon propagation</button>
+  <button data-page="5">06 &nbsp; Design search</button>
+</nav>
+<div class="nv-grid">
+  <aside>
+    <div data-mode="0">
+      <small>Allen Cell Types / NWB</small>
+      <label>Recording sweep<select name="sweep"></select></label>
+      <label>Voltage reference<select name="offset"><option value="-14">Junction adjusted (−14 mV)</option><option value="0">As recorded</option></select></label>
+    </div>
+    <div data-mode="1">
+      <small>Virtual current clamp</small>
+      <label>Human specimen<select name="cell"></select></label>
+      <div class="nv-cols"><label>Step · pA<input type="number" name="amp" min="-220" max="1600" value="100"></label>
+        <label>Width · ms<input type="number" name="width" min="1" max="1000" value="40"></label></div>
+      <label>Holding current · pA<input type="number" name="bias" min="-150" max="150" value="0" step="any"></label>
+    </div>
+    <div data-mode="0 1">
+      <label>Cell model<select name="variant"><option value="branched">Reconstructed dendrites</option><option value="soma">Isolated soma</option></select></label>
+      <div class="nv-cols"><label>Step · µs<select name="dt"><option>5</option><option>2.5</option></select></label>
+        <label>Mesh · µm<select name="dx"><option>40</option><option>20</option></select></label></div>
+      <button class="nv-primary" data-action="run">Run solver</button>
+      <div class="nv-cell"><canvas aria-label="Neuron morphology, drag horizontally to rotate"></canvas><span></span></div>
+      <button data-action="project">Project cell in atrium</button>
+    </div>
+    <div data-mode="4">
+      <small>Traced axon / Experimental</small>
+      <label>Inspect reconstruction<select name="axonCell">
+        <option value="0">A · 571654895</option><option value="1">B · 601927090</option><option value="2">C · 508378649</option>
+      </select></label>
+      <button data-action="axonProject">Project traced cell</button>
+      <label>Mesh · µm<select name="axonDx"><option>20</option><option>10</option></select></label>
+    </div>
+    <div data-mode="2 4">
+      <small>Fabrication / release 10</small>
+      <b data-recipe></b>
+      <div class="nv-row"><button data-action="recipe">Import run</button><button data-action="reset">Reference</button></div>
+      <input name="recipe" type="file" accept=".json" hidden>
+      <button data-action="local">Use saved fabrication</button>
+      <label>Drive per active site · µA<input type="number" name="drive" min="0" max="100" step="any" value="20"></label>
+      <label>Minimum arbor gap · µm<select name="gap"><option>5</option><option selected>10</option><option>20</option><option>40</option><option>80</option></select></label>
+      <label>Integration step · µs<select name="arrayDt"><option>5</option><option>2.5</option></select></label>
+      <div data-mode="2">
+        <button class="nv-primary" data-action="array">Test four commands</button>
+        <button data-page="4" data-bridge>Test with traced axons →</button>
+      </div>
+      <div data-mode="4">
+        <button class="nv-primary" data-action="axonSolve">Recompute all three cells</button>
+        <button data-action="axonCsv">Probe voltages ↓</button>
+        <p>Reference runs load immediately at 20 µm / 5 µs and either single refinement. Custom solves can take several minutes. Cancel at any time.</p>
+      </div>
+      <button data-action="designBridge">Search this design →</button>
+      <button data-action="screenStudy">Check command outcomes →</button>
+      <p>The contact masks are rebuilt from the released recipe. Open, shorted, covered and unintentionally exposed layouts are rejected.</p>
+      <a href="/simulations/microfabrication/" target="_blank">Open Microfabrication ↗</a>
+    </div>
+    <div data-mode="3" data-study-side></div>
+    <a data-mode="5" class="nv-culture-link" href="/simulations/crystal-palace/validation/culture/" target="_blank" rel="noopener">Explore 10,000 neurons ↗</a>
+    <div data-mode="5" data-design-side></div>
+  </aside>
+  <div class="nv-main">
+    <div role="status" class="nv-status"><span></span><button data-action="cancel" hidden>Cancel</button></div>
+    <div data-mode="0 1 2 4" data-display>
+      <div data-mode="4" class="nv-commands" aria-label="Select drive">
+        <button data-axon-command="0">Neither</button><button data-axon-command="1">A only</button>
+        <button data-axon-command="2">B only</button><button data-axon-command="3">Both</button>
+        <button data-axon-command="4">Soma check</button>
+      </div>
+      <div class="nv-scope">
+      <div class="nv-chart">
+        <div class="nv-row nv-cap"><strong data-caption></strong><span data-duration></span></div>
+        <div class="nv-row nv-series"></div>
+        <canvas class="nv-plot" aria-label="Aligned membrane voltages and command timing"></canvas>
+        <input type="range" name="cursor" aria-label="Inspect trace sample" min="0" step="1">
+        <div class="nv-cursor"></div>
+      </div>
+        <div data-mode="4" class="nv-arbor">
+          <strong data-path></strong>
+          <canvas aria-label="Traced cell, longest axon path and probes 1 to 3. Drag to rotate."></canvas>
+          <div class="nv-row"><button data-action="play">Play arrivals</button><span>Drag to rotate</span></div>
+        </div>
+      </div>
+      <p data-mode="4" class="nv-legend">White marks the longest path. Gold shows recent arrivals and green shows earlier ones. Pink marks unresolved segments for the whole trial. Scrub the time bar to inspect the sequence.</p>
+      <div data-results></div>
+    </div>
+    <div data-mode="5" data-design-main></div>
+    <div data-mode="3" data-study-main></div>
+    <div data-mode="0 1">
+      <div class="nv-row"><button data-action="analog">Digidata input ↓</button><button data-action="csv">Trace CSV ↓</button><button data-action="save">Save comparison</button><button data-action="restore">Recall saved</button></div>
+      <p data-note></p>
+      <details><summary>Measurement methods &amp; sources</summary>
+        <p data-mode="0">Allen Institute, <a target="_blank" href="https://celltypes.brain-map.org/experiment/electrophysiology/571654895">Cell Types Database, 571654895</a> · <a href="https://api.brain-map.org/api/v2/well_known_file_download/618228920">Original NWB</a>. The short windows use 50 kHz samples. Long windows use every fifth sample (10 kHz). The preliminary test pulse is excluded. The model uses the main square step and adds the reported bias as a constant holding current. Raw voltage is retained. The −14 mV option adds the fitted junction offset. Training-sweep overlap is unknown.</p>
+        <p data-model></p>
+        <p>34 °C · 100 ms conditioning at holding current. No electrode artifacts or synapses. Crossings use sampled somatic voltage, upward −25 mV with 2 ms refractory, through 10 ms after the step. Rate and last/first interspike interval use the step alone. R and 63% rise time use negative long steps with no spikes. Voltage error versus recording excludes 2 ms before to 5 ms after crossings in either trace. Reference error uses every sample.</p>
+        <p>Digidata input exports an ideal 1 V/V simulated soma voltage for <a href="/simulations/equipment/10-02/simulator/" target="_blank">10-02</a>. It bypasses the amplifier. The passive test load on <a href="/simulations/equipment/10-01/simulator/" target="_blank">10-01</a> is unchanged.</p>
+      </details>
+    </div>
+    <div data-mode="4">
+      <p class="nv-error">Experimental geometry substitution. The traced axon retains its original attachment. The published stub’s fitted channel densities are applied uniformly to its branches. These are model predictions, with no measured conduction speeds, myelin model or evidence of synaptic transmission.</p>
+      <details><summary>How to read the propagation screen</summary>
+        <p>Each cell is aligned to the array with the same minimum clearance. A sits over E02, B over E03 and C over E04. Each driven site delivers negative and positive 200 µs phases with a 100 µs gap in a homogeneous 0.3 S/m conductor. Cells are uncoupled. The separate soma check injects 2 nA for 3 ms in the simulation, independent of the array.</p>
+        <p>Probes sample the nearest compartments to 10%, 50% and 90% of the longest axon path. Each event requires a single upward −25 mV crossing, a peak of at least 0 mV within 3 ms and recovery below −40 mV in the 24 ms window. Repeated or incomplete crossings are unresolved. Outward or inward sequences require distinct crossing and peak times in that order, qualifying events between probes and no material reversal. Speed uses path distance divided by the first-to-last crossing delay. This screen does not establish the origin or cause of a spike.</p>
+        <p>Source geometry and fits · <a href="https://github.com/AllenInstitute/Human_all_active_models_EAP" target="_blank" rel="noopener">Allen Institute human cortical models</a>. Traced tips may be cut ends. The original fit, short axon and eight recording comparisons remain available in Recorded cell.</p>
+      </details>
+    </div>
+    <div data-mode="2">
+      <p>Use E02 for A and E03 for B. C is a bystander. Each site delivers a negative then positive 200 µs phase separated by 100 µs, referenced to infinity. The timing bar spans the whole pulse. Each cell’s nearest modeled membrane is positioned above the electrode plane at the selected gap, centered laterally by its soma over E02, E03 or E04.</p>
+      <p>Screening model only. Uniform current over exposed 2 µm squares in a 0.3 S/m infinite conductor. No mutual coupling, packing constraints, insulation boundaries, passing fibers or impedance effects. Synthetic axon stubs limit interpretation. Four deterministic responses cannot estimate firing probabilities.</p>
+    </div>
+  </div>
+</div>

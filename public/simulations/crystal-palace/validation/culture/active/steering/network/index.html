@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10,000 cells under test · Simulation Laboratory</title>
+<link rel="stylesheet" href="/models/cortex/validation/culture/style.css">
+<style>
+[hidden]{display:none!important}
+.layout{grid-template-columns:296px minmax(0,1fr)}
+.view,aside{min-width:0}
+.presets{grid-template-columns:1fr 1fr}
+#time{min-width:0;width:100%;accent-color:var(--green)}
+.transport{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 0 0}
+.transport button,.transport select{font-size:13px;padding:7px 10px;width:auto;margin:0}
+#play{min-width:85px;background:var(--green);color:#fff;border-color:var(--green)}
+#play:hover{background:var(--dark)}
+#play:before{content:"";display:inline-block;border:5px solid transparent;border-right:0;border-left:8px solid currentColor;margin-right:8px}
+#play.playing:before{border:0;width:3px;height:10px;border-inline:3px solid currentColor}
+#clock{font-size:19px;font-weight:600;letter-spacing:-.035em;margin-left:auto}
+.slider{display:grid;grid-template-columns:minmax(75px,1fr) auto auto;gap:8px;align-items:center;padding:6px 0}
+#timelineNote{font-size:13px;color:var(--grey);margin:0 0 9px}
+output{font:14px monospace;color:var(--green);min-width:72px;text-align:right}
+.stats{margin:0}.stats div{padding-top:7px}
+#legend span:nth-child(5):before{background:#edc9ff}
+#legend span:empty{display:none}
+nav,.search{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+nav button,.search button,.slider button{font-size:13px;padding:7px 9px}
+.search input{padding:8px 6px;border:1px solid var(--line);color:inherit;font-size:14px;width:90px}
+#detail{min-height:54px}
+#history{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 0}
+#history button{padding:6px 1px;min-height:32px;font:12px monospace}
+#history .asked{outline:2px solid var(--green);outline-offset:-3px;background:#d5e8dd}
+#history .error{background:#ffd9b9;color:#553211}
+#history .missed{background:#d6dfff}
+@media(max-width:580px){#history{grid-template-columns:repeat(5,1fr)}}
+
+button:disabled{opacity:.45;cursor:default}
+canvas{height:clamp(232px,26vw,450px)}
+#run{max-width:100%;width:auto;margin:0}
+#switch{display:flex;gap:3px;margin:6px 0 12px}
+#switch button{margin:0}
+#pair td,#pair th{padding:6px 5px;font-size:13px}
+#pair th,.here{background:#dce7de}
+.here{font-weight:bold}
+aside h2{font-size:21px}
+#meaning{font-size:13px}
+.results p{max-width:98ch}
+#summary{font-size:15px}
+@media(max-width:900px){
+ .layout{display:flex;flex-direction:column}
+ .view{order:1}aside{order:2;border:0;border-top:1px solid var(--line)}
+ #run{font-size:13px}
+ canvas{height:clamp(206px,54vw,380px)}
+ .stats div{font-size:12px}
+ .presets button{font-size:13px}
+ .presets button span{display:block;margin:4px 0 0}
+}
+@media(max-width:490px){
+ .transport{gap:4px}
+ .transport button,.transport select{font-size:12px;padding:7px 6px;min-height:40px}
+ #play{min-width:70px}
+ #clock{font-size:16px}
+}
+</style></head>
+<body><main>
+<header><div><small>Simulation laboratory &nbsp; / &nbsp; Neuron validation &nbsp; / &nbsp; 06 E</small>
+<h1>Can each neuron respond on cue?</h1></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><a class="back" href="../">← Current steering</a><a id="movie" class="back" href="./replay/">Watch the animation →</a><a id="optimized" class="back" href="./optimization/">Compare all 40 fitted patterns →</a><a class="back" href="./volume/">Map a 3D implant →</a></div></header>
+<div class="deck">10,000 active neurons &nbsp; • &nbsp; 10 µm pitch &nbsp; • &nbsp; 5 × 9 µm contacts &nbsp; • &nbsp; Fixed currents within each comparison. <strong>In the coverage test each cell gets one turn as a target and nine turns to stay quiet.</strong></div>
+<div class="presets" role="group" aria-label="Test view">
+<button data-view="coverage" aria-pressed="true">01 <span>All 10,000 cells</span></button>
+<button data-view="single" aria-pressed="false">02 <span>One pattern at a time</span></button>
+</div>
+<div class="layout">
+<aside>
+<small>Response criteria</small>
+<label>Scoring rule<select id="rule">
+<option value="full">Soma + main axon</option>
+<option value="soma">Soma alone</option>
+<option value="strict">All three tips + strict veto</option>
+</select></label>
+<p id="meaning"></p>
+<small>Recurrent synapses</small>
+<div id="switch" role="group" aria-label="Recurrent synapses">
+<button data-on="0" aria-pressed="false">Off</button><button data-on="1" aria-pressed="true">On</button>
+</div>
+<h2>Same commands</h2>
+<div id="pair" class="scroll"></div>
+<p id="delta"></p><button id="export">Export 10,000 cells ↓</button>
+<p>Saved simulations. The map shows each axon initial segment. Select a point to zoom in or enter a cell number.</p>
+</aside>
+<section class="view">
+<div class="line"><small id="scope">Ten disjoint groups · Spaced somas</small><select id="run" aria-label="Recorded pattern" hidden></select></div>
+<div class="transport" role="group" aria-label="Simulation playback">
+<button id="play" aria-controls="time map" disabled>Play</button>
+<button id="replay" aria-controls="time map" title="Play from the beginning" disabled>Replay</button>
+<select id="speed" aria-label="Simulated milliseconds per second" title="Simulated milliseconds per second">
+<option value="0.25">0.25 ms/s</option><option value="0.5">0.5 ms/s</option>
+<option value="1" selected>1 ms/s</option><option value="2">2 ms/s</option><option value="4">4 ms/s</option>
+</select>
+<output for="time" id="clock" aria-live="off">15.00 ms</output>
+</div>
+<div class="slider"><input aria-label="Time from pulse onset in milliseconds" aria-describedby="timelineNote" id="time" type="range" min="0" max="1500" value="1500" step="1"><button data-stop="500">5 ms</button><button data-stop="1500">15 ms</button></div>
+<p id="timelineNote">Cumulative first responses per cell and pattern. <span id="phase">Scoring starts after the 0.50 ms pulse.</span></p>
+<div class="stats" id="stats" aria-live="polite">Loading cell histories…</div>
+<div class="plot"><canvas id="map" aria-label="Cell outcomes. Enter to zoom, arrow keys to move and Escape to reset"></canvas><div id="legend"></div></div>
+<div id="detail" aria-live="polite"></div>
+<div id="history" role="group" aria-label="Inspect the ten groups for this cell" hidden></div>
+<nav aria-label="Inspect errors"><button id="extra">Next unintended response</button><button id="miss">Next miss</button><button id="jump" hidden>Open assigned group</button><button id="reset">Whole sheet</button></nav>
+<form id="search" class="search"><label for="number">Cell ID</label><input id="number" type="number" min="1" max="10000" step="1" required value="1"><button>Inspect cell</button><output id="pattern" aria-live="polite"></output></form>
+</section>
+</div>
+<section class="results" id="results">
+<small>Coverage test &nbsp; / &nbsp; Every cell assigned once &nbsp; / &nbsp; 15 ms</small>
+<h2>How many met both conditions?</h2>
+<p id="summary"></p><div class="scroll" id="coverageTable"></div>
+<p>Each group receives its own jointly optimized command from rest. The same cell must respond when requested and avoid a response in the other nine groups. A passing score applies only to these ten groups. A cell could always coactivate with another member of its group and still pass.</p>
+<small>Eight earlier patterns &nbsp; / &nbsp; 8,000 requests with repeats &nbsp; / &nbsp; Fixed drives</small>
+<h2>How much does synaptic strength change the result?</h2>
+<p>These eight patterns used four draws per sheet. Group 1 of the coverage test also appears here as pattern 9131. Keep the studies separate. Each row sums counts across patterns and counts each cell once per pattern. Both excitatory and inhibitory weights change together.</p>
+<div class="scroll" id="arms"></div>
+<p id="note"></p>
+<small>Connected steering &nbsp; / &nbsp; Four completed rounds</small>
+<h2>Can we give every pair different instructions?</h2>
+<p id="pairs"></p>
+<p>We kept the original ten groups, shuffled each one and assigned its members the 1,000 different three-digit codes from 000 to 999. Each digit defines ten more groups. Those 30 new commands give every pair opposite instructions in both directions at least once. <a href="./optimization/">See all 40 connected replays before and after fitting the currents.</a></p>
+<button id="design">Export all four rounds ↓</button>
+<details><summary>Which events count?</summary>
+<p>After the 0.5 ms pulse, the soma and each tip register their first sample at or above 0 mV. The main axon also requires a shaft signal at or above −20 mV before its tip event. The score uses the first recorded times. No response recorded by the cutoff can mean a late response. The strict rule requires a full response plus both side tips when requested and excludes any soma or tip event when unrequested. It does not veto a shaft signal alone.</p></details>
+<details><summary>Where does this model depart from a real culture?</summary>
+<p>The simulation adds two active branches, fixed differences in sodium conductance at the axon initial segment, and 100 incoming links per cell. These connections approximate nearby terminals in projection. We selected the reference strength from a model threshold. Activity begins from rest with no spontaneous firing, measurement noise or short-term synaptic plasticity.</p>
+<p>We rechecked 125 isolated cell responses, deliberately including errors. Four of 16 misses became hits using a direct rectangular field sum and a smaller time step. The coverage scores use the original calculation throughout. The check cannot quantify the numerical error of the whole network.</p>
+<p>Original cells can have overlapping soma projections. The spaced sheet uses 16 µm soma disks and rejects overlaps. The underlying culture, contacts and channel access are synthetic. Model selectivity cannot establish statistical independence or predict the yield of a fabricated array.</p>
+<p><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_NETWORK.md">Model, references and reproduction instructions</a></p></details>
+</section><footer>Crystal Palace &nbsp; / &nbsp; Network replay <span>Simulated inputs only</span></footer>
+</main><script type="module" src="/models/cortex/validation/culture/network.js"></script></body></html>

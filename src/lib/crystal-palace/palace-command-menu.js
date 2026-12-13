@@ -76,7 +76,8 @@ export function createPalaceCommandMenu({scene,host,getState,dispatch,getConstru
       button(604,625,267,65,'Avatar','tab:avatar');
       button(885,625,267,65,'Posture & chair','tab:posture');
       button(38,701,548,48,'Holograms','tab:holograms',{disabled:s.construction});
-      button(604,701,548,48,'Nerve experiment','research',{disabled:s.construction});
+      button(604,701,267,48,'Nerve experiment','research',{disabled:s.construction});
+      button(885,701,267,48,'Neuron validation','validation',{disabled:s.construction});
     }else if(tab==='holograms'){
       heading('Hologram controls','Choose a model to add it to the room.');
       button(365,68,348,44,'Nerve experiment','research',{disabled:s.construction});

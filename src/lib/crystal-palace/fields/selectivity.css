@@ -1,0 +1,76 @@
+.sel{padding-bottom:2.5rem}
+.sel header .ef-row{flex-wrap:wrap}
+.sel a{color:inherit;text-underline-offset:3px}
+.sel .ef-view{min-height:clamp(380px,45vh,650px)}
+.sel .ef-grid{grid-template-columns:minmax(0,1fr) clamp(350px,30%,405px)}
+.sel .ef-tag.sel-other{color:#dfdcd0}
+.sel .ef-work .ef-controls{gap:.18rem}
+.sel .ef-controls button{padding:.3rem .5rem}
+.sel :is([data-currents],[data-preview],[data-specimen],[data-distance],[data-charge],[data-key],.sel-aim,.sel-progress){font:500 .81rem/1.35 ui-monospace,monospace}
+.sel .ef-legend{left:12px}
+.sel .sel-pulse{border-top:1px solid #47605b;padding:.65rem 1rem;background:#0e2223}
+.sel [data-preview]{color:var(--mint)}
+.sel [data-phases]{gap:3px;margin:.45rem 0}
+.sel [data-phases] button{min-width:0;flex-basis:auto;line-height:1.15;padding:.4rem .2rem;font-size:.96rem}
+.sel [data-phases] button[aria-pressed=true]{background:#285044;border-color:var(--mint);color:var(--mint)}
+.sel [data-currents]{color:var(--brass);white-space:pre-wrap}
+.sel [data-plot]{height:145px;cursor:default}
+.sel [data-key]{margin-top:.55rem;gap:.5rem 1.4rem;flex-wrap:wrap}
+.sel .ef-readouts div{padding:.55rem 1rem}
+.sel aside{gap:.46rem;padding:.95rem 1.05rem}
+.sel aside .ef-strip strong{font-size:1.15rem}
+.sel aside :is(input,select){padding:.3rem .45rem;min-height:33px}
+.sel aside details{padding:.35rem 0 .1rem;border:0}
+.sel aside details .ef-row{margin-top:.4rem}
+.sel aside details summary{text-decoration:underline;text-underline-offset:3px}
+.sel aside .ef-rule{padding-top:.46rem}
+.sel aside .sel-wide{flex:1.4}
+.sel-aim{margin:.1rem 0}
+.sel-aim span{margin-right:auto}
+.sel-aim button,.sel-progress button{padding:.25rem .4rem}
+.sel .sel-runs{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:auto}
+.sel-runs button{padding:.58rem .3rem}
+.sel-runs button:first-child,.sel-runs button:hover{background:#19463e;color:#fff8dd}
+.sel button:disabled{cursor:default;opacity:.5}
+.sel .sel-note{background:color-mix(in srgb,var(--ink) 5%,transparent);padding:.85rem 1rem;font:1rem/1.4 var(--font-body),serif;border:1px solid var(--fine);border-top:0}
+.sel .sel-report,.sel-ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.65rem;margin-top:1.5rem}
+.sel h2{font-size:clamp(1.45rem,2.1vw,1.9rem);margin:.45rem 0}
+.sel .sel-report p,.sel-ideas p{margin:.55rem 0 .85rem;font:1rem/1.4 var(--font-body),serif}
+.sel .sel-table{overflow:auto}
+.sel .sel-table table{border-collapse:collapse;width:100%;font: .86rem/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.sel .sel-table :is(td,th){padding:.56rem .4rem;text-align:left;border-bottom:1px solid var(--fine);vertical-align:middle}
+.sel .sel-table th{font:1rem var(--font-heading),sans-serif;border-color:var(--ink)}
+.sel .sel-table [data-outcome]{cursor:pointer}
+.sel .sel-table [data-outcome=target] td:last-child{font-weight:bold}
+.sel .sel-table tr.selected{background:#1a423b;color:#f6f4df}
+.sel .sel-table [data-outcome]:hover td:first-child{text-decoration:underline}
+.sel .sel-table button{padding:0;border:none;text-align:left}
+.sel .sel-table button:focus-visible{outline-offset:2px}
+.sel .ef-caption{margin:1rem 0 1.8rem}
+.sel-ideas{grid-template-columns:repeat(3,minmax(0,1fr));margin:.75rem 0 1.6rem}
+.sel-ideas article{border-top:1px solid var(--ink);padding:.8rem 0;display:flex;flex-direction:column;align-items:flex-start}
+.sel-ideas h3{font-size:1.24rem;margin:0}
+.sel-ideas button{margin-top:auto}
+@media(max-width:1100px){
+  .sel .sel-report{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:850px){
+  .sel .ef-grid,.sel-ideas{grid-template-columns:minmax(0,1fr)}
+  .sel header .ef-row{gap:.45rem}
+  .sel .ef-readouts div{padding:.6rem .45rem}
+  .sel .ef-hint{max-width:54%}
+  .sel .sel-pulse{padding:.6rem}
+  .sel .ef-view{min-height:355px}
+  .sel [data-phases] button{font-size:.82rem}
+  .sel .ef-controls button{font-size:.9rem}
+  .sel .ef-work .ef-controls{left:9px;right:auto}
+  .sel aside{padding:.92rem}
+  .sel .sel-table :is(td,th){padding:.5rem .21rem;font-size:.78rem}
+  .sel .sel-table th{font-size:.9rem}
+  .sel-ideas{gap:.6rem}
+  .sel .ef-readouts span{min-height:2.55em}
+  .sel .ef-readouts b{font-size:1rem}
+}
+.sel .sel-runs button:last-child{grid-column:1/-1}
+.sel aside>label{flex:0 0 auto}
+.sel .ef-controls button:hover,.sel [data-phases] button:hover{border-color:var(--mint)}

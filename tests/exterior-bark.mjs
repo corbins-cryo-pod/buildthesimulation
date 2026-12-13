@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { unpackPalaceForest } from '../scripts/unpack-palace-forest.mjs';
 import test from 'node:test';
 import { Mesh, MeshStandardMaterial, ShaderLib, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,6 +18,8 @@ function compile(material) {
 test('the detailed survey shades its foreground trunks without extra samplers', async () => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.register(() => ({name:'geometry-only', loadTexture:async () => new Texture()}));
+  // CI runs before Astro assembles the checksum-pinned forest.
+  await unpackPalaceForest(new URL('../', import.meta.url), new URL('../public/', import.meta.url));
   const bytes = await readFile(new URL('../public/models/crystal-palace-vr/forest-detail.glb', import.meta.url));
   const {scene} = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
   const original = new Map();

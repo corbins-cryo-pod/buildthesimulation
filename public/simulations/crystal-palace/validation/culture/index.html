@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Culture coverage · Simulation Laboratory</title>
+<link rel="stylesheet" href="/models/cortex/validation/culture/style.css">
+</head>
+<body>
+<main>
+<header><div><small>Simulation laboratory &nbsp; / &nbsp; Neuron validation &nbsp; / &nbsp; 06 B</small>
+<h1>How many neurons can we target?</h1></div>
+<a class="back" href="/simulations/crystal-palace/validation/?test=design">← Design search</a></header>
+<div class="deck">A planar electrode array can reach many cells during a sweep. Targeting one at a time asks a harder question. Can any contact reach that cell while every other cell stays below threshold? <a href="./active/"><strong>See the active neuron test →</strong></a></div>
+<div class="presets" role="group" aria-label="Electrode layouts">
+<button data-preset="0">35 µm <span>Wider grid</span></button>
+<button data-preset="1">17.5 µm <span>Published array</span></button>
+<button data-preset="2">13.5 µm <span>Dense array</span></button>
+<button data-preset="3">10 µm <span>Projected design</span></button>
+</div>
+<div class="layout">
+<aside>
+<small>Experiment settings</small>
+<div class="fields">
+<label>Neurons<select id="count"><option value="2500">2,500</option><option value="5000">5,000</option><option value="10000" selected>10,000</option><option value="15000">15,000</option><option value="20000">20,000</option></select></label>
+<label>Culture seed<select id="seed"></select></label>
+<label>Pitch · µm<select id="pitch"><option>35</option><option>17.5</option><option>13.5</option><option selected>10</option></select></label>
+<label>Contact · µm<select id="contact"><option value="3">3 × 7.5</option><option value="5">5 × 9</option><option value="9" selected>9 × 9</option></select></label>
+<label class="wide">Drive ceiling<select id="area"><option value="fixed">Same total per contact</option><option value="scaled">Reduce for smaller area</option></select></label>
+<label class="wide">Threshold increases with<select id="law"><option value="squared">Squared distance</option><option value="linear">Distance</option></select></label>
+<label>Range · µm<select id="radius"><option>10</option><option selected>14</option><option>17</option></select></label>
+<label>Threshold drift<select id="uncertainty"><option value="0">0%</option><option value="0.05">±5%</option><option value="0.1" selected>±10%</option><option value="0.2">±20%</option></select></label>
+</div>
+<small>Passing axons</small>
+<label>Extra axon per cell<select id="length"><option value="0">None · optimistic</option><option selected value="300">300 µm · challenge</option><option value="1000">1,000 µm · longer path</option></select></label>
+<label>Relative sensitivity<select id="strength"><option value="0.15">15% of initiation site</option><option value="0.3" selected>30% of initiation site</option><option value="0.5">50% of initiation site</option></select></label>
+<p>These are sensitivity assumptions. The dots mark modeled axon initial segments (AIS), where spikes often begin.</p>
+<button id="toggle">Remove passing axons</button>
+<button id="reset">Reset projection</button>
+</aside>
+<section class="view">
+<div class="line"><small id="meta">Calculating…</small><small>Single contact · sequential</small></div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="plot">
+<canvas id="map" aria-label="Modeled cell positions. Tap to inspect one cell. Press Enter to zoom and Escape to return."></canvas>
+<div id="legend"></div>
+</div>
+<div id="detail" aria-live="polite"></div>
+<div class="line"><h2>How much does mapping help?</h2><button id="export">Export cells ↓</button></div>
+<div id="strategy"></div>
+<p id="caps"></p>
+</section>
+</div>
+<section class="results">
+<div class="line"><div><small>Fixed benchmark &nbsp; / &nbsp; Separate from the controls above</small><h2>What held up across 24 new cultures?</h2></div><button id="summary">Export study ↓</button></div>
+<p>Each culture contains 10,000 synthetic initiation sites on the same 3.85 × 2.10 mm footprint. We chose the projected design from 12 layouts on eight other cultures, maximizing the lower mean count under the two axon assumptions. Each count below is a mean across the 24 evaluation cultures.</p>
+<div id="comparison" class="scroll"></div>
+<h2>Where the improvement came from</h2>
+<p>Average change in the number of individually selectable targets when each feature is added in every possible order. The comparison starts at 35 µm pitch, 5 × 9 µm contacts, nearest-site selection and one shared level.</p>
+<div class="scroll" id="gains"></div>
+<h2>Which result depends on the model?</h2>
+<p>The 10 µm grid consistently led on pitch. The preferred opening changed when we varied how rapidly a threshold rises with distance. Each column below shows the mean number of isolated targets for one assumption at 10 µm pitch with ±10% drift, 300 µm axons and the same drive ceiling.</p>
+<div class="scroll" id="laws"></div>
+<p>The 9 × 9 µm projection leaves only 1 µm between contacts. It assumes ideal routing. Changing axon sensitivity alone from 15% to 50% reduced its mean from 9,547 to 5,730 under the squared-distance model. Treat the exact count as an assumption to test.</p>
+<details open><summary>What this experiment can establish</summary>
+<p><b>Reach</b> counts a target if at least one site can drive its AIS to the assumed threshold. Other cells may also respond. <b>Isolated</b> requires an interval that excludes every modeled neighbor. <b>With drift</b> further requires that interval to survive the chosen worst-case threshold changes. The latter is our primary score. No spike probability is inferred.</p>
+<p>Each command uses one electrode at a time with ideal access to all sites. The experiment does not simulate a simultaneous drive, actual spike propagation, recurrent network activity, real routing, interface impedance or charge limits. It cannot certify an independent channel count. The <a href="https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2019.00208/full">17.5 µm chip</a> has 26,400 contacts and 32 stimulation units. With one unit per target and no reuse within a group, 10,000 targets would need at least 313 groups.</p>
+</details>
+<details><summary>How we modeled a culture</summary>
+<p>Each target has a uniform random XY position, height z of 4–6 µm, and threshold multiplier q log-uniform from 2/3 to 1.5. The normalized threshold at a contact of width w and height h is q × (d² + z² + (w² + h²)/12) / (R² + 25 + 106/12), with all lengths in µm. The alternate law applies a square root to the distance ratio before multiplying by q. Here d is the planar center distance. The geometric term averages squared distance over the contact. R is a tunable range for a median reference cell at the 5 × 9 µm site. It is not a measured radius.</p>
+<p>The drive limit is 1, optionally reduced by the ratio of contact area to 45 µm² for smaller contacts. An extra straight axon segment points in a random direction. Its threshold uses the nearest point on the line and scales inversely with relative sensitivity. It can exclude other cells from selection. It cannot count as a target or compete with its own AIS. Real axons bend and branch.</p>
+<p>For uncertainty u, the target must remain accessible at (1 + u) times its threshold, below every rival threshold multiplied by (1 − u). Shared levels use the best of 20 evenly spaced nonzero amplitudes up to the cap on that sheet. Tuned levels allow a continuous choice per target. All positions and thresholds are assumed known. This is a screening calculation with ideal mapping. The three-cell active cable experiment is separate.</p></details>
+<details><summary>What has been demonstrated experimentally?</summary>
+<p><a href="https://doi.org/10.1038/srep31332">Radivojevic et al. (2016)</a> reported selective responses for 50 of 52 individually mapped rat cortical neurons across 27 preparations at their most sensitive proximal sites, with synaptic inputs blocked. The observed one to three sensitive sites per mapped neuron motivate testing a range of contact opportunities. This finding cannot be applied to the entire dish.</p>
+<p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5447818/">Dragas et al. (2017)</a> demonstrated a 13.5 µm pitch with 3 × 7.5 µm contacts. We fit that geometry into a smaller common area. <a href="https://doi.org/10.1038/ncomms3181">Bakkum et al. (2013)</a> showed how a local stimulus can reach a distant soma via its axon. The lengths and strengths here are illustrative.</p>
+</details>
+</section>
+<footer>Crystal Palace &nbsp; / &nbsp; Research model <span>Dimensionless thresholds · No hardware commands</span></footer>
+<noscript>Enable JavaScript to calculate and inspect the simulated culture.</noscript>
+</main>
+<script type="module" src="/models/cortex/validation/culture/app.js"></script>
+</body></html>

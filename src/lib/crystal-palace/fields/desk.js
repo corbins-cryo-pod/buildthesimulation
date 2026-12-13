@@ -133,6 +133,12 @@ export function mountFields(host){
     say('time',time(frame)+' ms');
     drawTrace(plot,run,other,frame);
     const query=new URLSearchParams(state);
+    const active=$('[data-to-selectivity]');
+    if(active){
+      const inherited=new URLSearchParams({...state,amp:state.drive||1,spacing:Math.max(20,state.neighbor||150)});
+      active.href='/simulations/crystal-palace/selectivity/'+(cell.info.modelId?'?'+inherited:'');
+      active.textContent=cell.info.modelId?'Test this geometry with active neighbors ↗':'Open the cortical selectivity example ↗';
+    }
     $('[data-room]').href='/simulations/crystal-palace/?experiment=fields&'+query;
     clearTimeout(saveTime);
     if(location.protocol!=='file:'){

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Active culture · Simulation Laboratory</title>
+<link rel="stylesheet" href="/models/cortex/validation/culture/style.css">
+<style>
+#pattern{max-width:100%;font-size:14px} .view{padding-top:10px}
+.panel{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);border-bottom:1px solid var(--line)}
+aside{border-right:0;border-left:1px solid var(--line)}
+canvas{height:clamp(295px,30vw,422px)} #meta{margin:0 0 6px}
+#reading{margin:12px 0 0}#legend span:empty{display:none}
+svg{background:#fffdf7;display:block;width:100%;font-family:monospace}
+#trace{margin-top:12px;border:1px solid var(--line)}
+#detail{min-height:58px} #tracekey{font-size:12px}
+#tracekey b+ b{margin-left:14px} .results h2{margin-top:20px}
+#presets button{font:600 14px system-ui}
+#controls{margin:0 0 8px}details p{max-width:90ch}
+@media(max-width:900px){.panel{grid-template-columns:minmax(0,1fr)} aside{border-left:0} canvas{height:clamp(212px,55vw,395px)}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>Simulation laboratory &nbsp; / &nbsp; Neuron validation &nbsp; / &nbsp; 06 C</small>
+<h1>Can we select all 10,000 neurons?</h1></div>
+<a class="back" href="../">← Threshold study</a></header>
+<div class="deck"><b>10 µm pitch · 5 × 9 µm contacts · 80,850 sites</b> &nbsp; Individual commands reached every modeled target. Running them together changed which cells responded. Explore the recorded simulations below. <a href="./steering/"><b>Compare local returns and current steering →</b></a></div>
+<div class="presets" id="presets" role="group" aria-label="Recorded simulations">
+<button data-mode="primary" aria-pressed="true">Calibrated contacts</button>
+<button data-mode="first" aria-pressed="false">First contact only</button>
+<button data-mode="spaced" aria-pressed="false">Spaced somas</button>
+<button data-mode="joint" aria-pressed="false">Simultaneous patterns</button>
+</div>
+<div class="panel">
+<section class="view">
+<div class="line" id="controls"><small id="meta">Loading active responses…</small>
+<label id="choose" hidden>Pattern <select id="pattern" aria-label="Requested neurons"></select></label></div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="plot"><canvas id="map" aria-label="Cell map. Tap a cell or press Enter, then use the arrows to browse. Escape returns to the whole culture."></canvas><div id="legend"></div></div>
+<div id="detail" aria-live="polite"></div>
+<p id="reading"></p>
+</section>
+<aside>
+<small>One cell under different loads</small>
+<h2>When did the spike arrive?</h2>
+<label>Commands applied together<select id="load" aria-label="Waveform load"></select></label>
+<div id="trace"></div>
+<p id="tracekey"><b style="color:#135c52">Soma</b> <b style="color:#a54d25">Axon tip</b> · shaded interval = pulse</p>
+<p id="shape" aria-live="polite"></p>
+<p>At high loads, the soma can cross 0 mV during the pulse and fall below it before scoring begins. The axon may still respond. A failed test does not imply silence.</p>
+<button id="download">Export this map ↓</button>
+</aside></div>
+<section class="results" id="runs">
+<small>Direct field interaction &nbsp; / &nbsp; Original sheet</small>
+<h2>How many cells responded outside each pattern?</h2>
+<p>Each row summarizes one or more simultaneous patterns. The first five sizes use four nested random draws from cells that passed the three-level test. The two largest patterns each use one fixed set. The map shows the first draw.</p>
+<div id="table" class="scroll"></div>
+<p>Full response requires a post-pulse somatic spike and an ordered axonal signal. The broader warning count also includes strong depolarization away from the intended cells. The final row sums duplicate contact requests and tests an ideal source with a distant return. Large loads can move events into the stimulus interval.</p>
+<div class="deck"><b>What happened when we requested all 10,000?</b> All somas reached 0 mV during the pulse. Only 237 cells passed the strict post-pulse test, yet 9,110 showed an ordered response along the axon. Early polarization can mimic a spike. A widespread response cannot establish which cells can be controlled independently.</div>
+<details open><summary>What the single-cell test measures</summary>
+<p>Each cell was a reduced cortical cable with an active soma, dendritic load, sodium-rich axon initial segment (AIS) and 500 µm straight axon. The solver searched up to six contacts near the AIS and tuned a drive for each cell. A passing response required a soma at or above 0 mV after the pulse, an axon probe near 180 µm at or above −20 mV and then a tip at or above 0 mV.</p>
+<p>Commands were checked against neighbors with an AIS within 25 µm or a modeled cable within 10 µm of the contact. A warning on any neighbor disqualified the command. The three levels are 90%, 100% and 110% of one calibrated amplitude. Results apply only to these sampled levels. The simultaneous runs solved all 10,000 cells per pattern.</p>
+</details>
+<details><summary>What changes between sheets?</summary>
+<p>The original sheet preserves the earlier random AIS positions, heights and directions. Its 30 µm somas represent electrical loads and overlap in projection. The second sheet uses 16 µm somas, excludes soma overlap and resamples positions. It changes both geometry and electrical loading, so the difference cannot be assigned to spacing alone. Neither model reconstructs every branch or synaptic connection.</p>
+<p>Individual command results do not establish statistical independence. That question needs repeated simultaneous observations under randomized inputs, noise, drift and network coupling. These are deterministic simulations. No measured culture or device limits were used to qualify the commands.</p>
+</details>
+<details><summary>Methods and references</summary>
+<p>Channel equations follow <a href="https://doi.org/10.7554/eLife.53432">Goethals and Brette (2020)</a> with five AIS sodium densities. <a href="https://doi.org/10.3389/fnins.2019.00208">Ronchi et al. (2019)</a> studied 5 × 9 µm contacts on 17.5 µm pitch. The 10 µm pitch here is a design hypothesis. This page displays saved solver output. <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_ACTIVE_CULTURE.md">Open the reproducibility notes</a>.</p>
+</details>
+</section><footer>Crystal Palace &nbsp; / &nbsp; Active culture 01 <span>Simulation only · no hardware settings</span></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/active.js"></script>
+</body></html>

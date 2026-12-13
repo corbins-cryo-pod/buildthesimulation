@@ -1,0 +1,77 @@
+.nv {--rule:#bcbcb0;--dark:#102d30;--pine:#185d53;--sand:#f9f6eb;color-scheme:light;color:#173332;background:var(--sand);font:15px/1.38 system-ui,sans-serif;letter-spacing:normal;max-width:1300px;margin:1.4rem auto;text-align:left;border:1px solid var(--rule);padding:0}
+dialog.nv {position:fixed;inset:0;width:min(1230px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;margin:auto;overscroll-behavior:contain;box-shadow:0 18px 120px #0008}
+.nv::backdrop{background:#071e1fcc}
+.nv *{box-sizing:border-box}.nv [hidden]{display:none!important}
+.nv :is(h2,h3,p,aside,nav,small,label,details,summary,table){margin:0;padding:0;font:inherit;color:inherit;text-transform:none;letter-spacing:normal;background:none;border:0}
+.nv :is(.nv-title,.nv-row,.nv-status,nav){display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.nv .nv-title{padding:18px 22px 15px;justify-content:space-between}
+.nv small,.nv .nv-status,.nv .nv-cursor,.nv .nv-cap span,.nv [data-recipe]{font:12px/1.5 ui-monospace,monospace}
+.nv small{display:block;text-transform:uppercase;letter-spacing:.11em;font-size:11px;color:var(--pine)}
+.nv h2{font:normal clamp(26px,3.3vw,40px)/1.16 Georgia,serif;letter-spacing:-.025em}
+.nv h3{font:normal 24px/1.2 Georgia,serif;margin:14px 0 8px}
+.nv :is(button,select,input:not([type=range])){margin:0;background:#fffdf5;border:1px solid var(--rule);font:500 14px/1.25 system-ui,sans-serif;border-radius:3px;padding:8px 11px;min-height:36px;text-transform:none;letter-spacing:normal;color:#193534;cursor:pointer;max-width:100%}
+.nv :is(button,input,select):focus-visible{outline:3px solid #c97637;outline-offset:2px}
+.nv button:is(:hover,[aria-pressed=true]){border-color:var(--pine);background:#e1ebe3}
+.nv nav[aria-label]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border-block:1px solid var(--rule);background:#edeadf}
+.nv nav button{flex:1;padding:13px 5px;border:none;border-right:1px solid var(--rule);background:none;border-radius:0}
+.nv nav button[aria-pressed=true],.nv button.nv-primary{background:var(--pine);color:white}
+.nv button.nv-primary:hover{color:white;background:#11453e}.nv button:disabled{opacity:.55;cursor:default}
+.nv aside{border-right:1px solid var(--rule);padding:20px;background:#f2efe4}
+.nv aside :is(label,small,[data-recipe]){font-weight:550;font-size:13px;display:block;margin:0 0 11px}
+.nv aside :is(input,select){display:block;margin:4px 0 0!important;width:100%}
+.nv aside button{margin:0 0 10px;width:100%}
+.nv aside .nv-row button{flex:1}
+.nv .nv-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nv .nv-grid{display:grid;grid-template-columns:275px minmax(0,1fr)}
+.nv .nv-main{min-width:0;padding:16px 21px 22px}
+.nv .nv-chart{background:var(--dark);padding:14px;color:#f3efdf}
+.nv .nv-cap{justify-content:space-between}
+.nv .nv-series{margin:9px 0}
+.nv .nv-series button{background:transparent;padding:3px 8px;font:12px monospace;min-height:28px;border-color:#577373;color:var(--trace)}
+.nv .nv-series button[aria-pressed=false]{text-decoration:line-through;opacity:.6}
+.nv .nv-plot{display:block;width:100%;height:clamp(187px,28vh,280px);touch-action:pan-y;cursor:crosshair}
+.nv .nv-cell{position:relative;border:1px solid var(--rule);margin:4px 0 10px;background:#fdfbf1}
+.nv .nv-cell canvas{display:block;width:100%;height:178px;cursor:grab;touch-action:pan-y}
+.nv .nv-cell span{font:11px monospace;position:absolute;bottom:3px;left:3px;background:#fdfbf1ce;padding:3px;pointer-events:none}
+.nv input[type=range]{accent-color:#ffc684;width:calc(100% - 49px);margin:1px 9px 4px 40px;cursor:pointer}
+.nv .nv-cursor{display:flex;flex-wrap:wrap;gap:4px 18px;padding-left:6px}
+.nv p,.nv details{font-size:13px;color:#445b55;margin:10px 0}
+.nv details summary{cursor:pointer;color:var(--pine);font-weight:600}
+.nv .nv-status{color:var(--pine);min-height:22px;margin-bottom:8px;justify-content:space-between}
+.nv .nv-status.is-error{color:#992e12}
+.nv .nv-scroll{overflow:auto;margin:12px 0}
+.nv table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.nv :is(td,th){padding:6px;border:0;border-bottom:1px solid var(--rule);text-align:right;color:#173332;background:transparent;white-space:nowrap}
+.nv tr>:first-child{text-align:left}.nv th{background:#ebe8da;font-weight:600}
+.nv :is(a,summary){color:var(--pine);text-decoration:underline}
+.nv .nv-error{border-left:3px solid #b35930;padding:9px 12px;background:#f5e8d6;color:#733818}
+.nv code{font:12px/1.4 monospace;color:var(--dark);background:#e5e1d2}
+@media(max-width:800px){
+.nv .nv-grid{grid-template-columns:minmax(0,1fr)}
+.nv aside{border:0;border-bottom:1px solid var(--rule);padding:12px}
+.nv .nv-cell{display:none}.nv .nv-main,.nv .nv-title{padding:12px}
+.nv nav[aria-label]{grid-template-columns:1fr 1fr}
+.nv nav button{font-size:13px;padding:10px 3px}
+.nv .nv-chart{padding:9px}.nv .nv-series{gap:3px}.nv .nv-series button{font-size:11px;padding:3px 5px}
+.nv :is(button,select,input:not([type=range])){font-size:13px}
+}
+
+.nv .nv-commands{display:flex;gap:5px;margin:2px 0 10px;flex-wrap:wrap}
+.nv .nv-commands button{flex:1 1 auto}
+.nv .nv-commands button[aria-pressed=true]{background:var(--pine);color:white}
+.nv .nv-arbor{background:var(--dark);padding:14px 12px;color:#ffefba;min-width:0;display:flex;flex-direction:column}
+.nv .nv-arbor canvas{display:block;width:100%;height:clamp(215px,32vh,305px);touch-action:pan-y;cursor:grab;flex:1 1 auto;min-height:0}
+.nv .nv-arbor .nv-row{justify-content:space-between;font:11px monospace;color:#bbd1ce}
+.nv .nv-arbor button{padding:5px 9px;min-height:30px;font-size:13px}
+.nv .nv-arbor strong{font:bold 14px/1.4 system-ui,sans-serif}
+.nv .nv-scope:has(.nv-arbor:not([hidden])){display:grid;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr);background:var(--dark)}
+.nv .nv-chart{min-width:0}
+.nv .nv-legend{font-size:12px}
+.nv [data-bridge]{font-weight:600;color:var(--pine)}
+@media(max-width:1030px){
+ .nv .nv-scope:has(.nv-arbor:not([hidden])){grid-template-columns:minmax(0,1fr)}
+ .nv .nv-arbor{border-top:1px solid #416464}
+}
+@media(max-width:800px){
+ .nv .nv-commands button{font-size:12px;padding:6px 8px}
+}
