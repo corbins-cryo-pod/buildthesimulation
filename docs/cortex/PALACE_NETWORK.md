@@ -2,6 +2,8 @@
 
 Open **Neuron validation → Design search → Explore 10,000 neurons → See the active neuron test → Compare local returns and current steering → Follow all 10,000 cells through a connected network**. The viewer is at `/simulations/crystal-palace/validation/culture/active/steering/network/`. It uses recorded solver outputs. Map markers indicate projected axon initial segment (AIS) midpoints. All IDs are one-based and local to a sheet.
 
+The [connected current optimization study](PALACE_CONNECTED_STEERING.md) retains these ten groups, runs the 30 planned additional commands and evaluates both strategies across all 40. The scores below describe the earlier study.
+
 ## Watch or inspect
 
 Choose **Watch the animation** or open `/simulations/crystal-palace/validation/culture/active/steering/network/replay/`. The 69-second film shows the calibrated pulse, whole-sheet maps, a post-pulse response in cell 6,380, an axon event without a positive soma crossing in cell 1,432, a synaptic strength comparison and the scoring of all ten groups. The clock in the film shows simulated milliseconds. The playback bar measures real seconds. The six chapters use different time scales.
@@ -78,7 +80,7 @@ For coverage, require a hit in the assigned group **and** no veto in the other n
 
 A passing cell could always fire with another member of its own group. The ten groups assign identical commands to 4,995,000 unordered pairs. Including all three additional spaced-sheet patterns still leaves 2,744,455 indistinguishable pairs. Only four cells have a unique assignment history across these 13 commands. This is a property of the commands, independent of the response model.
 
-Use **Export proposed group assignments** to generate a balanced follow-up design. Preserve group 1–10 as the first digit of a four-digit assignment using zero-based digits internally. Shuffle 000–999 separately within each group. Regroup cells by each new digit to make three more rounds of ten groups. This gives all 10,000 cells unique histories, and every pair receives opposite commands in both directions. The 30 new patterns are **unrun**. Distinct commands do not guarantee distinct responses. To assess conditional statistical independence, use repeated randomized commands across independent network states, include sham and isolated-cell trials, measure spontaneous and joint spike probabilities, and test for dependence of residuals after conditioning on the command and state. Pairwise tests alone cannot prove joint independence.
+Use **Export all four rounds** to retrieve the balanced follow-up design. Preserve group 1–10 as the first digit of a four-digit assignment using zero-based digits internally. Shuffle 000–999 separately within each group. Regroup cells by each new digit to make three more rounds of ten groups. This gives all 10,000 cells unique histories, and every pair receives opposite commands in both directions. The [connected steering comparison](PALACE_CONNECTED_STEERING.md) includes all 30 additional patterns. Distinct commands do not guarantee distinct responses. To assess conditional statistical independence, use repeated randomized commands across independent network states, include sham and isolated-cell trials, measure spontaneous and joint spike probabilities, and test for dependence of residuals after conditioning on the command and state. Pairwise tests alone cannot prove joint independence.
 
 ## Reproduce
 

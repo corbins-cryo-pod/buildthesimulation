@@ -10,7 +10,7 @@ struct Packed {
 template<class F> inline V gatherEight(F read){
   return _mm512_setr_pd(read(0),read(1),read(2),read(3),read(4),read(5),read(6),read(7));
 }
-inline void integrate(const Tree* const* models,Neuron* cells,const Field* fields,int begin,int end,const Input* inputs){
+inline void integrate(const Tree* const* models,Neuron* cells,const Field* fields,int begin,int end,const Input* inputs,const double* secondary=nullptr){
   auto& ax=*models[0];
   Packed a[M];V na[M],source[M],D[M],rhs[M];
   static_assert(sizeof(Gate)==6*sizeof(double));
@@ -30,7 +30,7 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
       ge+=gatherEight([&](int i){return inputs[i].e[s-begin];});
       gi+=gatherEight([&](int i){return inputs[i].i[s-begin];});
     }
-    const double amp=s<20?-1:s>=30&&s<50?1:0;
+    const double amp=s<50?(s<20?-1:s>=30?1:0):(secondary?secondary[s]:0);
     for(int j=0;j<ax.count;j++){
       Packed& p=a[j];
       if(_mm512_cmp_pd_mask(p.v,_mm512_set1_pd(-250),_CMP_NGE_UQ)||
@@ -54,6 +54,12 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
     }
     a[0].v=rhs[0]/D[0];
     for(int j=1;j<ax.count;j++)a[j].v=(rhs[j]+ax.edge[j]*a[ax.parent[j]].v)/D[j];
+#ifdef COMMAND_AUDIT
+    if(traceCell>=cells&&traceCell<cells+8){
+      const int i=int(traceCell-cells);
+      recordSample(s+1,a[ax.soma].v[i],a[ax.probe].v[i],a[ax.ends[0]].v[i],ge[i],gi[i]);
+    }
+#endif
     if(s<50)continue;
     int t=s+1;
     for(int i=0;i<8;i++){
@@ -78,8 +84,8 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
   }
 }
 #else
-inline void integrate(const Tree* const* models,Neuron* cells,const Field* fields,int begin,int end,const Input* inputs){
+inline void integrate(const Tree* const* models,Neuron* cells,const Field* fields,int begin,int end,const Input* inputs,const double* secondary=nullptr){
   for(int i=0;i<8;i++)models[i]->window(cells[i],fields[i],begin,end,
-      inputs?inputs[i].e:nullptr,inputs?inputs[i].i:nullptr,inputs!=nullptr);
+      inputs?inputs[i].e:nullptr,inputs?inputs[i].i:nullptr,inputs!=nullptr,secondary);
 }
 #endif

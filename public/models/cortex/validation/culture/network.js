@@ -213,9 +213,9 @@ function start([primary,more]){
   $('pairs').textContent='Across the ten groups, 4,995,000 cell pairs always receive the same instruction. Even including the three additional spaced-sheet patterns leaves '+fmt(similarity.pairs)+' pairs with identical commands. Only '+fmt(similarity.single)+' individual cells have a unique command history across those 13 patterns.';
   $('design').onclick=()=>{
     const ids=design(coverage);
-    const rows=['spaced_cell_id,observed_group,proposed_round_2_group,proposed_round_3_group,proposed_round_4_group'];
+    const rows=['spaced_cell_id,round_1_group,round_2_group,round_3_group,round_4_group'];
     for(let i=0;i<10000;i++)rows.push([i+1,...ids.subarray(i*4,i*4+4)].join(','));
-    download('proposed-group-assignments.csv',rows);
+    download('four-round-assignments.csv',rows);
   };
   const all=score(coverage,1,'full',1500);
   $('summary').textContent=fmt(all.pass)+' of 10,000 cells passed with synapses on using the soma and main axon rule. '+

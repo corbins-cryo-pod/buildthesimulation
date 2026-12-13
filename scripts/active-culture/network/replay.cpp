@@ -102,28 +102,18 @@ struct Circuit {
     }
     cerr<<"graph inhibitory "<<inhibitory<<" mean terminal gap "<<length/(100.*N)<<" max "<<largest<<"\n";
   }
-  void run(int seed,string method,double gain,int end){
-    const auto& tree=*templates[22];
-    const string tag=to_string(seed);
-    ifstream file(dir+"net-"+tag+".field",ios::binary);
-    for(auto& f:fields){
-      if(!file.read(reinterpret_cast<char*>(f.source.data()),tree.count*sizeof(double)))throw runtime_error("missing field");
-      if(method=="straight"){
-        // Removing an entire daughter means returning its signed edge flux.
-        for(int b=0;b<2;b++)
-          f.source[tree.fork[b]]+=accumulate(f.source.begin()+tree.ends[b]+1,f.source.begin()+tree.ends[b+1]+1,0.);
-      }
-    }
-    string prior;
-    ifstream old(dir+"s-"+sheet+"-all-"+tag+"-40-steered.txt");old>>prior;
-    if(prior.size()!=N)throw runtime_error("missing mask");
+  // The optional follow-up field is fixed in space. Its signed waveform is
+  // common to every cell. No detectors are blanked during that waveform.
+  long simulate(const string& method,double gain,int end,
+                const vector<Field>* second=nullptr,const vector<double>* waveform=nullptr){
+    if(second&&(!waveform||second->size()!=N||int(waveform->size())!=end||any_of(waveform->begin(),waveform->begin()+block,[](double f){return f!=0;})||!gain))
+      throw runtime_error("invalid secondary drive");
     vector<const Tree*> model(N);
     for(int i=0;i<N;i++){
       int id=method=="straight"?45+i%5:method=="branches"?20+i%5:
              method=="fragile"?indices[i]:15+indices[i]%15;
       model[i]=templates[id].get();model[i]->reset(neurons[i]);
     }
-    double t0=omp_get_wtime();
     // No early exit. The minimum synaptic delay permits deterministic
     // independent integration within each half-millisecond block.
     long transmissions=0;
@@ -134,10 +124,11 @@ struct Circuit {
       vector<Input> pending(3*N);
       for(int offset=0;offset<end;offset+=block){
         int slot=(offset/block)%3;
+        const auto& bank=second&&offset>=block?*second:fields;
         #pragma omp parallel for schedule(static)
         for(int i=0;i<N;i+=8){
           auto* in=&pending[slot*N+i];
-          integrate(&model[i],&neurons[i],&fields[i],offset,offset+block,in);
+          integrate(&model[i],&neurons[i],&bank[i],offset,offset+block,in,waveform?waveform->data():nullptr);
           fill_n(in,8,Input{});
         }
         for(int k=0;k<N;k++){
@@ -155,6 +146,25 @@ struct Circuit {
         }
       }
     }
+    return transmissions;
+  }
+  void run(int seed,string method,double gain,int end){
+    const auto& tree=*templates[22];
+    const string tag=to_string(seed);
+    ifstream file(dir+"net-"+tag+".field",ios::binary);
+    for(auto& f:fields){
+      if(!file.read(reinterpret_cast<char*>(f.source.data()),tree.count*sizeof(double)))throw runtime_error("missing field");
+      if(method=="straight"){
+        // Removing an entire daughter means returning its signed edge flux.
+        for(int b=0;b<2;b++)
+          f.source[tree.fork[b]]+=accumulate(f.source.begin()+tree.ends[b]+1,f.source.begin()+tree.ends[b+1]+1,0.);
+      }
+    }
+    string prior;
+    ifstream old(dir+"s-"+sheet+"-all-"+tag+"-40-steered.txt");old>>prior;
+    if(prior.size()!=N)throw runtime_error("missing mask");
+    double t0=omp_get_wtime();
+    long transmissions=simulate(method,gain,end);
     ofstream out(dir+"net-"+tag+"-"+method+".csv");
     out<<"cell_id,requested,prior_full,ais_factor,distal_factor,inhibitory,soma_step,shaft_step,trunk_tip_step,side_a_step,side_b_step,soma_events,full_5ms,full_end\n";
     int hit=0,off=0,body=0,other=0,a=0,b=0,tip=0,diff=0;
@@ -175,6 +185,7 @@ struct Circuit {
         <<" diff "<<diff<<" transmissions "<<transmissions<<" s "<<omp_get_wtime()-t0<<" total "<<omp_get_wtime()-start<<"\n";
   }
 };
+#ifndef NETWORK_EMBED
 int main(int argc,char**argv){
   if(argc!=4){cerr<<"usage: replay work_dir original|spaced plan.txt\n";return 1;}
   Circuit c(argv[1],argv[2]);ifstream f(argv[3]);int seed,steps;string mode;double gain;
@@ -186,3 +197,4 @@ int main(int argc,char**argv){
     c.run(seed,mode,gain,steps);
   }
 }
+#endif

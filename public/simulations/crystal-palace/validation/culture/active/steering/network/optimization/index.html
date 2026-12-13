@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forty commands, one culture · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+*{box-sizing:border-box}
+body{background:#061116;color:#e7f2ea;font:16px Lab,sans-serif;margin:0;padding:2vh 2vw}
+main{max-width:1440px;margin:auto}
+canvas{display:block;width:100%;height:auto;cursor:pointer;background:#08171c}
+#stage{position:relative;margin:auto;max-width:min(1440px,calc((100dvh - 134px)*1.7778))}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 0}
+button,select{font:600 16px Lab,sans-serif;cursor:pointer;background:#11292f;border:1px solid #26434b;color:inherit;border-radius:4px;min-height:40px;padding:7px 12px}
+#play{background:#64eac1;color:#071c20;min-width:95px;padding-inline:19px}
+button:hover,button:focus-visible,select:focus-visible{border-color:#69f1c5}
+#clock{font:15px Mono,monospace;color:#bdd3d5}
+input{accent-color:#69f1c5;flex:1;min-width:95px;cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{font-size:15px;font-weight:400;flex:1;white-space:nowrap}button[aria-current="true"]{color:#70efc5;border-color:#5fc6aa}
+article{line-height:1.6;color:#b8cfd0;max-width:1150px;margin:25px auto}strong{color:#fffdeb}
+summary{cursor:pointer;color:#69f1c5}
+#stage:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#061116}
+#stage:fullscreen canvas{max-height:calc(100dvh - 80px);object-fit:contain}
+#stage:fullscreen nav{display:none}
+@media(max-width:840px){body{padding:9px}#stage{max-width:100%}header{gap:6px}input{order:-1;flex-basis:100%;margin-bottom:9px}header button,select{font-size:14px;padding:5px 7px}#play{min-width:76px}#clock{font-size:13px;margin:auto}nav button{flex-basis:30%;font-size:13px;padding:6px}article{font-size:15px}#stage:fullscreen canvas{max-height:calc(100dvh - 112px)}}
+@media(orientation:landscape) and (max-height:520px){body{padding:0}#stage canvas{max-height:calc(100dvh - 52px);object-fit:contain}header{padding:4px 8px}input{order:0;flex-basis:20%;margin-bottom:0}}
+article{color:#c3d5d4}a{color:#76edc8}p{margin:.7em 0 1em}
+h1,h2{font:400 clamp(1.6rem,3.1vw,2.1rem) Title,serif;margin:.7em 0 .4em;color:#f6f3e6}
+#probe,.strip{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+#probe{border-block:1px solid #27444b;padding:1em 0}
+#probe button,#probe input,#probe select{min-height:44px}
+#probe label{display:grid;gap:5px;font:14px Mono,monospace;color:#a6c5c8}
+#probe input{order:0;margin:0;background:#11292f;border:1px solid #34515a;border-radius:3px;color:#fff;font:17px Mono,monospace;width:120px;padding:6px}
+#probe select{color:#f8f6ed}#inspect{background:#67e8c4;color:#041918}
+#status{margin:4px 0;color:#efcf81}#result{color:#ebf6f4}
+.strip{align-items:center;gap:4px;margin:8px 0 20px}
+.strip button{flex:1;padding:4px;min-width:22px;font:14px Mono,monospace}
+.strip .hit{color:#63edc4}.strip .extra{background:#683a30;color:#ffd7bf}
+.strip .miss{background:#694e30;color:#f4c373}.strip .now{border:2px solid #fff}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
+td,th{text-align:right;font-variant-numeric:tabular-nums;padding:9px 11px;border-bottom:1px solid #26434b}
+td:first-child,th:first-child{text-align:left}th{color:#77e5c7;font-weight:400}
+#home{display:inline-block;margin-top:.5em}details{padding:.7em 0;border-top:1px solid #2e4a51}
+@media(max-width:760px){.strip{display:grid;grid-template-columns:repeat(10,1fr)}.strip button{min-height:33px}
+article{padding:0 5px}#probe label{flex:1;min-width:135px}#probe input,#probe select{width:100%;min-width:0}
+#probe button{flex:1 0 100%}nav button{flex:1 1 29%}nav button:last-child{flex-basis:40%}}
+@media(max-width:680px){
+ table,tbody,tr,td{display:block;width:100%}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ td{padding:5px 2px;border:0}td:first-child{padding-top:11px;border-top:1px solid #254148;color:#74eac7;font-weight:700}
+ td:not(:first-child)::before{content:attr(data-title);float:left;color:#acc3c7}
+ td:last-child{margin-bottom:10px}#save,#bad{margin-bottom:8px}
+}
+</style></head>
+<body><main><div id="stage"><canvas width="1440" height="810" aria-label="Compare two connected simulations and inspect 40 patterns for 10,000 model neurons"></canvas>
+<header><button id="play">Play</button><input id="time" type="range" step=".01" min="0" max="60" value="0" aria-label="Animation time in seconds">
+<span id="clock">0:00 / 1:00</span><select id="rate" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="full">Full screen</button></header>
+<nav aria-label="Chapters"><button>01 · Culture</button><button>02 · Cell 6,380</button><button>03 · New patterns</button><button>04 · All 40</button><button>05 · Results</button></nav>
+</div>
+<article>
+<p id="status" role="status">Loading paired trials…</p>
+<h1>Can 10,000 neurons follow different commands?</h1>
+<p id="answer"></p>
+<div class="scroll"><table aria-label="Fifteen millisecond scores across all 40 patterns"><thead><tr><th>Response rule</th><th>On cue / 40,000</th><th>Off cue / 360,000</th><th>Perfect cells / 10,000</th></tr></thead><tbody id="totals"></tbody></table></div>
+<p id="resources"></p>
+<h2>Follow a cell across the 40 patterns</h2>
+<div id="probe">
+<label>Cell ID<input id="cell" type="number" required min="1" max="10000" step="1" value="6380"></label>
+<label>Pattern<select id="pattern"></select></label>
+<label>Score<select id="rule"><option value="0">Soma + main axon</option><option value="1">Strict, all tips</option></select></label>
+<button id="inspect">Replay selection ↑</button>
+</div>
+<p id="result" aria-live="polite"></p>
+<p>Each row follows the selected neuron through the same 40 patterns. Select any square to replay that command on both maps. The white outline shows your selection.</p>
+<div>Original currents</div><div id="strip0" class="strip"></div>
+<div>Optimized currents</div><div id="strip1" class="strip"></div>
+<p><strong style="color:#63edc4">✓ Hit</strong> &nbsp; <strong style="color:#f4c373">M Miss</strong> &nbsp; <strong style="color:#ff9b78">+ Off cue</strong> &nbsp; · Correctly quiet</p>
+<p id="history"></p>
+<button id="bad">Find a remaining error</button> <button id="save">Download 10,000 cell scores ↓</button>
+<h2>What does a pass mean?</h2>
+<p>Each pattern starts the simulated culture at rest. It calls for 1,000 responses and 9,000 quiet cells. Every neuron gets four requests and 36 quiet trials across four rounds. Every pair receives opposite instructions in both directions at least once. A cell earns a pass only if it follows every one of its 40 instructions.</p>
+<details><summary>How the detector works</summary>
+<p>The main rule requires a soma crossing and a main axon tip crossing after a shaft crossing. The strict rule also requires both side tips for a hit. When a cell is supposed to stay quiet, the strict rule flags any soma or tip event. A shaft signal alone is allowed. Responses count once per cell and pattern.</p>
+<p>The opening pulse finishes at 0.50 ms. The detectors run from 0.51 to 15.00 ms, including the later correction. They use the first sample at or above 0 mV at the soma or tips and −20 mV at the shaft. A crossing under an applied field is a model readout. It does not by itself prove a physiological spike. The chart for cell 6,380 follows pattern 1 through an extra 15 ms.</p></details>
+<details><summary>How were the currents chosen?</summary>
+<p>The 385 × 210 array has 5 × 9 µm contacts at 10 µm pitch. The original strategy uses individual calibration and joint current steering. Both conditions include the same million recurrent connections between the same 10,000 active model neurons. Each model has 123 compartments with two axon branches.</p>
+<p>The optimizer uses a first connected replay to identify early and late errors in each pattern. It adjusts the first pulse and adds a second spatial pattern with a charge-balanced time course. The network then runs again with new voltages, release times and synaptic inputs. Each command was fitted to this particular network and target list. The film compares the two strategies as a whole.</p>
+<p>These are simulations with idealized fields, contact access and a fixed network. There is no spontaneous activity, noise, electrode-interface measurement or experimental calibration. A perfect score on a finite list would still leave arbitrary commands, repeatability and statistical independence untested.</p></details>
+<a id="home" href="../">← Return to the ten-pattern experiment</a>
+<p><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_CONNECTED_STEERING.md">Methods and reproduction instructions</a></p>
+</article></main>
+<script type="module" src="/models/cortex/validation/culture/optimization/load.js"></script>
+</body></html>

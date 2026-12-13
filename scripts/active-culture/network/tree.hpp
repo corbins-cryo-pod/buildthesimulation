@@ -79,15 +79,18 @@ struct Tree : Cable {
     return true;
   }
   void window(Neuron& cell,const Field& f,int first,int lastStep,const double* exc=nullptr,
-              const double* inh=nullptr,bool release=true)const{
+              const double* inh=nullptr,bool release=true,const double* secondary=nullptr)const{
     constexpr int end=50;
     static const double decE=exp(-dt/3.7),decI=exp(-dt/8.6);
     auto& a=cell.state;auto& r=cell.seen;
     for(int j=first;j<lastStep;j++){
       if(exc){cell.ge+=exc[j-first];cell.gi+=inh[j-first];}
-      double forcing=j<20?-1:j>=30&&j<end?1:0;
+      double forcing=j<end?(j<20?-1:j>=30?1:0):(secondary?secondary[j]:0);
       if(!tick(cell,f,forcing)){r.invalid=true;return;}
       cell.ge*=decE;cell.gi*=decI;
+#ifdef COMMAND_AUDIT
+      if(traceCell==&cell)recordSample(j+1,a[soma].v,a[probe].v,a[ends[0]].v,cell.ge,cell.gi);
+#endif
       if(j<end)continue;
       int t=j+1;
       r.somaPeak=max(r.somaPeak,a[soma].v);

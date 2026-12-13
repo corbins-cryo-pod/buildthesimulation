@@ -70,7 +70,7 @@ export function collisions(runs){
 }
 
 // Keep the ten completed groups as digit one of a four-digit label. Shuffle
-// within each group independently. The other three digits define 30 proposed
+// within each group independently. The other three digits define 30 additional
 // groups of exactly 1,000. The schedule contains IDs only, no contact currents.
 export function design(coverage){
   const labels=new Uint8Array(40000);
