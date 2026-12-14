@@ -19,3 +19,5 @@ done
 for prog in calibrate experiment pairs population protect verify; do
   python "$b/$prog.py" "$root" --complete
 done
+python "$b/stretch.py" "$root"
+python "$b/export.py" "$root"
