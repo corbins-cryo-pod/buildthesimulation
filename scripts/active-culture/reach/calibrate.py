@@ -3,9 +3,9 @@ import json,sys,subprocess,csv,itertools
 from pathlib import Path
 import numpy as np
 seeds=[386721,410317,527119]
-def menu():
+def menu(budgets=(64,128,256)):
     library={}
-    for budget in (64,128,256):
+    for budget in budgets:
         gap=256//budget
         for j in range(gap-1,32,gap):
             options=[{j:1.}]
@@ -16,8 +16,8 @@ def menu():
                 w=tuple(option.get(i,0.)for i in range(32))
                 library.setdefault(w,budget)
     return list(library.items())
-def calibrate(root,seed):
-    folder=root/str(seed);lib=menu()
+def calibrate(root,seed,budgets=(64,128,256)):
+    folder=root/str(seed);lib=menu(budgets)
     plan=folder/'library.txt'
     plan.write_text(''.join(f'{j} 0 '+ ' '.join(map(str,w))+'\n' for j,(w,_)in enumerate(lib)))
     signals=[]
@@ -46,7 +46,7 @@ def calibrate(root,seed):
     bank={}
     for r in signals:bank.setdefault(r['id'],r)
     out=dict(bank=list(bank.values()),signals=signals)
-    print('BANK',seed,[sum(r['min']<=n for r in bank.values())for n in (64,128,256)],flush=True)
+    print('BANK',seed,[sum(r['min']<=n for r in bank.values())for n in budgets],flush=True)
     (folder/'fit.tmp').write_text(json.dumps(out,separators=(',',':'))+'\n')
     (folder/'fit.tmp').replace(folder/'fit.json')
 if __name__=='__main__':

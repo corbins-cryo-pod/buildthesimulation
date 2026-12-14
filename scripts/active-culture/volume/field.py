@@ -13,7 +13,7 @@ from scipy.sparse.linalg import cg,LinearOperator
 from design import N,L,BULK,CUFF,UA,distance,contacts,SHAPES,STATES,states
 
 
-def solve(key,cuff,h,*,single=None,mirror=False,body_distance=distance,pad_locations=contacts):
+def solve(key,cuff,h,*,single=None,mirror=False,body_distance=distance,pad_locations=contacts,pad_size=(5,9)):
     """A single zero-based pad may replace the four original sources.
     For centered shanks an optional X mirror cuts memory in half. The
     midplane has zero normal flux and the outer wall remains grounded."""
@@ -43,11 +43,11 @@ def solve(key,cuff,h,*,single=None,mirror=False,body_distance=distance,pad_locat
     for pad,(x,y,z,on) in enumerate(pad_locations(key)):
         if not (on if single is None else single==pad):continue
         q=UA*1000
-        if key=='plate':b[:,:,0]+=q*np.outer(overlap(x,5),overlap(y,9))
+        if key=='plate':b[:,:,0]+=q*np.outer(overlap(x,pad_size[0]),overlap(y,pad_size[1]))
         else:
             j=round(y/h)-1
             assert abs(y-(j+1)*h)<1.e-8
-            patch=q*np.outer(overlap(x,5)[-nx:],overlap(z,9))
+            patch=q*np.outer(overlap(x,pad_size[0])[-nx:],overlap(z,pad_size[1]))
             assert np.all(mask[:,j+1,:][patch>0]) and not np.any(mask[:,j,:][patch>0])
             b[:,j,:]+=patch
     b=b.ravel()
