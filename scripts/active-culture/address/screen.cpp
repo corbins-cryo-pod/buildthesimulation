@@ -5,7 +5,7 @@
 #include <sstream>
 struct Pattern {int pad,kind;vector<pair<int,double>> weights;};
 int main(int argc,char** argv){
- if(argc!=4)throw runtime_error("screen CASE BASIS OUTPUT");
+ if(argc!=4&&argc!=5)throw runtime_error("screen CASE BASIS OUTPUT [profiles]");
  Models m;
  auto status=read_input<uint8_t>(fs::path(argv[1])/"status.bin",N);
  vector<vector<float>> B(32);
@@ -22,6 +22,21 @@ int main(int argc,char** argv){
         patterns.push_back({i,4,{{i-1,-.5},{i,1},{i+1,-.5}}});
         patterns.push_back({i,5,{{i-1,1},{i+1,-1}}});
     }
+ }
+ if(argc==5){
+    patterns.clear();ifstream in(argv[4]);string line;
+    while(getline(in,line)){
+        istringstream row(line);Pattern p;
+        if(!(row>>p.pad>>p.kind))throw runtime_error("profile id");
+        for(int j=0;j<32;j++){
+            double x;
+            if(!(row>>x)||!isfinite(x)||abs(x)>1.)throw runtime_error("invalid weight");
+            if(x)p.weights.emplace_back(j,x);
+        }
+        if(p.weights.empty())throw runtime_error("empty profile");
+        patterns.push_back(move(p));
+    }
+    if(patterns.empty())throw runtime_error("empty input");
  }
  constexpr int shortlist=48,end=350;
  vector<string> records(patterns.size());

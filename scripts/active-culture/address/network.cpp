@@ -1,13 +1,19 @@
-// Apply a frozen command bank to the full recurrent 3D model. All available
+// Apply a frozen command bank to the full recurrent 3D model. By default all available
 // cells advance all 1,500 steps and every command is initialized from rest.
 #define VOLUME_ENGINE_ONLY
 #include "../volume/active.cpp"
 #include <sstream>
+#ifdef SCALING_EVENTS
+#include "../scaling/quiet.hpp"
+#endif
 int main(int argc,char** argv){
  try {
     if(argc!=5)throw runtime_error("usage: network CASE BASIS PLAN OUT");
     Models models;
     Case trial(models,argv[1],false);
+#ifdef SCALING_EVENTS
+    for(auto& tree:models.trees)cerr<<"ceiling "<<scaling::ceiling(*tree)<<" mV\n";
+#endif
     fs::path basis=argv[2], out=argv[4];
     vector<vector<float>> B(32);
     ifstream file(argv[3]);
@@ -30,12 +36,19 @@ int main(int argc,char** argv){
         }
         if(row>>amp)throw runtime_error("too many columns");
         trial.reset(vector<float>(v.begin(),v.end()),1.);
+#ifdef SCALING_EVENTS
+        scaling::simulate(trial);
+#else
         trial.simulate();
+#endif
         ofstream f(path.string()+".tmp");
         f<<"cell,soma,shaft,tip,sideA,sideB,count,full\n";
         int full=0,any=0;
         for(int i=0;i<N;i++){
             const auto& r=trial.cells[i].seen;
+#ifdef SCALING_EVENTS
+            if(!r.invalid&&r.somaPeak==-300)continue;
+#endif
             if(r.invalid||!isfinite(r.somaPeak)||r.somaPeak<=-250||r.somaPeak>=150)throw runtime_error("invalid voltage");
             if(max({r.body,r.tip,r.side[0],r.side[1],r.shaft})<=0)continue;
             if(trial.status[i])throw runtime_error("excluded response");
