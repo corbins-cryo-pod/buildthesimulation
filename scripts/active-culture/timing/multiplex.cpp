@@ -55,12 +55,14 @@ struct Run{
             }
         }
     }
-    void play(const vector<Point>& X){
+    // A fixed pulse train may use an analytic field or a combination of
+    // finite-volume basis fields. The membrane and network clocks are shared.
+    template<typename Source> void playWith(Source provider){
         trial.transmissions=0;
         for(int i=0;i<N;i++)trial.m.model[i]->reset(trial.cells[i]);
         for(int t=0;t<finish;t+=block){
             bool pulse=t%gap==0&&t/gap<int(contacts.size());
-            if(pulse)apply(field(X,contacts[t/gap]));
+            if(pulse)apply(provider(t/gap));
             const auto& F=pulse?trial.fields:zero;
             int slotId=(t/block)%3;
             #pragma omp parallel for schedule(static)
@@ -83,6 +85,9 @@ struct Run{
                 c.release.clear();
             }
         }
+    }
+    void play(const vector<Point>& X){
+        playWith([&](int s){return field(X,contacts[s]);});
     }
     void report(fs::path path){
         ofstream out(path.string()+".tmp");
@@ -110,6 +115,7 @@ struct Run{
         cout<<path.stem()<<" valid "<<good<<" full "<<full<<" early "<<early<<" extras "<<extra<<" hidden "<<hidden<<" "<<trial.transmissions<<" tx, ";
     }
 };
+#ifndef TIMING_ENGINE_ONLY
 int main(int argc,char** argv){
  try{
     if(argc!=4)throw runtime_error("usage: multiplex inward-folder commands results-folder");
@@ -139,3 +145,4 @@ int main(int argc,char** argv){
     }
  }catch(const exception& e){cerr<<e.what()<<"\n";return 1;}
 }
+#endif
