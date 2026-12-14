@@ -1,5 +1,7 @@
 # Can eight neurons be controlled independently in 3D?
 
+See [channel scaling and tissue exclusions](PALACE_SCALING.md) for the four-layout comparison and recalibration study.
+
 Open **Simulation Laboratory → Neuron validation → Connected network → Test eight neurons in 3D**. The page also follows the [implant geometry study](PALACE_VOLUME.md) at `/simulations/crystal-palace/validation/culture/active/steering/network/address/`.
 
 The study evaluates a small, deliberately selected set inside a single simulated 3D culture. The contact count, available cells, target selection and scoring differ from the earlier [40-command monolayer experiment](PALACE_CONNECTED_STEERING.md). Its 91.67% score cannot be carried over.

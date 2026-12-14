@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Independent neuron control in 3D · Simulation Laboratory</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--bg:#07151b;--ink:#f8f4e7;--muted:#b2c8ce;--mint:#72f0ca;--gold:#ffd187;--rose:#ff8b90;--line:#2b454e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 Lab,system-ui,sans-serif;border-top:4px solid var(--mint)}
+main{max-width:1440px;margin:auto;padding:20px clamp(16px,3.5vw,52px) 48px}
+header,nav,footer,.row,.tools,.legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header,small,.label,.unit,th,#time,#run{font:13px/1.4 Mono,monospace;color:var(--muted);letter-spacing:.025em}
+header{padding-bottom:12px;border-bottom:1px solid var(--line)}
+nav{gap:16px}a,.label{color:var(--mint)}a{text-underline-offset:4px}
+h1,h2,h3{font:normal clamp(36px,4vw,58px)/1.1 Title,Georgia,serif;letter-spacing:-.025em;margin:.38em 0 .22em}
+h2{font-size:clamp(24px,2.2vw,35px)}h3{font-size:22px}
+p{color:var(--muted);margin:.42em 0 .85em;max-width:970px}
+strong{color:var(--ink)}#intro{max-width:1030px;font-size:18px}#intro strong,#result b{color:var(--mint)}
+#result.bad b{color:var(--rose)}
+button,select{border:1px solid #45636d;border-radius:5px;background:#10252e;color:var(--ink);font:inherit;padding:8px 12px;min-height:42px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:var(--mint)}button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#082323}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}input{accent-color:var(--mint);cursor:pointer}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.03fr);gap:clamp(20px,3vw,48px);margin:25px 0 20px}
+section,aside{min-width:0}.panel{background:#0b2028;border:1px solid var(--line);border-radius:6px;overflow:hidden}.inset{padding:15px 18px}
+#case{width:100%;margin:10px 0 0;font-weight:bold}
+#scenario{font-size:15px;margin:9px 0 16px}
+#targets{gap:7px;margin:10px 0}
+#targets button{font:15px Mono,monospace;flex:1;min-width:56px;padding:8px 5px}
+#result{min-height:50px;color:var(--ink);margin:12px 0}
+#fail{color:var(--gold)}
+#strip{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;height:43px;margin:7px 0}
+#strip span{position:relative;background:#19333c}#strip i{position:absolute;left:0;right:0}
+#strip .sep{border-left:1px solid #7c999e}
+#board{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:10px 0}
+#board button{min-height:0;aspect-ratio:1.47;border:0;font:14px Mono,monospace;padding:0;background:#389681;color:#effffb;border-radius:2px}
+#board .wrong{background:var(--rose);color:var(--bg)}
+#board button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+#board.small{grid-template-columns:repeat(8,1fr);max-width:330px}
+#board.small button{height:28px;aspect-ratio:auto}
+#boardTitle{margin-top:18px}
+#view{width:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#clock{flex:1;min-width:75px}#time{min-width:68px;text-align:right;color:var(--ink)}
+.legend{font-size:13px;color:var(--muted);margin:10px 0 0;gap:5px 12px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--dot)}
+#tissue{font-size:15px}.divider{border-top:1px solid var(--line);padding-top:22px}#options{margin:14px 0;gap:8px}
+.tools label{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}
+input[type=checkbox]{width:19px;height:19px;margin:0}
+table{border-collapse:collapse;width:100%;text-align:left;margin:10px 0 14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 3px}th{text-align:center}th:first-child{text-align:left}tbody tr{border-top:1px solid var(--line)}
+td:first-child{width:32%;font-weight:bold}td:first-child small{display:block;font:13px Lab,system-ui}
+td button{font:bold 19px Lab,system-ui;width:100%;min-height:48px;position:relative;border-color:transparent;overflow:hidden;background:#0f252e}
+td button span{position:relative}td button i{position:absolute;left:0;bottom:0;height:4px;background:#56bca5}td button[aria-pressed=true] i{background:#166451}
+#hint{font-size:14px}#stats{margin:13px 0 6px;padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#stats b{display:block;font:30px Title,serif}#stats div:first-child b{color:var(--mint)}
+#stats small{font:14px Lab,system-ui}#compare{gap:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#compare button{flex:1;white-space:nowrap}#compare small{display:block}
+#compare button[aria-pressed=true] small{color:var(--bg)}#group{font-size:15px}
+#article p{max-width:none}#article{padding:21px 0;border-top:1px solid var(--line)}summary{color:var(--mint);cursor:pointer;padding:10px 0}
+footer{border-top:1px solid var(--line);margin-top:12px;padding-top:16px}[hidden]{display:none!important}
+@media(max-width:920px){.pair{grid-template-columns:1fr;gap:18px}main{max-width:700px}header{font-size:11px}#intro{font-size:16px}.inset{padding:13px}#result{min-height:0}}
+@media(max-width:480px){#compare{grid-template-columns:repeat(2,minmax(0,1fr))}body{font-size:15px}header{gap:5px}#case{font-size:14px}th,td{padding:5px 2px}td button{font-size:16px;padding:6px}td:first-child{font-size:14px;width:31%}td:first-child small{font-size:12px}.tools{gap:6px}.tools button,.tools select{font-size:14px;padding:7px 9px}#board{gap:3px}#board button{aspect-ratio:1;font-size:11px}#targets button{min-width:57px}#time{min-width:62px;font-size:12px}#rotate{display:none}.label,small{font-size:12px}#options select{padding:6px}#stats b{font-size:25px}}
+</style></head><body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 I</span><nav><a href="../volume/">3D implant geometry</a><a href="../address/">Eight-cell study</a></nav></header>
+<h1>Independent neuron control in 3D</h1>
+<p id="loading">Loading the simulated culture…</p>
+<div id="ready" hidden>
+<p id="intro"><strong>Seven neurons</strong> passed all 128 on/off patterns on the fine field grid. <strong>Six</strong> passed on both grids. These were selected groups in one synthetic culture starting with 10,000 cells.</p>
+<div class="tools"><button id="seven">Replay seven neurons</button><button id="miss">See a grid failure</button><button id="goto">Compare layouts ↓</button></div>
+<div class="pair" id="replay">
+<section>
+<div class="label">01 &nbsp; / &nbsp; CHOOSE A NETWORK TEST</div>
+<select id="case" aria-label="Network and calibration">
+<option value="refit">Seven · restored cells · 2.5 µm grid</option>
+<option value="back">Seven · original exclusions · 2.5 µm</option>
+<option value="mesh">Seven · restored cells · 5 µm grid</option>
+<option value="original">Six · original exclusions · 2.5 µm</option>
+<option value="restore">Six · restored cells · 2.5 µm</option>
+<option value="coarse">Six · original exclusions · 5 µm</option>
+<option value="before">Pair · original polarity</option>
+<option value="after">Pair · reversed polarity for 1765</option>
+<option value="selected">From layout comparison below</option>
+<option value="transfer">From restoration test below</option>
+</select>
+<p id="scenario"></p>
+<div class="tools" style="margin-bottom:15px" hidden id="pairTools"><button id="before">Original polarity</button><button id="after">Reverse 1765</button></div>
+<div class="row"><div class="label">SWITCH NEURONS BY ID</div><small id="asked"></small></div>
+<div class="tools" id="targets"></div>
+<div class="tools"><button id="off">All off</button><button id="all">All on</button><button id="tour">Cycle patterns</button><button id="fail">Next failure</button></div>
+<p id="result" role="status"></p>
+<div class="row"><small>32 PADS &nbsp; / &nbsp; POSITIVE PHASE</small><small id="cost"></small></div><div id="strip"></div>
+<small>01 → 32 &nbsp; · &nbsp; mint + &nbsp; / &nbsp; coral − &nbsp; · &nbsp; ±0.5 model µA</small>
+<div class="row" id="boardTitle"><span class="label">SELECT A PATTERN</span><small id="count"></small></div>
+<div id="board"></div><small id="key"></small>
+</section>
+<aside>
+<div class="panel">
+<div class="inset"><div class="label">02 &nbsp; / &nbsp; CONNECTED CULTURE</div><h2 id="title"></h2><div id="run"></div></div>
+<canvas id="view" width="1000" height="770" aria-label="Soma locations, implants and responses projected in 3D. Drag to rotate."></canvas>
+<div class="inset"><div class="tools"><button id="play">Replay</button><input type="range" id="clock" min="0" max="1500" value="1500" aria-label="Time step in hundredths of a millisecond"><output id="time"></output><button id="rotate">Rotate</button><button id="home">Reset view</button></div>
+<div class="legend"><span style="--dot:#72f0ca">Full response</span><span style="--dot:#ffdf8e">Partial</span><span style="--dot:#ff7887">Overlap</span><span style="--dot:#d1a4ff">Assumed loss</span><span style="--dot:#ffb273">Inside sheath</span></div>
+</div></div><p id="tissue"></p>
+</aside></div>
+<div class="pair divider" id="search">
+<section>
+<div class="label">03 &nbsp; / &nbsp; ORIGINAL COMPARISON</div><h2>What does each driver buy?</h2>
+<p>Each layout has 32 physical pads. Select a result for the largest group that passed every combination under its original calibration.</p>
+<div class="tools" id="options"><select id="wiring" aria-label="Wiring"><option value="spaced">Separate pads</option><option value="shared">Shared current</option></select>
+<select id="measure" aria-label="Table value"><option value="best">Largest group</option><option value="single">Isolated cells</option><option value="dimension">Field dimension</option></select>
+<label><input type="checkbox" id="cap"> Limit the total to 2 model µA</label></div>
+<table aria-label="Comparison by number of drivers"><thead><tr><th>Drivers →</th><th>4</th><th>8</th><th>16</th><th>32</th></tr></thead><tbody id="matrix"></tbody></table>
+<p id="hint"></p><div id="stats"></div>
+<div class="tools"><select id="group" aria-label="Choose a passing group"></select><button id="inspect">Replay selection ↑</button></div>
+<p id="matched"></p>
+<details><summary>Individually verified cell IDs</summary><p id="ids"></p></details>
+</section>
+<aside>
+<div class="label">04 &nbsp; / &nbsp; FOUR SHANKS WITH 32 DRIVERS</div>
+<h2>What if nearby cells remain?</h2>
+<p>Eight groups of six passed all 64 patterns in the original model. We restored 467 nearby cells, retained 129 physical overlaps and kept the 20 µm sheath and all currents fixed. None of those eight groups kept a perfect score. Choose a group to replay its first failure.</p>
+<div id="compare" class="tools"></div>
+<p>In group 1, cell 4191 responded unexpectedly on seven commands. Each group retained a five-cell subset that passed all 32 patterns.</p>
+<h3>Calibrating again</h3>
+<p>A fresh search with the nearby cells present isolated 11 targets and found two groups of seven. The first group kept all six original targets from group 1 and added 873. The settings for 9081 and 1765 changed.</p>
+<p>On the coarser grid, every failure involved cell 873 and an extra response from 7514. With 873 off, the other six passed all 64 patterns across the three seven-cell tests.</p>
+<div class="tools"><button id="again">Test the new settings ↑</button><button id="coarse">Inspect cell 7514 ↑</button></div>
+</aside></div>
+<section class="panel inset" style="margin:15px 0 24px">
+<div class="label">MATCHED COMPARISON &nbsp; / &nbsp; CELLS 1765 AND 873</div>
+<h3>Can polarity prevent a third cell from firing?</h3>
+<p>On the original 2.5 µm grid, both cells responded alone. Requesting them together recruited cell 7514. Reversing the polarity of the pattern for 1765 removed the extra response. The same pads and network were used in both runs, with the same 1.6 model µA total.</p>
+<button id="firstPair">Compare both patterns ↑</button>
+</section>
+<section id="article"><div class="label">05 &nbsp; / &nbsp; INTERPRETATION</div><h3>What counts as control?</h3>
+<p>Every pattern begins at rest. Over 15 ms, the requested cell needs a soma spike and a main terminal response after a shaft event. Any unrequested soma or terminal response fails the pattern. Shaft-only events are recorded separately. The animation replays detector times at soma positions. It does not simulate continuous stimulation.</p>
+<details><summary>Model assumptions and limits</summary><p id="methods"></p>
+<p>The 500 µm cube starts with 10,000 somas. A 20 µm sheath surrounds each penetrating support at half the bulk conductivity. A seeded 30% local loss within 50 µm of a support represents one assumption about tissue response. The surface control has neither a sheath nor exclusions.</p>
+<p>Calibration selected one vector per cell from a limited library. We added the vectors of requested cells and imposed a limit of 0.5 model µA per driver. The optional 2 model µA cap applies to the sum of absolute currents across every combination. This filter reuses the settings already selected. No safety or fabrication limit is implied.</p>
+<p>These results show deterministic control of selected groups in one modeled culture. The maximum possible in the whole population, success under biological noise and statistical independence in real tissue remain open questions.</p></details></section>
+<footer><button id="download">Export comparison CSV ↓</button><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_SCALING.md">Methods and reproduction</a></footer>
+</div></main><script type="module" src="/models/cortex/validation/culture/scaling/load.js"></script></body></html>

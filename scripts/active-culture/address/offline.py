@@ -14,7 +14,7 @@ def data(folder):
     return 'const studyData='+json.dumps(study,separators=(',',':'))+',cultureData='+json.dumps(culture,separators=(',',':'))+';\n'
 if __name__=='__main__':
     s=page.read_text().split('<script type="module"')[0]
-    s=re.sub('<a id="prev".*?</a>','',s)
+    s=re.sub('<a id="(?:prev|scaling)".*?</a>','',s)
     s=s.replace('@import url("/models/cortex/validation/culture/replay/fonts.css");',(base/'replay/fonts.css').read_text())
     s+='<script>\n"use strict";\n'+bundle()+'\n'+data(base/'address')
     s+='window.ready=Promise.resolve(start(studyData,cultureData));\n</script>\n'
