@@ -16,3 +16,5 @@ python "$x/focus.py" "$root"
 python "$x/external.py" "$root"
 python "$x/onset.py" "$root"
 python "$x/sensitivity.py" "$root" "$base"
+python "$x/menu.py" "$root" "$base" shank virtual plane lattice
+python "$x/export.py" "$root" "$base"

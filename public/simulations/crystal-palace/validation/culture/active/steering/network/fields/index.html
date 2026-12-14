@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What limits single-neuron selectivity? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+
+#switch{flex-wrap:wrap}#switch button{flex:1 1 auto;padding:8px 11px;font-size:15px}
+#switch button[aria-pressed=true]{background:#ffd080;border-color:#ffd080}
+#chapters button{white-space:normal}.tooled{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+#reading{margin-top:20px}.micro{font-size:13px}article p{max-width:85ch}textArea{padding:12px;border:1px solid var(--line);width:100%;min-height:145px;background:#041116;color:var(--ink);font:14px/1.6 Mono,monospace;border-radius:4px}
+input[type=file]{max-width:100%;display:block;padding:10px 0}a{overflow-wrap:anywhere}
+h2{font-size:clamp(31px,2.8vw,43px)}#loading[hidden]{display:none}select:disabled{opacity:.7}
+#trialResult{margin:18px 0}#trialResult:empty{display:none}
+aside{background:#0d252e;padding:20px;border-radius:6px;margin:20px 0}
+aside p:last-child{margin-bottom:0}.note{color:var(--gold)}.intro{max-width:1050px}
+@media(max-width:540px){#chapters{display:flex}#chapters button{padding:8px 4px;min-width:85px;font-size:14px}#switch button{padding:7px;font-size:14px}.panes{gap:16px}.micro{font-size:12px}#switch{gap:5px}.wrap-table{font-size:14px}#culture{max-width:60%}aside{padding:15px}h1{font-size:36px}}
+</style></head><body>
+<main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 K</span><nav><a href="../">Connected network</a><a href="../reach/">Axon selectivity</a></nav></header>
+<h1>What limits single-neuron selectivity?</h1>
+<p class="intro">Move 256 contacts from the surface into a 3D culture. Remove their physical supports, change the field shape, then see what happens when the aim slips by just 10 µm.</p>
+<div id="chapters" aria-label="Experiment">
+<button data-mode="0">Electrode layouts</button><button data-mode="1">Ideal focus</button><button data-mode="2">External fields</button>
+</div>
+<p id="loading" role="status">Loading the recorded simulations…</p>
+<div class="panes">
+<figure>
+<canvas id="scene" width="1080" height="1350" tabindex="0" aria-label="Projection of the model. Drag horizontally or use arrow keys to rotate."></canvas>
+<div class="scrub"><button id="play">Pause</button><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Replay position"><button id="reset">Reset view</button></div>
+<figcaption class="micro" id="caption"></figcaption>
+</figure>
+<div class="sidebar">
+<div class="row"><label for="culture" class="micro accent">CULTURE</label><select id="culture"><option value="0">A · 386721</option><option value="1">B · 410317</option><option value="2">C · 527119</option></select></div>
+<div id="switch"></div>
+<div aria-live="polite"><h2 id="heading"></h2><p id="context"></p><div class="table" id="table"></div><p id="reading"></p></div>
+<p id="sample" class="micro"></p>
+</div></div>
+<article>
+<div class="micro accent">01 &nbsp; / &nbsp; INDIVIDUAL ACCESS</div>
+<h2>Which cells can be selected on their own?</h2>
+<p>Each hit is one cell with its own command, tested in the presence of every available neighbor. The denominator is 10,000 original cells in each culture. These counts depend on the search, calibration and response criteria. They establish no mathematical maximum.</p>
+<div class="table wrap-table" id="coverage"></div>
+<p>The final column requires the same cell and command to pass on two field grids. It pools three cultures. All four layouts used 256 channels and the same per-pad model limit. The two floating layouts are hypothetical.</p>
+<div class="split">
+<div><h3>When the support disappears</h3><p id="control"></p><p>In the shank model, the support blocks current on one side. A zero-volume source sends current into both sides. Restoring the original paths also changes which parts of neurons are close enough to respond.</p></div>
+<div><h3>When a contact overlaps a cell</h3><p id="intersect"></p><p>The overlap test measures the distance from a soma center to the modeled rectangular patch. It does not count intersections with axons or dendrites.</p></div>
+</div>
+<h3>Where are the reachable neurons?</h3>
+<div class="table" id="depth"></div>
+<p>Depth is the distance of the cell body center below the array face at the top of the cube. The last two columns show median distances from an active patch to the target soma center and the closest sampled axon segment center. The nearest point need not be where the spike began.</p>
+<p><strong>Only 4 of the 230 surface-array successes had cell bodies at least 100 µm deep. With shanks, 243 of 260 did.</strong> The total counts hide a substantial difference in which neurons could be reached.</p>
+<h3>Can a different command rescue a missed neuron?</h3>
+<p>For each layout we returned to every candidate neuron that failed its first full test. We replayed all remaining settings that had passed the short screen for that neuron. This gives the largest number of distinct individually reachable cells in this finite screened library on the 2.5 µm grid. Settings rejected in screening, other waveforms and continuous choices of current remain untested.</p>
+<div class="table" id="rescue"></div>
+<p>These additional commands use the fine grid only. The layout movie and the two-grid comparison above retain the original, frozen choices.</p>
+<details open><summary>How much does grid resolution matter?</summary><p id="refinement"></p></details>
+</article>
+<article>
+<div class="micro accent">02 &nbsp; / &nbsp; A HYPOTHETICAL LIMIT</div>
+<h2>What if we could place a voltage peak anywhere?</h2>
+<p>The model places a Gaussian extracellular potential at a known point on the requested neuron’s axon initial segment. Width means the Gaussian standard deviation. Contours show one and two standard deviations. Each target gets a separate pulse. No coil or remote electrode is assumed capable of producing this shape.</p>
+<div class="table wrap-table" id="focal"></div>
+<p>Each row uses the same 96 randomly chosen targets, 32 per culture. The first four rows use individual calibration. For the last row, we translate the narrow focus 10 µm in a random direction and keep the original voltage setting. Extra responders are summed across trials. The 96 cells were never requested simultaneously.</p>
+<aside><div class="micro note">WHY THE IDEAL FOCUS IS HYPOTHETICAL</div><p>A localized Gaussian voltage peak would generally require sources and sinks inside the volume. In homogeneous tissue without internal current sources, a static potential obeys Laplace’s equation. The freely movable peak is a way to measure sensitivity to width and position. It is not a solution for an external stimulator.</p></aside>
+</article>
+<article>
+<div class="micro accent">03 &nbsp; / &nbsp; NO IMPLANTED CONTACTS</div>
+<h2>Can a broad field isolate a single cell?</h2>
+<p>In culture A we tested a uniform electric field and a circulating electric field induced by a changing magnetic field. Six directions per field family cover three axes and two signs. The induction reference is the field magnitude 250 µm from the axis. We also searched for the first full responder in one direction per family.</p>
+<div class="split">
+<div><h3>Any detected response</h3><div class="table" id="external"></div><p>Ranges span six orientations in the same population. Each field was applied separately.</p></div>
+<div><h3>Near the first response</h3><div class="table" id="threshold"></div><p id="thresholdText"></p></div>
+</div>
+<p>These are ideal fields in a large homogeneous conductor. No real coil, applied power, device heating or tissue safety was modeled. The induction calculation integrates the electric field along every tree edge. Actual bath boundaries can alter this field.</p>
+</article>
+<article>
+<div class="micro accent">04 &nbsp; / &nbsp; CHECKS AGAINST BIOLOGICAL DATA</div>
+<h2>Where does the neuron model fail?</h2>
+<p>We replayed eight recorded current-clamp sweeps from Allen human cortical specimen 571654895 in all 15 reduced cell types. A separate sensitivity test changes only distal axon sodium conductance, including both branches. All 15 variants in each family agreed on the counts below.</p>
+<div class="split">
+<div><h3>Recorded and simulated spikes</h3><div id="clamp" class="table"></div></div>
+<div><h3>Axon conduction</h3><p id="velocity"></p><p id="sensitivity"></p></div>
+</div>
+<h3>Three reconstructed human neurons</h3>
+<p>We also applied four ideal widths at two potential magnitudes (25 and 50 mV) to each reconstructed neuron separately. The models reuse fitted membrane mechanisms on traced axons. Each is an isolated sensitivity test. No human subject received these fields.</p>
+<div class="table" id="human"></div>
+<p>Tip counts are the maximum in eight field tests per model. A soma control uses a separate simulated intracellular current. Axons in tissue reconstructions may be truncated. Transferring fitted channel parameters onto those axons can change their behavior.</p>
+<aside><div class="micro note">VALIDATION STATUS</div><p>These checks compare spike counts, propagation and sensitivity to anatomy. No biological 3D culture was stimulated in this study. The simulations cannot establish a safe device setting, an achievable clinical rate, or statistical independence.</p></aside>
+</article>
+<article>
+<h2>Three designs worth testing next</h2>
+<p><strong>Opposing surface arrays.</strong> Split the 256 contacts between the two culture faces. Quantify the change in coverage in the middle 100 µm separately from the gain near the second face.</p>
+<p><strong>Paired rows on fewer narrow supports.</strong> Compare two independently driven faces with one-sided shanks at a matched contact count. Track the number of cells displaced and the number contacted by an unwanted field.</p>
+<p><strong>A sparse 3D mesh with insulating backing.</strong> Preserve local groups of contacts for steering. Then add the physical support, traces and an uncertain tissue layer to the model in stages. Reject layouts whose successful commands disappear when realistic spacing is restored.</p>
+<p>These are proposed comparisons. Rank them by how many targets remain isolated after position shifts, changes in excitability and field refinement.</p>
+</article>
+<article>
+<div class="micro accent">05 &nbsp; / &nbsp; EXPERIMENTAL COMPARISON</div>
+<h2>Score recorded trials</h2>
+<p>Use de-identified, held-out responses with a fixed set of monitored cells. This tool scores event labels you have already verified. It cannot infer missing events from an incomplete recording. Processing stays in this page.</p>
+<details open><summary>Import a trial log</summary>
+<p>Use one row per trial. Separate numeric cell IDs with a vertical bar. Use a dash for an observed empty set. Omit inconclusive trials and document exclusions separately. Never treat an unobserved compartment as silent.</p>
+<p><strong>Targets</strong> lists the requested cells. <strong>Monitored</strong> lists cells with complete readout. <strong>Full</strong> requires a confirmed soma response and propagation along the main axon. <strong>Soma</strong> and <strong>axon</strong> include all detected responses in each compartment. Use the command <strong>sham</strong> with an empty target set for no-drive controls.</p>
+<div class="toolbar"><button id="template">Get CSV header</button><button id="demo">Try synthetic examples</button><button id="clear">Clear</button></div>
+<input type="file" id="file" accept=".csv,text/csv" aria-label="Upload scored trial CSV">
+<textarea aria-label="Paste a scored trial CSV" id="input" spellcheck="false" placeholder="culture,trial,command,targets,monitored,full,soma,axon"></textarea>
+<div class="toolbar"><button id="score">Score trials</button><span id="trialState" role="status" class="micro"></span></div>
+<div id="trialResult" class="table"></div>
+<p>Exact means every requested cell had a confirmed full response and no other monitored cell had a detected event. For sham trials, exact means no event. Report the observed population size alongside these counts. This score cannot rule out activity in unmonitored cells.</p>
+</details>
+</article>
+<article><h2>Methods and evidence</h2>
+<details><summary>Simulation assumptions and limits</summary>
+<p>Each 500 µm cube contains 10,000 original 16 µm somas with reduced 123-compartment active trees, two collaterals and recurrent excitatory and inhibitory inputs. The shank model excludes overlapping somas, regenerates colliding paths and assigns a 20 µm shell half the bulk conductivity. Tissue deformation, cell death over time, ongoing spontaneous activity and electrode drift are unmodeled.</p>
+<p>For each layout, single contacts, paired contacts and three-contact combinations were screened using a short disconnected model. Frozen candidate commands were replayed from rest through 15 ms with the network connected. The original shank results are from the preceding eight-shank study. No target is credited merely for passing the screen.</p>
+<p>The detector starts at 0.51 ms after the pulse. Full requires a soma event at 0 mV and a shaft event at −20 mV followed by a main-tip event at 0 mV. Any other cell reaching 0 mV in any modeled compartment disqualifies isolation. A target’s own collateral activity is allowed. The first observable event cannot identify the exact initiation site.</p>
+<p>The ideal-focus command uses the lowest target-only setting passing a short screen. It assumes exact geometry, resets the network before every trial, and uses the original and shifted positions separately. The example in each culture favors a lost response after translation and representative extra counts. Only the ideal-focus view replays timing. Bright marks persist after first detection.</p>
+</details>
+<details><summary>Experimental sources</summary>
+<p><a href="https://celltypes.brain-map.org/experiment/electrophysiology/571654895">Allen Cell Types Database · specimen 571654895</a> and <a href="https://github.com/AllenInstitute/Human_all_active_models_EAP">human cortical reconstructions and models</a>.</p>
+<p><a href="https://doi.org/10.1557/s43577-022-00282-w">Functional imaging of brain organoids using high-density microelectrode arrays</a> reports propagation measurements from 339 units in 14 slices. It supplies the speed reference only.</p>
+<p><a href="https://doi.org/10.3389/fnins.2019.00208">Single-cell stimulation on a high-density array</a> gives an experimental comparison for close planar contacts. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11586064/">Conductivity boundaries in magnetic stimulation experiments</a> explains the limitations of a primary induction field.</p>
+</details></article>
+<footer><span>14 DEC 2026 &nbsp; / &nbsp; SIMULATION LABORATORY</span><span>RESEARCH MODEL &nbsp; · &nbsp; NO HARDWARE CONTROL</span></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/fields/load.js"></script>
+</body></html>
