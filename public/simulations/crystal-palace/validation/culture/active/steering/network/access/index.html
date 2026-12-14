@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What if every neuron had an electrode? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#views button{padding-inline:3px}
+#scene{cursor:default}#scene.turn{cursor:grab}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
+.card{padding:14px;border-radius:6px;background:var(--panel)}.card b{font:38px Title,serif;display:block}
+.card span{font-size:15px;color:var(--dim)}.bad{color:var(--red)}.amber{color:var(--gold)}
+label{display:block;color:var(--dim);font-size:15px}
+#choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+#choose label:last-child{grid-column:span 2}
+select{width:100%;display:block;margin-top:5px}
+#status{margin-top:8px}#time{font:14px Mono,monospace;color:var(--gold)}
+#live{border-left:3px solid var(--gold);padding:2px 0 2px 16px;margin:18px 0}
+#live p{margin-top:0}#live p:last-child{margin-bottom:0}
+#trials,#masks{min-width:0}#trials table{min-width:640px}#groups table{min-width:690px}
+td{font-size:16px}article p{max-width:990px}td,th{padding:11px 6px}
+#explain{font-size:15px}
+button:disabled,select:disabled{opacity:.65;cursor:default}
+h3{font-size:27px}.note{color:var(--gold)}
+@media(max-width:500px){#choose{gap:9px}td,th{padding:9px 4px}.card b{font-size:34px}#time{font-size:12px}#views button{font-size:15px}.card{padding:11px}.card span{font-size:14px}td{font-size:15px}}
+</style></head><body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 N</span><nav><a href="../fabrication/">Polymer arrays</a><a href="../fields/">Field studies</a><a href="../">Connected network</a></nav></header>
+<h1>What if every neuron had an electrode?</h1>
+<p class="intro">Give all 10,000 neurons a virtual source beside the axon initial segment, the excitable region where the axon begins. Ask 1,000 to fire. Watch the other 9,000.</p>
+<div class="panes">
+<figure>
+<div id="views" aria-label="Replay view"></div>
+<canvas width="1080" height="1350" id="scene" tabindex="0" aria-label="Active network replay">The trial tables below give response counts.</canvas>
+<div class="scrub"><button id="play">Play</button><input id="progress" type="range" min="0" max="1000" value="1000" aria-label="Replay position"><button id="reset">Reset</button></div>
+<div class="row"><small id="hint"></small><span id="time"></span></div>
+<figcaption><p id="explain"></p></figcaption>
+</figure>
+<div class="sidebar">
+<span class="micro">FROZEN SIMULATION TRIALS &nbsp; • &nbsp; 15 ms</span>
+<h2 id="status" aria-live="polite">Loading three cultures…</h2>
+<div id="choose">
+<label>Culture<select id="culture"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label>
+<label>Requested cells<select id="count"></select></label>
+<label>Available conditions<select id="case"></select></label>
+</div>
+<div id="numbers"></div>
+<div id="live"></div>
+<button id="compare">Compare placements</button>
+<p class="micro">The cards and tables give final counts. The animation follows recorded event times. Changing a control loads a completed trial.</p>
+<div id="match" class="table"></div>
+</div></div>
+<article><div class="micro">01 &nbsp; / &nbsp; SAME REQUESTS, DIFFERENT GEOMETRY</div>
+<h2>Does closer placement spare the neighbors?</h2>
+<p>Results below pool one simultaneous command per size in each of three cultures. The initial 5 µm offset is perpendicular to the local axon tangent. The closer design moves all three source centers 1.5 µm toward the axon. The rotated design chooses among eight orientations at 5 µm to maximize clearance from sampled points on other axons. Each design receives fresh individual calibration.</p>
+<div class="table" id="groups"></div>
+<p id="contrast" class="note"></p>
+<p>The 5,000-target trial challenges the system to keep half the population quiet. The 10,000-target trial measures activation alone. All-on leaves no unrequested cell to test for unintended responses.</p>
+</article>
+<article><div class="micro">02 &nbsp; / &nbsp; INDIVIDUAL COMMANDS</div>
+<h2>One target in a connected culture</h2>
+<p>The same 32 prespecified targets in each culture receive individual commands. Success requires a full response at the requested neuron and no post-pulse event in any compartment of another cell. The virtual single source uses a distant return. All other rows use two local returns.</p>
+<div id="trials" class="table"></div>
+<p id="fits"></p>
+<div class="split">
+<div><h3>Shift without changing the neuron</h3><span class="micro">5 µm BASELINE</span><div id="errors" class="table"></div>
+<br><span class="micro">3.5 µm BASELINE</span><div id="nearShift" class="table"></div><p>Each target has its own random shift direction. Columns count exact trials out of 96. The fixed setting keeps its previous current. The refit searches again at the displaced location. A missing setting counts as a failure.</p></div>
+<div><h3>Eight targets, mixed requests</h3><div id="masks" class="table"></div>
+<p>Each culture uses the first eight randomly ordered targets at both initial spacings. We applied the same 30 distinct nonempty proper subsets, with separate silence and all-eight controls. Individual commands were added without joint optimization.</p></div>
+</div>
+</article>
+<article><div class="micro">03 &nbsp; / &nbsp; PHYSICAL LIMITS</div>
+<h2>Where the virtual design breaks</h2>
+<p id="geometry"></p>
+<p>These electrical sources can overlap neurons and each other without displacing anything. The contact model has no support, insulation, wiring, impedance, carrier or mechanical injury. Treating a source as a solid sphere is a separate geometric check. The count omits dendrites and the intended cell’s own axon.</p>
+<details><summary>How to read the response map</summary>
+<p>Each dot marks the cell body in a 500 µm cube. Green means the target met the full soma, shaft and main tip test. Gold shows a requested cell still awaiting that result, including incomplete responses. Coral marks any unintended cell reaching the event threshold, even on a branch that never produced a soma event. Dot radii are enlarged. Cell positions are projected into two dimensions.</p>
+<p>Scoring starts at 0.51 ms, just after the modeled pulse, and ends at 15 ms. The map timestamps hits when all target criteria have been met and extras at the first post-pulse crossing. It does not identify where a spike began. The first 3 ms play more slowly for inspection.</p></details>
+<details><summary>Electrical and biological assumptions</summary>
+<p>All cells retain their original synthetic geometry, 123 active cable compartments and up to 100 incoming connections. Each command starts from rest. Fifteen parameter variants share the same simplified anatomy rules. The network has no spontaneous background activity or trial-to-trial noise. The reduced model has limited experimental validation.</p>
+<p>In an unbounded homogeneous medium with conductivity 1/3 S/m each mathematical source is a uniform spherical shell of radius 3 µm. A local unit has a central source with two equal opposite half-strength returns 15 µm to either side along the tangent. The field uses analytic superposition. The plane of the source illustration passes through the original axon anchor. The drawing projects out-of-plane translations onto this plane.</p>
+<p>Amplitude fitting uses only the target for 3.5 ms, tries 16 positive levels and selects one step above the first passing level if the next also passes. The model range extends to 0.80 µA. The previous shank search stopped at 0.50 µA. Geometry, access, current range and search all changed. These results cannot be used as a measured improvement over the physical array.</p></details>
+<details><summary>What to test next</summary>
+<p>Optimize several currents together to preserve the requested pattern while suppressing events in unrequested axons. Compare with the same requests split into time windows, reporting the extra latency. Challenge both approaches with held-out patterns, measured morphology and variable network state. A response map from a single resting state cannot establish statistical independence.</p></details>
+</article>
+<footer><span>BUILD THE SIMULATION &nbsp; / &nbsp; IDEAL ACCESS</span><span>COMPUTATIONAL STUDY &nbsp; • &nbsp; 14 DEC 2026</span></footer>
+</main><script type="module" src="/models/cortex/validation/culture/access/load.js"></script>
+</body></html>
