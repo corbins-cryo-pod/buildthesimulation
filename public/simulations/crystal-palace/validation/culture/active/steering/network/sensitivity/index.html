@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Synaptic sensitivity · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+#scene{cursor:default}#chapters button{padding-inline:10px}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
+.card{padding:14px;border-radius:6px;background:var(--panel)}.card b{font:clamp(26px,3.1vw,44px) Title,serif;display:block}
+.card span{font-size:15px;color:var(--dim)}.bad{color:var(--red)}.amber{color:var(--gold)}
+#dataset{margin-bottom:15px}label{color:var(--dim)}select{margin-left:7px}#frame{min-width:62px;text-align:right}#chapters{margin-bottom:8px}
+tbody tr:hover{background:#15353b}#more{margin-bottom:25px}h3{margin-top:20px}
+@media(max-width:850px){.panes{display:flex;flex-direction:column}.sidebar,figure{width:100%}.card b{font-size:33px}#chapters button{white-space:normal}h2{font-size:31px}}
+#chapters{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:18px}#chapters button{min-width:0;white-space:normal;font-size:16px;padding-inline:6px}
+#settings{display:flex;gap:10px 25px;flex-wrap:wrap;align-items:center}
+#context,#reading{max-width:64ch}#frame{min-width:76px}
+#live{line-height:1.35;display:block;margin-top:16px}.card{min-width:0}.card b{font-size:clamp(24px,2.9vw,42px)}
+@media(max-width:870px){#chapters{grid-template-columns:repeat(2,1fr)}#chapters button{font-size:15px}#settings label{font-size:15px}.card b{font-size:32px}}
+</style></head>
+<body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 Q</span><nav><a href="../order/">Group order</a><a href="../timing/">Timing</a><a href="../">Connected network</a></nav></header>
+<h1>Why does the fifth group miss?</h1>
+<p id="intro" class="intro">The same neurons receive the same electrode currents under different synaptic assumptions. Compare the response of one neuron with what happens across three simulated cultures of 10,000 cells each.</p>
+<div id="chapters" role="group" aria-label="Replay chapter"></div>
+<div id="settings">
+<label id="clab">Culture<select id="culture"><option value="-1">All three</option><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label>
+<label id="mlab">Inputs<select id="case"></select></label>
+<label id="tlab">Soma cutoff<select id="cut"><option value="0">0 mV</option><option value="-5">−5 mV</option><option value="-10">−10 mV</option><option value="-20">−20 mV</option><option value="5">+5 mV</option></select></label>
+<span class="micro" id="fixed"></span>
+</div>
+<div class="panes">
+<figure><canvas width="1080" height="1350" id="scene" role="img" aria-label="Voltage playback"></canvas>
+<div class="scrub"><button id="play">Replay</button><input id="progress" type="range" min="0" max="1000" value="1000" aria-label="Playback progress"><output id="frame" class="micro">100%</output></div>
+<figcaption class="micro" id="caption"></figcaption></figure>
+<div class="sidebar" aria-live="polite"><span id="label" class="micro accent"></span><h2 id="title"></h2><div id="numbers"></div><p id="context"></p><div id="smalltable" class="table"></div><p id="reading"></p></div>
+</div>
+<article><h2>Inspect the comparisons</h2><p id="scope"></p><div id="more"></div></article>
+<article><h2>How to interpret the score</h2><div class="split">
+<div><h3>Two different denominators</h3><p>Each cube contains 10,000 cells. Five groups of 1,000 receive pulses at 0, 1, 2, 3 and 4 ms. The other 5,000 are expected to stay quiet. An extra is any one of those cells reaching 0 mV in any compartment. A full extra also meets the soma, shaft and tip test.</p><p>The original order has 3,000 final targets across cultures. With five cyclic orders every one of the 15,000 requested cells appears once in the last position. These are paired simulations. A different order is another observation of the same culture.</p></div>
+<div><h3>Three possible outcomes</h3><p><strong>Early</strong> means any compartment reached 0 mV on or before the scheduled pulse. This overrides other outcomes. A <strong>hit</strong> requires a soma event at 0 mV, a shaft event at −20 mV and a subsequent tip event at 0 mV by 22 ms, without an early event. An <strong>other miss</strong> lacks one or more of these features. A hit cannot establish which input caused it.</p><p>The first 0.5 ms of the full command are normally excluded from detection and release. The scoring checks compare several alternatives.</p></div></div>
+<details><summary>Electrode and neuron model</summary><p>The earlier study used a hypothetical local source and returns for each target. There are no shanks or insertion injuries here. We preserve the corrected currents and 123-compartment neurons. Every soma has 100 inputs in the reference, selected by the nearest of three terminal positions on each distinct presynaptic neuron. The reference uses 20% inhibitory neurons and one million directed connections. Conductances are fixed per edge. The time step is 0.01 ms.</p></details>
+<details><summary>What this cannot tell us</summary><p>These tests reuse three synthetic geometries. Connection counts, strengths, location, release probabilities and prior activity have not been fitted to live cultures. Changing the biology of the model can reveal sensitivity. It cannot identify the fraction of failures that would persist in tissue. The model has a simplified dendritic load, a common source phenotype assignment across cultures, and no ongoing spontaneous activity or plasticity.</p></details>
+</article><footer><span>SIMULATION LABORATORY &nbsp; / &nbsp; STUDY 06 Q</span><span>14 DEC 2026 &nbsp; / &nbsp; COMPUTATIONAL RESULTS</span></footer>
+</main><script type="module" src="/models/cortex/validation/culture/sensitivity/load.js"></script></body></html>
