@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Can timing separate the targets? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#views button{padding-inline:3px}
+#scene{cursor:default}#scene.turn{cursor:grab}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
+.card{padding:14px;border-radius:6px;background:var(--panel)}.card b{font:38px Title,serif;display:block}
+.card span{font-size:15px;color:var(--dim)}.bad{color:var(--red)}.amber{color:var(--gold)}
+label{display:block;color:var(--dim);font-size:15px}
+#choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+#choose label:last-child{grid-column:span 2}
+select{width:100%;display:block;margin-top:5px}
+#status{margin-top:8px}#time{font:14px Mono,monospace;color:var(--gold)}
+#live{border-left:3px solid var(--gold);padding:2px 0 2px 16px;margin:18px 0}
+#live p{margin-top:0}#live p:last-child{margin-bottom:0}
+#trials,#masks{min-width:0}#trials table{min-width:640px}#groups table{min-width:690px}
+td{font-size:16px}article p{max-width:990px}td,th{padding:11px 6px}
+#explain{font-size:15px}
+button:disabled,select:disabled{opacity:.65;cursor:default}
+h3{font-size:27px}.note{color:var(--gold)}
+@media(max-width:500px){#choose{gap:9px}td,th{padding:9px 4px}.card b{font-size:34px}#time{font-size:12px}#views button{font-size:15px}.card{padding:11px}.card span{font-size:14px}td{font-size:15px}}
+#views{grid-template-columns:repeat(2,1fr)}
+#views button{font-size:16px}select{min-width:0;max-width:100%;text-overflow:ellipsis}
+#choose{grid-template-columns:1fr 1.45fr}#choose label{min-width:0}
+#presets button{flex:1;padding:9px 8px;font-size:15px}
+#trials button{min-height:32px;padding:4px 9px;font-size:15px;color:var(--green)}
+#trials table{min-width:820px}#groups table{min-width:750px}
+#muted{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}
+#muted>div{background:var(--panel);padding:18px 22px;border-radius:7px}
+.track{display:flex;width:100%;height:23px;background:var(--bg);margin:14px 0}
+.track i{height:100%;background:var(--red)}.track i+ i{background:var(--gold)}
+#muted b{font:40px Title,serif;color:var(--ink)}#muted h3{font-size:25px;margin:0 0 10px}
+#muted p{font-size:16px}.table{padding-bottom:14px}
+@media(max-width:660px){#muted{grid-template-columns:1fr}#presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}}
+</style></head><body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 O</span><nav><a href="../access/">Ideal access</a><a href="../fabrication/">Polymer arrays</a><a href="../">Connected network</a></nav></header>
+<h1>Can timing separate the targets?</h1>
+<p class="intro">Ask 1,000 of 10,000 simulated neurons to fire. Split the command into four groups and adjust the currents together. Watch the cells that were supposed to stay quiet.</p>
+<div class="toolbar" id="presets" aria-label="Featured commands"></div>
+<div class="panes">
+<figure>
+<div id="views" aria-label="Replay view"></div>
+<canvas width="1080" height="1350" id="scene" tabindex="0" aria-label="Replay of a simulated 3D neural culture">The tables below show the response counts.</canvas>
+<div class="scrub"><button id="play">Play</button><input id="progress" type="range" min="0" max="2200" value="2200" aria-label="Replay position in 0.01 milliseconds"><button id="reset">Reset</button></div>
+<div class="row"><small id="hint"></small><span id="time"></span></div>
+<figcaption id="explain"></figcaption>
+</figure>
+<div class="sidebar">
+<div class="micro" id="status" role="status">Loading the three cultures…</div>
+<div id="choose">
+<label>Culture<select id="culture"></select></label><label>Requested cells<select id="count"></select></label>
+<label>Schedule and current fit<select id="case"></select></label>
+</div>
+<h3 id="context"></h3>
+<div id="numbers"></div><div id="live"></div>
+<div class="row"><button id="compare">Compare schedules ↓</button><button id="control">Replay paired control</button></div>
+</div></div>
+<article>
+<div class="micro">01 &nbsp; / &nbsp; PAIRED TESTS &nbsp; · &nbsp; THREE CULTURES</div>
+<h2>What improved, and what did it cost?</h2>
+<p id="conclusion"></p>
+<div id="groups" class="table"></div>
+<p>For each row, all three cultures received the same type of command from rest. Each had 1,000 targets and 9,000 other cells. The time column averages the three 95th percentiles of completion time from the first pulse, among qualifying targets. The extra-cell count includes responses detected in a single branch.</p>
+<p id="controlResult"></p>
+</article>
+<article>
+<div class="micro">02 &nbsp; / &nbsp; OMIT ONE GROUP</div>
+<h2>Would those cells fire without their command?</h2>
+<p>Mute one group and leave the other currents and their start times unchanged. Repeat until each group has been left out once. Each bar counts only cells in the silenced group, pooled across the three cultures. The omission view always uses the active check, 1 ms spacing and the original target order.</p>
+<div id="muted"></div>
+<p id="causal"></p>
+<h3>The last group at 5,000 targets</h3>
+<p id="lastGroup"></p><div class="table" id="byGroup"></div>
+<p id="dense"></p>
+</article>
+<article id="trialSection">
+<div class="micro">03 &nbsp; / &nbsp; ALL REPLAYS</div>
+<h2>Compare every schedule</h2>
+<p>These totals combine cultures A, B and C. Choose a row to replay it in the selected culture. Set 2 uses a disjoint group of cells in the same networks. “Matched” uniformly scales the individual calibrations to the same total current in each group as the indicated fit.</p>
+<div id="trials" class="table"></div>
+</article>
+<article>
+<div class="micro">04 &nbsp; / &nbsp; INTERPRETATION</div>
+<h2>What counts as a response?</h2>
+<div class="split">
+<div><h3>Requested cells</h3><p>A hit requires a soma event, an axon shaft event and a subsequent main tip event. A cell with a detected event at or before its assigned onset is marked early and excluded, even if it later completes. The comparison table also counts how many hits complete within 3.5 ms of their own onset.</p></div>
+<div><h3>Cells outside the request</h3><p>Any compartment reaching 0 mV flags a cell, once. “Full extras” also satisfy the stricter propagation test. A distal event may never reach the soma. We count these because the neighboring axon is part of the selectivity problem.</p></div>
+</div>
+<details><summary>How to read the replay</summary>
+<p>Dots are enlarged soma locations in a projected 500 µm cube. A requested cell turns mint at completion, violet at an early event and otherwise stays amber. Unrequested cells turn coral at their first detected event. The raster groups targets by scheduled onset. It marks the first event for incomplete targets and omits silent cells. The current plot compares each command with its original calibration.</p>
+<p>All runs last 22 ms. The event detector and terminal release logic ignore the first 0.50 ms, following the preceding study. They stay on through subsequent pulse windows, including their gaps. A later pulse can cause a transient threshold crossing. The counts of full extras help test sensitivity to these events. A hit after onset cannot prove which current triggered it.</p></details>
+<details><summary>How the optimizer works</summary>
+<p>Every virtual source has a central contact 3.5 µm from one initial segment sample and two local returns. Each group’s joint fit seeks the target voltage difference between the initial segment and soma while penalizing strong potentials on other cells. The active check then makes three passes through the target cables, adjusting the proposed strengths in the presence of the other fields. Each group stays within the original summed current budget.</p>
+<p>The fit treats groups separately. The full replay carries voltage, channel state, synaptic currents and queued transmissions across every pulse. Each culture has 10,000 synthetic 123-compartment cells and one million synapses. The disconnected controls replay the same currents with transmission disabled.</p></details>
+<details><summary>What would establish independent control?</summary>
+<p>Muting a group tests the contribution of that group. A single source could still drive its neighbors within the same group. Testing independent control requires many individual command toggles across patterns, held-out geometries and repeated network states, with timing errors and unintended activity tracked separately.</p>
+<p>These mathematical sources occupy no volume. The simulated culture has no implanted shanks, scar, wiring, background activity or stochastic release. The currents are model parameters. This study cannot estimate implant performance or demonstrate biological independence.</p></details>
+<footer><span>BUILD THE SIMULATION &nbsp; / &nbsp; TEMPORAL MULTIPLEXING</span><span>COMPUTATIONAL STUDY &nbsp; • &nbsp; 14 DEC 2026</span></footer>
+</article></main><script type="module" src="/models/cortex/validation/culture/timing/load.js"></script>
+</body></html>
