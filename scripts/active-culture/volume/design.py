@@ -98,7 +98,7 @@ def paths(xyz,rng):
     assert P.min()>=2.999 and P.max()<=L-2.999
     return P
 
-def conflicts(key,pts):
+def conflicts(key,pts,*,clip_tip=False):
     """Clip each segment against expanded half spaces of every solid.
     The conservative offset includes the process radii at corners."""
     w,t,bodies=SHAPES[key]
@@ -120,6 +120,9 @@ def conflicts(key,pts):
             s=(m-a)/np.where(da==0,1,da)
             np.minimum(hi,np.where(da>0,s,np.where((da==0)&(a>m),-1,1)),out=hi)
             np.maximum(low,np.where(da<0,s,0),out=low)
+        # A radius-expanded tip cannot extend deeper than 450 + radius.
+        # Intersect this plane too when the inclined planes meet far below the tip.
+        if clip_tip:cut(az,bz,450+rad)
         for sign in [-1,1]:
             cut(sign*(ax-cx),sign*(bx-cx),w/2+rad)
             cut(sign*(ay-cy),sign*(by-cy),t/2+rad)

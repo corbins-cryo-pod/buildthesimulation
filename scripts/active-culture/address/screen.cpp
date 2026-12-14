@@ -38,7 +38,11 @@ int main(int argc,char** argv){
     }
     if(patterns.empty())throw runtime_error("empty input");
  }
- constexpr int shortlist=48,end=350;
+#ifdef REACH_SCREEN
+ constexpr int shortlist=32,end=350,stride=2;
+#else
+ constexpr int shortlist=48,end=350,stride=1;
+#endif
  vector<string> records(patterns.size());
  #pragma omp parallel for schedule(dynamic,1)
  for(int k=0;k<(int)patterns.size();k++){
@@ -65,7 +69,7 @@ int main(int argc,char** argv){
         }
     }
     ostringstream out;
-    for(int sign:{1,-1})for(int level=4;level<=20;level++){
+    for(int sign:{1,-1})for(int level=4;level<=20;level+=stride){
         double gain=sign*level*.025;
         if(-rank[0].first*abs(gain)>115.)continue;
         vector<int> full,any;

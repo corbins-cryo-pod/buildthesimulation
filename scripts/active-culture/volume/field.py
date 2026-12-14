@@ -13,7 +13,7 @@ from scipy.sparse.linalg import cg,LinearOperator
 from design import N,L,BULK,CUFF,UA,distance,contacts,SHAPES,STATES,states
 
 
-def solve(key,cuff,h,*,single=None,mirror=False):
+def solve(key,cuff,h,*,single=None,mirror=False,body_distance=distance,pad_locations=contacts):
     """A single zero-based pad may replace the four original sources.
     For centered shanks an optional X mirror cuts memory in half. The
     midplane has zero normal flux and the outer wall remains grounded."""
@@ -23,7 +23,7 @@ def solve(key,cuff,h,*,single=None,mirror=False):
     nx=n//2 if mirror else n
     shape=(nx,n,n)
     grid=(np.arange(n)+.5)*h
-    d=distance(key,grid[-nx:,None,None],grid[None,:,None],grid[None,None,:])
+    d=body_distance(key,grid[-nx:,None,None],grid[None,:,None],grid[None,None,:])
     mask=d==0
     shell=(d<=cuff)&~mask
     del d
@@ -40,7 +40,7 @@ def solve(key,cuff,h,*,single=None,mirror=False):
     def overlap(c,span):
         return np.maximum(0,np.minimum(grid+h/2,c+span/2)-np.maximum(grid-h/2,c-span/2))/span
     b=np.zeros(shape)
-    for pad,(x,y,z,on) in enumerate(contacts(key)):
+    for pad,(x,y,z,on) in enumerate(pad_locations(key)):
         if not (on if single is None else single==pad):continue
         q=UA*1000
         if key=='plate':b[:,:,0]+=q*np.outer(overlap(x,5),overlap(y,9))

@@ -9,6 +9,10 @@ constexpr int block=50; // 0.5 ms blocks, also the minimum release delay
 constexpr double dt=.01;
 struct Pulse {int step,tip;};
 struct Track {
+#ifdef REACH_LOG
+  int hits[123]{};
+  void note(int node,int t){if(!hits[node])hits[node]=t;}
+#endif
   double somaPeak=-300;
   int body=-1,shaft=-1,tip=-1,side[2]={-1,-1},count=0;
   int lastRelease[3]={-10000,-10000,-10000};
@@ -93,6 +97,9 @@ struct Tree : Cable {
 #endif
       if(j<end)continue;
       int t=j+1;
+#ifdef REACH_LOG
+      for(int k=0;k<count;k++)if(a[k].v>=0)r.note(k,t);
+#endif
       r.somaPeak=max(r.somaPeak,a[soma].v);
       if(a[soma].v<-40)r.below=true;
       if(a[soma].v>=0&&r.below){

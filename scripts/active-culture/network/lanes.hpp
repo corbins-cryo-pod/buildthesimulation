@@ -62,6 +62,12 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
 #endif
     if(s<50)continue;
     int t=s+1;
+#ifdef REACH_LOG
+    for(int j=0;j<ax.count;j++){
+      unsigned bits=_mm512_cmp_pd_mask(a[j].v,_mm512_setzero_pd(),_CMP_GE_OQ);
+      while(bits){cells[__builtin_ctz(bits)].seen.note(j,t);bits&=bits-1;}
+    }
+#endif
     for(int i=0;i<8;i++){
       auto& r=cells[i].seen;double v=a[ax.soma].v[i];
       r.somaPeak=max(r.somaPeak,v);
