@@ -4,7 +4,11 @@
 // defer only states for which the no-input upper bound excludes a spike.
 // At the first queued synapse catch up before processing the input block.
 namespace scaling {
+#ifdef FIELD_QUIET_LIMIT
+constexpr double top=FIELD_QUIET_LIMIT,bottom=-90.,nmin=.267;
+#else
 constexpr double top=-73.,bottom=-90.,nmin=.267;
+#endif
 double ceiling(const Tree& ax){
     Vec v{},m{},D{},rhs{};
     for(int i=0;i<ax.count;i++){

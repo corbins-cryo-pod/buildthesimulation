@@ -42,8 +42,14 @@ struct Models {
 
   Models() {
     // Same 5 base densities and 3 AIS modifiers as the spaced sheet.
+    // Optional sensitivity test for distal sodium conductance, including both collaterals.
+#ifdef DISTAL_GAIN
+    constexpr double gain=DISTAL_GAIN;
+#else
+    constexpr double gain=1.;
+#endif
     for (int k = 0; k < 15; ++k) {
-      auto t = make_unique<Tree>(rates, (.8 + .1*(k%5)) * (.9 + .1*(k/5)), 16, true);
+      auto t = make_unique<Tree>(rates, (.8 + .1*(k%5)) * (.9 + .1*(k/5)), 16, true, gain);
       if (t->count != nodes || t->soma != 10 || t->ends[0] != 86 ||
           t->ends[1] != 102 || t->ends[2] != 122)
         throw runtime_error("unexpected compartment layout");
