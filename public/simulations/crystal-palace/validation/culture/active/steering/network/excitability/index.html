@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can the cable reproduce human firing? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--bg:#07151b;--ink:#f6f0e6;--line:#284754;--dim:#b2cbd2;--mint:#80efd2;--gold:#ffd082;--red:#ff9982;--panel:#0e252e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);border-top:4px solid var(--mint);font:17px/1.5 Lab,system-ui,sans-serif}
+main{max-width:1450px;margin:auto;padding:18px clamp(14px,4vw,64px) 56px}
+header,footer,nav,.controls,.row,.play{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.row{justify-content:space-between}
+header,footer,.label,th,.tag,small{font:13px/1.45 Mono,monospace;letter-spacing:.018em;color:var(--dim)}
+header,footer{padding:0 0 17px;border-bottom:1px solid var(--line)}
+a,.green{color:var(--mint)}a{text-underline-offset:4px}nav{gap:20px}
+h1,h2,h3{font:400 36px/1.07 Title,Georgia,serif;margin:0}h1{font-size:clamp(42px,4.9vw,73px);margin:30px 0 12px}h2{font-size:clamp(32px,3.1vw,46px)}
+p{margin:12px 0;color:var(--dim);max-width:85ch}strong{color:var(--ink)}.intro{font-size:clamp(17px,1.6vw,21px);max-width:92ch}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:24px 0 28px;border:1px solid var(--line)}
+.metrics>div{padding:14px 18px;background:var(--panel)}.metrics b{display:block;font:400 clamp(32px,3.45vw,52px)/1.2 Title,Georgia,serif;color:var(--mint)}
+.metrics>div:last-child b,.gold{color:var(--gold)}.red{color:var(--red)}
+.instrument{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,31%);gap:clamp(20px,3vw,48px)}
+label{font:13px/1.5 Mono,monospace;color:var(--dim);display:block;min-width:0}
+button,select{appearance:auto;cursor:pointer;padding:9px 12px;background:var(--panel);border:1px solid #45616c;border-radius:4px;font:16px Lab,system-ui;color:var(--ink);min-height:44px;max-width:100%}
+select{display:block;margin-top:4px;width:100%}label{flex:1}button:hover,button[aria-pressed=true],select:hover{border-color:var(--mint);color:var(--mint)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}canvas{display:block;width:100%;height:clamp(468px,41vw,625px);margin-top:14px}
+.play{margin-top:12px}.play input{flex:1;min-width:70px;accent-color:var(--mint);height:36px}#toggle{min-width:99px;color:#0a2028;background:var(--mint);font-weight:700}
+section,details,footer{margin-top:32px;border-top:1px solid var(--line);padding-top:24px}aside h2{margin-top:9px}.tag{color:var(--mint);margin-top:1px}
+.insight{padding:14px 17px;background:var(--panel);border-left:3px solid var(--gold);margin:14px 0 18px}
+.insight p{margin:5px 0 0}.insight strong{color:var(--gold)}
+table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px}th:first-child,td:first-child{text-align:left;padding-left:2px}th:last-child,td:last-child{padding-right:2px}
+td{font-size:16px}td button{min-height:36px;padding:6px 13px}tr.active{background:#15353d}
+.scroll{overflow-x:auto;max-width:100%}.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4vw}
+#picked td,#picked th{padding:7px 3px;font-size:14px}
+summary{cursor:pointer;font-size:21px;color:var(--mint)}details p{max-width:98ch}footer{margin-top:28px;border-bottom:0}
+@media(max-width:970px){.instrument,.twocol{grid-template-columns:1fr}.controls label{flex:1 1 175px}aside{padding-top:8px}.metrics>div{padding:12px}.metrics small{font-size:12px}}
+@media(max-width:580px){body{font-size:16px}.metrics{margin:18px 0;grid-template-columns:1fr}.metrics>div{display:flex;align-items:center;gap:16px;padding:9px 12px}.metrics b{font-size:29px;min-width:96px}
+.controls{gap:8px}.controls label{flex:1 1 42%}.controls label:first-child{flex-basis:100%}select{padding:8px 4px;font-size:16px}header{font-size:12px}nav{gap:14px}h1{margin-top:20px}canvas{height:460px}.play{gap:7px}#toggle{min-width:78px}.play button{font-size:15px;padding:6px 10px}}
+</style></head>
+<body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; CELL VALIDATION &nbsp; / &nbsp; 06 R</span><nav><a href="../sensitivity/">Synaptic study</a><a href="../">Connected network</a></nav></header>
+<h1>Can the cable reproduce human firing?</h1>
+<p class="intro">We tuned a 123-compartment neuron on four recordings and replayed four other currents from the same human cell. The fitted model recovered sustained firing. <strong>Only three of the 15 recorded test spikes had a prediction within 5 ms.</strong></p>
+<div class="metrics">
+<div><b>1 → 3 / 4</b><small>Test sweeps with the exact spike count</small></div>
+<div><b>3.75 → 0.25</b><small>Mean absolute count error per test sweep</small></div>
+<div><b>45 ms early</b><small>First fitted spike at 160 pA</small></div>
+</div>
+<div class="instrument">
+<div>
+<div class="controls">
+<label>Current sweep<select id="sweep" aria-controls="plot"></select></label>
+<label>Third trace<select id="model"><option value="delay">Fitted cable</option><option value="adapt">Adaptation only</option><option value="native">Allen replay</option></select></label>
+<label>Time window<select id="mode"><option value="step">Current step</option><option value="spike">First spike region</option><option value="full">Entire trace</option></select></label>
+</div>
+<canvas id="plot" aria-label="Three aligned membrane voltage traces. Numerical results follow."></canvas>
+<div class="play">
+<button id="toggle" disabled>Play</button><input id="time" type="range" aria-label="Playback time" min="0" max="10000" value="10000"><button id="reset">Reset</button>
+</div>
+<small id="status" role="status">Loading voltage traces…</small>
+</div>
+<aside><div id="tag" class="tag"></div><h2 id="heading">One cell, three traces</h2>
+<p id="comment"></p>
+<div class="scroll"><table id="picked"><thead><tr><th>Trace</th><th>Spikes</th><th>First, ms</th><th>±5 ms</th></tr></thead><tbody id="details"></tbody></table></div>
+<div class="insight"><strong id="match"></strong><p id="latency"></p></div>
+<small>The blue bar shows the current step. The upper trace is the recording. The two below it are simulations. Each marker indicates a detected spike. The clock starts at stimulus onset.</small>
+<p><button id="export">Download sweep CSV</button></p>
+</aside>
+</div>
+<section><h2>What carried over to the four tests?</h2>
+<p>Choose any sweep to replay it above. Counts include spikes in the first 10 ms after the pulse ends. The last column counts one-to-one matches between the recording and fitted cable within ±5 ms.</p>
+<div class="scroll"><table><thead><tr><th>Sweep</th><th>Use</th><th>pA</th><th>ms</th><th class="green">Human</th><th class="red">Original</th><th>Adaptation only</th><th class="gold">Fitted</th><th>Allen replay</th><th>±5 ms</th></tr></thead><tbody id="all"></tbody></table></div>
+<p>The archived Allen model reproduced the 12-spike count at 160 pA but missed the 1,200 pA response. Its original training overlap is unknown. The four test sweeps were excluded from this calibration, although we had seen them in an earlier benchmark.</p></section>
+<section class="twocol">
+<div><h2>What held firing back?</h2>
+<p>We removed each new outward current separately, leaving all other parameters fixed. At 160 pA, removing the current activated by each spike raised the count from 13 to 64. At 120 pA the transient current had a much larger effect on the first spike.</p>
+<div class="scroll"><table><thead><tr><th>Model change</th><th>First, ms<br>Test 54</th><th>Spikes<br>Test 58</th></tr></thead><tbody id="ablate"></tbody></table></div>
+<p>These are effects inside this simulation. The recordings alone cannot tell us which channels produced the delay in the human cell.</p></div>
+<div><h2>Did the solver change the answer?</h2>
+<p>All four test counts held across five integration steps and two methods for reading channel rates. In training sweep 51, rounding voltages to the nearest table entry and interpolating between entries gave different answers.</p>
+<div class="scroll"><table><thead><tr><th>Step, µs</th><th>Nearest<br>spikes</th><th>Linear<br>spikes</th><th>Linear<br>first, ms</th></tr></thead><tbody id="audit"></tbody></table></div>
+<p>The experiment recorded three spikes in sweep 51 and two in sweep 54. Interpolation predicted two in both. The apparent success in separating those repeats is fragile.</p></div>
+</section>
+<section><h2>What this means for group five</h2>
+<p>Our earlier network study delivered five commands 1 ms apart. Here, a much looser ±5 ms window matched just two of 14 recorded spikes on the two sustained test sweeps. Those responses came from a different stimulus. They give us no reliable correction for the earlier group-five result.</p>
+<p><strong>Keep the fitted cable in the validation bench.</strong> Next, test the timing of brief pulse trains and recovery on other cells. Verify propagation along axons and responses to extracellular fields separately before revising the population model.</p></section>
+<details><summary>Protocol, model assumptions and limitations</summary>
+<p>One Allen specimen, 571654895. A sweep is one current injection and its corresponding voltage recording. All eight sweeps came from the project archive. No new tissue experiments were run. The stimulus is injected directly into the soma. There are no synapses, electrodes in tissue, scar layers or neighbor cells in this test.</p>
+<p>The original simulation used the central 16 µm soma and branched axon from the network family. Both fits varied passive load, sodium and potassium conductances, and a decaying outward current after each spike. We shifted sodium inactivation by +8 mV. The fitted cable added a transient outward current with 3 ms activation and 135 ms inactivation. Each fit has a single shared parameter set. These effective parameters are uncertain.</p>
+<p>Fitting used sweeps 68, 41, 51 and 15. The objective included baseline voltage, samples of the early response, count, peak and timing. Search used the first 300 ms of the two long silent steps. All reported results use the complete steps. The model with lower training loss was locked before test scoring. The two fits had different search budgets. Removing one current from the fitted cable is a separate test from refitting the simpler model.</p>
+<p>For each sweep, we preserved the archived current step and holding bias. The −14 mV offset applies only to the recorded voltage. We detect interpolated upward crossings through −25 mV with a 2 ms refractory period. The 10 µs solver traces were sampled on the recording clock before scoring, at 20 µs for brief steps and 100 µs for long ones. Plotted cable samples are rounded to 0.01 mV. The audit uses the full solver clock. The ±5 ms match window is descriptive and does not establish causal correspondence.</p>
+<p>The archived Allen replay is a separate model of this cell. Its performance is contextual. We made no accuracy estimate for a new cell, neuron type, culture or implant. Forty related final candidates predicted 12–15 spikes at 160 pA. These are correlated parameter sets from one search and give no statistical confidence interval.</p>
+<p><a href="https://celltypes.brain-map.org/experiment/electrophysiology/571654895">Allen specimen</a> · <a href="https://api.brain-map.org/api/v2/well_known_file_download/618228920">Source recording</a> · <a href="https://github.com/AllenInstitute/Human_all_active_models_EAP">Allen model source</a></p>
+</details>
+<footer><span>BUILD THE SIMULATION &nbsp; / &nbsp; STUDY 06 R &nbsp; / &nbsp; 14 DEC 2026</span><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_EXCITABILITY.md">Methods and reproduction</a></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/excitability/app.js"></script></body></html>
