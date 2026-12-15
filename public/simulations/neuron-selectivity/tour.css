@@ -219,3 +219,9 @@ h1 em{letter-spacing:-.06em}
  #map{font-size:12px}
  .mast button{padding-inline:2px}
 }
+.boardLink{display:none}
+.intro .boardLink,.recordLink{display:block;font-size:15px;text-decoration:none;margin-top:14px}
+.intro .boardLink{order:6;color:var(--muted)}
+.boardLink span{color:var(--mint);white-space:nowrap}
+.boardLink:hover span,.recordLink:hover{text-decoration:underline}
+@media(max-width:840px){.intro .boardLink{text-align:center;margin-top:0}}
