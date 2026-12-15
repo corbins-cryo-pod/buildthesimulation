@@ -1,3 +1,4 @@
+import {startTransfer} from './transfer.js';
 import {initPilot} from './pilot-ui.js';
 import {validate,size,groupScore,timingPairs} from './model.js';
 
@@ -128,3 +129,4 @@ async function start(){
   }
 }
 start();
+startTransfer();

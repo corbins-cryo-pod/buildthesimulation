@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07171d">
 <title>Can we control all 10,000? · One in 10,000</title>
-<meta name="description" content="Test every pattern for eight selected neurons in three connected 3D cultures. See the limits of the implant and plan a held-out test of two-cell control.">
+<meta name="description" content="Compare original and refitted command patterns for 24 selected cells, inspect implant loss and plan a held-out test of two-cell control.">
 <link rel="canonical" href="https://buildthesimulation.com/simulations/neuron-selectivity/control/">
 <link rel="stylesheet" href="/models/cortex/validation/culture/replay/fonts.css">
 <link rel="stylesheet" href="./control.css">
@@ -13,19 +13,19 @@
 <body><main>
 <header>
 <a href="../" class="home"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="9" stroke-dasharray="8 4"/><path d="M0 20h13m14 0h13M20 0v13m0 14v13"/><circle cx="20" cy="20" r="2"/></svg>One in 10,000</a>
-<nav><a href="#test">Replay</a><a href="#plan">Next test</a><a href="#limits">Stop rules</a></nav>
+<nav><a href="#scale">24 cells</a><a href="#test">8 cells</a><a href="#plan">Next test</a><a href="#limits">Stop rules</a></nav>
 </header>
 <section class="lead">
 <div>
 <p class="tag">Research decisions &nbsp; / &nbsp; 15 Dec 2026</p>
 <h1>Can we control <em>all 10,000?</em></h1>
 <p class="sub">Choose any combination of the original neurons. Can electrodes make just those cells fire, repeatedly, without changing a neighbor’s response?</p>
-<a class="go" href="#plan">Test independent control <span>↓</span></a>
+<a class="go" href="#scale">Compare 24-cell commands <span>↓</span></a>
 </div>
 <aside class="verdict">
 <p class="tag">Current decision</p>
-<h2>Test small groups. <br>Rethink the shank layout.</h2>
-<p>In these three models the shanks exclude 256 to 268 cells before stimulation begins. No current adjustment can reach a cell the simulation has removed.</p>
+<h2>Calibrate combinations. <br>Test across shanks.</h2>
+<p id="leadFinding"></p><p>In these three models the shanks exclude 256 to 268 cells before stimulation begins. No current adjustment can reach a cell the simulation has removed.</p>
 <div class="caps" aria-label="Maximum remaining cells after modeled shank overlap">
 <div><span>Culture A</span><b>9,744</b></div><div><span>Culture B</span><b>9,737</b></div><div><span>Culture C</span><b>9,732</b></div>
 </div>
@@ -38,8 +38,100 @@
 <div><b>03</b><div><h3>Repeated commands</h3><p>Independent control untested</p></div></div>
 </div>
 
+<section id="scale">
+<p class="tag">New experiment &nbsp; / &nbsp; 24 cells on eight shanks</p>
+<h2>Do locally calibrated commands work together?</h2>
+<p class="deck">In the earlier 24-cell study, 97.5% of requested cells responded. Yet only 41 of 90 commands were exact. The rest missed at least one target or recruited another cell. We tested whether a different way of combining currents could fix that gap.</p>
+<div class="split introPair">
+<div>
+<h3>Keep the same 24 cells</h3>
+<p>Each shank serves three selected cells. The original controller adds their individual settings. The revised controller stores a separate setting for each combination on that shank. It keeps each local sum of absolute currents at or below the original value.</p>
+</div>
+<div>
+<h3>Test the controller on new commands</h3>
+<p>Across three cultures, 22 of 168 nonempty local combinations failed alone. All 22 passed after refitting. We froze the settings and scored 30 new requests per culture, each asking for 8–17 of the 24 cells at once.</p>
+</div>
+</div>
+<p id="mixLoad" role="status">Checking the command records…</p>
+<div id="mix" hidden>
+<div class="bench">
+<div class="mixBar">
+<label>Culture<select id="mixCulture"><option value="0">A · 386721</option><option value="1">B · 410317</option><option value="2">C · 527119</option></select></label>
+<label>Model check<select id="condition"><option value="fine">Connected · 2.5 µm</option><option value="coarse">Connected · 5 µm</option><option value="off">Synapses off · 2.5 µm</option></select></label>
+<div><span class="small">Exact commands in this culture</span><strong id="mixCount"></strong></div>
+</div>
+<div class="mixBody">
+<div class="controlrow"><strong id="caseName"></strong><div><button id="fixed">Show a repair</button><button id="remains">Show a failure</button></div></div>
+<div id="strip" role="group" aria-label="30 new commands. Choose a number to compare settings."></div>
+<div class="stripKey"><span>✓ Exact both ways</span><span class="ok">↑ Repaired</span><span class="miss">× Still failed</span><span class="warn">↓ Lost exactness</span></div>
+<div class="dual">
+<section class="view" id="v0"><h3>Individual settings added</h3><div class="rack"></div><div class="tally"></div><p class="small"></p></section>
+<section class="view" id="v1"><h3>Combination settings</h3><div class="rack"></div><div class="tally"></div><p class="small"></p></section>
+</div>
+<div class="mixKey"><span class="ok">● Full hit</span><span class="miss">× Miss</span><span>○ Unrequested</span><span class="warn">Gold line · refitted shank</span></div>
+<div class="playline"><button id="animate">Replay pulse</button><input type="range" id="frame" min="50" max="1500" step="1" value="1500" aria-label="Time after start of command in steps of 0.01 milliseconds"><output id="instant" for="frame">15.00 ms</output></div>
+<p id="caseText" role="status"></p>
+<p class="small">Each column is one shank. Each dot represents the same cell on both sides, in calibration order. The layout is schematic. A dot lights at the recorded time of a full hit. Extras appear at their first recorded crossing. Misses are scored at 15 ms.</p>
+</div>
+</div>
+<div class="scroll"><table class="compact"><caption>Exact responses on the same 90 new requests</caption>
+<thead><tr><th>Model</th><th>Original</th><th>Refitted</th><th>Repaired</th><th>New failures</th></tr></thead><tbody id="overview"></tbody></table></div>
+<div class="findings" id="fineStats"></div>
+<p id="robust" class="strongNote"></p>
+<div class="note24">
+<h3>One cell accounts for all six unwanted responses</h3>
+<p>In culture A, all six came from cell 4795. Each time, shank 7 was asked for cells 2753 and 5439 together, without its third target. That same local setting passed alone. Of seven larger requests that included the combination, one avoided activating 4795.</p>
+<p>We used 16 fresh requests containing that combination. We compared the frozen controller with a fixed 5% reduction on shank 7 alone. All other settings stayed unchanged.</p>
+<div class="scroll"><table class="compact"><caption>Focused follow-up · original setting → reduced setting</caption>
+<thead><tr><th>Grid</th><th>4795 recruited</th><th>Local targets missed</th><th>All extras</th><th>Exact commands</th></tr></thead>
+<tbody id="challenge"></tbody></table></div>
+<p id="challengeNote"></p>
+<p><strong>Development decision.</strong> For each local setting, test how far the drive can be reduced before it misses a target when other shanks are active. Reserve fresh commands and new cultures for scoring. A single reduction applied everywhere has not been tested.</p>
+<p class="small">This is an exploratory test of one selected combination in one culture. It stays separate from the original 90 comparisons. Counts of extras and missed targets are cell events. Each row has 16 commands and 32 requests for the two local targets.</p>
+</div>
+<details><summary>How often do local results predict a whole command?</summary>
+<p id="forecast"></p>
+<p>For each held-out request, we predicted success if every active shank had passed its own local test. A disagreement means that a local score alone cannot settle the combined command. This check does not assign a biological mechanism.</p>
+</details>
+<details id="failureStudy" open><summary>Can a second shank cause a miss?</summary>
+<p>We took the first refitted failure in each culture and kept the first missed cell’s own local setting fixed. We then added each of the other active shanks separately. If no single addition reproduced that miss, we tried pairs of additions.</p>
+<div id="examples" class="rules"></div>
+<p class="small">These follow-up tests were selected after seeing the failures. The grid and disconnected checks repeat the first smaller example that reproduced the miss. They test numerical sensitivity and whether synapses are necessary for that example.</p>
+</details>
+<details><summary>Study design, all-on control and data</summary>
+<p>Three existing synthetic 3D cultures retained their original 24 cells and synapses. The new random commands were held out of the local fitting process. They share a set of switch patterns across cultures. The cells, settings and model are reused. These counts describe commands in the model. They cannot estimate independent biological trials.</p>
+<p>Of the 168 local tests, 72 requested one cell, 72 requested two and 24 requested all three. We screened up to 96 settings for each failed combination, then tested up to three alternatives in the full connected model. Repeated settings use the same deterministic outcome. No individual pad exceeded the study cap. The total absolute drive constraint does not guarantee lower peak demand, power or charge density.</p>
+<p id="allOn"></p>
+<p id="offNote"></p>
+<p><a href="./transfer.csv" download="Neuron-Control-Comparison.csv">Download the 540 comparison rows</a> · <a href="#test">Review the eight-cell benchmark</a></p>
+</details>
+</div>
+</section>
+
+<section id="preserve">
+<p class="tag">Geometry &nbsp; / &nbsp; Survival of the original targets</p>
+<h2>The most reachable cells are near the implant.</h2>
+<p class="deck">All 72 selected cells lay within 50 µm of a shank surface. Among the 29,213 cells remaining after direct overlap, the original single-cell search found 254 successes out of 9,715 nearer than 50 µm and six out of 19,498 farther away.</p>
+<div class="split risk">
+<div>
+<h3>What if some of those cells are lost?</h3>
+<p>We applied the existing model’s optional loss mask to the original target lists. It assumes a 30% chance of additional loss inside that region. This particular draw removed 17 of the 72 targets. It made 86 of the 90 <em>earlier</em> mixed requests anatomically impossible, including 40 of the 41 that had worked.</p>
+<p id="blocked"></p>
+<p class="small">This is a hypothetical availability check. It does not simulate injury responses, recompute electrical fields or predict implant damage in tissue. The lost cells stay in the denominator.</p>
+</div>
+<div class="box">
+<h3>Chance all selected cells remain</h3>
+<label class="lossLabel" for="loss">Assumed independent loss per cell <output id="chance">5%</output></label>
+<input id="loss" type="range" min="0" max="30" step="0.5" value="5">
+<div class="survive"><span>8 targets</span><div><i></i></div><b></b></div>
+<div class="survive"><span>24 targets</span><div><i></i></div><b></b></div>
+<p class="small">For a fixed group of k cells, the chance all survive is (1 − p)ᵏ if each cell is lost independently with probability p. Correlated damage changes the calculation. Survival is necessary for full control and cannot guarantee it.</p>
+</div>
+</div>
+</section>
+
 <section id="test">
-<p class="tag">01 &nbsp; / &nbsp; Connected 3D simulation</p>
+<p class="tag">Benchmark &nbsp; / &nbsp; Connected 3D simulation</p>
 <h2>What happens when one switch changes?</h2>
 <p class="deck">We kept one calibrated neuron per shank and tried all 256 on/off combinations in each culture, including silence. Every replay begins from rest. Change one request and watch which cells and branches respond.</p>
 <p id="load" role="status">Loading archived trials…</p>
@@ -86,7 +178,7 @@
 </section>
 
 <section id="plan">
-<p class="tag">02 &nbsp; / &nbsp; Proposed test · PAIR_01</p>
+<p class="tag">Statistical test &nbsp; / &nbsp; Proposed test · PAIR_01</p>
 <h2>Does changing A disturb B?</h2>
 <p class="deck">The next result we need is a repeated test on an unseen pair. With B’s command fixed, changing A should alter A’s response while leaving B’s probability of firing nearly unchanged. Then reverse their roles.</p>
 <div class="split">
@@ -137,13 +229,17 @@
 </details>
 </section>
 <section id="limits">
-<p class="tag">03 &nbsp; / &nbsp; Research priorities</p>
+<p class="tag">Decisions &nbsp; / &nbsp; Research priorities</p>
 <h2>What would make us change course?</h2>
 <div class="rules">
 <div><h3>Stop a specific claim</h3><p>A single failed command rules out exact control for those settings under that condition. An excluded cell rules out all 10,000 under that layout. A failed search alone cannot rule out other settings.</p></div>
 <div><h3>Advance only on held-out data</h3><p>Repeat a passing pair on new preparations. Try nearby and distant pairs, then four and eight cells. Keep every failed target in the denominator. Separate simulated evidence from biological validation.</p></div>
-<div><h3>Change the design</h3><p>If the same failure recurs, compare a less disruptive geometry or a different timing strategy on the same preselected targets. Require better worst-case control at equal or lower cell loss before scaling.</p></div>
+<div><h3>Change the design</h3><p>Next, fit settings against combinations on neighboring shanks. Freeze them before testing new patterns and new cultures. Compare worst-case command errors and original cells preserved at the same drive budget.</p></div>
 </div>
+<details><summary>What connects this to physical experiments?</summary>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/19709632/">Histed and colleagues</a> reported sparse, distributed cortical responses consistent with direct activation of axons near an electrode. This motivates looking beyond the nearest soma. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8736333/">A two-electrode study in isolated macaque retina</a> found changes favoring soma activation over activation of passing axons. That work concerns different tissue and a different endpoint from blocking the activated cell’s own collaterals.</p>
+<p>Neither study validates this implant model. Before changing the shank design, compare observed recruitment, response timing and bystander activity against predictions for preselected near and distant cells. Track outcomes the recording cannot resolve.</p>
+</details>
 <details><summary>Could a mathematical bound rule out an entire class of designs?</summary>
 <p>Yes, with explicit assumptions. Suppose k cells each cross a fixed threshold on an affine function of d independent drive values. Write the k scores as Wu + b. To realize every binary pattern with strict margins, the scores must reach all sign combinations.</p>
 <p>If k &gt; d, a nonzero vector v exists with vᵀW = 0. Then vᵀ(Wu + b) is constant. Sign patterns matching and opposing the nonzero entries of v would force that constant to be both positive and negative. At least one pattern is impossible.</p>
