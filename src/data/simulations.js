@@ -5,7 +5,12 @@ export const simulationIndexGroups = [
     title: "Stimulate and record neural activity",
     entries: [
       {
-        title: "One in 10,000 · Independent neuron stimulation",
+        title: "Experimental Stimulation Methods",
+        href: "/simulations/neuron-selectivity/methods/",
+        desc: "Compare six ways to target neighboring cells, score paired trials and explore the research archive."
+      },
+      {
+        title: "Single-Neuron Control",
         href: "/simulations/neuron-selectivity/",
         desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
       },

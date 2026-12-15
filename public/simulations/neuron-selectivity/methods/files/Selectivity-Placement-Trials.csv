@@ -1,0 +1,57 @@
+pattern,step_us,condition,shift_x_um,shift_y_um,shift_z_um,model_outcome,target_response,target_soma_crossing_ms,target_crossing_during_pulse,neighbor_1_response,neighbor_1_soma_crossing_ms,neighbor_1_crossing_during_pulse,neighbor_2_response,neighbor_2_soma_crossing_ms,neighbor_2_crossing_during_pulse,specimen_all_cells,neighbor_1_x_um,neighbor_2_x_um,device_geometry_id,drive_site_index,base_return,nominal_pad_x_um,nominal_pad_y_um,nominal_pad_z_um,conductivity_S_per_m,modeled_peak_drive_uA,lead_width_us,leading_polarity,onset_ms,trial_ms,source_commit
+Slow recharge,5.0,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Nominal,0,0,0,Target soma only,AP-like,0.847968,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,-5,0,0,Target soma only,AP-like,0.977964,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,5,0,0,Target soma only,AP-like,0.892044,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,0,-5,0,Target soma only,AP-like,0.954456,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,0,5,0,Target soma only,AP-like,0.869541,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,0,0,-5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,5.0,Displaced,0,0,5,Target soma only,AP-like,0.604921,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Nominal,0,0,0,Target soma only,AP-like,2.565613,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,-5,0,0,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,5,0,0,Target soma only,AP-like,3.276532,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,0,-5,0,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,0,5,0,Target soma only,AP-like,3.833111,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,0,0,-5,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,5.0,Displaced,0,0,5,Target soma only,AP-like,0.604921,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Nominal,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,-5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,0,-5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,0,5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,0,0,-5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Split return,5.0,Displaced,0,0,5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Nominal,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,-5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,0,-5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,0,5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,0,0,-5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Steered return,5.0,Displaced,0,0,5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Nominal,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,-5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,5,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,0,-5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,0,5,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,0,0,-5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Switching return,5.0,Displaced,0,0,5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Nominal,0,0,0,Target soma only,AP-like,0.826782,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,-5,0,0,Target soma only,AP-like,0.940386,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,5,0,0,Target soma only,AP-like,0.863823,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,0,-5,0,Target soma only,AP-like,0.918124,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,0,5,0,Target soma only,AP-like,0.84486,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,0,0,-5,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Slow recharge,2.5,Displaced,0,0,5,Target soma only,AP-like,0.600844,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Control,0,0,0,No crossing,Quiet,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,0,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Nominal,0,0,0,Target soma only,AP-like,1.990699,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,-5,0,0,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,5,0,0,Target soma only,AP-like,2.717516,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,0,-5,0,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,0,5,0,Target soma only,AP-like,2.789862,False,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,0,0,-5,Local crossing only,Local only,,,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af
+Selected return,2.5,Displaced,0,0,5,Target soma only,AP-like,0.600844,True,Quiet,,,Quiet,,,601927090,150,-150,BTSD-0004,0,Distant,0,0,-55,0.3,25,500,negative,0.2,12,4f689454dd2e68567b14b17d7fa9820acab499af

@@ -79,7 +79,7 @@ async function open(n,auto=!reduce.matches,all=false,initial=false){
  const spread=$('spread');
  spread.classList.remove('arrive');spread.classList.toggle('intro',!n);void spread.offsetWidth;spread.classList.add('arrive');
  $('num').textContent=fmt(i);$('branch').textContent=groups[c.group];
- $('headline').innerHTML=i?c.title:'One in <em>10,000</em>';
+ $('headline').textContent=c.title;
  $('kind').textContent=c.kind;$('kind').classList.toggle('measured',c.kind.includes('recording'));
  for(const id of ['body','scene','ask','note'])$(id).textContent=c[id];
  $('duration').textContent=stamp(c.seconds);$('now').textContent=fmt(i)+' / '+chapters.length+'   ·   '+c.label;

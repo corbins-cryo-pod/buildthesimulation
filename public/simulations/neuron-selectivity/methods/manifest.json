@@ -1,0 +1,858 @@
+[
+  {
+    "name": "Methods-and-Solver.zip",
+    "size": 143548,
+    "sha256": "f8d354dfc48a52dc1444a493903c34589a5d298190543ed10b746eb0c68c3d3d",
+    "paths": [
+      "files/Methods-and-Solver.zip"
+    ]
+  },
+  {
+    "name": "Active-Culture-Cells.csv",
+    "size": 3583428,
+    "sha256": "c7cd5d596a7121b3895b04762205b9a77e7619c8a0ee9961c4941caa5e4451bf",
+    "paths": [
+      "files/Active-Culture-Cells.csv"
+    ]
+  },
+  {
+    "name": "Active-Culture-Lab.html",
+    "size": 114412,
+    "sha256": "60d0b162551776097732aee6132cc5d61189528a61b3944b41842c3fd14e02b1",
+    "paths": [
+      "files/Active-Culture-Lab.html"
+    ]
+  },
+  {
+    "name": "Active-Culture-Patterns.csv",
+    "size": 1102,
+    "sha256": "80a9d1669c5f011e43be60cb1ee22e3c280d8672fe930cf8dd48c21931be5cf5",
+    "paths": [
+      "files/Active-Culture-Patterns.csv"
+    ]
+  },
+  {
+    "name": "Active-Culture-Report.pdf",
+    "size": 1001213,
+    "sha256": "e875fd8887a332baff2411c1d25baf11d235b15a875d7de09715670a26c18c38",
+    "paths": [
+      "files/Active-Culture-Report.pdf"
+    ]
+  },
+  {
+    "name": "Addressability-Data.zip",
+    "size": 477391,
+    "sha256": "9ed0cca4d18b9cd49f49a54a5f25ee72a607bf0f6d1428d8d0ef650784170d61",
+    "paths": [
+      "files/Addressability-Data.zip"
+    ]
+  },
+  {
+    "name": "Axon-Propagation-Update.pdf",
+    "size": 1218579,
+    "sha256": "42a454a696277ad098a5d919ebee783ad2836a812ac84bd9d2f259d45c3091b6",
+    "paths": [
+      "files/Axon-Propagation-Update.pdf"
+    ]
+  },
+  {
+    "name": "Axon-Propagation-Viewer.html",
+    "size": 2705678,
+    "sha256": "87bc016e0cf5298f9abe35f81a5ee76d1233a2ce2c77cbfa8195979be1e2c5c1",
+    "paths": [
+      "files/Axon-Propagation-Viewer.html"
+    ]
+  },
+  {
+    "name": "Axon-Propagation.gif",
+    "size": 1005673,
+    "sha256": "37dfeed4c02e239f5615607853fa04306e8ed4807c04f3409b3f308bd413eff8",
+    "paths": [
+      "files/Axon-Propagation.gif"
+    ]
+  },
+  {
+    "name": "Axon-Selectivity.mp4",
+    "size": 1876930,
+    "sha256": "c56bbf572fd7f708914e298635aadfb92c42ddd4c342ce2097f4ee10bed31b71",
+    "paths": [
+      "files/Axon-Selectivity.mp4"
+    ]
+  },
+  {
+    "name": "Channel-Scaling-Data.zip",
+    "size": 632018,
+    "sha256": "a9839cf07fa945b975c2be75cc6d1d1dad53de23d65ca94867b3e90f93eccbdd",
+    "paths": [
+      "files/Channel-Scaling-Data.zip"
+    ]
+  },
+  {
+    "name": "Channel-Scaling-Report.pdf",
+    "size": 98661,
+    "sha256": "a159312dcb9fcaa6205f762399073880e7ef3a1446113397b9594e71707e5599",
+    "paths": [
+      "files/Channel-Scaling-Report.pdf"
+    ]
+  },
+  {
+    "name": "Channel-Scaling.html",
+    "size": 635425,
+    "sha256": "cb5110cb7a4a443ce2c8d4577bd4612c1748f9130a717bc8b5c23727facfd97d",
+    "paths": [
+      "files/Channel-Scaling.html"
+    ]
+  },
+  {
+    "name": "Channel-Scaling.mp4",
+    "size": 26324748,
+    "sha256": "c6a6a6c431bb97735c28ca3668e0fcf1e7e1472beaa4fb3f774add34835e174a",
+    "paths": [
+      "files/Channel-Scaling.mp4.part01",
+      "files/Channel-Scaling.mp4.part02",
+      "files/Channel-Scaling.mp4.part03",
+      "files/Channel-Scaling.mp4.part04"
+    ]
+  },
+  {
+    "name": "Connected-Steering-Data.zip",
+    "size": 6511262,
+    "sha256": "466e4d6d6fdf6f756596f52851a797f489eaaa3de5d1667efbb5ae05c0e20810",
+    "paths": [
+      "files/Connected-Steering-Data.zip"
+    ]
+  },
+  {
+    "name": "Connected-Steering.html",
+    "size": 1709114,
+    "sha256": "6b6405d52ea680572b23cf385fe4e33b17878de66ffc5192ffc662953c51619c",
+    "paths": [
+      "files/Connected-Steering.html"
+    ]
+  },
+  {
+    "name": "Connected-Steering.mp4",
+    "size": 8228015,
+    "sha256": "8166a8099f7d2601da441b61eea004cb50ac650335199e3690cc9d3efa9bedee",
+    "paths": [
+      "files/Connected-Steering.mp4"
+    ]
+  },
+  {
+    "name": "Control-Tree-02.html",
+    "size": 355160,
+    "sha256": "87673246fa5d61027e10ceb888c88758c86987e670cb5f66fb38dbba5fe63e6b",
+    "paths": [
+      "files/Control-Tree-02.html"
+    ]
+  },
+  {
+    "name": "Control-Tree-02.pdf",
+    "size": 91771,
+    "sha256": "3f19180dc299b258a2eaa5c67c3cfae79bb9b5dabe6a54f40f4c9335060d4dc5",
+    "paths": [
+      "files/Control-Tree-02.pdf"
+    ]
+  },
+  {
+    "name": "Electrode-Design-Laboratory.html",
+    "size": 1234510,
+    "sha256": "96267e4afcb657442368f550ff6d56ce4cc172876306900974b880495d895130",
+    "paths": [
+      "files/Electrode-Design-Laboratory.html"
+    ]
+  },
+  {
+    "name": "Electrode-Design-Rankings.csv",
+    "size": 86726,
+    "sha256": "7bb0a0310e57dac6018a15cf375f78362682d122d057d1e653014d81ab3233f9",
+    "paths": [
+      "files/Electrode-Design-Rankings.csv"
+    ]
+  },
+  {
+    "name": "Electrode-Design-Report.pdf",
+    "size": 309772,
+    "sha256": "8b1fa1957021973c0046f6a9c6cb5c5f6e01caa748cea30851937ba18abae128",
+    "paths": [
+      "files/Electrode-Design-Report.pdf"
+    ]
+  },
+  {
+    "name": "Electrode-Field-Data.zip",
+    "size": 93420578,
+    "sha256": "40f3260dd7b5bfd567156727b13fdb6bfa29e6d2edc3b9775f5f903c31dc9bdf",
+    "paths": [
+      "files/Electrode-Field-Data.zip.part01",
+      "files/Electrode-Field-Data.zip.part02",
+      "files/Electrode-Field-Data.zip.part03",
+      "files/Electrode-Field-Data.zip.part04",
+      "files/Electrode-Field-Data.zip.part05",
+      "files/Electrode-Field-Data.zip.part06",
+      "files/Electrode-Field-Data.zip.part07",
+      "files/Electrode-Field-Data.zip.part08",
+      "files/Electrode-Field-Data.zip.part09",
+      "files/Electrode-Field-Data.zip.part10",
+      "files/Electrode-Field-Data.zip.part11",
+      "files/Electrode-Field-Data.zip.part12",
+      "files/Electrode-Field-Data.zip.part13",
+      "files/Electrode-Field-Data.zip.part14"
+    ]
+  },
+  {
+    "name": "Electrode-Field-Lab.html",
+    "size": 562542,
+    "sha256": "59330b2aacd0c8dc0fc4229b69a73ee50f789d4f55388e9690f131a25d879188",
+    "paths": [
+      "files/Electrode-Field-Lab.html"
+    ]
+  },
+  {
+    "name": "Electrodes-and-Fields.mp4",
+    "size": 15625548,
+    "sha256": "7fd20ee656540c8473f2c1fc654471d39d25680a0e5fc4a66cdf22a6d204526b",
+    "paths": [
+      "files/Electrodes-and-Fields.mp4.part01",
+      "files/Electrodes-and-Fields.mp4.part02",
+      "files/Electrodes-and-Fields.mp4.part03"
+    ]
+  },
+  {
+    "name": "Fifth-Group.mp4",
+    "size": 4485620,
+    "sha256": "1c3a814818d28b7634915c4f6706222ae16f2bec7e71abdb1010cf532eb0d499",
+    "paths": [
+      "files/Fifth-Group.mp4"
+    ]
+  },
+  {
+    "name": "Four-Shank-Concepts.zip",
+    "size": 25718,
+    "sha256": "da3faa64bf55272135af2209ee75931b7f63ebe72b28b2b0b873283eaee791d6",
+    "paths": [
+      "files/Four-Shank-Concepts.zip"
+    ]
+  },
+  {
+    "name": "Four-Shank-Data.zip",
+    "size": 42372352,
+    "sha256": "cf08fa166016a031edf29328bf2255bf6b8878d1358680c27c25eb5a5df61864",
+    "paths": [
+      "files/Four-Shank-Data.zip.part01",
+      "files/Four-Shank-Data.zip.part02",
+      "files/Four-Shank-Data.zip.part03",
+      "files/Four-Shank-Data.zip.part04",
+      "files/Four-Shank-Data.zip.part05",
+      "files/Four-Shank-Data.zip.part06",
+      "files/Four-Shank-Data.zip.part07"
+    ]
+  },
+  {
+    "name": "Four-Shank-Lab.html",
+    "size": 1292217,
+    "sha256": "804a0235491f3b288fa9d13d70485e4d2225d87a66dc94181d1f146961ad5997",
+    "paths": [
+      "files/Four-Shank-Lab.html"
+    ]
+  },
+  {
+    "name": "Ideal-Access-Data.zip",
+    "size": 56967609,
+    "sha256": "6de9275b9fcf973f6f2f9ca8d9a7e37137f99679cd2dc1c5b60dcdf497175c35",
+    "paths": [
+      "files/Ideal-Access-Data.zip.part01",
+      "files/Ideal-Access-Data.zip.part02",
+      "files/Ideal-Access-Data.zip.part03",
+      "files/Ideal-Access-Data.zip.part04",
+      "files/Ideal-Access-Data.zip.part05",
+      "files/Ideal-Access-Data.zip.part06",
+      "files/Ideal-Access-Data.zip.part07",
+      "files/Ideal-Access-Data.zip.part08",
+      "files/Ideal-Access-Data.zip.part09"
+    ]
+  },
+  {
+    "name": "Ideal-Access-Lab.html",
+    "size": 4076150,
+    "sha256": "0656365cc947a76042721c59fe0880b4cad1ad72c580ef43e3346ff1221867d8",
+    "paths": [
+      "files/Ideal-Access-Lab.html"
+    ]
+  },
+  {
+    "name": "Ideal-Access.mp4",
+    "size": 17551467,
+    "sha256": "9ca95f445c2e8f8c49f535ebebebaf35bde48822278f086fe0f119fd0de3b082",
+    "paths": [
+      "files/Ideal-Access.mp4.part01",
+      "files/Ideal-Access.mp4.part02",
+      "files/Ideal-Access.mp4.part03"
+    ]
+  },
+  {
+    "name": "Implant-Geometry.mp4",
+    "size": 32403969,
+    "sha256": "600b9b14f429cea78b3944a66f18852ba833d2d0dbbbabd726c905018012d8eb",
+    "paths": [
+      "files/Implant-Geometry.mp4.part01",
+      "files/Implant-Geometry.mp4.part02",
+      "files/Implant-Geometry.mp4.part03",
+      "files/Implant-Geometry.mp4.part04",
+      "files/Implant-Geometry.mp4.part05"
+    ]
+  },
+  {
+    "name": "Implant-Laboratory.html",
+    "size": 2124333,
+    "sha256": "92ac4193d04105b474dfd68d3b28c2d70ee13e1c1678575a993950b01c3d23a2",
+    "paths": [
+      "files/Implant-Laboratory.html"
+    ]
+  },
+  {
+    "name": "Implant-Report.pdf",
+    "size": 953870,
+    "sha256": "7011cd6af4e6ea22f05811fa0d7fd2ba120aec4c6be3913c7b5eebe23f3f91bc",
+    "paths": [
+      "files/Implant-Report.pdf"
+    ]
+  },
+  {
+    "name": "Implant-Study-Data.zip",
+    "size": 5344650,
+    "sha256": "9a0628ecea1e0ea657c84110d9a7ba3e8e8d4d9a726b3967fca429d046f7ce28",
+    "paths": [
+      "files/Implant-Study-Data.zip"
+    ]
+  },
+  {
+    "name": "Joint-Neuron-Control.html",
+    "size": 76274,
+    "sha256": "6e34a4d397c90858b69750cee183938f35c3503defeab480032c75a5ba259603",
+    "paths": [
+      "files/Joint-Neuron-Control.html"
+    ]
+  },
+  {
+    "name": "Joint-Neuron-Replays.zip",
+    "size": 358219,
+    "sha256": "bcb8061bc0525880258413fd80fb1487f1a4fa0bc5330105feff8a07e21b3cfb",
+    "paths": [
+      "files/Joint-Neuron-Replays.zip"
+    ]
+  },
+  {
+    "name": "Joint-Trials-Laboratory.html",
+    "size": 54635,
+    "sha256": "fa4cdd5c666442a1c2b31aa7c6b15151c81b3f71869a7c66b442b756891a3dd5",
+    "paths": [
+      "files/Joint-Trials-Laboratory.html"
+    ]
+  },
+  {
+    "name": "Joint-Trials-Report.pdf",
+    "size": 137028,
+    "sha256": "516d3e6ed4bf738d9e35ea90616af96f776e87c52a355c739ccf50bc3a5fcdc0",
+    "paths": [
+      "files/Joint-Trials-Report.pdf"
+    ]
+  },
+  {
+    "name": "Joint-Trials-Worksheet.csv",
+    "size": 8321,
+    "sha256": "a646ce756430546e7dd24a28a224c020e8954e7d23e19471809df184ccc4a009",
+    "paths": [
+      "files/Joint-Trials-Worksheet.csv"
+    ]
+  },
+  {
+    "name": "Network-Data.zip",
+    "size": 5011350,
+    "sha256": "8ae683257af852484c2f53d83cb31db7fc9fd6df3d34ca278fe56fe9937808ef",
+    "paths": [
+      "files/Network-Data.zip"
+    ]
+  },
+  {
+    "name": "Network-Lab.html",
+    "size": 551843,
+    "sha256": "74dc385eb9140632374ee140031f62d8720ccd743b7bd156da1a36cc767ef2ce",
+    "paths": [
+      "files/Network-Lab.html"
+    ]
+  },
+  {
+    "name": "Network-Report.pdf",
+    "size": 960165,
+    "sha256": "88f94c9e924076f2737dd9f847a5fe57638688385d6863c84965d2a7edb138d9",
+    "paths": [
+      "files/Network-Report.pdf"
+    ]
+  },
+  {
+    "name": "Neural-Control-Tree.drawio",
+    "size": 85001,
+    "sha256": "4ef35b1645c49965e0d2b092479c0befd48649163d785b0f79a075ba6d781135",
+    "paths": [
+      "files/Neural-Control-Tree.drawio"
+    ]
+  },
+  {
+    "name": "Neural-Control-Tree.html",
+    "size": 352325,
+    "sha256": "936f16b07d95ff4a62a5becefcc34fce76de872794f60a506bf6b41164867831",
+    "paths": [
+      "files/Neural-Control-Tree.html"
+    ]
+  },
+  {
+    "name": "Neural-Control-Tree.pdf",
+    "size": 91879,
+    "sha256": "2069b5dd0545abe9619239e626e87927f0ac07339d225f0e89960a833098bbd3",
+    "paths": [
+      "files/Neural-Control-Tree.pdf"
+    ]
+  },
+  {
+    "name": "Neural-Control-Tree.png",
+    "size": 693389,
+    "sha256": "b820fe203b71c44a6ff8b7475dd2a41bb1eb1f56415f8a56cd8cbba3e665a7f4",
+    "paths": [
+      "files/Neural-Control-Tree.png"
+    ]
+  },
+  {
+    "name": "Neural-Culture-Laboratory.html",
+    "size": 73885,
+    "sha256": "c1772bf32f411737939bda47fd4cde03d953e6de662f48c3da437325e73bea4e",
+    "paths": [
+      "files/Neural-Culture-Laboratory.html"
+    ]
+  },
+  {
+    "name": "Neural-Culture-Report.pdf",
+    "size": 283050,
+    "sha256": "dc2869a21135f5d11e7623fcdda294627d009a0291816407be96afd0749b493d",
+    "paths": [
+      "files/Neural-Culture-Report.pdf"
+    ]
+  },
+  {
+    "name": "Neural-Culture-Results.csv",
+    "size": 16722,
+    "sha256": "5a5972db650d44c06c5c5cf1cf8fd7e5d8d46ed8a10b1493d7618bed54d2ae38",
+    "paths": [
+      "files/Neural-Culture-Results.csv"
+    ]
+  },
+  {
+    "name": "Neural-Electric-Fields.html",
+    "size": 8533333,
+    "sha256": "ac2b967bcdbaed8426d2bcdf0dde3f7fbb743c64f653d15bef28ad7d99ea6444",
+    "paths": [
+      "files/Neural-Electric-Fields.html"
+    ]
+  },
+  {
+    "name": "Neural-Stimulation.mp4",
+    "size": 18283755,
+    "sha256": "9f6634c35dce423bc134ac407a0c461ff5f8d62b8e72b38359a5c3739a898855",
+    "paths": [
+      "files/Neural-Stimulation.mp4.part01",
+      "files/Neural-Stimulation.mp4.part02",
+      "files/Neural-Stimulation.mp4.part03"
+    ]
+  },
+  {
+    "name": "Neuron-Access.html",
+    "size": 86771,
+    "sha256": "d491b2ee163c9aa8d3bcec5044029e70e86054af7c73314fe4e72fcebc71eed1",
+    "paths": [
+      "files/Neuron-Access.html"
+    ]
+  },
+  {
+    "name": "Neuron-Addressability-Report.pdf",
+    "size": 751173,
+    "sha256": "95d4aeefae4548f43ac5380ce77cccf9b0306cbfd2610d93229477ff5f23f2df",
+    "paths": [
+      "files/Neuron-Addressability-Report.pdf"
+    ]
+  },
+  {
+    "name": "Neuron-Addressability.html",
+    "size": 432243,
+    "sha256": "6ed68506359f20350ca704f4e88ed56b12eddb78eb7ab91cd35027afb9ff805d",
+    "paths": [
+      "files/Neuron-Addressability.html"
+    ]
+  },
+  {
+    "name": "Neuron-Benchmark-Data.zip",
+    "size": 2003107,
+    "sha256": "f148216acf3af860fe21d8820ac86e8e0a13f317acd7416edcf4587ce8750795",
+    "paths": [
+      "files/Neuron-Benchmark-Data.zip"
+    ]
+  },
+  {
+    "name": "Neuron-Benchmark.pdf",
+    "size": 349690,
+    "sha256": "ff4fd9e33296dc2c75ba96986b922d9552154df18ee86e3476fb9d2b41553599",
+    "paths": [
+      "files/Neuron-Benchmark.pdf"
+    ]
+  },
+  {
+    "name": "Neuron-Commands.mp4",
+    "size": 16125172,
+    "sha256": "50db012b37a28a4107acbe20fa11651e7a0e7a308e498e5588a6314de4cba3ab",
+    "paths": [
+      "files/Neuron-Commands.mp4.part01",
+      "files/Neuron-Commands.mp4.part02",
+      "files/Neuron-Commands.mp4.part03"
+    ]
+  },
+  {
+    "name": "Neuron-Control-Replays.zip",
+    "size": 3931936,
+    "sha256": "b2f76e6e913a3c43c4be348d7951f5d15106f151558df71d2e0063f99e3da557",
+    "paths": [
+      "files/Neuron-Control-Replays.zip"
+    ]
+  },
+  {
+    "name": "Neuron-Control-Study.html",
+    "size": 1382860,
+    "sha256": "8e95953772a2323f2746504bfad065b3cff3afdad67a4bfb83d8249d731fa3ee",
+    "paths": [
+      "files/Neuron-Control-Study.html"
+    ]
+  },
+  {
+    "name": "Neuron-Control-Transfer.zip",
+    "size": 1033554,
+    "sha256": "79630ccaa0304a70fe37435fe763768263285326a35731c8833cdf65090c81ab",
+    "paths": [
+      "files/Neuron-Control-Transfer.zip"
+    ]
+  },
+  {
+    "name": "Neuron-Experiment-Viewer.html",
+    "size": 2598520,
+    "sha256": "42e3435f24685b0fe92253b0a19c97c127f0a604cf8cf6b42d37cecce540e5c2",
+    "paths": [
+      "files/Neuron-Experiment-Viewer.html"
+    ]
+  },
+  {
+    "name": "Neuron-Firing-Data.zip",
+    "size": 1228028,
+    "sha256": "030b22a29465ce08fe6c51a383fb5222c1647f1ccd83152582f992eb0fcad000",
+    "paths": [
+      "files/Neuron-Firing-Data.zip"
+    ]
+  },
+  {
+    "name": "Neuron-Firing-Lab.html",
+    "size": 2695212,
+    "sha256": "42ccf953eb363c9599eb332b2df7f08caf19f76967583b5bc133bf0e9e0f66b4",
+    "paths": [
+      "files/Neuron-Firing-Lab.html"
+    ]
+  },
+  {
+    "name": "Neuron-Firing.mp4",
+    "size": 798977,
+    "sha256": "307a7ffc7ca7cda8d61b416f648dc1e15d717359bb6c4cc8075bbf6e73461c69",
+    "paths": [
+      "files/Neuron-Firing.mp4"
+    ]
+  },
+  {
+    "name": "Neuron-Interference-Evidence.zip",
+    "size": 30075166,
+    "sha256": "9a351a9881809a2d1f37b741c9ce3df110e2f5ee2fe59d2e68095c99cf0844b0",
+    "paths": [
+      "files/Neuron-Interference-Evidence.zip.part01",
+      "files/Neuron-Interference-Evidence.zip.part02",
+      "files/Neuron-Interference-Evidence.zip.part03",
+      "files/Neuron-Interference-Evidence.zip.part04",
+      "files/Neuron-Interference-Evidence.zip.part05"
+    ]
+  },
+  {
+    "name": "Neuron-Interference-Replay.mp4",
+    "size": 526776,
+    "sha256": "3f68d8bceedf27e8bac2a6b672ae87b0d157ea09e3583cc0d93e79ebab8850ae",
+    "paths": [
+      "files/Neuron-Interference-Replay.mp4"
+    ]
+  },
+  {
+    "name": "Neuron-Reach-Data.zip",
+    "size": 40766584,
+    "sha256": "f594aedce7088bbf88b3939f8255a99e3f3dc13a2d198aa06d425364011945b2",
+    "paths": [
+      "files/Neuron-Reach-Data.zip.part01",
+      "files/Neuron-Reach-Data.zip.part02",
+      "files/Neuron-Reach-Data.zip.part03",
+      "files/Neuron-Reach-Data.zip.part04",
+      "files/Neuron-Reach-Data.zip.part05",
+      "files/Neuron-Reach-Data.zip.part06",
+      "files/Neuron-Reach-Data.zip.part07"
+    ]
+  },
+  {
+    "name": "Neuron-Reach-Lab.html",
+    "size": 518742,
+    "sha256": "f2404ff313d684d9c9379df14ebeab4e9e8dfe83eb94b739c41c9208eaea9ebb",
+    "paths": [
+      "files/Neuron-Reach-Lab.html"
+    ]
+  },
+  {
+    "name": "Neuron-Reach.mp4",
+    "size": 19453296,
+    "sha256": "f7efffa9f2c0b3009ab09e2e1c01d24181298defa4f93555b515c2b3f94d5876",
+    "paths": [
+      "files/Neuron-Reach.mp4.part01",
+      "files/Neuron-Reach.mp4.part02",
+      "files/Neuron-Reach.mp4.part03"
+    ]
+  },
+  {
+    "name": "Neuron-Replay.html",
+    "size": 1701498,
+    "sha256": "10cf1c7cd36bcbfe63b08229b313ca8b355cfe0142ae4c683269fb441e405e72",
+    "paths": [
+      "files/Neuron-Replay.html"
+    ]
+  },
+  {
+    "name": "Neuron-Validation-Update.pdf",
+    "size": 1433655,
+    "sha256": "204713d0fc89b2e9da5f7a0bbad80f7d1122a096bfcc570462a47e7f62aa2b56",
+    "paths": [
+      "files/Neuron-Validation-Update.pdf"
+    ]
+  },
+  {
+    "name": "One-in-10000.mp4",
+    "size": 7176464,
+    "sha256": "f5e31cd74172d290ce86ef89370990e90532d69a4bb2be5e39b826b4111f1e86",
+    "paths": [
+      "files/One-in-10000.mp4"
+    ]
+  },
+  {
+    "name": "Order-Data.zip",
+    "size": 11253392,
+    "sha256": "66136bc0bf64fcddf4a6120ac9927bc2bbdc069d9d113605e0d5fa921be8e587",
+    "paths": [
+      "files/Order-Data.zip.part01",
+      "files/Order-Data.zip.part02"
+    ]
+  },
+  {
+    "name": "Order-Lab.html",
+    "size": 7007092,
+    "sha256": "9667d7baf28de3693ea53bdca96c8ccefc08f80af01d304ee7494f0a2eb6c5ad",
+    "paths": [
+      "files/Order-Lab.html"
+    ]
+  },
+  {
+    "name": "Order.mp4",
+    "size": 939806,
+    "sha256": "f61533da614c7ee30ef8f73dec2c8089c31e50ec48a5f578a77602b7c742e205",
+    "paths": [
+      "files/Order.mp4"
+    ]
+  },
+  {
+    "name": "Pattern-1.gif",
+    "size": 1247876,
+    "sha256": "9e536ffb101f1b70b2a9f79fb3078daa40d9fe7ee26d20e88a239d0bcf8f0c32",
+    "paths": [
+      "files/Pattern-1.gif"
+    ]
+  },
+  {
+    "name": "Selectivity-Placement-Trials.csv",
+    "size": 11482,
+    "sha256": "0396460f811228a8588e1f32d41e930b0b62fafe29fa20188ad5de2fa5fe16b1",
+    "paths": [
+      "files/Selectivity-Placement-Trials.csv"
+    ]
+  },
+  {
+    "name": "Sensitivity-Data.zip",
+    "size": 67953543,
+    "sha256": "24eb6051b6067c9c51decd2cd3940b7aa759f18a792ed84971c09b9d765df2b8",
+    "paths": [
+      "files/Sensitivity-Data.zip.part01",
+      "files/Sensitivity-Data.zip.part02",
+      "files/Sensitivity-Data.zip.part03",
+      "files/Sensitivity-Data.zip.part04",
+      "files/Sensitivity-Data.zip.part05",
+      "files/Sensitivity-Data.zip.part06",
+      "files/Sensitivity-Data.zip.part07",
+      "files/Sensitivity-Data.zip.part08",
+      "files/Sensitivity-Data.zip.part09",
+      "files/Sensitivity-Data.zip.part10",
+      "files/Sensitivity-Data.zip.part11"
+    ]
+  },
+  {
+    "name": "Single-Neuron-Selectivity.html",
+    "size": 9048927,
+    "sha256": "dcf981158303dec012b48c87d6d7d0c83c8189bb176244770d4c7ec604969d6e",
+    "paths": [
+      "files/Single-Neuron-Selectivity.html"
+    ]
+  },
+  {
+    "name": "Steering-Comparison.gif",
+    "size": 276368,
+    "sha256": "2435d2070fcad01492086dff4c44ad722a69e043e6aa4ab9eaf9b32909308ff4",
+    "paths": [
+      "files/Steering-Comparison.gif"
+    ]
+  },
+  {
+    "name": "Steering-Lab.html",
+    "size": 111901,
+    "sha256": "7d90a08bcf027d3701f6ad3d1d86e3cd835bcd2db11d86db5377fae0241dd507",
+    "paths": [
+      "files/Steering-Lab.html"
+    ]
+  },
+  {
+    "name": "Steering-Report.pdf",
+    "size": 90921,
+    "sha256": "9969b3a243b529e998f5ef28725f8983d2e09acaef17bc7eae4d54367f6d3c00",
+    "paths": [
+      "files/Steering-Report.pdf"
+    ]
+  },
+  {
+    "name": "Steering-Trials.csv",
+    "size": 19362,
+    "sha256": "4688b1b92951aa010e5b3341546374a6d02f7d247dee5481637cec66411ff767",
+    "paths": [
+      "files/Steering-Trials.csv"
+    ]
+  },
+  {
+    "name": "Synaptic-Lab.html",
+    "size": 8264464,
+    "sha256": "38d7bf8beeeef38919267711e5120e746b7396f70d620530691ec92329fa2b18",
+    "paths": [
+      "files/Synaptic-Lab.html"
+    ]
+  },
+  {
+    "name": "Synaptic-Sensitivity.mp4",
+    "size": 679206,
+    "sha256": "d6c04bcaceb0d444608b149de68c71fc2dca5941aede133d10b989ea0033f784",
+    "paths": [
+      "files/Synaptic-Sensitivity.mp4"
+    ]
+  },
+  {
+    "name": "The-Ideal-Focus.mp4",
+    "size": 2325029,
+    "sha256": "15e3350bcf8fb8827ef934e9052456e698d15d98921111eaff4de44d2c709a24",
+    "paths": [
+      "files/The-Ideal-Focus.mp4"
+    ]
+  },
+  {
+    "name": "Thin-Film-Data.zip",
+    "size": 40414214,
+    "sha256": "be5231ea06b6edbcdcdd8e3fb653ce039a7355d05d566e26d1a502cad355e82c",
+    "paths": [
+      "files/Thin-Film-Data.zip.part01",
+      "files/Thin-Film-Data.zip.part02",
+      "files/Thin-Film-Data.zip.part03",
+      "files/Thin-Film-Data.zip.part04",
+      "files/Thin-Film-Data.zip.part05",
+      "files/Thin-Film-Data.zip.part06"
+    ]
+  },
+  {
+    "name": "Thin-Film-Designs.zip",
+    "size": 3516028,
+    "sha256": "d392328e1ea4b8e5100b44f75b296ec846cd215a8951855458246156139ae276",
+    "paths": [
+      "files/Thin-Film-Designs.zip"
+    ]
+  },
+  {
+    "name": "Thin-Film-Lab.html",
+    "size": 1895195,
+    "sha256": "0badc1c2f13e6810c2b704b1f017e94e569352d34698274ecd4233fb9dc9bc12",
+    "paths": [
+      "files/Thin-Film-Lab.html"
+    ]
+  },
+  {
+    "name": "Thin-Film-Routing.mp4",
+    "size": 4031417,
+    "sha256": "251b1f569edbf1cf8032bc4186aa998226bdeea32f91b21c686a9b83f433665d",
+    "paths": [
+      "files/Thin-Film-Routing.mp4"
+    ]
+  },
+  {
+    "name": "Timing-Data.zip",
+    "size": 51606308,
+    "sha256": "0786eb6359714c2b9a6f46c36a109c63bf48d742adbf3a138672e8bcedc778f5",
+    "paths": [
+      "files/Timing-Data.zip.part01",
+      "files/Timing-Data.zip.part02",
+      "files/Timing-Data.zip.part03",
+      "files/Timing-Data.zip.part04",
+      "files/Timing-Data.zip.part05",
+      "files/Timing-Data.zip.part06",
+      "files/Timing-Data.zip.part07",
+      "files/Timing-Data.zip.part08"
+    ]
+  },
+  {
+    "name": "Timing-Lab.html",
+    "size": 6591889,
+    "sha256": "aba203dd30ea81aaf1fa54e824442dcf272a6e0f6a32d37cd175a5832eea6804",
+    "paths": [
+      "files/Timing-Lab.html"
+    ]
+  },
+  {
+    "name": "Timing.mp4",
+    "size": 14931121,
+    "sha256": "8692e181a6db38a91885e61fcb8eab609638ad341ca427aab2b4aa1af42003c2",
+    "paths": [
+      "files/Timing.mp4.part01",
+      "files/Timing.mp4.part02",
+      "files/Timing.mp4.part03"
+    ]
+  },
+  {
+    "name": "Where-the-Contacts-Go.mp4",
+    "size": 11359506,
+    "sha256": "efeb2cc9ab9e8d4e9cbd93828bdd93e679613baaea78aea1e6c6f50a56a562a2",
+    "paths": [
+      "files/Where-the-Contacts-Go.mp4.part01",
+      "files/Where-the-Contacts-Go.mp4.part02"
+    ]
+  },
+  {
+    "name": "Neuron-Interference-Study.html",
+    "size": 4321018,
+    "sha256": "4c7df1fa600abd461082a68751b80908ae0bba4dc5cd5b405d351d147e36f365",
+    "paths": [
+      "../interference/"
+    ]
+  }
+]

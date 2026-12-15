@@ -1,0 +1,114 @@
+{
+  "seed": 6751503,
+  "repetitions": 10000,
+  "sizes": {
+    "512": {
+      "independent_02": {
+        "within": 1665,
+        "miss": 0,
+        "uncertain": 8335
+      },
+      "independent_05": {
+        "within": 0,
+        "miss": 0,
+        "uncertain": 10000
+      },
+      "shared_10": {
+        "within": 0,
+        "miss": 9843,
+        "uncertain": 157
+      },
+      "spill_12": {
+        "within": 0,
+        "miss": 4454,
+        "uncertain": 5546
+      },
+      "bystander_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      }
+    },
+    "1024": {
+      "independent_02": {
+        "within": 9947,
+        "miss": 0,
+        "uncertain": 53
+      },
+      "independent_05": {
+        "within": 438,
+        "miss": 0,
+        "uncertain": 9562
+      },
+      "shared_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      },
+      "spill_12": {
+        "within": 0,
+        "miss": 9630,
+        "uncertain": 370
+      },
+      "bystander_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      }
+    },
+    "2048": {
+      "independent_02": {
+        "within": 10000,
+        "miss": 0,
+        "uncertain": 0
+      },
+      "independent_05": {
+        "within": 9774,
+        "miss": 0,
+        "uncertain": 226
+      },
+      "shared_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      },
+      "spill_12": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      },
+      "bystander_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      }
+    },
+    "4096": {
+      "independent_02": {
+        "within": 10000,
+        "miss": 0,
+        "uncertain": 0
+      },
+      "independent_05": {
+        "within": 10000,
+        "miss": 0,
+        "uncertain": 0
+      },
+      "shared_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      },
+      "spill_12": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      },
+      "bystander_10": {
+        "within": 0,
+        "miss": 10000,
+        "uncertain": 0
+      }
+    }
+  }
+}

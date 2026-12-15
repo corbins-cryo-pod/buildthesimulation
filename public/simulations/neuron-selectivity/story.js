@@ -17,7 +17,7 @@ export const tools={
 };
 export const reportFor=k=>({ARRAY:'VALIDATION',FILM:'NETWORK',PROBE:'FIELDS',FIELDLAB:'FIELDS',INTERFACE:'VALIDATION',FOUNDRY:'FABRICATION'}[k]||k);
 export const chapters=[
- {id:'one',group:0,label:'One in 10,000',title:'One in 10,000',kind:'3D model',visual:'volume',tools:['ADDRESSABILITY','VOLUME','PROBE'],
+ {id:'one',group:0,label:'Single-Neuron Control',title:'Single-Neuron Control',kind:'3D model',visual:'volume',tools:['ADDRESSABILITY','VOLUME','PROBE'],
  body:'Can an electrode make one neuron fire while 9,999 others stay quiet? And can we choose a different combination on every pulse?',
  metric:'1 target',unit:'among 10,000 modeled neurons',note:'Follow a single command from the electrode to the axon, then test what happens when thousands of cells share the same tissue.',ask:'Can we reproduce an exact response on repeated trials?',scene:'A 500 µm cube · single narrow shank',seconds:10},
  {id:'commands',group:0,label:'Choosing a pattern',title:'Eight switches. 256 patterns.',kind:'3D model',visual:'commands',tools:['ADDRESSABILITY','ARRAY','SCALING'],
