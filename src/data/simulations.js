@@ -5,7 +5,7 @@ export const simulationIndexGroups = [
     title: "Stimulate and record neural activity",
     entries: [
       {
-        title: "One in 10,000 · Independent neuron stimulation",
+        title: "Single-Neuron Control",
         href: "/simulations/neuron-selectivity/",
         desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
       },
