@@ -7,7 +7,7 @@ const methods=[
   evidence:'In mouse brain slices, two-photon holography and a light-sensitive protein concentrated at the cell body enabled precise single-cell stimulation. Illuminating several neighbors together sometimes triggered an unintended spike.',
   test:'Hold the light targets fixed. Compare each cell alone with both together and monitor a third, untargeted cell. Check spike timing with an independent recording.',
   failure:'Does the third cell fire only when both spots are on?',
-  links:[['Open the Optogenetics Laboratory','/simulations/optogenetics/']],
+  links:[['Compare direct light and a relay','./relay/'],['Open the Optogenetics Laboratory','/simulations/optogenetics/']],
   single:'Aim the patterned light at cell X. The neighboring cell also carries the light-sensitive protein. Check whether scattered light or the network recruits it.',
   both:'Use both spots together. Two individually selective spots may still drive an extra cell when combined.'
  },
@@ -35,7 +35,7 @@ const methods=[
   evidence:'In culture, illuminating one group of neurons produced time-locked calcium signals in a second group connected by engineered axons. This showed transmission between groups. Single-cell specificity remains open.',
   test:'Compare direct optical targeting with optical stimulation of two proposed living relays. Record the relay and host responses separately. Repeat the four commands over time to detect changes in connectivity.',
   failure:'If the correct relay fires, does its output reach the wrong host cell as well?',
-  links:[['Explore the living bridge','/simulations/biohybrid-interface/'],['Explore axon selectivity','/simulations/biohybrid-axon-interface/']],
+  links:[['Test optical relay selectivity','./relay/?hit=100&spill=0&transfer=100&cross=20&side=0&background=0'],['Explore the living bridge','/simulations/biohybrid-interface/'],['Explore axon selectivity','/simulations/biohybrid-axon-interface/']],
   single:'Illuminate relay X. The dashed branch represents a possible connection to the other host neuron. An accurately selected relay can still activate both host cells.',
   both:'Illuminate both relays. Check whether each host neuron receives its intended signal and whether the same connections persist over time.'
  }

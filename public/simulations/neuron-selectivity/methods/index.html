@@ -41,7 +41,7 @@ summary{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:820px){.plate{grid-template-columns:1fr}#pathNote{min-height:0}#choices{grid-template-columns:repeat(2,1fr)}#choices button{font-size:1.03rem}#choices button small{min-height:2.9em}#requests button{padding:10px 3px}}
 </style></head><body><main>
-<header><a class="label" href="../">← Single-Neuron Control</a><nav><a href="#methods">Methods</a><a href="#trials">Trial analysis</a><a href="#archive">Archive</a></nav></header>
+<header><a class="label" href="../">← Single-Neuron Control</a><nav><a href="#methods">Methods</a><a href="./relay/">Relay experiment</a><a href="#trials">Trial analysis</a><a href="#archive">Archive</a></nav></header>
 <div class="hero"><div class="label">Simulation Laboratory &nbsp; / &nbsp; Experimental stimulation</div>
 <h1>Can we choose which neuron fires?</h1>
 <p class="lead">Try four ways to reach the same two neighboring cells. The hardest test is switching from A alone to B alone while the interface stays in place.</p></div>
@@ -57,6 +57,7 @@ summary{cursor:pointer}
 <p id="pathNote" aria-live="polite"></p>
 </div>
 <div id="detail" aria-live="polite"></div></div>
+<p class="flag"><b>Can two different errors look identical?</b> Compare stray light with a misplaced connection in a model of two relays and three host cells. <a href="./relay/">Run the optical relay experiment →</a></p>
 <details class="summary"><summary>How the earlier simulations inform this comparison</summary>
 <p>The original connected model produced 46 exact commands out of 48 on selected cells. In a separate target-only check, refining the model reduced successes from 47 to 27. That check excluded synapses and ignored bystanders. These results motivate testing all four commands on a small group before scaling up. <a href="../interference/">Inspect the discrepancy</a> · <a href="../control/">Review the control study</a></p></details>
 </section>
@@ -71,4 +72,4 @@ summary{cursor:pointer}
 <section id="archive"><div class="label">03 &nbsp; / &nbsp; Research archive &nbsp; · &nbsp; 15 Dec 2026</div><h2>Studies, data and replays</h2>
 <p>Earlier reports preserve the assumptions in use when each study ran. Read the <a href="../interference/">interference update</a> alongside older control results. The methods package includes the solver snapshot, findings and design rationale.</p>
 <div class="row"><input type="search" placeholder="Filter by filename" aria-label="Filter by filename" id="q"><select id="type" aria-label="File type"><option>All files</option><option>Studies</option><option>Reports</option><option>Data</option><option>Media</option></select><a href="./manifest.json">SHA-256 manifest</a></div><p id="count" role="status"></p><div id="list"></div>
-</section></main><script type="module" src="./methods.js"></script></body></html>
+</section></main><script type="module" src="./methods.js?v=ab27bf700115"></script></body></html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optical relay experiment | Build the Simulation</title>
+<meta name="description" content="Compare direct light with a two-cell biohybrid relay. Explore why optical spill and crossed connections can produce the same host responses.">
+<link rel="stylesheet" href="/styles/theme.css?v=2">
+<script src="/scripts/theme.js?v=3"></script>
+<link rel="stylesheet" href="./relay.css">
+</head>
+<body><main>
+<header><a href="../">← Experimental methods</a><nav><a href="#compare">Comparison</a><a href="#evidence">Evidence</a><a href="#model">Model</a></nav></header>
+<div class="eyebrow">Single-neuron control &nbsp; / &nbsp; Experiment 01 &nbsp; · &nbsp; Optogenetics × biohybrid</div>
+<h1>Where does selectivity break down?</h1>
+<p class="lead">A light spot selects a relay. The relay drives a host cell. When the wrong cell fires, which step failed?</p>
+<p class="caution">Illustrative probabilities for a single observation window · No measured trial data</p>
+<noscript>This interactive experiment needs JavaScript. The model and sources are described below.</noscript>
+<section class="work" aria-label="Optical relay experiment">
+<div>
+<div class="row scenario"><label for="preset">Scenario</label><select id="preset">
+<option value="spill">Optical spill</option><option value="cross">Crossed connections</option><option value="ideal">One-to-one control</option><option value="shared">Both relays reach A and B</option><option value="off">Disconnected relays</option><option value="mixed">Multiple error sources</option><option value="custom" disabled>Custom settings</option>
+</select></div>
+<div class="paper">
+<div class="row command"><span>Request</span><div class="group" id="command" role="group" aria-label="Requested host activity">
+<button data-bits="00">Silence</button><button data-bits="10" aria-pressed="true">A only</button><button data-bits="01">B only</button><button data-bits="11">Both</button>
+</div></div>
+<figure>
+<svg viewBox="0 0 610 302" id="circuit" role="img" aria-label="Optical inputs, relays and host response probabilities"></svg>
+<figcaption>Gold shows optical drive. Teal paths lead to intended cells. Dashed paths reach other cells. Percentages show firing probability.</figcaption>
+</figure>
+<div class="scores" aria-live="polite">
+<div>Correct relay pair<strong id="relayExact">—</strong></div><div>Exact host pattern<strong id="hostExact">—</strong></div><div>Direct light control<strong id="directExact">—</strong></div>
+</div>
+</div>
+<p id="interpret"></p>
+</div>
+<aside>
+<div class="row"><h2>Assumptions</h2><button id="reset">Reset</button></div>
+<div id="controls"></div>
+<details><summary>What does each setting mean?</summary>
+<p>Each light spot has a chance to activate its corresponding relay and a separate chance to activate the other relay. Each firing relay can recruit its intended host, the opposite host and bystander C. Background activity can independently activate each host.</p>
+<p>The direct control applies the same optical probabilities to A and B with no relay. Only background can activate C in this control. This favors direct targeting when the relay has extra routes to C.</p>
+</details>
+</aside>
+</section>
+<section id="compare">
+<div class="eyebrow">01 &nbsp; / &nbsp; Four commands</div>
+<h2>Does the same wiring work for every request?</h2>
+<p>An exact response matches the requested activity in A and B while C stays quiet. The direct control bypasses the relays. Choose a row to inspect its circuit above.</p>
+<div class="scroll"><table><thead><tr><th>Request</th><th>Correct relays</th><th>Exact host</th><th>Direct light</th><th>C fires</th><th>Δ joint</th></tr></thead><tbody id="results"></tbody></table></div>
+<p id="worst"></p>
+<details><summary>Separate relay and host errors</summary>
+<p>The four groups below cover every possible trial for the selected request. A correct host response can hide a relay error. When both stages are wrong, these observations alone cannot identify the cause.</p><div id="parts"></div>
+</details>
+<div class="actions"><button id="csv">Download summary CSV</button><button id="json">Download all probabilities</button><button id="share">Copy experiment link</button><span role="status" id="message"></span></div>
+</section>
+<section id="paired">
+<div class="eyebrow">02 &nbsp; / &nbsp; Matched example</div>
+<h2>Two different errors, one host readout</h2>
+<p>Request A alone. In the first case the light sometimes activates relay B. In the second the light always selects the correct relay, but that relay sometimes drives host B too. Assume perfect intended transmission, no background activity and no input to C.</p>
+<div class="pair">
+<article><h3>Optical spill</h3><p>20% chance of activating the other relay.</p><div id="optMatch"></div><button data-load="spill">Inspect optical spill ↑</button></article>
+<article><h3>Crossed connections</h3><p>20% chance of reaching the other host.</p><div id="crossMatch"></div><button data-load="cross">Inspect crossed connections ↑</button></article>
+</div>
+<p id="proof"></p>
+<p><b>What to measure next</b> &nbsp;Record which relay fired on the same trials as A, B and C. In this example, relay B is active during the optical errors and silent during the connection errors. More host-only trials cannot distinguish the two cases.</p>
+</section>
+<section id="evidence">
+<div class="eyebrow">03 &nbsp; / &nbsp; Published evidence</div>
+<h2>What did the experiments actually measure?</h2>
+<div class="sources">
+<article><h3>Optical targeting</h3><p>In mouse brain slices, illuminating neighboring cells individually produced no stray spikes in seven recorded cells with a soma-targeted opsin. Illuminating five to eight neighbors together sometimes triggered spikes. This model omits this type of summation.</p><a href="https://doi.org/10.1038/s41593-017-0018-8">Shemesh et al. · Fig. 5 ↗</a></article>
+<article><h3>Living relay</h3><p>In five cultured constructs, light delivered to one neuronal aggregate produced a time-locked calcium response in the other. A population calcium signal cannot establish which individual host neuron fired.</p><a href="https://doi.org/10.1126/sciadv.aay5347">Adewole et al. · Fig. 4 ↗</a></article>
+<article><h3>Host response</h3><p>In a separate graft study, optical activation of organoid axons evoked postsynaptic currents in 3 of 10 recorded mouse cortical neurons. That fraction counts cells showing input. It gives no per-trial spike probability.</p><a href="https://doi.org/10.1038/s41380-020-00910-4">Dong et al. · Fig. 4 ↗</a></article>
+</div>
+<p>These studies use different preparations and readouts. None supplies the slider values.</p>
+</section>
+<section id="model">
+<div class="eyebrow">04 &nbsp; / &nbsp; Model notes</div>
+<h2>How the probabilities are calculated</h2>
+<p>Each cell is either silent or active in a fixed window. For independent inputs with success probabilities <i>pᵢ</i>, its probability of firing is <b>1 − ∏(1 − pᵢ)</b>. Only active inputs contribute. The model uses this rule first for the relays and then for the three host cells.</p>
+<p>For each request the calculation sums over four relay states and eight host states, weighting each host pattern by the probability of the relay state that produced it. The JSON download includes all 128 joint probabilities. Bits are ordered A, B, then C for the host. A one means at least one spike.</p>
+<p>Δ joint is P(A and B) − P(A)P(B) within the selected command, expressed in percentage points. A shared relay can correlate two host outputs even with independent transmissions. Zero Δ can also occur if both cells are always silent. It cannot establish useful control by itself.</p>
+<p>This is an illustrative model of two relays and one monitored bystander. It assumes independent optical responses, fixed connections and conditionally independent host responses given the relays. It omits timing, membrane dynamics, shared background fluctuations, recurrent activity and unobserved cells. It cannot establish biological selectivity.</p>
+<div class="actions"><a href="./model.js">Model source</a><a href="../#trials">Analyze trial data</a><a href="/simulations/optogenetics/">Optogenetics laboratory</a><a href="/simulations/biohybrid-interface/">Living bridge laboratory</a></div>
+</section>
+<footer><a href="../#archive">Research archive</a> · <a href="../../">Single-Neuron Control</a></footer>
+</main><script type="module" src="./relay.js"></script></body></html>
