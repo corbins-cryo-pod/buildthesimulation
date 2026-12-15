@@ -42,8 +42,14 @@ struct Models {
 
   Models() {
     // Same 5 base densities and 3 AIS modifiers as the spaced sheet.
+    // Optional sensitivity test for distal sodium conductance, including both collaterals.
+#ifdef DISTAL_GAIN
+    constexpr double gain=DISTAL_GAIN;
+#else
+    constexpr double gain=1.;
+#endif
     for (int k = 0; k < 15; ++k) {
-      auto t = make_unique<Tree>(rates, (.8 + .1*(k%5)) * (.9 + .1*(k/5)), 16, true);
+      auto t = make_unique<Tree>(rates, (.8 + .1*(k%5)) * (.9 + .1*(k/5)), 16, true, gain);
       if (t->count != nodes || t->soma != 10 || t->ends[0] != 86 ||
           t->ends[1] != 102 || t->ends[2] != 122)
         throw runtime_error("unexpected compartment layout");
@@ -76,9 +82,16 @@ struct Case {
   long transmissions = 0;
   int edges = 0, inhibitory_edges = 0;
 
-  Case(const Models& models, const fs::path& path)
+  Case(const Models& models, const fs::path& path, bool loadField=true)
       : m(models), dir(path), status(read_input<uint8_t>(path/"status.bin", N)) {
-    const auto voltage = read_input<float>(dir/"values.bin", N*nodes);
+    graph();
+    if (loadField) reset(read_input<float>(dir/"values.bin", N*nodes),replayScale);
+  }
+
+  void reset(const vector<float>& voltage, double scale) {
+    if(voltage.size()!=N*nodes) throw runtime_error("field size");
+    transmissions = 0;
+    fill(fields.begin(),fields.end(), Field{});
     for (int i = 0; i < N; ++i) {
       const auto& ax = *m.model[i];
       ax.reset(cells[i]);
@@ -90,12 +103,11 @@ struct Case {
         if (!isfinite(v[j])) throw runtime_error("non-finite extracellular potential");
         if (j == 0) continue;
         const int parent = ax.parent[j];
-        const double flux = replayScale * ax.edge[j] * (double(v[j]) - v[parent]);
+        const double flux = scale * ax.edge[j] * (double(v[j]) - v[parent]);
         src[parent] += flux;
         src[j] -= flux;
       }
     }
-    graph();
   }
 
   void graph() {
@@ -214,6 +226,7 @@ struct Case {
   }
 };
 
+#ifndef VOLUME_ENGINE_ONLY
 int main(int argc, char** argv) {
   if (argc < 2) { cerr << "usage: active case_dir [case_dir ...]\n"; return 1; }
   try {
@@ -233,3 +246,4 @@ int main(int argc, char** argv) {
     cerr << "volume replay error: " << e.what() << '\n'; return 1;
   }
 }
+#endif

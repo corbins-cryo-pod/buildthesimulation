@@ -5,6 +5,11 @@ export const simulationIndexGroups = [
     title: "Stimulate and record neural activity",
     entries: [
       {
+        title: "One in 10,000 · Independent neuron stimulation",
+        href: "/simulations/neuron-selectivity/",
+        desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
+      },
+      {
         title: "Neural Interface Laboratory",
         href: "/cortex/interface/",
         desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
@@ -171,6 +176,7 @@ export const homeRankByHref = {
   "/cortex/interface/": 2,
   "/simulations/cochlear-implant/": 3,
   "/simulations/equipment/": 4,
+  "/simulations/neuron-selectivity/": 5,
   "/simulations/cortex-slab/": 7,
   "/simulations/retinal-implant/": 8,
   "/simulations/biohybrid-axon-interface/": 9,

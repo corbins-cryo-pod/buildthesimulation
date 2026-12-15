@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Can the wires fit? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+#pick,#modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#modes{grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+#pick button{padding:9px 0}
+#scene{cursor:default}#scene.turn{cursor:grab}
+#status{border-left:3px solid var(--green);padding:2px 16px;margin:20px 0}
+#status.fail{border-color:var(--red)}.pass{color:var(--green)}.fail{color:var(--red)}
+#parameters,.cards{display:grid;gap:8px 16px;grid-template-columns:1fr 1fr}
+#parameters label{font-size:15px;color:var(--dim);display:block}
+#parameters output{display:block;font:15px Mono,monospace;color:var(--gold)}
+#parameters input{width:100%;height:24px;margin:3px 0}
+.card{padding:15px 12px;background:var(--panel);border-radius:5px}
+.card b{display:block;font:36px Title,serif;color:var(--gold)}
+.card span{font-size:15px;color:var(--dim)}#live{margin-top:14px}#live p{margin-top:5px}
+label[for=lead]{font-size:15px;color:var(--dim)}#lead{max-width:63%}
+h2{font-size:clamp(30px,3vw,40px)}h3{font-size:28px}
+#compare table,#neural table{min-width:735px}th,td{padding:12px 8px}
+#presets{margin:14px 0;gap:8px}#presets button{padding:7px 10px;font-size:15px}
+article p{max-width:950px}li{margin:10px 0;color:var(--dim)}
+@media(max-width:500px){.card b{font-size:31px}.card span{font-size:14px}.cards{gap:6px}#parameters label{font-size:14px}#pick{margin-bottom:5px}#modes button{padding:6px 2px}h2{font-size:30px}}
+</style></head><body>
+<main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 M</span><nav><a href="../access/">Ideal access</a><a href="../architecture/">Compare placements</a><a href="../">Connected network</a></nav></header>
+<h1>Can the wires fit?</h1>
+<p class="intro">Follow each contact to its own terminal on a 25 × 5 µm polymer ribbon. Compare four densities on the same four shanks, then see which neurons each design reached in three simulated 3D cultures.</p>
+<div class="panes">
+<figure>
+<div id="modes" aria-label="Animation view"></div>
+<canvas id="scene" width="1080" height="1350" tabindex="0" aria-label="Animated layout of a two-sided polymer shank">View the corresponding geometric and network values below.</canvas>
+<div class="scrub"><button id="play">Play</button><input id="progress" aria-label="Animation position" type="range" min="0" max="1000" value="100"><button id="reset">Reset</button></div>
+<div class="row"><label for="lead">Follow one lead</label><select id="lead"></select></div>
+<figcaption id="context"></figcaption>
+</figure>
+<div class="sidebar">
+<div class="row"><span class="micro">TOTAL WIRED SITES</span><select id="culture" aria-label="Culture"><option value="0">Culture A</option><option value="1">Culture B</option><option value="2">Culture C</option></select></div>
+<div id="pick"></div>
+<div id="status" role="status">Loading the layouts and network results…</div>
+<div class="cards" id="scores"></div>
+<h3>Set process limits</h3>
+<p>Use illustrative limits or enter your measured capability with the sliders. Margins apply to the whole fan-out.</p>
+<div id="presets" class="toolbar"></div>
+<div id="parameters"></div>
+<div id="live"></div>
+</div></div>
+<article>
+<div class="micro">01 &nbsp; / &nbsp; LAYOUT AUDIT</div>
+<h2>Where the metal gets tight</h2>
+<p>Each face has a single routing layer. Leads alternate left and right, then spread out over 1.8 mm to a row of terminals on 50 µm centers. The outside leads narrow in the direction perpendicular to the sloping trace.</p>
+<div id="compare" class="table"></div>
+<div class="split">
+<div><h3>Another layer or a wider ribbon?</h3><p id="packing"></p><p>Extra layers require insulated crossings, landing areas for vias and a qualified stacking process. The width calculation leaves these out. Only the single-layer-per-face layouts have been routed.</p></div>
+<div><h3>The connector still has to fit</h3><p id="tail"></p><p>Route the four tails outward to separate sectors or bond each ribbon to an interposer. A switch on the connector reduces cable count after that switch. It leaves every shank lead in place.</p></div>
+</div>
+<div class="split"><div><h3>How many drivers at once?</h3>
+<p id="driverUse"></p><label for="drivers">Current drivers per face</label> <select id="drivers" aria-label="Current drivers per face"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>12</option><option>16</option></select><p id="switches"></p></div>
+<div><h3>Simultaneous contact demand</h3><div id="demand" class="table"></div>
+<p>Each nonzero contact needs its own current output for the full pulse in this example. A switch matrix on each tail can share the outputs between trials. This is a capacity check. Switching transients, leakage and driver compliance still need testing.</p></div></div>
+<details><summary>How the clearance test works</summary>
+<p>The width estimate uses inward offsets of each metal polygon until the path between pads breaks. Gaps use the closest pair of polygon boundaries on the same face. A full-width fabrication error is reserved separately for line shrinkage and gap closure.</p>
+<p>Openings require 0.15 µm of metal after overlay, half the line error and a 0.05 µm window-edge allowance. Outer edges require 1 µm of polymer after a 0.10 µm outline error and half the line error. These are illustrative screening rules. Fabrication yield needs measured distributions and foundry checks.</p>
+<p>The optimistic neck width reserves 6.5 µm for the pad column, two 1.25 µm edges and one line plus one gap per lane. Sheet resistance multiplies the approximate path length in squares. Contact impedance, return routing, compliance, coupling and connector resistance remain unmodeled.</p></details>
+</article>
+<article>
+<div class="micro">02 &nbsp; / &nbsp; ACTIVE CELL REPLAYS</div>
+<h2>How many cells can each design isolate?</h2>
+<p>Three independent synthetic geometries start with 10,000 neurons each. Each row pools the three cultures. An isolated response requires a spike at the target soma, shaft and tip, with no spike anywhere in another modeled neuron in the 0.51–15 ms scoring window.</p>
+<div id="neural" class="table"></div>
+<div class="split">
+<div><h3 id="groupTitle">Together in one command</h3><div id="group"></div></div>
+<div><h3>What changed with thinner shanks?</h3>
+<p>The cross section fell from 200 to 125 µm². Soma overlaps fell from 392 to 364 across the three cultures. The number of cells whose paths needed a redraw changed from 13,027 to 12,990. The thinner shank is also wider, and the neurites span a much larger region.</p>
+<p>These counts describe geometry. They cannot predict injury, scarring or survival. The 20 µm reduced-conductivity sheath is a fixed scenario.</p></div></div>
+<details><summary>Calibration, subset tests and limitations</summary>
+<p>We searched signed single sites, pairs and triplets within one row, then checked candidates in the connected model. We kept each winning pattern as new contacts became available. Individual counts measure the reach of this search. They do not establish a physical maximum.</p>
+<p>The 90% column retests the same commands at 10% lower delivered current with no refit. This is a separate sensitivity test. A regulated current driver with enough voltage headroom need not lose current through a resistive lead.</p>
+<p>For each eligible design and culture, we selected eight cells with disjoint contact sets and replayed 30 random proper subsets plus all-off and all-on controls. Larger groups are single combined commands. Neither test establishes statistical independence or generalization to new preparations.</p>
+<p>The 2.5 µm grid spans only two cells across the ribbon thickness. All neural results use the 5 µm stack, ideal prescribed currents, a distant return and the original synthetic membrane and synapse model. Changing process parameters here updates engineering calculations only.</p></details>
+</article>
+<article><div class="micro">03 &nbsp; / &nbsp; PROCESS DEVELOPMENT</div>
+<h2>What to qualify first</h2>
+<div class="split"><div><h3>Start at the transition</h3><p>Compare the 64- and 128-site breakouts on a shared test vehicle. Measure the outer fan-out line, closest gap, corner continuity and window registration. Compare four-terminal metal resistance and adjacent-line leakage before and after release, bending and soak.</p></div>
+<div><h3>Keep the layers symmetric</h3><p>The modeled stack has a 3.1 µm core, 0.20 µm metal on each side and two 0.75 µm overcoats. Residual stress, adhesion, edge seals, fluid uptake and the actual stiffness of patterned metal need measurements. A flexible ribbon may need a temporary carrier that changes its insertion footprint.</p></div></div>
+<div class="split"><div><img src="/models/cortex/validation/culture/fabrication/monitor.svg" style="width:100%;display:block" alt="Coupon with resistance strips, combs and registration targets. The finest row is at the top."></div>
+<div><h3>Read the coupon</h3><p>Each row tests a routing density. The left strip separates current leads (F) from voltage sense leads (S). Its 400 µm gauge reproduces the narrowest path width. The middle comb reproduces the closest line spacing. Look for unintended conduction between the two halves.</p><p>The right islands have windows shifted deliberately by up to 0.30 µm on each axis. Compare measured offsets to these targets. Each row starts at the same 0.75 µm nominal enclosure.</p><p class="micro">These are drawn dimensions. Interleaved fingers may merge on screen at small sizes.</p></div></div>
+<details><summary>Published precedents</summary><p><a href="https://www.jmir.org/2019/10/e16194/">Polymer threads and multilayer interconnects</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6010728/">Nanoscale traces on flexible recording arrays</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9168446/">Mechanical properties of neural interface polymers</a>. These are independent precedents for engineering choices. The proposed layouts have no experimental validation.</p></details>
+</article>
+<footer><span>BUILD THE SIMULATION &nbsp; / &nbsp; THIN FILM STUDY</span><span>COMPUTATIONAL PROTOTYPE &nbsp; • &nbsp; 14 DEC 2026</span></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/fabrication/load.js"></script>
+</body></html>

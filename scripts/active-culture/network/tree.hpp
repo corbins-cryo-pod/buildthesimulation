@@ -9,6 +9,10 @@ constexpr int block=50; // 0.5 ms blocks, also the minimum release delay
 constexpr double dt=.01;
 struct Pulse {int step,tip;};
 struct Track {
+#ifdef REACH_LOG
+  int hits[123]{};
+  void note(int node,int t){if(!hits[node])hits[node]=t;}
+#endif
   double somaPeak=-300;
   int body=-1,shaft=-1,tip=-1,side[2]={-1,-1},count=0;
   int lastRelease[3]={-10000,-10000,-10000};
@@ -69,7 +73,14 @@ struct Tree : Cable {
       D[i]=diag[i]+gn+gk;
       rhs[i]=cap[i]*s.v+70*gn-90*gk-75*leak[i]+current*field.source[i];
     }
-    D[soma]+=cell.ge+cell.gi;rhs[soma]-=80*cell.gi;
+#ifdef SYNAPSE_STUDY
+    if(sensitivity::site==1){
+      D[5]+=cell.ge+cell.gi;rhs[5]-=80*cell.gi;
+    }else if(sensitivity::site==2){
+      D[5]+=cell.ge;D[soma]+=cell.gi;rhs[soma]-=80*cell.gi;
+    }else
+#endif
+    {D[soma]+=cell.ge+cell.gi;rhs[soma]-=80*cell.gi;}
     for(int i=count-1;i>0;i--){
       int p=parent[i];double f=edge[i]/D[i];
       D[p]-=f*edge[i];rhs[p]+=f*rhs[i];
@@ -91,8 +102,19 @@ struct Tree : Cable {
 #ifdef COMMAND_AUDIT
       if(traceCell==&cell)recordSample(j+1,a[soma].v,a[probe].v,a[ends[0]].v,cell.ge,cell.gi);
 #endif
+#ifdef SYNAPSE_STUDY
+#ifdef SYNAPSE_OBSERVE
+      if(recording::startAddress)recording::observe(int(&cell-static_cast<const Neuron*>(recording::startAddress)),j,probe,[&](int node){return a[node].v;});
+#endif
+      if(sensitivity::masked(j))continue;
+      int t=j+1-sensitivity::onset,clockStep=j+1;
+#else
       if(j<end)continue;
-      int t=j+1;
+      int t=j+1,clockStep=t;
+#endif
+#ifdef REACH_LOG
+      for(int k=0;k<count;k++)if(a[k].v>=0)r.note(k,t);
+#endif
       r.somaPeak=max(r.somaPeak,a[soma].v);
       if(a[soma].v<-40)r.below=true;
       if(a[soma].v>=0&&r.below){
@@ -106,10 +128,10 @@ struct Tree : Cable {
           int& event=b?r.side[b-1]:r.tip;
           if(event<0)event=t;
           if(release&&r.lastRelease[b]<0){
-            cell.release.push_back({t,b});
-            r.lastRelease[b]=t;
+            cell.release.push_back({clockStep,b});
+            r.lastRelease[b]=clockStep;
           }
-        }else if(v<-40&&r.lastRelease[b]>=0&&t-r.lastRelease[b]>=200)r.lastRelease[b]=-10000;
+        }else if(v<-40&&r.lastRelease[b]>=0&&clockStep-r.lastRelease[b]>=200)r.lastRelease[b]=-10000;
       }
     }
   }

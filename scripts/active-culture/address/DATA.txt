@@ -1,0 +1,48 @@
+Eight neurons, 256 commands | Crystal Palace simulation laboratory
+==================================================================
+Start with trials.csv. Each row is a command from rest. For the narrow shank,
+bits A through H have values 1, 2, 4, 8, 16, 32, 64 and 128. They select cell
+IDs 6002, 5618, 9075, 2125, 4642, 6294, 67 and 3748 respectively. Read targets
+for actual IDs. The broad and refit screens use their own local bit positions.
+A blank targets field on the replication row means no target was specified.
+Ignore accuracy on that control. For the frozen bank only, mask 0 requests silence.
+
+frozen        All 256 sums of fixed single-target settings on the narrow shank.
+pair_search   Different search for two simultaneous targets. Reuses unchanged
+              deterministic runs. See choices.log for mask, chosen index and
+              number of candidates in the search list. Index 0 is unchanged.
+pair_coarse   Same 28 pair settings on the 5 µm mesh. Primary mesh is 2.5 µm.
+nearest       Closest pad in depth at fixed +0.5 model µA using the grounded box.
+bare, thick   0 or 50 µm electrical sheath. The local-loss mask stays fixed.
+coarse        Fixed single-cell commands on the 5 µm mesh.
+noloss        Restore 123 local cells and incident edges. Keep solid overlaps.
+broad         Independent single-target calibration with the 70 × 20 µm shank.
+fit0, fit50   Fresh search for 0 and 50 µm electrical sheaths on the narrow shank.
+subcoarse     All 32 original sums for the five-cell subset, 5 µm grid.
+adapt         32 sums with fresh 50 µm singleton settings, original bit IDs.
+subthick      Same 32 original sums, 50 µm sheath and 2.5 µm grid.
+replication   Reproduction of the prior narrow geometry and four-pad drive.
+
+Each neuron has one synthetic ID, starting at 1. Masks are 0 for available,
+1 for solid overlap and 2 for assumed local loss in the two geometry files.
+Coordinates use µm. Z is depth. Drives are coefficients in model µA by pad
+(1 through 32, shallow to deep). The initial phase has the opposite sign.
+These numerical settings are not validated for physical use.
+
+Events include every cell with a soma, shaft or terminal event. Omitted cells
+had no eligible event. Time is in 0.01 ms steps, with -1 for no crossing.
+Steps 51 through 1500 are scored. Full = soma and a main tip after shaft.
+An exact row requires every target full and no outside soma or tip event.
+Strict also requires one soma crossing, both side tips and no other detected
+shaft crossings. Summary metrics use exact unless marked strict.
+
+screen*.csv contains the short initial search, with single = 0 if no clean
+candidate was found. A level is a multiple of 0.025 model µA. Pattern types
+are defined in freeze.py. The cutoff is the potential range of the last
+included cell among the 48 screened. These logs do not measure addressability.
+narrow.plan is the frozen bank, hashed in narrow.json. fields.csv contains
+all 160 finite-volume diagnostics. Entropies use equal weight for the 256
+input words and the eight selected output bits. Other cells count in exact
+scoring. No upper bound on independent control was measured.
+
+https://github.com/corbins-cryo-pod/buildthesimulation/blob/research/neuron-validation-workstation/docs/cortex/PALACE_ADDRESSABILITY.md

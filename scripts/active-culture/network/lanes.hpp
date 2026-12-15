@@ -46,7 +46,14 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
       D[j]=ax.diag[j]+gn+gk;
       rhs[j]=ax.cap[j]*p.v+70.*gn-90.*gk-75*ax.leak[j]+amp*source[j];
     }
-    D[ax.soma]+=ge+gi;rhs[ax.soma]-=80.*gi;
+#ifdef SYNAPSE_STUDY
+    if(sensitivity::site==1){
+      D[5]+=ge+gi;rhs[5]-=80.*gi;
+    }else if(sensitivity::site==2){
+      D[5]+=ge;D[ax.soma]+=gi;rhs[ax.soma]-=80.*gi;
+    }else
+#endif
+    {D[ax.soma]+=ge+gi;rhs[ax.soma]-=80.*gi;}
     ge*=decE;gi*=decI;
     for(int j=ax.count-1;j>0;j--){
       int parent=ax.parent[j];V f=ax.edge[j]/D[j];
@@ -60,8 +67,23 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
       recordSample(s+1,a[ax.soma].v[i],a[ax.probe].v[i],a[ax.ends[0]].v[i],ge[i],gi[i]);
     }
 #endif
+#ifdef SYNAPSE_STUDY
+#ifdef SYNAPSE_OBSERVE
+    for(int i=0;i<8;i++)recording::observe(int(cells+i-static_cast<const Neuron*>(recording::startAddress)),s,ax.probe,[&](int j){return double(a[j].v[i]);});
+#endif
+    if(sensitivity::masked(s))continue;
+    int t=s+1-sensitivity::onset;
+    int clockStep=s+1;
+#else
     if(s<50)continue;
-    int t=s+1;
+    int t=s+1,clockStep=t;
+#endif
+#ifdef REACH_LOG
+    for(int j=0;j<ax.count;j++){
+      unsigned bits=_mm512_cmp_pd_mask(a[j].v,_mm512_setzero_pd(),_CMP_GE_OQ);
+      while(bits){cells[__builtin_ctz(bits)].seen.note(j,t);bits&=bits-1;}
+    }
+#endif
     for(int i=0;i<8;i++){
       auto& r=cells[i].seen;double v=a[ax.soma].v[i];
       r.somaPeak=max(r.somaPeak,v);
@@ -73,8 +95,8 @@ inline void integrate(const Tree* const* models,Neuron* cells,const Field* field
         if(tip>=0){
           int& event=b?r.side[b-1]:r.tip;
           if(event<0)event=t;
-          if(inputs&&r.lastRelease[b]<0){cells[i].release.push_back({t,b});r.lastRelease[b]=t;}
-        }else if(tip<-40&&r.lastRelease[b]>=0&&t-r.lastRelease[b]>=200)r.lastRelease[b]=-10000;
+          if(inputs&&r.lastRelease[b]<0){cells[i].release.push_back({clockStep,b});r.lastRelease[b]=clockStep;}
+        }else if(tip<-40&&r.lastRelease[b]>=0&&clockStep-r.lastRelease[b]>=200)r.lastRelease[b]=-10000;
       }
     }
   }

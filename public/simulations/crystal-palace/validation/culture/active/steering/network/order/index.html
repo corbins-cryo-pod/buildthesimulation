@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Why does the last group fail? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+#scene{cursor:default}#chapters button{padding-inline:10px}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
+.card{padding:14px;border-radius:6px;background:var(--panel)}.card b{font:clamp(26px,3.1vw,44px) Title,serif;display:block}
+.card span{font-size:15px;color:var(--dim)}.bad{color:var(--red)}.amber{color:var(--gold)}
+#dataset{margin-bottom:15px}label{color:var(--dim)}select{margin-left:7px}#frame{min-width:62px;text-align:right}#chapters{margin-bottom:8px}
+tbody tr:hover{background:#15353b}#more{margin-bottom:25px}h3{margin-top:20px}
+@media(max-width:850px){.panes{display:flex;flex-direction:column}.sidebar,figure{width:100%}.card b{font-size:33px}#chapters button{white-space:normal}h2{font-size:31px}}
+</style></head>
+<body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 P</span><nav><a href="../sensitivity/">Synaptic sensitivity</a><a href="../timing/">Timing</a><a href="../fabrication/">Polymer arrays</a><a href="../">Connected network</a></nav></header>
+<h1>Why does the last group fail?</h1>
+<p class="intro">We moved every group through all five positions. The same 15,000 targets qualified <strong>99.22%</strong> of the time in the first position and <strong>34.29%</strong> in the last. Turning off modeled synaptic transmission brought the last position back to <strong>94.98%</strong>.</p>
+<div class="row" id="dataset"><span class="micro">03 SYNTHETIC CULTURES &nbsp; / &nbsp; 10,000 CELLS EACH &nbsp; / &nbsp; 22 ms</span><label>View <select id="culture"><option value="-1">Pooled</option><option value="0">Culture A</option><option value="1">Culture B</option><option value="2">Culture C</option></select></label></div>
+<div id="chapters" role="group" aria-label="Experiments"></div>
+<div class="panes">
+<figure>
+<canvas width="1080" height="1350" id="scene" role="img" aria-label="Rotations of five pulse groups"></canvas>
+<div class="scrub"><button id="play">Replay</button><input aria-label="Animation progress" id="progress" type="range" min="0" max="1000" value="1000"><output id="frame" class="micro">100%</output></div>
+<figcaption class="micro">Computed events from fixed simulations. The spacing plot follows simulation time. Other views reveal successive comparisons.</figcaption>
+</figure>
+<div class="sidebar" aria-live="polite"><span id="label" class="micro accent"></span><h2 id="title"></h2><div id="numbers"></div><p id="context"></p><div id="smalltable" class="table"></div><p id="reading"></p></div>
+</div>
+<article><h2>Check the comparisons</h2><p>Tables follow the selected culture. Each row uses one score per neuron within that run. Repeated schedules revisit the same cells.</p><div id="more"></div></article>
+<article><h2>What counts as control?</h2>
+<div class="split">
+<div><h3>A qualifying response</h3><p>A requested cell must reach 0 mV at the soma, cross −20 mV at the main shaft and subsequently reach 0 mV at the main tip by 22 ms. Any detected 0 mV event in that cell at or before its onset disqualifies the response. A hit can still occur without the cell’s own source.</p>
+<p>An <strong>extra</strong> is any unrequested neuron reaching 0 mV in any compartment. A <strong>full extra</strong> also meets the soma, shaft and tip criterion. A local voltage crossing alone cannot establish propagation or the site of initiation.</p></div>
+<div><h3>Two kinds of access</h3><p>In the first five views each target gets a hypothetical source 3.5 µm from its initial segment and two local returns. There is no support, wiring or insertion damage. We retain every request, including three zero-current fits across 15,000 dense targets.</p><p>The final view uses simulated arrays with routed contacts and a 20 µm sheath. These smaller tests use selected cells that could be isolated individually. At 128 sites, 92 of 96 targets qualified with four spatially separated groups. Ten unintended cells had events. None of the three commands was exact. They cannot establish the fraction of an arbitrary culture under independent control.</p></div></div>
+<details><summary>Model assumptions and timing limits</summary><p>Each synthetic 500 µm cube starts at rest with 10,000 branched active neurons, 123 compartments each, and one million directed synapses before exclusions. All groups share one continuous run with 0.01 ms steps. Transmissions are disabled only in the disconnected controls. A common 22 ms endpoint leaves less observation time for later groups.</p>
+<p>The detector and release rule ignore the first 0.5 ms of the entire train. Later pulses fall inside the observation window. Transients could therefore affect position comparisons. Each rotation changes what came before as well as when the group receives its pulse. The simulations cannot separate excitation, inhibition, refractoriness and measurement effects.</p></details>
+<details><summary>What would establish independent control?</summary><p>Randomize individual on/off requests across multiple backgrounds. Repeat from varied initial states. For each cell, estimate its own response to switching and the effect on every other monitored output. Compare residual dependencies conditional on the command. Prespecify tolerances, record missing cells and validate on held-out cultures with independent measurements.</p></details>
+</article>
+<footer><span>SIMULATION LABORATORY &nbsp; / &nbsp; STUDY 06 P</span><span>14 DEC 2026 &nbsp; / &nbsp; COMPUTATIONAL RESULTS</span></footer>
+</main><script type="module" src="/models/cortex/validation/culture/order/load.js"></script></body></html>

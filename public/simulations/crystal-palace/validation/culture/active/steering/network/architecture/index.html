@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where should 256 contacts go? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+
+#switch{flex-wrap:wrap}#switch button{flex:1 1 auto;padding:8px 11px;font-size:15px}
+#switch button[aria-pressed=true]{background:#ffd080;border-color:#ffd080}
+#chapters button{white-space:normal}.tooled{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+#reading{margin-top:20px}.micro{font-size:13px}article p{max-width:85ch}textArea{padding:12px;border:1px solid var(--line);width:100%;min-height:145px;background:#041116;color:var(--ink);font:14px/1.6 Mono,monospace;border-radius:4px}
+input[type=file]{max-width:100%;display:block;padding:10px 0}a{overflow-wrap:anywhere}
+h2{font-size:clamp(31px,2.8vw,43px)}#loading[hidden]{display:none}select:disabled{opacity:.7}
+#trialResult{margin:18px 0}#trialResult:empty{display:none}
+aside{background:#0d252e;padding:20px;border-radius:6px;margin:20px 0}
+aside p:last-child{margin-bottom:0}.note{color:var(--gold)}.intro{max-width:1050px}
+@media(max-width:540px){#chapters{display:flex}#chapters button{padding:8px 4px;min-width:85px;font-size:14px}#switch button{padding:7px;font-size:14px}.panes{gap:16px}.micro{font-size:12px}#switch{gap:5px}.wrap-table{font-size:14px}#culture{max-width:60%}aside{padding:15px}h1{font-size:36px}}
+#pick,#modes,#shortcuts,#arms{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 18px}
+#pick button,#modes button{flex:1 1 auto}
+#arms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#diagram svg{display:block;width:100%;max-width:340px;margin:auto}#arms button{padding:8px 2px;font:16px Mono,monospace}
+#arms button[aria-pressed=true]{background:var(--tone);border-color:var(--tone);color:#07151b}
+.tag{font:13px Mono,monospace;letter-spacing:.06em;color:var(--green)}
+#depthFilter,#manyFilter,#builder{margin:16px 0}
+#builder{padding:15px 19px;background:var(--panel);border-radius:7px}
+#builder p{font-size:15px}
+#builder button{min-height:40px}
+select{max-width:100%}
+#route{display:flex;gap:15px;flex-wrap:wrap;margin:19px 0}
+#route label{display:block;font-size:15px}#route select{display:block;margin-top:4px}
+#cross{display:block;max-width:100%;margin:24px auto 10px;touch-action:auto;cursor:auto}
+#switchTitle{font-size:35px;margin-top:16px}
+#ops{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#mainTable th,#groups th{white-space:nowrap}article h2{margin:4px 0 18px}
+#bodyText{margin-bottom:20px}.note{color:#ffda9c}
+#previous{width:100%;border:0;height:840px}summary{padding:6px 0}
+@media(max-width:560px){button,select{padding:8px 11px}#modes,#pick{display:grid;grid-template-columns:1fr 1fr}#builder{padding:10px}#switchTitle{font-size:29px}.panes{gap:24px}#route{gap:6px}#route label{font-size:14px}.tag{font-size:12px}}
+</style></head>
+<body><main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 L</span><nav><a href="../fabrication/">Route a polymer array</a><a href="../fields/">Field studies</a><a href="../">Connected network</a></nav></header>
+<h1>Where should 256 contacts go?</h1>
+<p class="intro">Four shanks can carry 128 contacts on their front faces. Put the next 128 on the surface of the culture or on the backs of the same shanks. See which cells become reachable and what happens when several commands run together.</p>
+<p id="loading" role="status">Loading simulated responses…</p>
+<div class="panes">
+<figure>
+<canvas id="scene" width="1080" height="1350" tabindex="0" aria-label="Projection of the 3D simulation. Drag horizontally or press the left and right arrows to change the view."></canvas>
+<div class="scrub"><button id="play">Pause</button><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Move through animation"><button id="reset">Reset view</button></div>
+<figcaption id="caption" class="micro"></figcaption>
+</figure>
+<div class="sidebar">
+<div id="ops"><span class="tag">DEVICE COMPARISON</span><label>Culture <select id="culture"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label></div>
+<div id="pick" role="group" aria-label="Device"></div>
+<div class="tag">VIEW</div><div id="modes" role="group" aria-label="Study view"></div>
+<div id="depthFilter"><label>Show cell bodies <select id="depth"><option value="0">at all depths</option><option value="100">≥100 µm deep</option><option value="200">≥200 µm deep</option><option value="300">≥300 µm deep</option></select></label></div>
+<div id="manyFilter" hidden><label>Request <select id="many"></select> together</label></div>
+<div id="builder" hidden>
+<div class="tag">CHOOSE UP TO EIGHT ROWS</div>
+<p>F marks the front face, B the back and S the surface. Each row has 32 contacts. Tap an active row to free a slot.</p>
+<div id="arms" role="group" aria-label="Select contact rows"></div>
+<div id="diagram" aria-label="Top view of the four shanks and the four surface rows"></div><div id="shortcuts"><button id="base">Hybrid</button><button id="twin">Two faces</button><button id="hold">Held-out choice</button><button id="used">All supports used</button><button id="low">32-lead choice</button><button id="clear">Clear</button></div>
+<p id="status" role="status"></p><button id="exportRows">Download contact positions</button></div>
+<h2 id="switchTitle"></h2>
+<p id="bodyText"></p><div class="table" id="live"></div><p id="reading"></p>
+</div></div>
+<aside><span class="tag note">WHAT THE NUMBERS MEAN</span><p>These are simulations of three connected 10,000-cell populations. A cell counts as individually isolated if a separate command produced the required soma and axon response without a detected event in any other available cell. The screen starts each command at rest. It does not establish biological selectivity or statistical independence.</p></aside>
+<article><span class="tag">01 &nbsp; / &nbsp; ACCESS AND INTERFERENCE</span>
+<h2>How many cells can each design reach?</h2>
+<div id="mainTable" class="table"></div>
+<details style="margin-top:22px"><summary>View the contact layout and dimensions</summary><div style="overflow-x:auto;margin:16px 0"><img src="/models/cortex/validation/culture/architecture/layout.svg" alt="Hybrid perimeter array, two-sided shanks and close view of the 5 by 9 micrometre contacts" style="display:block;width:100%;min-width:860px"></div></details>
+<p>A, B and C count different cells isolated on the fine grid after trying the remaining candidate settings. The total covers 30,000 original cell positions. “Both grids” counts the original command only when it succeeded with both 2.5 and 5 µm field grids. Depth refers to the cell body, even when a distant axon initiated the response.</p>
+<div class="split"><div><h3>Geometric interference</h3><div class="table" id="burden"></div></div>
+<div><h3>Depth of isolated cells</h3><div class="table" id="deep"></div></div></div>
+<p id="summary"></p>
+<p>The shanks have 20 × 10 µm cross sections and 450 µm depth with a 50 µm taper. Each carries a 20 µm modeled tissue sheath of half the bulk conductivity. The two four-shank designs have identical tissue, material properties and contact locations on the front. The eight-shank comparison also changes the positions of the supports.</p>
+<p>The model excludes overlapping cell bodies. For each remaining cell whose original branches intersect a shank, it generates a new tree at the same soma. The counts are geometric warnings. They cannot estimate cell death, tissue strain, inflammation or chronic survival.</p></article>
+<article><span class="tag">02 &nbsp; / &nbsp; PLACEMENT</span><h2>Do the best rows transfer to a new culture?</h2>
+<p>There are 495 ways to connect eight of twelve rows. Each holdout uses two cultures to choose the rows, then measures them in the third. Each culture still gets its own command calibration. Only the physical row choice transfers.</p>
+<div class="table" id="folds"></div><p id="foldText"></p>
+<p>Each row was tested with its own contacts in the same four-shank conductor. The selector combines the sets of cells those rows reached individually, counting a repeated cell once. It retains all four shanks, even if one has no connected contacts. It cannot predict simultaneous responses for a new row selection.</p>
+<h3>What if every implanted shank has to contribute?</h3>
+<p>In two folds the unrestricted choice leaves the second shank in the tissue with no active rows. Requiring every shank to carry at least one row leaves 321 options. The held-out total drops from 238 to 230. These are sums of three different tests. Removing a shank would change the fields, tissue paths and connectivity, and requires a new simulation.</p><div class="table" id="engaged"></div>
+<h3>What if each support can carry only 32 leads?</h3><div class="table" id="limited"></div><p id="limitText"></p>
+<button id="explore">Try the row selector ↑</button></article>
+<article><span class="tag">03 &nbsp; / &nbsp; SIMULTANEOUS COMMANDS</span><h2>Which patterns survived a second test?</h2>
+<p>For each implanted layout and culture we selected eight individually successful neurons with disjoint active contacts. Thirty random subsets of the eight were requested together. A pattern passes only when all requested neurons respond fully and no extra cell fires. The same commands were tested again at a second grid spacing and with changed axon excitability, separately.</p>
+<div id="groups" class="table"></div>
+<p class="micro">Each column covers 90 random patterns per layout. Two additional controls per culture request none and all eight. The alternate model multiplies distal axon sodium conductance by 2.5, without recalibration. “All three” requires the same pattern to pass all three tests.</p>
+<h3>When requests get larger</h3>
+<label>Number requested per culture <select id="size"><option>16</option><option selected>24</option><option>32</option><option>40</option><option>48</option></select></label>
+<div class="table" id="wideTable"></div><p id="wideText"></p>
+<p>One combined command per size in each eligible culture. Each larger group includes the earlier targets. The cells are selected separately for each layout. These few groups cannot establish a maximum capacity. The “no soma” column counts extra cells with a detected event elsewhere on their tree and no detected somatic event.</p></article>
+<article><span class="tag">04 &nbsp; / &nbsp; ROUTING</span><h2>Will the wires fit?</h2>
+<p>With a separate lead for each contact, moving all surface contacts onto the backs of four shanks doubles the leads in each support. Adjust the dimensions to estimate the number of metal layers needed at a straight, 20 µm wide crossing.</p>
+<div id="route">
+<label>Line width, µm<select id="width"></select></label><label>Gap, µm<select id="gap"></select></label><label>Edge margin, µm<select id="edge"></select></label>
+</div>
+<canvas id="cross" width="1080" height="220" aria-label="Illustrative wiring cross section showing the number of parallel traces that fit in one layer."></canvas>
+<div class="table" id="limits"></div><p id="routingText"></p>
+<p>This is an optimistic width calculation. The 10 µm thickness is held fixed. The calculation ignores metal and dielectric thickness, vias, access to the pads, process tolerance, trace resistance, insulation, leakage, thermal limits and active electronics. The 9 µm pads on a 10 µm pitch leave a nominal 1 µm end gap. No fabrication process or stimulation setting has been validated.</p>
+</article>
+<article><span class="tag">05 &nbsp; / &nbsp; EXPERIMENTAL VALIDATION</span>
+<h2>What would change the design decision?</h2>
+<p>First compare the predicted spike thresholds, repetitive firing and axon propagation with independent physiological recordings. The reduced cell family reproduced only four of eight recorded spike counts in the earlier check. The three synthetic populations share the same 15 membrane variants and simplified 123-compartment geometry. The fine structure of the surrounding tissue and the long-term interface remain uncertain.</p>
+<p>For matched cultures, log the fraction of cells observed, spontaneous and sham responses, cell survival, cell-to-contact distances, and off-target axon events. Keep calibration separate from repeated held-out trials. Compare the same intended task across devices and track whether the same neurons remain reachable over time. Use the trial importer in Field Studies to score independently confirmed events.</p>
+<details><summary>Model, timing and evidence</summary>
+<p>Each 500 µm cube uses the same starting soma positions for all designs. A finite-volume conductor with insulating shanks, rectangular 5 × 9 µm contacts and five ideal grounded faces supplies the voltage at each cable compartment. A short screen tests one, two or three contacts in a row. Frozen proposals run for 15 ms through a recurrent excitatory and inhibitory network. There is no background activity. A soma crossing 0 mV and a shaft crossing −20 mV followed by a main tip crossing 0 mV count as a full response. Any non-target compartment crossing 0 mV disqualifies isolation. Detection starts at 0.51 ms. Earlier or subthreshold responses may be missed.</p>
+<p>In the pattern replays, symbols light at a responding cell’s first detected compartment crossing, classified by its final outcome. The eight-target view draws the modeled axon paths. Time after 3.15 ms runs faster. Markers are enlarged for visibility. Contact placement and membrane parameters are idealized.</p>
+<p><a href="https://www.mdpi.com/1424-8220/16/6/880">Zhao et al., Sensors (2016)</a> fabricated dual-sided microelectrodes with much larger stimulating sites. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9385157/">Shell microelectrode arrays for brain organoids</a> provide evidence for three-dimensional surface recording. Neither paper establishes the selectivity predicted here.</p>
+</details></article>
+<section id="archive"><a href="../fields/">Open the earlier field study and experimental trial scorer →</a></section>
+<footer><span>14 DEC 2026 &nbsp; / &nbsp; SIMULATION LABORATORY</span><span>RESEARCH MODEL &nbsp; · &nbsp; NO HARDWARE CONTROL</span></footer>
+</main>
+<script type="module" src="/models/cortex/validation/culture/architecture/load.js"></script></body></html>

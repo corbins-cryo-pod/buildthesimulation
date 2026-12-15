@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How many neurons can we reach? · Crystal Palace</title>
+<style>
+@import url("/models/cortex/validation/culture/replay/fonts.css");
+:root{color-scheme:dark;--ink:#f5f2e8;--dim:#b2cbd2;--line:#2a4955;--bg:#07151b;--panel:#10262e;--green:#65f2c4;--red:#ff947f;--gold:#ffd080}
+*{box-sizing:border-box}body{margin:0;border-top:4px solid var(--green);background:var(--bg);color:var(--ink);font:17px/1.48 Lab,system-ui,sans-serif}
+main{width:min(1420px,100%);margin:auto;padding:18px clamp(16px,4vw,60px) 50px}
+header,nav,.toolbar,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header,footer,.micro,small{font:13px/1.45 Mono,monospace;color:var(--dim);letter-spacing:.02em}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}nav{gap:20px}a,.accent{color:var(--green)}a{text-underline-offset:4px}
+h1,h2,h3{margin:0;font:400 32px/1.1 Title,Georgia,serif}h1{font-size:clamp(40px,5.1vw,74px);margin-top:26px;max-width:1100px}
+p{margin:12px 0;color:var(--dim)}p strong{color:var(--ink)}.intro{font-size:clamp(17px,1.55vw,21px);max-width:920px;margin:12px 0 24px}
+button,select{font:inherit;cursor:pointer;padding:9px 15px;min-height:44px;background:#0c2129;border:1px solid var(--line);border-radius:5px;color:var(--ink)}
+button:hover,select:hover,button:focus-visible,input:focus-visible{border-color:var(--green)}button[aria-pressed=true],#play{background:var(--green);border-color:var(--green);color:#07151b;font-weight:700}
+#play{min-width:90px}#chapters{display:flex;gap:6px;flex-wrap:wrap}#chapters button{flex:1;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(22px,4vw,66px);align-items:start;margin:18px 0 30px}
+figure{margin:0;min-width:0}canvas{width:100%;height:auto;display:block;touch-action:pan-y;cursor:grab;background:#0c2028;border:1px solid var(--line);border-radius:8px}
+canvas:active{cursor:grabbing}.scrub{display:flex;gap:14px;align-items:center;margin:12px 0}input{accent-color:var(--green);flex:1;min-width:60px}
+#scene{min-width:0}.sidebar{min-width:0}#switch{margin:20px 0;display:flex;gap:6px}#switch button{flex:1}
+#context{margin:12px 0 18px}h2{font-size:clamp(32px,3vw,45px)}h3{font-size:30px;margin:22px 0 12px}
+#reading{border-left:3px solid var(--gold);padding:4px 0 4px 17px;color:var(--ink);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font:13px Mono,monospace;color:var(--dim)}tr.active{background:var(--panel);color:var(--green)}
+.table{overflow-x:auto}article{border-top:1px solid var(--line);padding:26px 0 12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:12px 0 24px}.split>div{min-width:0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;color:var(--ink);font-weight:700}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:850px){.panes,.split{grid-template-columns:1fr;gap:18px}figure{width:min(100%,560px);margin:auto}#chapters{display:grid;grid-template-columns:1fr 1fr}button,select{padding:8px 10px;font-size:16px}.intro{margin-bottom:16px}body{font-size:16px}.split{gap:8px}th{font-size:12px}h1{margin-top:18px}}
+@media(max-width:470px){header{font-size:11px}h1{font-size:37px}button,select{font-size:15px}.scrub{gap:6px}#play{min-width:73px}th,td{padding:9px 4px}#switch{margin:10px 0}#chapters button{font-size:14px}}
+</style></head><body>
+<main>
+<header><span>CRYSTAL PALACE &nbsp; / &nbsp; NEURON VALIDATION &nbsp; / &nbsp; 06 J</span><nav><a href="../">Connected network</a><a href="../scaling/">32-channel study</a><a href="../fields/">Floating fields</a></nav></header>
+<h1>How many neurons can we reach?</h1>
+<p class="intro">Three simulated cultures. Ten thousand neurons in each. Compare individual control with simultaneous stimulation, then follow an unwanted response down an axon.</p>
+<div id="chapters" aria-label="Choose an experiment">
+<button data-mode="0">01 &nbsp; Individual reach</button><button data-mode="1">02 &nbsp; Dense patterns</button><button data-mode="2">03 &nbsp; Close pairs</button><button data-mode="3">04 &nbsp; Silent soma</button>
+</div>
+<p id="loading" role="status">Loading recorded responses…</p>
+<div class="panes">
+<figure>
+<canvas id="scene" width="1080" height="1350" tabindex="0" aria-label="Recorded responses in 3D. Drag horizontally or use arrow keys to rotate."></canvas>
+<div class="scrub"><button id="play">Play</button><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Replay position"><button id="reset">Reset view</button></div>
+<figcaption class="micro" id="caption"></figcaption>
+</figure>
+<div class="sidebar">
+<div class="row"><label for="culture" class="micro accent">SELECT CULTURE</label><select id="culture"><option value="0">A &nbsp;·&nbsp; 386721</option><option value="1">B &nbsp;·&nbsp; 410317</option><option value="2">C &nbsp;·&nbsp; 527119</option></select></div>
+<div id="switch"></div>
+<div id="description" aria-live="polite"><h2 id="heading"></h2><p id="context"></p><div class="table" id="table"></div><p id="reading"></p></div>
+<p id="sample" class="micro"></p>
+</div></div>
+<article>
+<div class="micro accent">RESULTS &nbsp; / &nbsp; ALL THREE CULTURES</div>
+<div class="split">
+<div><h3>Isolated targets</h3><div class="table" id="isolated"></div><p>Each cell had its own command. The final column counts 256-channel targets passing on both field grids with identical settings.</p></div>
+<div><h3>Simultaneous commands</h3><div class="table" id="dense"></div><p>Each row uses the same target list before and after fitting. Extra cells include any unrequested neuron with a post-pulse reading at or above 0 mV.</p></div>
+</div>
+<h2>Can we choose any subset?</h2>
+<p id="subset"></p><div class="table" id="patterns"></div>
+<p>Each group of eight has one target per shank. Groups of 24 use three per shank. The 24-cell extension followed an exact all-on result in culture B. The table separates sampled patterns from the exhaustive test.</p>
+</article>
+<article>
+<h2>What the recordings mean</h2>
+<div class="split"><div><h3>Unwanted axons</h3>
+<p>A soma can stay below the detector threshold while an axon terminal reaches it. With dense commands, checking every compartment found <strong>23 extra cells without a soma event before fitting and 5 after</strong>. In the close-pair challenge, that count rose from 1 to 4 despite fewer extras overall.</p></div>
+<div><h3>A target’s own branches</h3><p>All <strong>260 isolated targets</strong> showed detections on both modeled collateral branches. If the goal requires keeping both branches of the requested neuron quiet, none of these commands qualifies. No branch-specific block was modeled.</p></div></div>
+<details open><summary>Scoring and timing</summary><p>Each trial starts from rest. A full response requires the soma to reach 0 mV, the shaft probe to reach −20 mV and then the main axon tip to reach 0 mV. An exact pattern requires all requested full responses and no unrequested cell reaching 0 mV anywhere. The two target branches are scored separately. A colored point on the volume marks a neuron at its soma position, even when only its axon responded.</p>
+<p>Detection starts at 0.51 ms after the 0.50 ms waveform and ends at 15 ms. The animation slows the first few milliseconds. Illuminated segments retain the first detected event. An unlit segment may have carried a subthreshold voltage. The frames show threshold times, which cannot locate the initiation site during the pulse. Dendrites are scored but hidden in the axon view.</p></details>
+<details><summary>Currents, fields and network</summary><p>Eight fixed 20 × 10 µm supports carry 32 pads each. A 20 µm shell has half the conductivity of the bulk. The 64, 128 and 256 driver sets enable every fourth, every second and every pad. A finite-volume field feeds 123-compartment active trees with excitatory and inhibitory connections. Only somas intersecting the supports are excluded. Processes intersecting a support are regenerated. No insertion mechanics or progressive tissue changes are modeled.</p>
+<p>Each target starts with a screened command. Dense refits compare up to 100 alternatives per shank, penalizing failed targets and extras equally. Close pairs compare up to 49 candidates with priority on both targets. Commands are frozen before the 15 ms connected replay. Revised settings cannot increase the sum of absolute modeled currents. The per-pad cap is 0.5 model µA. These are numerical assumptions for a synthetic study.</p></details>
+<details><summary>How robust are the results?</summary><p>With the same commands on a coarser 5 µm grid, dense refitting changed full targets from 143 to 159 of 183 and extras from 245 to 86. Agreement across two meshes does not establish convergence. Removing synaptic transmission left the dense hit and extra totals unchanged on the 2.5 µm grid.</p><p>Three anatomical draws share the same model family. Trials have no spontaneous activity, electrode drift or measurement noise. These results measure deterministic pattern control under those assumptions. They cannot establish statistical independence, biological efficacy or an implant design limit.</p></details>
+</article>
+<footer><span>3D CULTURE &nbsp; / &nbsp; 14 DEC 2026</span><span>SYNTHETIC DATA &nbsp; · &nbsp; 15 ms PER TRIAL</span></footer></main>
+<script type="module" src="/models/cortex/validation/culture/reach/load.js"></script>
+</body></html>
