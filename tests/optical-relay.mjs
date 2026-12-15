@@ -60,3 +60,33 @@ test('Reject invalid settings and unknown presets',()=>{
  for(const v of [-1,1.1,undefined,NaN,Infinity,'0'])assert.throws(()=>evaluate({...settings('ideal'),hit:v}),RangeError);
  assert.throws(()=>settings('constructor'),RangeError);
 });
+
+import {comparisons,compare,csv} from '../public/simulations/neuron-selectivity/methods/relay/matched.js';
+test('Matched mechanisms preserve single-cell marginals but can differ in the joint observation',()=>{
+ for(const {left,right,distances} of comparisons){
+  for(const i of [1,2]){
+   close(left[i].a,right[i].a);close(left[i].b,right[i].b);
+  }
+  close(distances[1],distances[2]);
+  close(distances[0],0);
+ }
+ const transfer=compare(1,.9,0);
+ close(transfer.distances[1],0);
+ close(transfer.left[3].hostExact,.81);
+ close(transfer.right[3].hostExact,.918**2);
+ const c=compare(1,1,.1);
+ close(c.left[1].hostExact,c.right[1].hostExact);
+ close(c.left[1].c,.118);close(c.right[1].c,.1);close(c.distances[1],.018);
+ const hit=compare(.9,1,0);
+ close(hit.left[1].delta,0);close(hit.right[1].delta,.02);
+ assert.throws(()=>compare(.1,1,0),RangeError);
+});
+test('Matched-case CSV retains all eight host outcome probabilities',()=>{
+ const [header,...lines]=csv().trimEnd().split('\r\n');
+ assert.equal(lines.length,40);
+ for(const line of lines){
+  const cells=line.split(',');
+  assert.equal(cells.length,header.split(',').length);
+  close(sum(cells.slice(-8).map(Number)),1);
+ }
+});

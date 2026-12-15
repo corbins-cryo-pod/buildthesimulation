@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./relay.css">
 </head>
 <body><main>
-<header><a href="../">← Experimental methods</a><nav><a href="#compare">Comparison</a><a href="#evidence">Evidence</a><a href="#model">Model</a></nav></header>
+<header><a href="../">← Experimental methods</a><nav><a href="#compare">Comparison</a><a href="#paired">Matched cases</a><a href="#evidence">Evidence</a><a href="#model">Model</a></nav></header>
 <div class="eyebrow">Single-neuron control &nbsp; / &nbsp; Experiment 01 &nbsp; · &nbsp; Optogenetics × biohybrid</div>
 <h1>Where does selectivity break down?</h1>
 <p class="lead">A light spot selects a relay. The relay drives a host cell. When the wrong cell fires, which step failed?</p>
@@ -64,6 +64,16 @@
 </div>
 <p id="proof"></p>
 <p><b>What to measure next</b> &nbsp;Record which relay fired on the same trials as A, B and C. In this example, relay B is active during the optical errors and silent during the connection errors. More host-only trials cannot distinguish the two cases.</p>
+<h3>When do the host patterns give the error away?</h3>
+<p>These fixed comparisons change the assumptions one at a time, then together. We adjust the crossed connection so B fires equally often in the two models when A alone is requested. Now compare the <em>full pattern</em> of A, B and C.</p>
+<div class="scroll"><table><thead><tr><th>Assumption</th><th>A exact · spill</th><th>A exact · crossed</th><th>Distance · A</th><th>Distance · both</th></tr></thead><tbody id="comparisons"></tbody></table></div>
+<p>Distance is the largest difference in probability for any set of host outcomes. A zero means all eight patterns match. The A columns use the A-only request. B alone gives the same scores by symmetry.</p>
+<p><b>Try the combined command.</b> When intended transmission is 90%, both mechanisms yield the same single-cell results. Requesting both cells exposes the difference. A crossed connection can supply a second chance to activate a cell that missed its intended input.</p>
+<p><b>Keep the bystander data.</b> In the C input case, exact success is identical even though the full distributions differ. With A requested, C fires on 11.8% of trials under spill and 10% under crossed connections.</p>
+<details><summary>Matching rule and assumptions</summary>
+<p>Let <i>h</i> be the intended optical hit probability, <i>t</i> the intended transmission probability and <i>s</i> the spill probability of 0.20. For A alone, B fires with probability <i>st</i> under optical spill. With zero spill and crossed probability <i>x</i>, it fires with probability <i>hx</i>. Set <i>x = st/h</i>. All five cases use zero background. The combined case uses 90% hit, 90% transmission and 10% input to C per active relay. The fixed examples are separate from the sliders above.</p>
+<p>Each CSV row gives one command under one mechanism. All probabilities, Δ joint and total variation distance use fractions. The eight P_ABC columns give the complete host distribution.</p></details>
+<div class="actions"><button id="caseCSV">Download 40 matched cases</button><a href="./matched.js">Comparison source</a></div>
 </section>
 <section id="evidence">
 <div class="eyebrow">03 &nbsp; / &nbsp; Published evidence</div>
@@ -85,4 +95,4 @@
 <div class="actions"><a href="./model.js">Model source</a><a href="../#trials">Analyze trial data</a><a href="/simulations/optogenetics/">Optogenetics laboratory</a><a href="/simulations/biohybrid-interface/">Living bridge laboratory</a></div>
 </section>
 <footer><a href="../#archive">Research archive</a> · <a href="../../">Single-Neuron Control</a></footer>
-</main><script type="module" src="./relay.js"></script></body></html>
+</main><script type="module" src="./relay.js?v=2"></script></body></html>

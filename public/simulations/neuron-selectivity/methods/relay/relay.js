@@ -141,3 +141,10 @@ $('csv').onclick=()=>{
 };
 matched();
 render();
+
+import {comparisons,csv as matchedCSV} from './matched.js';
+const precise=v=>(100*v).toFixed(2)+'%';
+$('comparisons').innerHTML=comparisons.map(({name,left,right,distances})=>
+  `<tr><td>${name}</td><td>${precise(left[1].hostExact)}</td><td>${precise(right[1].hostExact)}</td><td>${precise(distances[1])}</td><td>${precise(distances[3])}</td></tr>`
+).join('');
+$('caseCSV').onclick=()=>download('Relay-Matched-Cases.csv',matchedCSV(),'text/csv');
