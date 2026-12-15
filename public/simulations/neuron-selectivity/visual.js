@@ -1,5 +1,5 @@
 import {summaries,fmt} from './data.js';
-const ink='#f7f3e5',soft='#aac4cb',fog='#70949e',aqua='#69f7cd',ice='#86d7ff',fire='#ff866f',sun='#ffd181',grid='#2c4a53',pi=Math.PI;
+const ink='#f7f3e5',soft='#d2c5af',fog='#929087',aqua='#92ddc5',ice='#9fcbee',fire='#ff907b',sun='#ffd181',grid='#635e54',pi=Math.PI;
 const clip=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>clip(x)*clip(x)*(3-2*clip(x));
 const sprites=new Map();
 function sprite(c){
@@ -53,19 +53,19 @@ export function paint(canvas,chapter,D,m,f,angle,mask){
   }
   const cube=Array.from({length:8},(_,i)=>project(i&1?500:0,i&2?500:0,i&4?500:0));
   for(let i=0;i<8;i++)for(const h of [1,2,4])if(!(i&h)){
-   const v=cube[i],u=cube[i+h];line(v[0],v[1],u[0],u[1],(v[2]+u[2])>0?'#8ac2c97a':'#6eabb133',1.25);
+   const v=cube[i],u=cube[i+h];line(v[0],v[1],u[0],u[1],(v[2]+u[2])>0?'#e6d8bb99':'#d5c4a54d',1.25);
   }
   for(let i=1;i<10;i++){
    for(let j=0;j<2;j++){
     const u=j?project(i*50,0,500):project(0,i*50,500),v=j?project(i*50,500,500):project(500,i*50,500);
-    line(u[0],u[1],v[0],v[1],'#78c1cc18',1);
+    line(u[0],u[1],v[0],v[1],'#d5c4a521',1);
    }
   }
   const time=timing?2200*Math.pow(p,2.6):syn?(p<.72?100+790*p:669+(p-.72)*1531/.28):0;
   const scan=500*(.5-.5*Math.cos(f*2*pi));
   if(intro){
    const l=[[0,0],[0,500],[500,500],[500,0],[0,0]].map(([x,y])=>project(x,y,scan));
-   path(l,'#62f9cf0b',1,true);path(l,'#8df3d453',1.2);
+   path(l,'#ffd1810d',1,true);path(l,'#ffd18199',1.2);
   }
   const loc=i=>project(pos[3*i],pos[3*i+1],pos[3*i+2]);
   const highlights=[];
@@ -77,7 +77,7 @@ export function paint(canvas,chapter,D,m,f,angle,mask){
     if(state&&time-first<18)halo(x,y,22,col,.7);
    }else if(intro){
     const dist=Math.abs(pos[3*i+2]-scan);
-    halo(x,y,3.7+depth*5.4,dist<13?aqua:ice,dist<13?.8:.14+depth*.46)
+    halo(x,y,3.7+depth*5.4,dist<13?sun:ink,dist<13?.93:.14+depth*.49)
    }else{
     if(implant&&g.flag[i]!==0){highlights.push([x,y,g.flag[i]===3?sun:fire]);continue}
     rect(x,y,1.55+depth,1.55+depth,depth>.5?'#82bac459':'#48798957');
@@ -89,15 +89,16 @@ export function paint(canvas,chapter,D,m,f,angle,mask){
     const half=(Y)=>[[x-w,Y,0],[x+w,Y,0],[x+w,Y,400],[x,Y,450],[x-w,Y,400],[x-w,Y,0]].map(v=>project(...v));
     const front=half(y-h),back=half(y+h);
     for(let j=0;j<5;j++)path([back[j],back[j+1],front[j+1],front[j]],j===0?'#ffebc0':'#8b6f43',1,true);
-    path(front,'#344b50',1,true);path(front,'#e3c799',1.7);
+    path(front,'#46433f',1,true);path(front,'#e3c799',1.7);
    }
    for(const [x,y,z] of g.sites){const [u,v]=project(x,y,z);rect(u-1.9,v-2,3.8,4.6,sun);halo(u,v,9,sun,.6)}
    if(intro){
     const [x,y]=loc(6001);
-    halo(x,y,40,aqua);disk(x,y,4.5,ink);ring(x,y,11,aqua,2);ring(x,y,17+7*Math.sin(f*8*pi),aqua+'90');
+    halo(x,y,43,sun);disk(x,y,5,ink);ring(x,y,12,sun,2.5);ring(x,y,19+7*Math.sin(f*8*pi),sun+'ba');
     const flip=x>400?-1:1,tx=x+flip*187;
-    path([[x+flip*11,y-10],[x+flip*64,y-63],[tx,y-63]],aqua,1.45);
-    text('CELL 6002',tx,y-83,19,aqua,flip<0?'left':'right');
+    path([[x+flip*11,y-10],[x+flip*64,y-63],[tx,y-63]],sun,2);
+    rect(flip<0?tx:tx-144,y-101,144,37,sun);
+    text('CELL 6002',tx-flip*72,y-82,22,'#232321','center');
     label('100 µm',24,541,ink);line(24,558,24+100*scale,558,ink,2);
     // The cube side is 500 µm. The independent scale below is 100 µm.
     return 'Cell 6002 responded alone in its single-target trial. The moving plane marks depth.';

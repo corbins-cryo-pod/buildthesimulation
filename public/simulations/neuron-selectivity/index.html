@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07171d">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/styles/theme.css?v=2">
+<script src="/scripts/theme.js?v=3"></script>
+<link rel="stylesheet" href="/styles/technical-publication.css">
 <title>One in 10,000 · Can we control individual neurons? | Build the Simulation</title>
 <meta name="description" content="An interactive investigation of single-neuron stimulation. Follow human recordings, active cable simulations and electrode designs across 17 animated chapters.">
 <link rel="canonical" href="https://buildthesimulation.com/simulations/neuron-selectivity/">
@@ -19,24 +22,27 @@
 </defs></svg>
 <main id="experience">
 <header class="mast">
-<a class="brand" href="/simulations/"><svg viewBox="0 0 38 38" aria-hidden="true"><g transform="translate(19,19)" stroke="currentColor" stroke-width="1.5" fill="none"><circle r="15"/><circle r="8" stroke-dasharray="8 4"/><path d="M-19 0h12M0-19v12M19 0H7M0 19V7"/><circle r="2.6" fill="currentColor"/></g></svg>Build the Simulation</a>
-<span class="division">Neural engineering &nbsp; / &nbsp; 01</span>
+<a class="brand" href="/">Build the Simulation</a>
+<nav aria-label="Simulation navigation">
+<a href="/simulations/">Simulations</a>
 <button id="map"><svg><use href="#mapIcon"/></svg>Research map</button>
-<button id="sources" aria-label="Open the evidence library"><svg><use href="#papers"/></svg><span>Evidence</span></button>
+<button id="sources" aria-label="Open the evidence library"><svg><use href="#papers"/></svg>Evidence</button>
+<button data-theme-toggle type="button">Theme</button>
+</nav>
 </header>
 <div class="spread" id="spread">
 <article>
-<div class="label kicker"><span id="num">01</span><span id="branch">Define control</span></div>
+<div class="label kicker"><span>Chapter <span id="num">01</span></span><span id="branch">Define control</span></div>
 <h1 id="headline" aria-live="polite">One in <em>10,000</em></h1>
 <p id="body">Can an electrode make one neuron fire while 9,999 others stay quiet? And can we choose a different combination on every pulse?</p>
 <div id="stat"><b id="metric"></b><span id="unit"></span></div>
 <div class="actions">
 <button class="primary" id="tour"><svg><use href="#play"/></svg>Play tour</button>
-<button id="inspect">Open study<svg><use href="#arrow"/></svg></button>
+<button id="inspect"><svg><use href="#papers"/></svg>Open study</button>
 </div>
 </article>
 <section class="figure" aria-label="Interactive figure">
-<div class="figureTop"><span class="label" id="kind">3D model</span><button id="rotate" title="Reset rotation"><span>↻</span> Drag to rotate</button></div>
+<div class="figureTop"><span class="label" id="kind">3D model</span><button id="rotate" title="Reset rotation" aria-label="Reset rotation"><span>↻</span> Drag to rotate</button></div>
 <div class="stage"><canvas id="canvas" role="img" aria-labelledby="scene caption"></canvas><div id="message" role="status">Preparing the replay…</div></div>
 <div id="options"></div>
 <div class="caption"><span id="scene"></span><span id="caption"></span></div>
@@ -54,8 +60,8 @@
 <div class="row under"><span id="now"></span><button id="jump"></button></div>
 </footer>
 <section class="more">
-<div><h2>How to read this result</h2><p id="note"></p><button class="textbtn" id="methods">Evidence &amp; methods <span>↗</span></button></div>
-<div><h2>Still open</h2><p id="ask"></p><button class="textbtn" id="showMap">Explore the question tree <span>↗</span></button></div>
+<div><h2>How to read this result</h2><p id="note"></p><button class="textbtn" id="methods">Evidence &amp; methods</button></div>
+<div><h2>Still open</h2><p id="ask"></p><button class="textbtn" id="showMap">Explore the question tree</button></div>
 </section>
 <div class="end"><a href="/simulations/">All simulations</a><span>Build the Simulation &nbsp; / &nbsp; Research series</span><button id="copy">Copy chapter link</button></div>
 </main>
