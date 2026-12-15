@@ -7,7 +7,7 @@ export const simulationIndexGroups = [
       {
         title: "Experimental Stimulation Methods",
         href: "/simulations/neuron-selectivity/methods/",
-        desc: "Compare six ways to target neighboring cells, score paired trials and explore the research archive."
+        desc: "Compare optogenetics, nanoparticles, nanowires and biohybrid relays. Score paired trials and explore the research archive."
       },
       {
         title: "Single-Neuron Control",

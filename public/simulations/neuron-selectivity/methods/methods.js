@@ -1,20 +1,113 @@
 import {score} from './score.js';
 const el=id=>document.getElementById(id);
 const methods=[
-['Mapped electrical','Radivojevic et al. · 2016','https://pubmed.ncbi.nlm.nih.gov/27510732/','Cultured neurons can have highly excitable axonal sites. A contact near the soma may miss the most selective site.','Compare soma-nearest and mapped axonal contacts. Hold out neighboring cells when choosing the contact.','Does the apparent advantage vanish when distant axons and delayed responses count?','<path d="M40 153H475 M190 152v-18h48v18" stroke-width="6"/><path d="M184 127q30-49 61 0M165 124q50-80 100 0"/>'],
-['Two-photon optical','Packer et al. · 2015','https://www.nature.com/articles/nmeth.3217','Two-photon optogenetics and simultaneous calcium imaging enabled cellular targeting in mouse cortex. This requires photosensitive cells and optical access.','Compare predicted optical footprints with measured responses. Verify spike timing electrically on a subset and include light-only controls.','Does B respond without direct illumination? Separate optical spillover from network recruitment.','<path d="M78 10L145 99L210 10Z" fill="#e3ca70" fill-opacity=".25"/><circle cx="145" cy="99" r="9" fill="#f7d48c"/>'],
-['Membrane-bound gold','Carvalho-de-Souza et al. · 2015','https://doi.org/10.1016/j.neuron.2015.02.033','Gold nanoparticles attached to neurons enabled light-evoked excitation. Localization to a membrane is a different constraint from focusing light.','Compare equally illuminated labeled and unlabeled cells. Track local temperature and membrane integrity independently of spiking.','If neighboring unlabeled cells respond just as often, localization has failed the selectivity test.','<path d="M85 9L126 73M177 9L151 67"/><g fill="#ffca64"><circle cx="122" cy="77" r="5"/><circle cx="139" cy="68" r="5"/><circle cx="156" cy="70" r="5"/></g>'],
-['Vertical nanowires','Robinson et al. · 2012','https://www.nature.com/articles/nnano.2011.249','Vertical nanowire arrays demonstrated intracellular electrical interfaces in cultured neurons. Stable access across many cells remains a separate question.','Compare intracellularly coupled sites with neighboring extracellular sites. Recheck coupling and cell health over time.','Count every lost interface. Does the gain persist when failures remain in the denominator?','<path d="M50 159H470M134 159v-51M146 159v-54M158 159v-50" stroke-width="5"/>'],
-['Focused ultrasound','Yoo et al. · 2022','https://www.nature.com/articles/s41467-022-28040-1','Experiments with cultured cortical neurons support a mechanosensitive contribution to ultrasound excitation. They do not establish single-cell addressing.','Treat this as an exploratory comparison. Map the acoustic footprint, temperature and mechanically induced recording artifacts against sham trials.','Does recruitment follow the entire focus even when targeting one cell? Count every responsive neighbor.','<path d="M43 5Q145 50 247 5M69 32Q145 66 221 32M97 59Q145 79 193 59M115 78Q145 96 175 78"/>'],
-['Electrical + thermal','Proposed combination · photothermal precedent','https://doi.org/10.1016/j.neuron.2015.02.033','Hypothesis from hybrid electro-thermal current steering. A localized thermal change might shift electrical excitability enough to separate nearby cells. The sign and size of that shift are unknown.','Compare sham, electrical only, thermal only and paired conditions. Include a spatially displaced thermal control. Track temperature, recovery and response timing.','Reject a selectivity gain if the paired condition merely increases population firing, or if the effect persists with displaced heating.','<circle cx="145" cy="98" r="46" fill="#ed8b47" fill-opacity=".3"/><path d="M30 150H480M186 150v-18h51v18" stroke-width="6"/>']
+ {
+  name:'Optogenetics', selector:'Light pattern', title:'Can a spot of light select one cell body?',
+  paper:'Shemesh et al. · 2017', doi:'10.1038/s41593-017-0018-8',
+  evidence:'In mouse brain slices, two-photon holography and a light-sensitive protein concentrated at the cell body enabled precise single-cell stimulation. Illuminating several neighbors together sometimes triggered an unintended spike.',
+  test:'Hold the light targets fixed. Compare each cell alone with both together and monitor a third, untargeted cell. Check spike timing with an independent recording.',
+  failure:'Does the third cell fire only when both spots are on?',
+  links:[['Open the Optogenetics Laboratory','/simulations/optogenetics/']],
+  single:'Aim the patterned light at cell X. The neighboring cell also carries the light-sensitive protein. Check whether scattered light or the network recruits it.',
+  both:'Use both spots together. Two individually selective spots may still drive an extra cell when combined.'
+ },
+ {
+  name:'Nanoparticles', selector:'Particle placement', title:'Can two cells share a field but respond separately?',
+  paper:'Kim et al. · 2025', doi:'10.1038/s41565-024-01798-9',
+  evidence:'Magnetoelectric nanodiscs convert a changing magnetic input into local electrical polarization. Researchers observed depolarization in neurons bearing the discs. The study leaves open how to choose between two cells carrying identical particles.',
+  test:'Start with two cells carrying the same discs. Compare them with an unlabeled neighbor and a field-off control. Test whether either cell can be selected alone without moving or replacing the particles.',
+  failure:'If switching the request leaves the physical input unchanged, what could tell the two cells apart?',
+  single:'Request X only. Both cells carry identical discs in one shared field. Switch the request to the other cell and notice that the field stays the same. This design lacks a separate input for each cell.',
+  both:'The shared field reaches both sets of discs. Even if both cells respond, the two single-cell commands still need separate tests.'
+ },
+ {
+  name:'Nanowires', selector:'Contact position', title:'Does each contact keep access to the same neuron?',
+  paper:'Robinson et al. · 2012', doi:'10.1038/nnano.2011.249',
+  evidence:'Vertical nanowire arrays enabled intracellular stimulation and recording in cultured neurons. Separate electrical channels let the experimenter choose a pad. The cell coupled to each pad must be verified independently.',
+  test:'Identify the same two cells across sessions. Track the response to each pad alone and both together. Retain failed contacts in the counts and report any change in cell identity.',
+  failure:'Can the same pad still select A after the interface has drifted?',
+  single:'Activate only the pad beneath X. Check which cell responds and whether a nearby process also touches the pad.',
+  both:'Drive both pads. Compare firing with each pad alone to detect interactions or lost contact.'
+ },
+ {
+  name:'Biohybrid', selector:'Living connection', title:'Can a light-controlled relay deliver a spike to one host cell?',
+  paper:'Adewole et al. · 2021', doi:'10.1126/sciadv.aay5347',
+  evidence:'In culture, illuminating one group of neurons produced time-locked calcium signals in a second group connected by engineered axons. This showed transmission between groups. Single-cell specificity remains open.',
+  test:'Compare direct optical targeting with optical stimulation of two proposed living relays. Record the relay and host responses separately. Repeat the four commands over time to detect changes in connectivity.',
+  failure:'If the correct relay fires, does its output reach the wrong host cell as well?',
+  links:[['Explore the living bridge','/simulations/biohybrid-interface/'],['Explore axon selectivity','/simulations/biohybrid-axon-interface/']],
+  single:'Illuminate relay X. The dashed branch represents a possible connection to the other host neuron. An accurately selected relay can still activate both host cells.',
+  both:'Illuminate both relays. Check whether each host neuron receives its intended signal and whether the same connections persist over time.'
+ }
 ];
-function select(i){
- const [name,ref,url,evidence,test,limit,shape]=methods[i];
- Array.from(el('choices').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
- document.querySelector('svg').innerHTML='<g fill="none" stroke="#a4cec1" stroke-width="3">'+[145,377].map((x,k)=>'<g transform="translate('+x+' 99)"><path d="M-27 0L-65 -19L-83 -10M-65 -19L-73 -46M-15 -24L-40 -52L-30 -72M28 1Q47 17 80 7L104 12M80 7L88 -9"/><circle r="30" fill="#173c39"/><text x="0" y="7" fill="#fff" stroke="none" text-anchor="middle" font-size="22">'+(k?'B':'A')+'</text></g>').join('')+'<g stroke="#ffcc7a">'+shape+'</g></g>';
- el('detail').innerHTML='<p class="label">'+(i===5?'Speculative mechanism':'Published observation')+'</p><h3>'+name+'</h3><p>'+evidence+' <a href="'+url+'">'+ref+' ↗</a></p><b>Proposed comparison</b><p>'+test+'</p><p class="flag">'+limit+'</p>';
+const commands=[['00','Silence'],['10','A only'],['01','B only'],['11','Both']];
+let selected=0,request='10';
+const gold='#ffd180',idle='#709a92',sea='#b3d7c9';
+const positions=[136,364];
+function text(x,y,word,size=16,color=sea){
+ return `<text x="${x}" y="${y}" fill="${color}" text-anchor="middle" font-family="monospace" font-size="${size}">${word}</text>`;
 }
-methods.forEach(([name],i)=>{const b=document.createElement('button');b.textContent='0'+(i+1)+'   '+name;b.onclick=()=>select(i);el('choices').append(b)});select(0);
+function neuron(x,id){
+ return `<g transform="translate(${x} 150)" stroke="${sea}" fill="none" stroke-width="2.5" stroke-linecap="round">
+ <path d="M-27 -13Q-51 -15 -64 -39L-91 -46M-64 -39L-58 -60M-53 -24L-78 -17M-30 9L-66 14L-84 5M-66 14L-80 31
+ M24 -22L49 -47L46 -63M49 -47L69 -51M31 6Q52 21 67 15T95 17M67 15L83 0M23 22L52 42L68 38M52 42L52 52"/>
+ <path d="M-32 0C-35 -27 -13 -36 5 -33S36 -18 33 2S19 34 -4 33S-34 20 -32 0Z" fill="#20544c"/>
+ <circle r="20" stroke-width="1" stroke="#618e82"/></g>${text(x,157,id,22,'#fff')}`;
+}
+function actuator(x,i,kind,active){
+ const color=active?gold:idle;
+ const input=text(x,25,['FOCUS','', 'PAD','RELAY'][kind]+' '+('AB'[i]),16,color);
+ const beam=y=>`<path d="M${x-39} 37H${x+39}L${x} ${y}Z" stroke="${color}" fill="${color}" fill-opacity="${active ? .21 : 0}"/>`;
+ switch(kind){
+  case 0:return input+beam(122)+`<circle cx="${x}" cy="122" r="11" stroke="${color}" stroke-width="2" fill="${color}" fill-opacity="${active ? .65 : 0}"/>`;
+  case 1:return Array.from({length:9},(_,k)=>{
+    const a=2*Math.PI*k/9;
+    return `<ellipse cx="${x+40*Math.cos(a)}" cy="${150+40*Math.sin(a)}" rx="6" ry="3.5" fill="${color}" stroke="#183c39"/>`;
+  }).join('');
+  case 2:return `<g stroke="${color}" stroke-width="4"><path d="M${x-45} 213h90M${x-15} 213v-37M${x} 213v-38M${x+15} 213v-37"/></g>`+text(x,240,'PAD '+'AB'[i],16,color);
+  case 3:return input+beam(62)+`<g stroke="${color}" stroke-width="2.5" fill="none">
+   <circle cx="${x}" cy="66" r="12" fill="#173c39"/><path d="M${x-25} 52l14 10M${x+25} 52l-14 10M${x} 78v26m-8 6l8 -6 8 6"/>
+   <path d="M${x} 87 Q250 ${i?148:34} ${positions[1-i]+(i?22:-22)} 113" stroke-dasharray="4 6" opacity=".8"/></g>`;
+ }
+}
+function renderPath(){
+ const shared=selected===1,any=request!=='00',color=any?gold:idle;
+ const field=shared?text(250,24,'SHARED MAGNETIC FIELD',16,color)+[0,1,2].map(n=>
+  `<path d="M54 ${49+n*12}h392l-10 -5m10 5l-10 5" stroke="${color}" stroke-width="2" fill="none"/>`).join(''):'';
+ const m=methods[selected];
+ const note=!any?'Leave the input off. Measure spontaneous spikes in both cells and their neighbors over the same observation window.':
+  request==='11'?m.both:m.single.replace('X',request==='10'?'A':'B');
+ el('diagram').innerHTML=field+positions.map((x,i)=>neuron(x,'AB'[i])).join('')+
+  positions.map((x,i)=>actuator(x,i,selected,shared?any:request[i]==='1')).join('')+
+  (selected===2?'':text(250,239,['TWO-PHOTON TARGETING','MAGNETOELECTRIC NANODISCS','','PROPOSED RELAYS TO HOST CELLS'][selected],15));
+ el('diagram').setAttribute('aria-label',m.name+'. '+note);
+ el('pathNote').textContent=note;
+ Array.from(el('requests').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(commands[i][0]===request)));
+}
+function select(i){
+ selected=i;
+ const m=methods[i];
+ Array.from(el('choices').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+ el('detail').innerHTML=`<p class="label">Published observation</p><h3>${m.title}</h3>
+ <p>${m.evidence}</p><p class="source"><a href="https://doi.org/${m.doi}">${m.paper} ↗</a></p>
+ <p class="label">Proposed comparison</p><p>${m.test}</p>
+ <p class="flag"><b>Key question</b>${m.failure}</p>
+ <div class="tools">${(m.links||[]).map(([label,url])=>'<a href="'+url+'">'+label+' →</a>').join('')}</div>`;
+ renderPath();
+}
+methods.forEach((m,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<small>0'+(i+1)+' / '+m.selector+'</small>'+m.name;
+ b.onclick=()=>select(i);
+ el('choices').append(b);
+});
+commands.forEach(([bits,name])=>{
+ const b=document.createElement('button');
+ b.textContent=name;
+ b.onclick=()=>{request=bits;renderPath()};
+ el('requests').append(b);
+});
+select(0);
 const example=['command,A,B,extra','00,0,0,0','10,1,0,0','01,0,1,0','11,1,1,0','00,0,0,0','10,1,1,0','01,0,1,1','11,0,0,0'].join('\n');
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function clearResults(){el('scores').replaceChildren();el('readout').textContent='';el('export').disabled=true;el('status').textContent='Analyze to refresh results'}
