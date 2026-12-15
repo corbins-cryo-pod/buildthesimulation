@@ -1239,5 +1239,17 @@ export default {
         "Cortical surface"
       ]
     }
+  ],
+  "94-subsense-company-brief": [
+    {
+      "name": "Non-surgical nanoparticle BCI (nanoBCI)",
+      "stage": null,
+      "regulatory": "R",
+      "evidenceUrl": "https://www.businesswire.com/news/home/20260915540008/en/Subsense-Defines-a-New-Category-of-AI-Native-NanoBCI-Advancing-a-New-Path-to-BCIs-Without-Surgery",
+      "notes": "Preclinical; no human data reported. Company projections of safety assessment through 2028 and approval around 2031 are company statements, not demonstrated results.",
+      "interfaces": [
+        "Other"
+      ]
+    }
   ]
 };
