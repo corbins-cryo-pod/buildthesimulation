@@ -41,6 +41,8 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 | Function | Restores central vision in geographic atrophy due to age-related macular degeneration [1] |
 | Target tissue | Subretinal space under the atrophic lesion [1] |
 
+**EU health technology assessment (Nov 23, 2026):** The European Commission selected PRIMA Products for joint clinical assessment under the EU HTA Regulation [7]. The assessment is separate from CE marking. EU Member States still make their own pricing and reimbursement decisions [8].
+
 ## Geometry and architecture
 
 | Field | Value and source scope |
@@ -143,3 +145,5 @@ The implant and glasses as used in the PRIMAvera trial.
 4. [Science Corporation, 36-month PRIMAvera results, October 5, 2026](https://science.xyz/news/long-term-prima-results/).
 5. [Palanker et al., simultaneous perception of prosthetic and natural vision, Nature Communications 2022](https://www.nature.com/articles/s41467-022-28125-x).
 6. [Jensen et al., maximizing the fidelity of a photovoltaic subretinal prosthesis, Journal of Neural Engineering 2026](https://doi.org/10.1088/1741-2552/ae6d77).
+7. [European Commission, PRIMA selection for joint clinical assessment, November 23, 2026](https://ec.europa.eu/newsroom/sante/newsletter-archives/81762).
+8. [European Commission, joint clinical assessment for medical devices](https://health.ec.europa.eu/health-technology-assessment/implementation-regulation-health-technology-assessment/joint-clinical-assessments-medical-devices-and-vitro-diagnostic-medical-devices_en).
