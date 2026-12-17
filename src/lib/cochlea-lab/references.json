@@ -410,7 +410,7 @@
     "<h2>Geometry and computation</h2>",
     "<p>The four controls of a cubic Bézier curve come from the assignment in <strong>Nerve</strong>. For each group one endpoint is common, the interior controls spread the paths and the other endpoints are the nine cell centers. Sample 384 chords, estimate cumulative length and resample 97 points at equal arc increments. The default path in <strong>Nerve</strong> uses a coarser display sampling of the same cubic. Paths can cross. The volume conductor is homogeneous and ignores the presence of the other fibers.</p>",
     "<p>The disks lie on an insulating plane below the lowest sampled point in each group. Their line is perpendicular to the projected vector between the common terminal and the mean soma center. Its midpoint projects to the mean of the nine halfway points, plus the selected lateral shift. The minimum plane gap is 0.45 mm by default. This gap is the vertical separation to the lowest sampled point, which can be offset from the disk center.</p>",
-    "<p>The uniform conductor, 0.2 mm disk radius, 0.8 mm contact pitch, passive cable constants and disk integral come from <strong>Implant</strong>. A 100 µA, cathodic-leading biphasic pulse has two 40 µs phases and an 8 µs zero-current gap. The comparison uses the largest signed membrane change at 40 µs on each path, then ranks the nine values. This differs from the midpoint peaks on the straight reference cables.</p>",
+    "<p>The uniform conductor, 0.2 mm disk radius, 0.8 mm contact pitch, passive cable constants and disk integral come from <strong>Current spread</strong>. A 100 µA, cathodic-leading biphasic pulse has two 40 µs phases and an 8 µs zero-current gap. The comparison uses the largest signed membrane change at 40 µs on each path, then ranks the nine values. This differs from the midpoint peaks on the straight reference cables.</p>",
     "<p>For voltage change u and extracellular potential e, the model uses</p>",
     "<p><strong>∂u/∂t = D ∂²(u + e)/∂s² − u/τ</strong></p>",
     "<p>Here s is arc length. The sealed case mirrors the total intracellular voltage at the endpoints so that axial current vanishes. The held case fixes u = 0 there. A discrete cosine basis diagonalizes the first system. A sine basis on the interior nodes handles the second. Each mode is integrated analytically over the rectangular pulse. The distinction between the two solutions measures the sensitivity to how the process is truncated.</p>",
@@ -425,7 +425,7 @@
   ],
   "help": [
     "<h1>Human cochlea</h1>",
-    "<p>Open <strong>Array</strong> to explore a virtual implant. Open <strong>Spiral</strong> to follow a sound into the ear. The lab loads scans, recordings and nerve data as you use them. A current browser with WebGL enables full 3D controls.</p>",
+    "<p>Choose a gold contact in <strong>Array</strong>, then select <strong>Next</strong> to compare its pulse response with the position of the nearest nerve cell. Choose <strong>Follow a sound</strong> for a nine-step tour from the eardrum to the auditory nerve and the sound analyzer. The lab loads scans, recordings and nerve data as you use them. A current browser with WebGL enables full 3D controls.</p>",
     "<h2>Listen and explore</h2>",
     "<ol>",
     "<li>Under <strong>Spiral</strong>, choose <strong>Sweep</strong> to move from 4 kHz toward 125 Hz. Choose <strong>Listen</strong> during a sweep to hear it. Sound is off at startup. Set a comfortable device volume before playing a tone.</li>",
@@ -446,7 +446,7 @@
     "<li>On a narrow screen, look below the model for its controls. If WebGL is unavailable, the reference plates are static. The data plots remain available.</li>",
     "</ul>",
     "<h2>What can be tested?</h2>",
-    "<p><strong>Scan</strong> includes two registered scans, with labels, of one human temporal bone. <strong>Studies</strong> compares three independent collections. <strong>Implant</strong> measures passive voltage changes in an idealized geometry. <strong>Spikes</strong> contains guinea pig recordings with two sets of spike detections. No human cell in the atlas is identified as the source of any spike.</p>",
+    "<p><strong>Scan</strong> includes two registered scans, with labels, of one human temporal bone. <strong>Studies</strong> compares three independent collections. <strong>Current spread</strong> measures passive voltage changes in an idealized geometry. <strong>Spikes</strong> contains guinea pig recordings with two sets of spike detections. No human cell in the atlas is identified as the source of any spike.</p>",
     "<p>This is educational research software. It does not provide a diagnosis, an implant plan or clinical settings.</p>"
   ],
   "histology": [

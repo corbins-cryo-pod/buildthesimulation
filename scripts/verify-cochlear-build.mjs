@@ -15,6 +15,12 @@ assert.match(html, /class="[^"]*\bbrief-name\b/);
 assert.match(html, /id="cochlea-lab"/);
 assert.doesNotMatch(html, /component-url="\/_astro\/CochlearLaboratory\./);
 assert.match(html, /id="cochlea-template"/);
+// Astro must preserve the native title slot inside the shadow template.
+assert.match(html, /<h1[^>]+slot="heading"/);
+assert.match(html, /<slot[^>]+name="heading"/);
+for (const id of ['startTour', 'chapters', 'priorPlate', 'progress', 'nextPlate']) {
+  assert.ok(html.includes('id="' + id + '"'), 'Missing laboratory navigation ' + id);
+}
 linked(html, 'references/');
 const base = root + '/assets/cochlea-lab/v1/';
 const files = [

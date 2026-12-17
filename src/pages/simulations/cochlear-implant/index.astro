@@ -3,6 +3,8 @@ import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/company-brief.css';
 import instrument from '../../../lib/cochlea-lab/instrument.css?inline';
 
+// Emit a native slot in the shadow template instead of an Astro content slot.
+const HeadingSlot = 'slot';
 const route = '/simulations/cochlear-implant/';
 const resources = [
   ['01', 'Specimens', 'Reference plates', 'references/', 'Compare the model with human temporal bone scans, histology and electron micrographs.'],
@@ -11,34 +13,10 @@ const resources = [
   ['04', 'Recordings', 'Single-fiber responses', '#trains/0', 'Compare recorded guinea pig trials at different pulse rates. The recordings are independent of the simulated array.'],
 ];
 ---
-<Layout pageTitle="Cochlear Implant Laboratory" compactHeader
+<Layout pageTitle="Cochlear Implant Laboratory" compactHeader wide
   description="Explore a 3D cochlea, place a 16-contact implant and compare passive responses across 31,500 synthetic auditory nerve paths. Inspect human scans, hair cells, synapses and experimental recordings.">
-  <article class="company-brief cochlea-cover" id="top-of-brief">
-    <div class="brief-edition">
-      <a href="/simulations/">Simulations <span>/</span> Auditory system</a>
-      <a href="#cochlea-lab">Open the model ↓</a>
-    </div>
-    <header class="brief-cover">
-      <div class="brief-cover-grid">
-        <div class="brief-title-block">
-          <h1 class="brief-name" lang="en">Cochlear Implant Laboratory</h1>
-          <p class="brief-deck">Choose a contact on the implant. Does the nearest nerve cell show the largest response?</p>
-        </div>
-        <aside class="brief-company" aria-label="Model details">
-          <dl class="brief-facts">
-            <div><dt>Specimen</dt><dd>Human cochlea</dd></div>
-            <div><dt>Interface</dt><dd>16 ring contacts</dd></div>
-            <div><dt>Population</dt><dd>31,500 synthetic nerve fibers</dd></div>
-          </dl>
-          <a class="brief-official" href="#electrodes/0" data-lab-link>Explore the array <span aria-hidden="true">↓</span></a>
-          <a class="brief-official" href="#corti/0" data-lab-link>Examine the hair cells <span aria-hidden="true">↓</span></a>
-          <a class="brief-official" href="#scan/0" data-lab-link>Slice a human scan <span aria-hidden="true">↓</span></a>
-        </aside>
-      </div>
-    </header>
-  </article>
-
-  <section id="cochlea-lab" aria-label="Interactive cochlea">
+  <section id="cochlea-lab" aria-labelledby="top-of-brief">
+    <h1 slot="heading" class="brief-name" id="top-of-brief" lang="en">Cochlear Implant Laboratory</h1>
     <p class="loader" role="status">Opening the cochlea…</p>
     <img data-preview src="/assets/cochlea-lab/v1/plates/electrodes.webp" alt="Curved implant in the lower turn of a reconstructed cochlea" />
     <noscript>
@@ -49,14 +27,16 @@ const resources = [
   <template id="cochlea-template">
     <style is:inline set:html={instrument}></style>
     <header>
-      <nav id="nav" aria-label="Laboratory chapters"></nav>
+      <HeadingSlot name="heading" />
       <select id="chapters" aria-label="Laboratory chapter"></select>
       <div id="actions">
         <button id="startTour">Follow a sound</button>
+        <button id="quitTour" hidden>End tour</button>
         <button id="sources">Sources</button>
-        <button id="enlarge" aria-pressed="false">Expand lab</button>
+        <button id="enlarge" aria-label="Expand lab" aria-pressed="false">Expand lab</button>
       </div>
     </header>
+    <nav id="nav" aria-label="Laboratory chapters"></nav>
     <div class="workspace">
       <section id="stage" aria-label="Interactive specimen" tabindex="0">
         <div id="host"></div>
@@ -72,7 +52,14 @@ const resources = [
         <div id="busy" role="status">Opening the cochlea…</div>
         <div id="fallback" hidden></div>
       </section>
-      <aside id="panel" aria-label="Experiment controls" tabindex="0"><div id="paper"></div></aside>
+      <aside id="panel" aria-label="Experiment controls" tabindex="0">
+        <div id="journey" role="group" aria-label="Step through the laboratory">
+          <button id="priorPlate" aria-label="Previous step">←</button>
+          <span id="progress" role="status"></span>
+          <button id="nextPlate"></button>
+        </div>
+        <div id="paper"></div>
+      </aside>
     </div>
     <dialog id="modal" aria-label="Methods, sources and microscopy">
       <div id="titlebar"><span>Methods &amp; sources</span><button id="dismiss" aria-label="Close">×</button></div>
@@ -102,36 +89,88 @@ const resources = [
         ))}
       </ol>
     </div>
-    <footer class="brief-colophon"><a class="brief-back-top" href="#top-of-brief">Back to the beginning ↑</a></footer>
+    <footer class="brief-colophon"><a class="brief-back-top" href="#cochlea-lab">Back to the beginning ↑</a></footer>
   </section>
 </Layout>
 
 <script>
   import { mountLab } from '../../../lib/cochlea-lab/laboratory.js';
   mountLab(document.getElementById('cochlea-lab')!);
+
+  // Keep the site links available without spending the first phone screen on them.
+  const primary = document.querySelector<HTMLElement>('main.wrap > .hero > .nav')!;
+  const menu = document.createElement('button');
+  primary.id = 'site-navigation';
+  menu.className = 'lab-menu pill';
+  menu.setAttribute('aria-controls', primary.id);
+  function toggleMenu(open: boolean) {
+    menu.setAttribute('aria-expanded', String(open));
+    menu.textContent = open ? 'Close menu' : 'Menu';
+  }
+  toggleMenu(false);
+  menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true');
+  primary.before(menu);
+  primary.parentElement!.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
 </script>
 
 <style>
-  /* Use the company cover's face and leading. Size this known title to two lines. */
-  .cochlea-cover .brief-title-block { container-type: inline-size; }
-  body .company-brief.cochlea-cover h1.brief-name {
-    font-family: "Bodoni MT Compressed", serif !important;
-    font-size: 21.5cqw;
-    line-height: .92 !important;
+  /* The wider paper and condensed masthead belong to this instrument only. */
+  :global(main.wrap:has(#cochlea-lab)) {
+    max-width: 1560px;
+    padding: 12px clamp(12px, 1.8vw, 28px) 32px;
+  }
+  :global(main:has(#cochlea-lab) .hero-compact) {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    padding-bottom: 12px;
+    border-color: var(--rule);
+  }
+  :global(main:has(#cochlea-lab) .hero .brand) { width: auto; }
+  :global(main:has(#cochlea-lab) .compact-brand) { font-size: clamp(18px, 1.65vw, 23px); }
+  :global(main:has(#cochlea-lab) .hero .nav) { gap: 6px; }
+  :global(main:has(#cochlea-lab) .hero .pill) { font-size: 16px; padding: 6px 9px; }
+  :global(.hero .lab-menu) { display: none; }
+  #cochlea-lab { display: block; scroll-margin-top: 6px; }
+  #cochlea-lab h1.brief-name {
+    font: 400 clamp(44px, 4vw, 58px)/1 "Bodoni MT Compressed", serif !important;
+    line-height: 1.04 !important;
     letter-spacing: -.015em !important;
+    padding: 0;
+    margin: 0;
     hyphens: none;
   }
-  #cochlea-lab { display: block; scroll-margin-top: 10px; }
   #cochlea-lab > img { width: 100%; height: auto; display: block; }
   #cochlea-lab .loader { text-align: center; font-style: italic; padding: 30px 0; }
   #cochlea-lab:is(.focus,.expanded) {
     position: fixed; inset: 0; z-index: 100; background: var(--paper);
     height: 100vh; height: 100dvh;
   }
+  #cochlea-lab.expanded { display: flex; flex-direction: column; }
+  #cochlea-lab.expanded h1.brief-name { font-size: 34px !important; }
   :global(html:has(#cochlea-lab:is(.focus,.expanded))) { overflow: hidden; }
-  @media (max-width: 680px) {
-    .cochlea-cover .brief-company { display: none; }
-    .cochlea-cover .brief-edition { flex-wrap: wrap; }
+  .brief-source-heading h2 { font-size: clamp(30px, 2.7vw, 40px); }
+  @media (max-width: 1010px) {
+    :global(main:has(#cochlea-lab) .hero .lab-menu) { display: inline-flex; }
+    :global(main:has(#cochlea-lab) .lab-menu[aria-expanded="false"] + .nav) { display: none; }
+    :global(main:has(#cochlea-lab) .hero .nav) { width: 100%; }
+  }
+  @media (min-width: 781px) and (max-width: 900px) {
+    #cochlea-lab h1.brief-name { font-size: 36px !important; }
+  }
+  @media (max-width: 780px) {
+    :global(main.wrap:has(#cochlea-lab)) { padding-top: 7px; }
+    :global(main:has(#cochlea-lab) .hero-compact) { padding-bottom: 7px; }
+    #cochlea-lab h1.brief-name { font-size: clamp(31px, 9.9vw, 44px) !important; }
+  }
+  @media (max-width: 370px) {
+    :global(main:has(#cochlea-lab) .compact-brand) { font-size: 15px; }
   }
   @media (scripting: none) { .loader { display: none; } }
 </style>

@@ -47,7 +47,8 @@ export function mountLab(lab) {
   function expandLab() {
     const expanded = lab.classList.toggle('expanded');
     $('enlarge').setAttribute('aria-pressed', String(expanded));
-    txt('enlarge', expanded ? 'Return to page' : 'Expand lab');
+    txt('enlarge', expanded ? 'Close lab view' : 'Expand lab');
+    $('enlarge').setAttribute('aria-label', $('enlarge').textContent);
     resize();
   }
 
@@ -65,7 +66,7 @@ export function mountLab(lab) {
   function followLink(initial) {
     const [chapter, view] = location.hash.slice(1).split('/');
     const old = initial ? legacy.get(new URLSearchParams(location.search).get('view')) : null;
-    const key = plates.some((r) => r[0] === chapter) ? chapter : old;
+    const key = byId.has(chapter) ? chapter : old;
     if (!initial && !key) return;
     enter(key || 'electrodes', Number.isInteger(Number(view)) ? Number(view) : 0);
     if (key) {
@@ -224,18 +225,25 @@ export function mountLab(lab) {
     '<details ' + (open ? 'open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
   const plates = [
     [
-      'spiral',
-      'Spiral',
-      'Reconstruction',
-      'The pitch map',
-      'A high tone peaks near the base. Lower the frequency to move the strongest response toward the apex.',
+      'electrodes',
+      'Array',
+      'Placement model',
+      'Choose a contact',
+      'Select a gold band or drag the slider. Compare the pitch at the contact with the pitch encoded by the nearest nerve cell.',
     ],
     [
-      'scan',
-      'Scan',
-      'Human micro-CT',
-      'The bony labyrinth',
-      'A real right inner ear. Slice through the gold cochlea and compare the same specimen in two imaging systems.',
+      'stimulus',
+      'Current spread',
+      'Numerical experiment',
+      'Can one fiber stand out?',
+      'Switch the return path while holding current fixed. Watch how the response changes in the fiber 100 µm from the center.',
+    ],
+    [
+      'fibers',
+      'Fibers',
+      'Modeled cables',
+      'Nine paths, one input',
+      'Apply one pulse to nine curved fibers from the same inner hair cell. Switch the end conditions and compare which path shows the largest rise.',
     ],
     [
       'ossicles',
@@ -243,6 +251,13 @@ export function mountLab(lab) {
       'Reconstruction',
       'Sound enters the ear',
       'The eardrum moves the malleus, incus and stapes. The footplate pushes on the oval window. The round window moves in response.',
+    ],
+    [
+      'spiral',
+      'Spiral',
+      'Reconstruction',
+      'The pitch map',
+      'A high tone peaks near the base. Lower the frequency to move the strongest response toward the apex.',
     ],
     [
       'section',
@@ -287,25 +302,11 @@ export function mountLab(lab) {
       'Explore the response to a pitch glide, a chord or a local audio file. Select a time and frequency to follow that place into the 3D model.',
     ],
     [
-      'electrodes',
-      'Array',
-      'Placement model',
-      'One contact, two places',
-      'Select a gold band on the carrier or the plot. Compare the section beside it with the sensory input of the closest simulated ganglion cell.',
-    ],
-    [
-      'stimulus',
-      'Implant',
-      'Numerical experiment',
-      'Can one fiber stand out?',
-      'Compare return paths with the same current. Look at both the width of the response and the cable just 100 µm from the center.',
-    ],
-    [
-      'fibers',
-      'Fibers',
-      'Modeled cables',
-      'Nine paths, one input',
-      'Apply one pulse to nine curved fibers from the same inner hair cell. Switch the end conditions and compare which path shows the largest rise.',
+      'scan',
+      'Scan',
+      'Human micro-CT',
+      'The bony labyrinth',
+      'A real right inner ear. Slice through the gold cochlea and compare the same specimen in two imaging systems.',
     ],
     [
       'trains',
@@ -322,6 +323,15 @@ export function mountLab(lab) {
       'Compare human specimens, inspect the lengths behind the pitch map and see how ganglion counts vary across age groups.',
     ],
   ];
+  // Position and pulse share one array tab and the same selected contact.
+  const pathsThroughLab = [
+    ['Implant', ['electrodes', 'pulse', 'stimulus', 'fibers']],
+    ['Hearing', ['ossicles', 'spiral', 'section', 'corti', 'bundle', 'ribbon', 'population', 'sound']],
+    ['Evidence', ['scan', 'trains', 'histology']],
+  ];
+  const steps = pathsThroughLab.flatMap(([, ids]) => ids);
+  const byId = new Map(plates.map((r) => [r[0], r]));
+  const stepName = (id) => (id === 'pulse' ? 'Pulse response' : byId.get(id)[1]);
   const guided = [
     [
       'ossicles',
@@ -379,7 +389,7 @@ export function mountLab(lab) {
     ],
   ];
   const S = {
-    id: 'spiral',
+    id: 'electrodes',
     plate: 0,
     view: 0,
     m: null,
@@ -797,7 +807,7 @@ export function mountLab(lab) {
     fill(
       'plate',
       '<strong>' +
-        String(S.plate + 1).padStart(2, '0') +
+        r[1] +
         '</strong>&ensp;/&ensp;' +
         p +
         '<span>' +
@@ -807,7 +817,9 @@ export function mountLab(lab) {
   }
   const isMap = (id) => ['sound', 'trains', 'histology'].includes(id);
   function enter(id, i = 0, tour = -1, bank = false) {
-    if (!plates.some((v) => v[0] === id)) return;
+    const pulse = id === 'pulse';
+    if (pulse) id = 'electrodes';
+    if (!byId.has(id)) return;
     if (S.id === 'sound' || S.bank) soundStop();
     lastRoot = null;
     S.bank = bank;
@@ -849,6 +861,8 @@ export function mountLab(lab) {
     }
     const r = plates[S.plate];
     $('chapters').value = id;
+    updateSteps(pulse);
+    $('journey').setAttribute('aria-busy', 'true');
     $('panel').scrollTop = 0;
     fill('legend', '');
     fill('presets', '');
@@ -862,7 +876,7 @@ export function mountLab(lab) {
     const proceed = async () => {
       if (ticket !== S.loader) return;
       try {
-        const tasks = [prepare(id)];
+        const tasks = [prepare(pulse ? 'pulse' : id)];
         if (!isMap(id) && !factories[id])
           tasks.push(
             loadModel[id]().then((m) => {
@@ -874,7 +888,9 @@ export function mountLab(lab) {
         if (!isMap(id)) {
           const options =
             id === 'electrodes'
-              ? E
+              ? pulse
+                ? pulseOptions
+                : E
               : id === 'stimulus'
                 ? S.ip
                 : id === 'fibers'
@@ -888,14 +904,16 @@ export function mountLab(lab) {
           tools();
         }
         panel();
+        $('journey').removeAttribute('aria-busy');
         resize();
         $('busy').hidden = true;
         S.dirty = true;
       } catch (e) {
         if (ticket !== S.loader) return;
         console.error(e);
+        $('journey').removeAttribute('aria-busy');
         fill('busy', 'Could not open this view. Check your connection. ' + btn('retry', 'Try again'));
-        click('retry', () => enter(id, i, tour, bank));
+        click('retry', () => enter(pulse ? 'pulse' : id, i, tour, bank));
       }
     };
     requestAnimationFrame(() => requestAnimationFrame(proceed));
@@ -2011,10 +2029,58 @@ export function mountLab(lab) {
     if (k === 'fibers') bindFibers();
     if (isMap(k)) bindCharts();
   }
+  function openChapter(id) {
+    if (id === 'section') S.position = P.place(S.hz);
+    enter(id);
+  }
+  function updateSteps(pulse = S.m?.pulse) {
+    const touring = S.tour >= 0;
+    $('startTour').hidden = touring;
+    $('quitTour').hidden = !touring;
+    const id = pulse ? 'pulse' : S.id;
+    const [name, group] = pathsThroughLab.find(([, ids]) => ids.includes(id));
+    const index = steps.indexOf(id);
+    const current = touring ? S.tour : group.indexOf(id);
+    const total = touring ? guided.length : group.length;
+    const previous = $('priorPlate'),
+      next = $('nextPlate');
+    const last = touring ? S.tour === total - 1 : index === steps.length - 1;
+    const to = steps[(index + 1) % steps.length];
+    const from = steps[index - 1];
+    const caption = (touring ? 'Sound tour' : name) + ' · ' + (current + 1) + ' / ' + total;
+    if ($('progress').textContent !== caption) txt('progress', caption);
+    previous.disabled = touring ? !S.tour : !index;
+    previous.setAttribute(
+      'aria-label',
+      previous.disabled ? 'Previous step' : 'Back to ' + (touring ? guided[S.tour - 1][2] : stepName(from)),
+    );
+    previous.title = previous.getAttribute('aria-label');
+    const target = touring ? guided[S.tour + 1]?.[2] : stepName(to);
+    if (last) next.textContent = touring ? 'Finish tour' : 'Back to array';
+    else if (touring) next.textContent = 'Next →';
+    else fill('nextPlate', '<span>Next · </span>' + esc(target) + ' →');
+    next.title = last ? next.textContent : 'Next · ' + target;
+    next.setAttribute('aria-label', next.title);
+    previous.onclick = () => {
+      if (!$('journey').hasAttribute('aria-busy')) touring ? goTour(S.tour - 1) : advance(from);
+    };
+    next.onclick = () => {
+      if (!$('journey').hasAttribute('aria-busy')) touring ? goTour(S.tour + 1) : advance(to);
+    };
+  }
+  function advance(id) {
+    if (S.id === 'electrodes' && (id === 'pulse' || id === 'electrodes')) {
+      switchArrayMode(id === 'pulse' ? 'pulse' : 'position');
+    } else {
+      openChapter(id);
+    }
+  }
   function goTour(i) {
     if (i < 0 || i >= guided.length) {
       S.tour = -1;
-      panel();
+      if ($('busy').hidden) panel();
+      else updateSteps();
+      $('panel').scrollTop = 0;
       return;
     }
     if (!i) {
@@ -2029,15 +2095,14 @@ export function mountLab(lab) {
   function panel() {
     let r = plates[S.plate],
       k = S.id,
-      m = S.m,
-      guide = '';
+      m = S.m;
     if (m?.pulse)
       r = [
         'electrodes',
         'Array',
         'Fixed middle route',
-        'Which fiber leads?',
-        'Choose a band on the 22 mm carrier. Gold marks the largest voltage rise at 40 µs. Mint marks the path to the closest cell body. These passive cables cannot fire spikes.',
+        'Which fiber responds most?',
+        'Gold marks the largest voltage rise at 40 µs. Mint marks the nearest cell body. Compare the two on this fixed 22 mm array. These passive fibers cannot fire spikes.',
       ];
     if (k === 'spiral' && Wv.show)
       r = [
@@ -2056,56 +2121,28 @@ export function mountLab(lab) {
         'The posts show all 128 filters at once. Taller posts mark stronger responses. Select a post or the spectrum to inspect its frequency.',
       ];
     S.kind = k;
-    if (S.tour >= 0) {
-      let g = guided[S.tour];
-      guide =
-        '<div id="tour"><div class="spread"><b>' +
-        g[2] +
-        '</b>' +
-        btn('quitTour', 'End tour', 'textbtn') +
-        '</div><p>' +
-        g[3] +
-        '</p><div class="buttonline">' +
-        btn('priorTour', 'Back') +
-        btn(
-          'nextTour',
-          S.tour === guided.length - 1 ? 'Finish' : 'Next · ' + (S.tour + 1) + ' / ' + guided.length,
-          'primary',
-        ) +
-        '</div></div>';
-    }
-    let extra =
-      S.tour === -1 && k === 'spiral' && !S.bank ? btn('tourBtn', 'Follow a sound', 'startlink', 'arrow') : '';
-    const next = plates[(S.plate + 1) % plates.length];
+    updateSteps();
+    const guide = guided[S.tour];
+    const intro = guide
+      ? '<div id="tour">' + headline(r[3], guide[2], guide[3]) + '</div>'
+      : headline('', r[3], r[4]);
     fill(
       'paper',
-      headline(r[2] + extra, r[3], r[4]) +
-        guide +
+      intro +
         specimenControls() +
         layerMarkup() +
         '<div class="spread tall">' +
         btn('refBtn', 'Methods & evidence', 'textbtn') +
         (m && !S.fallback ? btn('snap', 'Save view', 'textbtn', 'camera') : '') +
         '</div>' +
-        hr +
-        btn('nextPlate', 'Next · ' + next[1], 'flowlink', 'arrow') +
         (m
           ? note(
               'Drag to orbit. Pinch or click the model and scroll to zoom. Use two fingers or Shift-drag to pan. Select a label for details.',
             )
           : ''),
     );
-    if ($('priorTour')) $('priorTour').disabled = !S.tour;
-    click('nextTour', () => goTour(S.tour + 1));
-    click('priorTour', () => goTour(S.tour - 1));
-    click('quitTour', () => goTour(-1));
-    click('tourBtn', () => goTour(0));
     click('snap', saveFrame);
     click('refBtn', () => reference());
-    click('nextPlate', () => {
-      if (next[0] === 'section') S.position = P.place(S.hz);
-      enter(next[0]);
-    });
     bindSpecimen();
     bindLayers();
     S.dirty = true;
@@ -2988,6 +3025,7 @@ export function mountLab(lab) {
       $('busy').hidden = false;
       txt('busy', 'Loading 31,500 responses per contact…');
       $('arrayMode').inert = true;
+      $('journey').setAttribute('aria-busy', 'true');
       try {
         await prepare('pulse');
       } catch (error) {
@@ -3000,6 +3038,7 @@ export function mountLab(lab) {
         if (ticket === S.loader) {
           $('busy').hidden = true;
           $('arrayMode').inert = false;
+          $('journey').removeAttribute('aria-busy');
         }
       }
       if (ticket !== S.loader || S.m !== current) {
@@ -4446,12 +4485,21 @@ export function mountLab(lab) {
     }
   }
   function start() {
-    fill('nav', xp(plates.map((r) => '<button data-id="' + r[0] + '">' + r[1] + '</button>')));
-    for (let el of qa('#nav button'))
-      el.onclick = () => {
-        if (el.dataset.id === 'section') S.position = P.place(S.hz);
-        enter(el.dataset.id);
-      };
+    const chapters = pathsThroughLab.map(([name, ids]) => [name, ids.filter((id) => byId.has(id))]);
+    fill(
+      'nav',
+      xp(
+        chapters.map(
+          ([name, ids]) =>
+            '<div role="group" aria-label="' +
+            name +
+            '">' +
+            xp(ids.map((id) => '<button data-id="' + id + '">' + stepName(id) + '</button>')) +
+            '</div>',
+        ),
+      ),
+    );
+    for (const el of qa('#nav button')) el.onclick = () => openChapter(el.dataset.id);
     $('sources').setAttribute('aria-label', 'Sources and methods');
     click('sources', () => reference());
     click('dismiss', () => $('modal').close());
@@ -4462,17 +4510,23 @@ export function mountLab(lab) {
     fill(
       'chapters',
       xp(
-        plates.map(
-          (r, i) =>
-            '<option value="' + r[0] + '">' + String(i + 1).padStart(2, '0') + ' · ' + r[1] + '</option>',
+        chapters.map(
+          ([name, ids]) =>
+            '<optgroup label="' +
+            name +
+            '">' +
+            xp(
+              ids.map(
+                (id) =>
+                  '<option value="' + id + '">' + (id === 'stimulus' ? 'Spread' : stepName(id)) + '</option>',
+              ),
+            ) +
+            '</optgroup>',
         ),
       ),
     );
-    on('chapters', 'change', (e) => {
-      const id = e.target.value;
-      if (id === 'section') S.position = P.place(S.hz);
-      enter(id);
-    });
+    on('chapters', 'change', (e) => openChapter(e.target.value));
+    click('quitTour', () => goTour(-1));
     click('enlarge', expandLab);
     click('startTour', () => goTour(0));
     for (const link of document.querySelectorAll('[data-lab-link]')) {
@@ -4499,9 +4553,11 @@ export function mountLab(lab) {
         else closeStatus();
         return;
       }
+      // Shadow events are retargeted to the lab. Keep native keyboard controls intact.
+      const control = e.composedPath()[0];
       if (
-        /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) ||
-        (/BUTTON|SUMMARY/.test(e.target.tagName) && e.key === ' ')
+        /INPUT|SELECT|TEXTAREA/.test(control.tagName) ||
+        (/BUTTON|SUMMARY/.test(control.tagName) && e.key === ' ')
       )
         return;
       if (e.key === ' ') {
