@@ -123,6 +123,11 @@ export const simulationIndexGroups = [
     title: "Study tissue growth, mechanics and repair",
     entries: [
       {
+        title: "Unified Neuron Laboratory",
+        href: "/simulations/unified-neuron/",
+        desc: "Follow one developing neuron from electrical activation and synaptic release to energy use, growth and network feedback. Compare paired cells in culture and tissue-like conditions."
+      },
+      {
         title: "Cell Behavior Laboratory · V3",
         href: "/simulations/neuron-growth/",
         desc: "Watch cells spread and crawl on a coverslip as neurites extend, branch and form connections."
@@ -199,6 +204,7 @@ export const homeRankByHref = {
   "/simulations/cellular-electrophysiology/": 19,
   "/cells/": 20,
   "/simulations/nerve-regeneration/": 24,
+  "/simulations/unified-neuron/": 25,
   "/simulations/neuron-growth/": 26,
   "/sim/": 27,
 };
