@@ -91,7 +91,7 @@ export const simulationIndexGroups = [
       {
         title: "Cochlear Implant Laboratory",
         href: "/simulations/cochlear-implant/",
-        desc: "Follow sound from frequency bands to electrode pulses and compare the auditory nerve response across coding strategies."
+        desc: "Place an implant array inside the cochlea, inspect hair cells and synapses, and trace a pulse through the auditory nerve model."
       }
     ]
   },

@@ -1,10 +1,33 @@
 # Cochlear Implant Laboratory — developer handoff
 
-Model version: **1.0.0**. The experiment's serialized settings, audio samples, random seed, and model version define the reproducible run. `src/lib/cochlear/config.js` is the authoritative source for defaults and supported settings.
+## Multiscale cochlea
+
+The [laboratory](https://buildthesimulation.com/simulations/cochlear-implant/) opens on a curved 16-contact array inside the reconstructed lower turn. Use **Position** to compare the local sensory section with the nearest generated ganglion soma. **Pulse response** always uses the 22 mm middle placement. It estimates passive voltage rises at 40 µs for 31,500 synthetic paths. A voltage rise alone cannot establish a spike or predict hearing.
+
+The chapter menu covers the middle ear, cochlear mechanics, CT, microscopic anatomy, acoustic processing, electrical stimulation and recordings. Links such as `#electrodes/0`, `#corti/0` and `#scan/0` select a chapter and a zero-based camera preset. Old `?view=` links resolve to the closest chapter. **Sources** opens the current chapter’s methods and literature, including dataset licenses and transformations.
+
+| Location | Role |
+| --- | --- |
+| `src/pages/simulations/cochlear-implant/index.astro` | Shared company brief typography, instrument template and secondary experiments |
+| `src/lib/cochlea-lab/laboratory.js` | Scoped controls, shared WebGL context, camera, drawings, audio, chapter changes and exports |
+| `src/lib/cochlea-lab/models/` | Dynamic imports of each 3D reconstruction using the site’s Three.js |
+| `src/lib/cochlea-lab/science/` | Place map, signal processing, pressure wave, carrier geometry and passive cable models |
+| `src/lib/cochlea-lab/data.js` | Metadata, chapter references and deduplicated data requests |
+| `public/assets/cochlea-lab/v1/` | Fiber control points, pulse results, scan, trials, microscopy and WebGL fallback images |
+
+The carrier centerline, nerve IDs, station grid, peak table and peak locations form one versioned dataset. Replace them together and bump the asset directory when their indexing changes. Source and measurement details are in `references.json`. The paired trials are independent guinea pig recordings. F07 is a measured human specimen. The reconstructed spiral and generated nerve population are separate models.
+
+Run `node --test tests/cochlea-lab.mjs` to check loading, error recovery, ID mapping and profiles for all 32 pulse conditions. After building the website, run `node scripts/verify-cochlear-build.mjs` to check both workspaces and the supporting data.
+
+## Speech processor and active auditory nerve
+
+The [processor](https://buildthesimulation.com/simulations/cochlear-implant/processor/) retains the active membrane solver, commercial array comparisons, saved settings and other numerical experiments. The remaining documentation applies to this workbench.
+
+Model version **1.0.0**. The experiment's serialized settings, audio samples, random seed, and model version define the reproducible run. `src/lib/cochlear/config.js` is the authoritative source for defaults and supported settings.
 
 ## Routes and retained evidence
 
-- Laboratory: [`/simulations/cochlear-implant/`](https://buildthesimulation.com/simulations/cochlear-implant/)
+- [Processor and active nerve](/simulations/cochlear-implant/processor/)
 - Public methods and walkthrough: [`/simulations/cochlear-implant/methods/`](https://buildthesimulation.com/simulations/cochlear-implant/methods/)
 - [Field and integration validation](VALIDATION.md)
 - [Quantitative neural validation and convergence](neural-validation.json)

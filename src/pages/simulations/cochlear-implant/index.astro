@@ -1,8 +1,137 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import CochlearLaboratory from '../../../components/CochlearLaboratory.jsx';
+import '../../../styles/company-brief.css';
+import instrument from '../../../lib/cochlea-lab/instrument.css?inline';
+
+const route = '/simulations/cochlear-implant/';
+const resources = [
+  ['01', 'Specimens', 'Reference plates', 'references/', 'Compare the model with human temporal bone scans, histology and electron micrographs.'],
+  ['02', 'Experiment', 'Speech processor & active nerve', 'processor/', 'Convert sound into pulse trains, compare commercial arrays and test for spikes in an excitable fiber.'],
+  ['03', 'Numerical methods', 'Processor validation', 'methods/', 'Review field assumptions, spike criteria and reference tests for the active nerve experiment.'],
+  ['04', 'Recordings', 'Single-fiber responses', '#trains/0', 'Compare recorded guinea pig trials at different pulse rates. The recordings are independent of the simulated array.'],
+];
 ---
-<Layout pageTitle="Cochlear Implant Laboratory" description="Explore cochlear sound processing, finite electrode fields and active auditory-nerve responses with reproducible experiments." wide={true} compactHeader={true}>
-  <CochlearLaboratory client:load />
-  <noscript><p>The interactive laboratory needs JavaScript. <a href="/simulations/cochlear-implant/methods/">Read the model and numerical verification.</a></p></noscript>
+<Layout pageTitle="Cochlear Implant Laboratory" compactHeader
+  description="Explore a 3D cochlea, place a 16-contact implant and compare passive responses across 31,500 synthetic auditory nerve paths. Inspect human scans, hair cells, synapses and experimental recordings.">
+  <article class="company-brief cochlea-cover" id="top-of-brief">
+    <div class="brief-edition">
+      <a href="/simulations/">Simulations <span>/</span> Auditory system</a>
+      <a href="#cochlea-lab">Open the model ↓</a>
+    </div>
+    <header class="brief-cover">
+      <div class="brief-cover-grid">
+        <div class="brief-title-block">
+          <h1 class="brief-name" lang="en">Cochlear Implant Laboratory</h1>
+          <p class="brief-deck">Choose a contact on the implant. Does the nearest nerve cell show the largest response?</p>
+        </div>
+        <aside class="brief-company" aria-label="Model details">
+          <dl class="brief-facts">
+            <div><dt>Specimen</dt><dd>Human cochlea</dd></div>
+            <div><dt>Interface</dt><dd>16 ring contacts</dd></div>
+            <div><dt>Population</dt><dd>31,500 synthetic nerve fibers</dd></div>
+          </dl>
+          <a class="brief-official" href="#electrodes/0" data-lab-link>Explore the array <span aria-hidden="true">↓</span></a>
+          <a class="brief-official" href="#corti/0" data-lab-link>Examine the hair cells <span aria-hidden="true">↓</span></a>
+          <a class="brief-official" href="#scan/0" data-lab-link>Slice a human scan <span aria-hidden="true">↓</span></a>
+        </aside>
+      </div>
+    </header>
+  </article>
+
+  <section id="cochlea-lab" aria-label="Interactive cochlea">
+    <p class="loader" role="status">Opening the cochlea…</p>
+    <img data-preview src="/assets/cochlea-lab/v1/plates/electrodes.webp" alt="Curved implant in the lower turn of a reconstructed cochlea" />
+    <noscript>
+      <p>Enable JavaScript to rotate the model and run experiments. The reference plates and methods below are available without it.</p>
+    </noscript>
+  </section>
+
+  <template id="cochlea-template">
+    <style is:inline set:html={instrument}></style>
+    <header>
+      <nav id="nav" aria-label="Laboratory chapters"></nav>
+      <select id="chapters" aria-label="Laboratory chapter"></select>
+      <div id="actions">
+        <button id="startTour">Follow a sound</button>
+        <button id="sources">Sources</button>
+        <button id="enlarge" aria-pressed="false">Expand lab</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <section id="stage" aria-label="Interactive specimen" tabindex="0">
+        <div id="host"></div>
+        <div id="preview"></div>
+        <canvas id="map" hidden></canvas>
+        <canvas id="labels"></canvas>
+        <div id="plate"></div>
+        <div id="tools"></div>
+        <div id="legend"></div>
+        <div id="zoom"></div>
+        <div id="presets"></div>
+        <div id="status" hidden></div>
+        <div id="busy" role="status">Opening the cochlea…</div>
+        <div id="fallback" hidden></div>
+      </section>
+      <aside id="panel" aria-label="Experiment controls" tabindex="0"><div id="paper"></div></aside>
+    </div>
+    <dialog id="modal" aria-label="Methods, sources and microscopy">
+      <div id="titlebar"><span>Methods &amp; sources</span><button id="dismiss" aria-label="Close">×</button></div>
+      <section id="notes"></section>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+  </template>
+
+  <section class="company-brief" aria-labelledby="further-heading">
+    <div class="brief-sources">
+      <div class="brief-source-heading">
+        <h2 id="further-heading">Experiments &amp; evidence</h2>
+        <p>The array estimates passive voltage changes. Use the active nerve experiment to study spike generation.</p>
+      </div>
+      <ol class="brief-source-list">
+        {resources.map(([n,kind,title,href,note])=>(
+          <li>
+            <span class="brief-source-number" aria-hidden="true">{n}</span>
+            <div class="brief-source-copy">
+              <p class="brief-source-meta">{kind}</p>
+              <a class="brief-source-title" href={route+href} data-lab-link={href.startsWith('#') || undefined}>
+                {title} <span aria-hidden="true">→</span>
+              </a>
+              <p class="brief-source-note">{note}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <footer class="brief-colophon"><a class="brief-back-top" href="#top-of-brief">Back to the beginning ↑</a></footer>
+  </section>
 </Layout>
+
+<script>
+  import { mountLab } from '../../../lib/cochlea-lab/laboratory.js';
+  mountLab(document.getElementById('cochlea-lab')!);
+</script>
+
+<style>
+  /* Use the company cover's face and leading. Size this known title to two lines. */
+  .cochlea-cover .brief-title-block { container-type: inline-size; }
+  body .company-brief.cochlea-cover h1.brief-name {
+    font-family: "Bodoni MT Compressed", serif !important;
+    font-size: 21.5cqw;
+    line-height: .92 !important;
+    letter-spacing: -.015em !important;
+    hyphens: none;
+  }
+  #cochlea-lab { display: block; scroll-margin-top: 10px; }
+  #cochlea-lab > img { width: 100%; height: auto; display: block; }
+  #cochlea-lab .loader { text-align: center; font-style: italic; padding: 30px 0; }
+  #cochlea-lab:is(.focus,.expanded) {
+    position: fixed; inset: 0; z-index: 100; background: var(--paper);
+    height: 100vh; height: 100dvh;
+  }
+  :global(html:has(#cochlea-lab:is(.focus,.expanded))) { overflow: hidden; }
+  @media (max-width: 680px) {
+    .cochlea-cover .brief-company { display: none; }
+    .cochlea-cover .brief-edition { flex-wrap: wrap; }
+  }
+  @media (scripting: none) { .loader { display: none; } }
+</style>
