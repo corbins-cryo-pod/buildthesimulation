@@ -1,2 +1,6 @@
 public/assets/cochlea-lab/**/*.bin binary
 public/assets/vision-lab/**/*.bin binary
+public/assets/retina-design/**/*.bin binary
+public/assets/retina-design/**/*.mp4 binary
+public/assets/retina-design/**/*.zip binary
+docs/retina-design/**/*.gz binary

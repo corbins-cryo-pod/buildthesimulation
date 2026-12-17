@@ -1,0 +1,39 @@
+{
+  "dt": 0.5,
+  "clipped": 0,
+  "peak": 3.1292898654937744,
+  "tail": 0.05462522804737091,
+  "knots": 5552,
+  "spikes": 230,
+  "active": 125,
+  "omitted": 0,
+  "meta": {
+    "rank": 8,
+    "maxResidual_uA": 2.770908992671961e-07,
+    "relativeRMS": 1.8151330095540954e-07,
+    "sampleProjectedRelativeRMS": 1.836410905038138e-07,
+    "projectedPeak_mV": 3.1292898294554417,
+    "sites": 5121,
+    "clipSHA256": "e0106538172decf8f88ec79387d72878c55d7ca8078466b9b77f51bee3740c93"
+  },
+  "refine": {
+    "dt": 0.25,
+    "spikes": 230,
+    "active": 125,
+    "changedCells": 2,
+    "changedBins": 22,
+    "sumAbs": 22
+  },
+  "id": "S28",
+  "centralApertures": 67,
+  "gap_um": 47,
+  "peakGainRange": [
+    0.4257331143617695,
+    0.9118338033892864
+  ],
+  "maxAbsCentralMeanError_mW_mm2": 5.551115123125783e-16,
+  "meanWholeArray_mW_mm2": 0.41191803480245687,
+  "meanCentral_mW_mm2": 0.6853639050502682,
+  "interpixelResidual_uA": 9.996804512663049e-10,
+  "quadratureError_uA": 2.9051282351977292e-09
+}

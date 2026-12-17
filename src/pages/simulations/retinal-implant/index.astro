@@ -31,7 +31,7 @@ const base='/assets/vision-lab/v1/';
     <div id="workbench" class="vl-bench">
       <div class="vl-heading">
         <h2>Visual pathway</h2>
-        <div class="vl-tools"><button data-vaction="gallery" class="vl-ink">Images &amp; video</button><button data-vaction="tour" id="tour-action">Follow light</button><button data-vaction="expand" title="Use the whole window" id="expand-action">Expand ↗</button></div>
+        <div class="vl-tools"><a class="vl-trials" href="/simulations/retinal-implant/design/">Implant trials ↗</a><button data-vaction="gallery" class="vl-ink">Images &amp; video</button><button data-vaction="tour" id="tour-action">Follow light</button><button data-vaction="expand" title="Use the whole window" id="expand-action">Expand ↗</button></div>
       </div>
       <div class="vl-experiment" id="experiment">
         <div class="vl-controls">
@@ -65,7 +65,7 @@ const base='/assets/vision-lab/v1/';
     </div>
   </section>
   <section class="vl-section" id="fields">
-    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button></div></div>
+    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button><a class="vl-trials" id="rd-send" href="/simulations/retinal-implant/design/">Test this frame on seven chips →</a></div></div>
     <p class="vl-lede">Place a contact beside the surviving retina. Change the gap, move the source, and compare extracellular fields with the voltage response of individual cells.</p>
     <div id="vl-implant"></div>
   </section>
@@ -99,6 +99,14 @@ const base='/assets/vision-lab/v1/';
 </div>
 <script>
   const el = document.querySelector('#vision-lab') as HTMLElement;
+  document.querySelector('#rd-send')?.addEventListener('click', event => {
+    const frame = document.getElementById('tiny-input') as HTMLCanvasElement;
+    if (!frame || !(el as any)?.vision?.ready || (event as MouseEvent).metaKey || (event as MouseEvent).ctrlKey) return;
+    try {
+      sessionStorage.setItem('bts-vision-still', frame.toDataURL('image/png'));
+      (event.currentTarget as HTMLAnchorElement).href='/simulations/retinal-implant/design/?scene=laboratory#bench';
+    } catch { /* Storage may be disabled. Keep the ordinary gallery link. */ }
+  });
   if (el) {
     (el as any).loadThree = () => import('three');
   }

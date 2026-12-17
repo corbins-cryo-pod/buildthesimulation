@@ -1,0 +1,596 @@
+{
+  "lut": {
+    "ne": 129,
+    "nv": 33,
+    "emax": 3.0
+  },
+  "worst": {
+    "energy_error_pJ": 1.222395127e-07,
+    "charge_error_nC": 5.400204728e-10,
+    "kcl_uA": 6.972200595e-14,
+    "brent_rk4_uA": 3.665516501e-11,
+    "brent_rk4_mV": 3.570164608e-08,
+    "brent_rk4_nC": 1.962150442e-10,
+    "shunt_only_uA": 1.639355318e-11,
+    "tail_fraction_10tau": 4.539584585e-05,
+    "diagonal_cluster_uA": 3.390162706e-09
+  },
+  "worst_lut": {
+    "grid_uA": 0.0003269072626,
+    "peak_uA": 0.0002716847294,
+    "carry_mV": 0.0338814194,
+    "max_frame_uA": 0.000325477487,
+    "max_carry_mV": 0.03591071454,
+    "rms_frame_fraction": 3.670373641e-05,
+    "worst_fraction": 0.000222490721
+  },
+  "checks": {
+    "F100-37": {
+      "energy_error_pJ": 1.13879679e-07,
+      "charge_error_nC": 9.792522349e-11,
+      "kcl_uA": 5.062616992e-14,
+      "brent_rk4_uA": 6.467382185e-12,
+      "brent_rk4_mV": 1.738584388e-09,
+      "brent_rk4_nC": 3.126210402e-11,
+      "shunt_only_uA": 1.157979268e-11,
+      "tail_fraction_10tau": 4.525337582e-05,
+      "lut": {
+        "grid_uA": 0.0003269072626,
+        "peak_uA": 0.0002716847294,
+        "carry_mV": 0.0338814194,
+        "scale_uA": 1.469307399,
+        "max_frame_uA": 0.0003237894521,
+        "max_carry_mV": 0.03588491261,
+        "rms_frame_fraction": 3.670373641e-05,
+        "worst_fraction": 0.000222490721
+      }
+    },
+    "F100-47": {
+      "energy_error_pJ": 1.193272396e-07,
+      "charge_error_nC": 8.180123245e-11,
+      "kcl_uA": 6.972200595e-14,
+      "brent_rk4_uA": 7.527367618e-12,
+      "brent_rk4_mV": 1.766466085e-09,
+      "brent_rk4_nC": 3.622169231e-11,
+      "shunt_only_uA": 1.161287733e-11,
+      "tail_fraction_10tau": 4.524928507e-05,
+      "lut": {
+        "grid_uA": 0.0003261017228,
+        "peak_uA": 0.0002701615633,
+        "carry_mV": 0.03374110146,
+        "scale_uA": 1.471984024,
+        "max_frame_uA": 0.000325477487,
+        "max_carry_mV": 0.03591071454,
+        "rms_frame_fraction": 3.670076221e-05,
+        "worst_fraction": 0.0002215389009
+      },
+      "diagonal_cluster_uA": 2.567994706e-10
+    },
+    "F100-57": {
+      "energy_error_pJ": 1.212181218e-07,
+      "charge_error_nC": 8.175149446e-11,
+      "kcl_uA": 3.980149543e-14,
+      "brent_rk4_uA": 7.72032438e-12,
+      "brent_rk4_mV": 1.767091362e-09,
+      "brent_rk4_nC": 3.707256724e-11,
+      "shunt_only_uA": 1.1616208e-11,
+      "tail_fraction_10tau": 4.524768838e-05,
+      "lut": {
+        "grid_uA": 0.0003260652947,
+        "peak_uA": 0.0002695940845,
+        "carry_mV": 0.03371772081,
+        "scale_uA": 1.473007303,
+        "max_frame_uA": 0.0003254572242,
+        "max_carry_mV": 0.03589806562,
+        "rms_frame_fraction": 3.668360002e-05,
+        "worst_fraction": 0.0002213602702
+      }
+    },
+    "F100-70": {
+      "energy_error_pJ": 1.222395127e-07,
+      "charge_error_nC": 9.812950452e-11,
+      "kcl_uA": 3.613775945e-14,
+      "brent_rk4_uA": 9.852174632e-12,
+      "brent_rk4_mV": 1.949501893e-09,
+      "brent_rk4_nC": 4.734346248e-11,
+      "shunt_only_uA": 1.161643004e-11,
+      "tail_fraction_10tau": 4.524688871e-05,
+      "lut": {
+        "grid_uA": 0.00032604202,
+        "peak_uA": 0.000269294579,
+        "carry_mV": 0.03370582966,
+        "scale_uA": 1.473515399,
+        "max_frame_uA": 0.0003254364895,
+        "max_carry_mV": 0.03589482532,
+        "rms_frame_fraction": 3.667494481e-05,
+        "worst_fraction": 0.0002212681456
+      }
+    },
+    "F40-37": {
+      "energy_error_pJ": 5.69483153e-08,
+      "charge_error_nC": 5.400204728e-10,
+      "kcl_uA": 6.661338148e-16,
+      "brent_rk4_uA": 3.665516501e-11,
+      "brent_rk4_mV": 3.570164608e-08,
+      "brent_rk4_nC": 1.962150442e-10,
+      "shunt_only_uA": 1.396896487e-12,
+      "tail_fraction_10tau": 4.538879817e-05,
+      "lut": {
+        "grid_uA": 6.160589582e-06,
+        "peak_uA": 4.33862597e-08,
+        "carry_mV": 0.0001444592837,
+        "scale_uA": 0.296690997,
+        "max_frame_uA": 6.161295372e-06,
+        "max_carry_mV": 0.0001453578895,
+        "rms_frame_fraction": 6.046927985e-06,
+        "worst_fraction": 2.076670824e-05
+      }
+    },
+    "F40-47": {
+      "energy_error_pJ": 2.853487838e-08,
+      "charge_error_nC": 1.412829853e-10,
+      "kcl_uA": 9.506284648e-16,
+      "brent_rk4_uA": 1.020337981e-11,
+      "brent_rk4_mV": 5.071797204e-09,
+      "brent_rk4_nC": 2.787459152e-11,
+      "shunt_only_uA": 1.39738221e-12,
+      "tail_fraction_10tau": 4.538879427e-05,
+      "lut": {
+        "grid_uA": 6.167335813e-06,
+        "peak_uA": 4.940563425e-08,
+        "carry_mV": 0.0001443997445,
+        "scale_uA": 0.2966958561,
+        "max_frame_uA": 6.155066664e-06,
+        "max_carry_mV": 0.0001448425269,
+        "rms_frame_fraction": 6.045462869e-06,
+        "worst_fraction": 2.078672717e-05
+      },
+      "diagonal_cluster_uA": 3.136592097e-10
+    },
+    "F40-57": {
+      "energy_error_pJ": 1.847608275e-09,
+      "charge_error_nC": 1.306212916e-10,
+      "kcl_uA": 1.110223025e-15,
+      "brent_rk4_uA": 1.024111351e-11,
+      "brent_rk4_mV": 6.227992344e-09,
+      "brent_rk4_nC": 3.422906403e-11,
+      "shunt_only_uA": 1.396924243e-12,
+      "tail_fraction_10tau": 4.538879257e-05,
+      "lut": {
+        "grid_uA": 6.16819888e-06,
+        "peak_uA": 4.625140337e-08,
+        "carry_mV": 0.0001444307837,
+        "scale_uA": 0.2966979775,
+        "max_frame_uA": 6.154874951e-06,
+        "max_carry_mV": 0.0001451598842,
+        "rms_frame_fraction": 6.046281062e-06,
+        "worst_fraction": 2.078948745e-05
+      }
+    },
+    "F40-70": {
+      "energy_error_pJ": 2.11511829e-08,
+      "charge_error_nC": 3.906941437e-10,
+      "kcl_uA": 9.714451465e-16,
+      "brent_rk4_uA": 1.900293811e-11,
+      "brent_rk4_mV": 1.850509079e-08,
+      "brent_rk4_nC": 1.017035345e-10,
+      "shunt_only_uA": 1.396771587e-12,
+      "tail_fraction_10tau": 4.538879228e-05,
+      "lut": {
+        "grid_uA": 6.165251484e-06,
+        "peak_uA": 3.829493866e-08,
+        "carry_mV": 0.0001443053931,
+        "scale_uA": 0.296698337,
+        "max_frame_uA": 6.155307813e-06,
+        "max_carry_mV": 0.000145286201,
+        "rms_frame_fraction": 6.045779311e-06,
+        "worst_fraction": 2.077952828e-05
+      }
+    },
+    "P60-37": {
+      "energy_error_pJ": 3.675048654e-08,
+      "charge_error_nC": 1.016715601e-10,
+      "kcl_uA": 4.357625372e-15,
+      "brent_rk4_uA": 1.288422147e-11,
+      "brent_rk4_mV": 5.481865628e-09,
+      "brent_rk4_nC": 5.459011021e-11,
+      "shunt_only_uA": 1.219613299e-11,
+      "tail_fraction_10tau": 4.539584585e-05,
+      "lut": {
+        "grid_uA": 2.238640581e-05,
+        "peak_uA": 2.487269336e-05,
+        "carry_mV": 0.0007504311715,
+        "scale_uA": 0.5623757236,
+        "max_frame_uA": 2.247568181e-05,
+        "max_carry_mV": 0.0007544647302,
+        "rms_frame_fraction": 9.72613965e-06,
+        "worst_fraction": 3.996559749e-05
+      }
+    },
+    "P60-47": {
+      "energy_error_pJ": 3.555361844e-08,
+      "charge_error_nC": 6.909584016e-11,
+      "kcl_uA": 4.274358645e-15,
+      "brent_rk4_uA": 9.545586543e-12,
+      "brent_rk4_mV": 3.339550858e-09,
+      "brent_rk4_nC": 3.325517639e-11,
+      "shunt_only_uA": 1.639355318e-11,
+      "tail_fraction_10tau": 4.538810431e-05,
+      "lut": {
+        "grid_uA": 2.526285901e-05,
+        "peak_uA": 1.829583009e-05,
+        "carry_mV": 0.0005138128633,
+        "scale_uA": 0.5979845225,
+        "max_frame_uA": 2.532932278e-05,
+        "max_carry_mV": 0.0005156546406,
+        "rms_frame_fraction": 1.00852627e-05,
+        "worst_fraction": 4.235782337e-05
+      },
+      "diagonal_cluster_uA": 3.266419357e-10
+    },
+    "P60-57": {
+      "energy_error_pJ": 3.010377445e-08,
+      "charge_error_nC": 1.097850699e-10,
+      "kcl_uA": 5.134781489e-15,
+      "brent_rk4_uA": 1.106351122e-11,
+      "brent_rk4_mV": 3.757122613e-09,
+      "brent_rk4_nC": 3.741362775e-11,
+      "shunt_only_uA": 1.497768576e-11,
+      "tail_fraction_10tau": 4.538665711e-05,
+      "lut": {
+        "grid_uA": 2.560109705e-05,
+        "peak_uA": 1.584409864e-05,
+        "carry_mV": 0.0004952499444,
+        "scale_uA": 0.6006049693,
+        "max_frame_uA": 2.56821525e-05,
+        "max_carry_mV": 0.0004971146761,
+        "rms_frame_fraction": 1.014439581e-05,
+        "worst_fraction": 4.276047288e-05
+      }
+    },
+    "P60-70": {
+      "energy_error_pJ": 4.726431117e-08,
+      "charge_error_nC": 1.127995475e-10,
+      "kcl_uA": 5.287437155e-15,
+      "brent_rk4_uA": 1.9287974e-11,
+      "brent_rk4_mV": 5.714468898e-09,
+      "brent_rk4_nC": 5.690559135e-11,
+      "shunt_only_uA": 1.452526988e-11,
+      "tail_fraction_10tau": 4.538622907e-05,
+      "lut": {
+        "grid_uA": 2.570761899e-05,
+        "peak_uA": 1.505700538e-05,
+        "carry_mV": 0.0004903320421,
+        "scale_uA": 0.6012924843,
+        "max_frame_uA": 2.577416017e-05,
+        "max_carry_mV": 0.0004927177802,
+        "rms_frame_fraction": 1.016105168e-05,
+        "worst_fraction": 4.286459725e-05
+      }
+    },
+    "P40-37": {
+      "energy_error_pJ": 2.603501828e-08,
+      "charge_error_nC": 3.73376885e-11,
+      "kcl_uA": 1.01307851e-15,
+      "brent_rk4_uA": 3.783570679e-12,
+      "brent_rk4_mV": 3.925322289e-09,
+      "brent_rk4_nC": 2.157340973e-11,
+      "shunt_only_uA": 6.694866883e-12,
+      "tail_fraction_10tau": 4.539454681e-05,
+      "lut": {
+        "grid_uA": 5.351828818e-06,
+        "peak_uA": 2.368538184e-07,
+        "carry_mV": 0.0002105607631,
+        "scale_uA": 0.28264047,
+        "max_frame_uA": 5.321481134e-06,
+        "max_carry_mV": 0.0002113534268,
+        "rms_frame_fraction": 5.618121616e-06,
+        "worst_fraction": 1.893511151e-05
+      }
+    },
+    "P40-47": {
+      "energy_error_pJ": 1.225312013e-08,
+      "charge_error_nC": 5.477263088e-11,
+      "kcl_uA": 9.853229344e-16,
+      "brent_rk4_uA": 7.7866949e-12,
+      "brent_rk4_mV": 4.225285011e-09,
+      "brent_rk4_nC": 2.322186887e-11,
+      "shunt_only_uA": 2.204902927e-12,
+      "tail_fraction_10tau": 4.539096923e-05,
+      "lut": {
+        "grid_uA": 5.918688411e-06,
+        "peak_uA": 6.180321122e-08,
+        "carry_mV": 0.0001598713324,
+        "scale_uA": 0.2933868847,
+        "max_frame_uA": 5.90278336e-06,
+        "max_carry_mV": 0.0001607757829,
+        "rms_frame_fraction": 5.907126959e-06,
+        "worst_fraction": 2.017366392e-05
+      },
+      "diagonal_cluster_uA": 3.357759071e-10
+    },
+    "P40-57": {
+      "energy_error_pJ": 8.533745828e-09,
+      "charge_error_nC": 2.804885213e-10,
+      "kcl_uA": 8.465450563e-16,
+      "brent_rk4_uA": 8.879452729e-12,
+      "brent_rk4_mV": 9.000586942e-09,
+      "brent_rk4_nC": 4.9466653e-11,
+      "shunt_only_uA": 1.752042955e-12,
+      "tail_fraction_10tau": 4.539060046e-05,
+      "lut": {
+        "grid_uA": 5.962613331e-06,
+        "peak_uA": 6.138166075e-08,
+        "carry_mV": 0.0001566855824,
+        "scale_uA": 0.294047785,
+        "max_frame_uA": 5.955864683e-06,
+        "max_carry_mV": 0.0001577193785,
+        "rms_frame_fraction": 5.932742776e-06,
+        "worst_fraction": 2.027770191e-05
+      }
+    },
+    "P40-70": {
+      "energy_error_pJ": 8.434268908e-09,
+      "charge_error_nC": 1.674291816e-10,
+      "kcl_uA": 1.040834086e-15,
+      "brent_rk4_uA": 8.4935739e-12,
+      "brent_rk4_mV": 8.084896308e-09,
+      "brent_rk4_nC": 4.443423407e-11,
+      "shunt_only_uA": 1.65439884e-12,
+      "tail_fraction_10tau": 4.539050492e-05,
+      "lut": {
+        "grid_uA": 5.977561851e-06,
+        "peak_uA": 5.783015455e-08,
+        "carry_mV": 0.0001559801849,
+        "scale_uA": 0.2942111788,
+        "max_frame_uA": 5.963983626e-06,
+        "max_carry_mV": 0.0001568034124,
+        "rms_frame_fraction": 5.938786746e-06,
+        "worst_fraction": 2.031724925e-05
+      }
+    },
+    "P30-37": {
+      "energy_error_pJ": 6.211456988e-09,
+      "charge_error_nC": 2.839350977e-11,
+      "kcl_uA": 3.191891196e-16,
+      "brent_rk4_uA": 1.027296304e-12,
+      "brent_rk4_mV": 2.420847522e-09,
+      "brent_rk4_nC": 8.726797063e-12,
+      "shunt_only_uA": 2.206484995e-12,
+      "tail_fraction_10tau": 4.53897924e-05,
+      "lut": {
+        "grid_uA": 2.102417962e-06,
+        "peak_uA": 1.687466311e-08,
+        "carry_mV": 0.0001940460906,
+        "scale_uA": 0.1598223159,
+        "max_frame_uA": 2.081949552e-06,
+        "max_carry_mV": 0.0001934176087,
+        "rms_frame_fraction": 2.964668396e-06,
+        "worst_fraction": 1.315472092e-05
+      }
+    },
+    "P30-47": {
+      "energy_error_pJ": 6.976655156e-09,
+      "charge_error_nC": 1.127142824e-11,
+      "kcl_uA": 2.636779683e-16,
+      "brent_rk4_uA": 1.810725181e-12,
+      "brent_rk4_mV": 2.521858278e-09,
+      "brent_rk4_nC": 9.091172259e-12,
+      "shunt_only_uA": 3.328837206e-12,
+      "tail_fraction_10tau": 4.538701429e-05,
+      "lut": {
+        "grid_uA": 2.272821125e-06,
+        "peak_uA": 1.427709534e-08,
+        "carry_mV": 0.0001725738569,
+        "scale_uA": 0.1646074169,
+        "max_frame_uA": 2.25856391e-06,
+        "max_carry_mV": 0.0001728203013,
+        "rms_frame_fraction": 3.084894806e-06,
+        "worst_fraction": 1.380752561e-05
+      },
+      "diagonal_cluster_uA": 3.390162706e-09
+    },
+    "P30-57": {
+      "energy_error_pJ": 5.613786047e-09,
+      "charge_error_nC": 1.214561784e-11,
+      "kcl_uA": 2.359223927e-16,
+      "brent_rk4_uA": 1.775420089e-12,
+      "brent_rk4_mV": 2.254751053e-09,
+      "brent_rk4_nC": 8.128164808e-12,
+      "shunt_only_uA": 3.373940016e-12,
+      "tail_fraction_10tau": 4.538681473e-05,
+      "lut": {
+        "grid_uA": 2.28539225e-06,
+        "peak_uA": 1.48802286e-08,
+        "carry_mV": 0.0001715803175,
+        "scale_uA": 0.164878718,
+        "max_frame_uA": 2.267960966e-06,
+        "max_carry_mV": 0.0001710302587,
+        "rms_frame_fraction": 3.094480503e-06,
+        "worst_fraction": 1.386105058e-05
+      }
+    },
+    "P30-70": {
+      "energy_error_pJ": 5.326807245e-09,
+      "charge_error_nC": 1.224531587e-11,
+      "kcl_uA": 2.91433544e-16,
+      "brent_rk4_uA": 1.765684821e-12,
+      "brent_rk4_mV": 2.486842732e-09,
+      "brent_rk4_nC": 8.964828879e-12,
+      "shunt_only_uA": 3.388178627e-12,
+      "tail_fraction_10tau": 4.538676555e-05,
+      "lut": {
+        "grid_uA": 2.285589113e-06,
+        "peak_uA": 1.472907502e-08,
+        "carry_mV": 0.0001713527361,
+        "scale_uA": 0.1649444251,
+        "max_frame_uA": 2.274642379e-06,
+        "max_carry_mV": 0.0001707437983,
+        "rms_frame_fraction": 3.096398621e-06,
+        "worst_fraction": 1.385672242e-05
+      }
+    },
+    "P20-37": {
+      "energy_error_pJ": 1.798950017e-10,
+      "charge_error_nC": 5.853095786e-13,
+      "kcl_uA": 3.122502257e-17,
+      "brent_rk4_uA": 8.42537845e-14,
+      "brent_rk4_mV": 4.057199021e-10,
+      "brent_rk4_nC": 8.157363673e-13,
+      "shunt_only_uA": 2.102973828e-13,
+      "tail_fraction_10tau": 4.538787023e-05,
+      "lut": {
+        "grid_uA": 8.933720118e-10,
+        "peak_uA": 1.733295514e-09,
+        "carry_mV": 2.534664256e-07,
+        "scale_uA": 0.02691294899,
+        "max_frame_uA": 1.002682104e-09,
+        "max_carry_mV": 4.419699549e-07,
+        "rms_frame_fraction": 9.187709642e-09,
+        "worst_fraction": 3.725649331e-08
+      }
+    },
+    "P20-47": {
+      "energy_error_pJ": 4.380742297e-11,
+      "charge_error_nC": 5.088707233e-13,
+      "kcl_uA": 3.469446952e-17,
+      "brent_rk4_uA": 8.299784471e-14,
+      "brent_rk4_mV": 3.87927912e-10,
+      "brent_rk4_nC": 7.79987186e-13,
+      "shunt_only_uA": 2.856458559e-13,
+      "tail_fraction_10tau": 4.538741227e-05,
+      "lut": {
+        "grid_uA": 9.815544939e-10,
+        "peak_uA": 1.692524947e-09,
+        "carry_mV": 2.572855893e-07,
+        "scale_uA": 0.02737553626,
+        "max_frame_uA": 8.873261778e-10,
+        "max_carry_mV": 4.27759808e-07,
+        "rms_frame_fraction": 8.15259073e-09,
+        "worst_fraction": 3.585516954e-08
+      },
+      "diagonal_cluster_uA": 2.105791236e-12
+    },
+    "P20-57": {
+      "energy_error_pJ": 3.917650926e-11,
+      "charge_error_nC": 5.623834731e-13,
+      "kcl_uA": 3.989863995e-17,
+      "brent_rk4_uA": 8.294233356e-14,
+      "brent_rk4_mV": 3.870184173e-10,
+      "brent_rk4_nC": 7.78155318e-13,
+      "shunt_only_uA": 2.848626283e-13,
+      "tail_fraction_10tau": 4.538738917e-05,
+      "lut": {
+        "grid_uA": 9.251738473e-10,
+        "peak_uA": 1.760945063e-09,
+        "carry_mV": 2.512778829e-07,
+        "scale_uA": 0.0273982407,
+        "max_frame_uA": 9.354206021e-10,
+        "max_carry_mV": 4.645508014e-07,
+        "rms_frame_fraction": 8.427448517e-09,
+        "worst_fraction": 3.41416302e-08
+      }
+    },
+    "P20-70": {
+      "energy_error_pJ": 3.799508624e-11,
+      "charge_error_nC": 5.745959264e-13,
+      "kcl_uA": 5.898059818e-17,
+      "brent_rk4_uA": 8.295968079e-14,
+      "brent_rk4_mV": 3.87046839e-10,
+      "brent_rk4_nC": 7.782663403e-13,
+      "shunt_only_uA": 2.837885092e-13,
+      "tail_fraction_10tau": 4.538738365e-05,
+      "lut": {
+        "grid_uA": 1.045398622e-09,
+        "peak_uA": 1.787491051e-09,
+        "carry_mV": 2.665543422e-07,
+        "scale_uA": 0.02740364951,
+        "max_frame_uA": 1.056941017e-09,
+        "max_carry_mV": 4.153758608e-07,
+        "rms_frame_fraction": 9.737249302e-09,
+        "worst_fraction": 3.856935249e-08
+      }
+    },
+    "S28-37": {
+      "energy_error_pJ": 5.337049969e-09,
+      "charge_error_nC": 1.016653428e-11,
+      "kcl_uA": 1.318389842e-16,
+      "brent_rk4_uA": 1.797929861e-12,
+      "brent_rk4_mV": 4.545654519e-09,
+      "brent_rk4_nC": 1.365974001e-11,
+      "shunt_only_uA": 9.198614093e-13,
+      "tail_fraction_10tau": 4.538658308e-05,
+      "lut": {
+        "grid_uA": 6.045940965e-07,
+        "peak_uA": 6.868502544e-09,
+        "carry_mV": 0.0001134785572,
+        "scale_uA": 0.1097567065,
+        "max_frame_uA": 5.5289885e-07,
+        "max_carry_mV": 0.0001041898596,
+        "rms_frame_fraction": 8.001072205e-07,
+        "worst_fraction": 5.508493426e-06
+      }
+    },
+    "S28-47": {
+      "energy_error_pJ": 4.262696307e-09,
+      "charge_error_nC": 1.221622803e-11,
+      "kcl_uA": 2.081668171e-16,
+      "brent_rk4_uA": 1.875583022e-12,
+      "brent_rk4_mV": 4.485229965e-09,
+      "brent_rk4_nC": 1.347810752e-11,
+      "shunt_only_uA": 4.504729922e-13,
+      "tail_fraction_10tau": 4.538474683e-05,
+      "lut": {
+        "grid_uA": 6.068878959e-07,
+        "peak_uA": 7.158539983e-09,
+        "carry_mV": 0.0001032243262,
+        "scale_uA": 0.1124690276,
+        "max_frame_uA": 5.572635399e-07,
+        "max_carry_mV": 9.500759137e-05,
+        "rms_frame_fraction": 7.81290834e-07,
+        "worst_fraction": 5.396044662e-06
+      },
+      "diagonal_cluster_uA": 4.121589181e-11
+    },
+    "S28-57": {
+      "energy_error_pJ": 3.946461324e-09,
+      "charge_error_nC": 1.239497394e-11,
+      "kcl_uA": 2.220446049e-16,
+      "brent_rk4_uA": 1.888371404e-12,
+      "brent_rk4_mV": 4.503192486e-09,
+      "brent_rk4_nC": 1.353206436e-11,
+      "shunt_only_uA": 4.202194148e-13,
+      "tail_fraction_10tau": 4.538463323e-05,
+      "lut": {
+        "grid_uA": 6.080484752e-07,
+        "peak_uA": 7.162069771e-09,
+        "carry_mV": 0.0001023107248,
+        "scale_uA": 0.1126166015,
+        "max_frame_uA": 5.590363207e-07,
+        "max_carry_mV": 9.483765278e-05,
+        "rms_frame_fraction": 7.808627796e-07,
+        "worst_fraction": 5.39927921e-06
+      }
+    },
+    "S28-70": {
+      "energy_error_pJ": 3.872883625e-09,
+      "charge_error_nC": 1.243694037e-11,
+      "kcl_uA": 2.428612866e-16,
+      "brent_rk4_uA": 1.892201673e-12,
+      "brent_rk4_mV": 4.508024176e-09,
+      "brent_rk4_nC": 1.354649726e-11,
+      "shunt_only_uA": 4.155564781e-13,
+      "tail_fraction_10tau": 4.538460567e-05,
+      "lut": {
+        "grid_uA": 6.091448287e-07,
+        "peak_uA": 6.914970929e-09,
+        "carry_mV": 0.0001030358232,
+        "scale_uA": 0.1126520983,
+        "max_frame_uA": 5.557295247e-07,
+        "max_carry_mV": 9.44720494e-05,
+        "rms_frame_fraction": 7.798367131e-07,
+        "worst_fraction": 5.407310098e-06
+      }
+    }
+  }
+}

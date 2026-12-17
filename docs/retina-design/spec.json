@@ -1,0 +1,85 @@
+{
+  "schema": "bts.retina.design.1",
+  "units": "um",
+  "width": 2000,
+  "thickness": 30,
+  "edge": 50,
+  "guard": 1,
+  "gaps": [
+    37,
+    47,
+    57,
+    70
+  ],
+  "gap": 47,
+  "fps": 25,
+  "flash": 9.8,
+  "peak": 2,
+  "wavelength": 880,
+  "diodes": 1,
+  "designs": [
+    {
+      "id": "F100",
+      "pitch": 100,
+      "h": 0,
+      "r": 14,
+      "inner": 45,
+      "outer": 49,
+      "shunt": 720
+    },
+    {
+      "id": "F40",
+      "pitch": 40,
+      "h": 0,
+      "r": 7,
+      "inner": 17,
+      "outer": 19,
+      "shunt": 900
+    },
+    {
+      "id": "P60",
+      "pitch": 60,
+      "h": 35,
+      "r": 10,
+      "inner": 27,
+      "outer": 29,
+      "shunt": 500
+    },
+    {
+      "id": "P40",
+      "pitch": 40,
+      "h": 35,
+      "r": 7,
+      "inner": 17,
+      "outer": 19,
+      "shunt": 900
+    },
+    {
+      "id": "P30",
+      "pitch": 30,
+      "h": 35,
+      "r": 5.5,
+      "inner": 12,
+      "outer": 14,
+      "shunt": 1800
+    },
+    {
+      "id": "P20",
+      "pitch": 20,
+      "h": 35,
+      "r": 4,
+      "inner": 7,
+      "outer": 9,
+      "shunt": 3900
+    },
+    {
+      "id": "S28",
+      "pitch": 28,
+      "h": 35,
+      "r": 5.0,
+      "inner": 10.0,
+      "outer": 12.0,
+      "shunt": 2755
+    }
+  ]
+}

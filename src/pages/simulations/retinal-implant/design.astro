@@ -1,0 +1,202 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import '../../../styles/retina-design.css';
+import '../../../lib/retina-design/cad/cad.css';
+import data from '../../../../docs/retina-design/spec.json';
+import transfer from '../../../../docs/retina-design/results/transfer/transfer.json';
+const scenes:Record<string,string>={clockwork:'Clockwork',kitten:'Kitten at play','rush-hour':'Rush hour'};
+const base='/assets/retina-design/v1/';
+const github='https://github.com/corbins-cryo-pod/buildthesimulation/tree/main/docs/retina-design';
+const sections=[['bench','Video'],['rank','Results'],['device','Chip'],['field','Field'],['axon','Axons'],['decoder','Decoder'],['fab','Fabrication'],['data','Evidence']];
+const ids=data.designs.map(d=>d.id);
+---
+<Layout pageTitle="Retinal implant trials" documentTitle="Retinal Implant Trials · Vision Laboratory" compactHeader wide description="Compare seven subretinal photovoltaic arrays on identical video frames. Explore a 307-design search, electrical fields, ganglion-cell output and the proposed fabrication process.">
+ <div id="rd-lab">
+  <header class="rd-title">
+   <div><a href="/simulations/retinal-implant/">← Vision Laboratory</a><span>Device study &nbsp; / &nbsp; Subretinal photovoltaics</span></div>
+   <div class="rd-heading">
+    <div><h1>Retinal Implant Trials</h1>
+     <p>How much detail can a two-millimeter implant preserve?</p>
+    </div>
+    <aside>
+     <a href="#rank">307 layouts screened <span>→</span></a>
+     <a href="#device">7 arrays simulated <span>→</span></a>
+     <a href="#axon">1,448 axons in the local test <span>→</span></a>
+    </aside>
+   </div>
+  </header>
+  <nav aria-label="Design study" class="rd-nav">
+   <div>{sections.map(([id,title],i)=><a href={'#'+id}><i>{String(i+1).padStart(2,'0')}</i>{title}</a>)}</div>
+   <div class="rd-controls"><label>Chip <select id="rd-design">{['S28',...ids.slice(0,6)].map(k=><option>{k}</option>)}</select></label>
+   <label>Gap <select id="rd-gap">{data.gaps.map(D=><option value={D} selected={D===47}>{D} µm</option>)}</select></label></div>
+  </nav>
+  <div id="rd-fail" role="alert" hidden></div>
+  <noscript><p>JavaScript is required for live calculations. <a href={base+'Retina-Design-Trials.mp4'}>Watch the rendered simulation</a> or read the <a href={github}>results and methods</a>.</p></noscript>
+  <section id="bench" class="rd-section">
+   <div id="rd-player">
+    <div class="rd-header">
+     <h2>One scene, two arrays</h2>
+     <div class="rd-actions">
+      <a id="rd-trace" class="rd-action" href="#axon">Spike trials ↓</a>
+      <button id="rd-import">Open file</button><input type="file" id="rd-pick" accept="video/*,image/*" hidden />
+      <button id="rd-save" disabled>CSV ↓</button><a href={base+'Retina-Design-Trials.mp4'} class="rd-action" download="Retina-Design-Trials.mp4">Film ↓</a>
+      <button id="rd-expand">Expand ↗</button>
+     </div>
+    </div>
+    <div class="rd-controls rd-strip">
+     <label>Scene <select id="rd-source" aria-label="Video, image or pattern"></select></label>
+     <label>Compare with <select id="rd-baseline">{ids.map(k=><option>{k}</option>)}</select></label>
+     <label>Peak <select id="rd-light">{[1,2,3].map(q=><option value={q} selected={q===2}>{q} mW/mm²</option>)}</select></label>
+     <label>Blur σ <select id="rd-blur">{[0,7.5,15,30].map(q=><option value={q} selected={q===7.5}>{q} µm</option>)}</select></label>
+     <label>Drive <select id="rd-encoding">
+      <option value="linear">Linear</option>
+      <option value="contrast">2× contrast</option>
+      <option value="binary">Binary</option>
+      <option value="matched">Binary · capped</option>
+     </select></label>
+     <label>Apply to <select id="rd-scope" disabled><option value="both">Both</option><option value="a">First chip</option></select></label>
+     <label>Display <select id="rd-palette"><option value="thermal">Signed voltage</option><option value="mono">Positive only</option></select></label>
+     <label>Scale <select id="rd-range">{[2,5,9,18,35,100].map(q=><option value={q} selected={q===9}>{q} mV</option>)}</select></label>
+    </div>
+    <div class="rd-view">
+     {['camera','model','control'].map((id,i)=><div class="rd-viewbox">
+      <div class="rd-viewname">
+       {i===0?<><strong>Camera</strong><span>2 × 2 mm projection</span></>:<><strong id={i===1?'rd-name-A':'rd-name-B'}></strong><span id={i===1?'rd-label-A':'rd-label-B'}></span></>}
+      </div>
+      <div class="rd-frame"><canvas id={'rd-'+id} width="240" height="240" aria-label={['Square crop from source','Selected chip voltage difference','Comparison chip voltage difference'][i]}></canvas><i hidden></i></div>
+      <div class="rd-scores" id={'rd-'+['source-info','A-info','B-info'][i]}></div>
+     </div>)}
+     <div id="rd-busy" role="status">Preparing the camera and pixel models…</div>
+    </div>
+    <div class="rd-transport">
+     <button id="rd-play" disabled>Play</button>
+     <button id="rd-prev" aria-label="Previous frame">−</button><button id="rd-next" aria-label="Next frame">+</button>
+     <b id="rd-clock">0000 ms</b>
+     <div class="rd-track"><div id="rd-loaded"></div><input type="range" id="rd-timeline" min="0" max="74" value="0" aria-label="Trial frame" disabled /></div>
+     <span id="rd-index">…</span>
+     <select id="rd-speed" aria-label="Playback rate">{[.1,.25,.5,1].map(v=><option value={v} selected={v===1}>{v}×</option>)}</select>
+     <span id="rd-status" role="status"></span><button id="rd-retry" hidden>Retry</button>
+    </div>
+    <div class="rd-key">
+     <span><canvas id="rd-scale" width="401" height="1"></canvas><span id="rd-ends">±9 mV</span></span>
+     <span id="rd-reader">Move over a plate to compare the same point on both chips.</span>
+     <button id="rd-clear">Clear probe</button>
+    </div>
+   </div>
+   <div class="rd-note"><p>The two maps show the electrical signal across a 70 µm span of inner retina, averaged over each flash. A shared scale lets you compare signal strength. Aperture powers are shown during the flash. They cannot predict what a person sees.</p>
+    <div><a id="rd-credit" target="_blank" rel="noreferrer" hidden></a><a href={base+'Retina-Design-Trials.mp4'}>Play the 15-second film ↗</a></div></div>
+   <details class="rd-fold"><summary>What the camera and the two plates show</summary>
+    <div class="rd-cols">
+     <p>Pick a clip, photograph or pattern. Local files stay in your browser. Video uses the center square of the first three seconds at 25 samples per second. A still repeats for 18 flashes. Playback reuses the computed sequence, starting with uncharged pixels on every loop.</p>
+     <p>Choose Approaching fish and S28, P30 or P40 as the first chip at 47 µm, peak 2 mW/mm² and 7.5 µm blur. With linear, binary or capped drive, Follow frame opens the matching recorded axon trial. Its offline solver includes mutual electrode loading. The browser camera decoder and field approximation can differ slightly.</p>
+     <p>The model projects the selected drive through a Gaussian blur onto each annular aperture. The diode, shunt and electrode capacitances set current over time. The sum of the individual electrical fields gives an extracellular voltage difference. Blue marks negative values, black marks zero and warm colors mark strong positive values.</p>
+     <p>To compare encoders, pick the same chip twice and apply a new drive to the first chip. The 2× setting doubles contrast, adjusting the offset to keep the original mean before blur. The binary setting turns pixels on at one-third linear luminance and changes the light budget. Binary · capped reduces its level each frame to match the linear light through the chip’s apertures when possible. A ↓ next to the aperture power marks an undershoot if too few pixels are on. CSV lists both chips’ aperture power and actual scaling.</p>
+     <p>The score measures how well luminance tracks the voltage difference across the central 1.6 mm square. It penalizes weak outputs with an assumed 1 mV uncertainty. Positive-only mode uses a square-root display. Both maps are scored against the original camera frame. The display controls only affect the colors. The <a href="#rank">published trials</a> use fixed settings and a separate video decoder.</p>
+    </div>
+   </details>
+  </section>
+  <section id="rank" class="rd-section">
+   <div class="rd-header"><h2>Which design wins?</h2><a href={base+'results/comparison.csv'} download>Design table ↓</a></div>
+   <div class="rd-verdict">
+    <div><h3>For moving scenes</h3><p id="rd-winner">The films were held out of the design search. Change the gap to compare the seven arrays.</p></div>
+    <div><h3>For uncertain spacing</h3><p>The <b>S28</b> prototype led the grating test across three spacings, narrowly ahead of P30. Its 1.15 µm clearance to the isolation trench gives it more room for misalignment.</p></div>
+    <div><h3>For the first test wafer</h3><p>Compare <b>S28, P30 and P40</b> with flat controls. S28 has more fabrication clearance. P30 led the nominal video test. P40 led the <a href="#decoder">fish reconstruction</a>, but the decoder failed to preserve detail on <a href="#transfer">three new clips</a>.</p></div>
+   </div>
+   <div class="rd-controls rd-strip">
+    <label>Rank by <select id="rd-sort"><option value="movie">Video contrast</option><option value="photo">Photograph contrast</option><option value="robust">Gratings across gaps</option><option value="score">Gratings at this gap</option><option value="gain">Grating signal</option><option value="n">Pixel count</option></select></label>
+    <label>Video <select id="rd-scenelist"><option value="all">All 14 clips</option></select></label>
+    <span class="rd-caption">Select any row to inspect the chip. All recorded trials use 2 mW/mm² peak.</span>
+   </div>
+   <div id="rd-ranking"></div>
+   <p class="rd-caption">The rankings use the original camera signal at 7.5 µm blur. The <a href="#rd-encoders">contrast experiment</a> shows how camera settings change the result.</p>
+   <div class="rd-research">
+    <div><h3>Where the ranking changes</h3><div id="rd-trends"></div></div>
+    <div><h3>The search for a new pixel</h3><div id="rd-search"></div></div>
+   </div>
+   <details class="rd-fold" id="rd-priority"><summary>Find the strongest design for a different objective</summary><div id="rd-choice"></div></details>
+   <details class="rd-fold" id="rd-encoders"><summary>What if we change the camera processing?</summary><div id="rd-inputs"></div></details>
+   <details class="rd-fold"><summary>Scoring, engineering screens and uncertainty</summary><div id="rd-sensitivity"></div></details>
+  </section>
+  <section id="device" class="rd-section">
+   <div class="rd-header"><h2>Inspect the implant</h2><a href="#fab">See the masks ↓</a></div>
+   <p class="rd-deck">An isolated photodiode sits below each contact pair. Raising the active tip places it closer to the target cells while the return stays at the base.</p>
+   <div class="rd-component" id="rd-cad"></div>
+  </section>
+  <section id="field" class="rd-section">
+   <div class="rd-header"><h2>One pixel under load</h2><a href={base+'results/gratings.csv'} download>Electrical results ↓</a></div>
+   <p class="rd-deck">Inspect a single illuminated pixel in cross section. Follow current into the tissue and watch the polarity reverse during recovery.</p>
+   <div id="rd-physics"></div>
+  </section>
+  <section id="axon" class="rd-section">
+   <div class="rd-header"><h2>From the field to individual axons</h2><a href="/simulations/retinal-implant/#vision">Open the tissue viewer ↗</a></div>
+   <p class="rd-deck">Follow the approaching fish into a 270 × 160 µm patch from the Vision Laboratory. Compare the local spikes with a moving spot and isolated pixels. These nine recorded trials use the coupled array calculation. You can follow the same frame from the original clip through the voltage bench, spike replay and decoder.</p>
+   <div id="rd-neural" class="rd-component"></div>
+  </section>
+  <section id="decoder" class="rd-section">
+   <div class="rd-header"><h2>What survived in the spikes?</h2><a href="#axon">See the inputs ↑</a></div>
+   <p class="rd-deck">The central patch covers just a small part of the fish. Compare its actual brightness with a prediction from ganglion spikes and a baseline that has no spike information.</p>
+   <div id="rd-decoder" class="rd-component"></div>
+   <div id="transfer" class="rd-research">
+    <div>
+     <h3>Can it read a new scene?</h3>
+     <p>We froze the decoder trained on the fish and tried three different scenes on P40. All three predictions lost spatial detail compared with the training mean. Every axon fired at least once during the kitten clip.</p>
+     <div class="rd-table-wrap"><table class="rd-table">
+      <thead><tr><th>New clip</th><th>Axons</th><th>Spikes</th><th>Detail</th></tr></thead>
+      <tbody>{transfer.map(q=><tr><td>{scenes[q.scene]}</td><td>{q.active.toLocaleString('en-US')}</td><td>{q.spikes.toLocaleString('en-US')}</td><td>{(100*q.test_detail).toFixed(1)}%</td></tr>)}</tbody>
+     </table></div>
+     <p>The one-bit projector matched the linear light budget for Clockwork and Kitten at play. It hit the peak limit on all 75 Rush hour frames and delivered too little light. This test cannot separate that shortfall from the decoder’s difficulty with a new scene.</p>
+     <p><a href={github+'/results/transfer'}>Field tables and events ↗</a> &nbsp; <a href={base+'Retina-Decoder-Test.mp4'} download>Download film ↓</a></p>
+    </div>
+    <div>
+     <video controls playsinline preload="none" width="1600" height="900" poster={base+'Retina-Decoder-Test.jpg'} aria-label="New scenes, sampled light, ganglion spikes, source crop and the fixed decoder output" src={base+'Retina-Decoder-Test.mp4'}></video>
+     <p class="rd-caption">9 seconds · Camera, 2,465 collectors, 1,448 axons and two versions of the same 250 × 150 µm crop. Orange indicates ON cells and cyan indicates OFF cells. <a href={github}>Open the methods ↗</a></p>
+    </div>
+   </div>
+   <details class="rd-fold" open>
+    <summary>Does matching optical energy also match electrical power?</summary>
+    <div class="rd-cols">
+     <div><h3>Matched light</h3><p>For each chip, the one-bit camera dims its bright pixels to keep the same total light entering all apertures as the linear camera on that frame. The 225 matched frames all stayed under the peak limit. Different apertures can still receive very different local exposures.</p></div>
+     <div><h3>Unequal currents</h3><p>Electrical power dissipated in tissue nearly doubled for each chip. One reason is that resistive loss grows with current squared. Concentrating the light onto fewer sites can raise losses even while the optical input stays fixed.</p></div>
+     <div><h3>A separate test</h3><p>The electrical calculation includes mutual loading across the full array. It uses the three-second fish clip. The values below average complete flash and recovery cycles. The voltage correlations compare the field with the original grayscale image.</p></div>
+    </div>
+    <div class="rd-table-wrap"><table class="rd-table"><thead><tr><th>Chip</th><th>Aperture input, both</th><th>Tissue, linear</th><th>Tissue, matched</th><th>Correlation, linear → matched</th></tr></thead>
+    <tbody>
+     <tr><td>S28</td><td>100.72 µW</td><td>0.792 µW</td><td>1.596 µW</td><td>0.807 → 0.679</td></tr>
+     <tr><td>P30</td><td>153.41 µW</td><td>1.507 µW</td><td>3.011 µW</td><td>0.796 → 0.675</td></tr>
+     <tr><td>P40</td><td>207.82 µW</td><td>2.553 µW</td><td>5.074 µW</td><td>0.682 → 0.635</td></tr>
+    </tbody></table></div>
+    <p class="rd-caption">These estimates cover resistive losses only. <a href={github+'/pixel'}>Circuit equations, frame tables and independent energy checks ↗</a></p>
+   </details>
+  </section>
+  <section id="fab" class="rd-section">
+   <div class="rd-header"><h2>From silicon to a test article</h2><a href={base+'layout/release.zip'} download>GDSII study files ↓</a></div>
+   <p class="rd-deck">Follow the proposed process, then check the available space on each mask. The layouts are for engineering review. They require a foundry process, design-rule signoff and physical testing.</p>
+   <div id="rd-fab" class="rd-component"></div>
+   <div id="rd-layout" class="rd-component"></div>
+  </section>
+  <section id="data" class="rd-section">
+   <div class="rd-header"><h2>Evidence &amp; limits</h2><a href={github}>Reproduce the study ↗</a></div>
+   <div id="rd-audit"></div>
+   <div class="rd-downloads">
+    <a href={github}>Methods and source ↗</a><a href={base+'results/search.csv'} download>307 designs ↓</a>
+    <a href={base+'results/scenes.csv'} download>Media trials ↓</a>
+    <a href={base+'results/drive.csv'} download>Camera encoding ↓</a>
+    <a href={base+'results/tolerance.csv'} download>Tolerance trials ↓</a>
+    <a href={base+'layout/release.zip'} download>Mask set ↓</a>
+    <a href={base+'Retina-Design-Trials.mp4'} download>Video ↓</a>
+    <a href="#bench">Return to video ↑</a>
+   </div>
+  </section>
+ </div>
+ <script>
+  const lab = document.getElementById('rd-lab') as any;
+  if(lab) lab.cadLoader = () => import('../../../lib/retina-design/cad/cad.js');
+ </script>
+ <script is:inline type="module">
+  import {start} from '/assets/retina-design/v1/main.mjs';
+  start().catch(e=>{
+   const el=document.getElementById('rd-fail');
+   el.hidden=false;el.textContent='Unable to load the experiment. '+String(e);
+  });
+ </script>
+</Layout>

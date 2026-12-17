@@ -1,0 +1,163 @@
+/* Fabrication bench. Only the instrument drawings use a fixed dark palette. */
+.rf-work {
+  --rf-bg: var(--rd-paper,#f6f2e6);
+  --rf-text: var(--rd-ink,#1d211f);
+  --rf-line: var(--rd-line,#938d81);
+  --rf-muted: var(--rd-muted,#585954);
+  --rf-hi: var(--rd-accent,#0d6861);
+  --rf-alert: var(--rd-red,#8d361f);
+  --rf-serif: var(--rd-serif,Georgia,serif);
+  --rf-mono: var(--rd-mono,ui-monospace,monospace);
+  container: fab / inline-size;
+  font: 400 17px/1.43 var(--rf-serif);
+  color: var(--rf-text);
+  min-width:0;
+  overflow-wrap:break-word;
+}
+.rf-work *, .rf-work *::before, .rf-work *::after {box-sizing:border-box}
+.rf-work :is(h3,h4,p,figure,dl,dt,dd) {margin:0;padding:0;text-align:start}
+.rf-work :is(p,dd) {line-height:1.42!important}
+.rf-work :is(a,summary,button,select,input) {font:inherit;line-height:1.15!important;color:inherit;cursor:pointer}
+.rf-work :is(a,summary,button,select,input):focus-visible {outline:2px solid var(--rf-hi);outline-offset:3px;position:relative;z-index:1}
+.rf-work a {text-underline-offset:3px}
+.rf-work a:hover {color:var(--rf-hi)}
+.rf-work :is(button,select) {
+  -webkit-appearance:auto;
+  appearance:auto;
+  font-size:16px;
+  font-style:normal;
+  font-weight:400;
+  letter-spacing:0;
+  text-transform:none;
+  border:1px solid var(--rf-line);
+  border-radius:0;
+  color:var(--rf-text);
+  background:var(--rf-bg);
+  padding:7px 11px;
+  min-height:40px;
+  max-width:100%;
+  min-width:0;
+  text-align:center;
+  white-space:normal;
+}
+.rf-work :is(button,select):not(:disabled):hover {border-color:var(--rf-text);background:color-mix(in srgb,var(--rf-text) 6%,var(--rf-bg))}
+.rf-work button[aria-pressed=true], .rf-work button[aria-pressed=true]:hover {background:var(--rf-text);color:var(--rf-bg)!important;border-color:var(--rf-text)}
+.rf-work button:disabled {opacity:.4;cursor:default}
+.rf-work input[type=range] {display:block;appearance:auto;min-width:40px;min-height:18px;width:100%;margin:0;accent-color:var(--rf-hi);padding:0}
+.rf-work .rf-intro, .rf-work .rf-cts {display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}
+.rf-work .rf-intro {font-size:19px;padding:3px 0 15px}
+.rf-work .rf-intro strong {font:500 18px var(--rf-mono)}
+.rf-work .rf-intro p {font-size:16px;color:var(--rf-hi);margin-bottom:4px}
+.rf-work .rf-cts {justify-content:start;gap:6px}
+.rf-work .rf-tabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--rf-text)}
+.rf-work .rf-tabs button {border:0;border-right:1px solid var(--rf-line);font-size:clamp(15px,1.52cqw,19px);padding:10px 4px;min-height:45px}
+.rf-work .rf-tabs button:last-child {border-right:0}
+.rf-work .rf-guide {display:grid;grid-template-columns:minmax(0,1.47fr) minmax(0,1fr);gap:clamp(21px,2cqw,38px);padding:18px 0}
+.rf-work .rf-panel,.rf-work .rf-copy {min-width:0}
+.rf-work .rf-copy {display:flex;flex-direction:column;gap:18px}
+.rf-work .rf-drawing {background:#0b1b23;color:#eff4ea}
+.rf-work .rf-drawing svg {display:block;width:100%;height:auto;letter-spacing:normal;font-weight:400;line-height:normal}
+.rf-work .rf-drawing svg text {font-style:normal;letter-spacing:0!important;text-transform:none}
+.rf-work :is(output,.rf-result dd,.rf-stamp,td) {letter-spacing:0!important}
+.rf-work :is(.rf-caption,.rf-result dd,.rf-warnings,.rf-equations p) {text-shadow:none}
+.rf-work .rf-strip {display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--rf-line)}
+.rf-work .rf-strip button {white-space:nowrap;min-width:117px}
+.rf-work .rf-strip output {min-width:78px;text-align:right;font:14px var(--rf-mono);white-space:nowrap;color:var(--rf-muted)}
+.rf-work .rf-caption {font-size:15px;font-style:italic;color:var(--rf-muted);padding:7px 0 0}
+.rf-work .rf-step {display:grid;grid-template-columns:43px minmax(0,1fr) 43px;gap:6px}
+.rf-work .rf-step select {text-align:left;padding-left:10px;font-size:17px;width:100%;min-width:0;text-overflow:ellipsis}
+.rf-work .rf-step button {font-size:21px;padding:7px 2px}
+.rf-work .rf-copy h3, .rf-work h4 {font:400 clamp(25px,2.3cqw,34px)/1.11 var(--rf-serif);line-height:1.11!important;margin:0 0 11px;color:var(--rf-text)}
+.rf-work h4 {font-size:24px}
+.rf-work .rf-copy :is(p,dd) {font-size:clamp(16px,1.45cqw,19px)}
+.rf-work .rf-copy dl {margin:15px 0 13px}
+.rf-work .rf-copy dl div {border-top:1px solid var(--rf-line);display:grid;grid-template-columns:minmax(70px,19%) minmax(0,1fr);gap:10px;padding:11px 0}
+.rf-work .rf-copy dt {font-style:italic;font-size:16px;color:var(--rf-hi)}
+.rf-work .rf-copy dl div+div dt {color:var(--rf-alert)}
+.rf-work .rf-basis {display:flex;align-items:baseline;gap:6px 15px;flex-wrap:wrap;color:var(--rf-muted);font-size:15px;line-height:1.6}
+.rf-work .rf-stamp {font:13px var(--rf-mono)}
+.rf-work .rf-details {border-block:1px solid var(--rf-text)}
+.rf-work .rf-details summary {padding:15px 0;cursor:pointer;font-size:clamp(19px,2cqw,25px)}
+.rf-work .rf-details summary small {font:14px var(--rf-mono);display:inline-block;vertical-align:middle;margin-left:20px}
+.rf-work .rf-perturb, .rf-work .rf-equations {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.38fr) minmax(0,1fr);gap:26px;align-items:start;border-top:1px solid var(--rf-line);padding:22px 0}
+.rf-work .rf-perturb>* {min-width:0}
+.rf-work .rf-perturb label {display:block;min-width:0;font-size:16px}
+.rf-work .rf-perturb label+label {margin-top:8px}
+.rf-work .rf-perturb label span {display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.rf-work .rf-perturb output {font:14px var(--rf-mono)}
+.rf-work .rf-perturb :is(.rf-list-option,.rf-result) {display:flex;align-items:baseline;justify-content:space-between;gap:0 10px;flex-wrap:wrap}
+.rf-work .rf-perturb select {font-size:15px;min-height:34px;padding:5px 3px}
+.rf-work .rf-perturb .rf-cts {margin-top:11px}
+.rf-work .rf-perturb .rf-cts button {font-size:15px;padding:5px 9px;min-height:35px}
+.rf-work .rf-result {font-size:16px;border-top:1px solid var(--rf-line);padding:6px 0}
+.rf-work .rf-result dd {font:14px var(--rf-mono)}
+.rf-work .rf-result small {font:italic 15px var(--rf-serif)}
+.rf-work .rf-bad {color:var(--rf-alert)}
+.rf-work .rf-warnings {font-size:16px;margin-top:14px;color:var(--rf-muted);font-style:italic}
+.rf-work .rf-equations {grid-template-columns:repeat(3,minmax(0,1fr));font-size:16px}
+.rf-work .rf-equations em {color:var(--rf-hi)}
+@container fab (width < 1000px) {
+  .rf-work .rf-guide {grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr);gap:20px}
+  .rf-work .rf-perturb {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .rf-work .rf-perturb>div:nth-child(3) {grid-column:span 2}
+  .rf-work .rf-vals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+  .rf-work .rf-copy dl div {grid-template-columns:minmax(0,1fr);gap:4px}
+  .rf-work .rf-copy dl {margin-bottom:3px}
+}
+@container fab (width < 795px) {
+  .rf-work .rf-guide {display:flex;flex-direction:column;gap:14px;padding:12px 0 18px}
+  .rf-work .rf-guide .rf-copy {display:contents}
+  .rf-work .rf-guide .rf-step {order:-1}
+  .rf-work .rf-tabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-work .rf-tabs button {font-size:16px;border-bottom:1px solid var(--rf-line);padding:7px 4px;min-height:40px}
+  .rf-work .rf-tabs button:nth-child(3n) {border-right:0}
+  .rf-work .rf-tabs button:nth-last-child(-n+3) {border-bottom:0}
+  .rf-work .rf-copy dl div {grid-template-columns:100px minmax(0,1fr);gap:10px}
+  .rf-work .rf-equations {grid-template-columns:minmax(0,1fr);gap:14px}
+  .rf-work .rf-details summary small {display:block;margin:8px 0 0}
+}
+@container fab (width < 590px) {
+  .rf-work .rf-intro {font-size:16px}
+  .rf-work .rf-perturb {display:block}
+  .rf-work .rf-perturb>div+div {margin-top:18px}
+  .rf-work .rf-vals {display:block}
+  .rf-work .rf-copy dl div {grid-template-columns:minmax(0,1fr);gap:4px}
+  .rf-work .rf-strip {gap:10px}
+  .rf-work .rf-strip button {padding:5px 8px;min-width:99px;font-size:14px}
+  .rf-work .rf-strip output {min-width:65px;font-size:12px}
+  .rf-work .rf-panel .rf-caption {font-size:14px}
+  .rf-work .rf-intro .rf-cts button {min-height:36px}
+}
+@media print {
+  .rf-work .rf-cts, .rf-work .rf-strip {display:none}
+  .rf-work .rf-guide {break-inside:avoid}
+}
+.rf-work .rf-key {margin-top:10px;font-size:15px}
+.rf-work .rf-key[hidden] {display:none}
+.rf-work .rf-key summary {width:max-content;color:var(--rf-hi);text-underline-offset:3px}
+.rf-work .rf-key summary:hover {text-decoration:underline}
+.rf-work .rf-key div {display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:8px}
+.rf-work .rf-key span {display:inline-flex;gap:6px;align-items:center}
+.rf-work .rf-key i {width:12px;height:12px;border:1px solid #23323966}
+.rf-work .rf-plots {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.rf-work .rf-plots button {border-right:0;min-height:37px;font-size:15px;padding:6px 2px}
+.rf-work .rf-plots button:last-child {border-right:1px solid var(--rf-line)}
+.rf-work .rf-side[hidden] {display:none}
+.rf-work .rf-side {border-top:0}
+.rf-work .rf-response {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);padding:21px 0;gap:26px;border-top:1px solid var(--rf-line)}
+.rf-work .rf-response p+p {margin-top:12px}
+.rf-work .rf-response p em {color:var(--rf-hi)}
+.rf-work .rf-response table {width:100%;border-collapse:collapse;font-size:16px;color:var(--rf-text)}
+.rf-work .rf-response :is(th,td) {border-block:1px solid var(--rf-line);border-inline:0;vertical-align:middle;padding:8px 6px;text-align:right;line-height:1.2!important;font-weight:400}
+.rf-work .rf-response th:first-child {text-align:left;padding-left:0}
+.rf-work .rf-response thead th {font-style:italic}
+.rf-work .rf-response td {font:14px var(--rf-mono);white-space:nowrap}
+.rf-work .rf-response tbody tr:nth-child(3) {color:var(--rf-hi);background:color-mix(in srgb,var(--rf-hi) 7%,transparent)}
+@container fab (width < 850px) {
+  .rf-work .rf-response {display:flex;flex-direction:column;gap:12px}
+}
+@container fab (width < 470px) {
+  .rf-work .rf-response table {font-size:14px}
+  .rf-work .rf-response :is(th,td) {padding:8px 3px}
+  .rf-work .rf-response td {font-size:12px}
+}

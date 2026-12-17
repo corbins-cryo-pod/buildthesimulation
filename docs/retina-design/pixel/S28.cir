@@ -1,0 +1,30 @@
+Retinal pixel S28 | chip-to-INL gap 47 um | single photodiode | isolated return
+* Simulation fixture. Independent of the mesh-return PRIMA circuit.
+* 880 nm, 2 mW/mm2 at aperture. Each flash lasts 9.8 ms in a 40 ms frame.
+* Values without a suffix are SI. Ground is the return metal.
+* Capacitances assume 60 F/m2 on the disk and ring. All initial voltages are zero.
+* vsense positive current runs from active metal to the electrolyte.
+.temp 36.85
+.options tnom=36.85 gmin=1e-18 reltol=1e-8 abstol=1e-17 vntol=1e-11 numdgt=13
+Iphoto 0 diode PULSE(0 1.44199102799771e-07 0 1n 1n 9.799999m 40m)
+Dphoto diode 0 SiPx
+.model SiPx D(Is=3e-13 N=1.5 Tnom=36.85 Cjo=0 Tt=0)
+Rshunt diode 0 2755000
+Vsense diode metal 0
+Cactive metal active 4.71238898038469e-09 IC=0
+Rload active ret 604999.9993
+Creturn ret 0 8.29380460547706e-09 IC=0
+Bpol stored 0 V=V(metal,active)+V(ret)
+.tran 1u 80m 0 1u UIC
+.meas tran onset1 FIND i(Vsense) AT=10n
+.meas tran end1 FIND i(Vsense) AT=9.79999m
+.meas tran rec1 FIND i(Vsense) AT=9.80001m
+.meas tran q1 INTEG i(Vsense) FROM=0 TO=9.8m
+.meas tran qdark1 INTEG i(Vsense) FROM=9.8m TO=40m
+.meas tran vmax1 MAX v(diode) FROM=0 TO=9.8m
+.meas tran stored1 FIND v(stored) AT=40m
+.meas tran onset2 FIND i(Vsense) AT=40.00001m
+.meas tran q2 INTEG i(Vsense) FROM=40m TO=49.8m
+.meas tran qdark2 INTEG i(Vsense) FROM=49.8m TO=80m
+.meas tran stored2 FIND v(stored) AT=80m
+.end
