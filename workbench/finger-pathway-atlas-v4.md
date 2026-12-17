@@ -1,6 +1,21 @@
 # Finger Pathway Atlas V4
 
-V4 integrates the original V3 detailed cellular models and anatomical surfaces into one deterministic world-registered cell graph. V3 and V4 have independent public pages at `/simulations/finger-pathway-atlas/v3/` and `/simulations/finger-pathway-atlas/v4/`, with separate simulation listings, version navigation and shared reference plates. The existing `/simulations/finger-pathway-atlas/` route remains a V4 alias. The complete original V3 viewer and its untouched source assets remain under `v3-viewer` and `assets/finger-pathway-atlas/v3`; V4 uses `/simulations/finger-pathway-atlas/viewer/`.
+The simulations catalog opens `/simulations/finger-pathway-atlas/`. The same workspace is available at `v4/`. The `viewer/` entry point starts directly in 3D, and `v3/` opens the original version with its offline download. The intact V3 viewer is under `v3-viewer/`, and `references/` provides the 50 shared comparison plates.
+
+## Reading and tracing
+
+- Start in **Section**. Select a structure or its stimulus to choose a cutaneous ending, a muscle spindle, a tendon organ or a motor endplate.
+- **Pathway** presents one route through the graph. The drawing enlarges structures independently. Its traveling mark uses the SVG path length for interpolation. Time per transition is a reading aid, independent of neuron dimensions and conduction speed. The reduced-motion setting advances between stops without moving the mark between them.
+- The guide distinguishes a change of neuron from a change of side. The local spinal interneuron of each proprioceptive route is a separate branch that can be inspected at the spinal stop.
+- **3D model** imports the renderer on demand. It loads anatomical surfaces and individual cell templates as needed. Cell data and export work without opening a WebGL context. A compressed response is identified from its bytes so it is decoded once whether the host sends raw gzip or already decoded JSON.
+- Shared links retain the mode, route, one-based stop, region and inspected cell anchor. For example, `?mode=map&route=route-sensory-053&stop=5&view=spinal` opens the second spinal stop of a nociceptive pathway. The view is reproducible at the named target. A free camera pose and temporary display toggles are local.
+- The original V3 comparison panels remain labeled as such. Selecting a related receptor plate can open its registered ending directly. The reader accepts `#plate-1` through `#plate-50`.
+
+## Two quantitative views
+
+**Touch experiment.** The FA I and SA I adaptation curves are normalized sketches. For a selected cutaneous mechanoreceptor, sum the lengths of the peripheral polyline from the model terminal to the dorsal root ganglion T-junction. Dividing millimeters by meters per second gives milliseconds. The velocity control spans the 36–73 m/s sample range in [Kakuda (1992)](https://pubmed.ncbi.nlm.nih.gov/1336831/) and opens at its 58.7 m/s mean. That study sampled a distal forearm segment. Applying a uniform velocity along this entire polyline is an extrapolation. The readout excludes transduction time, the stem to the soma, central conduction and synapses.
+
+**Wrist section.** Intersect the 60 modeled cutaneous afferent centerlines with the common plane through the median nerve landmark at y = −432 mm. Calculate two-dimensional center spacing in the x/z plane and the count of other centers inside the selected radius. The fiber markers are enlarged. Positions in this sparse sample are synthetic. The tool does not model fascicle packing, field spread, recruitment or stimulation selectivity.
 
 ## Model
 
@@ -23,7 +38,7 @@ The cell manifest preserves 159 original source templates. Cellular meshes are c
 
 Rendering stops while idle or tab-hidden. Source loading is coalesced, timed out and retryable. Delayed inspection requests cannot override a later selection or manual navigation. Pixel ratio is bounded by selected quality. Mesh vertices use local source anchors and rigid transforms to preserve micrometre features at body-scale coordinates.
 
-Region navigation, route families, individual cell selection, route isolation, whole-path highlighting, cell/ending focus, export of complete cell registrations and source manifests (already-loaded centerlines are explicitly labeled), scale bar, source notes, fullscreen and a collapsible inspector are included. Focus uses actual intact object bounds and has portrait/landscape framing regressions. The paired cortical inspection now supplies the two requested cross sections; all peripheral inspection stays intact.
+The workspace supports individual routes and cells, isolation, whole-path highlighting, cell and ending inspection, a scale bar, source notes, fullscreen and model export. The export includes full registrations and source manifests, with local centerlines labeled by availability. Paired cortical sample data are added once the 3D viewer has been opened. Focus uses intact object bounds with portrait and landscape framing tests.
 
 ## Scientific scope
 
@@ -33,7 +48,16 @@ The source comparison plates still show V3 on their left panels and are labeled 
 
 ## Verification
 
-`npm run build` includes model/morphology/focus regression tests and the existing repository tests. `node scripts/verify-finger-atlas-v4.mjs --build` checks published routes, asset presence, geometry/index validity, gzip identity, source hashes and startup payload. The original V3 geometry/reference verification remains in CI.
+From the project root after `npm ci`, run the following checks.
+
+```sh
+node --test tests/finger-atlas*.mjs
+npm run build
+node scripts/verify-finger-atlas.mjs --build
+node scripts/verify-finger-atlas-v4.mjs --build
+```
+
+For the publication smoke test, serve `dist/` on localhost (for example, `python -m http.server 4321 --directory dist`). In a second terminal, run `python tests/finger-atlas-browser.py --webgl` with Python Playwright and Chromium installed. Set `REGISTRY_BROWSER` to a Chromium executable if needed and `SITE_ORIGIN` for a different server. The browser test checks every selectable stop at desktop and phone widths, keyboard access, fragment navigation, cell export, the experiments, WebGL fallback and optional 3D inspection.
 
 Preservation tests compare original V3 geometry bytes, material values, source paths, source-template coverage, world-port continuity and actual object framing. Offline inspection projects actual restored source anatomy and cell mesh triangles. This checks geometry appearance, not browser lighting or interaction. Interactive WebGL QA was unavailable in this managed environment because the supported browser-control skill was not present; no browser frame-rate claim is made.
 

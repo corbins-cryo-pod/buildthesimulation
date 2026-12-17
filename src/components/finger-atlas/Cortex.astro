@@ -1,0 +1,16 @@
+<section id="cortical-sections" hidden aria-label="Paired M1 and S1 coronal sections">
+  <div class="cortex-toolbar">
+    <div class="cortex-presets" aria-label="Cortical magnification">
+      <button data-cortex-preset="gyrus">Two gyri</button><button data-cortex-preset="layers" aria-pressed="true">Six layers</button><button data-cortex-preset="deep">Deep layers</button><button data-cortex-preset="axon">Axon detail</button><button id="cortex-back">Full body</button><button id="cortex-original">Inspect cell</button>
+    </div>
+    <div class="cortex-adjust"><label>Zoom both<input id="cortex-zoom" type="range" min="0" max="2.56" step=".01" value=".62" /></label><label>Pan<input id="cortex-depth" type="range" min="-4" max="4" step=".01" value="0" /></label><label class="check"><input id="cortex-readable" type="checkbox" checked /> Visible fibers</label><label class="check"><input id="cortex-oblique" type="checkbox" /> Oblique</label><label class="check"><input id="cortex-h01" type="checkbox" checked /> H01 neurites</label></div>
+  </div>
+  <div class="cortex-panes">
+    {['M1 · PRIMARY MOTOR','S1 · PRIMARY SOMATOSENSORY'].map((name,i)=><div class="cortical-pane" aria-label={name}>
+      <div class="cortex-pane-title"><strong>{name}</strong><span>{i===0?'Precentral gyrus · 3.4 mm cortical prior':'Postcentral gyrus · 2.2 mm cortical prior'}</span></div>
+      <div class="cortex-layer-labels">{['I','II','III','IV','V','VI'].map((label,i)=><span data-layer={i}>L{label}</span>)}</div>
+      <div class="cortex-pane-footer"><span class="cortex-tissue">Pia → I–VI → white matter</span><div class="cortex-scale"><i></i><span>1 mm</span></div><span class="cortical-source-status">H01 reference morphologies</span></div>
+    </div>)}
+  </div>
+  <p class="cortex-caption"><span id="cortex-width-note"></span> <span>Separate modeled coronal planes · H01 is temporal cortex · drag to pan both</span> <a href="/simulations/finger-pathway-atlas/references/#cortical-methods" target="_blank" rel="noopener">H01, MRI & DKI sources ↗</a></p>
+</section>

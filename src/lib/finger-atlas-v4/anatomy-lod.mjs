@@ -4,11 +4,27 @@ export async function fetchAtlasJSON(url, gzipUrl = url + '.gz') {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
   try {
     const compressed = typeof DecompressionStream !== 'undefined';
-    const response = await fetch(compressed ? gzipUrl : url, { signal: controller.signal });
+    // Some hosts serve .gz as bytes and others use Content-Encoding: gzip.
+    // In the latter case fetch has already inflated it. Inspect the payload.
+    if (compressed) {
+      try {
+        const response = await fetch(gzipUrl, { signal: controller.signal });
+        if (response.ok) {
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+            return await new Response(stream).json();
+          }
+          return JSON.parse(new TextDecoder().decode(bytes));
+        }
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+        // A missing or damaged compressed mirror has a plain JSON fallback.
+      }
+    }
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error(`Atlas source download returned ${response.status}`);
-    return compressed
-      ? JSON.parse(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text())
-      : await response.json();
+    return await response.json();
   } finally { clearTimeout(timer); }
 }
 

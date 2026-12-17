@@ -71,3 +71,22 @@ test('intact original skin loads once nearby, replaces overview geometry, and fo
     overview.dispose(); original.dispose(); material.dispose();
   }
 });
+
+test('host-decoded gzip, raw gzip and fallback mirrors resolve the same anatomy', async t => {
+  const { fetchAtlasJSON } = await import('../src/lib/finger-atlas-v4/anatomy-lod.mjs');
+  const { gzipSync } = await import('node:zlib');
+  const doc = { meshes: [{ id: 'intact' }] };
+  const raw = JSON.stringify(doc);
+  let responses, requests;
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests.push(url);
+    return responses.shift();
+  });
+  for (const [index, first] of [new Response(raw, {headers:{'Content-Encoding':'gzip'}}), new Response(gzipSync(raw)),
+    new Response('missing', {status:404}), new Response('invalid')].entries()) {
+    responses = [first, new Response(raw)];
+    requests = [];
+    assert.deepEqual(await fetchAtlasJSON('/mesh'), doc);
+    assert.deepEqual(requests, index < 2 ? ['/mesh.gz'] : ['/mesh.gz','/mesh']);
+  }
+});

@@ -1,0 +1,65 @@
+---
+import Icon from './Icon.astro';
+const base = '/simulations/finger-pathway-atlas/';
+const sources = [
+  ['Cutaneous receptors and adaptation', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4450345/'],
+  ['Human sensory corpuscles', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7827880/'],
+  ['Touch and perception of shape', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4752307/'],
+  ['Muscle and tendon receptors', 'https://pubmed.ncbi.nlm.nih.gov/19538631/'],
+  ['Dorsal root ganglion anatomy', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10958311/'],
+  ['Spinal cord and dorsal columns', 'https://www.ncbi.nlm.nih.gov/books/NBK545206/'],
+  ['Anterior white commissure', 'https://www.ncbi.nlm.nih.gov/books/NBK546614/'],
+  ['Corticospinal tract', 'https://www.ncbi.nlm.nih.gov/books/NBK535423/'],
+  ['Direct and indirect motor output', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8151778/'],
+  ['Hand afferent conduction speeds', 'https://pubmed.ncbi.nlm.nih.gov/1336831/']
+];
+---
+<dialog id="handbook" aria-labelledby="book-title">
+  <div class="dialog-head"><h2 id="book-title">Atlas guide</h2><button data-close aria-label="Close guide"><Icon name="close"/></button></div>
+  <p>Select an ending in the <strong>Section</strong> drawing. Choose <strong>Play pathway</strong> to follow its signal, or select any numbered stop. The animation gives you time to read each stop. Use <strong>Touch experiment</strong> to estimate conduction time in milliseconds.</p>
+  <p>The <strong>Fiber</strong> list selects an individual pathway. A route can contain several neurons. A crossing changes sides, a relay passes activity to another cell, and a transit keeps the same axon. Right and left always refer to the subject.</p>
+  <p>At the median nerve, choose <strong>Wrist section</strong> to compare neighboring afferents. The dashed circle counts other centerlines inside a geometric radius. Select one of those fibers and trace it back to its ending.</p>
+  <h3>Explore the 3D model</h3>
+  <p>Drag to rotate, scroll to zoom, and right-drag to pan. On a touch screen use two fingers to zoom and pan. Select a visible fiber to identify its route. Use the region menu to change scale, or <strong>Cell data</strong> to inspect a soma or ending and export the graph.</p>
+  <p>In the paired cortical sections, pan and change magnification in both panes together. The two gyri occupy separate modeled planes. Their shape and thickness are illustrative. Motor output here starts in layer V. The layer VI examples illustrate a separate projection.</p>
+  <p><kbd>←</kbd> <kbd>→</kbd> change stops, <kbd>Home</kbd> returns to the whole pathway, and <kbd>Esc</kbd> stops playback or closes a panel.</p>
+  <h3>What the atlas represents</h3>
+  <p>The graph contains 52 touch afferents, 8 nociceptive examples, 6 proprioceptive afferents and 12 motor units with their associated cells. Counts describe this sample only. Drawings enlarge structures independently. Connections, root levels, trajectories, sizes and template placement are modeled. The atlas cannot predict a specific person's activation, perception or reaction time.</p>
+  <p>3D surfaces come from <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D / Anatomography</a>, Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>. The cutout covers part of the upper body and the right arm. The comparison plates retain the V3 model panels and include multiple tissues and species.</p>
+  <p>The original cell templates include procedural structures and measured cortical trees. Twelve H01 temporal-cortex reconstructions serve as shape references in the paired views. Their placement in M1 and S1 is illustrative. The VPL, midbrain and spinal cord locations are approximate.</p>
+  <div class="source-links">
+    <a href={base+'references/'}>50 comparison plates</a>
+    <a href={base+'references/#cortical-methods'}>Cortical methods</a>
+    <a href="/assets/finger-pathway-atlas/v4/provenance.json">Source record</a>
+    <a href="/assets/finger-pathway-atlas/v4/cortex-sources.json">Cortical references</a>
+    <a href={base+'v3/'}>Original V3 and offline download</a>
+  </div>
+  <h3>Further reading</h3>
+  <div class="source-links">{sources.map(([label,href])=><a href={href} target="_blank" rel="noopener">{label} ↗</a>)}</div>
+</dialog>
+
+<dialog id="experiment" aria-labelledby="experiment-heading">
+  <div class="dialog-head"><h2 id="experiment-heading">Touch experiment</h2><button data-close aria-label="Close touch experiment"><Icon name="close"/></button></div>
+  <h3>Press, hold and release</h3>
+  <p>Hold an edge against the pad of your finger. A fast-adapting ending responds most at contact and release. A slowly adapting ending can keep signaling throughout the hold.</p>
+  <label for="hold">Hold time <output id="hold-label" for="hold"></output></label>
+  <input type="range" min="50" max="600" value="360" step="10" id="hold"/>
+  <div id="adaptation"></div>
+  <p class="fine">These sketches illustrate adaptation. Each trace has its own scale. Neither amplitude nor spike rate is calibrated.</p>
+  <div class="actions"><button data-choose="meissner">Inspect FA I</button><button data-choose="merkel">Inspect SA I</button></div>
+  <h3>How close is the next fiber?</h3>
+  <p>Compare your selected fiber with the other 59 cutaneous afferents in the modeled median nerve.</p>
+  <div class="actions"><button data-open="wrist">Explore the wrist section</button></div>
+  <h3>How long to the ganglion?</h3>
+  <p id="experiment-fiber"></p>
+  <label for="velocity">Assumed speed <output id="velocity-label" for="velocity"></output></label>
+  <input type="range" min="36" max="73" step="0.1" value="58.7" id="velocity"/>
+  <div id="conduction"></div>
+  <p id="latency" aria-live="polite"></p>
+  <p class="fine"><a href="https://pubmed.ncbi.nlm.nih.gov/1336831/" target="_blank" rel="noopener">Kakuda (1992)</a> measured 36–73 m/s across 122 human hand mechanoreceptive fibers in the distal forearm. The initial setting is the sample mean. Applying one velocity along the entire modeled peripheral path is an extrapolation. This estimate excludes receptor dynamics, the stem to the soma, synapses and central conduction.</p>
+</dialog>
+
+<dialog id="wrist" aria-labelledby="wrist-title">
+  <div class="dialog-head"><h2 id="wrist-title">Median nerve at the wrist</h2><button data-close aria-label="Close wrist section"><Icon name="close"/></button></div>
+  <div id="wrist-figure"></div>
+</dialog>

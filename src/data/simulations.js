@@ -72,6 +72,11 @@ export const simulationIndexGroups = [
         desc: "Arrange human neuron models around an electrode and compare how cells at different distances respond to the same stimulus."
       },
       {
+        title: "Finger Pathway Atlas",
+        href: "/simulations/finger-pathway-atlas/",
+        desc: "Follow touch, nociception, position sense and motor signals between the right index finger and the brain. Inspect cells in 3D and compare them with microscopy."
+      },
+      {
         title: "Cell Model Atlas",
         href: "/cells/",
         desc: "Browse measured neuron shapes and open cells with published electrical models in the Cortex Laboratory."

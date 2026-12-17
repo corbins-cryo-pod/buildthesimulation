@@ -1,0 +1,536 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import manifest from '../../../data/finger-atlas-comparisons.json';
+import { createAtlasModel } from '../../../lib/finger-atlas-v4/model.mjs';
+
+const atlas = '/simulations/finger-pathway-atlas/';
+const base = '/assets/finger-pathway-atlas/v3/';
+const { comparisons, sources } = manifest;
+const sourceById = new Map(sources.map(source => [source.id, source]));
+const groups = [...new Set(comparisons.map(plate => plate.group))];
+const species = [...new Set(comparisons.map(plate => plate.species))].sort();
+const number = (n: number) => String(n).padStart(2, '0');
+const groupLabel = (text: string) => text.replace(/^\d+\s+/, '');
+
+// A receptor plate should open that receptor, even if its route isn't the first one.
+const { routes, cells } = createAtlasModel();
+function atlasLink(plate: typeof comparisons[number]) {
+  const region = plate.region === 'cell' ? 'cortex' : plate.region;
+  const type = plate.model.split('_')[0];
+  const cell = region === 'nmj' ? cells.find(c => c.type === 'lower-motor') :
+    cells.find(c => c.type === type || c.receptorType === type);
+  const route = cell && routes.find(r => r.cellIds.includes(cell.id));
+  const params = new URLSearchParams({view:region});
+  if (route && cell) {
+    params.set('route', route.id);
+    if (cell.terminal && ['tip', 'nmj', 'proprio'].includes(region)) {
+      params.set('cell', cell.id);
+      params.set('detail', 'terminal');
+    }
+  }
+  return atlas + '?' + params.toString();
+}
+---
+
+<Layout pageTitle="Reference plates · Finger Pathway Atlas" compactHeader wide subtitle=""
+  description="Compare the Finger Pathway Atlas with published histology, microscopy and cell reconstructions. Search by region, species, technique or study.">
+  <div class="reference-book">
+    <nav class="book-nav" id="plate-index" aria-label="Reference index">
+      <a href={atlas}>← Finger Pathway Atlas</a>
+      <a href="#cortical-methods">Methods</a>
+      <a href="#sources">Sources</a>
+    </nav>
+
+    <header class="reference-heading">
+      <h1>Reference plates</h1>
+      <p>V3 models (left) and published tissue images (right) use independent magnifications.
+        These plates are not V4 screenshots.</p>
+    </header>
+
+    <form id="reference-filters" role="search" aria-label="Filter the reference plates" hidden>
+      <label><span>Find a plate</span><input type="search" id="reference-query" name="q" placeholder="Term or plate number" /></label>
+      <label><span>Region</span><select id="reference-group" name="region">
+        <option value="">All regions</option>
+        {groups.map(group => <option value={group.slice(0, 2)}>{groupLabel(group)}</option>)}
+      </select></label>
+      <label><span>Species</span><select id="reference-species" name="species">
+        <option value="">All species</option>
+        {species.map(name => <option value={name}>{name}</option>)}
+      </select></label>
+      <button type="reset">Clear</button>
+    </form>
+    <div class="register">
+      <span id="reference-count" role="status">{comparisons.length} plates</span>
+      <span>{manifest.unique_reference_figures} original figures · {manifest.primary_study_count} studies + H01</span>
+    </div>
+
+    <p id="reference-empty" hidden>No matching plates. Try a shorter search or clear the filters.</p>
+    <div class="plate-grid" id="reference-grid">
+      {comparisons.map(c => {
+        const source = sourceById.get(c.reference_source)!;
+        const keywords = [
+          c.number, number(c.number), c.title, groupLabel(c.group), c.species, c.tissue, c.modality,
+          c.reference_source, source.short, source.doi, c.model.replaceAll('_', ' '), c.compare, c.gap,
+        ];
+        return (
+          <article class="plate" id={`plate-${c.number}`} data-group={c.group.slice(0, 2)} data-species={c.species}
+            data-search={keywords.join(' ')} data-full={base + c.plate_file} data-source={base + c.full_figure_file}>
+            <a class="plate-image" href={base + c.plate_file} aria-label={`Open plate ${c.number}, ${c.title}, ${c.species}`}>
+              <span class="picture-pair">
+                <img src={base + c.thumbnail_file} alt={`V3 model beside the ${c.species.toLowerCase()} ${c.modality.toLowerCase()} reference`}
+                  width="960" height="656" loading={c.number <= 3 ? 'eager' : 'lazy'} decoding="async" />
+              </span>
+              <div class="caption">
+                <span class="folio">{number(c.number)}</span>
+                <div>
+                  <span class="catalogue">{c.species} · {c.modality}</span>
+                  <h2>{c.title}</h2>
+                </div>
+              </div>
+            </a>
+            <details class="plate-notes">
+              <summary>Comparison and sources</summary>
+              <div class="notes">
+                <p class="specimen">{c.species} · {c.tissue} · {c.modality}</p>
+                <h3>What to compare</h3>
+                <p>{c.compare}</p>
+                <h3>Model limits</h3>
+                <p>{c.gap}</p>
+                <a class="study" href={source.url} target="_blank" rel="noopener noreferrer">{source.short} · {c.panel} ↗</a>
+                <details>
+                  <summary>Scale, model and image rights</summary>
+                  <p>{c.scale_notice}</p>
+                  <p>{c.model_basis}</p>
+                  <p>{c.model_notice}</p>
+                  <p>{source.rights_notice || 'See the original publication for copyright and reuse terms.'}</p>
+                  {source.license_links.map(url => <p><a href={url} target="_blank" rel="noopener noreferrer">Source license ↗</a></p>)}
+                </details>
+                <nav class="links" aria-label={`Resources for plate ${c.number}`}>
+                  <a class="inspect" href={atlasLink(c)}>Inspect in atlas →</a>
+                  <a href={`${atlas}v3/?view=${c.region}`}>V3 archive</a>
+                  <a href={base + c.full_figure_file} target="_blank" rel="noopener">Original figure ↗</a>
+                  <a href={base + c.plate_file} download>Download plate</a>
+                </nav>
+              </div>
+            </details>
+          </article>
+        );
+      })}
+    </div>
+
+    <a class="return" href="#plate-index">Back to the plate index ↑</a>
+    <details class="appendix" id="cortical-methods">
+      <summary>Cortical sections and tract modeling</summary>
+      <div class="prose">
+        <h2>How to read the six layers</h2>
+        <p><a href={atlas + '?view=cortex'}>Open the paired coronal sections</a> to compare the left precentral gyrus (M1) and postcentral gyrus (S1) at the same physical zoom. These are the two gyri visible in the body view. Their modeled sections lie at different positions along the front-to-back axis. The MRI-like shading is illustrative. No patient scan underlies either panel.</p>
+        <p>The model assigns M1 a thickness of 3.4 mm, with a thin layer IV and expanded layer V. It assigns S1 a thickness of 2.2 mm, with a more prominent granular layer IV. The layer fractions, cell counts and positions are modeling choices. Layer VI follows the gray–white boundary and includes examples of corticothalamic projections connected to their somata. The modeled corticospinal neurons originate in layer V of M1. An axon that extends below the section has a continuation beyond the view. Its thalamic endpoint and synapses remain unspecified.</p>
+
+        <h3>Human traces and comparative anatomy</h3>
+        <ol>
+          <li><a href="https://doi.org/10.1126/science.adk4858">Shapson-Coe et al. (2024). A petavoxel fragment of human cerebral cortex reconstructed at nanoscale resolution.</a> The H01 specimen comes from human temporal cortex. The atlas places twelve connected, proofread neurite trees, two per source layer, into both modeled regions. This preserves reference morphology without copying the complete H01 volume or its connectivity. See the <a href="https://h01-release.storage.googleapis.com/data.html">H01 data and CC BY 4.0 license</a> and <a href="https://h01-release.storage.googleapis.com/layers.html">layer distributions</a>.</li>
+          <li><a href="https://doi.org/10.1111/ejn.12585">García-Cabezas &amp; Barbas (2014). Area 4 has layer IV in adult primates.</a> Rhesus histology supports retaining a thin, sparsely populated M1 layer IV. The human model sets its own layer fractions.</li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/8896626/">Location of the central sulcus via cortical thickness of the precentral and postcentral gyri on MR (1996).</a> MRI provides evidence for the relative difference in thickness between the gyri. The model uses this distinction without segmenting these scans.</li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/17395383/">Thalamocortical and the dual pattern of corticothalamic projections of the posterior parietal cortex in macaque monkeys (2007).</a> These tracings distinguish projection patterns of layers VI and V in a different primate cortical area. They cannot establish individual human M1 or S1 endpoints.</li>
+          <li><a href="https://doi.org/10.1093/cercor/bhy074">Wagstyl et al. (2018). Mapping cortical laminar structure in the 3D BigBrain.</a> The <a href="https://doi.org/10.1371/journal.pbio.3000678">2020 BigBrain atlas of cortical layers</a> also documents regional differences in laminar thickness.</li>
+        </ol>
+        <p><a href="/assets/finger-pathway-atlas/v4/h01/reference-neurites.json" download>Download H01 source IDs, coordinates, radii and provenance</a>. The atlas preserves the topology of connected neurites after simplifying their centerlines with a 0.7 µm tolerance. The original H01 skeletons provided a coordinate check for the SWC files. Cylinder radius approximates the source skeleton. It cannot reproduce the membrane surface seen in electron microscopy. Disable fiber widening to display physical diameters.</p>
+
+        <h3>Proposed use of diffusional kurtosis imaging (DKI)</h3>
+        <p>The atlas uses anatomical landmarks for tract trajectories. It has no fitted DKI dataset. Diffusion MRI could constrain the local orientations of fiber bundles. A potential workflow would correct motion, distortion and gradients in multi-shell data, fit diffusion and kurtosis tensors, then estimate the orientation distribution. Tracking would use credible peaks, explicit curvature and step limits and tissue masks. The resulting paths would be registered to gray–white surfaces in physical coordinates. A cylindrical mesh could follow each path with radius supplied separately from histology.</p>
+        <p>Crossing trajectories must stay separate. DKI cannot identify individual axons, physical diameters, cell attachments or synapses. Streamline counts cannot establish axon counts. The spacing visible in this sample reflects rendering choices.</p>
+        <ol>
+          <li><a href="https://doi.org/10.1002/mrm.20508">Jensen et al. (2005).</a> Measuring non-Gaussian water diffusion with MRI.</li>
+          <li><a href="https://doi.org/10.1002/nbm.3053">Jensen, Helpern &amp; Tabesh (2014).</a> Estimating orientation distributions in crossing bundles with diffusion and kurtosis tensors.</li>
+          <li><a href="https://doi.org/10.1002/nbm.3374">Glenn et al. (2015).</a> Reproducible tractography, efficient orientation estimates and handling negative values in the orientation distribution.</li>
+          <li><a href="https://doi.org/10.3174/ajnr.A4714">Glenn et al. (2016).</a> Comparing DTI, DKI and DSI estimates of white-matter bundle orientation.</li>
+          <li><a href="https://doi.org/10.1016/j.neuroimage.2011.06.006">Fieremans, Jensen &amp; Helpern (2011).</a> White-matter compartment models for approximately aligned bundles. Their assumptions limit inference about individual axon diameter.</li>
+        </ol>
+        <a href="/assets/finger-pathway-atlas/v4/cortex-sources.json" download>Download cortical sources and model assumptions</a>
+      </div>
+    </details>
+
+    <details class="appendix" id="sources">
+      <summary>Sources and image provenance</summary>
+      <div class="prose">
+        <p>Gallery previews show the image pair from each plate. Open a plate for the complete comparison and original figure. The <a href={base + 'comparison_manifest.json'} download>comparison manifest</a> records crops, species, models and reference hashes. The <a href={base + 'model_render_provenance.json'} download>render record</a> includes the camera settings behind the model images.</p>
+        <a href={base + 'SOURCES.md'} download>Download the bibliography</a>
+        <ol>
+          {sources.map(source => <li>
+            <a href={source.url} target="_blank" rel="noopener noreferrer">{source.short}</a> · {source.title}
+            {source.doi && <span> · DOI {source.doi}</span>}
+          </li>)}
+        </ol>
+      </div>
+    </details>
+
+    <dialog id="plate-dialog" aria-labelledby="plate-dialog-title">
+      <div class="reader-controls">
+        <button id="plate-previous" type="button" aria-label="Previous plate" aria-keyshortcuts="ArrowLeft">← <span>Previous</span></button>
+        <span class="reader-number" aria-live="polite"></span>
+        <button id="plate-next" type="button" aria-label="Next plate" aria-keyshortcuts="ArrowRight"><span>Next</span> →</button>
+        <button id="plate-close" type="button" autofocus>Close ×</button>
+      </div>
+      <div class="reader-body">
+        <div class="reader-media">
+          <div class="image-switch" role="group" aria-label="Image to display">
+            <button type="button" data-image="full" aria-pressed="true">Comparison plate</button>
+            <button type="button" data-image="source" aria-pressed="false">Source figure</button>
+          </div>
+          <a id="plate-enlarge" target="_blank" rel="noopener" aria-label="Open full-resolution image in a new tab">
+            <img id="plate-full" alt="" />
+          </a>
+        </div>
+        <div class="reader-caption">
+          <div class="catalogue" id="plate-region"></div>
+          <h2 id="plate-dialog-title" aria-live="polite"></h2>
+          <div id="plate-detail"></div>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</Layout>
+
+<script>
+  const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const form = get<HTMLFormElement>('#reference-filters');
+  const group = get<HTMLSelectElement>('#reference-group');
+  const species = get<HTMLSelectElement>('#reference-species');
+  const query = get<HTMLInputElement>('#reference-query');
+  const plates = [...document.querySelectorAll<HTMLElement>('.plate')];
+  const dialog = get<HTMLDialogElement>('#plate-dialog');
+  const previous = get<HTMLButtonElement>('#plate-previous');
+  const next = get<HTMLButtonElement>('#plate-next');
+  const image = get<HTMLImageElement>('#plate-full');
+  const switches = [...dialog.querySelectorAll<HTMLButtonElement>('[data-image]')];
+  let visible = plates;
+  let current: HTMLElement | null = null;
+  let imageKind: 'full' | 'source' = 'full';
+  let opener: HTMLElement | null = null;
+
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const keywords = plates.map(plate => normalize(plate.dataset.search!));
+  function filter() {
+    const search = normalize(query.value.trim());
+    const terms = search.split(/\s+/);
+    visible = plates.filter((plate, i) => {
+      const matches = /^\d+$/.test(search)
+        ? plate.id === 'plate-' + Number(search)
+        : terms.every(term => keywords[i].includes(term));
+      plate.hidden = !matches || (!!group.value && group.value !== plate.dataset.group)
+        || (!!species.value && species.value !== plate.dataset.species);
+      return !plate.hidden;
+    });
+    get('#reference-count').textContent = visible.length === plates.length
+      ? plates.length + ' plates' : visible.length + ' of ' + plates.length + ' plates';
+    get('#reference-empty').hidden = visible.length > 0;
+  }
+  form.hidden = false;
+  form.addEventListener('input', filter);
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('reset', () => requestAnimationFrame(filter));
+  filter();
+
+  function showImage() {
+    if (!current) return;
+    const src = current.dataset[imageKind]!;
+    image.alt = (imageKind === 'full' ? 'Comparison plate for ' : 'Original figure for ') + current.querySelector('h2')!.textContent;
+    image.src = src;
+    get<HTMLAnchorElement>('#plate-enlarge').href = src;
+    switches.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.image === imageKind)));
+  }
+  switches.forEach(button => button.addEventListener('click', () => {
+    imageKind = button.dataset.image === 'source' ? 'source' : 'full';
+    showImage();
+  }));
+
+  function readPlate(plate: HTMLElement) {
+    if (plate.hidden) {
+      form.reset();
+      filter();
+    }
+    current = plate;
+    const index = visible.indexOf(plate);
+    const focused = document.activeElement;
+    previous.disabled = index <= 0;
+    next.disabled = index === visible.length - 1;
+    // Disabling the focused button would drop keyboard focus outside the dialog.
+    if (focused === previous && previous.disabled) next.focus();
+    if (focused === next && next.disabled) previous.focus();
+    get('.reader-number').textContent = 'Plate ' + plate.id.slice(6).padStart(2, '0');
+    get('#plate-region').textContent = [...group.options].find(option => option.value === plate.dataset.group)!.textContent;
+    get('#plate-dialog-title').textContent = plate.querySelector('h2')!.textContent;
+    get('#plate-detail').replaceChildren(plate.querySelector('.notes')!.cloneNode(true));
+    showImage();
+    if (!dialog.open) dialog.showModal();
+    get('.reader-body').scrollTop = 0;
+    get('.reader-caption').scrollTop = 0;
+  }
+
+  // One history entry covers a whole reading session, including a shared plate URL.
+  // Back returns to the filtered grid even after paging through several results.
+  function syncHash() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && plates.includes(target)) {
+      if (!history.state?.fingerPlate) {
+        const original = location.href;
+        history.replaceState(history.state, '', location.pathname + location.search);
+        history.pushState({ ...history.state, fingerPlate: true }, '', original);
+      }
+      readPlate(target);
+    } else {
+      if (dialog.open) dialog.close();
+      if (target instanceof HTMLDetailsElement) target.open = true;
+    }
+  }
+  for (const plate of plates) {
+    const link = plate.querySelector<HTMLAnchorElement>('.plate-image')!;
+    link.href = '#' + plate.id;
+    link.setAttribute('aria-haspopup', 'dialog');
+    plate.querySelector<HTMLElement>('.plate-notes')!.hidden = true;
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      opener = link;
+      history.pushState({ ...history.state, fingerPlate: true }, '', link.hash);
+      readPlate(plate);
+    });
+  }
+  function move(delta: number) {
+    if (!current) return;
+    const plate = visible[visible.indexOf(current) + delta];
+    if (!plate) return;
+    history.replaceState(history.state, '', '#' + plate.id);
+    readPlate(plate);
+  }
+  previous.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  // A shared fragment can make the browser focus the underlying article
+  // after showModal. Keep the reader shortcuts available on that first load.
+  document.addEventListener('keydown', event => {
+    if (!dialog.open) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  get('#plate-close').addEventListener('click', () => history.back());
+  dialog.addEventListener('cancel', event => { event.preventDefault(); history.back(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) history.back();
+  });
+  dialog.addEventListener('close', () => {
+    image.removeAttribute('src');
+    if (opener) opener.focus({ preventScroll: true });
+    else current?.querySelector<HTMLElement>('.plate-image')?.focus();
+    current = opener = null;
+    imageKind = 'full';
+  });
+  window.addEventListener('load', () => {
+    if (dialog.open && !dialog.contains(document.activeElement)) get('#plate-close').focus({preventScroll:true});
+  });
+  window.addEventListener('hashchange', syncHash);
+  syncHash();
+</script>
+
+<style>
+  .reference-book {
+    --rust: #95391f;
+    --line: color-mix(in srgb, var(--ink) 32%, transparent);
+    --sans: 'Futura Book', Arial, sans-serif;
+    font-size: 16px;
+  }
+  /* Compact the shared masthead only above this index, so the pairs stay in view. */
+  :global(main.wrap:has(.reference-book)) { padding-top: 1.5rem; }
+  :global(main.wrap:has(.reference-book) .hero-compact) { gap: .75rem; padding-bottom: 1rem; }
+  :global(main.wrap:has(.reference-book) .nav) { gap: .5rem; justify-content: center; }
+  :global(main.wrap:has(.reference-book) .pill) { font-size: 1rem; padding: .6rem .9rem; }
+  :global(html[data-theme="dark"]) .reference-book { --rust: #ffc09a; }
+  .reference-book :is(p, li, .study) {
+    text-align: start;
+    line-height: 1.5 !important;
+    letter-spacing: 0 !important;
+    overflow-wrap: anywhere;
+  }
+  .book-nav, .register, .reader-controls, .image-switch, .links {
+    display: flex;
+    align-items: center;
+    gap: .65rem 1.25rem;
+    font: 1rem var(--sans);
+    letter-spacing: 0 !important;
+  }
+  .book-nav { flex-wrap: wrap; padding: .8rem 0; }
+  .book-nav a { text-decoration: none; }
+  .book-nav a:hover, .book-nav a:focus-visible { text-decoration: underline; }
+  .book-nav a:first-child { margin-right: auto; color: var(--rust); }
+  .reference-heading { margin: .25rem auto 1.25rem; }
+  .reference-heading h1 { margin-block: 0 .75rem; }
+  .reference-book .reference-heading p {
+    max-width: 100ch;
+    margin: auto;
+    text-align: center;
+    text-align-last: center;
+    text-wrap: balance;
+    text-shadow: none;
+    color: var(--muted);
+  }
+  #reference-filters:not([hidden]) {
+    border-top: 2px solid var(--rule);
+    padding-top: 1.1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.35fr) minmax(0, .8fr) auto;
+    align-items: end;
+    gap: 1rem;
+  }
+  #reference-filters label, .catalogue, .reader-number, .register, .notes h3 {
+    font: .83rem var(--sans);
+    text-transform: uppercase;
+    letter-spacing: .09em !important;
+  }
+  #reference-filters label { display: grid; min-width: 0; gap: .4rem; }
+  #reference-filters :is(input, select), .reference-book button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
+    font: 1rem var(--font-body);
+    min-height: 44px;
+    padding: .5rem .7rem;
+  }
+  #reference-filters :is(input, select) { width: 100%; min-width: 0; }
+  #reference-query::placeholder { color: var(--muted); opacity: 1; }
+  .reference-book button { cursor: pointer; font-family: var(--sans); }
+  .reference-book button:disabled { cursor: default; opacity: .4; }
+  .reference-book button:enabled:hover { background: var(--panelHover); }
+  #reference-filters button { padding-inline: 1.35rem; }
+  .register { justify-content: space-between; flex-wrap: wrap; color: var(--muted); padding-block: 1.1rem .75rem; }
+  #reference-count { color: var(--rust); }
+  #reference-empty { padding: 1rem 0; }
+  .plate-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.8rem clamp(1rem, 2.1vw, 2rem);
+    margin-bottom: 3rem;
+  }
+  .plate { border-top: 1px solid var(--line); padding-top: 1rem; scroll-margin-top: 1rem; }
+  .plate-image { display: block; text-decoration: none; color: var(--text); }
+  .plate-image:hover h2, .plate-image:focus-visible h2 { color: var(--rust); text-decoration: underline; }
+  /* All 960 × 656 previews share a 910 × 338 image pair at (25, 130).
+     Keep the original lettering in the enlarged plate and use live type in the index. */
+  .picture-pair { display: block; position: relative; aspect-ratio: 910 / 338; overflow: hidden; background: var(--panelStrong); }
+  .picture-pair img { position: absolute; width: 105.495%; height: auto; left: -2.747%; top: -38.462%; }
+  .caption { display: flex; gap: .9rem; margin-top: .9rem; }
+  .folio { font: 2rem var(--sans); color: var(--rust); line-height: 1 !important; }
+  .catalogue { display: block; color: var(--muted); font-size: .76rem; }
+  .caption h2 { margin: .3rem 0 0; font: 400 clamp(1.22rem, 1.6vw, 1.5rem) var(--sans) !important; text-wrap: balance; }
+  .return { display: inline-block; margin-bottom: 1rem; color: var(--rust); font-family: var(--sans); }
+  .appendix { border-top: 1px solid var(--rule); padding: 1.35rem 0; scroll-margin-top: .75rem; }
+  .appendix summary { font: clamp(1.25rem, 2vw, 1.65rem) var(--sans); }
+  .prose { max-width: 85ch; margin: 2.5rem auto 1.5rem; }
+  .prose li { margin-bottom: .8rem; }
+  .prose h2 { font-size: 1.8rem; }
+  .prose h3 { font-size: 1.45rem; margin-bottom: .5rem; }
+  .prose a, .notes a { color: var(--rust); }
+  .reference-book summary { cursor: pointer; }
+  .reference-book summary::marker { color: var(--rust); }
+  #plate-dialog {
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(1540px, 96vw);
+    max-width: none;
+    height: 94vh;
+    height: min(94dvh, 980px);
+    max-height: none;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--text);
+  }
+  #plate-dialog[open] { display: flex; flex-direction: column; }
+  #plate-dialog::backdrop { background: rgba(16, 15, 12, .75); }
+  :global(html:has(#plate-dialog[open])) { overflow: hidden; }
+  .reader-controls { flex: none; border-bottom: 1px solid var(--line); padding: .6rem 1rem; }
+  .reader-controls button { min-width: 44px; border-color: transparent; }
+  #plate-close { margin-left: auto; border-color: var(--line); }
+  .reader-number { color: var(--rust); width: 5.25rem; text-align: center; }
+  .reader-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 445px);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .reader-media { display: flex; flex-direction: column; background: var(--panelStrong); padding: 1rem; }
+  .image-switch { justify-content: center; gap: 0; padding-bottom: 1rem; }
+  .reference-book .image-switch button[aria-pressed=true],
+  .reference-book .image-switch button[aria-pressed=true]:hover { background: var(--text); color: var(--paper); }
+  #plate-enlarge { display: block; flex: 1; min-height: 0; cursor: zoom-in; }
+  #plate-full {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    margin: auto;
+  }
+  .reader-caption { padding: 1.5rem; overflow-y: auto; overflow-wrap: anywhere; }
+  #plate-dialog-title { font-size: clamp(1.5rem, 2vw, 2rem); margin: .5rem 0; }
+  .notes h3 { margin: 1.4rem 0 .35rem; color: var(--rust); }
+  .notes p { margin: 0 0 .9rem; }
+  .notes .specimen { color: var(--muted); font-size: .95rem; }
+  .notes details { font-size: .93rem; color: var(--muted); }
+  .notes summary { padding: .8rem 0; font-family: var(--sans); }
+  .links { flex-wrap: wrap; padding-top: 1rem; border-top: 1px solid var(--line); margin-top: .35rem; }
+  .links .inspect { display: block; width: 100%; padding: .8rem 1rem; text-align: center; background: var(--text); color: var(--paper); text-decoration: none; }
+  .links .inspect:hover { text-decoration: underline; }
+  @media (max-width: 1100px) {
+    .plate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #reference-filters:not([hidden]) { gap: .65rem; }
+    #reference-filters button { padding-inline: .7rem; }
+  }
+  @media (max-width: 930px), (max-height: 540px) {
+    .reader-body { display: block; }
+    .reader-caption { overflow: visible; padding: 1.2rem; }
+    .reader-media { display: block; padding: .7rem; }
+    #plate-full { height: auto; max-height: 65vh; }
+    .image-switch { padding-bottom: .7rem; }
+  }
+  @media (max-width: 800px) {
+    :global(main.wrap:has(.reference-book)) { padding: 1rem .9rem 2rem; }
+    :global(main.wrap:has(.reference-book) .hero-compact) { gap: .6rem; padding-bottom: .75rem; }
+    :global(main.wrap:has(.reference-book) .nav) { gap: .29rem; }
+    :global(main.wrap:has(.reference-book) .pill) { font-size: .9rem; padding: .56rem .33rem; }
+    :global(main.wrap:has(.reference-book) .compact-brand) { font-size: clamp(1.2rem, 5.9vw, 1.5rem); }
+    .book-nav, .reader-controls { font-size: .95rem; gap: .4rem .7rem; }
+    .book-nav { padding-block: .4rem; }
+    .book-nav a { padding-block: .5rem; }
+    .reference-heading { margin: .25rem auto 1rem; }
+    .reference-heading h1 { font-size: clamp(1.45rem, 6.8vw, 1.8rem); margin-bottom: .4rem; }
+    .reference-heading p { font-size: .92rem; }
+    #reference-filters:not([hidden]) {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, .45fr) minmax(0, .55fr);
+      padding-top: .8rem;
+      gap: .55rem;
+    }
+    #reference-filters label:first-child { grid-column: 1 / 3; }
+    #reference-filters label:nth-child(3) { grid-column: 2 / 4; }
+    #reference-filters label span { position: absolute; clip-path: inset(50%); }
+    #reference-filters button { grid-column: 3; grid-row: 1; padding-inline: .25rem; }
+    .register { font-size: .73rem; gap: .4rem; }
+  }
+  @media (max-width: 680px) {
+    .register span:last-child { display: none; }
+    .register { padding-block: .7rem; }
+    .plate-grid { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .reader-controls { padding: .35rem; gap: .35rem; }
+    .reader-controls button span { display: none; }
+    .reader-number { font-size: .8rem; }
+    .image-switch button { font-size: .93rem; }
+    #plate-dialog { width: 100vw; height: 100vh; height: 100dvh; }
+    .prose ol { padding-left: 1.3rem; }
+  }
+</style>

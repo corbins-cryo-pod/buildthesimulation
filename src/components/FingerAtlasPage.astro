@@ -1,17 +1,15 @@
 ---
 import Layout from '../layouts/Layout.astro';
-interface Props { version?: 3 | 4 }
-const { version = 4 } = Astro.props;
-const isV3 = version === 3;
-const viewerPath = isV3 ? '/simulations/finger-pathway-atlas/v3-viewer/' : '/simulations/finger-pathway-atlas/viewer/';
+const version = 3;
+const viewerPath = '/simulations/finger-pathway-atlas/v3-viewer/';
 ---
 
 <Layout pageTitle={`Finger Pathway Atlas V${version}`} compactHeader wide subtitle="" description="Explore a right index finger's sensory and motor pathways in 3D, from sensory endings through peripheral nerves, spinal cord, brainstem and cortex. Compare 50 source-attributed reference plates.">
   <section class="atlas-heading" aria-labelledby="atlas-title">
-    <div><p class="edition">{isV3 ? 'Original anatomical edition · V3' : 'Anatomical edition · V4'}</p><h1 id="atlas-title">Finger Pathway Atlas</h1></div>
+    <div><p class="edition">Original anatomical edition · V3</p><h1 id="atlas-title">Finger Pathway Atlas</h1></div>
     <nav aria-label="Atlas pages">
-      <a href="/simulations/finger-pathway-atlas/v3/" aria-current={isV3 ? 'page' : undefined}>V3 · Original</a>
-      <a href="/simulations/finger-pathway-atlas/v4/" aria-current={!isV3 ? 'page' : undefined}>V4 · Development</a>
+      <a href="/simulations/finger-pathway-atlas/v3/" aria-current="page">V3 · Original</a>
+      <a href="/simulations/finger-pathway-atlas/">Interactive atlas</a>
       <a href="/simulations/finger-pathway-atlas/references/">Reference images · 50 plates</a>
       <button id="atlas-fullscreen" type="button">Full screen</button>
       <a href={viewerPath}>Open V{version} viewer</a>
@@ -21,15 +19,8 @@ const viewerPath = isV3 ? '/simulations/finger-pathway-atlas/v3-viewer/' : '/sim
     <iframe id="atlas-frame" data-version={version} src={viewerPath} title={`Finger Pathway Atlas V${version}: interactive 3D anatomy`} allow="fullscreen" allowfullscreen></iframe>
   </div>
   <section class="atlas-guide" aria-label="Quick start and scope">
-    {isV3 ? <>
-      <div><h2>Complete original V3</h2><p>The original V3 viewer, anatomical models, cellular specimens, pathway journeys and display controls are available here in full. Select a location or specimen from the viewer’s navigation to inspect the original models.</p></div>
-      <div><h2>Compare while troubleshooting</h2><p>Keep this V3 page open alongside <a href="/simulations/finger-pathway-atlas/v4/" target="_blank" rel="noopener">V4 in another tab</a>. Both versions use the same <a href="/simulations/finger-pathway-atlas/references/">50 comparison plates and original scientific figures</a>.</p></div>
-      <p class="scope">This is the complete original V3 experience, including its original specimen views and controls. Its models are illustrative and are not an experimentally mapped human connectome.</p>
-    </> : <>
-    <div><h2>One connected model</h2><p>Follow <strong>touch, free-ending, proprioceptive, or motor</strong> pathways through 306 individually identified cells and 78 representative routes. Each relay is a distinct neuron. Choose a region, then select <strong>Inspect cell</strong> or <strong>Inspect ending</strong> to see that same cell at close range.</p></div>
-    <div><h2>Detail where you look</h2><p>V3’s detailed cellular models remain integrated; the cortex now shows only the left precentral (M1) and postcentral (S1) gyri. Choose <strong>M1 + S1 coronal cortex</strong> for paired coronal sections, six layers, H01 reference neurites and connected layer-VI axons. Original source meshes load near the camera; distant pathways keep their identities and connections as solid cylindrical fibers. Drag to orbit, scroll to zoom, and right-drag to pan. <a href="/simulations/finger-pathway-atlas/references/">Compare with the published histology and microscopy references.</a></p></div>
-    <p class="scope">V4 preserves V3’s detailed procedural cell models and measured human cortical traces with modeled placements and connections. It is a representative anatomical model, not a complete biological census or experimentally mapped human connectome. There is no electrical or biomechanics solver. The 50 comparison plates retain V3 model panels as the development baseline; source species, tissue and scale limits remain labeled.</p>
-    </>}
+    <div><h2>Original edition</h2><p>Choose a region or specimen to explore the original V3 anatomy. These are representative examples with modeled connectivity.</p></div>
+    <div><h2>Trace an individual pathway</h2><p>Open the <a href="/simulations/finger-pathway-atlas/">interactive atlas</a> to follow a signal or compare its shape with the <a href="/simulations/finger-pathway-atlas/references/">microscopy plates</a>.</p></div>
     <p class="download"><button id="atlas-offline" type="button">Download original V3 offline atlas (22 MB)</button> · WebGL 2 is required for the 3D viewer.</p>
     <p id="offline-status" role="status"></p>
     <p id="fullscreen-status" role="status"></p>

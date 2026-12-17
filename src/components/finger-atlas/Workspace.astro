@@ -1,0 +1,150 @@
+---
+import '../../styles/title-typography.css';
+import '../../styles/finger-atlas-v4.css';
+import { families } from '../../lib/finger-atlas-v4/guide.mjs';
+import Icon from './Icon.astro';
+import Cortex from './Cortex.astro';
+import Handbook from './Handbook.astro';
+const { initialMode }=Astro.props;
+const base='/simulations/finger-pathway-atlas/';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finger Pathway Atlas | Build the Simulation</title>
+  <meta name="description" content="Trace touch, nociception, position sense and movement between the right index finger and the brain. Explore 78 pathways, 306 model cells and 50 annotated reference plates." />
+  <link rel="canonical" href={new URL(base, Astro.site)} />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/styles/theme.css?v=2" />
+  <script is:inline src="/scripts/theme.js?v=3"></script>
+  <link rel="stylesheet" href="/styles/viewer-theme.css" />
+  <script is:inline src="/scripts/viewer-theme.js"></script>
+</head>
+<body>
+  <main id="atlas-v4" data-initial={initialMode}>
+    <header class="mast">
+      <a class="return" href="/simulations/"><Icon name="back" size={18}/><span>Simulations</span></a>
+      <h1>Finger Pathway Atlas</h1>
+      <nav aria-label="Resources">
+        <a class="plate-link" href={base+'references/'}><Icon name="plates" size={19}/> Plates</a>
+        <button data-open="handbook">Guide</button>
+        <button data-theme-toggle>Theme</button>
+      </nav>
+    </header>
+    <div class="family-bar">
+      <div class="families" role="group" aria-label="Pathway family">
+        {Object.entries(families).map(([key,title])=><button data-family={key} aria-pressed={key==='touch'?'true':'false'}><Icon name={key} size={25}/>{title}</button>)}
+      </div>
+      <div class="route-options">
+        <label for="route-select" class="small">Fiber</label>
+        <select id="route-select" aria-label="Individual modeled pathway"></select>
+        <button id="copy" aria-label="Copy link to this view" title="Copy link to this view"><Icon name="share" size={18}/></button>
+      </div>
+    </div>
+
+    <div class="work">
+      <section class="figure" aria-label="Interactive anatomical illustrations and 3D model">
+        <div class="figurebar">
+          <div class="view-modes" role="group" aria-label="View">
+            <button data-mode="section"><Icon name="layers" size={16}/><span>Section</span></button>
+            <button data-mode="map"><Icon name="route" size={16}/><span>Pathway</span></button>
+            <button data-mode="model"><Icon name="model" size={16}/><span>3D model</span></button>
+          </div>
+          <div class="plate-tools">
+            <button id="figure-shrink" aria-label="Zoom out" title="Zoom out"><Icon name="minus" size={16}/></button>
+            <button id="figure-grow" aria-label="Zoom in" title="Zoom in"><Icon name="plus" size={16}/></button>
+            <button id="recenter" aria-label="Reset view" title="Reset view"><Icon name="focus" size={17}/></button>
+            <button id="fullscreen" aria-label="Full screen" title="Full screen"><Icon name="expand" size={17}/></button>
+          </div>
+        </div>
+
+        <div id="drawing" tabindex="0" aria-label="Interactive figure">
+          <div id="sheet"></div>
+        </div>
+        <div id="model-area" hidden>
+          <div id="model-tools">
+            <select id="regions" aria-label="Anatomical region"></select>
+            <button id="inspect-region">Cell</button>
+            <button data-open="display" aria-label="Display settings" title="Display settings"><Icon name="settings" size={18}/></button>
+          </div>
+          <div id="stage" class="atlas-stage">
+            <canvas id="viewport" tabindex="0" aria-label="3D model. Drag to orbit, scroll to zoom, right-drag to pan."></canvas>
+            <div id="region-labels"></div>
+            <Cortex/>
+            <div id="load-state" role="status" hidden><span id="load-text">Preparing 3D anatomy…</span></div>
+            <div id="fatal-error" role="alert" hidden>
+              <h2>3D view unavailable</h2><p id="error-message">This view needs WebGL 2.</p>
+              <button id="retry">Try again</button><button id="fallback-map">Use the pathway diagram</button>
+            </div>
+            <div id="scale-bar"><i></i><span></span></div>
+          </div>
+        </div>
+        <div class="caption">
+          <div><span id="figure-number" class="small"></span><h2 id="figure-name"></h2></div>
+          <p id="figure-instruction"></p>
+        </div>
+        <div class="contacts" id="contacts" role="group" aria-label="Choose a stimulus or response"></div>
+      </section>
+
+      <aside class="notebook" aria-label="Pathway guide">
+        <section id="reading">
+          <div class="kicker small"><span id="station"></span><span id="station-tag"></span></div>
+          <h2 id="stop-title" aria-live="polite"></h2>
+          <p id="stop-copy"></p>
+          <div class="crosslinks">
+            <button id="focus-detail"><Icon name="model" size={16}/><span>Inspect in 3D</span></button>
+            <a id="micrograph" href={base+'references/'}><Icon name="plates" size={16}/><span>Reference</span></a>
+            <button id="wrist-open" data-open="wrist" hidden>Wrist section</button>
+            <button id="local-branch" hidden>Local branch</button>
+          </div>
+        </section>
+
+        <div class="travel">
+          <button id="play"><Icon name="play" size={15}/><Icon name="pause" size={15}/><span>Play pathway</span></button>
+          <button id="previous" aria-label="Previous stop" title="Previous stop"><Icon name="left" size={17}/></button>
+          <button id="next" aria-label="Next stop" title="Next stop"><Icon name="right" size={17}/></button>
+          <select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+        <nav class="stations" aria-label="Follow this pathway">
+          <div class="direction"><span id="direction"></span><span id="count"></span></div>
+          <ol id="route-stops"></ol>
+        </nav>
+        <div class="notebook-foot">
+          <button data-open="experiment" id="lab"><Icon name="signal" size={19}/> Touch experiment</button>
+          <button data-open="cells" id="cells-open">Cell data</button>
+        </div>
+      </aside>
+    </div>
+    <footer class="imprint">
+      <span>Right index finger <i>·</i> Representative anatomy</span>
+      <span>306 cells <i>·</i> 78 pathways <i>·</i> 50 plates</span>
+      <a href={base+'v3/'}>Original atlas</a>
+    </footer>
+    <div id="toast" role="status" hidden></div>
+    <noscript>Enable JavaScript to explore the pathways. <a href={base+'references/'}>Browse the comparison plates.</a></noscript>
+    <Handbook/>
+    <dialog id="display" aria-labelledby="display-title">
+      <div class="dialog-head"><h2 id="display-title">3D display</h2><button data-close aria-label="Close display settings"><Icon name="close"/></button></div>
+      <div class="fields">
+        <label>Detail <select id="quality"><option value="balanced">Balanced</option><option value="high">High detail</option><option value="light">Reduced load</option></select></label>
+        {[['isolate','Only the selected pathway'],['highlight','Highlight the route'],['skin','Skin envelope'],['envelopes','Underlying anatomy'],['supports','Supporting cells and capsules'],['labels','Region labels'],['myelin','Myelin at close range']].map(([id,label])=>
+          <label><input type="checkbox" id={id} checked={id!=='isolate'}/>{label}</label>)}
+      </div>
+      <p id="scene-stats" class="fine"></p><p class="fine">The scale bar measures the plane through the camera target. Fine axons are widened for visibility. Select a cortical section to adjust its display separately.</p>
+    </dialog>
+    <dialog id="cells" aria-labelledby="cells-title">
+      <div class="dialog-head"><h2 id="cells-title">Cell data</h2><button data-close aria-label="Close cell data"><Icon name="close"/></button></div>
+      <label for="cell-select" class="small">Selected pathway</label>
+      <select id="cell-select"></select>
+      <dl id="cell-data"></dl>
+      <p id="cell-description"></p>
+      <div class="actions"><button id="focus-cell">Inspect cell</button><button id="focus-ending">Inspect ending</button></div>
+      <button id="export-map">Export all cells and source map</button>
+      <p class="fine">The JSON includes modeled millimeter coordinates, cell identities and source registrations. Local centerlines are included for visited specimens. Meshes are linked separately.</p>
+    </dialog>
+  </main>
+  <script>import '../../lib/finger-atlas-v4/atlas.js';</script>
+</body>
+</html>
