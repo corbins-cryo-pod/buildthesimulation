@@ -1263,8 +1263,12 @@ export default function ossicles(opts = {}) {
   function step(t, state = {}) {
     const drive = state.active === false ? 0 : clamp(state.drive ?? state.level ?? 0);
     const phase = state.phase ?? t * tau * 1.1;
-    air(phase, drive);
-    const stroke = sin(phase) * drive;
+    // Canal rings are directional cues. Incident sound can remain present
+    // even if transmission through the ossicular chain has been suppressed.
+    const trial = state.trial;
+    if (trial) air((trial.timeMs / 4) * tau, trial.pressure);
+    else air(phase, drive);
+    const stroke = trial ? trial.stapes : sin(phase) * drive;
     if (stroke === last) return;
     last = stroke;
     chain.quaternion.setFromAxisAngle(axis, 0.055 * stroke);

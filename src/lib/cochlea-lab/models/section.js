@@ -1403,7 +1403,7 @@ function section(opts = {}) {
   function step(t, state = {}) {
     const phase = Number.isFinite(state.phase) ? state.phase : t * TAU;
     const drive = state.active === false ? 0 : sat(state.drive ?? state.level ?? 0);
-    const wave = drive * sin(phase);
+    const wave = state.trial ? state.trial.bm : drive * sin(phase);
     const amp = 16.5 * wave;
     if (previous !== amp) {
       for (const { attr, idx, origin, gain } of animated) {
@@ -1423,7 +1423,15 @@ function section(opts = {}) {
       }
       previous = amp;
     }
-    for (const [material, sign] of fluid) material.emissiveIntensity = 0.012 + 0.105 * (drive - wave * sign);
+    const magnitude = state.trial ? Math.abs(wave) : drive;
+    for (const [material, sign] of fluid)
+      material.emissiveIntensity = 0.012 + 0.105 * (magnitude - wave * sign);
+    // These example paths have no G IDs. Do not depict the phase animation
+    // as a trial spike. The identified afferents are in the nerve view.
+    if (state.trial) {
+      indicator.visible = false;
+      return;
+    }
     for (let i = 0; i < paths.length; i++) {
       const { a, s } = paths[i];
       const travel = phase / TAU - 0.21 - (i % 3) * 0.029 - Math.floor(i / 3) * 0.11;

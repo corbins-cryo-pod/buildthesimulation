@@ -192,6 +192,8 @@ function finitePositive(value, label, allowZero = false) {
  *          [polarity:'cathodic'|'anodic'], [pulseForm:'bi'|'mono']}.
  * Monophasic pulses exist only for reference experiments; the lab schedules bi.
  * Optional per-event parameters override the common pulse metadata.
+ * terminalConductanceUs(tMs), if supplied, adds a zero-reversal synaptic
+ * conductance (µS) at the peripheral terminal. Time runs forward monotonically.
  *
  * Recorded arrays are typed and transferable: membraneMv[trace][sample].
  * replayMv is Float32Array, frame-major, all compartments; replayTimesMs gives
@@ -203,7 +205,7 @@ export function simulateFiber({
   dtUs = 1, traceEveryUs = 20, replayEveryUs = 0,
   phaseWidthUs = 45, gapUs = 8, polarity = 'cathodic', pulseForm = 'bi',
   recordCompartments = [model.stimulationNodeIndex, model.somaIndex, model.detectionIndex],
-  useLookup = true, spikeThresholdMv = -5,
+  useLookup = true, spikeThresholdMv = -5, terminalConductanceUs = null,
 } = {}) {
   finitePositive(durationMs, 'Duration'); finitePositive(dtUs, 'Timestep');
   finitePositive(traceEveryUs, 'Trace interval'); finitePositive(replayEveryUs, 'Replay interval', true);
@@ -287,6 +289,10 @@ export function simulateFiber({
     const stepUs = Math.min(dtUs, durationUs - timeUs, nextEdgeUs - timeUs, nextTraceUs - timeUs, nextReplayUs - timeUs);
     if (!(stepUs > 1e-8)) throw new Error('Unable to advance the nerve solver clock.');
     const stepMs = stepUs / 1000;
+    // Midpoint conductance, implicit voltage. With E_syn = 0 mV only the
+    // diagonal changes. Intracellular synaptic input and Ve share one solve.
+    const synapticUs = terminalConductanceUs ? terminalConductanceUs((timeUs + stepUs / 2) / 1000) : 0;
+    if (!(synapticUs >= 0 && Number.isFinite(synapticUs))) throw new RangeError('Invalid synaptic conductance.');
     const fullStep = Math.abs(stepUs - dtUs) < 1e-7;
     const previousDistal = v[model.detectionIndex];
     const previousProximal = v[model.proximalDetectionIndex];
@@ -322,7 +328,7 @@ export function simulateFiber({
       const gk = model.gKUs[i] * n2 * n2;
       const gl = model.gLeakUs[i]; const gm = model.gMyelinUs[i];
       const cdt = model.capacitanceNf[i] / stepMs;
-      const diagonal = cdt + left + right + gn + gk + gl + gm;
+      const diagonal = cdt + left + right + gn + gk + gl + gm + (i === 0 ? synapticUs : 0);
       const value = cdt * v[i] + gn * ENA_MV + gk * EK_MV + gl * EL_MV + gm * REST_MV + forcing[i];
       const inverse = 1 / (diagonal - (i ? left * forward[i - 1] : 0));
       forward[i] = right * inverse;

@@ -240,9 +240,15 @@ export default function electrodes(opts = {}) {
       hide: ['tymp', 'shell', 'windows', 'vascular', 'nerve', 'cloud', 'projection', 'closest'],
     },
   ];
-  let choice = 0;
+  let choice = 0,
+    rest,
+    times,
+    condition,
+    cursor,
+    probe;
   function choose(i) {
     choice = Math.max(0, Math.min(15, Math.round(i)));
+    times = null;
     const d = q.contacts[choice],
       f = frameAt(d.mm);
     bands.forEach((r, k) => {
@@ -288,12 +294,57 @@ export default function electrodes(opts = {}) {
     return d;
   }
   choose(opts.contact ?? 13);
+  // Contact selection is indicated by the torus. Only delivered pulses light the
+  // metal itself, so a channel in a silent interval does not appear to be firing.
+  function step(t, { trial }) {
+    if (!trial) {
+      if (rest) {
+        cloud.instanceColor.array.set(rest);
+        cloud.instanceColor.needsUpdate = true;
+        rest = times = null;
+        choose(choice);
+      }
+      return;
+    }
+    if (!rest) rest = cloud.instanceColor.array.slice();
+    if (
+      times === trial.lastTimes &&
+      condition === trial.condition &&
+      cursor === trial.timeMs &&
+      probe === trial.index
+    )
+      return;
+    times = trial.lastTimes;
+    condition = trial.condition;
+    cursor = trial.timeMs;
+    probe = trial.index;
+    for (let i = 0; i < bands.length; i++) {
+      const mat = bands[i].material;
+      mat.emissive.setHex(0xff8d20);
+      mat.emissiveIntensity = 2.4 * trial.contactLevel[i];
+    }
+    // A five-millisecond afterglow marks events in the current replay only.
+    const colors = cloud.instanceColor.array;
+    for (let i = 0; i < cloud.count; i++) {
+      const alive = trial.alive[i];
+      const age = alive ? trial.lastSpike(i) : Infinity;
+      const glow = age >= 0 && age < 5 ? (1 - age / 5) ** 2 : 0;
+      const k = i * 3,
+        shade = alive ? 0.54 : 0.055;
+      const selected = i === probe ? (alive ? 0.95 : 0.17) : 0;
+      colors[k] = rest[k] * shade + 0.24 * glow + selected;
+      colors[k + 1] = rest[k + 1] * shade + 2.65 * glow + selected * 0.9;
+      colors[k + 2] = rest[k + 2] * shade + 1.54 * glow + selected * 0.62;
+    }
+    cloud.instanceColor.needsUpdate = true;
+  }
   function hit(o, id, point) {
     if (o.userData.layer === 'bands' || o.userData.layer === 'carrier') {
       let i = o.userData.site;
       if (i == null)
         i = q.contacts.reduce(
-          (a, r, k) => (point.distanceToSquared(V(r.q)) < point.distanceToSquared(V(q.contacts[a].q)) ? k : a),
+          (a, r, k) =>
+            point.distanceToSquared(V(r.q)) < point.distanceToSquared(V(q.contacts[a].q)) ? k : a,
           0,
         );
       const d = choose(i);
@@ -310,6 +361,7 @@ export default function electrodes(opts = {}) {
     if (o === cloud) {
       const parent = Math.floor(id / 9);
       return {
+        fiberIndex: id,
         name: CurvedArray.body(id),
         info:
           'Assigned input ' +
@@ -329,6 +381,7 @@ export default function electrodes(opts = {}) {
     views,
     hit,
     choose,
+    step,
     layout: q,
     get contact() {
       return q.contacts[choice];

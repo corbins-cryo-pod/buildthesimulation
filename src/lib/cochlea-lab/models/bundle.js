@@ -450,10 +450,13 @@ export default function bundle(opts = {}) {
   const pose = (p, s) => p.clone().applyQuaternion(q).add(s.base);
   let followPins = null;
   function step(t, state = {}) {
-    const phase = state.phase ?? t * pi * 2.2,
+    const trial = state.trial;
+    const phase = trial ? (trial.timeMs * pi) / 6 : state.phase ?? t * pi * 2.2,
       drive = state.active === false ? 0 : Math.min(1, Math.max(0, state.drive ?? 0.7));
-    const bend = drive * Math.sin(phase),
-      open = Math.max(0, bend),
+    // Mechanical deflection can persist after transduction is lost. The
+    // evoked opening trace already includes local IHC function.
+    const bend = trial ? trial.bundle : drive * Math.sin(phase),
+      open = trial ? trial.open : Math.max(0, bend),
       angle = -0.052 * bend;
     metrics.phase = phase;
     metrics.angle = angle;

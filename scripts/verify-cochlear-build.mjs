@@ -18,10 +18,13 @@ assert.match(html, /id="cochlea-template"/);
 // Astro must preserve the native title slot inside the shadow template.
 assert.match(html, /<h1[^>]+slot="heading"/);
 assert.match(html, /<slot[^>]+name="heading"/);
-for (const id of ['startTour', 'chapters', 'priorPlate', 'progress', 'nextPlate']) {
+for (const id of ['startTour', 'chapters', 'priorPlate', 'progress', 'nextPlate', 'modeSwitch', 'shared']) {
   assert.ok(html.includes('id="' + id + '"'), 'Missing laboratory navigation ' + id);
 }
 linked(html, 'references/');
+const trialModules = [...html.matchAll(/src="(\/_astro\/[^"]+\.js)"/g)].map(([, src]) => src);
+const trialWorker = trialModules.map(src => readFileSync(root + src, 'utf8').match(/\/_astro\/trial-worker-[\w-]+\.js/)?.[0]).find(Boolean);
+assert.ok(trialWorker && statSync(root + trialWorker).size > 1000, 'Missing shared-trial worker');
 const base = root + '/assets/cochlea-lab/v1/';
 const files = [
   'scan.json', 'trains.json', 'fibers.bin', 'array-peaks.bin', 'array-sites.bin',

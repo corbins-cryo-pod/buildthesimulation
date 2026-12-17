@@ -1355,3 +1355,163 @@ nav button {
     min-height: 40px;
   }
 }
+
+/* Shared recording and anatomy. One timeline, independent of the active view. */
+:host(.unified) #paper {
+  padding-top: 0;
+}
+#stage.comparison #plate,
+#stage.comparison #tools,
+#stage.comparison #zoom,
+#stage.comparison #legend,
+#stage.comparison #presets {
+  display: none;
+}
+#compareLoading {
+  z-index: 4;
+  position: absolute;
+  inset: 0;
+  display:grid;
+  place-items:center;
+  background: #0a1e25e6;
+  text-align: center;
+  padding: 14px;
+  font-size: 18px;
+  font-style: italic;
+}
+#shared {
+  container-type: inline-size;
+  padding: 15px 7px 0 var(--gutter);
+  font-size: 15px;
+}
+#shared button {
+  font-size: 14px;
+  padding: 7px 8px;
+}
+#shared .primary {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+#shared .primary:hover {
+  background: var(--muted);
+}
+#shared .conditions button {
+  font-size: 14px;
+  padding: 8px 2px;
+}
+#shared .intro {
+  margin: 6px 0 12px;
+  line-height: 1.3;
+  font-size: 16px;
+}
+#shared h1 {
+  margin: 0;
+}
+#shared h3 {
+  margin: 16px 0 6px;
+}
+#trialState {
+  position: sticky;
+  top: 51px;
+  z-index: 2;
+  background: var(--panelStrong);
+  background-color: color-mix(in srgb,var(--paper) 90%,var(--muted));
+  font-style: italic;
+  border-left: 2px solid var(--ink);
+  margin-bottom: 12px;
+  padding: 9px;
+}
+#liveResults.calculating {
+  opacity: .55;
+}
+#trialRetry { margin-bottom:12px; }
+#listening {
+  margin: 6px 0 13px;
+  font-size: 14px;
+  min-height: 1.35em;
+}
+.playrow, .probeRow, .experimentLinks, #localBand, .trial-buttons {
+  display: flex;
+  align-items:center;
+  gap: 7px;
+}
+.playrow { justify-content: space-between; }
+#clockSpeed {
+  width:auto;
+  font-size: 13px;
+  padding: 7px 2px;
+}
+#trialClock { margin: 5px 0 0; width:100%; }
+#trialTime { font-variant-numeric: tabular-nums; font-size: 15px; }
+#shared .stats { margin: 6px 0 10px; }
+#shared .stat b { font-size: 21px; }
+#localTrace, #probeVoltage {
+  width:100%;
+  display:block;
+  height:62px;
+  margin-top: 9px;
+  background: #102830;
+}
+#localTrace { cursor:crosshair; }
+#probeVoltage { height:130px; }
+.traceKey { color:var(--muted); font-size:13px; margin-top:4px; }
+#localBand { margin-top: 12px; justify-content:space-between; gap:5px; }
+#localBand label { display:flex; align-items:center; gap: 5px; }
+#contactNumber { width:auto; padding: 7px 3px; }
+#shared .note { margin: 8px 0; }
+#shared .tiny { margin: 9px 0; }
+.experimentLinks { margin: 13px 0; }
+.experimentLinks button { flex:1 0 auto; }
+#shared details { margin:0; padding:0; }
+#shared details[open] { padding-bottom: 14px; }
+#shared summary { padding:11px 0; font-weight:400; }
+#shared summary i { float:right; color:var(--muted); font-size:14px; }
+#shared .selector { display:flex; justify-content: space-between; align-items: center; gap: 6px; margin: 8px 0; }
+#shared .selector select { width:60%; }
+.param { display:block; margin:12px 0; }
+.param output { float:right; font-style:italic; }
+.param input { display:block; width:100%; }
+#localSound { width:100%; font-size:13px; }
+#trialComparison table { margin-top:10px; font-size:14px; }
+#trialComparison :is(td,th) { text-align:right; padding:6px 3px; }
+#trialComparison :is(td,th):first-child { text-align:left; }
+#trialComparison .emph { font-weight:bold; }
+.probeRow input { flex:1; width:30%; }
+.trial-buttons { flex-wrap:wrap; margin: 8px 0; }
+#shared > .spread { border-top:1px solid var(--line); }
+#shared .textbtn { padding-inline: 0; }
+@container (max-width: 314px) {
+  #shared .conditions button { font-size:12px; }
+  #shared button, #shared summary i, #localBand label { font-size:13px; }
+  #shared button { padding-inline: 5px; }
+  #shared .stat b { font-size:19px; }
+  #clockSpeed { font-size:12px; }
+  #trialComparison table { font-size:12px; }
+}
+@media (max-width: 1010px) {
+  #actions { gap:10px; }
+  #actions button { font-size:14px; }
+  #chapters { width:130px; }
+}
+@media (min-width: 781px) and (max-width: 890px), (max-width: 570px) {
+  #actions #sources { display:none; }
+}
+@media (max-width: 780px) {
+  #chapters { width:100%; }
+  #shared { padding-top: 11px; }
+  #shared .intro { font-size:15px; margin:4px 0 10px; }
+  #shared h1 { font-size:25px; }
+  #listening { margin-bottom: 9px; }
+}
+@media (max-width: 440px) {
+  #actions { gap:8px; }
+  #actions #startTour::after { content:''; }
+  #actions button { font-size: 13px; }
+  #chapters { font-size: 14px; }
+}
+@media (max-width: 360px) {
+  #actions {gap:6px;}
+  #actions button { font-size: 12px; }
+  #actions #enlarge { width:28px; }
+}

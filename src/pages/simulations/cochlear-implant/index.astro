@@ -14,7 +14,7 @@ const resources = [
 ];
 ---
 <Layout pageTitle="Cochlear Implant Laboratory" compactHeader wide
-  description="Explore a 3D cochlea, place a 16-contact implant and compare passive responses across 31,500 synthetic auditory nerve paths. Inspect human scans, hair cells, synapses and experimental recordings.">
+  description="Follow one sound through cochlear mechanics, hair cells, an implant and 31,500 synthetic auditory nerve fibers. Compare healthy, residual, electric and combined responses.">
   <section id="cochlea-lab" aria-labelledby="top-of-brief">
     <h1 slot="heading" class="brief-name" id="top-of-brief" lang="en">Cochlear Implant Laboratory</h1>
     <p class="loader" role="status">Opening the cochlea…</p>
@@ -30,6 +30,7 @@ const resources = [
       <HeadingSlot name="heading" />
       <select id="chapters" aria-label="Laboratory chapter"></select>
       <div id="actions">
+        <button id="modeSwitch">Bench tests</button>
         <button id="startTour">Follow a sound</button>
         <button id="quitTour" hidden>End tour</button>
         <button id="sources">Sources</button>
@@ -49,6 +50,7 @@ const resources = [
         <div id="zoom"></div>
         <div id="presets"></div>
         <div id="status" hidden></div>
+        <div id="compareLoading" hidden></div>
         <div id="busy" role="status">Opening the cochlea…</div>
         <div id="fallback" hidden></div>
       </section>
@@ -58,6 +60,7 @@ const resources = [
           <span id="progress" role="status"></span>
           <button id="nextPlate"></button>
         </div>
+        <div id="shared" hidden></div>
         <div id="paper"></div>
       </aside>
     </div>
@@ -72,7 +75,7 @@ const resources = [
     <div class="brief-sources">
       <div class="brief-source-heading">
         <h2 id="further-heading">Experiments &amp; evidence</h2>
-        <p>The array estimates passive voltage changes. Use the active nerve experiment to study spike generation.</p>
+        <p>The shared trial estimates nerve spikes. These independent experiments, scans and recordings provide ways to check its assumptions.</p>
       </div>
       <ol class="brief-source-list">
         {resources.map(([n,kind,title,href,note])=>(
@@ -161,7 +164,7 @@ const resources = [
     :global(main:has(#cochlea-lab) .lab-menu[aria-expanded="false"] + .nav) { display: none; }
     :global(main:has(#cochlea-lab) .hero .nav) { width: 100%; }
   }
-  @media (min-width: 781px) and (max-width: 900px) {
+  @media (min-width: 781px) and (max-width: 1010px) {
     #cochlea-lab h1.brief-name { font-size: 36px !important; }
   }
   @media (max-width: 780px) {

@@ -235,7 +235,8 @@ export default function population(opts = {}) {
         [(rng() - 0.5) * 2, 1, (rng() - 0.5) * 1.6],
         c.id,
       );
-      if (j === 0 && i % 5 === 0) all.add(pathFor(c, body), (t) => C('#debc7b').lerp(C('#6fb0aa'), t), 0.0035);
+      if (j === 0 && i % 5 === 0)
+        all.add(pathFor(c, body), (t) => C('#debc7b').lerp(C('#6fb0aa'), t), 0.0035);
     }
   }
   all.done();
@@ -249,7 +250,9 @@ export default function population(opts = {}) {
   let focus = 0,
     sel = 0,
     paths = [],
-    high = null;
+    high = null,
+    restingWires,
+    replay;
   const spots = inst(new T.SphereGeometry(1, 10, 7), 'highlight', 'Selected signal pulses', K);
   spots.userData.transient = true;
   const flag = inst(new T.SphereGeometry(1, 14, 10), 'highlight', 'Group locator', 1);
@@ -316,6 +319,7 @@ export default function population(opts = {}) {
       wires.add(pts, C('#ffe9a0').lerp(C('#ee6e45'), j / 12), (t) => 0.0021 + 0.001 * t);
     }
     high = wires.done();
+    restingWires = high.geometry.attributes.color.array.slice();
     high.userData.pickGroup = true;
     high.visible = spots.visible;
     put(flag, 0, f.point(-0.022, 0.098), [0.034, 0.034, 0.034], '#ffffb5');
@@ -327,12 +331,35 @@ export default function population(opts = {}) {
     return rc;
   }
   function hit(m, i, point) {
+    // The nine highlighted cables are one mesh. Resolve a pick to the closest
+    // segment, including where the afferents fan out from a single receptor.
+    if (replay && m === high) {
+      const line = new T.Line3(),
+        nearest = new T.Vector3();
+      let best = Infinity;
+      for (let j = 0; j < K; j++) {
+        for (let k = 1; k < paths[j].length; k++) {
+          line.start.fromArray(paths[j][k - 1]);
+          line.end.fromArray(paths[j][k]);
+          const d = line.closestPointToPoint(point, true, nearest).distanceToSquared(point);
+          if (d < best) {
+            best = d;
+            i = sel * K + j;
+          }
+        }
+      }
+      m = soma.o;
+    } else if (replay && m === spots) {
+      i = spotIDs[i];
+      m = soma.o;
+    }
     if (!m.userData.family) return null;
     if (m.isPoints && i === undefined) return null;
     if (m.userData.map) i = m.userData.map[i];
     let r = records[m.userData.first + i],
       f = P.freq(r.p);
     return {
+      fiberIndex: r.kind === 'somas' ? r.index : undefined,
       name: r.id + ' · ' + r.group.label,
       at: r.xyz,
       hz: f,
@@ -353,7 +380,119 @@ export default function population(opts = {}) {
     lastLevel = -1,
     lastBW = NaN,
     zoomed = false;
+  // No synthetic propagation wave in trial mode. The entire wire and its
+  // endpoint brighten together at the time of the corresponding spike.
+  const flash = new Float32Array(K),
+    spotIDs = new Uint32Array(K);
+  const marker = new T.Matrix4();
+  const mint = new T.Color(0.3, 2.5, 1.5);
+  const highlight = layers.find((layer) => layer.id === 'highlight'),
+    highlightInfo = highlight.info;
+  function trialStep(trial) {
+    const aim = Math.floor(trial.index / K);
+    if (sel !== aim) select(aim);
+    if (
+      replay &&
+      replay.wires === high &&
+      replay.times === trial.lastTimes &&
+      replay.cursor === trial.timeMs &&
+      replay.index === trial.index &&
+      replay.condition === trial.condition
+    )
+      return;
+    const changed = !replay || replay.times !== trial.lastTimes || replay.condition !== trial.condition;
+    if (!replay) {
+      replay = {};
+      highlight.info =
+        'Nine fibers share this inner hair cell. Mint flashes mark spike events for five milliseconds. Ivory marks the selected fiber. Dark fibers are inactive due to nerve loss.';
+    }
+    replay.wires = high;
+    replay.times = trial.lastTimes;
+    replay.cursor = trial.timeMs;
+    replay.index = trial.index;
+    replay.condition = trial.condition;
+    const probe = records[soma.first + trial.index];
+    pins[2].at = probe.xyz;
+    pins[2].label = probe.id;
+    const b = soma.o.instanceColor.array,
+      start = sel * K;
+    for (let i = 0; i < count; i++) {
+      const alive = trial.alive[i],
+        age = alive ? trial.lastSpike(i) : Infinity;
+      const glow = age >= 0 && age < 5 ? (1 - age / 5) ** 2 : 0;
+      if (i >= start && i < start + K) flash[i - start] = glow;
+      const k = i * 3,
+        shade = alive ? 0.46 : 0.055;
+      const selected = i === trial.index ? (alive ? 0.95 : 0.17) : 0;
+      b[k] = soma.rest[k] * shade + 0.24 * glow + selected;
+      b[k + 1] = soma.rest[k + 1] * shade + 2.65 * glow + selected * 0.9;
+      b[k + 2] = soma.rest[k + 2] * shade + 1.54 * glow + selected * 0.62;
+    }
+    soma.o.instanceColor.needsUpdate = true;
+    for (const g of groups) {
+      if (g === soma) continue;
+      const inner = g.kind === 'inner',
+        color = g.o.instanceColor.array;
+      if (!g.health) g.health = new Float32Array(g.n);
+      for (let i = 0; i < g.n; i++) {
+        const p = records[g.first + i].p;
+        if (changed) g.health[i] = trial.health(p, inner ? 'ihc' : 'ohc');
+        const health = g.health[i],
+          shade = 0.07 + 0.57 * health;
+        const energy = inner ? trial.releaseAt(p) : trial.energy(p) * health;
+        const k = 3 * i;
+        color[k] = g.rest[k] * shade + 1.52 * energy;
+        color[k + 1] = g.rest[k + 1] * shade + 0.97 * energy;
+        color[k + 2] = g.rest[k + 2] * shade + 0.29 * energy;
+      }
+      g.o.instanceColor.needsUpdate = true;
+    }
+    const wires = high.geometry.attributes.color,
+      stride = wires.count / K;
+    spots.count = 0;
+    for (let j = 0; j < K; j++) {
+      const id = start + j,
+        glow = flash[j],
+        alive = trial.alive[id];
+      const shade = alive ? 0.58 : 0.075;
+      const focused = id === trial.index ? (alive ? 0.68 : 0.12) : 0;
+      for (let v = j * stride; v < (j + 1) * stride; v++) {
+        const i = 3 * v;
+        wires.setXYZ(
+          v,
+          restingWires[i] * shade * (1 - glow) + focused + 0.14 * glow,
+          restingWires[i + 1] * shade + 0.96 * focused + 2.65 * glow,
+          restingWires[i + 2] * shade + 0.79 * focused + 1.65 * glow,
+        );
+      }
+      if (!glow) continue;
+      const size = 0.012 + glow * 0.008;
+      marker.makeScale(size, size, size).setPosition(...records[soma.first + id].xyz);
+      spotIDs[spots.count] = id;
+      spots.setMatrixAt(spots.count, marker);
+      spots.setColorAt(spots.count, mint);
+      spots.count++;
+    }
+    wires.needsUpdate = true;
+    spots.boundingSphere = null;
+    if (spots.count) {
+      spots.instanceMatrix.needsUpdate = true;
+      spots.instanceColor.needsUpdate = true;
+    }
+  }
   function step(t, state) {
+    if (state.trial) return trialStep(state.trial);
+    if (replay) {
+      replay = null;
+      last = NaN;
+      pins[2].at = sg(focus);
+      pins[2].label = 'Spiral ganglion';
+      highlight.info = highlightInfo;
+      spots.count = K;
+      spots.boundingSphere = null;
+      high.geometry.attributes.color.array.set(restingWires);
+      high.geometry.attributes.color.needsUpdate = true;
+    }
     const { hz, level, active } = state,
       drive = active ? level : 0,
       bw = state.bw || 1;
@@ -395,6 +534,8 @@ export default function population(opts = {}) {
   };
   // Near views use only the in-frustum instances. Every distant cell
   // is shown as one point, preserving its color, position and pick index.
+  const proj = new T.Matrix4(),
+    q = new T.Vector3();
   let buffers = false;
   function prepareCamera(cam, height) {
     const s = (cam.top - cam.bottom) / cam.zoom;
@@ -406,7 +547,10 @@ export default function population(opts = {}) {
         for (let i = 0; i < g.n; i++) a.set(records[g.first + i].xyz, i * 3);
         h.setAttribute('position', new T.BufferAttribute(a, 3));
         h.setAttribute('color', new T.BufferAttribute(g.o.instanceColor.array, 3));
-        g.dots = new T.Points(h, new T.PointsMaterial({ vertexColors: true, size: 1, sizeAttenuation: false }));
+        g.dots = new T.Points(
+          h,
+          new T.PointsMaterial({ vertexColors: true, size: 1, sizeAttenuation: false }),
+        );
         g.dots.material.onBeforeCompile = (shader) => {
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <color_fragment>',
@@ -430,8 +574,7 @@ export default function population(opts = {}) {
       }
       buffers = true;
     }
-    const proj = new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-      q = new T.Vector3();
+    proj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     for (const g of groups) {
       const on = layers.find((l) => l.id === g.kind).active !== false,
         close = s < (g.kind === 'somas' ? 1.1 : 0.63);
@@ -446,19 +589,34 @@ export default function population(opts = {}) {
           g.dots.geometry.attributes.color.needsUpdate = true;
         }
       } else {
-        let b = g.near,
-          n = 0;
-        for (let i = 0; i < g.n; i++) {
-          q.fromArray(records[g.first + i].xyz).applyMatrix4(proj);
-          if (Math.abs(q.x) > 1 + 0.11 / s || Math.abs(q.y) > 1 + 0.11 / s || Math.abs(q.z) > 1) continue;
-          b.instanceMatrix.array.set(g.o.instanceMatrix.array.subarray(i * 16, i * 16 + 16), n * 16);
-          b.instanceColor.array.set(g.o.instanceColor.array.subarray(i * 3, i * 3 + 3), n * 3);
-          b.userData.map[n++] = i;
+        // Keep the same cell index map throughout a stationary replay. Updating
+        // color alone avoids copying all the instance matrices on each frame.
+        const b = g.near;
+        if (g.span !== s || !g.proj?.equals(proj)) {
+          g.span = s;
+          g.proj ??= new T.Matrix4();
+          g.proj.copy(proj);
+          let n = 0;
+          for (let i = 0; i < g.n; i++) {
+            q.fromArray(records[g.first + i].xyz).applyMatrix4(proj);
+            if (Math.abs(q.x) > 1 + 0.11 / s || Math.abs(q.y) > 1 + 0.11 / s || Math.abs(q.z) > 1) continue;
+            b.instanceMatrix.array.set(g.o.instanceMatrix.array.subarray(i * 16, i * 16 + 16), n * 16);
+            b.userData.map[n++] = i;
+          }
+          b.count = n;
+          b.instanceMatrix.needsUpdate = true;
+          b.boundingSphere = null;
+        } else if (g.nearVersion === g.o.instanceColor.version) continue;
+        g.nearVersion = g.o.instanceColor.version;
+        const src = g.o.instanceColor.array,
+          dst = b.instanceColor.array;
+        for (let n = 0; n < b.count; n++) {
+          const i = b.userData.map[n] * 3;
+          dst[n * 3] = src[i];
+          dst[n * 3 + 1] = src[i + 1];
+          dst[n * 3 + 2] = src[i + 2];
         }
-        b.count = n;
-        b.instanceMatrix.needsUpdate = true;
         b.instanceColor.needsUpdate = true;
-        b.boundingSphere = null;
       }
     }
   }

@@ -631,12 +631,15 @@ export default function ribbon(opts = {}) {
     postSignal = C('#fbf284'),
     quiet = C('#dd6b51');
   function step(t, state = {}) {
+    // A representative fusion cycle follows cumulative release, not tone
+    // phase. Calcium entry can continue when the vesicle pool is depleted.
+    const trial = state.trial;
     const phase = state.phase ?? t * 2.2 * pi,
-      u = (((phase / full) % 1) + 1) % 1;
-    const amp = state.active === false ? 0 : clamp(state.drive ?? 0.7);
+      u = trial ? trial.releasePhase : (((phase / full) % 1) + 1) % 1;
+    const amp = trial ? trial.release : state.active === false ? 0 : clamp(state.drive ?? 0.7);
     const active = amp > 0.01;
     const pulse = (a, b, c, d) => smooth((u - a) / (b - a)) * (1 - smooth((u - c) / (d - c)));
-    const ca = amp * pulse(0.036, 0.124, 0.36, 0.49);
+    const ca = trial ? trial.calcium : amp * pulse(0.036, 0.124, 0.36, 0.49);
     const event = active ? 1 : 0;
     const fraction = event * pulse(0.149, 0.195, 0.372, 0.445);
     const pore = 0.0074 * fraction;
@@ -668,7 +671,7 @@ export default function ribbon(opts = {}) {
     if (ca > 0.001)
       for (const [i, p] of channelSites.entries())
         for (let k = 0; k < 3; k++) {
-          const f = (u * 5.9 + 0.13 * i + k / 3) % 1;
+          const f = ((trial ? trial.timeMs / 2 : u * 5.9) + 0.13 * i + k / 3) % 1;
           const y = -0.007 + f * 0.056;
           const x = 0.008 * Math.sin(i * 2.13 + k) * f * f;
           const z = (p.z > 0 ? 1 : -1) * (0.013 + 0.0028 * Math.cos(i)) * f * f;

@@ -1,3 +1,4 @@
+import { frame } from '../science/section-frame.js';
 import * as THREE from 'three';
 import { CochleaPlace, CochleaAudio } from '../science/index.js';
 import { CochleaGeo } from './tools.js';
@@ -91,42 +92,6 @@ export default function spiral(opts = {}) {
     },
   ];
   const { mesh, inst, put, surface, lines } = studio(root, layers);
-  function frame(p) {
-    const f = base(p),
-      a = f.a,
-      s = clamp((a + 20) / 960),
-      taper = 0.96 - 0.54 * s ** 0.64;
-    // The floor is narrower toward the apex. The latter is a partial cut.
-    let u = P.sample(
-      [
-        [-29, 1.49],
-        [90, 1.37],
-        [180, 1.22],
-        [360, 0.8],
-        [540, 0.75],
-        [720, 0.67],
-        [895, 0.48],
-        [929, 0.28],
-      ],
-      a,
-    );
-    let v = f.o * 0.98,
-      depth = taper * 0.94,
-      top = taper * 1.03;
-    const width = 0.14 + 0.29 * p,
-      mid = (v - u) * 0.5,
-      w = (u + v) * 0.5;
-    const edge = (theta, dr = 0, dy = 0) => {
-      const ripples =
-        0.017 * sin(43 * p + theta * 5) + 0.012 * sin(137 * p + theta * 4) + 0.008 * cos(203 * p - theta * 6);
-      return f.point(
-        mid + (w + dr + ripples) * cos(theta) + 0.043 * sin(2 * theta + 6 * p),
-        (sin(theta) > 0 ? top + dy + ripples : depth + dy + ripples) * sin(theta) +
-          0.03 * cos(theta * 3 + 17 * p),
-      );
-    };
-    return { ...f, u, v, depth, top, width, mid, w, edge, s };
-  }
   const F = sample(N, frame),
     shellWall = (p, v, i) => F[i].edge(mix(-PI - 0.18, 0.2, v), 0.078, 0.078);
   // Fine color structure on the bone and mouth of the spiral.
@@ -500,7 +465,7 @@ export default function spiral(opts = {}) {
     bwLast = 0,
     oldWave;
   function step(t, state) {
-    const { hz, level, phase, active } = state,
+    const { hz, level, phase, active, trial } = state,
       bw = state.bw || 1,
       focus = state.wave ? state.wave.x : P.place(hz);
     if (last !== hz || bw !== bwLast || oldWave !== state.wave) {
@@ -555,11 +520,13 @@ export default function spiral(opts = {}) {
         energy[j] = i < 0 || i >= q.length - 1 ? 0 : mix(q[i], q[i + 1], x - i);
       }
     }
+    // Signed excursions and envelope colors refer to the same instant of the
+    // trial. Neither is multiplied by the independent tone's gain a second time.
     let peak = 0;
     for (let j = 0; j <= N; j++) {
       const u = j / N,
-        go = active ? level * energy[j] : 0,
-        e = state.bands ? 0 : 0.135 * go * sin(phase - lag[j]);
+        go = trial ? trial.energy(u) : active ? level * energy[j] : 0,
+        e = trial ? 0.135 * trial.motion(u) : state.bands ? 0 : 0.135 * go * sin(phase - lag[j]);
       disp[j] = e;
       peak = Math.max(peak, go);
       for (let k = 0; k < 10; k++) {
@@ -579,7 +546,7 @@ export default function spiral(opts = {}) {
         }
     }
     cue.position.y = ring.position.y = base(focus).xyz[1] + 0.11 + disp[Math.round(focus * N)];
-    ring.scale.setScalar(1 + 0.12 * sin(phase) * peak);
+    ring.scale.setScalar(1 + 0.12 * (trial ? trial.motion(focus) : sin(phase) * peak));
     bm.position.needsUpdate = bm.color.needsUpdate = oc.position.needsUpdate = oc.color.needsUpdate = true;
   }
   step(0, { hz: 1000, level: 0.7, phase: 0, active: false });

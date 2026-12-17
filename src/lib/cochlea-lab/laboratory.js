@@ -1,3 +1,5 @@
+import { trialUI, views as linkedViews } from './trial-ui.js';
+import { fiberAt, placeOf } from './science/trial.js';
 import * as THREE from 'three';
 import { D, prepare } from './data.js';
 import { CochleaPlace, CochleaAudio, CurvedArray, PassiveWave, implant } from './science/index.js';
@@ -64,11 +66,24 @@ export function mountLab(lab) {
   }
 
   function followLink(initial) {
-    const [chapter, view] = location.hash.slice(1).split('/');
+    const [chapter, view, preset] = location.hash.slice(1).split('/');
     const old = initial ? legacy.get(new URLSearchParams(location.search).get('view')) : null;
-    const key = byId.has(chapter) ? chapter : old;
-    if (!initial && !key) return;
-    enter(key || 'electrodes', Number.isInteger(Number(view)) ? Number(view) : 0);
+    const shared = chapter === 'trial' || (!chapter && !old);
+    const key =
+      chapter === 'trial'
+        ? linkedViews.some((r) => r[0] === view)
+          ? view
+          : 'electrodes'
+        : chapter === 'bench'
+          ? 'electrodes'
+          : byId.has(chapter)
+            ? chapter
+            : old;
+    if (!initial && !key && chapter) return;
+    const linkedMode = shared || !key;
+    configureNavigation(linkedMode);
+    const v = Number(shared ? preset : view);
+    enter(key || 'electrodes', Number.isInteger(v) ? v : 0);
     if (key) {
       lab.scrollIntoView({ block: 'start' });
       stage.focus({ preventScroll: true });
@@ -551,6 +566,7 @@ export function mountLab(lab) {
     }
     S.dirty = true;
     if (S.m) position();
+    linked.resize();
     if (S.id === 'sound') soundInvalidate();
     if ($('tuning')) drawTuning();
     if ($('trace')) drawTrace();
@@ -593,7 +609,8 @@ export function mountLab(lab) {
       (txt ? '<span class="opt">' + txt + '</span>' : '') +
       '</button>';
     const lab = !disabled && !!S.m;
-    let run = !disabled && S.m && !S.bank && !['scan', 'electrodes'].includes(S.id) && !molecular();
+    let run =
+      !linked.active && !disabled && S.m && !S.bank && !['scan', 'electrodes'].includes(S.id) && !molecular();
     fill(
       'tools',
       (run ? ic('run', S.run ? 'Pause motion' : 'Play motion', S.run ? 'pause' : 'play') : '') +
@@ -618,7 +635,7 @@ export function mountLab(lab) {
       closeStatus();
     });
     click('expand', focus);
-    click('guide', () => reference('help'));
+    click('guide', () => reference(linked.active ? 'trial' : 'help'));
   }
   function focus() {
     S.focus = !S.focus;
@@ -794,6 +811,10 @@ export function mountLab(lab) {
     S.dirty = true;
   }
   function titlePlate() {
+    if (S.id === 'compare') {
+      fill('plate', '');
+      return;
+    }
     let r = plates[S.plate],
       p = S.m?.pulse
         ? 'Passive response'
@@ -803,7 +824,9 @@ export function mountLab(lab) {
             ? S.id === 'ribbon'
               ? 'Human · PDB 7UHG'
               : 'Mouse · PDB 4AXW'
-            : r[2];
+            : linked.active
+              ? 'Shared trial'
+              : r[2];
     fill(
       'plate',
       '<strong>' +
@@ -815,11 +838,18 @@ export function mountLab(lab) {
         '</span>',
     );
   }
-  const isMap = (id) => ['sound', 'trains', 'histology'].includes(id);
+  const isMap = (id) => ['compare', 'sound', 'trains', 'histology'].includes(id);
   function enter(id, i = 0, tour = -1, bank = false) {
     const pulse = id === 'pulse';
     if (pulse) id = 'electrodes';
-    if (!byId.has(id)) return;
+    if (linked.active ? !linkedViews.some((r) => r[0] === id) : !byId.has(id)) return;
+    if (linked.active) {
+      S.hz = linked.hz;
+      S.position = placeOf(linked.index);
+    }
+    stage.classList.toggle('comparison', id === 'compare');
+    $('compareLoading').hidden = true;
+    $('shared').hidden = !linked.active;
     if (S.id === 'sound' || S.bank) soundStop();
     lastRoot = null;
     S.bank = bank;
@@ -859,7 +889,7 @@ export function mountLab(lab) {
         reveal(e);
       } else e.removeAttribute('aria-current');
     }
-    const r = plates[S.plate];
+    const r = plates[S.plate] || ['compare', 'Compare spikes', '', '', ''];
     $('chapters').value = id;
     updateSteps(pulse);
     $('journey').setAttribute('aria-busy', 'true');
@@ -871,7 +901,8 @@ export function mountLab(lab) {
     $('busy').hidden = false;
     $('labels').getContext('2d').clearRect(0, 0, $('labels').width, $('labels').height);
     txt('busy', 'Opening ' + r[1].toLowerCase() + '…');
-    fill('paper', headline(r[2], r[3], r[4]));
+    fill('paper', linked.active ? '' : headline(r[2], r[3], r[4]));
+    if (linked.active) linked.show(id);
     titlePlate();
     const proceed = async () => {
       if (ticket !== S.loader) return;
@@ -887,15 +918,21 @@ export function mountLab(lab) {
         if (ticket !== S.loader) return;
         if (!isMap(id)) {
           const options =
-            id === 'electrodes'
-              ? pulse
-                ? pulseOptions
-                : E
-              : id === 'stimulus'
-                ? S.ip
-                : id === 'fibers'
-                  ? { ...F, hz: S.hz }
-                  : { hz: S.hz, bank: S.bank, place: id === 'section' ? S.position : P.place(S.hz) };
+            linked.active && id === 'electrodes'
+              ? {
+                  length: linked.geometry.length,
+                  offset: linked.geometry.offset,
+                  contact: linked.cfg.contact,
+                }
+              : id === 'electrodes'
+                ? pulse
+                  ? pulseOptions
+                  : E
+                : id === 'stimulus'
+                  ? S.ip
+                  : id === 'fibers'
+                    ? { ...F, hz: S.hz }
+                    : { hz: S.hz, bank: S.bank, place: id === 'section' ? S.position : P.place(S.hz) };
           S.m = factories[id](options);
           world.add(S.m.root);
           preset(i, false);
@@ -1005,7 +1042,12 @@ export function mountLab(lab) {
       ['ampa', 'bouton'],
       ['alpha1', 'beta3', 'delta', 'caSites'],
     ],
-    fibers: [['hCell', 'bodies', 'contacts'], ['hCell', 'bodies'], ['bodies'], ['contacts', 'hCell', 'bodies']],
+    fibers: [
+      ['hCell', 'bodies', 'contacts'],
+      ['hCell', 'bodies'],
+      ['bodies'],
+      ['contacts', 'hCell', 'bodies'],
+    ],
     electrodes: [
       ['bands', 'cloud'],
       ['bands', 'cloud'],
@@ -1137,7 +1179,8 @@ export function mountLab(lab) {
     if (!m || S.fallback) return;
     let tag = S.markers?.find(
       (d) =>
-        (x > d.tx - 7 && x < d.tx + d.width + 7 && Math.abs(y - d.ty) < 16) || Math.hypot(x - d.x, y - d.y) < 8,
+        (x > d.tx - 7 && x < d.tx + d.width + 7 && Math.abs(y - d.ty) < 16) ||
+        Math.hypot(x - d.x, y - d.y) < 8,
     );
     if (tag) {
       const l = m.layers.find((l) => l.id === tag.p.id);
@@ -1187,6 +1230,13 @@ export function mountLab(lab) {
     let h = hits[0],
       mhit = m.hit?.(h.object, h.object.isPoints ? h.index : h.instanceId, h.point);
     if (mhit) {
+      if (linked.active) {
+        if (mhit.fiberIndex != null) linked.selectIndex(mhit.fiberIndex);
+        else if (mhit.arrayIndex != null) linked.pickContact(mhit.arrayIndex);
+        else if (mhit.hz && ['population', 'spiral'].includes(S.id)) linked.selectIndex(fiberAt(mhit.hz));
+        status(mhit.name, mhit.info);
+        return;
+      }
       if (mhit.pathID != null) pulseInspect(mhit.pathID, mhit.site);
       if (mhit.arrayIndex != null) pickBand(mhit.arrayIndex);
       if (mhit.hz) {
@@ -1248,7 +1298,10 @@ export function mountLab(lab) {
   host.addEventListener(
     'wheel',
     (e) => {
-      if (S.m && (S.focus || lab.classList.contains('expanded') || root.activeElement === stage || e.ctrlKey)) {
+      if (
+        S.m &&
+        (S.focus || lab.classList.contains('expanded') || root.activeElement === stage || e.ctrlKey)
+      ) {
         e.preventDefault();
         zoom(Math.exp(P.clamp(e.deltaY * (e.deltaMode === 1 ? 0.026 : 0.00135), -0.55, 0.55)), ...loc(e));
       }
@@ -1287,6 +1340,14 @@ export function mountLab(lab) {
     if (molecular()) state.drive = 0;
     if (S.id === 'bundle' && S.view === 2) state.pair = S.pair !== false;
     if (S.id === 'section') state.drive *= P.gain(S.hz, P.freq(S.position), S.bw);
+    if (linked.active) {
+      // The reduced molecular structures are static references at a different scale.
+      state.drive = state.level = 0;
+      state.active = false;
+      state.phase = 0;
+      state.hz = linked.hz;
+      if (!molecular() && linked.trial) state.trial = linked.trial;
+    }
     m.step?.(S.t, state);
     position();
     m.prepareCamera?.(camera, S.h);
@@ -1313,7 +1374,8 @@ export function mountLab(lab) {
   function readyToPaint(root) {
     if (!gpuFence) return true;
     const busy = gpu.clientWaitSync(gpuFence, 0, 0) === gpu.TIMEOUT_EXPIRED;
-    if (busy && root === lastRoot && (S.run || (S.bank && AC.playing) || pointers.size)) return false;
+    if (busy && root === lastRoot && (S.run || linked.playing || (S.bank && AC.playing) || pointers.size))
+      return false;
     gpu.deleteSync(gpuFence);
     gpuFence = null;
     return true;
@@ -1328,6 +1390,7 @@ export function mountLab(lab) {
     if (!preview.hidden && gpuFence && gpu.clientWaitSync(gpuFence, 0, 0) !== gpu.TIMEOUT_EXPIRED) {
       preview.hidden = true;
     }
+    if (linked.active && inView && $('busy').hidden) linked.tick(now, dt);
     if (S.sweep) {
       let u = P.clamp((now - S.sweep) / 10500);
       setHz(4000 * Math.pow(125 / 4000, u * u * (3 - 2 * u)), true);
@@ -1339,7 +1402,13 @@ export function mountLab(lab) {
     }
     if ((S.id === 'sound' && S.kind === 'sound') || S.bank) soundTick();
     const moving =
-      S.run && !S.bank && S.m && !['scan', 'electrodes'].includes(S.id) && !molecular() && S.active;
+      !linked.active &&
+      S.run &&
+      !S.bank &&
+      S.m &&
+      !['scan', 'electrodes'].includes(S.id) &&
+      !molecular() &&
+      S.active;
     if (moving) S.t += dt;
     if (!inView || (!S.dirty && (!moving || now - lastPaint < 1000 / 30))) return;
     if (!$('busy').hidden) return;
@@ -2034,6 +2103,40 @@ export function mountLab(lab) {
     enter(id);
   }
   function updateSteps(pulse = S.m?.pulse) {
+    if (linked.active) {
+      const touring = S.tour >= 0;
+      const i = touring ? S.tour : linkedViews.findIndex((r) => r[0] === S.id);
+      const n = touring ? guided.length : linkedViews.length;
+      $('startTour').hidden = touring;
+      $('quitTour').hidden = !touring;
+      txt('progress', (touring ? 'Sound tour' : 'Trial') + ' · ' + (i + 1) + ' / ' + n);
+      const prev = $('priorPlate'),
+        next = $('nextPlate');
+      prev.disabled = i === 0;
+      prev.title =
+        i === 0 ? 'Previous step' : 'Back to ' + (touring ? guided[i - 1][2] : linkedViews[i - 1][1]);
+      prev.setAttribute('aria-label', prev.title);
+      const dest = linkedViews[(i + 1) % n];
+      const last = i === n - 1;
+      next.title = touring
+        ? last
+          ? 'Finish tour'
+          : 'Next · ' + (i === n - 2 ? 'Compare spikes' : guided[i + 1][2])
+        : last
+          ? 'Back to array'
+          : 'Next · ' + dest[1];
+      next.setAttribute('aria-label', next.title);
+      if (touring) next.textContent = last ? 'Finish tour' : 'Next →';
+      else fill('nextPlate', last ? 'Back to array' : '<span>Next · </span>' + dest[1] + ' →');
+      const jump = (where) => {
+        if ($('journey').hasAttribute('aria-busy')) return;
+        if (touring) goTour(where);
+        else enter(linkedViews[where % n][0]);
+      };
+      prev.onclick = () => jump(i - 1);
+      next.onclick = () => jump(i + 1);
+      return;
+    }
     const touring = S.tour >= 0;
     $('startTour').hidden = touring;
     $('quitTour').hidden = !touring;
@@ -2083,6 +2186,11 @@ export function mountLab(lab) {
       $('panel').scrollTop = 0;
       return;
     }
+    if (linked.active) {
+      const [name, preset] = guided[i];
+      enter(name === 'sound' ? 'compare' : name, preset, i);
+      return;
+    }
     if (!i) {
       S.hz = 1000;
       S.level = 0.76;
@@ -2093,6 +2201,22 @@ export function mountLab(lab) {
     enter(a, b, i);
   }
   function panel() {
+    if (linked.active) {
+      updateSteps();
+      linked.show(S.id);
+      fill(
+        'paper',
+        layerMarkup() +
+          '<div class="spread">' +
+          btn('refBtn', 'Methods & evidence', 'textbtn') +
+          (S.m && !S.fallback ? btn('snap', 'Save view', 'textbtn', 'camera') : '') +
+          '</div>',
+      );
+      click('refBtn', () => reference('trial'));
+      click('snap', saveFrame);
+      bindLayers();
+      return;
+    }
     let r = plates[S.plate],
       k = S.id,
       m = S.m;
@@ -3210,7 +3334,17 @@ export function mountLab(lab) {
     for (let i = 0; i < 3; i++) {
       let v = high - (i * (high - low)) / 2;
       line(g, 44, y(v), w - 5, y(v), '#6e918833');
-      drawText(g, fmt(v, Math.abs(v) < 0.02 && v !== 0 ? 4 : 2), 41, y(v), 10.3, '#365853', 'right', 440, true);
+      drawText(
+        g,
+        fmt(v, Math.abs(v) < 0.02 && v !== 0 ? 4 : 2),
+        41,
+        y(v),
+        10.3,
+        '#365853',
+        'right',
+        440,
+        true,
+      );
     }
     for (let i = 1; i <= 96; i++) line(g, x(i - 1), y(p[i - 1]), x(i), y(p[i]), color, 1.9);
     dot(g, x(j), y(p[j]), 5, color);
@@ -3761,7 +3895,15 @@ export function mountLab(lab) {
     soundStats();
     S.soundRect = { x, y, top, right, bottom };
   }
-  let train = { id: 'LH-009_037', rate: 1000, amp: 550, actual: 1000, method: 'both', index: 0, selected: -1 };
+  let train = {
+    id: 'LH-009_037',
+    rate: 1000,
+    amp: 550,
+    actual: 1000,
+    method: 'both',
+    index: 0,
+    selected: -1,
+  };
   function timesFor(set) {
     let s = atob(set[4]),
       d = new DataView(Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer),
@@ -3816,7 +3958,11 @@ export function mountLab(lab) {
         'group',
         train.list.map(([rt, a, d, n], i) => [
           i,
-          +a + ' µA · ' + n + ' trials' + (d === rt ? '' : d == null ? ' · unknown rate' : ' · ' + d + ' pps'),
+          +a +
+            ' µA · ' +
+            n +
+            ' trials' +
+            (d === rt ? '' : d == null ? ' · unknown rate' : ' · ' + d + ' pps'),
         ]),
         train.index,
         'Group',
@@ -4352,12 +4498,17 @@ export function mountLab(lab) {
     if (S.id === 'histology') bindStudies();
   }
   function paintChart() {
+    if (S.id === 'compare') linked.paint(sizeCanvas(canvas, S.w, S.h), S.w, S.h);
     if (S.id === 'sound') drawSound();
     if (S.id === 'trains') drawTrains();
     if (S.id === 'histology') drawStudies();
   }
   function chartSelect(e) {
     const [x, y] = loc(e);
+    if (S.id === 'compare') {
+      linked.hit(x, y, S.w, S.h);
+      return;
+    }
     if (S.id === 'sound' && S.soundRect) {
       let b = S.soundRect;
       if (x < b.x - 12 || x > b.right + 12) return;
@@ -4414,7 +4565,8 @@ export function mountLab(lab) {
     cleanupPhoto = openMicrograph($('notes'), i, D.micrographs);
   }
   const notesIDs = [
-    ['help', 'Start here'],
+    ['trial', 'Shared trial & limits'],
+    ['help', 'Bench tests'],
     ['spiral', 'Spiral and frequency'],
     ['wave', 'Passive pressure wave'],
     ['scan', 'Micro-CT collection'],
@@ -4434,6 +4586,7 @@ export function mountLab(lab) {
     ['credits', 'Credits and licenses'],
   ];
   function reference(id = S.id) {
+    if (linked.active && arguments.length === 0) id = 'trial';
     if (id === 'stimulus') id = 'implant';
     else if (id === 'spiral' && S.bank && arguments.length === 0) id = 'sound';
     else if (id === 'spiral' && Wv.show && arguments.length === 0) id = 'wave';
@@ -4484,8 +4637,73 @@ export function mountLab(lab) {
       a.setAttribute('href', '#');
     }
   }
-  function start() {
-    const chapters = pathsThroughLab.map(([name, ids]) => [name, ids.filter((id) => byId.has(id))]);
+  function switchMode() {
+    const on = !linked.active;
+    const same = linkedViews.some((r) => r[0] === S.id) && S.id !== 'compare';
+    const target = same ? S.id : 'electrodes';
+    configureNavigation(on);
+    enter(target, same ? S.view : 0);
+  }
+  const linked = trialUI({
+    root,
+    go: enter,
+    repaint: () => {
+      S.dirty = true;
+    },
+    switchMode,
+    toast,
+    save,
+    csv,
+    notes: () => reference('trial'),
+    sizeCanvas,
+    describe(view, title, description) {
+      if (S.tour >= 0 && view !== 'compare') {
+        title = guided[S.tour][2];
+        if (!['spiral', 'ribbon'].includes(view)) description = guided[S.tour][3];
+      }
+      if (molecular())
+        description = 'This static molecular reference is shown alongside the trial’s cellular response.';
+      return [title, description];
+    },
+    choose(k) {
+      if (S.id === 'electrodes' && S.m) {
+        S.m.choose(k);
+        if ([2, 3].includes(S.view)) fit();
+        S.dirty = true;
+      }
+    },
+    moveProbe(index, recut) {
+      S.hz = linked.hz;
+      S.position = placeOf(index);
+      if (S.id === 'section' && recut && S.m) enter('section', S.view, S.tour);
+      if (S.id === 'population' && S.m) {
+        S.m.select(Math.floor(index / 9));
+        if (S.view !== 0) fit();
+      }
+      S.dirty = true;
+    },
+    newArray(cfg) {
+      if (!S.m || (S.m.layout.length === cfg.length && S.m.layout.offset === cfg.offset)) return;
+      const old = S.m;
+      S.m = factories.electrodes({ length: cfg.length, offset: cfg.offset, contact: cfg.contact });
+      dispose(old);
+      world.add(S.m.root);
+      preset(S.view, false);
+      if (S.fallback) fallback();
+      panel();
+    },
+  });
+  function configureNavigation(on) {
+    linked.enable(on);
+    txt('modeSwitch', on ? 'Bench tests' : 'Shared trial');
+    $('modeSwitch').title = on
+      ? 'Open independent tests and reference data'
+      : 'Return to the unified simulation';
+    lab.classList.toggle('unified', on);
+    const chapters = on
+      ? [['Shared trial', linkedViews.map((r) => r[0])]]
+      : pathsThroughLab.map(([name, ids]) => [name, ids.filter((id) => byId.has(id))]);
+    const label = (id) => (on ? linkedViews.find((r) => r[0] === id)[1] : stepName(id));
     fill(
       'nav',
       xp(
@@ -4494,19 +4712,12 @@ export function mountLab(lab) {
             '<div role="group" aria-label="' +
             name +
             '">' +
-            xp(ids.map((id) => '<button data-id="' + id + '">' + stepName(id) + '</button>')) +
+            xp(ids.map((id) => '<button data-id="' + id + '">' + label(id) + '</button>')) +
             '</div>',
         ),
       ),
     );
     for (const el of qa('#nav button')) el.onclick = () => openChapter(el.dataset.id);
-    $('sources').setAttribute('aria-label', 'Sources and methods');
-    click('sources', () => reference());
-    click('dismiss', () => $('modal').close());
-    on('modal', 'close', () => {
-      closeMedia();
-      $('notes').replaceChildren();
-    });
     fill(
       'chapters',
       xp(
@@ -4518,13 +4729,27 @@ export function mountLab(lab) {
             xp(
               ids.map(
                 (id) =>
-                  '<option value="' + id + '">' + (id === 'stimulus' ? 'Spread' : stepName(id)) + '</option>',
+                  '<option value="' +
+                  id +
+                  '">' +
+                  (id === 'stimulus' ? 'Spread' : id === 'compare' ? 'Compare' : label(id)) +
+                  '</option>',
               ),
             ) +
             '</optgroup>',
         ),
       ),
     );
+  }
+  function start() {
+    $('sources').setAttribute('aria-label', 'Sources and methods');
+    click('sources', () => reference());
+    click('dismiss', () => $('modal').close());
+    on('modal', 'close', () => {
+      closeMedia();
+      $('notes').replaceChildren();
+    });
+    click('modeSwitch', switchMode);
     on('chapters', 'change', (e) => openChapter(e.target.value));
     click('quitTour', () => goTour(-1));
     click('enlarge', expandLab);
@@ -4562,7 +4787,8 @@ export function mountLab(lab) {
         return;
       if (e.key === ' ') {
         e.preventDefault();
-        if (S.id === 'sound' || S.bank) soundPlay();
+        if (linked.active) linked.play(!linked.playing);
+        else if (S.id === 'sound' || S.bank) soundPlay();
         else if ($('run')) playPause();
       }
       if (e.key === 'r' || e.key === 'R') fit();

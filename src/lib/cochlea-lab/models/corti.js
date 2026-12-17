@@ -1594,14 +1594,15 @@ export default function corti(opts = {}) {
   function step(t, state = {}) {
     const d = state.active === false ? 0 : clamp(state.drive ?? state.level ?? 0);
     const phase = state.phase ?? t * PI * 2.2;
-    const wave = d * sin(phase),
-      tw = wave * 0.177;
+    const trial = state.trial;
+    const wave = trial ? trial.bm : d * sin(phase),
+      tw = (trial ? trial.bundle : wave) * 0.177;
     block.rotation.z = wave * 0.021;
     shear.set(1, tw, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
     crowns.matrix.copy(matBase).multiply(shear).multiply(back);
     crowns.matrixWorldNeedsUpdate = true;
     tm.position.copy(U).multiplyScalar(tw * 4.12);
-    const amp = -1.08 * wave;
+    const amp = -1.08 * wave * (trial ? trial.ohc : 1);
     if (prev !== amp)
       for (const [mesh, orig, weights] of motion) {
         const attr = mesh.geometry.attributes.position;
@@ -1615,7 +1616,11 @@ export default function corti(opts = {}) {
       }
     prev = amp;
     boutons.material.emissive.set('#ed8133');
-    boutons.material.emissiveIntensity = max(0, d * sin(phase - 0.7)) * 0.61;
+    boutons.material.emissiveIntensity = (trial ? trial.release : max(0, d * sin(phase - 0.7))) * 0.61;
+    // This reference block has illustrative contacts, not an indexed nerve
+    // group. Suppress its periodic direction markers during a recorded trial.
+    markers.count = trial ? 0 : events.length;
+    if (trial) return;
     events.forEach((obj, i) => {
       const q = phase / (2 * PI) - 0.181 - obj.jitter,
         u = q - Math.floor(q);
