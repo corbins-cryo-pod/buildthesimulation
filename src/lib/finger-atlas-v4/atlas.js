@@ -52,7 +52,7 @@ function message(text) {
   clearTimeout(timer);
   timer = setTimeout(() => ($('toast').hidden = true), 3800);
 }
-function updateUrl() {
+function viewUrl() {
   const url = new URL(location.href);
   url.hash = '';
   const q = url.searchParams;
@@ -67,9 +67,23 @@ function updateUrl() {
     q.delete('detail');
     q.delete('cell');
   }
+  return url;
+}
+
+// WebKit can throttle History writes during very rapid selection. Keep the
+// copy action independent of the address bar and retry only the latest view.
+let historyRetry;
+function updateUrl(retry = true) {
+  clearTimeout(historyRetry);
+  const url = viewUrl();
+  if (url.href === location.href) return;
   try {
     history.replaceState(null, '', url);
-  } catch {}
+  } catch (error) {
+    if (retry && error.name === 'SecurityError') {
+      historyRetry = setTimeout(() => updateUrl(false), 10500);
+    }
+  }
 }
 
 function restore() {
@@ -693,10 +707,10 @@ $('fullscreen').onclick = async () => {
 };
 $('copy').onclick = async () => {
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(viewUrl().href);
     message('Link copied');
   } catch {
-    window.prompt('Copy this atlas view', location.href);
+    window.prompt('Copy this atlas view', viewUrl().href);
   }
 };
 document.addEventListener('visibilitychange', () => {

@@ -103,6 +103,27 @@ def all_routes(page):
     assert (count,stops)==(78,684)
     print(page.viewport_size, count, 'routes,',stops,'selectable stops')
 
+def throttled_history(page):
+    # Simulate a browser temporarily refusing a History write. The copied
+    # route still reflects the on-screen selection, even before a retry.
+    page.evaluate("""()=>{
+        const replace = history.replaceState;
+        history.replaceState = function(...args){
+            history.replaceState = replace;
+            throw new DOMException('Too many updates','SecurityError');
+        };
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+            writeText:async text=>{window.copied=text}
+        }});
+    }""")
+    page.locator('#previous').click()
+    page.locator('#copy').click()
+    copied=page.evaluate('window.copied')
+    assert parse_qs(urlparse(copied).query)['stop']==['5']
+    assert state(page)['stop']=='6'
+    page.locator('#next').click()
+
+
 def references(page):
     page.goto(BASE+'references/#plate-7')
     page.wait_for_selector('#plate-dialog[open]')
@@ -141,6 +162,7 @@ with sync_playwright() as driver:
     for phone in [False,True]:
         page=new_page(browser,phone)
         paper(page)
+        throttled_history(page)
         all_routes(page)
         if not phone:
             page.locator('#cells-open').click()
