@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+<title id="title">Widen the guide only where it crosses a contact</title><desc id="desc">ASSEMBLY SENSITIVITY   /   R01 · Dimensioned engineering study of the four-row WELL-4X-R01 coupon. All dimensions in micrometres. No fabrication release.</desc>
+<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="9" height="9" fill="#e0e3dc"/><path d="M0 0 V9" stroke="#bfc9bf" stroke-width="2"/></pattern></defs>
+<rect x="0" y="0" width="1600" height="1120" fill="#f7f6ef" stroke="none" stroke-width="1" stroke-dasharray="none"/>
+<text x="60" y="47" fill="#0a6763" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">BUILD THE SIMULATION   /   SINGLE-NEURON CONTROL     •     WELL STUDY</text>
+<text x="1540" y="47" fill="#203234" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="end" letter-spacing="0.38">COUPON   /   ADDENDUM</text>
+<text x="59" y="108" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="47" font-weight="400" text-anchor="start" letter-spacing="-0.6">Widen the guide only where it crosses a contact</text>
+<text x="1540" y="104" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="end" letter-spacing="0.38">ASSEMBLY SENSITIVITY   /   R01</text>
+<line x1="60" y1="132" x2="1540" y2="132" stroke="#203234" stroke-width="2" stroke-dasharray="none"/>
+<line x1="60" y1="1047" x2="1540" y2="1047" stroke="#203234" stroke-width="1.6" stroke-dasharray="none"/>
+<text x="60" y="1085" fill="#a63f24" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">R01 AND R02    /    DESIGN COMPARISON</text>
+<text x="1540" y="1085" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="end" letter-spacing="0.38">NOMINAL GEOMETRY   •   DIMENSIONS IN µm   •   DO NOT SCALE THE PRINT</text>
+<text x="60" y="182" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0">Keep the 10 × 4 exposed areas fixed. Compare three cap shapes over the same displaced readout. The two wider options expand</text>
+<text x="60" y="212" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0">a 30 µm segment around each recording site. The shallow exit, the rest of the guide and every trace stay the same.</text>
+<line x1="60" y1="250" x2="1540" y2="250" stroke="#203234" stroke-width="1.1" stroke-dasharray="none"/>
+<text x="60" y="291" fill="#0a6763" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">R01    /    STRAIGHT GUIDE</text>
+<text x="60" y="339" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0">10 µm local width</text>
+<defs><clipPath id="var0"><rect x="60" y="369" width="470" height="207"/></clipPath></defs><g clip-path="url(#var0)">
+<rect x="60" y="369" width="470" height="207" fill="#e9eae3" stroke="none" stroke-width="1" stroke-dasharray="none"/>
+<path d="M-6.206 443.748L162.455 444.337L162.455 444.337L415.447 445.220L415.447 445.220L584.108 445.809L583.813 530.139L415.152 529.550L415.152 529.550L162.161 528.667L162.161 528.667L-6.500 528.079Z" stroke="#0a6763" stroke-width="2" stroke-dasharray="none" fill="#c1e2da" stroke-linejoin="round"/>
+<rect x="235.85" y="424.2" width="118.3" height="67.6" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="278.1" y="491.8" width="33.8" height="100" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="252.75" y="441.1" width="84.5" height="33.8" fill="#a63f24" stroke="#702c1d" stroke-width="1" stroke-dasharray="none"/>
+<path d="M-6.206 443.748L162.455 444.337L162.455 444.337L415.447 445.220L415.447 445.220L584.108 445.809" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<path d="M-6.500 528.079L162.161 528.667L162.161 528.667L415.152 529.550L415.152 529.550L583.813 530.139" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<line x1="60" y1="458" x2="227.4" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+<line x1="362.6" y1="458" x2="530" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+</g>
+<text x="60" y="620" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">WORST READOUT GAP</text>
+<text x="60" y="673" fill="#a63f24" font-family="Georgia, Liberation Serif, serif" font-size="40" font-weight="700" text-anchor="start" letter-spacing="0">−0.455 µm</text>
+<text x="60" y="711" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">84 / 625 placements touch a readout</text>
+<text x="60" y="743" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">13.50 pL in the guide</text>
+<text x="565" y="291" fill="#0a6763" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">R02    /    R01 SENSITIVITY A</text>
+<text x="565" y="339" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0">12 µm local width</text>
+<defs><clipPath id="var1"><rect x="565" y="369" width="470" height="207"/></clipPath></defs><g clip-path="url(#var1)">
+<rect x="565" y="369" width="470" height="207" fill="#e9eae3" stroke="none" stroke-width="1" stroke-dasharray="none"/>
+<path d="M498.794 443.748L667.455 444.337L667.485 435.904L920.476 436.787L920.447 445.220L1089.108 445.809L1088.813 530.139L920.152 529.550L920.123 537.984L667.132 537.100L667.161 528.667L498.500 528.079Z" stroke="#0a6763" stroke-width="2" stroke-dasharray="none" fill="#c1e2da" stroke-linejoin="round"/>
+<rect x="740.85" y="424.2" width="118.3" height="67.6" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="783.1" y="491.8" width="33.8" height="100" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="757.75" y="441.1" width="84.5" height="33.8" fill="#a63f24" stroke="#702c1d" stroke-width="1" stroke-dasharray="none"/>
+<path d="M498.794 443.748L667.455 444.337L667.485 435.904L920.476 436.787L920.447 445.220L1089.108 445.809" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<path d="M498.500 528.079L667.161 528.667L667.132 537.100L920.123 537.984L920.152 529.550L1088.813 530.139" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<line x1="565" y1="458" x2="732.4" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+<line x1="867.6" y1="458" x2="1035" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+</g>
+<text x="565" y="620" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">WORST READOUT GAP</text>
+<text x="565" y="673" fill="#0a6763" font-family="Georgia, Liberation Serif, serif" font-size="40" font-weight="700" text-anchor="start" letter-spacing="0">+0.543 µm</text>
+<text x="565" y="711" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">0 / 625 placements touch a readout</text>
+<text x="565" y="743" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">13.86 pL in the guide</text>
+<text x="1070" y="291" fill="#0a6763" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">R01 SENSITIVITY B    /    STUDY ONLY</text>
+<text x="1070" y="339" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0">14 µm local width</text>
+<defs><clipPath id="var2"><rect x="1070" y="369" width="470" height="207"/></clipPath></defs><g clip-path="url(#var2)">
+<rect x="1070" y="369" width="470" height="207" fill="#e9eae3" stroke="none" stroke-width="1" stroke-dasharray="none"/>
+<path d="M1003.794 443.748L1172.455 444.337L1172.514 427.471L1425.506 428.354L1425.447 445.220L1594.108 445.809L1593.813 530.139L1425.152 529.550L1425.094 546.417L1172.102 545.533L1172.161 528.667L1003.500 528.079Z" stroke="#0a6763" stroke-width="2" stroke-dasharray="none" fill="#c1e2da" stroke-linejoin="round"/>
+<rect x="1245.85" y="424.2" width="118.3" height="67.6" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="1288.1" y="491.8" width="33.8" height="100" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<rect x="1262.75" y="441.1" width="84.5" height="33.8" fill="#a63f24" stroke="#702c1d" stroke-width="1" stroke-dasharray="none"/>
+<path d="M1003.794 443.748L1172.455 444.337L1172.514 427.471L1425.506 428.354L1425.447 445.220L1594.108 445.809" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<path d="M1003.500 528.079L1172.161 528.667L1172.102 545.533L1425.094 546.417L1425.152 529.550L1593.813 530.139" stroke="#0a6763" stroke-width="2.5" stroke-dasharray="none" fill="none" stroke-linejoin="round"/>
+<line x1="1070" y1="458" x2="1237.4" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+<line x1="1372.6" y1="458" x2="1540" y2="458" stroke="#516366" stroke-width="1.1" stroke-dasharray="4 4"/>
+</g>
+<text x="1070" y="620" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0.38">WORST READOUT GAP</text>
+<text x="1070" y="673" fill="#0a6763" font-family="Georgia, Liberation Serif, serif" font-size="40" font-weight="700" text-anchor="start" letter-spacing="0">+1.541 µm</text>
+<text x="1070" y="711" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">0 / 625 placements touch a readout</text>
+<text x="1070" y="743" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">14.22 pL in the guide</text>
+<line x1="60" y1="781" x2="1540" y2="781" stroke="#203234" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="60" y="807" width="19" height="14" fill="#c1e2da" stroke="#0a6763" stroke-width="1" stroke-dasharray="none"/>
+<text x="89" y="822" fill="#516366" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Fluid recess</text>
+<rect x="257" y="807" width="19" height="14" fill="#e0c282" stroke="#946426" stroke-width="1" stroke-dasharray="none"/>
+<text x="286" y="822" fill="#516366" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Metal landing</text>
+<rect x="456" y="807" width="19" height="14" fill="#a63f24" stroke="none" stroke-width="1" stroke-dasharray="none"/>
+<text x="485" y="822" fill="#516366" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Open readout</text>
+<text x="1540" y="822" fill="#516366" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="400" text-anchor="end" letter-spacing="0.38">ROW A, R2   /   ΔX −2 µm   ΔY −2 µm   SCALE −0.2%   ROTATION −0.2°</text>
+<text x="60" y="879" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="27" font-weight="700" text-anchor="start" letter-spacing="0">What the extra width buys</text>
+<text x="60" y="919" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">At 12 µm, all readouts clear the guide walls in this grid.</text>
+<text x="60" y="945" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">In 14 placements, a loading lip still shadows some of S.</text>
+<text x="60" y="971" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">All 14 keep S inside the well. Measure optical access and</text>
+<text x="60" y="997" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">readout quality separately before selecting a cap.</text>
+<text x="819" y="879" fill="#203234" font-family="Georgia, Liberation Serif, serif" font-size="27" font-weight="700" text-anchor="start" letter-spacing="0">How to read the counts</text>
+<text x="819" y="919" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Five values each for Δx and Δy (±2 µm), scale (±0.2%)</text>
+<text x="819" y="945" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">and rotation (±0.2°) give 625 stress cases per design.</text>
+<text x="819" y="971" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">A placement fails the readout test if any of the eight</text>
+<text x="819" y="997" fill="#203234" font-family="Arial, Helvetica, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">windows touch a wall. Manufacturing yield is unknown.</text>
+</svg>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare twelve single-neuron well designs, test transport and recording artifacts and inspect a four-well microfabrication layout.">
+<title>One neuron, one routed axon | Single-Neuron Control</title>
+<link rel="stylesheet" href="/styles/theme.css?v=2">
+<script src="/scripts/theme.js?v=3"></script>
+<link rel="stylesheet" href="./wells.css">
+</head><body><main>
+<header><a class="brand" href="../../">Build the Simulation</a><nav><a href="../">Experimental methods</a><a href="../relay/">Relay study</a><button data-theme-toggle>Theme</button></nav></header>
+<div class="meta"><span>Single-Neuron Control &nbsp; / &nbsp; Investigation 02</span><span>Wells &nbsp; · &nbsp; 16 Dec 2026</span></div>
+<div class="hero">
+<div>
+<h1>One neuron, <br>one routed axon</h1>
+<p class="lead">Can we keep the same neuron alive, command a spike and prove it traveled down the right axon months later?</p>
+<p>Our first design gives the cell body a bath above it and one assigned route out. A separate support layer can share nutrients and signals without occupying the electrode.</p>
+<a class="action" href="#atlas">Compare 12 designs ↓</a>
+</div>
+<figure id="render"><img src="./cut.webp" width="1380" height="787" alt="Proposed well with the near half of the cap removed. A soma sits over the floor contact, with one intended axon running along the shallow entrance." id="heroImg">
+<div id="views" class="switch" role="group" aria-label="CAD view"></div>
+<figcaption id="viewCap">W03 · Cutaway. Illustrative neuron and metal thickness. The cap follows the CAD geometry.</figcaption></figure>
+</div>
+<p class="status"><b>Design study</b> · Proposed hardware, published observations and simulations. No well has been fabricated or biologically tested in this investigation.</p>
+<nav class="bar" aria-label="Sections"><a href="#atlas">Designs</a><a href="#exchange">Support</a><a href="#drive">Stimulation</a><a href="#build">Fabrication</a><a href="#test">Tests</a><a href="#evidence">Evidence</a><a href="#data">Files</a></nav>
+<noscript>Enable JavaScript for the comparisons. The design rationale, fabrication plan and source files are available below.</noscript>
+<section id="atlas">
+<div class="meta">01 &nbsp; / &nbsp; Design atlas</div>
+<h2>Give the cell one address</h2>
+<p>Keep the soma, the origin of the spike and the axon’s destination separately observable. The first nine designs test geometry or measurement. The last three change how the neuron gets support.</p>
+<div class="selector" id="selectDesign" role="group" aria-label="Well designs"></div>
+<div class="two layout">
+<div>
+<figure><div id="plan"></div><figcaption id="planCaption"></figcaption></figure>
+<p class="fine">Schematics use µm. Lengths are compressed. Gold marks contacts or paths, orange indicates a candidate neuron. Support views are sections. The top opening and collector share the bath.</p>
+<div class="switch"><button id="prev" aria-label="Previous design">← Previous</button><button id="next" aria-label="Next design">Next →</button><button id="saveDesign">Save drawing</button></div>
+</div>
+<div id="brief" aria-live="polite"></div>
+</div>
+<details id="dimension"><summary>Inspect W03 dimensions and mask overlap</summary>
+<div class="two"><div><h3>Seat and output</h3>
+<p>The well is 40 µm in diameter and 10 µm high. A Ø30 opening passes through a 10 µm roof. A 10 × 1 throat runs 25 µm from the rim to a 10 × 3 guide that runs another 450 µm. The open collector is 90 × 100. These dimensions are test targets.</p>
+<p>Start the relief at x = 17, inside the circular wall. Starting exactly at x = 20 would touch the circle at only one point. The guide, drawn through x = 498, overlaps the collector edge by 3.</p></div>
+<div><h3>Four independent nets per well</h3><table><thead><tr><th>Site</th><th>x in µm</th><th>Opening</th><th>Purpose</th></tr></thead>
+<tbody><tr><td>S</td><td>−6</td><td>Ø10</td><td>Soma candidate</td></tr><tr><td>P</td><td>13</td><td>4 × 6</td><td>Proximal candidate</td></tr><tr><td>R1</td><td>120</td><td>10 × 4</td><td>Early read</td></tr><tr><td>R2</td><td>420</td><td>10 × 4</td><td>Late read</td></tr></tbody></table><p class="fine">All centers have y = 0 in local coordinates. x increases toward the collector. Openings are x × y in µm. The bath return and reference are external.</p></div></div></details>
+<details id="loading"><summary>Can the port place exactly one cell over S?</summary>
+<div class="two"><div><h3>Test access before narrowing the port</h3>
+<p>For the first four wells, use individually observed placement. Register the cell’s position over S and P, check for a second arrival and preserve the deliberately empty control. Compare with passive occupancy under matched conditions <a href="#ref18">[18]</a>.</p>
+<p>A rigid 14 µm circle moving straight down through the 30 µm port has 8 µm radial clearance on center, but only 2 µm above S. A (+2, +2) µm port shift changes that second margin to −0.246 µm. Compare centered and offset paths with known-size objects first. Cell deformation, movement after entry and probe clearance remain unmodeled.</p></div>
+<div><h3>What if arrival is random?</h3>
+<p>Assume Poisson arrivals with mean λ, identical independent wells and no exclusion. The chance of one arrival is λ exp(−λ). It peaks at λ = 1. The last column requires exactly one in each member of a fixed pair.</p>
+<table><thead><tr><th>λ</th><th>Empty</th><th>One</th><th>2+</th><th>Pair</th></tr></thead><tbody>
+<tr><td>0.5</td><td>60.7%</td><td>30.3%</td><td>9.0%</td><td>9.2%</td></tr>
+<tr><td>1</td><td>36.8%</td><td>36.8%</td><td>26.4%</td><td>13.5%</td></tr>
+<tr><td>2</td><td>13.5%</td><td>27.1%</td><td>59.4%</td><td>7.3%</td></tr></tbody></table>
+<p>These are model probabilities. Deliberate placement, size exclusion or clumping change the result. The scoring folder includes both calculations.</p></div></div></details>
+</section>
+<section id="exchange"><div class="meta">02 &nbsp; / &nbsp; Oxygen transport &nbsp; · &nbsp; W03</div>
+<h2>Does one well need a vessel?</h2>
+<p class="lead">Start by measuring the path from the bath to the soma. Then look for a reason to add flow.</p>
+<p>Reduce the clear diameter of the top port. A blocked port forces diffusion through the long channel if the walls pass no oxygen. Move some demand into the guide to see why checking the soma alone can be misleading.</p>
+<div class="console">
+<div class="options">
+<label>Clear port · µm<select id="port"></select></label>
+<label>Bulk O₂ · µM<select id="bulk"><option>50</option><option>100</option><option selected>200</option></select></label>
+<label>Demand · amol/s<select id="demand"><option>5</option><option selected>14.375</option><option>50</option><option>100</option></select></label>
+<label>Share in guide<select id="share"><option value="0">0%</option><option value="0.01">1%</option><option value="0.1">10%</option></select></label>
+<label>Diffusivity · µm²/s<select id="diffusion"></select></label>
+</div>
+<div>
+<div id="oxygen"></div>
+<div class="readings" id="oxyRead" aria-live="polite"></div>
+<p id="oxyMsg"></p>
+<div class="switch"><button id="open">Open well</button><button id="limited">Blocked + low bulk</button><button id="lane">Demand in guide</button></div>
+</div></div>
+<p class="fine">The chart shows the maximum drop in the fluid or cell proxy. The vertical scale is logarithmic. Demand is infeasible when that drop equals or exceeds the available oxygen. It cannot predict when a cell dies.</p>
+<details><summary>Model assumptions, validation and the support layer</summary>
+<div class="two">
+<div><h3>Oxygen screen</h3><p>Steady 3D finite volumes, fixed concentration 100 µm above the cap and at the empty collector. Insulating walls give a limiting case for a gas-permeable cap. The sink is a 14 × 14 × 8 µm ellipsoid with the diffusivity of medium. Assigned lane demand is distributed along the guide. This model omits flow, binding and activity-dependent uptake.</p>
+<p>14.375 amol/s comes from an assay average of 69 pmol/min for 80,000 plated cells. The 2,690 µm²/s reference comes from serum-containing medium. Both are illustrative <a href="#ref23">[23–24]</a>.</p></div>
+<div><h3>What can change the answer?</h3><p>For Ø30 at nominal demand, a hypothetical surface layer drawing 35.94 fmol/s/mm² increases the maximum soma drop from 0.285 to 1.46 µM. Moving the maintained boundary from 100 to 1,600 µm away increases the loaded drop to 21.38 µM.</p>
+<p>The 0.5 µm local grid changed the open and blocked soma drops by less than 0.12% relative to the 0.25 µm check. The 2 µm port changed by 7.4%. Treat its estimate as approximate. A 1D series check gives a maximum end-fed demand near 30.74 amol/s at 200 µM versus 30.20 in the closed 3D case.</p></div>
+</div></details>
+<p class="callout"><b>Decision.</b> Compare support-free medium, soluble support, separated astrocytes and direct contact in separate matched reservoirs. Consider bypass flow after a measured deficit. Add a living vascular layer only if it improves sustained function beyond matched delivery. An organoid would introduce more neurons and change the question.</p>
+<div class="switch"><button class="plate-open" type="button" data-resource="oxygen-section">Oxygen field sections ↗</button><button class="plate-open" data-resource="obstruction" type="button">Sudden obstruction ↗</button></div>
+</section>
+<section id="drive"><div class="meta">03 &nbsp; / &nbsp; Stimulation and recording</div>
+<h2>Can the readout see the spike?</h2>
+<p>The same pulse that excites the cell can reach both recording sites through the liquid. First measure that immediate electrical path without a neuron. Then look for a delayed, traveling event.</p>
+<h3>Experiment A &nbsp;·&nbsp; Immediate pickup</h3>
+<div class="console">
+<div class="options">
+<label>Field case<select id="fieldCase"></select></label>
+<label>Input comparison<select id="source"><option value="S">S only</option><option value="P">P only</option><option value="equal">S − P</option><option value="fit">Fixed balance</option><option value="manual">Custom balance</option></select></label>
+<label>P fraction <output id="ratioOut"></output><input type="range" id="ratio" min="0" max="1" step="0.001" value="0.424"></label>
+<button id="balance">Fit to open W03</button>
+</div>
+<div><div id="fieldChart"></div><p class="readings" id="fieldRead" aria-live="polite"></p><p id="fieldMsg"></p></div>
+</div>
+<p class="fine">3D passive conductor · µV per nA of normalized source · S − aP uses an opposing current at P, with any remainder returned at the bath plane. Field and oxygen screens have independent bath boundaries. No stimulation waveform or threshold is specified.</p>
+<details><summary>What field balancing can and cannot establish</summary>
+<p>Two wells share a 200 µm-deep bath above the cap. Conductivity is assumed uniform at 1.5 S/m. Uniform normal flux over S or P reaches a grounded bath plane. Other surfaces insulate. R1, R2 and the neighboring soma-pad location sample mean solution potential. Electrical cases labeled “body” remove a 14 × 14 × 8 µm insulating ellipsoid from the fluid. They contain no active membrane.</p>
+<p>On the nominal 0.5 µm local grid, S and P generate different R1 voltages. Their ratio sets the fitted balance. Reuse that coefficient as the geometry changes. A zero at R1 in its fitting case is an algebraic identity. With the fitted coefficient 0.4245, P still has 1.39 times S’s mean phase charge density for equal phase duration. The model ignores electrode polarization, amplifier saturation, capacitive coupling, interface drift and active responses. A quiet R1 does not demonstrate selectivity.</p>
+<p>With the port blocked, the calculated R1−R2 drop for one normalized nA is 6,666.67 µV, matching the 1D uniform conductor result. The field data include current balance, reciprocal checks and local mesh refinement.</p></details>
+<h3 class="separate">Experiment B &nbsp;·&nbsp; Propagation and recovery</h3>
+<div class="console">
+<div class="options">
+<label>Assumed start<select id="origin"><option value="13">P · x = 13 µm</option><option value="-6">S · x = −6 µm</option></select></label>
+<label>Speed <output id="speedOut"></output><input id="speed" type="range" min=".15" max="1.5" step=".01" value=".51"></label>
+<label>Blind interval <output id="blankOut"></output><input id="blind" type="range" min="0" max="2" step=".01" value=".3"></label>
+<label>Initiation delay <output id="delayOut"></output><input id="delay" type="range" min="0" max="2" step=".01" value="0"></label>
+<label>Sampling rate<select id="sample"><option>10</option><option selected>20</option><option>40</option><option>60</option></select> kHz</label>
+</div><div>
+<div id="timing"></div>
+<p id="timeRead" aria-live="polite"></p>
+<p class="fine">R* at x = 225 µm is the optional W07 witness. R1 and R2 are the two W03 readouts. Timing assumes straight paths, constant velocity and a common recovery window.</p>
+</div></div>
+<p>Arrival time in ms = initiation delay in ms + distance in µm / (1,000 × speed in m/s). The default speed comes from a different neuronal preparation <a href="#ref9">[9]</a>. Measure velocity and recovery on each channel. A faster sampling clock cannot restore a clipped waveform.</p>
+<button class="plate-open" data-resource="field-map" type="button">Compare the electrode fields ↗</button>
+<p class="callout"><b>Charge per area.</b> At equal phase charge, the 24 µm² proximal window carries 3.27 times the average geometric charge density of the Ø10 µm soma window. For a lower density, P must require less than 30.6% of S’s charge. Compare S and P at matched verified response probability. Measure interface polarization, drift and recovery before qualifying either.</p>
+</section>
+<section id="build"><div class="meta">04 &nbsp; / &nbsp; Process development</div>
+<h2>Build four lanes on a glass die</h2>
+<div class="two fab">
+<div><div id="drawings" class="switch" aria-label="Drawings" role="group"></div>
+<figure><button type="button" class="sheet" id="expand" aria-label="Enlarge technical drawing"><img id="mask" src="./01-Coupon.svg" width="1600" height="1120" alt="Coupon drawing"></button><figcaption>Tap the sheet to enlarge. R01 is a preliminary layout. All process dimensions require verification.</figcaption></figure></div>
+<div><h3>From metal to molded cap</h3>
+<div id="process"></div></div></div>
+<button class="outline plate-open" data-resource="Readout-Sensitivity" type="button">Inspect the widened guide ↗</button>
+<div class="two"><div><h3>What changed after the first layout?</h3>
+<p>Snapping diagonal trace corners outward removed 48 digital width flags at 4 µm. The revised GDS passed geometric checks on 16 isolated signal nets. Real line bias, plating and dielectric reliability still need test structures.</p></div>
+<div><h3>Why widen the pickups locally?</h3><p>At ±2 µm shift per axis, ±0.2° rotation and ±0.2% scale, 84 of 625 placements touched or crossed a readout wall. In a layout-only variant, widening 30 µm of guide to 12 µm at each readout eliminated those conflicts. R02 tests that change separately. The R01 mask and W03 reference STEP retain the 10 µm guide. On matched 0.5 µm local meshes, immediate R2 pickup fell about 1.17% for either source. Actual axon signal quality remains unknown. Fourteen poses still put part of S under the port lip. This grid is a sensitivity test, not a yield forecast.</p></div></div>
+</section>
+<dialog id="zoom"><div class="switch"><button id="close">Close</button><button id="zoomIn">Enlarge</button><button id="zoomReset">Fit sheet</button></div><div class="viewport"><img id="large" alt="Enlarged drawing"></div></dialog>
+<section id="test"><div class="meta">05 &nbsp; / &nbsp; Validation plan</div>
+<h2>Follow the same cell for 90 days</h2>
+<p class="lead">Day 90 in the device is the proposed primary checkpoint. Six months and one year are follow-up goals. No lifespan has been established for this design.</p>
+<div class="two">
+<div>
+<h3>One address</h3>
+<ol>
+<li>Register every planned position before loading. Record empty, multiple, displaced, dead and unobservable sites separately.</li>
+<li>Track the same live soma and all processes through the port, recesses and collector. Register axonal and dendritic markers back to that well at endpoint. Matched sister wells support interpretation but cannot prove the identity of a particular route.</li>
+<li>Compare optical spike timing or an independent electrical reference with ordered arrival at R1 and R2. R2 is 75 µm short of the collector. Require one verified axonal trunk and fast voltage confirmation at x = 495 µm before calling it delivered. Without this, report intraguide conduction only.</li>
+</ol>
+</div>
+<div>
+<h3>Two neighboring addresses</h3>
+<ol>
+<li>Freeze a policy after calibration. Randomize 00, 10, 01 and 11 for silence, A, B and both. Use held-out trials, empty lanes and sham controls. Monitor adjacent somata and passing axons. Fix response windows and decision tolerances before evaluation.</li>
+<li>Separate direct spikes, routed outputs and downstream recruitment. Count extra spikes, wrong routes and missed detections. Flag any clipped interval as unobservable.</li>
+<li>Report per-command exact success, full joint patterns, bystanders and uncertainty by independent preparation. Divide verified outputs by all planned sites as well as by verified initial singletons.</li>
+</ol>
+</div></div>
+<p>Measure at entry, then on days 7, 28, 90, 180 and 365. Track cell age separately. Randomize support at the reservoir level and compare shapes within matched batches. Preserve a fixed-policy group alongside any recalibrated group. Count day-90 readiness separately from verification at every scheduled visit. Neither establishes continuous operation between visits.</p>
+<div class="switch"><a class="action" href="../#trials">Paired trial analysis →</a><a class="outline" href="../relay/">Downstream relay errors →</a></div>
+</section>
+<section id="evidence"><div class="meta">06 &nbsp; / &nbsp; Published findings</div>
+<h2>What the evidence covers</h2>
+<p>These studies test different preparations and endpoints. Their percentages cannot be multiplied into a predicted yield for this design. Follow the numbered sources for the original methods.</p>
+<div class="two evidence" id="evidenceList"></div>
+</section>
+<section id="data"><div class="meta">07 &nbsp; / &nbsp; Research files</div><h2>Reproduce and inspect</h2>
+<p>The engineering package includes six pairs of STEP solids, two preliminary four-well GDSII layouts, checks, field and oxygen solver source, CSV results, blank follow-up templates and synthetic tests. The synthetic data exercise the analysis only.</p>
+<div class="switch">
+<a class="action" download href="./Well-Engineering.zip">Engineering package</a>
+<a class="outline" download href="./fields.csv">Field data</a>
+<a class="outline" download href="./widening.csv">R01 vs R02</a>
+<a class="outline" download href="./stress.csv">Oxygen data</a>
+<a class="outline" download href="./routing-evidence.csv">Study observations</a>
+</div>
+</section>
+<footer><a href="../">← Experimental methods</a><a href="../../">Single-Neuron Control</a><a href="#render">Top ↑</a></footer>
+</main>
+<script src="./results.js"></script><script src="./wells.js"></script>
+</body></html>

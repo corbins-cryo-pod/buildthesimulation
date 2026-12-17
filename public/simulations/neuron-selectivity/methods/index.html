@@ -41,7 +41,7 @@ summary{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:820px){.plate{grid-template-columns:1fr}#pathNote{min-height:0}#choices{grid-template-columns:repeat(2,1fr)}#choices button{font-size:1.03rem}#choices button small{min-height:2.9em}#requests button{padding:10px 3px}}
 </style></head><body><main>
-<header><a class="label" href="../">← Single-Neuron Control</a><nav><a href="#methods">Methods</a><a href="./relay/">Relay experiment</a><a href="#trials">Trial analysis</a><a href="#archive">Archive</a></nav></header>
+<header><a class="label" href="../">← Single-Neuron Control</a><nav><a href="#methods">Methods</a><a href="./relay/">Relay experiment</a><a href="./wells/">Single-neuron wells</a><a href="#trials">Trial analysis</a><a href="#archive">Archive</a></nav></header>
 <div class="hero"><div class="label">Simulation Laboratory &nbsp; / &nbsp; Experimental stimulation</div>
 <h1>Can we choose which neuron fires?</h1>
 <p class="lead">Try four ways to reach the same two neighboring cells. The hardest test is switching from A alone to B alone while the interface stays in place.</p></div>
@@ -58,6 +58,7 @@ summary{cursor:pointer}
 </div>
 <div id="detail" aria-live="polite"></div></div>
 <p class="flag"><b>Can two different errors look identical?</b> Compare stray light with a misplaced connection in a model of two relays and three host cells. <a href="./relay/">Run the optical relay experiment →</a></p>
+<p class="flag"><b>Can one neuron keep its address for months?</b> Compare single-cell wells, microchannels and support layers. Examine the oxygen budget and see when electrical pickup can hide a spike. <a href="./wells/">Open the well investigation →</a></p>
 <details class="summary"><summary>How the earlier simulations inform this comparison</summary>
 <p>The original connected model produced 46 exact commands out of 48 on selected cells. In a separate target-only check, refining the model reduced successes from 47 to 27. That check excluded synapses and ignored bystanders. These results motivate testing all four commands on a small group before scaling up. <a href="../interference/">Inspect the discrepancy</a> · <a href="../control/">Review the control study</a></p></details>
 </section>
