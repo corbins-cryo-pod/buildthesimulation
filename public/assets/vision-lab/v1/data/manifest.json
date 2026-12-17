@@ -1,0 +1,44 @@
+{
+ "graph": {
+  "bytes": 1065529,
+  "chunks": 2,
+  "file": "graph-39369d6b10",
+  "codec": "json"
+ },
+ "arc": {
+  "bytes": 271307,
+  "chunks": 1,
+  "file": "arc-5a949170af",
+  "codec": "float"
+ },
+ "tracings": {
+  "bytes": 4978511,
+  "chunks": 8,
+  "file": "tracings-a10634228f",
+  "codec": "json"
+ },
+ "axons": {
+  "bytes": 1323758,
+  "chunks": 2,
+  "file": "axons-539aab2ed3",
+  "codec": "json"
+ },
+ "scan": {
+  "bytes": 439607,
+  "chunks": 1,
+  "file": "scan-ab36baec2d",
+  "codec": "json"
+ },
+ "wide": {
+  "bytes": 3309086,
+  "chunks": 5,
+  "file": "wide-d3d488e7e9",
+  "codec": "json"
+ },
+ "mesh": {
+  "bytes": 8271955,
+  "chunks": 13,
+  "file": "mesh-b50079ae81",
+  "codec": "columns"
+ }
+}

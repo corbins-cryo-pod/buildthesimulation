@@ -18,6 +18,9 @@ import {
   PRESETS as PRIMA_PRESETS,
   DEFAULT_CONFIG as PRIMA_DEFAULTS,
 } from "../lib/prima/model.mjs";
+import {
+  arrayTechnology, captureVisionFrame, fieldMarkers, FRAME_SCALES, localMode, projectVisionFrame, sitesCsv,
+} from "../lib/retina-lab/vision-bridge.mjs";
 import "../styles/retina-lab.css";
 
 const MODES = [
@@ -439,15 +442,226 @@ async function loadMedia(file, videoOnly = false) {
   }
 }
 
+function RegistrationChart({ sites, scene, selected, onSelect }) {
+  const canvas = useRef();
+  useEffect(() => {
+    const c = canvas.current, ctx = c.getContext("2d");
+    const tmp = document.createElement("canvas");
+    const { width, height, values } = scene;
+    tmp.width = width;
+    tmp.height = height;
+    const image = new ImageData(width, height);
+    for (let i = 0; i < values.length; ++i) {
+      const v = Math.max(0, Math.min(1, values[i]));
+      image.data[i * 4] = 8 + 186 * v;
+      image.data[i * 4 + 1] = 24 + 190 * v;
+      image.data[i * 4 + 2] = 32 + 175 * v;
+      image.data[i * 4 + 3] = 255;
+    }
+    tmp.getContext("2d").putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, c.width, c.height);
+    const radius = sites.layer === "electrical" ? 6 : sites.count > 800 ? 2.2 : 3.8;
+    ctx.save();
+    ctx.scale(c.width / 512, c.height / 512);
+    if (selected) {
+      ctx.save();
+      ctx.setLineDash([3, 6]);
+      ctx.strokeStyle = "#839898";
+      ctx.beginPath();
+      ctx.moveTo(256, 0);
+      ctx.lineTo(256, 512);
+      ctx.moveTo(0, 256);
+      ctx.lineTo(512, 256);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "#081820";
+    for (const point of sites.markers) {
+      ctx.beginPath();
+      ctx.arc(point.x * 512, point.y * 512, radius, 0, Math.PI * 2);
+      ctx.fillStyle = point.lit ? "#ffc57a" : "#6dc9e8";
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (selected?.inFrame) {
+      ctx.beginPath();
+      ctx.arc(selected.x * 512, selected.y * 512, radius + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#081820";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }, [sites, scene, selected]);
+  function pick(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width, y = (e.clientY - rect.top) / rect.height;
+    let distance = Infinity, nearest;
+    for (const point of sites.markers) {
+      const d2 = (x - point.x) ** 2 + (y - point.y) ** 2;
+      if (d2 < distance) {
+        nearest = point;
+        distance = d2;
+      }
+    }
+    if (nearest) onSelect(nearest.index);
+  }
+  return (
+    <canvas ref={canvas} width={selected ? 1024 : 512} height={selected ? 1024 : 512}
+      onClick={onSelect ? pick : undefined} role="img"
+      aria-label={`Upright scene with ${sites.markers.length} ${sites.item} inside the frame`} />
+  );
+}
+
+function SiteReader({ sites, result, optical, onLayer }) {
+  const [index, select] = useState(() => sites.markers.find(p => p.lit)?.index ??
+    sites.markers[0]?.index ?? 0);
+  const p = sites.all[Math.min(index, sites.count - 1)];
+  const step = delta => select((p.index + sites.count + delta) % sites.count);
+  function nextLit() {
+    const next = sites.all.find(q => q.lit && q.index > p.index) || sites.all.find(q => q.lit);
+    if (next) select(next.index);
+  }
+  return (
+    <div class="rtl-site-reader">
+      <figure>
+        <RegistrationChart sites={sites} scene={result.scene} selected={p} onSelect={select} />
+        <figcaption>
+          <span>−{fmt(sites.span / 2)}°</span>
+          <span>Fixation at center</span>
+          <span>+{fmt(sites.span / 2)}°</span>
+        </figcaption>
+      </figure>
+      <div class="rtl-readout">
+        {result.config.modality === "hybrid" &&
+          <div class="rtl-bridge-actions">
+            <button type="button" aria-pressed={!optical} onClick={() => onLayer(false)}>Electrical contacts</button>
+            <button type="button" aria-pressed={optical} onClick={() => onLayer(true)}>Optical samples</button>
+          </div>}
+        <span class="rtl-tech">Site {p.index + 1} of {sites.count} · {p.inFrame ? "in view" : "outside this field"}</span>
+        <h3 aria-live="polite">{p.id}</h3>
+        <p>Tap the map to inspect the nearest visible site. Use the slider for the full set.</p>
+        <div class="rtl-site-controls">
+          <button type="button" onClick={() => step(-1)} aria-label="Previous site">←</button>
+          <input type="range" min="1" max={sites.count} step="1" value={p.index + 1}
+            aria-label="Inspect site" aria-valuetext={p.id} onInput={e => select(+e.currentTarget.value - 1)} />
+          <button type="button" onClick={() => step(1)} aria-label="Next site">→</button>
+          <button type="button" disabled={!sites.lit} onClick={nextLit}>Next active input</button>
+        </div>
+        <dl>
+          <div><dt>Visual field (x, y)</dt><dd>{fmt(p.xDeg, 3)}°, {fmt(p.yDeg, 3)}°</dd></div>
+          <div><dt>Retina (x, y)</dt><dd>{fmt(p.xUm, 1)}, {fmt(p.yUm, 1)} µm</dd></div>
+          <div><dt>Input at center</dt><dd>{p.inFrame ? fmt(p.center * 100, 2) + "%" : "Outside field"}</dd></div>
+          {sites.fields.map(([, label, unit], i) => (
+            <div key={label}><dt>{label}</dt>
+              <dd>{unit === "fraction" ? fmt(p.values[i] * 100, 2) + "%" : fmt(p.values[i], 4) + " " + unit}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>{sites.note}</p>
+        <p class="rtl-caption">Visual y points up. Superior retina maps to negative visual y. Amber marks positive input and blue marks zero.</p>
+        <button type="button" data-rtl="site-csv"
+          onClick={() => download("retina-" + sites.layer + "-sites.csv", sitesCsv(sites), "text/csv")}>
+          Export {sites.count} sites · CSV ↓
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// This panel displays only the wider-field solver’s own sites and input.
+// Connections and electrical measurements stay local to their respective models.
+function ArrayBridge({ config, result, busy, capture, onScale }) {
+  const [inspect, setInspect] = useState(false);
+  const [optical, setOptical] = useState(false);
+  const sites = useMemo(() => result ? fieldMarkers(result, optical) : null, [result, optical]);
+  const mode = localMode(config.modality);
+  const currentScale = useMemo(() => {
+    const scene = config.scene, image = scene.customImage;
+    if (!capture || scene.stimulus !== "image" || !image ||
+        scene.fieldDeg !== FRAME_SCALES[capture.scale].fieldDeg ||
+        scene.zoom !== 1 || scene.offsetXDeg || scene.offsetYDeg || scene.motion ||
+        capture.image.width !== image.width || capture.image.height !== image.height)
+      return null;
+    return image.values.every((v, i) => v === capture.image.values[i]) ? capture.scale : null;
+  }, [capture, config.scene]);
+  const go = (chapter) => window.dispatchEvent(
+    new CustomEvent("vision:goto", { detail: { chapter, mode } }),
+  );
+  const useFrame = () => window.dispatchEvent(
+    new CustomEvent("vision:request-frame", { detail: { mode } }),
+  );
+  return (
+    <section class="rtl-bridge" aria-label="Visual input and array alignment">
+      <figure class="rtl-registration">
+        {sites
+          ? <RegistrationChart sites={sites} scene={result.scene} />
+          : <div class="rtl-plate-empty">{busy ? "Solving…" : "Run to refresh"}</div>}
+        <figcaption>
+          <span class="rtl-tech">Input &amp; sites</span>
+          {sites ? <>
+            <p>{fmt(result.scene.fieldDeg)}° field · {sites.markers.length} of {sites.count} {sites.item} in view</p>
+            <p><b>{sites.lit}</b> with {sites.quantity} across the full array.</p>
+            <p>Amber marks positive input. Blue marks zero.</p>
+          </> : <p>The diagram shows the scene before stimulation.</p>}
+        </figcaption>
+      </figure>
+      <div class="rtl-bridge-controls">
+        <h3>Compare the same image at three scales</h3>
+        <p>Freeze the luminance of the current image or video frame and project it onto this right-eye chart. This benchmark uses its own cells, placement and pulse settings.</p>
+        <div class="rtl-bridge-actions">
+          <button type="button" class="rtl-primary" data-rtl="use-frame" onClick={useFrame} disabled={busy}>
+            Use current frame
+          </button>
+          {capture && Object.entries(FRAME_SCALES).map(([id, spec]) =>
+            <button type="button" key={id} data-rtl-scale={id}
+              aria-pressed={id === currentScale} disabled={busy} onClick={() => onScale(id)}>
+              {spec.widthDeg}° {id === "native" ? "patch" : "projection"}
+            </button>
+          )}
+        </div>
+        <p class="rtl-caption">
+          {capture ? <>Captured <em>{capture.frame.label}</em>. </> : null}
+          The 0.94° patch lies 3.4° right of fixation. The 8° and 20° projections enlarge and center the frame. Each transfer resets the scene controls.
+        </p>
+      </div>
+      <nav aria-label="Related experiments">
+        <span class="rtl-tech">Related plates</span>
+        <button type="button" data-rtl-go="fields" onClick={() => go("fields")}>Local stimulation <span>→</span></button>
+        <button type="button" data-rtl-go="surgery" onClick={() => go("surgery")}>Implantation <span>→</span></button>
+        <button type="button" data-rtl-go="tissue" onClick={() => go("tissue")}>Detailed tissue <span>→</span></button>
+        <a href="/simulations/retinal-implant/methods/">Array methods <span>→</span></a>
+      </nav>
+      <details class="rtl-site-atlas" onToggle={e => setInspect(e.currentTarget.open)}>
+        <summary>Inspect individual sites and export measurements</summary>
+        {inspect && (sites
+          ? <SiteReader key={sites.layer} sites={sites} result={result}
+              optical={optical} onLayer={setOptical} />
+          : <p class="rtl-note">{busy ? "Computing site inputs…" : "Run the experiment to inspect sites."}</p>)}
+      </details>
+    </section>
+  );
+}
+
 function ConfigurationEditor({ config, onApply }) {
-  const [text, setText] = useState(""),
+  // A video may contain hundreds of thousands of numbers. Defer building
+  // a second, editable copy until the user first opens the JSON editor.
+  const [initialized, setInitialized] = useState(false),
+    [text, setText] = useState(""),
     [error, setError] = useState("");
   useEffect(() => {
+    if (!initialized) return;
     setText(JSON.stringify(config, null, 2));
     setError("");
-  }, [config]);
+  }, [config, initialized]);
   return (
-    <details class="rtl-config-editor">
+    <details class="rtl-config-editor" onToggle={e => {
+      if (e.currentTarget.open) setInitialized(true);
+    }}>
       <summary>Complete experiment settings</summary>
       <p class="rtl-note">
         All retained engine parameters are editable here, including legacy eye,
@@ -477,7 +691,11 @@ function ConfigurationEditor({ config, onApply }) {
   );
 }
 
-export default function UnifiedRetinaLaboratory() {
+export default function UnifiedRetinaLaboratory({ integrated = false } = {}) {
+  const outer = useRef();
+  const [awake, setAwake] = useState(!integrated),
+    [capture, setCapture] = useState(null),
+    [bridgeError, setBridgeError] = useState("");
   const [config, setConfig] = useState(cloneDefaults),
     [result, setResult] = useState(null),
     [inspectIndex, setInspectIndex] = useState(null),
@@ -577,17 +795,104 @@ export default function UnifiedRetinaLaboratory() {
     setError("");
     setState("dirty");
   }
+
+  // Preserve the established wide-field engines and file schema. The two
+  // experiments share visual input, not a physical retinal registration.
+  function transfer({ mode, sample, label, stored, scale = "projected" }) {
+    try {
+      const current = configRef.current;
+      const modality = mode ? arrayTechnology(mode) : current.modality;
+      const frame = stored || (sample && captureVisionFrame(sample, label));
+      const scene = frame ? { ...current.scene, ...projectVisionFrame(frame, scale) } : current.scene;
+      const next = normalize({
+        ...current, modality, inputMode: "shared", scene, percept: "coupled",
+      });
+      setBridgeError("");
+      if (frame) setCapture({ frame, scale, image: scene.customImage });
+      configRef.current = next;
+      setOtherMode(modality === "electrical" ? "photovoltaic" : "electrical");
+      setComparison(null);
+      setSweep([]);
+      setInspectIndex(null);
+      run(next);
+    } catch (e) {
+      setBridgeError(e.message);
+    }
+  }
+  const transferRef = useRef();
+  transferRef.current = transfer;
   useEffect(() => {
     client.current = createClient();
     const c = cloneDefaults(),
       q = new URLSearchParams(location.search);
-    if (MODES.some((x) => x[0] === q.get("technology")))
-      c.modality = q.get("technology");
+    const requested = MODES.some((x) => x[0] === q.get("technology"));
+    if (requested) c.modality = q.get("technology");
     if (c.modality === "electrical") c.percept = "baseline";
+    configRef.current = c;
     setConfig(c);
     setOtherMode(c.modality === "photovoltaic" ? "electrical" : "photovoltaic");
-    run(c);
+
+    // The full array and 3D assembly can use substantial memory. A user
+    // exploring optics alone need not launch another solver or GPU context.
+    let observer, awake = false, releaseAnchor;
+    // The stimulation and surgery chapters above this one load on demand.
+    // Hold an explicit jump to the array header while those plates acquire
+    // their final height. Never move a reader scrolling through the page.
+    const preserveJump = () => {
+      const chapter = outer.current?.closest("#arrays");
+      if (!chapter || !("ResizeObserver" in window)) return;
+      const top = chapter.getBoundingClientRect().top;
+      const margin = parseFloat(getComputedStyle(chapter).scrollMarginTop) || 0;
+      if (Math.abs(top - margin) > 4 && Math.abs(top) > 4) return;
+      releaseAnchor?.();
+      const abort = new AbortController();
+      const sizes = new ResizeObserver(() => {
+        const delta = chapter.getBoundingClientRect().top - top;
+        if (delta > 4) window.scrollBy({ top: delta, behavior: "instant" });
+      });
+      const timer = setTimeout(() => stop(), 12000);
+      const stop = () => {
+        sizes.disconnect();
+        abort.abort();
+        clearTimeout(timer);
+      };
+      releaseAnchor = stop;
+      for (const event of ["pointerdown", "wheel", "keydown", "touchstart"])
+        window.addEventListener(event, stop, { capture: true, passive: true, signal: abort.signal });
+      document.querySelectorAll("#fields, #surgery").forEach(el => sizes.observe(el));
+    };
+    const start = (detail) => {
+      if (integrated) queueMicrotask(preserveJump);
+      if (!awake) {
+        awake = true;
+        observer?.disconnect();
+        setAwake(true);
+        if (!detail && !counter.current) run(configRef.current);
+      }
+      if (detail) {
+        transferRef.current(detail);
+        if (!counter.current) run(configRef.current);
+      }
+    };
+    const activate = (e) => {
+      if (e.detail === window.visionPendingArray) delete window.visionPendingArray;
+      start(e.detail);
+    };
+    if (integrated) window.addEventListener("vision:array", activate);
+    if (integrated && window.visionPendingArray) {
+      activate({ detail: window.visionPendingArray });
+    } else if (!integrated || requested || !("IntersectionObserver" in window)) {
+      start();
+    } else {
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) start();
+      }, { rootMargin: "320px 0px" });
+      observer.observe(outer.current);
+    }
     return () => {
+      if (integrated) window.removeEventListener("vision:array", activate);
+      releaseAnchor?.();
+      observer?.disconnect();
       counter.current++;
       client.current.dispose();
     };
@@ -916,13 +1221,41 @@ export default function UnifiedRetinaLaboratory() {
                 }
               : { time: wave?.timeMs, values: wave?.currentUa, unit: "µA" };
   return (
-    <main
-      class="rtl-lab"
+    <section
+      ref={outer}
+      aria-label="Whole-array experiments"
+      class={integrated ? "rtl-lab rtl-integrated" : "rtl-lab"}
       data-retina-lab
       data-state={state}
       data-model-version={VERSION}
     >
-      <SimHero
+      {integrated ? (
+        <>
+          <ArrayBridge
+            config={config}
+            result={active}
+            busy={busy || state === "loading"}
+            capture={capture}
+            onScale={(scale) => transfer({ stored: capture.frame, scale })}
+          />
+          {bridgeError && <p class="rtl-error" role="alert">{bridgeError}</p>}
+          <nav class="rtl-index" aria-label="Whole-array chapters">
+            {[
+              ["toolbar", "Configuration"],
+              ["vision", "Decoded activity"],
+              ["recordings", "Recordings"],
+              ["comparison", "Compare"],
+              ["export", "Export"],
+            ].map(([section, name], i) => (
+              <button key={section} type="button" onClick={() => {
+                const target = outer.current.querySelector(".rtl-" + section);
+                target.scrollIntoView({block: "start"});
+                target.focus({preventScroll: true});
+              }}><span>{["01–02", "03", "04", "05", "06"][i]}</span>{name}</button>
+            ))}
+          </nav>
+        </>
+      ) : <SimHero
         kicker="Visual neuroprostheses / one experimental retina"
         title="Retina Laboratory"
         intro="Place an implant. Follow the signal. Explore the resulting vision."
@@ -936,7 +1269,7 @@ export default function UnifiedRetinaLaboratory() {
             label: "PRIMA device sheet",
           },
         ]}
-      />
+      />}
       <div class="rtl-experiments" aria-label="Example experiments">
         <span class="rtl-tech">Experiment</span>
         {[
@@ -956,7 +1289,7 @@ export default function UnifiedRetinaLaboratory() {
           </button>
         ))}
       </div>
-      <section class="rtl-toolbar" aria-label="Experiment controls">
+      <section tabIndex="-1" class="rtl-toolbar" aria-label="Experiment controls">
         <Select
           label="Technology"
           id="modality"
@@ -1577,7 +1910,7 @@ export default function UnifiedRetinaLaboratory() {
               ))}
             </select>
           </div>
-          <Anatomy
+          {awake ? <Anatomy
             config={displayConfig}
             result={active}
             view={view}
@@ -1591,7 +1924,7 @@ export default function UnifiedRetinaLaboratory() {
                 placement: { ...configRef.current.placement, ...p },
               })
             }
-          />
+          /> : <div class="rtl-anatomy" aria-hidden="true" />}
           <div class="rtl-layers" aria-label="Visible structures">
             {[
               ["retina", "Tissue"],
@@ -1616,11 +1949,11 @@ export default function UnifiedRetinaLaboratory() {
             <p>
               Stratified, procedural cells informed by retinal histology.
               Density is reduced for inspection. The shared retinal chart
-              registers every device and response; the conductive solvers retain
-              their documented planar domains.
+              registers every device and response in this section. Each
+              electrical solver uses its documented planar domain.
             </p>
             <p>
-              Implant parts share one surface: a flat PRIMA plate or a curved
+              Implant parts share a flat PRIMA plate or a curved
               electrical array. Close-up views crop the implant at the tissue
               window. Gap is referenced at placement; tissue displacement around
               an implant is not simulated. Hide Device to inspect obscured cells.
@@ -1918,11 +2251,11 @@ export default function UnifiedRetinaLaboratory() {
           </details>
         </aside>
       </div>
-      <section class="rtl-vision" aria-label="Vision reconstruction">
+      <section tabIndex="-1" class="rtl-vision" aria-label="Vision reconstruction">
         <div class="rtl-section-heading">
           <div>
             <span class="rtl-tech">03 / Vision reconstruction</span>
-            <h2>One scene. Four stages.</h2>
+            <h2>From input to decoded activity</h2>
           </div>
           <Select
             label="Percept interpretation"
@@ -1999,11 +2332,13 @@ export default function UnifiedRetinaLaboratory() {
             ],
             [
               "02",
-              pv ? "PRIMA pixel currents" : "Device input",
+              pv ? "PRIMA pixel currents" : config.modality === "optogenetic" ? "Light pattern" : "Device input",
               active?.deviceInput,
               pv
                 ? "Current at the midpoint of the final pulse. Blue is negative and amber is positive. Full brightness is 1 µA. Hover over a pixel for its value."
-                : "Contact current after encoding and current budgeting. White = configured contact amplitude.",
+                : config.modality === "optogenetic"
+                  ? "Relative projected illumination at the retinal surface before attenuation."
+                  : "Contact current after encoding and current budgeting. White marks the configured contact amplitude.",
             ],
             [
               "03",
@@ -2013,7 +2348,9 @@ export default function UnifiedRetinaLaboratory() {
             ],
             [
               "04",
-              pv ? (config.percept === "baseline" ? "Optical reference" : "Cell-derived image") : "Predicted percept",
+              config.percept === "baseline" && active?.baseline
+                ? (pv ? "Optical reference" : "Appearance model")
+                : "Cell-derived image",
               config.percept === "coupled" && timeView
                 ? responseFrame
                 : active?.percept,
@@ -2051,10 +2388,9 @@ export default function UnifiedRetinaLaboratory() {
             {" "}Device on {fmt(active.neural.response[inspected])} · Off {fmt(active.offResponse[inspected])} · Change {fmt(active.implantEffect[inspected])} {active.neural.units}</p>
         </div>}
         <p class="rtl-interpretation">
-          Coupled output is an illustrative fixed-scale activity decoder.
-          Published electrical and PRIMA appearance models use different
-          brightness definitions and are not interchangeable measures of human
-          vision.
+          The cell-derived image places ganglion activity in visual coordinates
+          on a fixed brightness scale. The electrical and PRIMA appearance models
+          use different brightness definitions. None reconstructs what a person sees.
         </p>
         <details>
           <summary>Input, percept & legacy reference options</summary>
@@ -2195,11 +2531,11 @@ export default function UnifiedRetinaLaboratory() {
           </p>
         </details>
       </section>
-      <section class="rtl-recordings" aria-label="Research instrumentation">
+      <section tabIndex="-1" class="rtl-recordings" aria-label="Research instrumentation">
         <div class="rtl-section-heading">
           <div>
             <span class="rtl-tech">04 / Recordings</span>
-            <h2>Follow the response in time.</h2>
+            <h2>Response over time</h2>
           </div>
           <div class="rtl-play">
             <button
@@ -2309,11 +2645,11 @@ export default function UnifiedRetinaLaboratory() {
           </span>
         </div>
       </section>
-      <section class="rtl-comparison">
+      <section tabIndex="-1" class="rtl-comparison">
         <div class="rtl-section-heading">
           <div>
             <span class="rtl-tech">05 / Matched experiment</span>
-            <h2>Compare mechanisms, not scores.</h2>
+            <h2>Compare stimulation methods</h2>
           </div>
           <div class="rtl-compare-actions">
             <Select
@@ -2459,10 +2795,10 @@ export default function UnifiedRetinaLaboratory() {
           </div>
         )}
       </section>
-      <section class="rtl-export">
+      <section tabIndex="-1" class="rtl-export">
         <div>
           <span class="rtl-tech">06 / Reproducible record</span>
-          <h2>Keep the experiment.</h2>
+          <h2>Save or restore an experiment</h2>
           <p>
             Settings, units, seed, equations and calculated arrays travel
             together. Imported results are recomputed.
@@ -2518,13 +2854,13 @@ export default function UnifiedRetinaLaboratory() {
       />
       <footer class="rtl-evidence">
         <div>
-          <h2>Numerical verification is one kind of evidence.</h2>
+          <h2>What has been tested?</h2>
           <p>
-            The retained finite-contact solver, pulse2percept models, PRIMA
-            circuit and ProViSim baseline keep their independent benchmarks. New
+            The finite-contact solver, pulse2percept models, PRIMA circuit
+            and ProViSim baseline have separate numerical benchmarks. The
             retinal coupling, procedural anatomy, optical attenuation and
-            thermal estimates are research prototypes. They have not been fitted
-            or validated against patient outcomes.
+            thermal estimates are research prototypes. None predicts an
+            individual patient’s experience.
           </p>
           <a href="/simulations/retinal-implant/methods/">
             Read model provenance, equations and verification →
@@ -2542,6 +2878,6 @@ export default function UnifiedRetinaLaboratory() {
           <p>{active?.neural.note}</p>
         </details>
       </footer>
-    </main>
+    </section>
   );
 }

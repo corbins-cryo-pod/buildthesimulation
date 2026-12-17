@@ -1,0 +1,103 @@
+
+<header><div class="brand"><svg viewBox="0 0 52 52" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="26" cy="26" r="23"/><ellipse cx="26" cy="26" rx="17.5" ry="23"/><circle cx="26" cy="26" r="9"/><circle cx="26" cy="26" r="4" fill="currentColor"/><path d="M0 26h17m18 0h17M26 0v17m0 18v17"/></svg><span>Vision Laboratory<small>HUMAN RETINA &nbsp; / &nbsp; 01</small></span></div>
+<nav id="views" aria-label="Laboratory views"></nav>
+<div class="actions"><button id="tourBtn">▷ &nbsp; Follow light</button><button id="openData">Data</button><button id="info">Guide</button></div></header>
+<main>
+<article>
+<section class="stage" id="stage">
+  <canvas id="region" hidden></canvas><canvas id="tissue"></canvas><canvas id="map"></canvas><canvas id="overlay"></canvas>
+  <div id="stamp"></div>
+  <div id="tools"></div>
+  <div id="tip"></div>
+  <div id="tourBox" hidden><small id="counter"></small><h2 id="tourH"></h2><p id="tourP"></p><div><button id="back">Previous</button><button id="hold">Pause</button><button id="next">Next →</button><button id="stop">Exit</button></div></div>
+  <div id="loading"><b>Human parafovea</b><progress></progress><p id="loadtext">Opening 9,939 cells…</p></div>
+</section>
+<section class="caption"><div id="legend"></div><div id="help"></div></section>
+<section class="transport"><button id="play" aria-label="Start or pause trial">▷</button><div class="clock"><strong id="ms">280</strong> ms <small id="phase">LIGHT ON</small></div>
+<div class="scrub"><canvas id="wave"></canvas><input type="range" id="time" min="0" max="1200" value="280" step="4" aria-label="Trial time in milliseconds"><div class="ticks"><span>0</span><span>300</span><span>600</span><span>900</span><span>1200 ms</span></div></div>
+<select id="rate" aria-label="Playback rate"><option value="0.025">1/40 ×</option><option value="0.10" selected>1/10 ×</option><option value="0.25">1/4 ×</option><option value="1">1 ×</option></select></section>
+</article>
+<aside><div class="switch" id="tabs"><button>Light</button><button>Cells</button><button>Probe</button></div><div id="rail">
+<section id="lights"><div id="regionInfo" hidden><small>LEFT EYE &nbsp;/&nbsp; REGIONAL ANATOMY</small><h2>Density atlas</h2>
+<label>Human composite<select id="population"><option value="cone">Cone density</option><option value="rod">Rod density</option><option value="ganglion">Ganglion cell density</option></select></label>
+<div class="row"><button id="macro">Whole eye</button><button id="micro">Find segment</button></div>
+<div id="sampleInfo"></div><div class="single"><label><input type="checkbox" id="markers"> Show source sampling sites</label></div>
+<p>Drag to rotate the left-eye cutaway. The white rectangle marks a 270 × 160 µm area 1 mm from the fovea. Its outline follows the retinal surface. Select a marker to inspect its sample.</p>
+<button id="enter">Enter the 3D segment →</button>
+<p>The colored surface interpolates published density estimates. The anatomical shell illustrates their location. The Eye tab uses a separate schematic eye for optical calculations.</p><hr></div>
+<small>01 &nbsp;/&nbsp; INCIDENT LIGHT</small>
+<h2>Stimulus</h2>
+<div class="pair"><label>Pattern<select id="stimulus"><option value="reverse">Contrast reversal</option><option value="bar">Moving bar</option><option value="spot">Spot</option><option value="edge">Split field</option><option value="annulus">Ring</option><option value="field">Full field</option><option value="grating">Drifting grating</option><option value="letter">Letter F</option><option value="photo">Your photo</option><option value="video">Video</option></select></label>
+<label>Background<select id="mode"><option value="day">Daylight</option><option value="dim">Dim</option></select></label></div>
+<div id="photoBox" hidden><button id="photo">Choose image or video →</button></div><div id="patternControls"></div>
+<div class="pair"><label>Light band<select id="color"><option value="white">White</option><option value="red">Red</option><option value="green">Green</option><option value="blue">Blue</option></select></label>
+<label>Surround<select id="surround"><option value="1">On</option><option value="0">Off</option></select></label></div>
+<div class="single"><label><input id="inhib" type="checkbox" checked> Amacrine inhibition of ganglion cells</label></div>
+<p id="patternNote"></p>
+<hr><small>02 &nbsp;/&nbsp; CORNEA &amp; LENS</small>
+<h2>Focus</h2>
+<div id="opticControls"></div>
+<div class="row"><button id="near">Near object</button><button id="match">Match focus</button><button id="far">Infinity</button></div>
+<div id="optResult"></div>
+<p>Blur comes from the model eye. The light budget is normalized, so the pupil changes image spread at fixed background catch.</p>
+<hr><button id="reset">Restore initial trial</button>
+</section>
+<section id="cells">
+<small>01 &nbsp;/&nbsp; VOLUME</small>
+<h2>Cell atlas</h2>
+<div id="groups"></div>
+<div class="pair"><label>Geometry<select id="extent"><option value="full">Entire segment</option><option value="slab" selected>Central band</option><option value="path">Cone pathway</option><option value="rodpath">Rod pathway</option><option value="links">Direct partners</option><option value="single">One cell</option><option value="class">Cell class</option></select></label>
+<label>Surface color<select id="paint"><option value="type">Cell identity</option><option value="activity">Activity</option><option value="v">Voltage</option></select></label></div>
+<div id="widthBox"></div>
+<div class="single"><label><input type="checkbox" id="glia"> Include Müller glia</label></div>
+<div class="single"><label><input type="checkbox" id="detail"> Draw internal and fine structures</label></div>
+<div class="single"><label><input type="checkbox" id="contacts"> Mark contact sites on selection</label></div>
+<div id="density"></div>
+<details id="depthInfo"><summary>Layers and thickness</summary><div id="depthTable"></div><p>Distances start at the vitreous. The outer plexiform entry excludes the separately listed Henle fibers. Select a row to look closer.</p></details><hr>
+<div class="row"><input id="cellID" type="number" step="1" min="0" max="9938" value="366" aria-label="Cell ID"><button id="go">Go to ID</button><button id="demo">#366</button></div>
+<div id="inspect"></div>
+<div class="row"><button id="zoomIn">Locate</button><button id="network">Partners</button><button id="isolate">Isolate</button></div>
+<div class="row"><button id="pin">Pin soma</button><button id="distance">Compare ON</button></div><div id="caliper"></div><div id="edges"></div>
+<hr><details><summary>All 15 classes</summary><div id="typeList"></div></details>
+</section>
+<section id="probe">
+<small>01 &nbsp;/&nbsp; SINGLE CELL</small>
+<h2 id="recordName"></h2>
+<div id="record"></div><button id="saveTrace">Export trace CSV</button>
+<hr><small>02 &nbsp;/&nbsp; EXTRACELLULAR</small>
+<h2>Virtual probe</h2>
+<div id="probeControls"></div><div id="fieldValues"></div>
+<p>Change from baseline due to photoreceptor currents alone. Each inner segment carries a return current. Homogeneous medium, 0.3 S/m. No stimulation or full retinal field prediction.</p>
+<button id="saveProbe">Export probe CSV</button>
+<hr><small>03 &nbsp;/&nbsp; POPULATION</small><div id="counts"></div>
+<div class="row"><button id="saveSpikes">Spike times CSV</button><button id="saveGraph">Circuit JSON</button></div>
+</section>
+</div><div id="status" role="status">Initializing</div></aside>
+</main>
+<dialog id="observations"><div class="row"><small>HUMAN DATA &nbsp;/&nbsp; INDEPENDENT STUDIES</small><button id="hideData">Close ×</button></div>
+<h2>Recorded cells and connections</h2>
+<p>The archives below use their own identifiers. The model borrows some arbor shapes. No neuron has a measured match across all three datasets.</p>
+<div id="studyTabs" class="switch"><button>84 tracings</button><button>178 pairs</button><button>30 units</button></div>
+<div class="exhibit"><div><canvas id="studyCanvas"></canvas><div id="pairRecords"></div><p id="studyFoot"></p></div><div><div id="studyOptions"></div><div id="studyText">Reading studies…</div></div></div></dialog>
+<dialog id="guide"><div class="row"><small>VISION LABORATORY &nbsp;/&nbsp; FIELD GUIDE</small><button id="close">Close ×</button></div>
+<h1>From light to spikes</h1>
+<p>Open <b>Human data</b> to explore human cell reconstructions, published cell pairs and firing rates across recorded trials. Try NMO_53304 to compare the source tracing with a derived cell in the simulated tissue.</p>
+<p>Choose <b>Follow light</b> for a guided sequence. In the lab, change the stimulus and wait for the 1.2-second trial to recalculate. The playback rate stretches biological time. Rays, traveling highlights and the guided camera use explanatory timing.</p>
+<h3>Seeing several scales together</h3>
+<p>Choose <b>Together</b> and <b>All nine charts</b>. Tap a plotted receptor or ganglion cell to follow it. A chart’s arrow opens the corresponding instrument. The image map has a retinal view with a 180° rotation and ON/OFF output maps in source order. The axon section uses physical locations in this model, which gives a different arrangement.</p>
+<p><b>Images &amp; video</b> opens 50 examples and local file input. A complete scene is packed into less than a degree of modeled vision. Fit a whole scene, crop and drag to a particular feature, then compare results. Use <b>Feature test</b> to remove a small area and check each spike train. Scan &amp; decode uses separate stored trials.</p>
+<h3>Studying an implant</h3>
+<p><b>Send frame to implant</b> copies one static image. Adjust the electrode position, gap, return geometry or optical source in <b>Stimulation</b>. Open <b>3D tissue</b> to see a voltage estimate per surviving target. <b>Send pulse</b> applies the calculated perturbation to the network. Then <b>Compare routes</b> tests four combinations of the two inputs. <b>Restore light</b> restarts the visual trial.</p>
+<p>Choose <b>Implantation</b> for surgical placement and technology comparisons. The separate <b>Whole arrays</b> experiment takes a frozen image at three scales. It has its own right-eye geometry. The image is shared and cell IDs stay local to their original models.</p>
+<h3>What to try</h3>
+<ol><li>Choose <b>Eye</b>, then <b>Near object</b>. Compare the spot radius before and after <b>Match focus</b>. The example projects about 3.4° off axis. The optics are centered locally on this patch.</li><li>Use the Letter F preset to track an upright object to an inverted retinal image, then follow its ON output. The 270 × 160 µm field contains a smaller test letter than the optical diagram. For your own photo, the lab uses a fixed central crop. In <b>Mosaic</b>, select a receptor. A double click moves the stimulus there. Try a moving bar, an inverted photo or a reversal. Daylight and dim light change the background photoisomerization rate. Color choices vary spectral catch and the optical wavelength. White uses a representative green wavelength for blur.</li>
+<li>In <b>Atlas</b>, rotate the anatomical left-eye cutaway. Choose Find segment to locate this model and view the published grid samples nearby. Only the rectangle is populated with individual receptor models.</li>
+<li>In <b>Tissue</b> drag to orbit, pinch or scroll to zoom, and use two fingers or Shift-drag to pan. Tap a cell to read its dimensions, jump to its partners or isolate it. Choose Layers for a calibrated cross section. Pin a soma and select a partner or a second ID to measure the three-dimensional separation. Compare ON pairs the current cone with its ON bipolar cell. Cable lengths follow each cell’s centerline from the soma to the anchor closest to the modeled contact. Terminal anchors can differ from the site itself. Enable fine geometry for tiny features at high zoom. Opaque membranes hide enclosed structures. A center band selects cells by their bodies and keeps their branches whole. The full segment includes 9,939 cells when Müller glia are enabled.</li>
+<li>In <b>Circuit</b>, inspect the paired ON and OFF paths of a cone. Choose Wiring for the immediate partners of the selected cell, tap any node to recenter, or switch from cone to rod to follow an actual modeled chain. The electrical link between an AII and an ON bipolar cell is shown once, with a two-way arrow. The onset is 120 ms, reversal 500 ms and return to baseline 880 ms. ON and OFF are changes relative to background. Rod signals can also enter through rod bipolar and AII cells. In <b>Spikes</b> change the pattern to compare timing across the retina.</li>
+<li>In <b>Field</b>, click to move the recording location. The line-source estimate is computed independently from the bipolar and ganglion outputs. Individual traces, spikes and the graph can be saved under <b>Probe</b>.</li></ol>
+<h3>What is represented</h3>
+<p>This is a population model of a 270 × 160 µm receptor field about 1 mm temporal to the fovea. The inner retinal crop follows that population's lateral wiring. Blank areas outside this sheared crop contain other tissue in the real eye. The modeled thickness to inner Bruch’s membrane is 329.3 µm. Distances are in tissue coordinates with no axial exaggeration. X increases temporally, Y across the patch and Z from vitreous to pigment epithelium.</p>
+<p>The 8,701 neurons and 1,238 supporting cells are generated using human measurements and registered arbor templates. Their exact shapes, positions and 34,502 directed graph rows are inferred. A graph row is a functional coupling, sometimes reciprocal, and may represent several biological contacts. The nearest midget-like paths are extended to all cones, including S cones. Parasol pooling, amacrine diversity and rod routes are incomplete. Soma packing is checked, but neurites may intersect. Bands along outer segments illustrate groups of discs.</p>
+<p>The response is a deterministic, reduced model combining primate phototransduction, graded synaptic dynamics and threshold-based ganglion spiking. Voltage traces show the modeled membrane state, including resets for ganglion cells. No fabricated spike waveform is added. The displayed colors are encodings. This laboratory does not encode a donor connectome, intracellular recordings, cortical perception or medical advice.</p>
+<p>Key references include <a href="https://doi.org/10.1167/iovs.10-6377">Curcio et al. on retinal layers</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/2324310/">Curcio et al. on photoreceptor topography</a> and the linked primary literature in the notes below. Full parameter tables, geometry, source attribution and tests accompany the research kit.</p>
+<p>Open Model audit in the main laboratory for measurements, equations, sources and known limitations.</p></dialog>

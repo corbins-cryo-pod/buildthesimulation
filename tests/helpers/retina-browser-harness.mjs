@@ -84,7 +84,7 @@ export async function verifyRetinaBrowser(mode = "electrical") {
         (mode === "photovoltaic"
           ? "/simulations/retinal-implant/prima/"
           : "/simulations/retinal-implant/");
-    await until(async () => (await fetch(url)).ok);
+    await until(async () => (await fetch(url)).ok, 180000);
     const target = await until(async () =>
       (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()).find(
         (p) => p.type === "page",
@@ -175,6 +175,10 @@ export async function verifyRetinaBrowser(mode = "electrical") {
       mobile: false,
     });
     await command("Page.navigate", { url });
+    // Enter the array chapter to trigger its on-demand solver and GPU context.
+    await until(() => evaluate(
+      `(() => {const lab = document.querySelector('[data-retina-lab]'); if(!lab) return false; lab.scrollIntoView({block:'start'}); return true;})()`,
+    ));
     await ready();
     const initial = await exportJSON();
     assert.equal(initial.schema, "bts.retina-laboratory.experiment.v1");
@@ -200,6 +204,15 @@ export async function verifyRetinaBrowser(mode = "electrical") {
       0,
       "Graphics-enabled CI must render the real 3D scene",
     );
+    await click(".rtl-site-atlas summary");
+    await until(() => evaluate(`!!document.querySelector('.rtl-site-reader canvas')`));
+    const totalSites = await evaluate(`Number(document.querySelector('.rtl-site-controls input').max)`);
+    assert.equal(totalSites, mode === "photovoltaic" ? initial.pixelCount :
+      initial.settings.electrical.rows * initial.settings.electrical.cols);
+    const firstSite = await evaluate(`document.querySelector('.rtl-readout h3').textContent`);
+    await click('.rtl-site-controls [aria-label="Next site"]');
+    await until(() => evaluate(`document.querySelector('.rtl-readout h3').textContent !== ${JSON.stringify(firstSite)}`));
+    await click(".rtl-site-atlas summary");
     await evaluate(
       `document.querySelector('.rtl-anatomy').scrollIntoView({block:'center'});true`,
     );
@@ -384,7 +397,7 @@ export async function verifyRetinaBrowser(mode = "electrical") {
     );
     await until(() =>
       evaluate(
-        `document.querySelector('[role="alert"]')?.textContent.includes('circular')`,
+        `document.querySelector('[data-retina-lab] [role="alert"]')?.textContent.includes('circular')`,
       ),
     );
     await click('[data-rtl-preset="cable"]');
@@ -421,6 +434,9 @@ export async function verifyRetinaBrowser(mode = "electrical") {
     );
     await evaluate(`scrollTo(0,0);true`);
     await capture(mode + "-mobile.png");
+    await evaluate(`document.querySelector('#arrays').scrollIntoView({block:'start'});true`);
+    await pause(200);
+    await capture(mode + "-mobile-arrays.png");
     const workers = await evaluate(`window.__retinaWorkers`);
     assert(
       workers.started > 0 && workers.completed >= 12 && workers.terminated > 0,

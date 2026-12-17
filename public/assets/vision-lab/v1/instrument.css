@@ -1,0 +1,103 @@
+:host {
+ --paper:var(--bg);--ink:var(--text);--muted:var(--accent-ink);--rust:var(--text);
+ --rule:var(--hair);display:block;color:var(--ink);font:15px/1.4 var(--body);
+ background:var(--paper);letter-spacing:normal;
+}
+:host(.rest) main,header,nav,.bar,.transport,#pending,#status{display:none!important}
+main{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-width);border:0;height:var(--stage-height);min-width:0}
+article,.main,.screen{min-height:0;min-width:0;height:auto}
+.stage,#plot{min-width:0;flex:1;isolation:isolate}
+:host(.gallery) main{grid-template-columns:minmax(0,1fr) minmax(315px,29%)}
+:host(.gallery) aside{display:none}
+:host(:not(.gallery)) #monitors{display:none}
+#monitors{border-left:1px solid var(--paper);background:#07171f;color:#d4dcd9;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));min-width:0;min-height:0;overflow:hidden}
+.vl-monitor{position:relative;min-height:0;border-bottom:1px solid #395057;display:grid;grid-template-rows:32px 1fr}
+.vl-monitor:last-child{border:0}
+.vl-monitor .barline{display:flex;justify-content:space-between;gap:5px;align-items:center;min-width:0;padding:1px 8px}
+.vl-monitor .barline :is(select,button){appearance:none;background:none;color:#ecf5ec;border:0;font:italic 15px var(--body);padding:3px 6px;max-width:85%;display:inline-block;cursor:pointer;min-height:27px}
+.vl-monitor .barline button{font-size:13px;font-family:Mono;font-style:normal;color:#a8c6c5}
+.vl-monitor option{background:#102631;color:#e2eeec}
+.vl-monitor button:hover,.vl-monitor select:hover{color:#ffcb84}
+.vl-monitor .plot{position:relative;min-height:0}
+.vl-monitor canvas{position:absolute;width:100%;height:100%;inset:0;cursor:crosshair}
+#rail,aside{scrollbar-width:thin;scrollbar-color:var(--accent) var(--paper)}
+#rail{padding:12px 17px 20px}
+#rail small,#facts small,#content small,small,.note,dt,label,output,#help,.pick,#facts p,#facts li,#inspect #cell,dialog p,a,summary,#counts,#record,body,td,th{color:var(--ink)}
+label,.switch button,.note,p{font-family:var(--body);font-size:14px}
+h1,h2,h3,#tourBox h2,#stamp b{font:400 26px/1.12 var(--font-heading);letter-spacing:0}
+h2{margin:5px 0 10px}
+h3{font-size:22px;margin-top:12px}
+button,select,input,.line button,.line input,.line select,label select{font:14px/1.25 var(--body);border-radius:0;background:var(--paper);color:var(--ink);border-color:var(--hair)}
+button.sel,.switch .sel,#link,button.primary,button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:hover,select:hover,.switch button:hover,#link:hover,button.primary:hover{background:var(--quiet);border-color:var(--ink);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #00b7cb;outline-offset:1px}
+.switch{padding:10px 16px}
+.pick,.note,.list button.on,.caption,dialog,details,.top{background:var(--paper)}
+.note{background:var(--quiet);border-left:2px solid var(--ink)}
+.pick{padding:12px 16px}
+#facts{padding:15px 16px 30px}
+input[type=range],input[type=checkbox]{accent-color:var(--muted)}
+#stamp{font-size:11px;line-height:1.55}
+#stamp b,#tourBox h2,#tourBox p{color:#fff8ea}
+#stamp b{margin-top:4px}
+#tourBox h2{font-size:22px}
+#tourBox p,.stage button,.tool button{font-family:var(--body)}
+.stage button,.tool button{color:#f9f2e2;border-color:#557177;background:#09181ecc;font-size:13px;padding:6px 9px}
+.stage button:hover,.stage button.sel,.tool button:hover,.tool button.on{background:#23414c;color:#fff1cd}
+.caption{border:0;font-size:13px;gap:10px;padding:9px 12px;background:var(--quiet)}
+#help{font-style:italic;text-align:right;font-size:13px}
+#explain{font-family:var(--body);font-style:italic}
+dialog{color:var(--ink)}
+dialog :is(input,select,button){color:var(--ink)}
+#guide p,#observations p{color:var(--text)}
+#rail p{color:var(--text)}
+#observations small,.pick small,.head small{letter-spacing:.5px}
+table td,#content table td{color:var(--ink)}
+@media(max-width:1110px){.stage #stamp b{font-size:20px}.stage #stamp{font-size:9px}#tools button{padding:6px 7px}#tools{gap:3px;right:10px;top:13px}#stamp{top:14px;left:14px}}
+@media(max-width:940px){
+ main,:host(.gallery) main{height:auto;display:flex;flex-direction:column}
+ .stage{height:var(--stage-height);min-height:var(--stage-height)}
+ #rail,aside{max-height:450px;overflow:auto;min-height:0;border:0}
+ aside{border-top:1px solid var(--hair)}
+ .switch{position:sticky;top:0;background:var(--paper);z-index:3}
+ .main,.screen{height:auto;min-height:0}
+ #plot{height:var(--stage-height);flex:none}
+ #monitors{border:0;border-top:1px solid #49646b;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,178px)}
+ .vl-monitor{border-right:1px solid #395057}
+ .main .head{flex-wrap:wrap}
+ .tool{max-width:none;justify-content:flex-start}
+}
+@media(max-width:560px){
+ .stage{height:var(--stage-height)}
+ .stage #stamp b{font-size:17px}.stage #stamp{font-size:9px;top:9px;left:9px}
+ .stage:has(#tools button:nth-child(4)) #stamp b{display:none}
+ .stage:has(#tools button:nth-child(4)) #stamp{top:42px}
+ #tools{top:6px;right:6px;gap:3px}
+ #tools button{font-size:12px;padding:6px}
+ #plot{height:max(410px,var(--stage-height))}
+ #explain{font-size:13px;padding-bottom:12px}
+ #monitors{grid-template-rows:repeat(2,130px)}
+ .vl-monitor .barline{padding:1px 2px}
+ .vl-monitor .barline :is(button,select){font-size:12px;max-width:calc(100% - 28px);padding:1px 3px}
+ #rail{padding:10px}
+ #legend{font-size:12px}#help{font-size:12px}
+ #tourBox p{font-size:12px}
+ .stage.touring{height:570px}
+}
+:host(:not(.plates)) .vl-monitor:nth-child(n+5){display:none}
+:host(.gallery.plates) main{grid-template-columns:minmax(0,47%) minmax(0,53%)}
+:host(.plates) #monitors{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+:host(.plates) .vl-monitor{border-right:1px solid #395057}
+:host(.plates) .barline{padding:2px 5px}
+:host(.plates) .barline select{max-width:calc(100% - 26px);font-size:14px}
+@media(max-width:1120px){
+ :host(.gallery.plates) main{height:auto;display:flex;flex-direction:column}
+ :host(.gallery.plates) .main,:host(.gallery.plates) article{flex:none;display:block;height:auto}
+ :host(.gallery.plates) .stage{height:var(--stage-height)}
+ :host(.plates) #monitors{grid-template-rows:repeat(3,175px)}
+}
+@media(max-width:650px){
+ :host(.plates) #monitors{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,135px)}
+ :host(.plates) .vl-monitor:last-child{grid-column:1/-1}
+ :host(.plates) .barline select{font-size:12px}
+}

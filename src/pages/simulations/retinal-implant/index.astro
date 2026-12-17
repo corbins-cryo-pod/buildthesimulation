@@ -1,7 +1,118 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import UnifiedRetinaLaboratory from '../../../components/UnifiedRetinaLaboratory.jsx';
+import '../../../styles/company-brief.css';
+import '../../../styles/vision-laboratory.css';
+const chapters=[['vision','Visual pathway'],['fields','Stimulation'],['surgery','Implantation'],['arrays','Whole arrays'],['evidence','Evidence']];
+const base='/assets/vision-lab/v1/';
 ---
-<Layout pageTitle="Retina Laboratory" description="One registered retina for electrical, photovoltaic and optogenetic experiments, retinal response, published percept baselines and matched comparisons." wide={true} compactHeader={true}><UnifiedRetinaLaboratory client:load />
-  <noscript><p>The Retina Laboratory requires JavaScript to calculate fields and percepts. The <a href="/simulations/retinal-implant/methods/">models and verification notes</a> are available without it.</p></noscript>
+<Layout pageTitle="Vision Laboratory" documentTitle="Vision Laboratory · Retina Laboratory" description="Trace an image into the eye, inspect individual retinal cells and ganglion axons, and compare epiretinal, photovoltaic and optical stimulation." wide={true} compactHeader={true}>
+<div id="vision-lab" data-assets={base}>
+  <article class="company-brief vl-cover" aria-label="Vision Laboratory">
+    <div class="brief-edition"><a href="/simulations/">Simulation Laboratory <span>/</span> Sensory prostheses</a><span>Human retina &nbsp; / &nbsp; Left eye</span></div>
+    <header class="brief-cover"><div class="brief-cover-grid">
+      <div class="brief-title-block">
+        <div class="brief-name-frame"><h1 class="brief-name">Vision Laboratory</h1></div>
+        <p class="brief-deck">Follow light from the cornea to a single axon. Explore how an implant can reach the cells that remain when photoreceptors are lost.</p>
+      </div>
+      <aside class="brief-company" aria-label="The modeled specimen">
+        <dl class="brief-facts">
+          <div><dt>Specimen</dt><dd>Temporal parafovea</dd></div>
+          <div><dt>Footprint</dt><dd>270 × 160 µm</dd></div>
+          <div><dt>Neurons</dt><dd>8,701 in 3D</dd></div>
+          <div><dt>Output</dt><dd>1,448 ganglion axons</dd></div>
+        </dl>
+        <a href="#vision" class="brief-official" data-vaction="tour">Follow light <span aria-hidden="true">→</span></a>
+      </aside>
+    </div></header>
+  </article>
+  <nav class="vl-index" aria-label="In this laboratory">{chapters.map(([key,title],i)=><a href={'#'+key}><i>{'0'+(i+1)}</i>{title}</a>)}</nav>
+  <section id="vision" class="vl-section">
+    <div id="workbench" class="vl-bench">
+      <div class="vl-heading">
+        <h2>Visual pathway</h2>
+        <div class="vl-tools"><button data-vaction="gallery" class="vl-ink">Images &amp; video</button><button data-vaction="tour" id="tour-action">Follow light</button><button data-vaction="expand" title="Use the whole window" id="expand-action">Expand ↗</button></div>
+      </div>
+      <div class="vl-experiment" id="experiment">
+        <div class="vl-controls">
+          <button data-vaction="gallery" class="vl-sample" aria-label="Change the source"><canvas width="270" height="160" id="tiny-input"></canvas></button>
+          <label>Stimulus<select id="vl-source" aria-label="Stimulus"><option value="F">Letter F</option><option value="reverse">Bright to dark</option><option value="spot">Spot</option><option value="bar">Moving bar</option><option value="edge">Split field</option><option value="grating">Grating</option><option value="ring">Ring</option><option value="field">Full field</option><option value="media">Images &amp; video…</option></select></label>
+          <label>Light<select id="vl-day" aria-label="Light"><option value="day">Daylight</option><option value="dim">Dim</option></select></label>
+          <label>Focus<select id="vl-focus" aria-label="Focus"><option value="0">Distant</option><option value="1">Near, blurred</option><option value="2">Near, focused</option><option value="3" hidden>Custom</option></select></label>
+          <button data-vaction="settings">Settings</button>
+          <span id="vl-source-name"></span>
+          <div class="vl-tools"><button data-vaction="data">Human data</button><button data-vaction="export">Export ↓</button><button data-vaction="guide">Guide</button></div>
+        </div>
+        <nav id="vl-views" aria-label="Visual pathway views"></nav>
+        <div id="vl-extras"></div>
+        <div id="vl-pulse" hidden></div>
+        <div id="vl-holders">
+          <div id="specimen"></div>
+          <div id="pathways"></div>
+          <div id="vl-process" class="vl-start"><div><i>Preparing the left eye</i><progress max="100" value="0"></progress><span>Loading cellular geometry…</span></div></div>
+        </div>
+        <div id="vl-clock">
+          <button id="vl-play" aria-label="Play trial" title="Play or pause">▶</button><div class="vl-clock-value"><span id="vl-time">440 ms</span><i id="vl-phase">Stimulus</i></div>
+          <div class="vl-seek"><canvas id="vl-wave"></canvas><input id="vl-slider" type="range" min="0" max="1200" step="1" value="440" aria-label="Trial time in milliseconds"/><div><span>0</span><span>300</span><span>600</span><span>900</span><span>1,200 ms</span></div></div>
+          <select id="vl-rate" aria-label="Playback speed"><option value=".025">1/40 ×</option><option value=".1" selected>1/10 ×</option><option value=".25">1/4 ×</option><option value=".5">1/2 ×</option><option value="1">1 ×</option></select>
+          <button data-vaction="restart" title="Rewind to start" aria-label="Rewind to start">↺</button>
+        </div>
+        <div id="vl-footer"><span id="vl-status" role="status" aria-live="polite">Preparing the simulation</span>
+          <div><button data-vaction="route" id="vl-route">Cone 366 → 5233</button><button data-vaction="apply">Send frame to implant →</button></div>
+        </div>
+      </div>
+      <noscript>This interactive Retina Laboratory requires JavaScript. The <a href="/simulations/retinal-implant/methods/">models and verification notes</a> are available without it.</noscript>
+    </div>
+  </section>
+  <section class="vl-section" id="fields">
+    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button></div></div>
+    <p class="vl-lede">Place a contact beside the surviving retina. Change the gap, move the source, and compare extracellular fields with the voltage response of individual cells.</p>
+    <div id="vl-implant"></div>
+  </section>
+  <section class="vl-section" id="surgery">
+    <div class="vl-heading"><h2>Implantation</h2><a href="#fields">Compare stimulation ↑</a></div>
+    <p class="vl-lede">Where an interface sits determines which cells it can reach. Follow the anatomical route from the outside of the eye to the implant site.</p>
+    <div id="vl-surgery"></div>
+  </section>
+  <section class="vl-section" id="arrays">
+    <div class="vl-heading"><h2>Whole arrays</h2><a href="/simulations/retinal-implant/methods/">Array models &amp; validation →</a></div>
+    <p class="vl-lede">The small left-eye segment covers less than one degree. Use the wider right-eye model to test full arrays, disease settings, cable dynamics and perceptual baselines.</p>
+    <UnifiedRetinaLaboratory integrated client:load />
+  </section>
+  <section class="vl-section" id="evidence">
+    <div class="vl-heading"><h2>Evidence &amp; limits</h2><button class="vl-btn" data-vaction="audit">Model audit →</button></div>
+    <div class="vl-columns">
+      <div><h3>Where the measurements enter</h3><p>Human cell tracings, retinal thickness, regional densities and recordings constrain this reconstruction. The 34,502 connections and individual cell positions are inferred. Recordings and electron micrographs come from different preparations.</p><button data-vaction="data">Explore the human studies →</button></div>
+      <div><h3>Where tracking ends</h3><p>Every ganglion axon ends at a section within the retinal nerve fiber layer. The optic nerve and thalamic relay are anatomical illustrations. The V1 map locates visual fields on an estimated cortical chart. It cannot identify individual cortical neurons.</p><button data-vaction="brain">See the thalamic relay →</button></div>
+      <div><h3>Testing the model</h3><p>Explore the responses to two spot sizes at 432 sites and test the decoder on 128 new locations per size. Results describe one deterministic simulation. The implant comparisons cannot predict a patient’s vision, a surgical outcome or a safe electrical dose.</p><button data-vaction="decode">Decode a spot →</button></div>
+    </div>
+    <div class="vl-references">
+      <a href="/devices/165-argus-ii-retinal-prosthesis/">Argus II device brief</a>
+      <a href="/devices/177-science-prima-subretinal-photovoltaic-implant/">PRIMA device brief</a>
+      <a href="/simulations/retinal-implant/prima/methods/">Photovoltaic methods</a>
+      <a href="#vision">Back to the specimen ↑</a>
+    </div>
+  </section>
+  <dialog id="vl-dialog" aria-labelledby="vl-title"><div class="vl-dhead"><h2 id="vl-title"></h2><button id="vl-close">Close ×</button></div><div id="vl-content"></div></dialog>
+  <dialog id="vl-media" aria-label="Images and video"></dialog>
+  <dialog id="vl-preview" aria-label="Stimulated cells in three dimensions"></dialog>
+</div>
+<script>
+  const el = document.querySelector('#vision-lab') as HTMLElement;
+  if (el) {
+    (el as any).loadThree = () => import('three');
+  }
+</script>
+<script is:inline type="module">
+  const el = document.querySelector('#vision-lab');
+  if (el) {
+    import(el.dataset.assets + 'main.js')
+      .then(m => m.init(el))
+      .catch(err => {
+        const msg = el.querySelector('#vl-process span');
+        if (msg) msg.textContent = 'Unable to load this specimen. '+String(err);
+        console.error(err);
+      });
+  }
+</script>
 </Layout>

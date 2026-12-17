@@ -1,0 +1,404 @@
+<div class="vl-methods"><p><strong>Scan &amp; decode</strong> loads separate, deterministic light trials. Changing the active light or implant does not rerun the stored sweep.</p>
+<details><summary>Protocol and held-out tests</summary><h2>Two radii, 1,120 independent simulations</h2>
+<p>Each stimulus starts from the same adapted state in the same model. Each of 432 grid positions is tested with a spot radius of 8 µm and again with a radius of 24 µm. The grid extends from −130 to +130 µm horizontally and −75 to +75 µm vertically at 10 µm pitch. These positions use offsets in the nominal retinal image plane, with positive x to the observer’s right and positive y down. The two banks share 128 new test positions, drawn from inside the grid rectangle with a fixed pseudorandom seed. No test position coincides with a grid center.</p>
+<p>Each spot appears at 120 ms at +80% contrast. At 500 ms it reverses to −80% and at 880 ms it disappears. Solutions stop at 1,200 ms. An 8 µm radius spot has a 16 µm diameter. Fixed conditions are daylight, white stimulus, 3 mm pupil, distant matching focus, 128 optical offsets, 24 points per aperture, normal feedback and inhibition. These are independent bright-then-dark trials. The dark phase includes effects of the preceding bright flash. A static response map cannot distinguish all the contributions of surround, adaptation, rebound and thresholding.</p>
+<p>The two grids in the viewer plot each axon's counts in the first two response windows. Color brightness scales with the square root of count divided by the larger peak. A faint cross marks the center of direct excitatory cone inputs. The frame outlines the selected stimulus location. The lower raster plots all trial events there. Identical responses at multiple locations can tie for the peak. Use Replay in Signals to run that specific position through the full model and see the voltage cascade.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Reference sweep</th>
+<th style="text-align: right;">8 µm radius</th>
+<th style="text-align: right;">24 µm radius</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Spikes in 432 trials</td>
+<td style="text-align: right;">79,713</td>
+<td style="text-align: right;">643,350</td>
+</tr>
+<tr class="even">
+<td>Axons firing in at least one reference trial</td>
+<td style="text-align: right;">1,378</td>
+<td style="text-align: right;">1,448</td>
+</tr>
+<tr class="odd">
+<td>Axons with an event in at least one bright interval</td>
+<td style="text-align: right;">990</td>
+<td style="text-align: right;">1,240</td>
+</tr>
+<tr class="even">
+<td>Axons with an event in at least one dark interval</td>
+<td style="text-align: right;">1,291</td>
+<td style="text-align: right;">1,383</td>
+</tr>
+</tbody>
+</table></div>
+<p>All 70 silent fibers in the smaller sweep were ON parasol models. All responded at least once to the wider probes. This pattern reflects the modeled receptive field pooling and thresholds. It should not be used as a claim about a human parasol cell.</p>
+<h2>What the counts identify</h2>
+<p>For each output, count spikes in [120,500), [500,880) and [880,1200] ms. Keep the 4,344 values in a fixed order. For each new response, find the reference vector with least squared Euclidean distance. Ties return the mean position of tied examples. The decoder sees no axon coordinates and uses no V1 information. Error is the distance between known and decoded spot centers in micrometers. The nearest-grid comparator gets the true coordinates and describes discretization. It is not a decoder.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Inputs</th>
+<th style="text-align: right;">8 µm median</th>
+<th style="text-align: right;">8 µm 95th</th>
+<th style="text-align: right;">24 µm median</th>
+<th style="text-align: right;">24 µm 95th</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>All axons</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">6.50</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">5.91</td>
+</tr>
+<tr class="even">
+<td>Midget only</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">6.50</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">5.91</td>
+</tr>
+<tr class="odd">
+<td>Parasol only</td>
+<td style="text-align: right;">5.89</td>
+<td style="text-align: right;">30.88</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">6.08</td>
+</tr>
+<tr class="even">
+<td>Sum across axons in each time window</td>
+<td style="text-align: right;">92.48</td>
+<td style="text-align: right;">213.12</td>
+<td style="text-align: right;">82.36</td>
+<td style="text-align: right;">233.59</td>
+</tr>
+<tr class="odd">
+<td>Change IDs only at test</td>
+<td style="text-align: right;">105.26</td>
+<td style="text-align: right;">195.68</td>
+<td style="text-align: right;">144.66</td>
+<td style="text-align: right;">267.44</td>
+</tr>
+<tr class="even">
+<td>Same permutation at reference and test</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">6.50</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">5.91</td>
+</tr>
+<tr class="odd">
+<td>Nearest grid point to true location</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">5.77</td>
+<td style="text-align: right;">4.14</td>
+<td style="text-align: right;">5.77</td>
+</tr>
+</tbody>
+</table></div>
+<p>A common reordering leaves every response-vector distance unchanged. This is why decoding can succeed without knowing a fiber's position in the optic nerve. Shuffling only the test labels breaks correspondence. Training on the small spots and testing on the wide ones raises the median error to 11.75 µm. The control tests a single permutation, not a distribution of null outcomes.</p>
+<h2>Scope of this evidence</h2>
+<p>The 4.14 µm median matches the nearest-grid comparator at the reported precision. The test probes consistency within one deterministic graph. A finer grid, independent scenes, label drift, neural noise, eye motion, missing channels, held-out donors and decoders matched to human trials would change the task substantially. These results do not establish acuity, information capacity, a cortical reading strategy or independent electrical access to individual axons.</p>
+<h2>If only some fibers are visible</h2>
+<p>The number and location of observed fibers both matter. For each drawing of the sample, choose a random tip and keep the closest k tips, including that tip, by Euclidean distance in the retinal cross section. Compare this with k distinct fibers selected uniformly at random from all outputs. The same subset is observed during reference and test trials. There is no electrode or spike sorting model. This is simulated access to a perfect subset of spike trains.</p>
+<p>The table reports the <strong>percentage of test spots located within 10 µm</strong>. Each entry averages 64 draws and the same 128 held-out positions. The two spot radii use matched draws. Percentages come from the coverage summary.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Observed axons</th>
+<th style="text-align: right;">8 µm nearby</th>
+<th style="text-align: right;">8 µm random</th>
+<th style="text-align: right;">24 µm nearby</th>
+<th style="text-align: right;">24 µm random</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>32</td>
+<td style="text-align: right;">9.9%</td>
+<td style="text-align: right;">14.6%</td>
+<td style="text-align: right;">22.9%</td>
+<td style="text-align: right;">50.5%</td>
+</tr>
+<tr class="even">
+<td>145</td>
+<td style="text-align: right;">20.5%</td>
+<td style="text-align: right;">50.6%</td>
+<td style="text-align: right;">38.7%</td>
+<td style="text-align: right;">91.8%</td>
+</tr>
+<tr class="odd">
+<td>362</td>
+<td style="text-align: right;">34.9%</td>
+<td style="text-align: right;">80.1%</td>
+<td style="text-align: right;">53.3%</td>
+<td style="text-align: right;">99.1%</td>
+</tr>
+<tr class="even">
+<td>724</td>
+<td style="text-align: right;">59.2%</td>
+<td style="text-align: right;">93.3%</td>
+<td style="text-align: right;">75.1%</td>
+<td style="text-align: right;">99.9%</td>
+</tr>
+<tr class="odd">
+<td>1,448</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The complete population is a single deterministic comparison. For 145 nearby fibers, 76.8% of the small-spot tests elicited no spikes in the selected group. For 145 randomly sampled fibers the fraction was 25.4%. For dispersed groups of 145, the median of the 64 median errors was 9.8 µm, but the median of their 95th percentiles was 121.4 µm. A single median conceals failures. The high contrast and deterministic response with no spontaneous firing make silence particularly common for small probes. The local ordering, depth and overlaps depend on the geometry generator. Transfer to optic nerve recording or stimulation requires different anatomy and validation.</p>
+<p>For the full population, repeating the test-only label mismatch across 64 permutations gave a median of median errors of 113.48 µm for 8 µm spots and 146.28 µm for 24 µm spots. The interactive example on screen uses the single permutation described above. The distribution quantifies sensitivity to the permutation in this one graph. It does not estimate uncertainty across people.</p>
+</details>
+<details><summary>What limits spatial inference?</summary><p><strong>Every modeled retinal ganglion cell has its own local axon and spike train.</strong> Its firing depends on the image over space and time. Its location in a bundle depends on a separate anatomical construction. Rearranging the drawn fibers while keeping the same connections and inputs would leave every spike time at its source unchanged.</p>
+<p><strong>Scan &amp; decode</strong> takes a first pass at the functional receptive field of every axon. The two spot sweeps span 432 reference locations and 128 new positions at each radius. The next experiment is to test the same axons with independent images, repeated stimuli, eye movements and recording noise. An input cone label answers a wiring question. The change in firing caused by a small, precisely timed image change shows which image features influence the output of that axon.</p>
+<h2>A numerical example and the limits of each step</h2>
+<p>These values are calculations for the supplied segment. The optical example uses 543 nm, a 3 mm pupil, distant focus and the field centered at 3.4°. Neural values use the new daylight reversal benchmark with a 30 µm radius spot, ±80% contrast, 128 blur samples and 24 samples per aperture. The spot brightens at 120 ms and darkens at 500 ms. All times refer to the stimulus clock unless specified.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>What this version calculates</th>
+<th>What is unresolved</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Light to cone 366</td>
+<td>A chief ray aimed at its entrance gives about 23.91 mm of travel inside the eye, 32.34 mm optical path and approximately 110 ps estimated group transit.</td>
+<td>A geometric intercept does not identify which pigment molecule absorbs a photon. The start is the anterior cornea. The finish is a modeled retinal image surface.</td>
+</tr>
+<tr class="even">
+<td>Light to current</td>
+<td>At 440 ms the cone's expected catch is 17,875 photoisomerizations/s, up from 10,000. Modeled cGMP falls from 28.02 to 26.86 µM. Clamp-equivalent current changes from −219.88 to −193.74 pA.</td>
+<td>These are expected rates and modeled currents. Actual photon events, channel noise, local membrane voltage and vesicle release vary.</td>
+</tr>
+<tr class="odd">
+<td>Current to transmitter</td>
+<td>Cone voltage falls from −45.47 to −47.66 mV. Reduced glutamate drive raises ON bipolar 5232 from −48 to −45.85 mV and lowers OFF bipolar 5234 to −51.43 mV.</td>
+<td>Transmitter output is relative. A negative value means a reduction. No absolute vesicle rate was measured. The voltage equations omit the propagation of graded signals along the long cone fiber.</td>
+</tr>
+<tr class="even">
+<td>Output spikes</td>
+<td>ON ganglion 5233 first fires 24.52 ms after brightening. OFF ganglion 5235 first fires 41.14 ms after darkening. Across the trial 136 of 1,448 output cells fire 2,832 spikes.</td>
+<td>These are threshold crossings. No individual human recording supplies the calibration. The two latencies refer to different stimulus transitions.</td>
+</tr>
+<tr class="odd">
+<td>Along the drawn axons</td>
+<td>Soma to local section measures 459.34 µm for 5233 and 454.55 µm for 5235. Assuming 0.56 m/s gives about 0.820 and 0.812 ms of additional delay.</td>
+<td>This assumes initiation at the soma center, no failures and constant speed. The section at x = −132 µm lies inside the retina. The remaining route to the disc and beyond is much longer.</td>
+</tr>
+<tr class="even">
+<td>Toward the brain</td>
+<td>The left temporal patch samples the right visual field. Its usual geniculostriate route stays on the left at the chiasm and reaches the left lateral geniculate nucleus (LGN). A relay neuron there sends its own axon through the optic radiation to left primary visual cortex (V1).</td>
+<td>No measured human path joins a modeled axon ID, LGN cell and cortical neuron. A position in the cortical chart estimates which part of the field a population represents. It cannot identify which neuron fires, or when.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The original film trial used 64 samples of the blur and point sampling at receptor centers. It yielded 2,837 spikes across 139 axons. The new model averages contrast over the projected receptor disks. A modest difference in total spike count can hide changes in which individual axons fire.</p>
+<p>The chemistry and circuit integration occupy milliseconds. Optical transit inside the eye occupies roughly a ten-billionth of a second. Ray travel, changing highlights and camera moves use explanatory animation time. The neural stimulus clock starts at the receptor input.</p>
+<p>Sources and implementation include the ray model, the physiological equations, the new trial, <a rel="noopener" target="_blank" href="https://doi.org/10.1038/s41593-025-02011-3">Bucci et al., 2025, Fig. 2e</a> and <a rel="noopener" target="_blank" href="https://www.ncbi.nlm.nih.gov/books/NBK553189/">visual pathway anatomy</a>.</p>
+<h2>Four checks on the image-to-axon map</h2>
+<h3>1. One cone can affect several axons</h3>
+<p>For a diagnostic test, we bypassed blur and used a 1 µm radius reversing spot centered exactly on cone 366. Only that receptor received nonzero direct contrast. This isolates circuit spread from optical spread. We used the existing physiological solver without changing the connections or fitting any parameters. Each count includes the full 1.2 s trial.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Set of modeled axons</th>
+<th style="text-align: right;">Horizontal feedback enabled</th>
+<th style="text-align: right;">Horizontal feedback disabled</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5233, ON channel of cone 366</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">35</td>
+</tr>
+<tr class="even">
+<td>5235, OFF channel of cone 366</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">53</td>
+</tr>
+<tr class="odd">
+<td>4161, ON channel of cone 98</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td>4163, OFF channel of cone 98</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td>Other 1,444 axons combined</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the generated graph, cones 366 and 98 share six of seven horizontal partners. With feedback active, cone 98's terminal changes despite unchanged light at its aperture. Removing feedback eliminates both neighboring spike trains here. Cone 98 is an S cone. Its surround is particularly uncertain because the model assigns all cone classes the same horizontal wiring rule. This is a test of this graph, with an unrealistically sharp input, and cannot establish biological single-cone selectivity.</p>
+<h3>2. The number of receptors detecting a change depends on the measurement rule</h3>
+<p>With the same center and a <strong>3 µm radius reversing spot</strong>, we restored the calculated point-spread function (PSF), the light distribution made by one image point. We used 24 samples per aperture throughout. The focused-dot benchmark uses a different time course with no dark reversal. The following counts include rods and cones. Thresholds refer to the magnitude of local fractional contrast at 440 ms. Spikes cover the entire trial.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Equal-weight PSF samples</th>
+<th style="text-align: right;">Any contrast above zero</th>
+<th style="text-align: right;">At least 1% contrast</th>
+<th style="text-align: right;">At least 5% contrast</th>
+<th style="text-align: right;">Total spikes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">44</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">44</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">44</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1,024</td>
+<td style="text-align: right;">274</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">44</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">544</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">44</td>
+</tr>
+</tbody>
+</table></div>
+<p>Adding optical samples resolves faint tails. A neuron can receive an extremely small change in light, change voltage and produce no spikes. Report the sampling resolution, energy or contrast threshold, spike window and baseline whenever counting affected cells. The 5% cutoff illustrates numerical sensitivity and has no special physiological status.</p>
+<h3>3. The physical axon section has artificial order and overlap</h3>
+<p>The local bundle algorithm sorts ganglion somas by transverse position and places small groups into eight depth rows with a radial ordering preference. In the 1,282 modeled midget axons, the correlation between endpoint <strong>y</strong> and parent-cone <strong>y</strong> is about +0.998. The correlation between endpoint <strong>z</strong> and parent-cone <strong>x</strong> is about −0.829. The construction creates these correlations. A picture that looks organized on that section does not demonstrate preserved order farther down the nerve.</p>
+<p>The cut-plane screen found 169 pairs of overlapping circular profiles involving 310 axons. In 82 pairs the center spacing was under 60% of their summed radii. The full same-x screen flags 1,067 pairs somewhere along the nerve fiber layer. This partial geometric test does not exhaust all possible three-dimensional collisions. IDs, path lengths and spike trains can still be inspected. <strong>Do not infer the physical isolation of a single axon, access for an electrode or a safe stimulation threshold from this packing.</strong></p>
+<h3>4. How many axons change when part of an image disappears?</h3>
+<p>In the <strong>new F trial</strong>, replacing an 8 µm radius disk of the input image with background around the location corresponding to cone 366 changes the spike counts of <strong>38</strong> axons. Holding only cone 366’s incident contrast at background changes <strong>23</strong>. The cone terminals can still receive lateral feedback in either experiment. An additional 56 and 31 axons, respectively, keep their spike counts but shift at least one same-rank spike by 1 ms or more. The counts use the entire trial. The disk is applied before the optical and aperture averages.</p>
+<p>The two direct axons of cone 366 respond differently. Clamping its light drive to background changes the ON count from 34 to zero and the OFF count from one to 38. The cone can still signal changes driven by its neighbors. Masking the disk instead yields zero and eight spikes. Blur and averaging over the receptor aperture allow light from outside the mask to contribute.</p>
+<p>The table compares the standard calculation against 1,024 PSF samples and 48 samples per aperture. An ID counts as changed if its spike count differs by at least one event between baseline and intervention at that resolution.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Intervention</th>
+<th style="text-align: right;">Standard</th>
+<th style="text-align: right;">Denser sampling</th>
+<th style="text-align: right;">Changed at both resolutions</th>
+<th style="text-align: right;">Changed at either resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mask 8 µm radius disk</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr class="even">
+<td>Hold incident contrast on cone 366 at zero</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">27</td>
+</tr>
+</tbody>
+</table></div>
+<p>The spatial correlation for the F is about 0.943 at either resolution, yet the two calculations agree on only 27 of 46 affected axon IDs for the image mask. This makes <strong>convergence of individual responses</strong> a higher priority than another decimal place on the image score.</p>
+<h2>Priorities for improving the model</h2>
+<h3>Priority 1 · Establish the image-to-axon map</h3>
+<ol type="1">
+<li><strong>Extend the response fields beyond reversing spots.</strong> The direct midget input is one assigned cone. Each parasol channel pools 23 bipolar inputs plus eight amacrine inputs. For example, OFF parasol 8615 has a direct cone centroid near (−20.04, 16.44) µm and a weighted root-mean-square cone distance of 15.47 µm. A single marker hides this spread, the surround and delayed inputs. Use repeated sparse bright and dark probes, then independent pseudorandom checkerboards. Estimate the signed response as a function of x, y and time lag for every axon. Repeat at several backgrounds and contrasts. Compare centers, widths, surround strength and time to peak against <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/32533915/">human midget and parasol recordings</a>.</li>
+<li><strong>Separate three interventions.</strong> Changing an image point tests optics plus the entire circuit. Clamping one receptor to background isolates the contribution of its light drive under that particular image. Removing a connection tests the wiring assumption. Save the original and altered event times, voltage traces, number of changed axons and latency shifts. Check whether gains are renormalized after removing an edge. A zero count difference can hide a shift in timing. Because of feedback, adaptation and thresholds, individual effects need not add up to the complete response.</li>
+<li><strong>Check whether axon identities carry information on unseen scenes.</strong> Train a decoder on repeated stimuli and test it on separate images, time blocks and donors. Compare the true cell identities against shuffled identities, shifted event times, count-only responses and models restricted to one class. Report image error, recovered edge position, event likelihood and uncertainty relative to repeatability. The supplied F test gets a spatial correlation near 0.943 at distance using known ON/OFF pair labels and signed counts from 120 to 880 ms. It checks image alignment for one target. It cannot establish perception or recognition. Include fixational eye movements and gaze uncertainty, as in <a rel="noopener" target="_blank" href="https://www.cns.nyu.edu/pub/eero/wu24.pdf">primate natural-image work</a>.</li>
+<li><strong>Register all frames.</strong> Keep source pixel, observer field, pupil, retinal entrance, soma, nerve-layer section and cortical coordinates separate. In the left eye, moving farther temporally moves the visual-field tag farther right. Superior retina samples lower field. The original F experiment uses a local camera orientation with both axes inverted. The new pathway view already mirrors the horizontal source coordinate into the observer frame. Test with asymmetric corner spots and round trips through the transform. Across settings, distinguish a crop centered on the 3.4° field ray from a crop fixed 1 mm from the pole. A default chief intercept of about 977 µm differs from 1 mm by about 23 µm, several cone spacings.</li>
+</ol>
+<h3>Priority 2 · Calibrate the chain from light to spikes</h3>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Weak point in the present calculation</th>
+<th>Improvement and test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A centered, four-interface schematic eye uses an equivalent homogeneous lens. The illustrated globe has its own geometry.</td>
+<td>Measure ocular biometry, pupil position, refraction, surface tilt, wavefront aberrations and accommodation for the same observer. Compare off-axis point-spread functions, distortion and image scale across field angles and pupil diameters. Use <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/10435267/">Escudero-Sanz and Navarro</a> as the schematic baseline.</td>
+</tr>
+<tr class="even">
+<td>Light transit uses a fitted dispersion slope. A few drawn rays do not determine the physiological blur. Both solvers use normalized blur, treated as constant across this small field.</td>
+<td>Verify phase and group indices separately. Trace a field-dependent PSF grid and compare dense and sparse quadrature. Include chromatic dispersion, aberrations, scatter, pupil throughput and transmission losses. Measure the delivered spectrum and image-plane irradiance. A larger pupil currently need not increase the prescribed background catch.</td>
+</tr>
+<tr class="odd">
+<td>The new calculation averages contrast over circular disks. The effective collecting area and quantum efficiency of individual receptors remain unknown. Light propagation through the intervening cells is unresolved.</td>
+<td>Integrate absolute spectral irradiance over measured, tilted collecting apertures. Include directionality, waveguiding, macular pigment, stratified tissue and photopigment absorption. Test sensitivity to pupil-entry position using <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4674837/">adaptive-optics cone measurements</a>. Compare wavelength-specific and white stimuli. RGB image luminance alone cannot determine the spectrum.</td>
+</tr>
+<tr class="even">
+<td>Rod and cone kinetic parameters transfer from <a rel="noopener" target="_blank" href="https://elifesciences.org/articles/93795">macaque data</a>. S cones inherit L/M kinetics. Backgrounds are preset, with a reset between trials.</td>
+<td>Fit eccentricity-, class- and adaptation-dependent current and voltage responses against human data. Include photon and channel noise, bleaching, recovery and ongoing adaptation. Test flash responses, trial-to-trial variance, paired flashes and recovery from changes in background.</td>
+</tr>
+<tr class="odd">
+<td>The 270 × 160 µm receptor footprint is a nominal crop. After packing, 16 rod centers lie just outside it. The graph lacks surrounding tissue.</td>
+<td>Add a surrounding population and keep the central region fixed for analysis. Enlarge the margin until surround size, field estimates and spike responses stabilize. Compare center and border errors separately. Model the foveal pit and curvature before expanding to other eccentricities.</td>
+</tr>
+<tr class="even">
+<td>The one-ON, one-OFF cone construction constrains cell counts. Against a <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8288061/">human density fit</a>, OFF midget bipolars are about 40% low, all ON bipolars about 34% high and ganglion cells about 8% low.</td>
+<td>Fit cell-type mosaics, displacement, convergence and divergence jointly. Carry uncertainty in staining, donor variation and tissue shrinkage. Check densities and arbor spans on separate donors. Explicitly add diffuse and blue-cone bipolars, H2 horizontal cells, bistratified ganglion cells, additional amacrine classes and rod pathways. Test <a rel="noopener" target="_blank" href="https://doi.org/10.1073/pnas.2405138121">human foveal color circuits</a> separately.</td>
+</tr>
+<tr class="odd">
+<td>The original laboratory’s morphology gallery contains 84 human records, including incomplete examples. The inner retina reuses ten 3D templates and seven projected crowns. A single peripheral projection supplies 166 parasol crowns.</td>
+<td>Replace reused shapes with matched three-dimensional arbors, synaptic sites and diameters where possible. Quantify branch length, stratification, diameter and contact-distance distributions. Check the entire volume for process collisions, including the 161 close shaft-segment pairs in the Henle fiber screen. A passing soma intersection test covers only somas.</td>
+</tr>
+<tr class="even">
+<td>The 34,502 directed interactions use proximity and normalized weights. A representative site may stand for many contacts. The gallery's 178 human electron microscopy (EM) pairs belong to separate studies.</td>
+<td>Use proofread, region-matched EM to test which classes connect and how many contacts each pair shares. Account for cut branches and uncertain synapses. <a rel="noopener" target="_blank" href="https://doi.org/10.1073/pnas.2603286123">HFseg1</a> samples a different region and lacks the corresponding cone somas and outer segments. Preserve study identifiers and mark unknown partners. Synapse counts alone cannot supply conductance or release probability.</td>
+</tr>
+<tr class="odd">
+<td>Each neuron has a single spatially uniform voltage. Synaptic gains are effective, and the ganglion model uses a threshold, reset and recovery term.</td>
+<td>Add multicompartment cables, active initial segments, synaptic delays, calcium-dependent release, vesicle depletion, receptor kinetics and bidirectional coupling where justified. Test spike shape, latency, spontaneous rate, burst statistics and correlations under repeated stimulation. Refine the integration step and segment length separately. The ideal-optics test shifts a first spike by about 0.61 ms when halving the step, similar to a local axon transit.</td>
+</tr>
+<tr class="even">
+<td>The estimated extracellular field includes photoreceptor source and return currents in an infinite, uniform conductor. Glia and pigment cells have no electrical states.</td>
+<td>Model membrane currents in other layers, depth-dependent conductivity, realistic boundaries and finite recording contacts. Compare potentials and field gradients at independent electrode locations with uncertainty in electrode position. The existing field does not model externally driven stimulation, axon bundle recruitment or a full electroretinogram.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Priority 3 · Connect retinal outputs to the brain without inventing cell identities</h3>
+<ul>
+<li><strong>Nerve fiber layer and disc.</strong> Replace the artificial lanes with collision-free paths constrained by the same eye's fundus and optical coherence tomography. Check continuous separation, local thickness, fascicle counts and disc-entry angle. <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/23099334/">Jansonius et al.</a> describe human bundle trajectories and their variability. These provide population constraints, leaving individual axon paths uncertain.</li>
+<li><strong>Local and postlaminar travel.</strong> Compare predicted axonal waveform arrival against multielectrode timing along each recorded fiber. The <a rel="noopener" target="_blank" href="https://doi.org/10.1038/s41593-025-02011-3">human foveal study</a> reported median speeds of 0.56 and 0.68 m/s for midget and parasol axons, respectively, with an SD of 0.17 m/s in each group. These intraretinal values cannot be extended through the lamina cribrosa into myelinated nerve. Separately fit initiation site, caliber, myelination, nodal spacing and path-dependent speed. Keep the remaining delays unknown where no data constrain them.</li>
+<li><strong>Optic nerve and chiasm.</strong> The hemisphere of projection is much better constrained than the fine ordering of fibers. <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/38849598/">Evidence for preserved order throughout the human nerve is limited</a>. Track possible rearrangements explicitly and compare multiple plausible configurations. Without individually traced fibers, retain unknown cross-sectional positions. Include the fellow eye, the nasal crossing population, vertical-meridian overlap and non-geniculate targets in a broader pathway model.</li>
+<li><strong>Thalamic relay.</strong> Treat candidate magnocellular and parvocellular routes as class-based hypotheses. Add koniocellular and other channels when data permit. Model converging inputs, inhibitory interneurons, eye-specific layers, spike-history effects and cortical feedback. <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/17344406/">Paired macaque measurements</a> show that relay efficacy depends on timing. Test conditional transmission probability against interspike interval and compare population maps with <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/15483116/">human LGN imaging</a>. A retinotopic tag cannot prove successful synaptic transmission.</li>
+<li><strong>V1 and perception.</strong> A <a rel="noopener" target="_blank" href="https://doi.org/10.1371/journal.pcbi.1013599">population magnification fit</a> estimates local scale. Applying two plausible fits to the same 3.4°-centered patch gives roughly 11.5 versus 9.2 mm². That difference illustrates dependence on model choice. It is not a confidence interval. Cone 366 lies only about 0.002° below the horizontal meridian in visual space. Even the reference 80%-energy blur radius spans both sides. A single cortical-bank label for its center can obscure this. Register subject-specific structural surfaces and population receptive fields, and test polar angle, eccentricity and cortical distance on held-out stimuli. <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9671582/">Human maps vary substantially between observers</a>. Orientation selectivity, binocular integration, recurrent activity, perceptual reports and recognition require separate data and models.</li>
+</ul>
+<h3>Evidence needed before a claim of individual selectivity</h3>
+<p>The most valuable dataset would join the same eye's optical calibration, cone mosaic, stimulus sequence, functionally identified retinal outputs, local axonal recordings and anatomical registration. Keep subject and preparation IDs through every transformation. The original Vision Laboratory’s <a rel="noopener" target="_blank" href="https://doi.org/10.1371/journal.pone.0246952">human visual recordings</a> cover a separate mid-peripheral preparation. Thirty sorted units and their 102,750 spikes provide a reference for repeatability and response shape. They cannot validate any particular foveal edge or individual conduction time.</p>
+<p>Repeat the map across uncertain morphologies, contact graphs, pupil settings, fixation traces, backgrounds, noise realizations and donors. Report the probability of a target response, the probability of any unintended response, the distribution of altered spike times, spatial uncertainty and the number of unobserved fibers. Keep neural activation, recording detectability and perceptual discrimination separate. A numerically stable simulation can still predict the wrong biology.</p>
+</details>
+</div>

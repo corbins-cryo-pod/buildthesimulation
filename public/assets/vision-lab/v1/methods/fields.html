@@ -1,0 +1,345 @@
+<div class="vl-methods"><p><strong>What can a given contact reach?</strong> This model maps light or applied current to extracellular potential, its spatial gradient and the passive polarization of individual neurons in a generated human retinal segment. The same contact can depolarize one part of a cell and hyperpolarize another. The model distinguishes electrical drive at a ganglion soma from drive at a bipolar cell’s synaptic outputs. The main laboratory can pass the resulting perturbations to its separate network and spike model.</p>
+<p>The numbers below describe one computational experiment. The model has no patient-specific measurements, efficacy calibration or safety envelope. It cannot select an implant, predict a person’s percept or set clinical parameters.</p>
+<details><summary>Pulse interventions and controls</summary><h3>Four runs at the same sample times</h3>
+<p>Apply the same single pulse to bipolar terminals and ganglion somas, just the somas, just the terminals, then neither population. All four retain the same network and numerical time steps. The control sets the entire voltage input to zero. Count spikes per cell over 1.2 s. For each cell compare its full-input count minus the control count to the sum of the corresponding two isolated changes. The test also checks every spike timestamp of the route originally selected in the main workbench.</p>
+<p>In the default single-site PRIMA calculation, both inputs together produced 393 events across 333 axons. Bipolar drive alone produced 402 events across 338 axons. The isolated ganglion and zero-drive runs gave zero. One cell reached the numerical ±12 mV guard. Eleven axons departed from count additivity. The ganglion perturbation altered an output that it could not evoke on its own. This is a property of the model and the chosen settings.</p>
+<p>The 3D display assigns a single value to each rendered neuron and clips outer processes at the nominal lesion plane. The dynamics use a separate passive cable reduction. Color does not give a voltage estimate at every point on the displayed membrane. The response screen shows a numerical onset relative to the commanded pulse. The very earliest model spikes can appear within a fraction of a millisecond and should not be interpreted as calibrated biological latencies.</p>
+<h3>Reproduction</h3>
+<p><a rel="noopener" target="_blank" href="https://github.com/corbins-cryo-pod/buildthesimulation/tree/main/public/assets/vision-lab/v1">Public model files and checks</a> include the stimulation solver, tissue and cable tables, and scripts for independent numerical checks.</p>
+</details>
+<details><summary>Scope and image sampling</summary><p>The original 9,939-cell graph represents one generated retinal patch, centered about 1 mm temporal to the fovea. The receptor mosaic spans 270 × 160 µm. Lateral displacement of the inner retina matters. The input for this experiment is a retinally oriented image projected over the <strong>inner</strong> patch, centered at (310, 0) µm, with x from 175 to 445 and y from −80 to 80 µm. It is independent of the normal phototransduction calculation. A movie frame supplies an image to a single-pulse experiment.</p>
+<p>The lesion is explicit. The model removes photoreceptor drive, omits rods, cones, Müller and pigment epithelial cells as electrical observations, and cuts neuronal arbors at the outer edge of the inner nuclear layer. Field samples remain at <strong>4,933 neuronal somas</strong>. Passive electrical responses are calculated for <strong>1,718 bipolar cells and 1,448 ganglion cells</strong>. The remaining 1,767 samples are horizontal and amacrine cells with extracellular values only. The lesion does not reproduce the rewiring, glial remodeling, spontaneous activity or progressive cell loss of a particular disease.</p>
+<p><strong>Why a detailed photograph can lose its structure.</strong> With a centered, entirely white input, this patch drives one camera-controlled epiretinal contact, one suprachoroidal contact, or 11 photovoltaic pixels including partially illuminated edges. A dark image drives none. An image split into opposite bright and dark halves moves the photovoltaic drive centroid from −68.57 to +68.57 µm relative to center. Enlarging the displayed heat map adds no independent samples. An optical image can vary at individual expressing somas within this model, subject to the assumed illumination profile.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Comparison</th>
+<th>Device evidence</th>
+<th>Representation here</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Epiretinal</td>
+<td><a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3926652/">Argus II geometry, Fig. 3</a> and <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3763895/">pulse description</a></td>
+<td>200 µm diameter disk, 575 µm pitch. Center or five-site square cross. Remote return at infinity.</td>
+</tr>
+<tr class="even">
+<td>Subretinal</td>
+<td><a rel="noopener" target="_blank" href="https://www.nature.com/articles/s41467-022-28125-x">PRIMA pixel structure</a>, <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10752425/">circuit</a> and <a rel="noopener" target="_blank" href="https://pulse2percept.readthedocs.io/en/stable/reference/_api/pulse2percept.implants.retina.PRIMAPivotal.html">modeled disk size</a></td>
+<td>100 µm hexagonal pitch, 28 µm active diameter. The shared hexagonal return mesh is approximated by a per-pixel annulus with assumed inner and outer radii 46 and 50 µm.</td>
+</tr>
+<tr class="odd">
+<td>Suprachoroidal</td>
+<td><a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10043502/">44-channel prosthesis</a></td>
+<td>1 mm diameter disk, nominal 1.4 mm pitch. The local seven-site comparison uses a regular triangular lattice. Paired physical returns are approximated by a remote return.</td>
+</tr>
+<tr class="even">
+<td>Optogenetic</td>
+<td><a rel="noopener" target="_blank" href="https://doi.org/10.1038/s41591-021-01351-4">Human case with amber projection</a></td>
+<td>595 nm projected light, optically sensitive ganglion cells or a hypothetical bipolar target. No applied electrical field.</td>
+</tr>
+<tr class="odd">
+<td>Hybrid</td>
+<td><a rel="noopener" target="_blank" href="https://doi.org/10.1016/j.brs.2025.103012">Experimental evidence for combined drive</a></td>
+<td>Simultaneous epiretinal pulse and 8 ms amber flash. An exploratory linear sum, with no fit to the experimental apparatus.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For camera-controlled disks the image gain is mean linear luminance in the intersection of the disk and projected frame. For photovoltaic pixels we approximate the photosensitive region by a ring between the active and return boundaries. The denominator includes its entire area. Unilluminated area is dark. Aperture integration uses midpoint samples at spacing ≤3 µm. The idealized camera mapping omits proprietary preprocessing, electrode-specific thresholds and perceptual remapping. The cluster option stimulates the nearest ring around the center simultaneously, independent of the image. No mode simulates a whole prosthesis.</p>
+<p><strong>PRIMA targets the surviving inner retina.</strong> Near-infrared illumination generates electronic current at the chip. Ionic current through the tissue can polarize bipolar cells whose terminals transmit to ganglion cells through the surviving network. It can also reach other cells. The calculation does not require a working rod or cone beneath the electrode. See <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10884765/">experimental and computational discussion of bipolar coupling</a>.</p>
+</details>
+<details><summary>Geometry and conductivities</summary><p>Coordinates increase in depth from the vitreous-facing neural surface at z = 0. Layer thicknesses follow the supplied segment at its modeled eccentricity. A planar stack is laterally infinite. Each layer has scalar, purely resistive conductivity.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Neural layer</th>
+<th style="text-align: right;">Depth in µm</th>
+<th style="text-align: right;">Layered A, S/m</th>
+<th style="text-align: right;">Layered B, S/m</th>
+<th style="text-align: right;">Uniform, S/m</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nerve fiber</td>
+<td style="text-align: right;">0–11.1</td>
+<td style="text-align: right;">0.02941</td>
+<td style="text-align: right;">0.0126</td>
+<td style="text-align: right;">0.100</td>
+</tr>
+<tr class="even">
+<td>Ganglion cell</td>
+<td style="text-align: right;">11.1–67.8</td>
+<td style="text-align: right;">0.02941</td>
+<td style="text-align: right;">0.0126</td>
+<td style="text-align: right;">0.100</td>
+</tr>
+<tr class="odd">
+<td>Inner plexiform</td>
+<td style="text-align: right;">67.8–103</td>
+<td style="text-align: right;">0.09091</td>
+<td style="text-align: right;">0.0571</td>
+<td style="text-align: right;">0.100</td>
+</tr>
+<tr class="even">
+<td>Inner nuclear</td>
+<td style="text-align: right;">103–162.1</td>
+<td style="text-align: right;">0.02500</td>
+<td style="text-align: right;">0.0147</td>
+<td style="text-align: right;">0.100</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Layered A</strong> converts experimental resistivities of 3.4, 1.1 and 4 kΩ cm from a <a rel="noopener" target="_blank" href="https://doi.org/10.64898/2026.10.13.756866">2026 preprint on ex vivo degenerated rat retina</a>. The values are uncertain cross-species estimates.</li>
+<li><strong>Layered B</strong> uses the corresponding values from <a rel="noopener" target="_blank" href="https://doi.org/10.3390/biomimetics11050307">a modeling study, Table 1</a>, which also informs the pigment barrier and choroid parameters. <strong>Uniform</strong> uses an inner-retina approximation from <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10752425/">RPSim</a>. The conductivity multiplier applies to neural tissue and modeled debris.</li>
+<li>The epiretinal electrode is separated from the nerve fiber surface by a vitreous gap, normally 20 µm at 1.5 S/m. A 20 µm effective pigment epithelium and Bruch’s membrane barrier at 0.001 S/m follows the inner nuclear layer. Choroid at 0.2779 S/m forms the distal half-space.</li>
+<li>In the photovoltaic case, debris at an assumed 0.1 S/m fills the gap between z = 162.1 µm and the chip. Its default thickness is 40 µm, informed by <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13273364/">Jensen and colleagues</a>. The chip backs the problem on the outer side. Vitreous is the distal half-space.</li>
+<li>For suprachoroidal stimulation the electrode lies beyond the same pigment barrier and an adjustable thickness of choroid, initially 300 µm. Vitreous is again the distal half-space.</li>
+</ul>
+</details>
+<details><summary>From contact to field</summary><p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math> measure distance into the medium from the active plane, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math> lateral distance from a contact, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> radial spatial frequency and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> conductivity. The solver imposes contact current density on an otherwise insulating backing. It solves <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∇</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>σ</mi><mi>∇</mi><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\nabla\cdot(\sigma\nabla\phi)=0</annotation></semantics></math> inside each layer, with continuous potential and normal current at each boundary and decay at infinity.</p>
+<p>The normalized current spectrum of a disk of radius <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>a</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>2</mn><msub><mi>J</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">D_a(k)=2J_1(ka)/(ka)</annotation></semantics></math>. For a local return spanning radii <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>, subtract <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>c</mi><mn>2</mn></msup><msub><mi>D</mi><mi>c</mi></msub><mo>−</mo><msup><mi>b</mi><mn>2</mn></msup><msub><mi>D</mi><mi>b</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>c</mi><mn>2</mn></msup><mo>−</mo><msup><mi>b</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(c^2D_c-b^2D_b)/(c^2-b^2)</annotation></semantics></math> from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>a</mi></msub><annotation encoding="application/x-tex">D_a</annotation></semantics></math>. Thus the net source at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">k=0</annotation></semantics></math> is zero for a bipolar pixel. Multiply this spectrum by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mi>ϵ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\exp[-(k\epsilon)^2/2]</annotation></semantics></math> to obtain <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F(k)</annotation></semantics></math>. Assumed Gaussian edge widths <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math> are 2 µm for the epiretinal contact, 1 µm for a pixel and 8 µm for the suprachoroidal contact. Smoothing preserves integrated current while reducing edge singularities. Real electrode current density can differ from this profile.</p>
+<p>For the normal admittance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mi>−</mi><mi>σ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>∂</mi><mi>d</mi></msub><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Y=-\sigma (\partial_d \phi)/(k\phi)</annotation></semantics></math> of one spatial mode, start with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mi>σ</mi></mrow><annotation encoding="application/x-tex">Y=\sigma</annotation></semantics></math> in the terminal half-space. Traverse each layer of thickness <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math> toward the source with reflection coefficient <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>r</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>σ</mi><mo>−</mo><mi>Y</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>σ</mi><mo>+</mo><mi>Y</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">a_r=(\sigma-Y)/(\sigma+Y)</annotation></semantics></math>. The updated admittance is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><mi>σ</mi><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>a</mi><mi>r</mi></msub><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>k</mi><mi>h</mi></mrow></msup></mrow><mrow><mn>1</mn><mo>+</mo><msub><mi>a</mi><mi>r</mi></msub><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>k</mi><mi>h</mi></mrow></msup></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+Y_{\mathrm{in}}=\sigma\frac{1-a_r e^{-2kh}}{1+a_r e^{-2kh}}.
+</annotation></semantics></math></p>
+<p>For transfer <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo>,</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T(k,d)</annotation></semantics></math> from the surface to a probe, multiply the normalized decaying and reflected mode factors through intervening layers. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T(k,0)=1</annotation></semantics></math>, the solution for signed current <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math> is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mi>I</mi><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>∞</mi></msubsup><mfrac><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo>,</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>Y</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><msub><mi>J</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>k</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>𝐄</mi><mo>=</mo><mi>−</mi><mi>∇</mi><mi>ϕ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\phi(r,d)=\frac{I}{2\pi}\int_0^\infty
+\frac{F(k)T(k,d)}{Y_{\mathrm{in}}(k)}J_0(kr)\,dk,
+\qquad \mathbf E=-\nabla\phi .
+</annotation></semantics></math></p>
+<p>Current is positive from the active contact into tissue. With distances in µm and current in µA, the integral yields volts. The API converts potential to mV and field to V/m. Superpose the signed potential and Cartesian vector components of the driven contacts <strong>before</strong> taking the field magnitude. The volume calculation ignores current produced by the cells themselves.</p>
+<p>Composite 12-point Gauss–Legendre integration resolves each radial band through <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>6.4</mn><mi>/</mi><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">k=6.4/\epsilon</annotation></semantics></math>. Deep samples drop terms above <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>d</mi><mo>=</mo><mn>23</mn></mrow><annotation encoding="application/x-tex">kd=23</annotation></semantics></math>. The solver tabulates potential, radial derivative, normal current and its radial derivative. Bicubic Hermite interpolation gives both potential and its analytic gradient. At conductivity boundaries the field can jump. The one-sided value is taken into the next layer in the direction away from the contact. A half-space extends beyond the plotted region. The finite lookup limits are listed in API.md.</p>
+</details>
+<details><summary>Current generation</summary><p>Epiretinal and suprachoroidal contacts are ideal current sources. They generate a cathodic rectangular phase followed immediately by an anodic phase with equal duration and magnitude. The single-contact examples start at −6 µA for 0.45 ms and −65 µA for 0.5 ms, respectively. Their first-phase charges are −2.7 and −32.5 nC. These amplitudes were selected for legible small-signal responses in this particular model. The calculation omits voltage compliance, interface impedance and any safety logic.</p>
+<h3>A light-driven pixel</h3>
+<p>The 880 nm example uses a 9.8 ms pulse at a nominal projected 3 mW/mm², drawing on <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13273364/">reported PRIMA stimulation</a>. It starts from zero stored charge. It does not include periodic buildup over a pulse train.</p>
+<ol type="1">
+<li>Two series photodiodes are represented by a photocurrent source with an assumed illuminated area of 1,800 µm² per diode, responsivity <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10884765/">0.5 A/W</a> and an idealized joint forward-voltage clamp of 800 mV. Equal illumination is assumed. In series the generated currents do not add. The nominal source current is 2.70 µA.</li>
+<li>The source, clamp and 720 kΩ shunt resistance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>s</mi></msub><annotation encoding="application/x-tex">R_s</annotation></semantics></math> are in parallel with a series path through active electrode capacitance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>a</mi></msub><annotation encoding="application/x-tex">C_a</annotation></semantics></math>, tissue resistance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>e</mi></msub><annotation encoding="application/x-tex">R_e</annotation></semantics></math> and return capacitance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>r</mi></msub><annotation encoding="application/x-tex">C_r</annotation></semantics></math>. Electrode capacitance uses 6 mF/cm² times geometric area, following <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10752425/">RPSim</a>. The series capacitance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><msub><mi>C</mi><mi>a</mi></msub><msub><mi>C</mi><mi>r</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>a</mi></msub><mo>+</mo><msub><mi>C</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C=C_a C_r/(C_a+C_r)</annotation></semantics></math> is 24.46 nF.</li>
+<li>The model calculates spreading resistance from current-weighted surface potential. With distances here converted to meters, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>e</mi></msub><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>∫</mo><mi>F</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>/</mi><msub><mi>Y</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>k</mi></mrow><annotation encoding="application/x-tex">R_e=(2\pi)^{-1}\int F(k)^2/Y_{\mathrm{in}}(k)\,dk</annotation></semantics></math> in ohms. This incorporates the layer stack and both poles of one pixel. The electrical field from other pixels adds in tissue. The circuit omits inter-pixel impedances and current redistribution through the actual mesh.</li>
+<li>Before clamping, electrode current starts at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">h</mi></mrow></msub><msub><mi>R</mi><mi>s</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>s</mi></msub><mo>+</mo><msub><mi>R</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">I_{\mathrm{ph}}R_s/(R_s+R_e)</annotation></semantics></math> and decays with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>s</mi></msub><mo>+</mo><msub><mi>R</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">\tau=(R_s+R_e)C</annotation></semantics></math>. Once terminal voltage <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><msub><mi>R</mi><mi>e</mi></msub><mo>+</mo><mi>Q</mi><mi>/</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">I R_e+Q/C</annotation></semantics></math> reaches the clamp, current decays with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><msub><mi>R</mi><mi>e</mi></msub><mi>C</mi></mrow><annotation encoding="application/x-tex">\tau_f=R_e C</annotation></semantics></math>. Immediate clamping limits the initial current to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></msub><mi>/</mi><msub><mi>R</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">V_{\mathrm{clamp}}/R_e</annotation></semantics></math>. At light offset, discharge starts at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>Q</mi><mi>/</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">-Q/\tau</annotation></semantics></math> and decays with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>. The limiting integrated current over the entire pulse and tail is zero.</li>
+</ol>
+<p>For the nominal medium, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>e</mi></msub><mo>=</mo><mn>186.13</mn></mrow><annotation encoding="application/x-tex">R_e=186.13</annotation></semantics></math> kΩ, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>22.16</mn></mrow><annotation encoding="application/x-tex">\tau=22.16</annotation></semantics></math> ms and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><mn>4.55</mn></mrow><annotation encoding="application/x-tex">\tau_f=4.55</annotation></semantics></math> ms. Active current starts at +2.145 µA. The clamp engages at 6.656 ms, with +15.94 nC delivered by the end of illumination. The 143 ms display window includes just over six recovery time constants. Less than 0.25% of the first-phase charge remains. A restored zero net charge does not establish electrode safety.</p>
+<p>For a spatial image the nominal waveform is solved once and multiplied by each aperture gain. This preserves the input pattern and local current balance. It approximates all pixels with the same relative clipping and discharge history. A more faithful array calculation would solve the measured current–voltage relations at each illumination level with the shared mesh, electrode capacitances, charge history and mutual coupling.</p>
+</details>
+<details><summary>From voltage outside a cell to voltage across its membrane</summary><p>A uniform shift of extracellular potential drives no current inside a sealed passive tree. Spatial differences along conducting branches are what matter here. The browser evaluates a reduced representation of the following calculation.</p>
+<p><strong>Anatomy.</strong> The reduction starts with 542,805 tapered segments in the bipolar and ganglion populations. Node keys combine the original cell ID and packed 3-D coordinate, quantized at 0.01 µm. Radii have 0.001 µm resolution. Connections are checked against their parent endpoints. Segments crossing z = 162.1 µm are trimmed and more distal branches removed, leaving <strong>503,498 segments plus 3,166 roots</strong>. Sealed tips include the modeled axon cuts at x = −132 µm. The finite truncation can change a cell's response.</p>
+<p><strong>Passive properties.</strong> Each segment of length <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math> and radii <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mn>0</mn></msub><mo>,</mo><msub><mi>r</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">r_0,r_1</annotation></semantics></math> has axial conductance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><msub><mi>r</mi><mn>0</mn></msub><msub><mi>r</mi><mn>1</mn></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo>ℓ</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\pi r_0r_1/(\rho_i\ell)</annotation></semantics></math> in consistent units. Half its lateral frustum area is assigned to each endpoint. An ellipsoid surface approximation with exponent 1.6075 adds soma area. Intracellular resistivity of 150 Ω cm and specific capacitance of 1 µF/cm² are assumptions informed by <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10948023/">compartmental electrical stimulation models</a>. Axial taper and position are resolved. Soma interiors, branch overlaps, fine boutons and area occupied by overlapping structures are approximated.</p>
+<p>The local leak conductance is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub><mo>=</mo><msub><mi>C</mi><mi>i</mi></msub><mi>/</mi><msub><mi>τ</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">G_i=C_i/\tau_m</annotation></semantics></math>. Time constants follow the parent network model and remain uniform across each tree. The values are 128/15 ms for midget ganglion, 100/15 ms for parasol, 9.5 ms for ON bipolar, 7 ms for OFF bipolar and 14 ms for rod bipolar.</p>
+<p><strong>Forcing and readout.</strong> Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math> be the symmetric graph Laplacian of axial conductances, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math> diagonal capacitance and leak, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math> extracellular voltage at all nodes and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math> the membrane perturbation. From conservation of current,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mover><mi>v</mi><mo accent="true">̇</mo></mover><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>G</mi><mo>+</mo><mi>L</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>v</mi><mo>=</mo><mi>−</mi><mi>L</mi><mi>ϕ</mi><mo>,</mo><mspace width="1.0em"></mspace><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><mi>y</mi><mo>=</mo><msup><mi>w</mi><mi>T</mi></msup><mi>v</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+C\dot v+(G+L)v=-L\phi,\quad v(0)=0,\quad y=w^T v .
+</annotation></semantics></math></p>
+<p>The observation vector <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math> selects a ganglion soma or averages the locations of all outgoing bipolar graph rows. The largest discrepancy between an output coordinate and its matched node was 0.0084 µm or less. An edge can stand for more than one biological contact. The bipolar result is an average terminal voltage, without a calcium or vesicle-release model. The field inspection panel also reports extracellular quantities at the <strong>soma</strong>.</p>
+<p><strong>Reduction.</strong> For real Laplace variable <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>, set <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mi>s</mi><mi>C</mi><mo>+</mo><mi>G</mi></mrow><annotation encoding="application/x-tex">D=sC+G</annotation></semantics></math>. The vector multiplying extracellular voltage for observation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math> is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>D</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mi>L</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>w</mi><mo>−</mo><mi>w</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+h(s) = D(D+L)^{-1}w-w .
+</annotation></semantics></math></p>
+<p>reduce.py eliminates branches from tips to roots and back-solves over the full trees for DC and 15 logarithmically spaced values of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> from 0.055 to 750 ms⁻¹. Before compression, the largest absolute residual for a spatially constant input was <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>15</mn></mrow></msup></mrow><annotation encoding="application/x-tex">3.2\times10^{-15}</annotation></semantics></math> or less. A common time basis of 16 stable real poles spans 0.0018 to 14 ms. A least-squares projection fits elementary decays over 0.005 to 100 ms while preserving DC before quantization. The first few microseconds of a step remain under-resolved.</p>
+<p>For spatial compression the positive part <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mi>L</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>w</mi></mrow><annotation encoding="application/x-tex">D(D+L)^{-1}w</annotation></semantics></math> is pooled at DC-weighted centroids in each cell and voxel. For z &lt; 25 µm and z &gt; 126 µm, lateral voxels are 5 µm with respective depth steps of 4 and 3 µm. The middle region uses 13 × 13 × 6.5 µm. The subtractive bipolar output terms are stored separately. Soma terms vanish after referencing each field sample to its own soma. A total of <strong>110,922 spatial samples</strong> carry 16 signed square-root-encoded coefficients each. At run time, electrode potentials at these samples are projected onto the 16 poles per cell. Each pole is convolved analytically with each constant or exponential pulse segment. Responses can be evaluated in any time order.</p>
+<p>If the table is unavailable, the application identifies a fallback. It uses a soma and an arbor pole with axial coupling determined by center distance and assumed radii 0.53 µm for ganglion and 0.39 µm for bipolar cells. Total leaks are 15 and 1 nS. The observed pole receives 49% of leak for midget, 18% for parasol and 44% for bipolar cells. This separate approximation has substantially less anatomical information. The reported cable checks below use the full installed table.</p>
+<p><strong>Axonal diagnostic.</strong> Sample the supplied ganglion axon paths at 12 µm arc-length spacing and calculate <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>+</mo><mi>h</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>2</mn><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>−</mo><mi>h</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>/</mi><msup><mi>h</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">[\phi(s+h)-2\phi(s)+\phi(s-h)]/h^2</annotation></semantics></math>. Report the signed value of largest magnitude in µV/µm² and its arc position. A bent trajectory contributes to the second difference. This activating-function proxy does not establish the site of spike initiation, and it is never added a second time to the cable response.</p>
+</details>
+<details><summary>Light-sensitive cells</summary><p>For a single amber spot of 1/e² radius <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>, irradiance is multiplied by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mn>2</mn><msup><mi>r</mi><mn>2</mn></msup><mi>/</mi><msup><mi>a</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\exp[-2r^2/a^2]</annotation></semantics></math> and by an assumed depth factor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mn>0.002</mn><mo>max</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\exp[-0.002\max(z,0)]</annotation></semantics></math> with lengths in µm. A cluster adds two spots at ±1.6 radii and caps the sum at the specified peak. Image mode uses projected linear luminance. There is no wavelength-dependent scattering or correction for the patient’s ocular media.</p>
+<p>The 595 nm photon flux per cm² per second is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mn>0.1</mn><msub><mi>I</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">t</mi></mrow></msub><mi>λ</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>h</mi><mi>c</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F=0.1 I_{\mathrm{opt}}\lambda/(hc)</annotation></semantics></math> for incident irradiance in mW/mm². An effective two-state gate has</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>15.8</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>k</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><msub><mi>k</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>F</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2.2</mn><mo>×</mo><msup><mn>10</mn><mn>16</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mn>0.78</mn></msup><mo>,</mo><mspace width="1.0em"></mspace><mover><mi>p</mi><mo accent="true">̇</mo></mover><mo>=</mo><msub><mi>k</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>k</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><mi>p</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+k_{\mathrm{off}}=1/(15.8\ \mathrm{ms}),\quad
+k_{\mathrm{on}}=k_{\mathrm{off}}\left(F/(2.2\times10^{16})\right)^{0.78},\quad
+\dot p=k_{\mathrm{on}}(1-p)-k_{\mathrm{off}}p.
+</annotation></semantics></math></p>
+<p>The closing time is informed by <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3943671/">ChrimsonR characterization</a>. The half-response and exponent are illustrative. The steady-state inward current scale matches <strong>143.6 pA at 3 × 10¹⁷ photons cm⁻² s⁻¹</strong>, one experimental anchor from <a rel="noopener" target="_blank" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8671818/">macaque ganglion cells, Fig. 1D</a>. That study reports substantial variation across 12 cells. The model does not estimate a human dose response.</p>
+<p>The inward-negative current proxy scales with open fraction and the expression setting, which multiplies amplitude equally across target cells. The optional bipolar comparison uses 10% of the ganglion current scale as an assumption. The light-induced voltage follows <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>m</mi></msub><mover><mi>v</mi><mo accent="true">̇</mo></mover><mo>+</mo><mi>v</mi><mo>=</mo><mi>−</mi><msub><mi>I</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi></mrow></msub><mi>/</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">\tau_m\dot v+v=-I_{\mathrm{photo}}/G</annotation></semantics></math>, with effective leaks of 15 nS for ganglion cells and 1 nS for bipolar cells. This whole-cell approximation omits local channel distribution, varying driving force, desensitization, heterogeneous transduction and feedback into the extracellular field. Hybrid mode adds this voltage to the passive electrical perturbation. Any spike threshold or network nonlinearity belongs to the subsequent laboratory simulation.</p>
+</details>
+<details><summary>Numerical checks and sensitivity</summary><p>Two different questions matter. First, does the code solve the stated equations? Second, do those equations predict responses of a particular retina? These checks address the first question. The three conductivity scenarios illustrate why the second remains open.</p>
+<h3>Field and waveform</h3>
+<p>verify.cjs checks Bessel functions against independent reference values, analytic axis potentials of disks and rings in a homogeneous half-space, a two-layer image series, continuity of potential and normal current, spatial derivatives, net surface current, temporal charge, optical gating, image symmetry, population masks and hybrid superposition.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th style="text-align: right;">Result for bundled data</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Maximum relative axial field discrepancy against ideal sharp-edged disks</td>
+<td style="text-align: right;">0.0372%</td>
+</tr>
+<tr class="even">
+<td>Corresponding discrepancy for a disk with an annular return</td>
+<td style="text-align: right;">0.479%</td>
+</tr>
+<tr class="odd">
+<td>Largest absolute net current error on source plane, as a fraction of one pole</td>
+<td style="text-align: right;">0.00000425</td>
+</tr>
+<tr class="even">
+<td>Largest field RMS difference relative to a 1.55× refined discretization</td>
+<td style="text-align: right;">0.00130%</td>
+</tr>
+<tr class="odd">
+<td>Largest absolute field difference at those probes</td>
+<td style="text-align: right;">0.0393 V/m</td>
+</tr>
+<tr class="even">
+<td>Maximum discrepancy in optical polarization versus separate forward integration</td>
+<td style="text-align: right;">0.000028 mV</td>
+</tr>
+</tbody>
+</table></div>
+<p>The ideal-axis references omit the edge blur used numerically. The refined comparison samples 2,997 radius–depth locations in the neural slab per electrical geometry at default gaps. Refinement increases the resolution of both the spatial lookup and frequency quadrature. Neither the convergence figures nor the axis checks bound the error of the biological assumptions.</p>
+<h3>Independent volume-conductor check</h3>
+<p>The optional <code>--volume</code> check solves the same axisymmetric problem by a second method in verify_cable.py. A finite-volume mesh uses annular cells, with faces on each layer boundary and conductances based on the series resistance of adjacent half-cells. A remote zero-voltage wall at 1,000,000 µm approximates decay at infinity. Gaussian-blurred contact flux is integrated in real space using a noncentral chi-square cumulative distribution. This calculation uses no Bessel kernels or spectral layer transfer. It shares the source geometry, drive current and material assumptions with the browser.</p>
+<p>Each comparison samples 572 points in the neural slab. The table gives the RMS difference in the two-component electric field divided by the RMS browser field. Smaller cells improve agreement in all three cases.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Geometry</th>
+<th style="text-align: right;">Coarse grid cells</th>
+<th style="text-align: right;">Coarse difference</th>
+<th style="text-align: right;">Fine grid cells</th>
+<th style="text-align: right;">Fine difference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Epiretinal</td>
+<td style="text-align: right;">33,768</td>
+<td style="text-align: right;">0.0862%</td>
+<td style="text-align: right;">129,626</td>
+<td style="text-align: right;">0.0236%</td>
+</tr>
+<tr class="even">
+<td>Photovoltaic</td>
+<td style="text-align: right;">38,280</td>
+<td style="text-align: right;">0.205%</td>
+<td style="text-align: right;">146,971</td>
+<td style="text-align: right;">0.0572%</td>
+</tr>
+<tr class="odd">
+<td>Suprachoroidal</td>
+<td style="text-align: right;">42,670</td>
+<td style="text-align: right;">0.109%</td>
+<td style="text-align: right;">164,996</td>
+<td style="text-align: right;">0.0289%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Cable reduction</h3>
+<p>verify_cable.py independently assembles the full axial matrix for 25 fixed trees and diagonalizes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo>+</mo><mi>G</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mrow><annotation encoding="application/x-tex">C^{-1/2}(L+G)C^{-1/2}</annotation></semantics></math>. The reference receives the browser’s field evaluated at <strong>every original retained node</strong>. Each eigenmode is integrated analytically against the waveform. Compared with the reduced browser calculation this tests the combined spatial pooling, temporal projection and coefficient quantization. It does not independently test the field or cell geometries.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Single centered pulse</th>
+<th style="text-align: right;">Cell–time samples</th>
+<th style="text-align: right;">Relative RMS difference</th>
+<th style="text-align: right;">Largest absolute difference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Epiretinal, 20 µm</td>
+<td style="text-align: right;">575</td>
+<td style="text-align: right;">0.334%</td>
+<td style="text-align: right;">0.0751 mV</td>
+</tr>
+<tr class="even">
+<td>Photovoltaic, 40 µm</td>
+<td style="text-align: right;">625</td>
+<td style="text-align: right;">0.158%</td>
+<td style="text-align: right;">0.0171 mV</td>
+</tr>
+<tr class="odd">
+<td>Suprachoroidal, 300 µm</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">0.162%</td>
+<td style="text-align: right;">0.0273 mV</td>
+</tr>
+</tbody>
+</table></div>
+<p>Relative RMS is the Euclidean norm of the error divided by that of the full response over all sampled trees and times. Two displaced 5 µm gap experiments and two multi-contact patterns appear in the full comparison. The largest pointwise discrepancy in those tests was 0.406 mV or less. A near-contact case reached about 93 mV in the passive equations, well outside a defensible small-signal regime. The comparison remains a mathematical stress test.</p>
+<h3>Sensitivity to uncertain tissue assumptions</h3>
+<p>For each of 1,448 ganglion somas and 1,718 bipolar outputs, compute the largest sampled absolute polarization over a pulse and recovery. The table gives the <strong>95th percentile across cells</strong> for this quantity in mV, before network processing and its numerical guard. Each pair gives <strong>ganglion / bipolar</strong>. Apart from conductivity, each device uses the same settings across columns.</p>
+<div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Default pulse</th>
+<th style="text-align: right;">Layered A</th>
+<th style="text-align: right;">Layered B</th>
+<th style="text-align: right;">Uniform</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Epiretinal</td>
+<td style="text-align: right;">5.99 / 4.90</td>
+<td style="text-align: right;">7.78 / 5.70</td>
+<td style="text-align: right;">4.21 / 4.62</td>
+</tr>
+<tr class="even">
+<td>Photovoltaic</td>
+<td style="text-align: right;">0.374 / 6.00</td>
+<td style="text-align: right;">0.492 / 6.70</td>
+<td style="text-align: right;">0.276 / 3.55</td>
+</tr>
+<tr class="odd">
+<td>Suprachoroidal</td>
+<td style="text-align: right;">4.78 / 9.65</td>
+<td style="text-align: right;">9.28 / 14.33</td>
+<td style="text-align: right;">2.15 / 4.11</td>
+</tr>
+</tbody>
+</table></div>
+<p>At fixed Layered A conductivity, increasing the photovoltaic gap from 10 to 80 µm lowers the bipolar value from 22.69 to 1.76 mV. Increasing the epiretinal gap from 5 to 100 µm lowers the ganglion value from 17.69 to 1.19 mV. The highest values should be treated cautiously because channels, active currents and nonlinear feedback are absent. The examples use different source powers, areas and durations. They do not rank devices or estimate how many cells fire.</p>
+<p>At the default settings one photovoltaic target exceeds the downstream model’s ±12 mV perturbation guard. The other four default cases have no such excursion at the checked times. A spike count after this guard should always be interpreted alongside the unclipped trace. See raw field, residual and sensitivity values.</p>
+</details>
+<details><summary>What would improve the model?</summary><div class="vl-hscroll"><table>
+<thead>
+<tr class="header">
+<th>Current source of uncertainty</th>
+<th>Most informative next measurement or test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Flat layers, uncertain resistivity, no fiber anisotropy</td>
+<td>Registered OCT and implant localization, a measured impedance spectrum and a 3-D anisotropic volume-conductor comparison.</td>
+</tr>
+<tr class="even">
+<td>Uniform contact current and simplified returns</td>
+<td>Electrode-specific current density, encapsulation and edge geometry, actual returns and neighboring contact impedances.</td>
+</tr>
+<tr class="odd">
+<td>Approximate photoelectric circuit</td>
+<td>Measured I–V curves across light levels, double-layer impedance, pulse history and shared return currents.</td>
+</tr>
+<tr class="even">
+<td>Geometric lesion and reused trees</td>
+<td>Disease-stage histology, cell-type counts and independently traced neurites and axon initial segments from the modeled retinal location.</td>
+</tr>
+<tr class="odd">
+<td>Linear passive cables and sealed ends</td>
+<td>Extended axon trajectories, active membrane channels, presynaptic calcium and release dynamics, recording-based thresholds and latency distributions.</td>
+</tr>
+<tr class="even">
+<td>Optical gate and hybrid sum</td>
+<td>Measured local light fields, heterogeneous expression, dark recovery and paired optical–electrical recordings across relative timing.</td>
+</tr>
+<tr class="odd">
+<td>Small image patch, single-pulse presentation</td>
+<td>Larger tessellated target regions with calibrated camera and projector optics, eye movement, repeated stimulation and adaptation.</td>
+</tr>
+<tr class="even">
+<td>Downstream percept and cortex</td>
+<td>Independently measured ganglion output, pathway-specific transmission, cortical responses and held-out behavioral data. A retinotopic display alone cannot validate a percept.</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<details><summary>Provenance and reproduction</summary><p>The input graph uses seed 171224 and 34,502 directed connection rows. Generated instances reuse transformed and reconnected tracing templates. Ganglion branches derive from digitized projections in <a rel="noopener" target="_blank" href="https://doi.org/10.1523/JNEUROSCI.13-12-05334.1993">Dacey 1993</a>, including six midget examples and one rescaled parasol example. Cone bipolar terminal branching uses human recoverin-positive cells NMO_53302–53306. Their OFF morphology also serves as an ON proxy. The wider retinal graph incorporates AII templates NMO_53277–53281. These Kántor archive data are from <a rel="noopener" target="_blank" href="https://neuromorpho.org/">NeuroMorpho.Org</a> (RRID SCR_002145), <a rel="noopener" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See <a rel="noopener" target="_blank" href="https://doi.org/10.1007/s00429-016-1360-4">Kántor et al. 2017</a>, <a rel="noopener" target="_blank" href="https://doi.org/10.1007/s00441-016-2376-z">Kántor et al. 2016</a> and <a rel="noopener" target="_blank" href="https://doi.org/10.1096/fba.2024-00048">Tecuatl et al. 2024</a>. The reduction trims supplied trees, adds assumed electrical parameters and produces new transfer coefficients. The source reconstructions remain unchanged.</p>
+</details>
+</div>

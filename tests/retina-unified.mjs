@@ -44,6 +44,10 @@ import {
   primaTransfer,
 } from "../src/lib/retina-lab/engine.mjs";
 import { decodePerceptReference } from "../src/lib/retinal-implant/percept.mjs";
+import {
+  arrayTechnology, localMode, captureVisionFrame, projectVisionFrame,
+  fieldMarkers, sitesCsv,
+} from "../src/lib/retina-lab/vision-bridge.mjs";
 import { simulateExperiment as oldElectrical } from "../src/lib/retinal-implant/engine.mjs";
 import { simulateExperiment as oldPrima } from "../src/lib/prima/engine.mjs";
 import { exportExperiment as exportOldElectrical } from "../src/lib/retinal-implant/model.mjs";
@@ -119,6 +123,66 @@ test("electrical and photovoltaic encoding both select the same visual quadrant"
   c.placement.rotationDeg = 180;
   const rotated = projectPrima(scene, c, 32);
   assert(rotated.values[8 * 32 + 8] > 0.9);
+});
+test("frozen frame transfer preserves orientation, field position, aspect ratio and light integral", () => {
+  assert.throws(() => arrayTechnology("supra"), /No whole-array/);
+  assert.throws(() => captureVisionFrame(() => NaN), /missing light/);
+  let calls = 0;
+  const frame = captureVisionFrame((x, y) => {
+    ++calls;
+    return Number(x < 310 && y < 0);
+  });
+  for (const [scale, size, center] of [["native", 0.94, 3.4], ["projected", 8, 0], ["wide", 20, 0]]) {
+    const c = fast();
+    Object.assign(c.scene, projectVisionFrame(frame, scale));
+    const image = c.scene.customImage;
+    const fraction = (size / c.scene.fieldDeg) ** 2 * (160 / 270) / 4;
+    close(sum(image.values) / image.values.length, fraction);
+    const scene = sceneImage(c);
+    let x = 0, y = 0;
+    scene.values.forEach((v, i) => {
+      x += v * ((i % scene.width + 0.5) / scene.width - 0.5);
+      y += v * (0.5 - (Math.floor(i / scene.width) + 0.5) / scene.height);
+    });
+    close(x * c.scene.fieldDeg / sum(scene.values), center - size / 4, 0.007);
+    close(y * c.scene.fieldDeg / sum(scene.values), size * (160 / 270) / 4, 0.007);
+  }
+  assert.equal(calls, 270 * 160);
+});
+test("site inspector uses solver coordinates and exports sites outside the image", async () => {
+  const frame = captureVisionFrame((x, y) => Number(x < 310 && y < 0));
+  for (const mode of ["argus", "prima", "opto", "hybrid"]) {
+    const c = fast(arrayTechnology(mode));
+    assert.equal(localMode(c.modality), mode);
+    Object.assign(c.scene, projectVisionFrame(frame, "projected"));
+    const result = await simulate(c, reference);
+    const sites = fieldMarkers(result);
+    assert.equal(sites.count, mode === "prima" ? 378 : mode === "opto" ? 225 : 60);
+    const csv = sitesCsv(sites).trim().split("\r\n");
+    assert.equal(csv.length, sites.count + 1);
+    assert(csv[1].includes(result.experimentId));
+    for (const p of sites.all) {
+      if (p.inFrame) close(p.center, sampleRetinal(result.scene, p.xUm, p.yUm, sites.span));
+      else assert.equal(p.center, null);
+    }
+    assert(sites.all.every(p => p.values.every(Number.isFinite)));
+    assert(sites.lit > 0 && sites.lit < sites.count);
+    if (result.electrical) {
+      assert(sites.markers.length < sites.count);
+      assert.equal(sites.lit, result.electrical.metrics.activeContacts);
+    }
+    if (result.photovoltaic) {
+      assert.equal(sites.lit, result.photovoltaic.metrics.illuminatedPixels);
+      const pixel = result.photovoltaic.geometry.pixels[0];
+      close(sites.all[0].xUm, placePoint(pixel, c.placement).xUm);
+    }
+    if (mode === "opto" || mode === "hybrid") {
+      const samples = fieldMarkers(result, true).all;
+      assert.equal(samples.length, result.neural.cells.length);
+      assert(samples.every((p, i) => p.values[1] === result.drive.optical[i]));
+    }
+    assert.deepEqual(parseExperiment(JSON.stringify(exportExperiment(c, result))), normalize(c));
+  }
 });
 test("strict schema rejects nonfinite values, unknown models, unsafe size and unsupported geometry", () => {
   assert.throws(() => normalize({ fidelity: "patient-validated" }));

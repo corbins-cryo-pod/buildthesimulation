@@ -84,9 +84,9 @@ export const simulationIndexGroups = [
     title: "Simulate vision and hearing",
     entries: [
       {
-        title: "Retina Laboratory",
+        title: "Vision Laboratory",
         href: "/simulations/retinal-implant/",
-        desc: "Compare retinal responses to electrical, photovoltaic and optogenetic stimulation, and inspect modeled visual percepts."
+        desc: "Trace light through the eye and 8,701 retinal neurons. Compare implant placement, electric fields and ganglion output in the unified Retina Laboratory."
       },
       {
         title: "Cochlear Implant Laboratory",

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 475" role="img" aria-labelledby="vpTitle vpDescription">
+<title id="vpTitle">A right visual field signal from the temporal retina of the left eye</title>
+<desc id="vpDescription">Superior view. The gold retinal ganglion axon runs through the optic nerve and continues on the same side of the optic chiasm to the left lateral geniculate nucleus. A second neuron projects in aqua from the LGN through the optic radiation to visual cortex in the left occipital lobe. The diagram combines several depths and illustrates the pathway without specifying fiber positions.</desc>
+<defs>
+  <path id="vpOutline" d="M389 136 C389 117 376 107 362 108 C351 101 335 104 327 110 C315 108 306 112 297 119 C282 118 271 126 265 139 C252 141 243 151 243 162 C230 166 223 178 224 190 C211 198 209 215 211 226 C202 236 202 252 205 264 C198 275 201 289 207 301 C201 314 207 328 215 335 C212 348 219 359 228 364 C228 379 239 391 249 393 C250 409 265 418 277 419 C286 432 301 438 315 436 C326 450 341 452 354 449 C373 457 389 444 388 428 C390 404 383 380 388 350 C389 312 384 283 387 254 C389 218 385 169 389 136 Z"/>
+  <path id="vpFolds" d="M362 108 Q369 111 371 123 C374 140 362 145 366 166 M327 110 Q342 111 346 121 C350 132 338 145 347 153 M297 119 Q313 118 317 130 C323 144 305 149 310 161 M265 139 Q273 139 280 147 C289 159 271 174 281 185 M243 162 Q252 159 259 166 M224 190 Q239 179 251 193 C267 209 257 224 276 223 C286 223 291 212 299 212 M211 226 Q226 216 239 223 C255 231 246 246 265 253 M205 264 C211 257 219 253 231 256 Q247 261 242 278 M207 301 Q221 287 237 293 C249 301 250 318 270 315 M215 335 Q213 322 230 319 M228 364 Q236 340 248 341 Q255 341 259 351 M249 393 Q244 375 260 371 C273 368 290 377 294 393 M277 419 Q281 408 276 400 M315 436 C322 426 319 414 332 407 M354 449 Q342 440 344 426 M388 428 Q380 416 372 419 M386 382 Q369 372 360 384 M387 328 Q380 338 370 338 M387 283 Q376 279 374 269 M389 136 Q383 132 381 141
+  M282 138 C286 121 308 128 300 143 C292 159 296 174 307 182 M340 123 C326 119 328 137 319 148 M355 117 Q362 130 353 139 M239 177 C260 169 257 193 273 195 C294 197 287 171 301 176 M265 152 Q269 163 263 175 M228 212 C226 194 243 194 246 207 M253 201 Q276 216 290 201 C296 194 306 194 313 197 M215 245 Q224 231 237 241 M242 250 Q249 256 253 266 Q264 283 279 273 M212 278 C218 257 238 271 232 284 M219 294 Q206 307 215 316 M240 294 Q245 280 260 288 M231 301 C226 313 247 317 244 330 Q242 336 232 338 M228 331 Q217 345 223 350 M253 317 C253 329 263 324 270 337 Q278 347 269 357 C258 367 245 357 239 370 M257 343 Q249 347 249 358 M272 337 C288 335 286 356 297 367 M257 385 C265 373 274 385 281 391 C292 399 285 412 298 414 Q311 414 316 408 M281 372 C299 380 311 374 319 386 M311 410 Q304 408 306 396 M294 424 C306 430 303 417 317 417 M327 433 C341 433 329 412 345 405 M354 433 C365 443 383 431 376 424 M371 397 C366 405 354 397 348 389 M345 374 C348 361 368 373 373 355 M362 335 Q350 335 347 350 M328 356 L339 364 Q349 372 348 385 M319 385 C321 400 341 394 336 384 M383 303 Q366 290 355 305 M368 315 Q379 313 376 300 M298 222 Q310 216 313 234 M275 255 Q284 247 277 236 M338 304 Q350 301 354 287 M346 322 Q336 319 328 325 M308 344 Q299 334 303 324 M278 305 Q285 305 289 311 M290 257 Q303 259 306 248 M379 166 Q369 179 371 188"/>
+  <g id="vpHemisphere">
+    <use xlink:href="#vpOutline" fill="#122e36" stroke="#5a8487" stroke-width="1.65"/>
+    <path fill="#183740" d="M380 157 Q340 123 289 169 Q244 215 246 270 Q254 327 300 363 Q357 426 375 410 Q374 350 375 319 Q360 230 380 157Z"/>
+    <use xlink:href="#vpFolds" fill="none" stroke="#375d66" stroke-width="1.65" stroke-linecap="round"/>
+    <path d="M381 153 C358 136 333 153 314 177 C297 199 305 273 319 290 C330 305 358 305 356 346 C355 366 367 385 374 394 C366 372 369 356 369 342 C372 298 342 289 339 270 Q324 226 344 194 Q350 181 367 180 Z" fill="#0b2029" stroke="#3a626c" stroke-width="1.1"/>
+    <path d="M374 214 C356 196 337 207 330 233 C322 269 345 284 365 272 C383 262 386 229 374 214Z" fill="#24454b" stroke="#547279" stroke-width="1.5"/>
+    <path d="M352 214 C344 224 344 236 349 245 Q360 258 367 260 M371 219 Q382 247 358 251 M342 252 Q343 271 360 267" fill="none" stroke="#496b70" stroke-width="1.4"/>
+  </g>
+  <g id="vpEye">
+    <path d="M267 24 C261 29 253 40 254 52 C254 76 272 94 296 94 C319 94 338 76 338 52 C338 40 331 29 325 24 Q313 7 296 7 Q279 7 267 24Z" fill="#112f3d" stroke="#91b0b4" stroke-width="2.5"/>
+    <path d="M265 29 C253 49 261 81 286 86 Q309 90 323 73 C331 62 335 44 327 29" fill="#0c222e" stroke="#6695a0" stroke-width="3.5"/>
+    <path d="M266 28 Q280 12 296 12 Q314 12 326 28 Q312 23 296 24 Q278 24 266 28Z" fill="#236578"/>
+    <path d="M265 32 C268 24 277 22 285 23 L289 28 Q282 33 278 39 Q270 43 265 32 M327 32 C324 24 315 22 307 23 L303 28 Q310 33 314 39 Q322 43 327 32" fill="#427e86" stroke="#81abae" stroke-width="1"/>
+    <path d="M278 35 Q296 21 314 35 Q306 52 296 52 Q285 52 278 35Z" fill="#296778" stroke="#aadbdc" stroke-width="1.5"/>
+    <path d="M274 30 L287 23 M318 30 L305 23" fill="none" stroke="#a5c9cb" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M261 46 Q259 77 287 85 Q300 89 309 83 Q334 71 331 46" stroke="#8dad9e" fill="none" stroke-width="1.5"/>
+    <ellipse cx="307" cy="85" rx="5.2" ry="2.5" fill="#bed1cc" transform="rotate(-20 307 85)"/>
+  </g>
+  <path id="vpBundle" d="M307 85 C324 113 359 130 369 163 C377 190 339 198 326 237 Q323 243 320 250"/>
+  <path id="vpCrossed" d="M312 83 C331 113 363 124 375 157 C378 169 401 167 408 180 C416 193 446 205 453 241 L458 251"/>
+  <path id="vpCrossAlt" d="M312 83 C331 113 365 122 377 156 C383 176 404 163 414 185 C422 201 447 207 456 245 L460 252"/>
+  <g id="vpFan" fill="none" stroke="currentColor">
+    <path d="M310 255 C282 231 263 218 257 248 C249 302 295 340 340 386 Q367 413 377 428 M313 256 C289 240 266 228 265 258 C263 295 302 336 337 374 Q366 408 378 425 M313 257 C289 250 277 245 276 267 C275 301 311 337 352 390 Q370 410 376 422 M309 260 C289 267 285 277 288 292 C301 337 370 394 377 420 M312 257 C310 283 324 315 341 341 Q373 397 377 416 M315 260 C325 289 357 310 363 344 Q371 392 378 415 M316 259 C326 280 361 304 367 343 Q373 375 379 412"/>
+  </g>
+  <path id="vpV1" d="M382 396 Q376 400 374 409 Q371 421 354 435 Q379 447 384 426Z"/>
+</defs>
+<rect width="780" height="475" fill="#081820"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+  <use xlink:href="#vpHemisphere"/>
+  <use xlink:href="#vpHemisphere" transform="translate(780) scale(-1 1)"/>
+  <use xlink:href="#vpV1" fill="#216b6a" stroke="#71d6c3" stroke-width="1.3"/>
+  <use xlink:href="#vpV1" transform="translate(780) scale(-1 1)" fill="#305762" stroke="#6a9299" stroke-width="1.3"/>
+  <use xlink:href="#vpFan" stroke-width="1.9" color="#467d7e" opacity=".85"/>
+  <use xlink:href="#vpFan" transform="translate(780) scale(-1 1)" stroke-width="1.9" color="#466770"/>
+  <g fill="none" stroke="#07161f" stroke-width="18">
+    <use xlink:href="#vpBundle"/>
+    <use xlink:href="#vpBundle" transform="translate(780) scale(-1 1)"/>
+    <path d="M371 169 H409" stroke-width="23"/>
+  </g>
+  <g fill="none" stroke="#395d67" stroke-width="14">
+    <use xlink:href="#vpBundle"/>
+    <use xlink:href="#vpBundle" transform="translate(780) scale(-1 1)"/>
+    <path d="M371 169 H409" stroke-width="19"/>
+  </g>
+  <g fill="none" stroke="#77939b" stroke-width="1.7">
+    <use xlink:href="#vpCrossed"/>
+    <use xlink:href="#vpCrossAlt"/>
+    <use xlink:href="#vpCrossed" transform="translate(780) scale(-1 1)"/>
+    <use xlink:href="#vpCrossAlt" transform="translate(780) scale(-1 1)"/>
+    <use xlink:href="#vpBundle" transform="translate(780) scale(-1 1)"/>
+    <path d="M478 87 C460 115 421 130 415 162 C407 189 448 199 458 232 L464 250 M310 86 C326 113 362 129 372 163 C380 190 340 201 329 237 L323 251" stroke="#557b84"/>
+  </g>
+  <use xlink:href="#vpEye"/>
+  <use xlink:href="#vpEye" transform="translate(780) scale(-1 1)"/>
+  <g fill="#234852" stroke="#688f94" stroke-width="1.5">
+    <ellipse rx="16" ry="10" cx="318" cy="254" transform="rotate(-37 318 254)"/>
+    <ellipse rx="16" ry="10" cx="462" cy="254" transform="rotate(37 462 254)"/>
+  </g>
+  <g fill="none" stroke="#80a8aa" stroke-width="1">
+    <path d="M451 250 Q459 250 465 263 M457 245 Q468 249 470 260 M449 255 Q456 256 459 264"/>
+    <path d="M327 246 Q321 245 316 254 Q313 261 305 260 M329 251 Q321 250 320 258 Q319 264 311 266"/>
+  </g>
+  <path d="M293 85 Q298 89 307 85 C324 113 359 130 369 163 C377 190 339 198 326 237 Q323 243 320 250" stroke-width="7" fill="none" stroke="#553c28" opacity=".8"/>
+  <path id="rgcRoute" d="M293 85 Q298 89 307 85 C324 113 359 130 369 163 C377 190 339 198 326 237 Q323 243 320 250" stroke-width="3.5" fill="none" stroke="#ffc26b"/>
+  <circle cx="293" cy="85" r="5.6" stroke="#ffcd82" stroke-width="2.4" fill="#081820"/>
+  <circle cx="320" cy="250" r="4" fill="#ffd393"/>
+  <path d="M313 257 C299 268 298 291 310 319 C331 356 367 391 377 421" stroke-width="8" fill="none" stroke="#11363b"/>
+  <path id="lgnRoute" d="M313 257 C299 268 298 291 310 319 C331 356 367 391 377 421" stroke-width="3.5" fill="none" stroke="#64f0d8"/>
+  <circle cx="313" cy="257" r="4" fill="#8af8e1"/>
+  <circle cx="377" cy="421" r="5.2" fill="#0b302f" stroke="#91ffea" stroke-width="2.4"/>
+  <g stroke-width="1.1">
+    <path d="M6 0 L-5 -4.6 L-3 0 L-5 4.6 Z" transform="translate(327 109) rotate(45)" fill="#ffcf8d" stroke="#ffcf8d"/>
+    <path d="M6 0 L-5 -4.6 L-3 0 L-5 4.6 Z" transform="translate(339.5 212.55) rotate(128)" fill="#ffcf8d" stroke="#ffcf8d"/>
+    <path d="M6 0 L-5 -4.6 L-3 0 L-5 4.6 Z" transform="translate(303.5 299.5) rotate(77)" fill="#79f7df" stroke="#79f7df"/>
+    <path d="M6 0 L-5 -4.6 L-3 0 L-5 4.6 Z" transform="translate(355.3 383) rotate(54)" fill="#79f7df" stroke="#79f7df"/>
+  </g>
+  <g fill="none" stroke="#8ba9ae" stroke-width="1.2">
+    <path d="M166 69 H211 L225 85 H281 M137 130 H335 M128 201 H339 M136 253 H296 M166 328 H303 M148 426 H344"/>
+    <path d="M620 49 H535 M620 165 H425 M620 259 H484 M620 418 H544 L525 400 H494"/>
+  </g>
+  <g fill="#acc6c6">
+    <circle cx="281" cy="85" r="2.5"/><circle cx="335" cy="130" r="2.5"/><circle cx="339" cy="201" r="2.5"/><circle cx="296" cy="253" r="2.5"/><circle cx="303" cy="328" r="2.5"/><circle cx="344" cy="426" r="2.5"/>
+    <circle cx="535" cy="49" r="2.5"/><circle cx="425" cy="165" r="2.5"/><circle cx="484" cy="259" r="2.5"/><circle cx="494" cy="400" r="2.5"/>
+  </g>
+</g>
+<g font-family="Plex, 'DejaVu Sans', sans-serif" font-size="17" fill="#f8f4e7" font-weight="500">
+  <text x="16" y="49" fill="#ffcb83">Left eye</text><text x="16" y="74">Temporal retina</text>
+  <text x="16" y="135">Optic nerve</text>
+  <text x="16" y="206">Optic tract</text>
+  <text x="16" y="258">Left LGN</text><text x="16" y="280" fill="#9fbfc3" font-size="16">Thalamic relay</text>
+  <text x="16" y="333">Optic radiation</text>
+  <text x="16" y="431" fill="#89f3de">Left V1</text><text x="16" y="453" fill="#9fbfc3" font-size="16">Visual cortex</text>
+  <text x="632" y="54">Right eye</text>
+  <text x="632" y="170">Optic chiasm</text>
+  <text x="632" y="192" font-size="16" fill="#ffcb83">No crossing</text>
+  <text x="632" y="212" font-size="16" fill="#ffcb83">for this axon</text>
+  <text x="632" y="264" fill="#adc5c6">Right LGN</text>
+  <text x="632" y="423" fill="#adc5c6">Occipital lobe</text>
+</g>
+</svg>
