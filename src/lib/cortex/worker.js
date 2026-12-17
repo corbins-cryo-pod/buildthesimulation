@@ -1,6 +1,6 @@
 import { runExperiment } from './experiment.js';
 import { resultBuffers } from './buffers.js';
-import { loadActiveModels } from './model-library.js';
+import { loadActiveModels } from './browser-models.js';
 import { populationModels } from './population.js';
 import { runPopulation } from './population.js';
 self.onmessage = async ({ data }) => {

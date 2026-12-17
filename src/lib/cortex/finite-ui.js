@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {modelRegistry} from './model-registry.js';
-import {loadActiveModel} from './model-library.js';
+import {loadActiveModel} from './browser-models.js';
 import {makeActiveMorphology} from './active-morphology.js';
 import {loadFiniteContact,finiteCellConfig,prepareFiniteNodes,finiteTransfer,FINITE_MODEL} from './finite-contact.js';
 import {assessExperimentEvidence,evidenceText} from './experiment-evidence.js';

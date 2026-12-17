@@ -1,0 +1,98 @@
+.cx-ref {
+  --ref-line: color-mix(in srgb, var(--text) 25%, var(--paper));
+  margin: 2rem auto 0;
+  padding-top: .9rem;
+  border-top: 2px solid var(--rule);
+  scroll-margin-top: .5rem;
+  color: var(--text);
+  font: 15px var(--font-body);
+}
+.cx-ref-view:has(> p[role=status]) { min-height: 72dvh }
+.cx-ref-view[hidden] { display: none !important }
+.cx-ref :is(.cx-ref-heading, .cx-ref-summary, .cx-ref-related) {
+  display: flex; gap: .55rem 1rem; flex-wrap: wrap; align-items: baseline;
+}
+.cx-ref-heading { justify-content: space-between; padding-bottom: .8rem }
+.cx-ref-heading h2 { margin: 0; font-size: clamp(26px, 2.7vw, 36px) }
+.cx-ref-tabs {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+  border: 1px solid var(--rule); gap: 1px; background: var(--ref-line);
+}
+.cx-ref-tabs > a {
+  padding: .8rem .9rem;
+  background: var(--paper);
+  font: 20px var(--font-heading);
+  text-decoration: none;
+}
+.cx-ref-tabs > a span {
+  display: block; margin-top: .45rem; font: 14px var(--font-body); color: var(--muted);
+}
+.cx-ref :is(.cx-ref-tabs, .cx-ref-book nav) a:hover { background: var(--panelHover) }
+.cx-ref :is(.cx-ref-tabs, .cx-ref-book nav) a[aria-current] { color: var(--cx-on-ink, var(--paper)); background: var(--cx-ink, var(--text)) }
+.cx-ref :is(.cx-ref-tabs, .cx-ref-book nav) a:focus-visible { outline-offset: -4px }
+.cx-ref-summary { padding: .7rem .9rem; background: var(--panelStrong); border: 1px solid var(--rule); border-top: 0 }
+.cx-ref-summary span { flex: 1 1 30rem }
+.cx-ref-summary a { white-space: nowrap }
+.cx-ref-heading a, .cx-ref-summary a, .cx-ref-related a, .cx-ref-book article a { color: var(--cx-ink, var(--text)) }
+.cx-ref-related { padding: .9rem 0; font-size: 14px }
+.cx-ref-related span { font-style: italic; color: var(--muted) }
+.cx-ref-view > iframe {
+  display: block; width: 100%; height: 74vh; height: 74dvh; min-height: 360px;
+  border: 1px solid var(--rule); border-top: none; background: var(--paper);
+}
+.cx-ref-book {
+  display: grid; grid-template-columns: minmax(190px, 24%) minmax(0,1fr);
+  border-bottom: 1px solid var(--rule);
+}
+.cx-ref-book > label { display: none }
+.cx-ref-book nav { border-right: 1px solid var(--ref-line) }
+.cx-ref-book nav a {
+  display: block; padding: .6rem .85rem; text-decoration: none; font-size: 14px;
+}
+.cx-ref-book nav a + a { border-top: 1px solid var(--ref-line) }
+.cx-ref-book article {
+  padding: 1.4rem clamp(16px, 3vw, 56px); max-width: 95ch;
+  font-size: 16px; overflow-wrap: anywhere; min-width: 0;
+}
+.cx-ref-book article h3 { margin: 0 0 .75rem; font-size: clamp(24px, 2.1vw, 30px) }
+.cx-ref-book article :is(p, li, dd) { text-align: left; line-height: 1.55 !important; overflow-wrap: anywhere }
+.cx-ref-book article :is(pre, table) { display: block; max-width: 100%; overflow: auto; font-size: 14px }
+.cx-ref-book article pre { padding: 1rem; background: var(--panelStrong) }
+.cx-ref-book article summary { cursor: pointer; padding: .7rem; border: 1px solid var(--ref-line) }
+.cx-ref-book article table { border-collapse: collapse; font-variant-numeric: tabular-nums }
+.cx-ref-book article :is(td,th) {
+  text-align: left; padding: .55rem; vertical-align: top; border-bottom: 1px solid var(--ref-line);
+  min-width: 8rem; overflow-wrap: normal;
+}
+.cx-ref-book article th { background: var(--panelStrong) }
+.cx-ref-book .sources p { font-size: 14px; color: var(--muted); margin: .4rem 0 1.2rem }
+.cx-ref-view .nv { margin: 0 auto; max-width: none }
+html[data-theme=dark] .cx-ref-view .nv {
+  --rule: var(--ref-line); --pine: #b7d9cd; --sand: var(--paper);
+  color-scheme: dark; color: var(--text);
+}
+html[data-theme=dark] .cx-ref-view .nv :is(aside, nav, th, td, button, select, input:not([type=range]), p, details) {
+  background: var(--panelStrong); color: var(--text)
+}
+html[data-theme=dark] .cx-ref-view .nv :is(button.nv-primary,button[aria-pressed=true],button:hover) {
+  background: #1d6254; color: white
+}
+html[data-theme=dark] .cx-ref-view .nv .nv-cell { color: #173332 }
+html[data-theme=dark] .cx-ref-view .nv .nv-series button { background: transparent; color: var(--trace) }
+@media (max-width: 940px) {
+  .cx-ref-tabs { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .cx-ref-tabs a { font-size: 18px }
+}
+@media (max-width: 700px) {
+  .cx-ref-tabs { grid-template-columns: 1fr 1fr }
+  .cx-ref-tabs a { padding: .7rem; font-size: 17px }
+  .cx-ref-tabs a:first-child { grid-column: 1 / -1 }
+  .cx-ref-book { display: block }
+  .cx-ref-book nav { display: none }
+  .cx-ref-book > label { display: block; padding: .85rem 0 0 }
+  .cx-ref-book > label select { display: block; width: 100%; margin: .4rem 0; padding: .55rem; font-size: 16px; color: var(--text); background: var(--paper); border: 1px solid var(--rule) }
+  .cx-ref-book article { padding: .8rem 0; font-size: 15px }
+  .cx-ref-book article :is(ol,ul) { padding-left: 1.4rem }
+  .cx-ref-summary { font-size: 14px }
+  .cx-ref-related span { flex-basis: 100% }
+}

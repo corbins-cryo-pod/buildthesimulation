@@ -9,15 +9,24 @@ import {
 import { INTERFACE_VERSION, INTERFACE_COMPARISON_VERSION } from "../src/lib/cortex/interface-contract.js";
 const html = readFileSync("dist/cortex/index.html", "utf8");
 const methods = readFileSync("dist/cortex/methods/index.html", "utf8");
-assert.match(html, /From membrane to contact/);
+assert.match(html, /Cortex Laboratory/);
+assert.match(html, /Device registry/);
+assert.match(html, /Replay &amp; inspect/);
+assert.match(html, /Electrophysiology/);
+for (const id of ['methods', 'fields', 'finite-contact', 'validation', 'evidence']) {
+  assert.ok(html.includes('href="#' + id + '"'), 'Missing in-page reference ' + id);
+}
+const atlas = JSON.parse(readFileSync('dist/cortex/atlas.json', 'utf8'));
+assert.equal(atlas.length, 37);
+assert.equal(atlas.filter(item => item.kind === 'Morphology only').length, 21);
 assert.match(html, /16 distinct human specimens/);
 assert.doesNotMatch(html, /id="cx-population"|Shuffle angles|Distance cloud · default/);
 assert.doesNotMatch(html, /Exploratory passive model|Synthetic passive arbor|Passive · small synaptic response/);
 assert.match(html, /<option selected value="active-intracellular-spike">/);
-assert.match(html, /Point sources · single human cell/);
-assert.match(html, /href="\/cortex\/population\/"/);
+assert.match(html, /aria-pressed="true"[^>]*>One cell/);
+assert.match(html, /aria-pressed="false"[^>]*>Population/);
 assert.doesNotMatch(html, /Neuron model<select/);
-assert.match(html, /no independent experimental validation/);
+assert.match(html, /independent experimental validation/);
 assert.match(html, /cortex\/methods/);
 assert.match(html, /client="load"/);
 assert.match(methods, /NEURON 9\.0\.1/);
@@ -43,8 +52,8 @@ const component = html.match(
   /component-url="\/_astro\/(CortexWorkspace\.[^"]+\.js)"/,
 )?.[1];
 assert.ok(component, "Missing hydrated component");
-assert.match(html, /Finite disk · single human cell/);
-assert.match(html, /Laboratory field model/);
+assert.match(html, /Finite disk/);
+assert.match(html, /Experiment mode/);
 // Vite can emit a thin re-export entry plus a shared implementation chunk.
 // Traverse only reachable module imports so stale output cannot satisfy this assertion.
 const reachable = new Map();
@@ -77,7 +86,7 @@ assert.match(html, /Neuralink N1 · one 16-site thread/);
 assert.match(html, /Neuropixels 1.0 · one shank/);
 assert.match(html, /Contact detail/);
 const populationHtml = readFileSync("dist/cortex/population/index.html", "utf8");
-assert.match(populationHtml, /Cortex Population Laboratory/);
+assert.match(populationHtml, /aria-pressed="true"[^>]*>Population/);
 assert.match(populationHtml, /<option selected value="extracellular-soma-spike">/);
 assert.match(populationHtml, /id="cx-population"/);
 assert.match(populationHtml, /Real-model population/);
@@ -85,8 +94,8 @@ assert.match(populationHtml, /distinct source specimens/);
 assert.match(populationHtml, /Distance cloud · default/);
 assert.match(populationHtml, /Shuffle angles/);
 assert.match(populationHtml, /every supported cell shows its own compartment membrane voltages/);
-assert.match(populationHtml, /href="\/cortex\/"/);
-assert.match(populationHtml, /component-url="\/_astro\/CortexLaboratory\.[^"]+\.js"/);
+assert.match(populationHtml, /Run population/);
+assert.ok(populationHtml.includes('component-url="/_astro/' + component + '"'), "Both modes must hydrate the same workspace");
 assert.match(componentCode, /unsupported positions/);
 assert.match(html, /Choose a neuron/);
 assert.match(html, /Also in Finger Atlas/);
@@ -101,8 +110,11 @@ assert.match(html, /Applied extracellular tissue potential|Tissue scale/);
 assert.match(componentCode, /extracellular-soma-spike/);
 const index = JSON.parse(readFileSync("dist/search-index.json", "utf8"));
 const entries = Array.isArray(index) ? index : index.entries;
-assert.ok(entries.some(entry => entry.href === "/cortex/population/"), "Population laboratory missing from site search");
-assert.match(readFileSync("dist/simulations/index.html", "utf8"), /href="\/cortex\/population\/"/);
+assert.ok(entries.some(entry => entry.href === "/cortex/?mode=population"), "Population laboratory missing from site search");
+const directory = readFileSync("dist/simulations/index.html", "utf8");
+assert.ok(directory.includes('href="/cortex/?mode=population"'));
+assert.ok(directory.includes('href="/cortex/#electrophysiology"'));
+assert.doesNotMatch(directory, /href="\/cortex\/population\/"/);
 assert.ok(
   entries.some((entry) => entry.href === "/cortex/"),
   "Cortex Laboratory missing from site search",

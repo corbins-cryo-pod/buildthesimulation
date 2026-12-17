@@ -1,5 +1,5 @@
 import { loadFiniteContact } from './finite-contact.js';
-import { loadActiveModel } from './model-library.js';
+import { loadActiveModel } from './browser-models.js';
 import { runFiniteExperiment } from './finite-experiment.js';
 import { resultBuffers } from './buffers.js';
 let generation = 0;

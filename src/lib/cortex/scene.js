@@ -270,9 +270,9 @@ export function updatePopulationOverlay(objects, population, frame = 0, options 
     const validReplay=replay && frame>=0 && frame<replay.frames;
     for(const range of mesh.userData.compartmentRanges) {
       if(excluded) color.set('#b58b31');
-      else if(options.neuronColor===false) color.set('#79c9c1');
+      else if(options.neuronColor===false) color.set(options.restColor ?? '#79c9c1');
       else if(validReplay) membraneVoltageColor(replay.membraneMv[frame*replay.compartments+range.compartment],color);
-      else color.set(!response?'#79c9c1':response.soma.thresholdEventCount>0?'#f2a05e'
+      else color.set(!response?(options.restColor ?? '#79c9c1'):response.soma.thresholdEventCount>0?'#f2a05e'
         :response.membraneThresholdCrossings.compartmentCount>0?'#b28bdb':'#658dff');
       for(let v=range.start;v<range.start+range.count;v++) colors.setXYZ(v,color.r,color.g,color.b);
     }
@@ -523,12 +523,14 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
       target.copy(points[0]).add(points[1]).multiplyScalar(0.5);
       extent = Math.max(0.18, points[0].distanceTo(points[1]) * 2.5);
     }
+    // Look up from the tips in the population view. With the wider framing
+    // a nearer row of shanks can otherwise fill the center of the viewport.
     const direction =
       view === "top"
         ? new THREE.Vector3(0, -0.001, -1)
         : view === "side"
           ? new THREE.Vector3(0, -1, 0)
-          : new THREE.Vector3(0.65, -1, -0.35).normalize();
+          : new THREE.Vector3(0.65, -1, view === "population" ? 0.65 : -0.35).normalize();
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(direction, extent * 1.5);
     camera.zoom = 1;
@@ -623,6 +625,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
     },
     setFrame(result, frame, selected, options = {}) {
       if (!objects || !world) return;
+      objects.device.group.visible = options.implantVisible !== false;
       updatePopulationOverlay(objects, options.population, frame, options);
       updateElectricalOverlay(objects.electrical, result, frame, options);
       for (const [i, mesh] of objects.nodeMeshes.entries()) {
@@ -639,7 +642,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
               new THREE.Color(deviation >= 0 ? "#ff9c56" : "#658dff"),
               Math.min(1, Math.abs(deviation) / 10),
             );
-        if (options.neuronColor === false || !result) color.set("#79c9c1");
+        if (options.neuronColor === false || !result) color.set(options.restColor ?? "#79c9c1");
         mesh.material.color.copy(color);
         mesh.userData.centerline?.material.color.copy(color);
       }

@@ -18,6 +18,9 @@ import { simulationIndexGroups as groups } from '../../data/simulations.js';
             {group.entries.map(entry => (
               <li>
                 <h3><a href={entry.href}>{entry.title}</a></h3>
+                {entry.sections && <div class="lab-sections">
+                  {entry.sections.map(section => <a href={section.href}>{section.title}</a>)}
+                </div>}
               </li>
             ))}
           </ul>
@@ -72,6 +75,8 @@ import { simulationIndexGroups as groups } from '../../data/simulations.js';
 </script>
 
 <style>
+  .lab-sections { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2px 0 10px; }
+  .sim-group .lab-sections a { font: italic 15px var(--font-body); color: var(--muted); text-underline-offset: 3px; }
   .directory-layout {
     display: grid;
     grid-template-columns: 13.75rem minmax(0, 1fr);

@@ -1,5 +1,5 @@
-// Single isopotential soma compartment built from the pinned Allen/Mosher
-// 571654895 fitted soma mechanisms. Reuses the Cortex Laboratory integrator
+// Single isopotential soma compartment with the selected cell's fitted
+// mechanisms (Allen/Mosher 571654895 by default). Reuses the Cortex integrator
 // (createActiveCable/stepActiveCable) with one node, so kinetics, CaDynamics
 // and the NEURON fixed-step convention are identical to the full model.
 import { createActiveCable, stepActiveCable } from './active-cable.js';
@@ -32,9 +32,10 @@ export function runCurrentClamp(fit, {
   sampleMs = 0.05,
   areaUm2 = SOMA_AREA_UM2,
   densityScale = 1,
+  kv2TauGuard = true,
 } = {}) {
   const nodes = [{ id: 0, parent: -1, areaUm2, sectionType: 'soma', edgeUs: 0 }];
-  const c = createActiveCable(nodes, scaledFit(fit, densityScale));
+  const c = createActiveCable(nodes, scaledFit(fit, densityScale), { kv2TauGuard });
   const totalMs = startMs + durationMs + tailMs;
   const steps = Math.round(totalMs / dt);
   const sampleEvery = Math.max(1, Math.round(sampleMs / dt));

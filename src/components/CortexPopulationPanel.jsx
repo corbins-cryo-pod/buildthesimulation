@@ -1,5 +1,5 @@
 import { modelRegistry } from '../lib/cortex/model-registry.js';
-import { loadActiveModels } from '../lib/cortex/model-library.js';
+import { loadActiveModels } from '../lib/cortex/browser-models.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { freshPopulation, planPopulation, populationCapacity, populationCsv, populationModels } from '../lib/cortex/population.js';
 import { encodeJson } from '../lib/cortex/experiment.js';
@@ -48,7 +48,9 @@ function download(content, filename, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function CortexPopulationPanel({ config, disabled, onBusy, onScene, onTarget, onLoadExample, Trace }) {
+// Keep the placement, simulation and replay in one state machine. The main
+// Run button and the population inspector both operate on this experiment.
+export function usePopulationExperiment({ enabled, config, onTarget }) {
   const [settings, setSettings] = useState(freshPopulation);
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
@@ -57,35 +59,42 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
   const [error, setError] = useState('');
   const worker = useRef(null), request = useRef(0), started = useRef(0);
   const [elapsed, setElapsed] = useState(0);
-  const inputKey = encodeJson({ config, settings });
+  const inputKey = useMemo(() => encodeJson({ config, settings }), [config, settings]);
   useEffect(() => {
     // A config may also be changed through a quick example or import above.
     // Never attach an in-flight result to changed geometry.
     request.current++;
     worker.current?.terminate(); worker.current = null;
-    setResult(null); setRunning(false); onBusy(false); setProgress(0); setError('');
+    setResult(null); setRunning(false); setProgress(0); setError('');
+    setStatus('Ready to calculate the supported cells.');
   }, [inputKey]);
   const [loadedKey,setLoadedKey] = useState('');
   const [loadError,setLoadError] = useState('');
   const [loadAttempt,setLoadAttempt] = useState(0);
-  useEffect(()=>{let alive=true;setLoadError('');
+  useEffect(() => {
+    if (!enabled) return;
+    let alive=true;
+    setLoadError('');
     let models;try {models=populationModels(config,settings).slice(0,settings.count);}catch(e){setLoadError(e.message);return;}
     loadActiveModels(models.map(m=>m.id),config.neuron.segmentLengthUm).then(()=>{if(alive){setLoadedKey(inputKey);const maximum=populationCapacity(config,settings).maxCells;if(maximum>0 && settings.count>maximum)setSettings(s=>({...s,count:maximum}));}}).catch(e=>{if(alive)setLoadError(e.message);});
     return ()=>{alive=false;};
-  },[inputKey,loadAttempt]);
+  },[enabled,inputKey,loadAttempt]);
   const changeFilters = patch => setSettings(s=>{const next={...s,...patch};return {...next,count:Math.min(s.count,populationModels(config,next).length)};});
   const ready = result?.inputKey === inputKey ? result.data : null;
   const state = useMemo(() => {
+    if (!enabled) return {plan:null};
     try {
       const capacity = populationCapacity(config, settings);
       if(loadedKey!==inputKey) return {capacity,plan:null,error:loadError || "Loading published cell models…"};
       if (config.protocol.mode !== 'extracellular-stimulation') return { capacity, plan: null, error: '' };
       return { capacity, plan: planPopulation(config, settings, { allowUnsupported: true }), error: '' };
     } catch (e) { return { plan: null, error: e.message }; }
-  }, [config, settings, loadedKey, loadError]);
-  useEffect(() => {
-    onScene(state.plan ? { cells: state.plan.cells.map(({ id, modelId, config, offsetUm, unsupportedReason }) => ({ id, modelId, config, offsetUm, unsupportedReason })), responses: ready?.cells ?? null } : null);
-  }, [state, ready, onScene]);
+  }, [enabled, config, settings, loadedKey, loadError]);
+  const scene = useMemo(() => state.plan ? {
+    cells: state.plan.cells.map(({ id, modelId, config, offsetUm, unsupportedReason }) =>
+      ({ id, modelId, config, offsetUm, unsupportedReason })),
+    responses: ready?.cells ?? null,
+  } : null, [state.plan, ready]);
   useEffect(() => () => { request.current++; worker.current?.terminate(); }, []);
   useEffect(() => {
     if (!running) return;
@@ -95,17 +104,17 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
   const stop = () => {
     request.current++;
     worker.current?.terminate(); worker.current = null;
-    setRunning(false); onBusy(false); setProgress(0);
+    setRunning(false); setProgress(0);
     setStatus('Cancelled. No incomplete population is reported as a result.');
   };
   const run = () => {
-    if (!state.plan || state.plan.cells[0].unsupportedReason || disabled) return;
+    if (!state.plan || state.plan.cells[0].unsupportedReason || running) return;
     const id = ++request.current;
-    setError(''); setResult(null); setRunning(true); onBusy(true); setElapsed(0); setProgress(0);
+    setError(''); setResult(null); setRunning(true); setElapsed(0); setProgress(0);
     setStatus('Preparing the population'); started.current = performance.now();
     const fail = message => {
       if (id !== request.current) return;
-      setError(message); setRunning(false); onBusy(false);
+      setError(message); setRunning(false);
       worker.current?.terminate(); worker.current = null;
     };
     try {
@@ -115,9 +124,9 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
         if (data.type === 'progress') { setProgress(data.progress); setStatus(data.stage); }
         else if (data.type === 'error') fail(data.message);
         else if (data.type === 'result') {
-          setResult({ inputKey, data: data.result }); setRunning(false); onBusy(false); setProgress(1);
+          setResult({ inputKey, data: data.result }); setRunning(false); setProgress(1);
           setElapsed(data.result.diagnostics.elapsedMs / 1000);
-          setStatus('Complete. Target cell detail is available in the main replay above.');
+          setStatus('Complete. Inspect the target in Replay or compare the summed recordings below.');
           onTarget(data.result.targetResult);
         }
       };
@@ -125,6 +134,30 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
       worker.current.postMessage({ id, config, population: settings });
     } catch (e) { fail(e.message); }
   };
+  const changeLayout = layout => setSettings(s => ({
+    ...s, layout, center: layout === 'grid' ? 'target' : layout === 'shells' ? 'stimulus-midpoint' : 'stimulus-a',
+    nearUm: layout === 'cloud' ? 1 : 100, farUm: layout === 'cloud' ? 960 : 600,
+  }));
+  return { settings, setSettings, changeFilters, changeLayout, result, ready, scene, state, loadError,
+    setLoadAttempt, running, error, status, progress, elapsed, run, stop };
+}
+
+export function PopulationControls({ experiment, disabled }) {
+  const {settings, setSettings, state, changeLayout} = experiment;
+  return <>
+    <label>Arrangement<select value={settings.layout} disabled={disabled} onChange={e => changeLayout(e.currentTarget.value)}>
+      <option value="cloud">Distance cloud · default</option>
+      <option value="shells">Concentric distance shells</option>
+      <option value="grid">3D grid</option>
+    </select></label>
+    <label class="cx-number">Cells including target<input type="number" min="1" disabled={disabled} max={state.capacity?.maxCells ?? modelRegistry.length} step="1" value={settings.count}
+      onChange={e => { const count = Number(e.currentTarget.value); setSettings(s => ({ ...s, count })); }} /></label>
+  </>;
+}
+
+export default function CortexPopulationPanel({ config, experiment, onLoadExample, Trace, frame, onRun, canRun, disabled }) {
+  const {settings, setSettings, changeFilters, result, ready, state, loadError,
+    setLoadAttempt, running, error, status, progress, elapsed, stop} = experiment;
   const somaCells = ready?.cells.filter(c => c.response?.soma.thresholdEventCount > 0).length ?? 0;
   const localCells = ready?.cells.filter(c => c.response?.membraneThresholdCrossings.compartmentCount > 0 && !c.response.soma.thresholdEventCount).length ?? 0;
   const waveformCells = ready?.cells.filter(c => c.response?.soma.waveformEvidenceCount > 0).length ?? 0;
@@ -133,30 +166,29 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
       <div><span class="cx-eyebrow">Population experiment</span><h2>Real-model population</h2></div>
       <span class="cx-population-badge">{modelRegistry.length} distinct source specimens · no duplicates</span>
     </div>
-    <p>The default is a distance cloud: a target cell plus neurons at increasing radii, each in a seeded random direction from stimulating contact A. Distances follow the increasing ladder 1, 2, 5, 12, 20, 28, 40, 60… µm, resampled logarithmically between the chosen endpoints for the available specimen count. Use the seed to reproduce or change the angles.</p>
-    <p class="cx-muted">Each position uses a different published specimen and its own fitted channels. No specimen is reused, including the target and excluded placements. The filters select additional cells; the target selected above remains cell 1. Source-prescribed synthetic axon stubs remain explicitly identified. The cloud is an illustrative placement experiment; close arbors can overlap.</p>
+    <p>Cell 1 is the selected target. Each other cell has its own reconstructed anatomy and fitted channels. The same pulse drives all supported cells independently. There are no synaptic connections between cells.</p>
+    <details><summary>How the positions are chosen</summary>
+      <p>The default cloud places neighboring somata at increasing distances from contact A in seeded random directions. Radii follow a log-resampled ladder from 1 to 960 µm. Change the seed to test different directions at the same distances. Grids and shells use deterministic positions.</p>
+      <p>Filters apply to neighbors. Each specimen appears once, including any excluded positions. These are illustrative placements with synthetic axon stubs. Close arbors can overlap.</p>
+    </details>
     <div class="cx-population-controls">
-      <fieldset disabled={running || disabled}>
+      <fieldset disabled={disabled}>
         <label>Additional cell types<select value={settings.cellClass} onChange={e=>changeFilters({cellClass:e.currentTarget.value})}><option value="all">All types</option><option value="excitatory">Pyramidal / spiny excitatory</option><option value="inhibitory">Aspiny inhibitory interneurons</option></select></label>
         <label>Additional cell dataset<select value={settings.dataset} onChange={e=>changeFilters({dataset:e.currentTarget.value})}><option value="all">All datasets</option>{[...new Map(modelRegistry.map(m=>[m.dataset,m.datasetLabel]))].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
         <label>Additional source layer<select value={settings.layer} onChange={e=>changeFilters({layer:e.currentTarget.value})}><option value="all">All layers</option><option value="L2">Layer 2</option><option value="L3">Layer 3</option></select></label>
-        <label>Arrangement<select value={settings.layout} onChange={e => { const layout = e.currentTarget.value; setSettings(s => ({ ...s, layout, center: layout === 'grid' ? 'target' : layout === 'shells' ? 'stimulus-midpoint' : 'stimulus-a', nearUm: layout === 'cloud' ? 1 : 100, farUm: layout === 'cloud' ? 960 : 600, count: Math.min(17, populationCapacity(config,s).maxCells) })); }}><option value="cloud">Distance cloud · default</option><option value="shells">Concentric distance shells</option><option value="grid">3D grid</option></select></label>
         <label>Origin<select value={settings.center} onChange={e => setSettings(s => ({ ...s, center: e.currentTarget.value }))}><option value="stimulus-a">Stimulating contact A</option><option value="stimulus-midpoint">Stimulating pair midpoint</option><option value="target">Target soma</option></select></label>
-        <label>Cells including target<input type="number" min="1" max={state.capacity?.maxCells ?? 64} step="1" value={settings.count}
-          onChange={e => setSettings(s => ({ ...s, count: Number(e.currentTarget.value) }))} /></label>
         {settings.layout === 'grid' ? <label>Grid spacing / µm<input type="number" min="75" max="400" step="25" value={settings.spacingUm} onChange={e => setSettings(s => ({ ...s, spacingUm: Number(e.currentTarget.value) }))} /></label> : <>
           <label>Nearest distance / µm<input type="number" min={settings.layout === 'cloud' ? 1 : 75} max="1000" value={settings.nearUm} onChange={e => setSettings(s => ({ ...s, nearUm: Number(e.currentTarget.value) }))} /></label>
           <label>Farthest distance / µm<input type="number" min="2" max={settings.layout === 'cloud' ? 1500 : 1000} value={settings.farUm} onChange={e => setSettings(s => ({ ...s, farUm: Number(e.currentTarget.value) }))} /></label>
           {settings.layout === 'cloud' ? <><label>Angle seed<input type="number" min="0" max="4294967295" value={settings.seed} onChange={e => setSettings(s => ({ ...s, seed: Number(e.currentTarget.value) }))} /></label><button onClick={() => setSettings(s => ({ ...s, seed: (s.seed + 1) >>> 0 }))}>Shuffle angles</button></> : <label>Distance levels<input type="number" min="2" max="5" value={settings.levels} onChange={e => setSettings(s => ({ ...s, levels: Number(e.currentTarget.value) }))} /></label>}
         </>}
-        <button onClick={() => onLoadExample(settings.layout === 'cloud' ? 40 : 20)}>Load {settings.layout === 'cloud' ? 40 : 20} µA population stimulus</button>
-        <button class="cx-primary" onClick={run} disabled={!state.plan || !!state.plan.cells[0].unsupportedReason}>Run {state.plan?.supportedCells ?? settings.count} supported cells</button>
+        <button onClick={() => onLoadExample(settings.layout === 'cloud' ? 40 : 20)}>Set current to {settings.layout === 'cloud' ? 40 : 20} µA</button>
+        <button class="cx-primary" onClick={onRun} disabled={!canRun}>Run {state.plan?.supportedCells ?? settings.count} supported cells</button>
       </fieldset>
       {loadError && <button onClick={()=>setLoadAttempt(v=>v+1)}>Retry loading cells</button>}
       {running && <button onClick={stop}>Cancel population</button>}
     </div>
-    {config.protocol.mode !== 'extracellular-stimulation' && <p>Load the population stimulus to use the single-cell extracellular geometry as the starting configuration. Current clamp remains in the single-cell experiment above.</p>}
-    {settings.layout !== 'cloud' && <p class="cx-muted">The measured grid and shell starting preset uses 20 µA. Load that preset explicitly to apply it; selecting a layout leaves the current stimulus unchanged.</p>}
+    {settings.layout !== 'cloud' && <p class="cx-muted">The measured grid and shell starting preset uses 20 µA. Changing the layout keeps the current amplitude until you edit it.</p>}
     {state.plan && <p class="cx-population-budget">
       <strong>{state.capacity.maxCells} unique specimens maximum with these filters and solver settings.</strong>{' '}
       {state.capacity.membraneCompartmentsPerCell} membrane compartments in the target; other specimens differ · {config.solver.durationMs} ms biological time · dt {config.solver.dtMs} ms.{' '}
@@ -166,8 +198,8 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
     {(error || state.error) && <p class="cx-error" role="alert">{error || state.error}</p>}
     <p aria-live="polite">{result && !ready ? 'Settings changed. Run again to update population results.' : status}{(running || ready) && ` · ${seconds(elapsed)}`}</p>
     {running && <progress aria-label="Population progress" value={progress} max="1" />}
-    {!!state.plan?.errors.length && <details class="cx-population-exclusions"><summary>{state.plan.errors.length} unsupported positions · shown in gold, excluded from electrical calculation</summary><p>The existing 25 µm exclusion is measured from the full membrane, not just the soma center. Very close somata can also overlap the ideal source. These samples are neither firing nor inactive: their response is unknown here.</p><ul>{state.plan.errors.map(reason => <li key={reason}>{reason}</li>)}</ul></details>}
-    <p class="cx-muted">3D replay: every supported cell shows its own compartment membrane voltages on the shared timeline, using the same blue-to-orange scale (−100 to +40 mV). Play, pause, and scrub to inspect activity across the population. Teal = not yet calculated; gold = unsupported placement. Neighbor replay uses Float32 voltage samples; channel readouts remain available for the target. Response plots summarize the full run. Applied tissue-field overlays remain separate from cell responses.</p>
+    {!!state.plan?.errors.length && <details class="cx-population-exclusions"><summary>{state.plan.errors.length} unsupported positions · shown in gold, excluded from electrical calculation</summary><p>The 25 µm clearance check covers the full membrane, including neurites. The response at an excluded position is unknown.</p><ul>{state.plan.errors.map(reason => <li key={reason}>{reason}</li>)}</ul></details>}
+    <p class="cx-muted">During replay every supported cell shows its own compartment membrane voltages on the same timeline. Blue to orange spans −100 to +40 mV. Gold indicates an excluded position. Neighbor voltages use Float32 samples. Channel details are available for the target.</p>
     {state.plan && <details><summary>Assigned specimens · each used once</summary><ol>{state.plan.cells.map(cell=><li key={cell.id}>{cell.label} · {cell.dataset}{cell.index===0?' · target':''}</li>)}</ol></details>}
     {state.plan && <DistanceMap plan={state.plan} result={ready} />}
     <p class="cx-muted">Distance is measured to soma centers; nearest membrane distance is reported separately. Each point has a different direction as well as distance. This is a sampled response map, not a continuous activation boundary or activation radius.</p>
@@ -179,10 +211,10 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
         <span><b>{localCells}</b> local crossings without soma event</span>
       </div>
       <div class="cx-population-plots">
-        <Trace time={ready.timeMs} title="Population neural recording" unit="µV" series={[
+        <Trace frame={frame} time={ready.timeMs} title="Population neural recording" unit="µV" series={[
           { label: 'Contact A · sum of neural signals', color: '#367a76', values: ready.neuralUv[0] },
           { label: 'Contact B · sum of neural signals', color: '#9a6b45', values: ready.neuralUv[1] }]} />
-        <Trace time={ready.timeMs} title="Applied stimulus artifact · counted once" unit="µV" series={[
+        <Trace frame={frame} time={ready.timeMs} title="Applied stimulus artifact · counted once" unit="µV" series={[
           { label: 'Contact A · applied', color: '#6874a9', values: ready.appliedUv[0] },
           { label: 'Contact B · applied', color: '#9a6b45', values: ready.appliedUv[1] }]} />
       </div>
@@ -199,7 +231,7 @@ export default function CortexPopulationPanel({ config, disabled, onBusy, onScen
         <button onClick={() => download(populationCsv(ready), 'cortex-population-traces.csv', 'text/csv')}>Export population traces</button>
         <button onClick={() => download(encodeJson({ ...ready, targetResult: undefined }), 'cortex-population.json', 'application/json')}>Export population + provenance</button>
       </div>
-      <p class="cx-muted">{(ready.diagnostics.outputBytes / 1e6).toFixed(2)} MB retained numeric output. Full target traces remain in the single-cell export above; other cells retain compartment voltage replay, soma traces, and response evidence. Neural signals sum across cells; total recording adds the shared applied artifact once. No integration timestep or morphology resolution is reduced.</p>
+      <p class="cx-muted">{(ready.diagnostics.outputBytes / 1e6).toFixed(2)} MB retained numeric output. Full target traces are available under Replay & inspect. Other cells retain compartment voltage replay, soma traces, and response evidence. Neural signals sum across cells; total recording adds the shared applied artifact once. No integration timestep or morphology resolution is reduced.</p>
     </>}
     <p class="cx-population-limit">Spatial threshold convergence remains unresolved. Local crossings and sampled action-potential-like waveforms do not establish propagation, biological recruitment or single-neuron selectivity. <a href="/cortex/methods/#populations">Population methods and measured capacity</a>.</p>
   </section>;

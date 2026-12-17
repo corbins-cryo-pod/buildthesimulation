@@ -1,0 +1,65 @@
+.cx-phys {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 0 clamp(8px, 1vw, 16px) 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  --phys-ink: #185e61;
+}
+html[data-theme="dark"] .cx-phys { --phys-ink: #96dcdb; }
+.cx-phys [hidden] { display: none; }
+.cx-phys p { margin: 12px 0; max-width: 90ch; }
+.cx-phys-select {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.cx-phys .cx-phys-select button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+  padding: 11px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cx-phys .cx-phys-select button[aria-pressed="true"] {
+  color: var(--phys-ink);
+  background: var(--panel);
+  border-color: currentColor;
+}
+.cx-phys-select span { display: block; font-size: 11px; }
+.cx-phys .cx-phys-details { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cx-phys .cx-phys-details summary { font-size: 13px; cursor: pointer; font-weight: 600; }
+.cx-phys .cx-phys-scroll { overflow-x: auto; }
+.cx-phys .cx-phys-scroll table { white-space: nowrap; }
+.cx-phys .cx-phys-details caption { text-align: left; margin: 10px 0 5px; font-size: 12px; }
+.cx-phys .cx-phys-details table, .cx-phys .plot table { table-layout: auto; font-size: 12px; }
+.cx-phys .cx-phys-details th, .cx-phys .cx-phys-details td,
+.cx-phys .plot th, .cx-phys .plot td { padding: 6px; }
+.cx-phys > div .controls {
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px,100%), 1fr));
+  align-items: start;
+  padding: 12px;
+}
+.cx-phys .controls label { min-width: 0; gap: 3px; font-size: 12px; }
+.cx-phys .controls output { overflow-wrap: anywhere; }
+.cx-phys .controls input[type="range"] { min-width: 0; width: 100%; margin-inline: 0; }
+.cx-phys > div .plots { gap: 10px; margin: 10px 0; }
+.cx-phys .plots .plot { padding: 12px; margin: 0; overflow-x: auto; }
+.cx-phys .plot h2 { font: 400 19px/1.25 var(--font-heading); }
+.cx-phys .plot svg text { font-family: Arial, sans-serif; font-size: 15px; opacity: .9; }
+.cx-phys .plot .note { font-size: 12px; opacity: .85; }
+.cx-phys .plot code { white-space: normal; padding: 10px 0 0; font-size: 11px; }
+@container (max-width: 710px) {
+  .cx-phys > div .plots { grid-template-columns: 1fr; }
+}
+@container (max-width: 540px) {
+  .cx-phys .cx-phys-select button { padding: 8px 5px; line-height: 1.2; }
+  .cx-phys-select span { display: none; }
+}
+.cx-phys .cx-phys-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; margin-bottom: 10px; }
+.cx-phys .cx-phys-link button[aria-pressed="true"] { background: var(--phys-ink); color: var(--bg); }

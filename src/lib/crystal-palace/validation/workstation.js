@@ -31,7 +31,8 @@ function download(name,content){
   const link=document.createElement('a');link.download=name;link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
-export function createValidation({host,standalone=false,scene,viewer,project}){
+export function createValidation({host,standalone=false,scene,viewer,project,openAtrium}){
+  const visitAtrium=openAtrium??(url=>{location.href=url;});
   const el=document.createElement(standalone?'section':'dialog');
   el.className='nv';el.setAttribute('aria-label','Neuron validation workstation');
   el.innerHTML=markup;host.append(el);
@@ -51,7 +52,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
   field('cell').replaceChildren(...modelRegistry.map(m=>new Option(m.specimenId+'  /  '+m.layer+' '+m.class,m.specimenId)));
   button('project').hidden=!project&&!standalone;
   if(standalone){
-    button('close').textContent='Back to lab';
+    button('close').textContent=openAtrium?'Crystal Palace ↗':'Back to lab';
     button('project').textContent='Open cell in the atrium';
   }
   const arborCanvas=$('.nv-arbor canvas'),map=arborMap(arborCanvas);
@@ -344,7 +345,7 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
     if(action==='save'&&(!run||page>1))return;
     if(action==='project'&&page>1)return;
     switch(action){
-      case 'close': if(standalone)location.href='/simulations/crystal-palace/';else close();break;
+      case 'close': if(standalone)visitAtrium('/simulations/crystal-palace/');else close();break;
       case 'run':case 'array':case 'axonSolve':solve().catch(e=>{cancel();notify(e.message,true);});break;
       case 'cancel':cancel();notify('Run cancelled.');break;
       case 'save':save();break;
@@ -366,14 +367,14 @@ export function createValidation({host,standalone=false,scene,viewer,project}){
       case 'axonProject':{
         if(!activeMap||page!==4||!run)return;
         const {model}=activeMap;
-        if(standalone){location.href='/simulations/crystal-palace/?experiment=validation&test=axon&cell='+model.specimenId;return;}
+        if(standalone){visitAtrium('/simulations/crystal-palace/?experiment=validation&test=axon&cell='+model.specimenId);return;}
         const live=projectCell(model.nodes,tracePath(model.nodes));
         if(!project(live,model.specimenId,true)){live.dispose();notify('The atrium is still loading. Try again shortly.');return;}
         close();break;
       }
       case 'project':{
         if(!shape){notify('Waiting for cell geometry.');return;}
-        if(standalone){location.href='/simulations/crystal-palace/?experiment=validation&cell='+specimen();return;}
+        if(standalone){visitAtrium('/simulations/crystal-palace/?experiment=validation&cell='+specimen());return;}
         const live=projectCell(shape);
         if(!project(live,specimen())){live.dispose();notify('The atrium is still loading. Try again shortly.');return;}
         close();break;

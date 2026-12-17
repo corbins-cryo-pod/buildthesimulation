@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+import { loadActiveModel as loadBrowserCell } from '../src/lib/cortex/browser-models.js';
 import { modelRegistry, eligibleModels } from '../src/lib/cortex/model-registry.js';
 import { loadActiveModels, loadActiveModel, getActiveModel } from '../src/lib/cortex/model-library.js';
 import { freshActiveConfig, validateConfig } from '../src/lib/cortex/config.js';
@@ -12,6 +14,26 @@ import { runExperiment } from '../src/lib/cortex/experiment.js';
 const asset=path=>readFile(new URL('../public'+path,import.meta.url));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 await loadActiveModels(modelRegistry.map(m=>m.id),40,asset);
+
+test('cell assets work with raw gzip or browser-decoded JSON, including offset views', async t => {
+  const model = modelRegistry.find(m => m.id !== getActiveModel().id);
+  const asBuffer = bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const asOffsetView = bytes => {
+    const padded = new Uint8Array(bytes.byteLength + 8);
+    padded.set(bytes, 4);
+    return padded.subarray(4, 4 + bytes.byteLength);
+  };
+  let asServed;
+  t.mock.method(globalThis, 'fetch', async path => new Response(asServed(await asset(path))));
+  for (const [length, decode] of [
+    [10, asBuffer], [20, bytes => asBuffer(gunzipSync(bytes))], [80, bytes => asOffsetView(gunzipSync(bytes))],
+  ]) {
+    asServed = decode;
+    const loaded = await loadBrowserCell(model.id, length);
+    assert.equal(loaded.variants[length].length, model.nodes[length]);
+    assert.equal(loaded.specimenId, model.specimenId);
+  }
+});
 
 test('library has distinct published identities, actual source classes, datasets and atlas overlap',async()=>{
   assert.equal(modelRegistry.length,16);

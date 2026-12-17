@@ -57,19 +57,14 @@ export const simulationIndexGroups = [
     title: "Model neurons and populations",
     entries: [
       {
-        title: "Cellular Electrophysiology Laboratory",
-        href: "/simulations/cellular-electrophysiology/",
-        desc: "Inject current, inspect ion-channel kinetics and trace how voltage spreads along a passive cable."
-      },
-      {
         title: "Cortex Laboratory",
         href: "/cortex/",
-        desc: "Run a patch-clamp experiment on a reconstructed human neuron and replay voltage along its branches."
-      },
-      {
-        title: "Cortex Population Laboratory",
-        href: "/cortex/population/",
-        desc: "Arrange human neuron models around an electrode and compare how cells at different distances respond to the same stimulus."
+        desc: "Choose one neuron or a population, place a device and replay the response. Explore cellular electrophysiology, field models and validation.",
+        sections: [
+          { title: "Population", href: "/cortex/?mode=population" },
+          { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
+          { title: "Methods & validation", href: "/cortex/#references" }
+        ]
       },
       {
         title: "Cell Model Atlas",
@@ -198,10 +193,8 @@ export const homeRankByHref = {
   "/simulations/tissue-mechanics/": 10,
   "/simulations/interface-designer/": 11,
   "/simulations/cortical-stimulation/": 12,
-  "/cortex/population/": 13,
   "/simulations/biohybrid-interface/": 14,
   "/simulations/optogenetics/": 18,
-  "/simulations/cellular-electrophysiology/": 19,
   "/cells/": 20,
   "/simulations/nerve-regeneration/": 24,
   "/simulations/unified-neuron/": 25,
