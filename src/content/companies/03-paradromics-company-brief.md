@@ -2,7 +2,7 @@
 title: "Paradromics (company brief)"
 order: 3
 pubDate: 2026-02-02
-updatedDate: 2026-12-12
+updatedDate: 2026-12-18
 lastVerified: 2026-12-12
 description: "Paradromics’ Connexus BCI: high-channel-count intracortical recording aimed at restoring speech and computer control, plus what’s known publicly about the company."
 region: "American"
@@ -123,3 +123,7 @@ Paradromics looks like a classic “high‑bandwidth intracortical” bet:
 ### 2026 update (reviewed Nov 28, 2026)
 
 - *NVIDIA technical collaboration (Nov 23, 2026, company-announced):* Paradromics announced a technical collaboration with NVIDIA to integrate NVIDIA Holoscan and NVIDIA edge computing into its BCI development stack, beginning with speech and communication applications. The company frames its latency figures as roadmap targets, not measured results: under 10 ms compute and data-transport latency for direct brain-to-speech, and under 100 ms for multi-stage brain-to-text-to-speech. Work starts this year with porting Paradromics' speech decoders and synthesis pipelines to Holoscan; the roadmap expands in 2027 to high-degree-of-freedom motor control and vision-language-action models. Through the APEX program, Paradromics plans to supply academic research partners with NVIDIA IGX and Holoscan-ready systems. Sources: <https://paradromics.com/news/paradromics-advances-high-performance-ai-computing-for-brain-computer-interfaces-with-nvidia/> and <https://www.mobihealthnews.com/news/paradromics-partners-nvidia-brain-interfaces>
+
+### December 2026 update
+
+- *Connect-One eligibility (Dec 17, 2026, company announcement):* Paradromics says the FDA approved a protocol amendment removing wheelchair dependency as a requirement for its Connexus early feasibility study. People who retain the ability to walk can now be considered if they meet the other eligibility criteria. This changes who can be considered for the study; it does not report new clinical results or marketing authorization. Source: <https://paradromics.com/news/paradromics-receives-fda-approval-to-remove-wheelchair-dependency-requirement-for-connexus-brain-computer-interface-clinical-study/>
