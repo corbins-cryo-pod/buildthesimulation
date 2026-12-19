@@ -301,9 +301,28 @@
       "href": "/equipment-phase4/16-10/"
     }
   ],
-  "workflow": {
-    "href": "/simulations/verified-workflows/"
-  },
+  "workflows": [
+    {
+      "label": "Optical height map → stylus profile",
+      "href": "/simulations/verified-workflows/optical-stylus/"
+    },
+    {
+      "label": "Nanoquest replay → stylus profile",
+      "href": "/simulations/verified-workflows/replay-stylus/"
+    },
+    {
+      "label": "Nikon reticle → ORCA raster review",
+      "href": "/simulations/verified-workflows/reticle-raster/"
+    },
+    {
+      "label": "Authored label volume → signed volume review",
+      "href": "/simulations/verified-workflows/signed-volume/"
+    },
+    {
+      "label": "Flow EZ replay → MFCS-EZ timing witness",
+      "href": "/simulations/verified-workflows/authored-timing/"
+    }
+  ],
   "room": {
     "href": "/crystal-palace-downloads/crystal-palace-four-station-blender-overlay.zip",
     "image": "/crystal-palace-downloads/crystal-palace-four-station-room-overview.webp"

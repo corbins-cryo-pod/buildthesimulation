@@ -25,10 +25,6 @@ test('published update index has existing stable IDs, distinct fidelity and matc
     counts[row.fidelity]++;
   }
   assert.deepEqual(counts,{bounded_simulation:6,replay_or_mechanical:24,documentary_plus_companion:20});
-  assert.equal(data.workflow.href,'/simulations/verified-workflows/');
-  for(const lane of ['','optical-stylus/','replay-stylus/','reticle-raster/','signed-volume/','authored-timing/']){
-    assert(paths.has(data.workflow.href.slice(1)+lane+'index.html'));
-  }
   assert(data.room);
   assert(['/crystal-palace-downloads/'].every(p=>data.room.href.startsWith(p)&&data.room.image.startsWith(p)));
   assert(paths.has(data.room.href.slice(1))&&paths.has(data.room.image.slice(1)));
@@ -37,4 +33,27 @@ test('published update index has existing stable IDs, distinct fidelity and matc
   assert.match(register,/href=\{updatePath\}/);
   assert.match(register,/href="\/simulations\/shared-virtual-lab\/"/);
   assert.match(read('public/_redirects'),/^\/simulations\/equipment\/revised\/ \/simulations\/equipment\/ 301$/m);
+});
+
+test('retired workflow locator redirects to the five preserved workflow entries',()=>{
+  const data=json('src/data/crystal-update.json');
+  const paths=new Set(json('payloads/phase4-static/manifest.json').files.map(row=>row.path));
+  const root='/simulations/verified-workflows/';
+  const expected=['optical-stylus','replay-stylus','reticle-raster','signed-volume','authored-timing'].map(lane=>root+lane+'/');
+  assert.deepEqual(data.workflows.map(row=>row.href),expected);
+  assert.equal(new Set(data.workflows.map(row=>row.label.trim())).size,expected.length);
+  for(const {href,label} of data.workflows){
+    assert(label.trim());
+    assert(paths.has(href.slice(1)+'index.html'),href);
+  }
+  assert(!paths.has(root.slice(1)+'index.html'));
+  assert(!read('src/data/simulations.js').includes(`href: "${root}"`));
+  const index=read('src/pages/simulations/equipment/updates.astro');
+  assert.match(index,/id="connected-workflows"/);
+  assert.match(index,/workflows\.map\(/);
+  const redirects=read('public/_redirects').split('\n');
+  const destination='/simulations/equipment/updates/#connected-workflows 301';
+  assert(redirects.includes(root+' '+destination));
+  assert(redirects.includes(root.slice(0,-1)+' '+destination));
+  assert(!redirects.some(line=>line.startsWith(root+'*')));
 });

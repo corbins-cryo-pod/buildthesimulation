@@ -2,7 +2,7 @@ import data from './crystal-update.json';
 export const updatePath='/simulations/equipment/updates/';
 export const updates=data.devices;
 export const updateById=Object.fromEntries(updates.map(row=>[row.id,row]));
-export const workflows=data.workflow;
+export const workflows=data.workflows;
 export const room=data.room;
 export const scopes={
   bounded_simulation:{label:'Bounded instrument simulation',detail:'Use the modeled controls for the specific virtual task listed.'},

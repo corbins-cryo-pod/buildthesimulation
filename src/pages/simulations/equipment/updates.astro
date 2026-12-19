@@ -21,12 +21,10 @@ const counts=Object.fromEntries(Object.keys(scopes).map(key=>[key,updates.filter
   <dl class="rev-counts" aria-label="Equipment preview scope">
    {Object.entries(scopes).map(([key,s])=><div><dt>{s.label}</dt><dd>{counts[key]}</dd></div>)}
   </dl>
-  <section class="crystal-panel" aria-labelledby="workflow-heading">
-   <p class="rev-cap">Original 100-foot floor plan</p>
+  <section class="crystal-panel" id="connected-workflows" aria-labelledby="workflow-heading">
    <h2 id="workflow-heading">Connected workflows</h2>
-   <p>Choose highlighted equipment on the plan to run built-in virtual examples. Each workflow keeps its own specimens, measurements and receipts.</p>
-   <div class="rev-actions">{workflows && <a class="rev-button primary" href={workflows.href}>Open verified workflow map →</a>}<a class="rev-button" href="/simulations/shared-virtual-lab/">Open the earlier shared lab</a></div>
-   <p class="rev-note">A map and separate browser stations, not a full-room VR walkthrough.</p>
+   <p>Open a workflow directly to try a built-in virtual example. Each one keeps its own specimens, measurements and receipts.</p>
+   <div class="rev-actions">{workflows.map(({ href, label }) => <a class="rev-button" href={href}>{label}</a>)}</div>
   </section>
   {room && <section class="crystal-panel" aria-labelledby="room-heading">
    <p class="rev-cap">Optional native Blender review</p>
