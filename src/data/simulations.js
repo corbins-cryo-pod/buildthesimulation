@@ -171,11 +171,6 @@ export const simulationIndexGroups = [
         href: "/simulations/equipment/",
         desc: "Find an instrument by research zone, review its specifications and open its simulator or 3D model."
       },
-      {
-        title: "Verified Workflow Locator",
-        href: "/simulations/verified-workflows/",
-        desc: "Pick a station on the floor plan and follow a sample or measurement between connected instruments."
-      }
     ]
   }
 ];
