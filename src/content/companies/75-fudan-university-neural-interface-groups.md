@@ -2,7 +2,7 @@
 title: "Fudan University, Brain-Interface and Neural-Electronics Groups"
 order: 75
 pubDate: 2026-10-12
-updatedDate: 2026-10-12
+updatedDate: 2026-12-20
 lastVerified: 2026-10-12
 description: "Fudan University groups in Shanghai with cataloged neural interfaces: an active silicon-transistor ECoG array, an MRI-compatible fiber electrode and the brain-spine interface behind the Shenfu Jianxing spin-out."
 region: "Chinese"
@@ -22,6 +22,10 @@ Fudan University in Shanghai hosts several separate groups that appear in this c
 - [Active silicon-transistor multimodal cortical interface](/devices/198-fudan-mnis-silicon-transistor-multimodal-ecog/): Song Enming and Zhang Rongjun are the corresponding authors of the 2026 Advanced Science paper. A 4 x 4 transistor array records ECoG, temperature and light in anesthetized rats. No human use is reported.
 - [MRI-compatible PEDOT:PSS fiber electrode](/devices/207-fudan-pedot-pss-mri-compatible-fiber-electrode/): from Fudan's Institute of Fiber Materials and Devices, the Institute of Science and Technology for Brain-Inspired Intelligence and the Neuromodulation and Brain-machine-interface Center. Authors include Li Wenjun, Li Xiao, Peng Huisheng and Sun Xiaoyu. Rat study, National Science Review 2026.
 - [Brain-spine interface](/devices/182-shenfu-jianxing-brain-spine-interface-fudan/): developed by Jia Fumin's Fudan team and its company, see the [Shenfu Jianxing company brief](/companies/70-shenfu-jianxing-company-brief/). Hardware specifications are not published in the sources the sheet used.
+
+## Shape-morphing research interfaces
+
+Zhang and colleagues reported three designs that bend into different shapes when released from a flat fabrication surface: a rolled deep-brain probe, a conformable cortical array, and a peripheral nerve cuff. The team varied stress in a thin gold-platinum film to control the bend direction and curvature. All three designs recorded neural activity in vivo. The paper does not establish stimulation efficacy, long-term performance, or human use. [Zhang et al., npj Flexible Electronics, Dec 11, 2026](https://www.nature.com/articles/s41528-026-00672-z).
 
 ## Program claims versus study evidence
 
