@@ -1,0 +1,86 @@
+name: Final nominal time refinement
+
+on:
+  push:
+    branches: [research/selectivity-phase2-reference]
+    paths:
+      - scripts/palace-selectivity-nominal.py
+      - .github/workflows/verify-selectivity-nominal.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['078125', '0390625', '01953125']
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/cortex-active-mechanisms/
+            /scripts/cortex-active-model.py
+            /scripts/cortex-cell-library-model.py
+            /scripts/palace-selectivity-native.py
+            /scripts/palace-selectivity-nominal.py
+            /src/lib/cortex/models/library-metadata.json
+            /public/models/cortex/library/allen601927090-10.json.gz
+            /public/models/cortex/allen571654895/optim_param_571654895.json
+            /public/models/cortex/human-eap/601927090.swc
+            /public/models/cortex/human-eap/optim_param_601927090.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile the same mechanisms and solve the selected trials
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          python -m pip install --only-binary=:all: neuron==9.0.1 numpy==2.2.6
+          nrnivmodl scripts/cortex-active-mechanisms
+          export CORTEX_ACTIVE_MECHANISM_LIBRARY="$GITHUB_WORKSPACE/x86_64/libnrnmech.so"
+          test -s "$CORTEX_ACTIVE_MECHANISM_LIBRARY"
+          cd "$RUNNER_TEMP"
+          python -u "$GITHUB_WORKSPACE/scripts/palace-selectivity-nominal.py" --part "$PART" --output "$GITHUB_WORKSPACE/part"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nominal-part-${{ matrix.part }}
+          path: part/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+  combine:
+    needs: solve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/palace-selectivity-nominal.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nominal-part-*
+          merge-multiple: true
+          path: parts
+      - name: Check native provenance and reindex controls
+        run: python3 scripts/palace-selectivity-nominal.py --merge parts --output result
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selectivity-nominal
+          path: result/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
