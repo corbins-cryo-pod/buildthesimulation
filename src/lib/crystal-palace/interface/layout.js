@@ -1,3 +1,4 @@
+import {imagingMounts,isImaging} from '../imaging/layout.js';
 import {supported,overlaps} from '../foundry/layout.js';
 
 // The permanent equipment IDs also identify their working inserts. A new
@@ -36,13 +37,14 @@ export const interfacePaths=[
 ];
 
 export const interfaceIds=[...new Set(interfacePaths.flatMap(([, , stops])=>stops.map(([id])=>id)))];
-export const isInterface=r=>interfacePaths.some(([id])=>id===r?.id);
+export const isInterface=r=>isImaging(r)||interfacePaths.some(([id])=>id===r?.id);
 const kit=id=>id==='flow'?'print':id;
 
 // Centre x, z in metres and yaw about the bench normal. These are removable
 // tabletop kits. Only one kit occupies the benches at once. Include the flow
 // fixtures on the print path so the same plate can travel between both rooms.
 const mounts={
+  ...imagingMounts,
   record:{
     '10-11':[7.475708,1.950894,-0.124000],
     '10-09':[6.855424,1.873582,-0.124000],

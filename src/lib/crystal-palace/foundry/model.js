@@ -1,3 +1,4 @@
+import {isStage} from '../imaging/session.js';
 import * as lab from '../interface/state.js';
 import * as assembly from '../assembly/state.js';
 import {isPlug,isJack} from '../pilot/bench.js';
@@ -58,7 +59,8 @@ function access(s,slot){
   return ok('Accessible');
 }
 export function lift(s,id,held=[]){
-  if(s.lab&&(lab.owner(id)||id==='board'&&s.locations.board===lab.boardDock))return lab.lift(s,id,held);
+  if(assembly.consumed(s,id))return no('Already part of the assembly');
+  if(s.lab&&(lab.owner(id)||isStage(s.locations[id])||id==='board'&&s.locations.board===lab.boardDock))return lab.lift(s,id,held);
   if(s.assembly&&(Object.hasOwn(assembly.names,id)||s.locations[id]==='04-07'))return assembly.lift(s,id,held);
   if(isPlug(id))return canLiftSignal(s.signal,id,held);
   if(!Object.hasOwn(names,id)||held.includes(id))return no('Already in hand');
@@ -83,7 +85,7 @@ export function place(s,id,slot,held=[],commit=true){
     if(commit&&result.ok&&from!==slot)log(s,'place',{id,slot,from});
     return result;
   }
-  if(s.lab&&(lab.owner(id)||slot===lab.boardDock)){
+  if(s.lab&&(lab.owner(id)||isStage(slot)||slot===lab.boardDock)){
     const source=lift(s,id,held.filter(k=>k!==id));
     return source.ok?lab.place(s,id,slot,held,commit):source;
   }
@@ -340,7 +342,7 @@ export function restore(raw){
         if(!s.lab||!lab.replay(s,e,place))return null;
       }else if(e.kind==='assembly'){
         if(e.op==='new')lab.releaseBoard(s);
-        if(e.op==='seat'&&e.id==='board'&&s.lab&&!lift(s,'board').ok)return null;
+        if(e.op==='seat'&&s.lab&&!lift(s,e.id).ok)return null;
         if(!s.assembly||!assembly.replay(s,e,sample))return null;
       }else if(e.kind==='place'){
         if(!place(s,e.id,e.slot).ok)return null;
@@ -356,7 +358,11 @@ export function restore(raw){
       if(e.seq!==event?.seq||event.serial!==e.serial||event.rev!==e.rev||event.commit!==e.commit)return null;
     }
     if(s.lab&&!lab.recoverProgress(s,raw))return null;
-    if(Object.keys(s.locations).some(k=>s.locations[k]!==raw.locations[k]))return null;
+    // Pre-imaging saves lack only the new homes. Never trust supplied
+    // frame buffers or material descriptions in place of the event stream.
+    const old=raw.lab&&!raw.lab.imaging;
+    if(Object.keys(s.locations).some(k=>s.locations[k]!==raw.locations[k]&&
+        !(old&&raw.locations[k]===undefined&&lab.newItem(k))))return null;
     for(const [id,t] of Object.entries(s.assembly?.tools??{})){
       if(!t.running)continue;
       const progress=raw.assembly.tools[id].progress;

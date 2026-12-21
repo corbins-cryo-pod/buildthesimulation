@@ -2,6 +2,8 @@
 // up a plug or paging backwards must never acquire a signal or edit a sample.
 import {CanvasTexture,SRGBColorSpace,LinearFilter} from 'three';
 import {validateCulture} from '../culture/model.js';
+import {imagingGroup,stationAt} from '../imaging/session.js';
+import {consumed} from '../assembly/state.js';
 import {filmSnapshot} from './state.js';
 
 const dark='#132e31',paper='#f7f0db',teal='#176859',copper='#a34321',grey='#475e5b';
@@ -10,7 +12,8 @@ const location=(s,id)=>s?.locations[id]?.replace(/^(rec|pr|stg|gal|svc)-/,'')??'
 const answer=v=>v?'Yes':'No';
 const pages=[
   ['specimen','Device history'],['bonds','Package connections'],['electric','Bench readings'],
-  ['capture','Signal cartridge'],['bench','Fixture checks'],['inventory','Zone 07 inventory'],['archive','Measurement history']
+  ['capture','Signal cartridge'],['bench','Fixture checks'],['inventory','Zone 07 inventory'],['archive','Measurement history'],
+  ['locator','Find a specimen'],['images','Recent images']
 ];
 export function inventory(zone){
   if(!validateCulture(zone?.model))return null;
@@ -18,8 +21,11 @@ export function inventory(zone){
   const items=vessels.map(([id,v])=>({id,position:location(zone,id),count:v.cells,volume:v.volume}));
   return {items,count:items.reduce((a,v)=>a+v.count,0),volume:items.reduce((a,v)=>a+v.volume,0)};
 }
-const firstPage=id=>({package:1,bond:1,bench:2,record:3,stage:4,flow:4,print:4,service:4,gallery:4,culture:5,biology:5})[id]??0;
+const firstPage=id=>imagingGroup(id)?7:({package:1,bond:1,bench:2,record:3,stage:4,flow:4,print:4,service:4,gallery:4,culture:5,biology:5})[id]??0;
 const lastValue=r=>{
+  if(r.mode&&r.sample)return 'Image '+r.n+' · '+r.mode;
+  if(r.kind==='Image comparison')return r.b?'Compare '+r.a+' / '+r.b:'Review '+r.a;
+  if(r.kind==='Model cross-section')return 'Section · '+r.serial;
   if(r.kind==='synthetic replay')return 'Demo '+r.tape+' · frame '+r.frame;
   if(r.value)return String(r.value);
   if(r.masterFit)return r.missing.length+' missing · '+r.unresolved.length+' unresolved';
@@ -39,6 +45,25 @@ const lastValue=r=>{
   if(r.total!=null)return value(r.total,' model units');
   return 'Stored';
 };
+const stations={
+  'img-refhome':'12-01','img-filmhome':'12-02',nestA:'01-01',nestB:'01-01',
+  tray:'04-07',cut:'04-07',socket:'08-04',stock:'08-11',shunt:'09-05',
+  chip04:'08-04',chip05:'08-05',mount:'08-12','rec-home':'10-11','rec-dock':'10-11'
+};
+function locator(s){
+  if(!s?.lab)return [['Imaging','Visit Microscopy','12-01','12-01']];
+  const items=[['img-ref','Reticle'],['img-film','Film witness'],['a','Wafer A'],['b','Wafer B'],
+    ['trainer','Practice wafer'],['die','Cut die'],['pkg','Carrier'],['board','Board'],['pr-plate','Print'],
+    ['rec-ref','Array tile'],['img-data','Cartridge']];
+  return items.filter(([k])=>!consumed(s,k)).map(([k,label])=>{
+    const slot=s.locations[k],id=stations[slot]??stationAt(slot)??slot.replace(/^pr-/,'');
+    const desc=({'img-ref':'REF-100','img-film':s.lab.links.film?.serial??'No film linked',
+      'pr-plate':s.lab.print.part?'PL-'+s.lab.print.part.serial:'Blank plate',
+      'rec-ref':'REF','img-data':s.lab.archive.saved.length+' saved'})[k]
+      ??s.wafers[k]?.serial??s.assembly.serial;
+    return [label,desc,'Go to '+id,id,k==='b'?'etch':null];
+  });
+}
 export function makeLogbook(){
   let texture,sheets=[],page=0;
   function paint(){
@@ -49,6 +74,11 @@ export function makeLogbook(){
       c.fillText(String(msg),x,y,max);
     };
     const {title,subtitle,rows,clip}=sheets[page];
+    texture.image.visitRow=uv=>{
+      const i=Math.floor((576*(1-uv.y)-193)/Math.min(56,363/rows.length));
+      const row=rows[i];
+      return row?.[3]?{station:row[3],preferred:row[4]}:null;
+    };
     rect(0,0,1024,576,paper);
     rect(0,0,1024,61,dark);rect(0,61,1024,6,'#c28e50');
     text('CRYSTAL PALACE   /   EXPERIMENT LOG',30,32,27,paper,732);
@@ -101,6 +131,7 @@ export function makeLogbook(){
       return ['09-'+k,m?.value??'—',m?'Rev '+m.revision+' · '+(m.fixture??m.label):'No stored reading'];
     });
     const history=s?.history.filter(e=>e.reading).reverse()??[];
+    const images=l?.imaging.frames.slice(-8).reverse()??[];
     const book=[
       ['Fabrication and metrology',[
         ['C–01 witness',c?value(c.nm,' nm'):'No deposited film',c?'Rev '+c.revision:'Phase I'],
@@ -108,7 +139,7 @@ export function makeLogbook(){
         ...(s?pair:[['Foundry','No run','Phase II']]),
         ['Package',a?.source?a.serial:'Awaiting die',a?.source?'From '+a.wafer:'Phase III'],
         ['Board',a?.mounted?'Mounted':'Loose',location(s,'board')],
-        ['Station events',s?.history.length??0,'Phases II – IV']
+        ['Station events',s?.history.length??0,'Phases II – V']
       ]],
       [a?.source?a.serial+'    /    Revision '+a.rev:'Awaiting a package at the dicing saw',[
         ...[0,1,2,3].map(i=>{
@@ -134,8 +165,12 @@ export function makeLogbook(){
       [rows?rows.count+' virtual cells   /   '+value(rows.volume,' units')+'   /   inventory balanced':'No verified inventory',
         rows?.items.map(v=>[v.id+'  ·  '+v.position,v.count+' cells',value(v.volume,' units')])??[['—','Unavailable','—']]],
       ['Latest entries first   /   preserves earlier measurements',history.length?history.slice(0,8).map(e=>[
-        '#'+e.seq+'   '+(e.id??e.control?.split(':')[1]??'—'),lastValue(e.reading),e.serial+'   /   R'+e.rev
-      ]):[['Readings','No results stored','—']]]
+        '#'+e.seq+'   '+(e.id??e.control?.split(':')[1]??'—'),lastValue(e.reading),(e.reading.sample?.serial??e.reading.serial??e.serial)+' / R'+(e.reading.sample?.revision??e.reading.revision??e.rev)
+      ]):[['Readings','No results stored','—']]],
+      ['Select the middle of a row to visit its bench   /   edges turn pages',locator(s)],
+      ['Select a row to visit the instrument   /   write to cartridge at 01-06',images.length?
+        images.map(f=>['#'+f.n+'   '+f.id,f.mode,f.sample.serial+'  /  R'+f.sample.revision,f.id]):
+        [['No images','Start at the stereo scope','Go to 12-01','12-01']]]
     ];
     sheets=book.map(([subtitle,rows,clip],i)=>({title:pages[i][1],subtitle,rows,clip}));
     page=firstPage(id);paint();return texture;

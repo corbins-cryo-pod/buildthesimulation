@@ -1,3 +1,4 @@
+import {isImaging} from '../imaging/layout.js';
 import {interfaceLayout,isInterface} from '../interface/layout.js';
 import {makeLogbook} from '../interface/logbook.js';
 import {restore as readFilm,pilotKey} from '../pilot/bench.js';
@@ -80,7 +81,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     foundryPlan=foundryLayout(mapped,nav);
     assemblyPlan=assemblyLayout(mapped,nav);
     mounts.clear();
-    routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan);
+    routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan,getPlan);
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -246,7 +247,8 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       const [action,text]=({
         lift:['package','Package'],etch:['package','Package'],package:['bench','Test'],bond:['bench','Test'],
         record:['stage','Stage'],stage:['print','Pattern'],print:['flow','Flow'],flow:['service','Utilities'],
-        service:['gallery','Replay'],gallery:['record','Record']
+        service:['gallery','Replay'],gallery:['micro','Microscopy'],
+        micro:['optics','Optics'],optics:['volume','Volume'],volume:['archive','Archive'],archive:['micro','Microscopy']
       })[route.id]??['record','Record'];
       jump.dataset.route=action;jump.textContent=text;
     }
@@ -264,7 +266,13 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     else if(action==='pilot'||deviceRoute({id:action}))visit(0,routes.find(r=>r.id===action));
     else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
     else if(action==='exit')end();
-    else if(action==='log'){
+    else if(action?.station&&displays.open){
+      const visits=r=>deviceRoute(r)&&r.stops.some(stop=>stop.station===action.station);
+      const r=routes.find(r=>r.id===action.preferred&&visits(r))??routes.find(visits);
+      if(r)visit(r.stops.findIndex(stop=>stop.station===action.station),r);
+    }else if(action?.scope&&displays.open&&route.id==='micro'){
+      pilot?.scopeAction(action);
+    }else if(action==='log'){
       if(displays.open)displays.hide();
       else displays.openBook(eye,direction,logbook.open(deviceState(),film(),bench,route.id));
     }else if(action==='bookMap')displays.show(eye,direction);
@@ -275,9 +283,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        if(pilot?.active){pilot.reset();visit(0,route);tell(isInterface(route)?'New instrument run · wafer and package retained':isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell(isImaging(route)?'New imaging run · earlier device retained':isInterface(route)?'New instrument run · wafer and package retained':isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
         else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
-      }else{resetTime=4;tell(isInterface(route)?'Press again to reset all Phase IV fixtures and recordings':isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to clear Phases II, III and IV':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
+      }else{resetTime=4;tell(isImaging(route)?'Press again to clear all images, cartridge and Phase V fixtures':isInterface(route)?'Press again to reset all Phase IV fixtures and recordings':isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to clear Phases II through V':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
       else if(holds.size||pilot?.holding)cancel();
@@ -412,7 +420,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       if(line!==subtitle.textContent)subtitle.textContent=line;
       highlight.visible=false;
       if(displays.open){
-        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,workPlan(),pilot.inventory());
+        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,workPlan(),pilot.inventory(),xr);
         for(const {controller,line,aiming} of controllers){
           if(!controller.visible||aiming)continue;
           const t=pick(controller,pointerAt(controller));

@@ -6,6 +6,12 @@ import {enclosure} from '../assembly/enclosure.js';
 import {instruments as meters,probe} from '../assembly/instruments.js';
 import {cell} from '../assembly/cell.js';
 import * as lab from '../interface/state.js';
+import * as micro from '../imaging/micro-scene.js';
+import * as optics from '../imaging/optics-scene.js';
+import * as volume from '../imaging/volume-scene.js';
+import * as archive from '../imaging/archive-scene.js';
+import {imagingGroup,isSpecimen} from '../imaging/session.js';
+import {item as carrier} from '../imaging/carriers.js';
 import * as record from '../interface/record-scene.js';
 import * as stage from '../interface/stage-scene.js';
 import * as print from '../interface/print-scene.js';
@@ -20,7 +26,7 @@ import {alignment} from './alignment.js';
 import {machines} from './machines.js';
 import {inspect} from './inspect.js';
 
-const scenes={record,stage,print,service,gallery};
+const scenes={record,stage,print,service,gallery,micro,optics,volume,archive};
 const tether={record:'10-09',print:'06-07',service:'16-14'};
 const interfaceIds=Object.values(lab.domains).flatMap(d=>d.ids);
 
@@ -58,6 +64,13 @@ function instruments(api,layer,film){
     enabled:id=>selected.includes(id)||(group==='record'&&id==='09-03'),
     item(id){
       const name=lab.owner(id);
+      if(name==='imaging')return imagingGroup(group)?carrier(id):null;
+      // A saved part may be on an imaging stage on the first visit, before
+      // its original fabrication or recording station has been constructed.
+      if(imagingGroup(group)&&isSpecimen(id)){
+        if(name)return scenes[name].item(id);
+        return Object.hasOwn(assembly.names,id)?part(id):item(id);
+      }
       if(name)return drawers.has(name)?scenes[name].item(id):null;
       if(assembly.isLead(id))return electrical?probe(id):null;
       if(Object.hasOwn(assembly.names,id))return extra||id==='board'&&drawers.has('record')?part(id):null;
@@ -67,6 +80,7 @@ function instruments(api,layer,film){
     ready(items){for(const ready of pending.splice(0))ready(items);},
     travel:id=>id==='lift'||id==='etch'||assembly.onRoute(id)||lab.onRoute(id),
     reset(s){
+      if(imagingGroup(group)){lab.resetImaging(s);return s;}
       if(group){lab.resetLab(s);return s;}
       if(packaging){model.restartAssembly(s);return s;}
       const fresh=model.createBench();
@@ -82,6 +96,8 @@ function instruments(api,layer,film){
       return t&&!t.open;
     },
     gate(s,id){
+      if(/^(volume|micro):[0-9-]+:scan$/.test(id))return 'img-'+id.split(':')[1];
+      if(/^archive:[0-9-]+:(write|solve|mark)$/.test(id))return 'data-'+id.split(':')[1];
       if(id==='record:10-10:take')return 'rec-dock';
       if(id==='service:16-10:read')return 'svc-cage';
       if(id==='print:06-12:store')return 'pr-06-12';

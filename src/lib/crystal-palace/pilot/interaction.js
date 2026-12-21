@@ -12,7 +12,8 @@ const V=T.Vector3,Q=T.Quaternion,clamp=T.MathUtils.clamp;
 const worldUp=new V(0,1,0);
 const tracks=[
   ['Film','pilot'],['Design','lift'],['Etch','etch'],['Package','package'],['Bonds','bond'],['Test','bench'],
-  ['Record','record'],['Stage','stage'],['Pattern','print'],['Flow','flow'],['Utilities','service'],['Replay','gallery']
+  ['Record','record'],['Stage','stage'],['Pattern','print'],['Flow','flow'],['Utilities','service'],['Replay','gallery'],
+  ['Microscopy','micro'],['Optics','optics'],['Volume','volume'],['Archive','archive']
 ];
 const material=new T.MeshBasicMaterial({visible:false});
 const group=(parent,name,x=0,y=0,z=0)=>{
@@ -144,7 +145,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   // A physical route card gives hand-tracking users the same shortcuts as
   // controller buttons. Anchor it at the landing, never to head rotation.
   let routeKey;
-  const card=panel(layer,.53,.155,0,0,0,0,1024,300);
+  const card=panel(layer,.53,.19,0,0,0,0,1024,368);
   card.mesh.name='Pilot route card';
   targets.push({kind:'card',label:'Route card',mesh:card.mesh});
   let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
@@ -161,10 +162,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       c.fillStyle='#112b2b';c.font='bold 30px Arial';c.fillText(s,100+i*342,149);
     });
     tracks.forEach(([text,id],i)=>{
-      const w=1024/6,x=w*(i%6),y=172+66*Math.floor(i/6);
+      const w=1024/(i<12?6:4),x=w*(i%6),y=172+66*Math.floor(i/6);
       c.fillStyle=routeKey===id?'#95e0c8':'#324845';c.fillRect(x,y,w-4,62);
       c.fillStyle=routeKey===id?'#112b2b':'#fffae6';c.font='bold 31px Arial';
-      c.fillText(text,x+(w-c.measureText(text).width)/2,y+42,w-10);
+      c.textAlign='center';c.fillText(text,x+w/2,y+42,w-10);c.textAlign='left';
     });
     card.canvas.refresh();
   }
@@ -321,7 +322,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
       const y=(1-t.uv.y)*card.canvas.height;
-      if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
+      if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
+      else if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
       else if(t.uv.x>.83&&y<66)command('log');
       else command(y<108?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);
       return true;
@@ -437,7 +439,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(!xr)reframe=true;
     if(card.mesh.visible&&(reframe||eye.distanceToSquared(card.mesh.position)>2.25)){
       const yaw=reframe?landingYaw:Math.atan2(-view().direction.x,-view().direction.z);
-      card.mesh.position.set(eye.x-.74*Math.sin(yaw),Math.max(1.59,eye.y+.22),eye.z-.74*Math.cos(yaw));
+      card.mesh.position.set(eye.x-.74*Math.sin(yaw),Math.max(1.61,eye.y+.24),eye.z-.74*Math.cos(yaw));
       card.mesh.lookAt(eye);reframe=false;
     }
     const track=(k,ray,line,index)=>{
@@ -493,6 +495,13 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
     inventory:()=>model.inventory?.(bench,busy()),
     experiment:()=>bench,
+    scopeAction({scope,op,dir}){
+      if(!active||routeKey!=='micro'||!stations[scope]?.visible)return;
+      const id='micro:'+scope+':'+op;
+      const result=operate(bench,id,dir,busy());
+      if(result.ok)sound('detent',stations[scope]);
+      feedback('screen',result);
+    },
     get active(){return active;},get holding(){return !!(holds.size||controls.size);},
     get carrying(){return holds.size>0;},
     rotate(angle){const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},

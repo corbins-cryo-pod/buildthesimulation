@@ -110,20 +110,57 @@ export function createDisplays({root,stations,targets,plan,layout}){
   const face=screen(board,chart,.68,0,0,0), strip=screen(board,binding,.68,0,-.229,0);
   const back=new T.Mesh(new T.BoxGeometry(.70,.475,.018),new T.MeshStandardMaterial({color:0x60472e}));
   back.position.set(0,-.036,-.011);board.add(back);
+  // Leave the real screen as the hit surface. A locked stereo instrument
+  // can additionally supply two detector images for the WebXR eye layers.
+  let pair,eyeKey;
+  function stereo(xr){
+    const c=enlarged?.image;
+    const enabled=!!(xr&&c?.paintEye);
+    face.material.visible=!enabled;
+    if(!enabled){
+      if(pair)for(const eye of pair)eye.visible=false;
+      eyeKey=null;
+      return;
+    }
+    pair??=[1,2].map(layer=>{
+      const eye=screen(board,canvas(768,432),.68,0,0,0);
+      eye.name=layer===1?'Stereo · left':'Stereo · right';
+      eye.layers.set(layer);
+      return eye;
+    });
+    pair.forEach((eye,i)=>{
+      eye.visible=true;
+      if(c.eyeKey===eyeKey)return;
+      c.paintEye(eye.material.map.image,i?-.12:.12);
+      eye.material.map.needsUpdate=true;
+    });
+    eyeKey=c.eyeKey;
+  }
+  function scopeAction(op,dir=1){
+    return {scope:enlarged.image.palaceScope,op,dir};
+  }
+  face.name='Enlarged instrument display';
+  strip.name='Display controls';
   const overlay=[
     {id:'chart',mesh:face,label:'Visit stop',action:uv=>{
       if(book&&uv.x<.23)return 'previousPage';
       if(book&&uv.x>.77)return 'nextPage';
+      if(book)return enlarged.image.visitRow(uv)??'close';
+      if(enlarged?.image?.palaceScope){
+        const x=Math.floor(uv.x*768),y=Math.floor((1-uv.y)*432);
+        if(x>=10&&x<490&&y>=54&&y<372)return scopeAction('target:'+x+':'+y);
+      }
       if(enlarged)return 'close';
       const stop=pickMapStop(chart,uv);
       return stop===-1?'close':stop;
     }},
-    {id:'binding',mesh:strip,label:'Route keys',action:uv=>keyAt(book?
+    {id:'binding',mesh:strip,label:'Route keys',action:uv=>enlarged?.image?.palaceScope?
+      keyAt([scopeAction('lens',-1),scopeAction('lens'),scopeAction('mark'),'close'],uv):keyAt(book?
       ['previousPage','nextPage','bookMap','close']:['cycle','reset','exit','close'],uv)}
   ];
   let enlarged=null,lastReset,book=false;
   function show(eye,direction,source=null){
-    book=false;enlarged=source;
+    stereo(false);book=false;enlarged=source;
     face.material.map=source||chartTexture;
     board.visible=true;
     const forward=direction.clone();forward.y=T.MathUtils.clamp(forward.y,-.52,.05);forward.normalize();
@@ -135,11 +172,12 @@ export function createDisplays({root,stations,targets,plan,layout}){
     show(eye,direction,texture);book=true;
   }
   const chartTexture=face.material.map;
-  function update(state,route,index,feet,held,focus,notice,reset,mapped=plan,inventory){
+  function update(state,route,index,feet,held,focus,notice,reset,mapped=plan,inventory,xr=false){
     if(board.visible){
+      stereo(xr);
       if(!enlarged&&drawRouteMap(chart,{plan:mapped,layout,route,index,feet,inventory}))chartTexture.needsUpdate=true;
       if(reset!==lastReset){
-        buttons(binding,book?['‹  PREV','NEXT  ›','PLAN','CLOSE']:['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
+        buttons(binding,enlarged?.image?.palaceScope?['LENS −','LENS +','MARK','CLOSE']:book?['‹  PREV','NEXT  ›','PLAN','CLOSE']:['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
         strip.material.map.needsUpdate=true;lastReset=reset;
       }
     }
@@ -151,6 +189,6 @@ export function createDisplays({root,stations,targets,plan,layout}){
       render(p.c,p.id,rows,note);p.mesh.material.map.needsUpdate=true;p.key=key;
     }
   }
-  function hide(){board.visible=false;face.material.map=chartTexture;enlarged=null;}
+  function hide(){stereo(false);board.visible=false;face.material.map=chartTexture;enlarged=null;}
   return {show,openBook,update,hide,overlay,get open(){return board.visible;}};
 }

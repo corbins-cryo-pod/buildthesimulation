@@ -19,7 +19,7 @@ export function makePattern(design=defaultDesign(),{dx=0,dy=0,bias=0,nm=200,faul
 const pads=[[-400,120],[400,120],[-400,-120],[400,-120]];
 const marks=[[-425,270],[425,270],[-425,-270],[425,-270]];
 const field='#102635',gold='#ffbf58',teal='#8af1ee';
-function solids(p){
+export function solids(p){
   const {design:d,dx,dy,bias}=p,top=d.spacing/2+d.bend+d.offset,bottom=d.bend-d.spacing/2;
   const r=Math.max(0,(d.width+bias)/2),pieces=[];
   function add(kind,x,y,w,h){pieces.push({kind,x:x+dx,y:y+dy,w,h});}
@@ -125,7 +125,7 @@ function slice(parts,x){
   return hits;
 }
 
-function cross(p,x,y){
+export function cross(p,x,y){
   return [{kind:'box',x:x+p.dx,y:y+p.dy,w:60,h:10},
     {kind:'box',x:x+p.dx,y:y+p.dy,w:10,h:60}];
 }
