@@ -203,7 +203,18 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     }
     return added;
   }
+  // A hands-on station owns its visible parts and click targets at every LOD.
+  const replacements=new Set();
+  function replace(id,active){
+    if(active===replacements.has(id))return;
+    if(active)replacements.add(id);else replacements.delete(id);
+    const e=entries.get(id);
+    if(e){e.wanted=false;show(e,false);}
+    targets.coverInstrument(id,active);
+    nextScan=0;
+  }
   function show(entry,value) {
+    if(replacements.has(entry.id))value=false;
     const anchor=entry.handle?.anchor;
     if(!anchor||anchor.visible===value)return;
     visibleCount+=value?1:-1;
@@ -287,6 +298,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     nextScan=time+220;lastEye.copy(eye);
     const candidates=[];
     for(const e of entries.values()){
+      if(replacements.has(e.id))continue;
       const station=targets.portFrame(e.id);
       if(station){
         station.updateWorldMatrix(true,false);
@@ -345,6 +357,6 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   signal?.addEventListener('abort',dispose,{once:true});
   if(signal?.aborted)dispose();
-  return {get:id=>entries.get(id)?.handle,request,release,update,pick,dispose,
+  return {replace,get:id=>entries.get(id)?.handle,request,release,update,pick,dispose,
     get visibleCount(){return visibleCount;},total:entries.size};
 }

@@ -128,3 +128,27 @@
   padding-top: .45rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Compact route strip leaves the machine surfaces available for direct input. */
+.palace-stage.route-active > :is(.palace-hologram-open,.palace-environment:not([open])) {display:none;}
+.culture-strip:not([hidden]) {
+  position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:3;
+  box-sizing:border-box; width:min(720px,calc(100% - 18px)); min-height:48px;
+  display:flex; align-items:stretch; background:#142d2df5; color:#fff5de;
+  border:1px solid #a2b9a8; box-shadow:0 3px 9px #0e191633; border-radius:4px;
+  font:14px/1.35 "Twentieth Century",Arial,sans-serif;
+}
+.culture-strip div {min-width:0;flex:1;padding:6px 12px;}
+.culture-strip :is(b,span) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.culture-strip span {color:#a7e0ce;font-size:13px;}
+.culture-strip button {background:none;color:inherit;border:0;border-left:1px solid #758476;min-width:42px;cursor:pointer;font:inherit;padding:0 10px;}
+.culture-strip button:first-child {border:0;border-right:1px solid #758476;}
+.culture-strip button:hover,.culture-strip button:focus-visible {color:#142d2d;background:#ffc876;}
+.culture-strip :is([data-route=next],[data-route=back],[data-route=exit]) {font:24px Georgia,serif;}
+@media(max-width:620px){
+  .culture-strip:not([hidden]) {top:3px;width:calc(100% - 6px);font-size:12px;}
+  .culture-strip button {min-width:31px;padding:0 6px;}
+  .culture-strip div {padding:6px;}
+  .culture-strip span {font-size:11px;}
+  .culture-strip [data-route=cycle] {display:none;}
+}

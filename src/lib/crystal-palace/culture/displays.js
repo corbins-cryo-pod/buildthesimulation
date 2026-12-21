@@ -1,0 +1,149 @@
+import * as T from 'three';
+import {at,names} from './bench.js';
+import {summarize} from './model.js';
+import {drawRouteMap,pickMapStop} from './routes.js';
+
+const ink='#162e2e', paper='#fff5de', teal='#89e4cb', gold='#ffc876';
+const pct=n=>Math.round(n*100)+'%';
+const mounts={
+  '07-01':[0,1.05,.265,.67,-Math.PI/18,'Transfer cabinet'],
+  '07-02':[0,1.060,.222,.43,0,'Incubator'],
+  '07-06':[.255,.485,-.135,.31,0,'Centrifuge'],
+  '07-13':[.47,1.125,.067,.66,0,'Neural culture']
+};
+
+function canvas(width=1024,height=576){
+  const c=document.createElement('canvas');
+  c.width=width;c.height=height;
+  return c;
+}
+function screen(parent,c,w,x,y,z,rx=0){
+  const map=new T.CanvasTexture(c);
+  map.colorSpace=T.SRGBColorSpace;
+  map.minFilter=T.LinearFilter;map.generateMipmaps=false;
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,w*c.height/c.width),new T.MeshBasicMaterial({map,toneMapped:false}));
+  mesh.rotation.x=rx;
+  mesh.position.set(x,y,z);parent.add(mesh);
+  return mesh;
+}
+const keys=['back','map','next'];
+function buttons(c,labels,y,height){
+  const ctx=c.getContext('2d'),w=c.width/labels.length;
+  ctx.fillStyle=ink;ctx.fillRect(0,y,c.width,height);
+  ctx.font='bold '+Math.round(height*.42)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  labels.forEach((label,i)=>{
+    ctx.fillStyle=i===labels.length-1?gold:paper;ctx.fillRect(w*i+2,y+3,w-4,height-6);
+    ctx.fillStyle=ink;ctx.fillText(label,w*(i+.5),y+height/2,w-25);
+  });
+}
+function keyAt(keys,uv){return keys[Math.min(keys.length-1,Math.floor(uv.x*keys.length))];}
+
+export function cue(bench,station,held){
+  const {locations:p,flags:f,model:{rotor:r,vessels:v}}=bench;
+  if(station==='07-13')return !f.cryo?'Lift the blue cover':p.vial==='rack'&&!held.includes('vial')?'Pick up the vial marked N':'Carry N to the cabinet';
+  if(station==='07-06'){
+    if(r.running)return 'Lid locked · '+r.phase;
+    if(!f.lid)return ['vial','tube'].some(k=>['left','right'].includes(p[k])&&v[k].pelleted)?'Lift the lid to recover the sample':'Press RUN on the front panel';
+    if(!at(bench,'left',held)||!at(bench,'right',held))return 'Place the sample and balance in opposite seats';
+    return r.angle?'Return the sample to pad 1':'Lower the clear lid';
+  }
+  if(station==='07-02'){
+    if(!f.door)return [p.dish,p.control].some(k=>['upper','lower'].includes(k))?'Watch attachment, then inspect a dish':'Pull the green handle';
+    return 'Set a dish on a shelf, then close the door';
+  }
+  if(station==='07-03')return 'Set a dish on the stage and tap the monitor';
+  if(station!=='07-01')return 'Select an instrument control or open the route map';
+  if(!f.sash||!f.light)return 'Raise the sash and turn on the work light';
+  if(v.vial.thaw<1)return p.vial==='warm'&&!held.includes('vial')?'Warming · '+pct(v.vial.thaw):'Set N in the warming block on the left';
+  if(held.includes('pipette'))return v.pipette.volume?'Point at a dish or tube to dispense':'Point at an open source to draw';
+  if(held.includes('vial'))return v.vial.pelleted?'Place N on pad 1':'Carry N to the centrifuge';
+  if(v.vial.pelleted)return p.vial==='work1'?'Press MIX below pad 1':'Move the vial to pad 1';
+  if(p.vial==='warm')return 'Lift N and go to the centrifuge';
+  if(!v.dish.cells&&!v.control.cells)return 'Pick up the pipette on the right';
+  if([v.dish,v.control].some(d=>d.cells&&!d.fluid.support&&!d.fluid.matrix))return 'Try M1 or M2 in a dish with cells';
+  return 'Carry a dish to the incubator';
+}
+
+function lines(id,b,held,focus){
+  const {model,flags}=b, v=model.vessels;
+  if(id==='07-13')return [flags.cryo?'Cassette raised':'Cryogenic storage',
+    at(b,'rack',held)?'N   /   '+v.vial.cells+' model cells':'N   /   checked out','Grip to carry   ·   A / X to move'];
+  if(id==='07-02')return ['Chamber   /   '+(flags.door?'open':'closed'),...['upper','lower'].map(k=>{
+    const id=at(b,k,held),d=v[id];
+    return d?names[id]+'    '+d.attached+' bound   /   '+pct(d.growth)+' growth':k+' shelf    —';
+  })];
+  if(id==='07-06'){
+    const r=model.rotor;
+    return [r.phase.toUpperCase()+'    '+pct(r.speed),...['left','right'].map((s,i)=>{
+      const id=at(b,s,held);
+      return (i?'B    ':'A    ')+(id?names[id]+'    '+v[id].pelleted+' settled':'empty');
+    })];
+  }
+  const sample=focus&&v[focus]?focus:held.find(id=>id!=='pipette')??at(b,'work1',held)??'vial';
+  const d=summarize(model,sample);
+  return [names[sample]+'    '+d.volume+'/'+d.capacity+' u',
+    d.cells?d.cells+' cells   /   '+d.clumps+' clustered   /   '+d.pelleted+' settled':
+      d.volume?'Density '+d.density.toFixed(2)+'   /   Viscosity '+d.viscosity.toFixed(2):'Empty vessel',
+    'Pipette   '+v.pipette.volume+' u    /    '+v.pipette.cells+' cells'];
+}
+function render(c,id,rows,note){
+  const ctx=c.getContext('2d');
+  ctx.fillStyle=ink;ctx.fillRect(0,0,1024,576);
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  const text=(s,y,px,color)=>{ctx.font='bold '+px+'px Arial';ctx.fillStyle=color;ctx.fillText(s,30,y,964);};
+  text(id+'     /     '+mounts[id][5].toUpperCase()+'      •      SIM',49,41,paper);
+  ctx.fillStyle='#50766b';ctx.fillRect(30,94,964,3);
+  text(rows[0],160,65,teal);text(rows[1],246,48,paper);text(rows[2],315,45,paper);
+  text(note,414,48,gold);
+  buttons(c,['‹  BACK','PLAN','NEXT  ›'],477,99);
+}
+
+export function createDisplays({root,stations,targets,plan,layout}){
+  const panels=Object.entries(mounts).map(([id,[x,y,z,w,rx,label]])=>{
+    const c=canvas(),mesh=screen(stations[id],c,w,x,y,z,rx);
+    targets.push({id:'panel-'+id,mesh,label,action:uv=>uv.y<.18?keyAt(keys,uv):'map'});
+    return {c,mesh,id};
+  });
+  const chart=canvas(),binding=canvas(1024,104),board=new T.Group();
+  board.visible=false;
+  root.add(board);
+  const face=screen(board,chart,.68,0,0,0), strip=screen(board,binding,.68,0,-.229,0);
+  const back=new T.Mesh(new T.BoxGeometry(.70,.475,.018),new T.MeshStandardMaterial({color:0x60472e}));
+  back.position.set(0,-.036,-.011);board.add(back);
+  const overlay=[
+    {id:'chart',mesh:face,label:'Visit stop',action:uv=>{
+      if(enlarged)return 'close';
+      const stop=pickMapStop(chart,uv);
+      return stop===-1?'close':stop;
+    }},
+    {id:'binding',mesh:strip,label:'Route keys',action:uv=>keyAt(['cycle','reset','exit','close'],uv)}
+  ];
+  let enlarged=null,lastReset;
+  function show(eye,direction,source=null){
+    enlarged=source;
+    face.material.map=source||chartTexture;
+    board.visible=true;
+    const forward=direction.clone();forward.y=T.MathUtils.clamp(forward.y,-.52,.05);forward.normalize();
+    board.position.copy(eye).addScaledVector(forward,.60);
+    board.lookAt(eye);
+    lastReset=undefined;
+  }
+  const chartTexture=face.material.map;
+  function update(state,route,index,feet,held,focus,notice,reset,mapped=plan){
+    if(board.visible){
+      if(!enlarged&&drawRouteMap(chart,{plan,layout,route,index,feet}))chartTexture.needsUpdate=true;
+      if(reset!==lastReset){
+        buttons(binding,['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
+        strip.material.map.needsUpdate=true;lastReset=reset;
+      }
+    }
+    for(const p of panels){
+      const rows=lines(p.id,state,held,focus),note=notice||cue(state,p.id,held);
+      const key=rows.join('|')+note;
+      if(p.key===key)continue;
+      render(p.c,p.id,rows,note);p.mesh.material.map.needsUpdate=true;p.key=key;
+    }
+  }
+  function hide(){board.visible=false;face.material.map=chartTexture;enlarged=null;}
+  return {show,update,hide,overlay,get open(){return board.visible;}};
+}

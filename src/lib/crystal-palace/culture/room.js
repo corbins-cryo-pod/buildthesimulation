@@ -1,0 +1,415 @@
+import * as T from 'three';
+import {createFixtures} from './fixtures.js';
+import {createObject} from './objects.js';
+import {createReaders} from './readers.js';
+import {createDisplays,cue} from './displays.js';
+import {createRoutes,routePlan} from './routes.js';
+import {summarize} from './model.js';
+import {at,canLift,canReach,canSeat,ids,makeBench,names,operate,restoreBench,seat,tick} from './bench.js';
+
+const saveKey='palace.culture.bench.1';
+const tubes=['vial','tube','balance'],plates=['dish','control'];
+const wrap=(n,count)=>(n+count)%count;
+const dimensions=id=>plates.includes(id)?[.070,.030]:tubes.includes(id)?[.026,.110]:id==='pipette'?[.023,.24]:[.045,.17];
+const up=new T.Vector3(0,1,0);
+const fromRay=new T.Vector3(),center=new T.Vector3(),turn=new T.Quaternion();
+const lookup=new T.Raycaster();
+const proxy=new T.MeshBasicMaterial({visible:false});
+
+function collider(parent,r,h,offset){
+  const mesh=new T.Mesh(new T.CylinderGeometry(r,r,h,12),proxy);
+  mesh.position.y=offset;parent.add(mesh);
+  return mesh;
+}
+function pointerAt(hand){
+  hand.updateWorldMatrix(true,false);
+  lookup.ray.origin.setFromMatrixPosition(hand.matrixWorld);
+  lookup.ray.direction.set(0,0,-1).transformDirection(hand.matrixWorld);
+  return lookup;
+}
+function stationTransform(root,source,delta){
+  const [x,z,,,yaw]=source;
+  root.position.set(x,source[6],z).applyMatrix4(delta);
+  root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
+}
+
+export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay}){
+  let bench;
+  try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
+  bench??=makeBench();
+  let persistTime=0,writeFailed=false;
+  function save(){
+    try{localStorage.setItem(saveKey,JSON.stringify(bench));}
+    catch{if(!writeFailed)announce('Browser storage unavailable. This run is temporary.');writeFailed=true;}
+    persistTime=0;
+  }
+  const moved=new Map();
+  let routes=[],mapped=plan,stale=true;
+  function refreshPlan(){
+    if(!stale)return;
+    mapped=routePlan(plan,moved);
+    routes=createRoutes(mapped,nav);
+    if(route)route=routes.find(r=>r.id===route.id);
+    stale=false;
+  }
+  const root=new T.Group();
+  root.name='Zone 07 · Culture';root.visible=false;scene.add(root);
+  const fixtures=createFixtures();
+  const {stations,slots,targets}=fixtures;
+  const replaced=Object.keys(stations);
+  const readers=createReaders({stations,slots});
+  for(const screen of readers.screens){
+    targets.push({mesh:screen.mesh,label:'Enlarge readout',id:'screen-'+screen.id,action:()=>screen.mesh.material.map});
+  }
+  const taps=new Map(slots.map(s=>[s.id,s]));
+  for(const [id,station] of Object.entries(stations)){
+    const [x,z,,,a,,y]=plan.revisedFootprints.stations[id];
+    station.position.set(x,y,z);station.rotation.y=a;
+    root.add(station);
+  }
+  const displays=createDisplays({root,stations,targets,plan,layout});
+  const marks=new T.RingGeometry(.87,1,32);
+  const lamp=new T.MeshBasicMaterial({color:0x72e8cc,side:T.DoubleSide,toneMapped:false,transparent:true,opacity:.88});
+  for(const s of slots){
+    const tiny=['left','right','warm','tool','weight','rack','tubeStand'].includes(s.id);
+    const radius=tiny?.047:.076;
+    s.ring=new T.Mesh(marks,lamp);
+    s.ring.scale.setScalar(radius);s.ring.rotation.x=-Math.PI/2;
+    s.ring.position.y=['left','right'].includes(s.id)?.065:.006;
+    s.ring.visible=false;s.anchor.add(s.ring);
+    // Include the bottom of deep sockets as well as the visible rim.
+    const depth=s.ring.position.y+.074;
+    s.mesh=collider(s.anchor,radius*1.13,depth,depth/2-.008);
+    s.kind='slot';
+  }
+  const objects={};
+  for(const id of ids){
+    const item=objects[id]=createObject(id);
+    const [r,h]=dimensions(id);
+    item.mesh=collider(item.group,r+.009,h+.016,h/2);
+    item.kind='item';item.label=names[id];item.id=id;
+    item.group.name='Culture · '+id;
+    item.height=h;
+    taps.get(bench.locations[id]).anchor.add(item.group);
+  }
+  const highlight=new T.Mesh(new T.SphereGeometry(.009,12,8),new T.MeshBasicMaterial({color:0xffc876,toneMapped:false}));
+  highlight.visible=false;root.add(highlight);
+  const holds=new Map();
+  const held=()=>[...holds.values()].map(h=>h.id);
+  const triggers=new Set(),fingers=new Map();
+  const pulls={door:['07-02',.53],cryo:['07-13',.26],sash:['07-01',.439],lid:['07-06',.43]};
+  // Measure wrist displacement in machine coordinates. Hinges project a lift
+  // or outward pull into travel. A tap takes the same joint to its end stop.
+  function startPull(key,t,ray){
+    if(key!=='mouse'&&holds.has(key))return false;
+    if(!pulls[t.id]||t.label.startsWith('Close '))return false;
+    if(t.id==='lid'&&bench.model.rotor.running)return false;
+    if([...fingers.values()].some(f=>f.id===t.id))return true;
+    const [id,range]=pulls[t.id],parent=stations[id];
+    const start=parent.worldToLocal((key==='mouse'?t.point:ray.ray.origin).clone());
+    fingers.set(key,{id:t.id,parent,range,start,distance:t.distance,initial:+bench.flags[t.id],travel:0});
+    return true;
+  }
+  function pull(key,ray){
+    const f=fingers.get(key);if(!f)return;
+    const at=key==='mouse'?ray.ray.at(f.distance,center):center.copy(ray.ray.origin);
+    const d=f.parent.worldToLocal(at).sub(f.start);
+    const amount=f.id==='door'?d.x+d.z:f.id==='sash'?d.y:d.y-d.z;
+    f.travel=amount/f.range;
+  }
+  function finishPull(key,ray,cancel){
+    const f=fingers.get(key);if(!f)return false;
+    if(ray)pull(key,ray);
+    fingers.delete(key);
+    const travelTowardOtherEnd=f.initial?-f.travel:f.travel;
+    if(!cancel&&Number(bench.flags[f.id])===f.initial&&
+       (Math.abs(f.travel)<.07||travelTowardOtherEnd>=.5)){
+      const result=operate(bench,f.id,held());
+      tell(result.message,1.3);if(result.ok)save();
+    }
+    return true;
+  }
+  let route=null,index=0,notice='',noticeTime=0,resetTime=0,aim=null,focus=null,plunger=0,lastPointer=null;
+  let pending=null,refresh=0,near=false;
+  const bar=document.createElement('div');
+  bar.className='culture-strip';bar.hidden=true;
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="cycle">Route ↻</button><button data-route="exit" aria-label="Leave route">×</button>';
+  stage.append(bar);
+  const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
+  bar.addEventListener('click',e=>{
+    if(!e.target.dataset.route)return;
+    canvas.focus({preventScroll:true});
+    command(e.target.dataset.route);
+  });
+  const inZone=()=>route?.id==='culture'||route?.id==='biology';
+  function tell(text,time=2.4){
+    if(text)announce(text);
+    notice=text;noticeTime=time;refresh=0;
+  }
+  const assemblies=Object.entries(stations);
+  const hitTargets=[...targets,...Object.values(objects),...slots];
+  for(const [,g] of assemblies)g.visible=false;
+  function setAccess(value,eye){
+    // Distance hysteresis keeps remote displays and mechanisms out of the
+    // XR render queue while the original instrument housings remain visible.
+    near=value;
+    for(const [id,g] of assemblies){
+      const show=value&&(!eye||g.position.distanceToSquared(eye)<(g.visible?25:20));
+      if(g.visible===show)continue;
+      g.visible=show;
+      if(replaced.includes(id))cover(id,show);
+    }
+  }
+  function resetObject(id){
+    const o=objects[id].group;
+    taps.get(bench.locations[id]).anchor.add(o);
+    o.position.set(0,0,0);o.quaternion.identity();
+  }
+  function release(key,ray,cancel=false){
+    triggers.delete(key);
+    if(finishPull(key,ray,cancel))return true;
+    const hand=holds.get(key);
+    if(!hand)return false;
+    let target=!cancel&&ray?pick(key,ray,true):null;
+    holds.delete(key);
+    const result=target?.kind==='slot'?seat(bench,hand.id,target.id):null;
+    resetObject(hand.id);
+    if(result?.ok)save();
+    tell(result?.message??(names[hand.id]+' returned'),1.35);
+    return true;
+  }
+  function cancel(){
+    for(const key of holds.keys())release(key,null,true);
+    triggers.clear();fingers.clear();pending=null;
+  }
+  function end(){
+    if(!route)return;
+    cancel();save();setAccess(false);displays.hide();route=null;root.visible=false;
+    bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
+  }
+  function visit(next,desired=route){
+    refreshPlan();
+    desired=routes.find(r=>r.id===desired?.id);
+    if(!desired?.stops.length)return;
+    const i=wrap(next,desired.stops.length),stop=desired.stops[i];
+    if(stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null){
+      tell('This aisle is blocked by moved equipment. Try another stop.');return;
+    }
+    if(route!==desired&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
+    fingers.clear();
+    route=desired;index=i;
+    displays.hide();root.visible=true;bar.hidden=false;stage.classList.add('route-active');
+    onRoute(route.id,index);
+    setAccess(inZone(),stop);
+    title.textContent=route.label+'   /   '+(i+1)+' · '+stop.label;
+    focus=aim=null;notice='';noticeTime=resetTime=0;refresh=0;
+    go(stop);
+  }
+  function command(action){
+    if(!route)return;
+    refreshPlan();
+    const {eye,direction}=view();
+    if(typeof action==='number')visit(action);
+    else if(action==='back'||action==='next')visit(index+(action==='next'?1:-1));
+    else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
+    else if(action==='exit')end();
+    else if(action==='map'||action?.isTexture){
+      if(displays.open)displays.hide();
+      else displays.show(eye,direction,action?.isTexture?action:null);
+    }else if(action==='close')displays.hide();
+    else if(action==='reset'){
+      if(resetTime>0){
+        cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');
+      }else{resetTime=4;tell('Press again to replace this culture run');}
+    }else if(action==='cancel'){
+      if(displays.open)displays.hide();
+      else if(holds.size)cancel();
+      else end();
+    }
+    refresh=0;
+  }
+
+  // Test small physical proxies, never triangle-scan a full machine each frame.
+  // Near grips also work when the ray begins inside the selected object.
+  const hits=[];
+  function pick(key,ray,dropping=false){
+    if(!route||!ray)return null;
+    const grip=holds.get(key),isHand=key!=='mouse',pos=ray.ray.origin;
+    const list=displays.open?displays.overlay:near?hitTargets:[];
+    const busy=held();
+    let best=null,rank=Infinity;
+    for(const t of list){
+      const {id,kind,mesh}=t;
+      if(!mesh.parent?.visible)continue;
+      if(dropping&&kind!=='slot')continue;
+      if(kind==='slot'&&(!grip||!canSeat(bench,grip.id,id).ok))continue;
+      if(kind==='item'&&(busy.includes(id)||!canReach(bench,bench.locations[id]).ok))continue;
+      mesh.updateWorldMatrix(true,false);
+      center.setFromMatrixPosition(mesh.matrixWorld);
+      if(center.distanceToSquared(pos)>6.25)continue;
+      let p=null,score;
+      if(isHand&&kind){
+        const dist=center.distanceTo(pos);
+        const radius=kind==='slot'?.135:plates.includes(id)?.098:.073;
+        if(dist<radius){p={distance:dist,point:center.clone()};score=dist-.24;}
+      }
+      if(!p){
+        hits.length=0;mesh.raycast(ray,hits);
+        if(!hits.length)continue;
+        p=hits.reduce((a,b)=>a.distance<b.distance?a:b);
+        score=p.distance;
+      }
+      if(score>=rank||p.distance>2.2||nav.blocksGrab(pos,ray.ray.direction,p.distance))continue;
+      best={...t,distance:p.distance,point:p.point,uv:p.uv};rank=score;
+    }
+    return best;
+  }
+  function lift(key,target,ray){
+    const id=target.id,allowed=canLift(bench,id,held());
+    if(!allowed.ok){tell(allowed.message);return;}
+    const item=objects[id],q=new T.Quaternion();
+    if(key!=='mouse')key.getWorldQuaternion(q);
+    const grip={id,depth:T.MathUtils.clamp(target.distance,.22,.66),start:q.invert(),
+      initial:item.group.getWorldQuaternion(new T.Quaternion()),yaw:0};
+    holds.set(key,grip);root.attach(item.group);
+    tell(names[id]+' in hand',.8);
+    follow(key,ray,null);
+  }
+  function press(key,ray,gripping=false){
+    const target=pick(key,ray);
+    const grip=holds.get(key);
+    if(!target)return displays.open||!!grip;
+    if(gripping&&key!=='mouse')triggers.add(key);
+    if((gripping||key==='mouse')&&startPull(key,target,ray))return true;
+    if(target.action){command(target.action(target.uv));return true;}
+    if(target.kind==='slot'&&grip)return release(key,ray);
+    if(target.kind==='item'&&!grip){lift(key,target,ray);return true;}
+    if(target.kind==='item'&&grip?.id!=='pipette'){
+      tell('Set the held item on an illuminated seat');return true;
+    }
+    if(target.kind==='item')plunger=1;
+    const r=operate(bench,target.id,held());
+    tell(r.message,1.55);
+    if(r.ok)save();
+    return true;
+  }
+  function follow(key,ray,t){
+    if(fingers.has(key))return pull(key,ray);
+    const hand=holds.get(key);if(!hand)return;
+    const {id,depth}=hand,item=objects[id],o=item.group;
+    if(key==='mouse'){
+      ray.ray.at(depth,fromRay);
+      o.position.copy(fromRay);o.position.y-=item.height*.4;
+      o.quaternion.setFromAxisAngle(up,view().yaw+hand.yaw);
+      // Keep the target visible below the pipette, or beside a carried dish.
+      if(id==='pipette'){
+        if(t?.kind==='item'){
+          t.group.getWorldPosition(o.position);o.position.y+=t.height*.84;
+        }else o.position.y+=.10;
+        o.rotateZ(-.27);
+      }else{
+        const d=ray.ray.direction;
+        o.position.x-=d.z*.058;o.position.z+=d.x*.058;
+      }
+    }else{
+      key.getWorldQuaternion(turn);
+      o.quaternion.copy(turn).multiply(hand.start).multiply(hand.initial);
+      ray.ray.at(.065,o.position);
+      o.position.addScaledVector(center.copy(up).applyQuaternion(o.quaternion),-item.height*.55);
+    }
+  }
+  function pointer(type,e,ray){
+    if(!route)return false;
+    lastPointer??=new T.Raycaster();lastPointer.ray.copy(ray.ray);
+    if(type==='move'){
+      if(pending&&Math.hypot(pending.x-e.clientX,pending.y-e.clientY)>6)pending.drag=true;
+      return !!pending;
+    }
+    if(type==='cancel'){release('mouse',null,true);pending=null;return false;}
+    if(type==='up'){
+      if(!pending||pending.id!==e.pointerId)return false;
+      if(finishPull('mouse',ray,false)){pending=null;return true;}
+      if(pending.drag&&holds.has('mouse')){
+        const t=pick('mouse',ray);
+        if(t?.kind==='item'&&holds.get('mouse').id==='pipette')press('mouse',ray);
+        else release('mouse',ray);
+      }
+      pending=null;return true;
+    }
+    const before=holds.has('mouse');
+    if(!press('mouse',ray))return false;
+    if(fingers.has('mouse')||(!before&&holds.has('mouse')))pending={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};
+    return true;
+  }
+  function update(dt,active,controllers){
+    if(!route)return;
+    const {eye,feet,xr}=view();
+    const carrying=held();
+    tick(bench,dt,carrying);
+    if((persistTime+=dt)>3)save();
+    root.visible=active;
+    setAccess(active&&inZone()&&(carrying.length>0||
+      assemblies.some(([,g])=>g.position.distanceToSquared(eye)<25)),eye);
+    if(!active){bar.hidden=true;return;}
+    refresh-=dt;noticeTime-=dt;resetTime-=dt;plunger=Math.max(0,plunger-dt*3.4);
+    const current=route.stops[index].station;
+    bar.hidden=xr;
+    let hover=null;
+    if(xr){
+      for(const {controller,line,aiming} of controllers){
+        if(!controller.visible||aiming)continue;
+        const ray=pointerAt(controller),t=pick(controller,ray);
+        follow(controller,ray,t);
+        if(!t)continue;
+        line.visible=true;line.scale.z=t.distance;line.material.color.setHex(0xf2c77c);
+        hover=t;
+      }
+    }else if(lastPointer){
+      if(pointerRay)lastPointer.ray.copy(pointerRay().ray);
+      hover=pick('mouse',lastPointer);
+      follow('mouse',lastPointer,hover);
+    }
+    focus=hover?.kind==='item'?hover.id:null;
+    highlight.visible=!!hover&&!displays.open;
+    if(highlight.visible)highlight.position.copy(hover.point);
+    if(near){
+      const r=bench.model.rotor;
+      const pose={...bench.flags};
+      for(const f of fingers.values())pose[f.id]=T.MathUtils.clamp(f.initial+f.travel,0,1);
+      fixtures.update({...pose,speed:r.speed,angle:r.angle,running:r.running,thaw:bench.model.vessels.vial.thaw,
+        warming:at(bench,'warm',carrying)==='vial'},dt);
+      for(const slot of slots)slot.ring.visible=carrying.some(id=>canSeat(bench,id,slot.id).ok);
+      for(const item of Object.values(objects)){
+        const id=item.id,slot=bench.locations[id];
+        const open=carrying.includes('pipette')&&canReach(bench,slot).ok&&
+          /^(work|spare|b[1-3]|tubeStand)/.test(slot)&&!carrying.includes(id);
+        item.update(summarize(bench.model,id),{open,held:carrying.includes(id),plunger},dt);
+      }
+      readers.update(slot=>summarize(bench.model,at(bench,slot,carrying)),dt,eye);
+    }
+    const caption=hover?.label;
+    if(refresh<=0||aim!==caption){
+      aim=caption;refresh=.125;
+      const msg=noticeTime>0?notice:'';
+      const hint=cue(bench,current,carrying);
+      subtitle.textContent=msg||[carrying.length?carrying.map(id=>names[id]).join(' + '):'',caption,hint].filter(Boolean).join('  ·  ');
+      displays.update(bench,route,index,feet,carrying,focus,msg,resetTime>0,mapped);
+    }
+  }
+  return {
+    start(id='culture',step=0){refreshPlan();visit(step,routes.find(r=>r.id===id)??routes[0]);},
+    get active(){return !!route;},get mapOpen(){return displays.open;},
+    get holding(){return holds.size>0||fingers.size>0;},blocks:key=>holds.has(key)||triggers.has(key),
+    grip:(key,ray)=>press(key,ray,true),select:(key,ray)=>press(key,ray),
+    drop:(key,lost)=>release(key,pointerAt(key),lost),pointer,command,update,end,cancel,save,
+    rotate(angle){const hand=holds.get('mouse');if(hand)hand.yaw+=angle;return !!hand;},
+    moveStation(id,delta,phase){
+      if(phase!=='physics'&&phase!=='update'&&phase!=='begin'){
+        moved.set(id,delta.clone());
+        stale=true;
+      }
+      if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
+    },
+    dispose(){end();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+  };
+}

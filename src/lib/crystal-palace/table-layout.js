@@ -412,11 +412,10 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
     }
     tables.push({id:r.id,row:[r.x,r.z,width/2,depth/2,r.yaw,height,0],sourceIndices:[],polygon:worldPolygon,collisionBoxes:boxes.map(b=>rowTr(b,r)),modules:worldModules,accessory:null});
   }
-  // Two small instruments were left at tabletop height in open space. Add
-  // matching steel stands without changing any of the owner's equipment poses.
+  // Two small instruments and the raised culture cabinet have dedicated steel tables.
   // 06-07 overlaps the footprint of 13-03; do not insert a stand into that machine.
   const worktableCount=tables.length;
-  for(const id of ['06-08','11-08']){
+  for(const id of ['06-08','11-08','07-01']){
     const r=revisedFootprints.stations[id], [x,z,w,d,yaw]=r;
     const hx=Math.max(.12,w+.025),hz=Math.max(.12,d+.025);
     const row=[x,z,hx,hz,yaw,.9,0];

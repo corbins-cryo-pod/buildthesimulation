@@ -34,6 +34,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   });
   const send = document.querySelector<HTMLAnchorElement>('[data-send-palace]');
   const anatomy = document.querySelector<HTMLAnchorElement>('[data-anatomy-link]');
+  host?.addEventListener('palace:route',updateQuestLink);
   let selectedPlate: string | undefined;
   let selectedFields: URLSearchParams | undefined;
   const fields = document.querySelector<HTMLAnchorElement>('[data-fields-link]');
@@ -56,7 +57,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     }
     const palaceHost = current.hostname.endsWith('.buildthesimulation.pages.dev') ? current.origin : 'https://buildthesimulation.com';
     const page = new URL('/simulations/crystal-palace/', palaceHost);
-    for (const key of ['location', 'atlas', 'anatomy', 'level', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
+    for (const key of ['route', 'stop', 'location', 'atlas', 'anatomy', 'level', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);
     }
