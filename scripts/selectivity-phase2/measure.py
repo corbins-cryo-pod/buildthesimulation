@@ -8,9 +8,7 @@ import tempfile
 import time
 import urllib.request
 
-import h5py
 import numpy as np
-from cohort import query
 
 HERE = Path(__file__).resolve().parent
 LOCK = '3a3e12e23664ed3902dc83132dd45c281ff9718f3449d678842e7869869b8679'
@@ -25,17 +23,6 @@ def split():
     if len(donors) != 9 or donors.intersection(plan['reservedDonors'] + list(plan['exposure'].values())):
         raise ValueError('Invalid development assignment')
     return plan
-
-
-def source(cell):
-    spec = query(f'model::Specimen,rma::criteria,[id$eq{cell}],'
-                 'ephys_result(well_known_files(well_known_file_type[name$eqNWBDownload])),'
-                 "rma::include,ephys_result(well_known_files(well_known_file_type)),rma::options[num_rows$eq'all']")
-    files = spec[0]['ephys_result']['well_known_files']
-    ids = [int(f['id']) for f in files if f['well_known_file_type']['name'] == 'NWBDownload']
-    if len(ids) != 1 or spec[0]['id'] != cell:
-        raise ValueError('Ambiguous source file')
-    return ids[0]
 
 
 def get_nwb(file_id, path):
@@ -135,7 +122,8 @@ def events(v, dt, zero):
         when = (k - zero + (-25-v[k])/(v[k+1]-v[k]))*dt
         last = min(len(v), int(np.floor((when+3)/dt+zero+1e-8))+1)
         overshoot = np.flatnonzero(v[k+1:last] >= 0)
-        if len(overshoot) and np.any(v[k+1+overshoot[0]:] < -40):
+        if (len(overshoot) and not np.any(v[k+1:k+1+overshoot[0]] < -40)
+                and np.any(v[k+1+overshoot[0]:] < -40)):
             t.append(float(when))
     return t
 
@@ -193,20 +181,21 @@ def extract(f, row):
 
 
 def main():
+    import h5py
     plan = split()
     out = Path('artifacts/selectivity-development')
     out.mkdir(exist_ok=True, parents=True)
     rows = []
     pins = HERE/'sources.json'
-    expected = json.loads(pins.read_text()) if pins.exists() else None
+    expected = json.loads(pins.read_text())
     for r in [plan['sameCell'], *plan['development']]:
         if r['donor'] in plan['reservedDonors']:
             raise ValueError('Reserved donor')
-        file_id = source(r['cell']) if not expected else expected[str(r['cell'])]['fileId']
+        file_id = expected[str(r['cell'])]['fileId']
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/'input.nwb'
             sha = get_nwb(file_id, path)
-            if expected and sha != expected[str(r['cell'])]['sha256']:
+            if sha != expected[str(r['cell'])]['sha256']:
                 raise ValueError('Source file changed')
             with h5py.File(path, 'r') as f:
                 rows.append(extract(f, dict(**r, fileId=file_id, sha256=sha)))

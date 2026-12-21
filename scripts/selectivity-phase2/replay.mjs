@@ -25,6 +25,7 @@ export function firstResponse(v,step=dt,start=0) {
     let up=false;
     for(let j=i;j<v.length;j++){
       if(!up && (j-start)*step>t+3+1e-9) break;
+      if(!up && v[j]<-40) break;
       if(v[j]>=0)up=true;
       if(up && v[j]<-40)return t;
     }
@@ -49,7 +50,14 @@ export async function simulator(step=dt,trace=false) {
     options.injectionNa[somaIndex]=holdingPa/1000;
     // State is shared only for identical holding current. Preserve all evolving
     // quantities and the preceding voltage sample for a crossing exactly at 0.
-    for(let k=0;k<120/step;k++)stepActiveCable(c,step,options);
+    const pre=[];
+    for(let k=0;k<120/step;k++){
+      if(k>=100/step) pre.push(c.voltageMv[somaIndex]);
+      stepActiveCable(c,step,options);
+    }
+    const driftMv=c.voltageMv[somaIndex]-pre[0];
+    pre.sort((a,b)=>a-b);
+    const medianMv=(pre[pre.length/2-1]+pre[pre.length/2])/2;
     const save=[c.voltageMv,c.sodium,c.gates,c.extraGates,c.calciumMm,c.previous]
       .filter(Boolean).map(a=>[a,a.slice()]);
     const baselineMv=c.voltageMv[somaIndex];
@@ -67,7 +75,7 @@ export async function simulator(step=dt,trace=false) {
       if(!trace)return predictedMs;
       return {predictedMs,somaMv:Array.from({length:1201},(_,i)=>v[1+i*Math.round(.025/step)])};
     });
-    return {holdingPa,baselineMv,predictions};
+    return {holdingPa,baselineMv,medianMv,driftMv,predictions};
   };
 }
 
@@ -112,7 +120,7 @@ async function replay(measurements,destination,jobs){
           const receive=r=>{worker.off('error',fail);resolve(r);};
           worker.once('error',fail);worker.once('message',receive);worker.postMessage(task);
         });
-        results.set(task.holdingPa,{baselineMv:result.baselineMv,
+        results.set(task.holdingPa,{baselineMv:result.baselineMv,medianMv:result.medianMv,driftMv:result.driftMv,
           steps:new Map(task.steps.map((v,i)=>[v,result.predictions[i]]))});
         console.log(results.size,'of',commands.size,'at',((Date.now()-start)/1000).toFixed(1),'s');
       }
@@ -122,7 +130,7 @@ async function replay(measurements,destination,jobs){
   for(const r of records)for(const s of r.sweeps)for(const {mode,holdingPa} of hypotheses(s)){
     const result=results.get(holdingPa);
     const prediction={predictedMs:gains.map(g=>result.steps.get(s.incrementPa*g)),
-      predictedBaselineMv:result.baselineMv};
+      predictedBaselineMv:result.medianMv,preStepEndpointMv:result.baselineMv,preStepDriftMv:result.driftMv};
     if(mode==='measured')Object.assign(s,prediction);
     else (s.scenarios??={})[mode]={holdingPa,...prediction};
   }
