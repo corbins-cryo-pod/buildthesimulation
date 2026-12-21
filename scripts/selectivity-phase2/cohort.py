@@ -44,3 +44,26 @@ if __name__ == '__main__':
     target = pathlib.Path('artifacts/selectivity-cohort')
     target.mkdir(parents=True, exist_ok=True)
     (target/'frame.json').write_text(json.dumps(cells, separators=(',', ':')))
+
+
+def split(cells):
+    """Freeze by whole donor, including every fit in the site's 16-cell library."""
+    import hashlib
+    prior = [508378649, 508417989, 526734407, 528038990, 529807751, 529878215,
+             531520637, 531526539, 541536216, 541563728, 548457754, 569844159,
+             571500474, 571654895, 601927090, 614651270]
+    known = {i['cell']: i['donor'] for i in cells if i['cell'] in prior}
+    if sorted(known) != prior:
+        raise ValueError('Incomplete model donor provenance')
+    eligible = collections.defaultdict(list)
+    for c in cells:
+        if c['layer'] == '3' and c['dendrite'] == 'aspiny' and c['donor'] not in known.values():
+            eligible[c['donor']].append(c['cell'])
+    key = lambda donor: hashlib.sha256(f'bts-phase2-v1/{donor}'.encode()).hexdigest()
+    ordered = sorted(eligible, key=key)
+    if len(ordered) != 13:
+        raise ValueError('Source frame changed. Use the locked list for replay.')
+    return dict(source='Allen Cell Types Database', species='Homo sapiens', layer='3',
+                dendrite='aspiny', exposure=known,
+                development=[dict(donor=i, cell=min(eligible[i])) for i in ordered[:9]],
+                reservedDonors=ordered[9:], sameCell=dict(cell=601927090, donor=known[601927090]))
