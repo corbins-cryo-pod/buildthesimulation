@@ -2,7 +2,7 @@
 title: "Neurotrophic Electrode (Kennedy cone electrode)"
 order: 8
 pubDate: 2026-02-06
-updatedDate: 2026-02-06
+updatedDate: 2026-12-21
 device_id: "BTSD-IMBCI-0009"
 interface_class: "intracortical"
 status: "human"
@@ -128,6 +128,10 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Strengths | Single-subject decade-long recording with postmortem ingrowth confirmation |
 | Limitations | Few channels, hand assembly, and repeated electronics repair in reviewed case |
 | Scaling constraints | Each cone requires implantation and wire routing; high-channel scaling not reported |
+
+## Related research: microfabricated successor
+
+Gearin and colleagues tested a separate NeuroNexus Neurotrophic Electrode (NXNE) in rodents. The updated device has 16 recording surfaces and retains the original cone's tip dimensions. The authors reported single-axon spikes and compound action potentials, with units remaining stable for months. This is evidence for the microfabricated version in rodents, not human performance or a specification of the original hand-built electrode. [Gearin et al., Journal of Neural Engineering, 2026](https://pubmed.ncbi.nlm.nih.gov/43186391/).
 
 ## References
 
