@@ -1,0 +1,28 @@
+name: Selectivity donor eligibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/selectivity-phase2-reference]
+    paths:
+      - 'scripts/selectivity-phase2/cohort.py'
+      - '.github/workflows/selectivity-cohort.yml'
+permissions:
+  contents: read
+jobs:
+  identify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/selectivity-phase2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/selectivity-phase2/cohort.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selectivity-cohort
+          path: artifacts/selectivity-cohort
+          retention-days: 7
