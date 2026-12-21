@@ -72,8 +72,12 @@ def response(v, dt, previous):
                 break
             if values[j] >= 0:
                 overshoot = True
-            if overshoot and values[j] < -40:
-                return first, t
+            if values[j] < -40:
+                if overshoot:
+                    return first, t
+                # A recovered subthreshold excursion cannot borrow a later
+                # event's overshoot. Resume at the next upward crossing.
+                break
     return first, None
 
 

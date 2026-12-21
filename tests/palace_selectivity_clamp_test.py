@@ -48,6 +48,14 @@ class CurrentClamp(unittest.TestCase):
         v[800:] = -40.
         self.assertEqual(clamp.response(v, .005, -80.), (.5, None))
 
+    def test_recovered_excursion_cannot_borrow_later_overshoot(self):
+        v = np.full(6001, -80.)
+        v[100] = -25.
+        v[110:112] = [-25., 5.]
+        self.assertEqual(clamp.response(v, .005, -80.), (.5, .55))
+        v[101:110] = -40.
+        self.assertEqual(clamp.response(v, .005, -80.), (.5, .5))
+
     def test_fail_closed(self):
         v = np.full(6001, -80.)
         with self.assertRaises(ValueError):
