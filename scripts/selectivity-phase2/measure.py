@@ -109,10 +109,10 @@ def command(sweep, convert):
     # Require a zero command baseline so it cannot be double-counted.
     if abs(baseline) > 0.01:
         raise ValueError('ambiguous current baseline')
-    bias = float(sweep['response/timeseries/bias_current'][()])*1e12
+    bias = float(sweep['response/timeseries/bias_current'][()])*1e12 if 'bias_current' in sweep['response/timeseries'] else float('nan')
     if not np.isfinite(bias) or abs(bias)>2000:
-        raise ValueError('missing or implausible holding current')
-    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=round(bias, 5),
+        bias = None
+    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=round(bias, 5) if bias is not None else None,
                 incrementPa=round(height, 5))
 
 
@@ -167,7 +167,14 @@ def extract(f, row):
             excluded.append(dict(sweep=n, reason=str(e)))
     eligible.sort(key=lambda r: (r['incrementPa'], r['sweep']))
     selected = eligible if len(eligible) <= 12 else [eligible[i] for i in np.rint(np.linspace(0, len(eligible)-1, 12)).astype(int)]
+    sweeps = query(f"model::EphysSweep,rma::criteria,[specimen_id$eq{row['cell']}],rma::options[num_rows$eq'all']")
+    print('Current metadata:', [k for k in sweeps[0] if 'curr' in k or 'bias' in k or 'hold' in k])
     for s in selected:
+        ts = f['epochs'][f"Sweep_{s['sweep']}"]['response/timeseries']
+        b = ts.get('bias_current')
+        info = next((r for r in sweeps if r['sweep_number'] == s['sweep']), {})
+        print(s['sweep'], 'raw bias', b[()] if b is not None else None, 'bias pA', info.get('bias_current_pa'), 'holding pA', info.get('holding_current_pa'))
+        s['apiBiasPa'] = info.get('bias_current_pa')
         try:
             s.update(observations(f['epochs'][f"Sweep_{s['sweep']}"], s, scale))
             s['valid'] = True
