@@ -6,7 +6,7 @@ import {fabrication,coupon} from './fabrication.js';
 import {metrology} from './metrology.js';
 import {electronics,plug} from './electronics.js';
 import {patchLead} from './harness.js';
-import {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint} from './bench.js';
+import * as filmModel from './bench.js';
 
 const V=T.Vector3,Q=T.Quaternion,clamp=T.MathUtils.clamp;
 const worldUp=new V(0,1,0);
@@ -35,7 +35,46 @@ function resetTransform(object,parent){
   parent.add(object);object.position.set(0,0,0);object.quaternion.identity();
 }
 
-export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
+// One lead mechanism for both workbenches. A route supplies its own load
+// geometry and keeps its patch state independent from the other experiments.
+export function signalBench(api,layer,load,device=false){
+  const rack=api.stations['16-13'];
+  const electrical=electronics({...api,device}),cable=group(layer,'Patch lead');
+  let flex;
+  return {
+    ready(items){flex=patchLead(cable,items.get('plugA').group,items.get('plugB').group);},
+    update(bench,held,dt,xr,overlay){
+      cable.visible=rack.visible&&!(!xr&&overlay&&held.some(filmModel.isPlug));
+      if(!rack.visible)return;
+      electrical(bench.signal,held,dt,load(bench,held));
+      if(cable.visible)flex(dt,rack,held.some(filmModel.isPlug));
+    }
+  };
+}
+function filmInstruments(api,layer){
+  const stations=api.stations;
+  const fab=fabrication(api),measure=metrology(api);
+  const signal=signalBench(api,layer,(s,held)=>witnessLoad(s.film,held));
+  return {
+    item:id=>filmModel.isPlug(id)?plug(id):coupon(id),
+    ready:signal.ready,
+    update(bench,held,dt,xr,overlay){
+      if(stations['16-11'].visible||stations['03-03'].visible)fab(bench.film,held,dt);
+      if(stations['05-01'].visible||stations['05-06'].visible)measure(bench.film,held,dt);
+      signal.update(bench,held,dt,xr,overlay);
+    },
+    hidden:(s,id)=>id==='blank'&&s.film.locations.blank==='chamber'&&!s.film.deposition.open,
+    gate:(s,id)=>id==='deposit'?'chamber':id==='scan'&&!s.film.scan.running?'stylus':id==='tips'&&!s.film.probe.down?'probe':null
+  };
+}
+export function createPilot(context){
+  return createWorkbench(context,filmModel,filmInstruments,'Phase I');
+}
+
+// All physical routes share grip ownership, near contact, wrist detents,
+// cancellation, per-eye placement, visibility and pointer arbitration.
+export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay},model,build,label){
+  const {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint}=model;
   let bench,active=false,plan,elapsed=0,closed=false,failed=false;
   try{bench=restore(JSON.parse(localStorage.getItem(pilotKey)));}catch{}
   bench??=createBench();
@@ -44,8 +83,8 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
     try{localStorage.setItem(pilotKey,JSON.stringify(bench));}
     catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
   }
-  const layer=group(root,'Phase I · hands-on instruments');
-  const stations=Object.fromEntries(stationIds.map(id=>[id,group(layer,'Pilot · '+id)]));
+  const layer=group(root,label+' · hands-on instruments');
+  const stations=Object.fromEntries(stationIds.map(id=>[id,group(layer,label+' · '+id)]));
   const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set();
   const busy=()=>Array.from(holds.values(),o=>o.id);
   const occupied=key=>blocked.has(key)||controls.has(key)||holds.has(key);
@@ -73,21 +112,20 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
   }
   const api={stations,slot,control,screen,cancelled:()=>closed,
     travel(id){for(const o of controls.values())if(o.id===id)return o.travel;return null;}};
-  const fab=fabrication(api),measure=metrology(api),electrical=electronics(api);
+  const instruments=build(api,layer);
   function returnToSeat(id){
     const o=items.get(id).group;
     o.visible=true;
     resetTransform(o,slots.get(home(bench,id)).anchor);
   }
   for(const [id,label] of Object.entries(names)){
-    const jack=isPlug(id),item=jack?plug(id):coupon(id);
+    const jack=isPlug(id),item=instruments.item(id);
     const mesh=collision(item.group,'Grip · '+id,new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
     if(jack)mesh.rotation.x=Math.PI/2;
     const entry={...item,kind:'item',id,label,mesh};
     items.set(id,entry);targets.push(entry);returnToSeat(id);
   }
-  const cable=group(layer,'Patch lead');
-  const flex=patchLead(cable,items.get('plugA').group,items.get('plugB').group);
+  instruments.ready?.(items);
   const markers=Array.from({length:2},()=>{
     const mark=new T.Mesh(new T.SphereGeometry(.005,12,8),keyed);
     mark.visible=false;layer.add(mark);return mark;
@@ -115,6 +153,16 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
   function pulse(key,strength=.27){
     try{pads.get(key)?.hapticActuators?.[0]?.pulse?.(strength,24)?.catch?.(()=>{});}catch{}
   }
+  const audioPoint=new V();
+  function sound(kind,part){
+    if(!ambience?.mechanism||!part)return;
+    const {eye,direction}=view();
+    part.getWorldPosition(audioPoint).sub(eye);
+    const range=audioPoint.length();
+    if(range>2.5)return;
+    const pan=(direction.x*audioPoint.z-direction.z*audioPoint.x)/Math.max(.35,Math.hypot(audioPoint.x,audioPoint.z));
+    ambience.mechanism(kind,pan,1/Math.max(1,range*range));
+  }
   function feedback(key,result){
     tell(result.message,1.25);pulse(key,result.ok?.26:.48);
     if(result.ok)save();
@@ -132,7 +180,7 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
       if(drop&&kind!=='slot')continue;
       if(kind==='slot'&&(!hand||isPlug(hand.id)!==isJack(id)))continue;
       if(kind==='item'&&(hand||busy().includes(id)))continue;
-      if(kind==='item'&&id==='blank'&&home(bench,id)==='chamber'&&!bench.film.deposition.open)continue;
+      if(kind==='item'&&instruments.hidden?.(bench,id))continue;
       mesh.updateWorldMatrix(true,false);
       origin.setFromMatrixPosition(mesh.matrixWorld);
       if(origin.distanceToSquared(from)>5.76)continue;
@@ -180,11 +228,12 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
     hand.latched=latch;
   }
   function activate(key,t,value){
-    const gate=t.id==='deposit'?'chamber':
-      t.id==='scan'&&!bench.film.scan.running?'stylus':
-      t.id==='tips'&&!bench.film.probe.down?'probe':null;
+    if(instruments.travel?.(t.id)){command(t.id);return;}
+    const gate=instruments.gate(bench,t.id);
     if(gate&&slots.get(gate).anchor.userData.busy){tell('Wait for the mechanism to stop');return;}
-    feedback(key,operate(bench,t.id,value,busy()));
+    const result=operate(bench,t.id,value,busy());
+    if(result.ok)sound(t.mode==='dial'?'detent':t.mode==='lever'?'latch':'key',t.mesh);
+    feedback(key,result);
   }
   function turn(key,ray){
     const data=controls.get(key);if(!data||!ray)return;
@@ -226,10 +275,25 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
     holds.delete(key);
     const result=t?seating(grip.id,t,true):{ok:false,message:names[grip.id]+' returned to its seat'};
     returnToSeat(grip.id);feedback(key,result);
+    if(result.ok)sound('seat',t.mesh);
     return true;
   }
   function press(key,ray,grip=false,step=1){
     if(controls.has(key))return true;
+    // Two-handed transfer only at the carried object itself. A remote ray
+    // crossing another controller cannot take ownership or duplicate a part.
+    if(grip&&key!=='mouse'&&!holds.has(key)&&ray){
+      for(const [other,h] of holds){
+        if(other==='mouse')continue;
+        const part=items.get(h.id).group;
+        part.getWorldPosition(origin);
+        if(origin.distanceTo(ray.ray.origin)>(isPlug(h.id)?.04:.061))continue;
+        holds.delete(other);blocked.delete(other);
+        holds.set(key,h);blocked.add(key);
+        pulse(key);pulse(other,.12);tell(names[h.id]+' transferred',.65);
+        return true;
+      }
+    }
     const t=pick(key,ray);
     if(!t)return holds.has(key);
     if(t.kind==='card'&&grip&&holds.has(key))return true;
@@ -255,6 +319,7 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
     if(slots.get(home(bench,id)).anchor.userData.busy){tell('Wait for the mechanism to stop');return true;}
     const depth=key==='mouse'?clamp(t.distance,.24,.62):isPlug(id)?.068:.167;
     holds.set(key,{id,depth,yaw:0});
+    sound('release',mesh);
     layer.attach(items.get(id).group);
     follow(key,ray,null);pulse(key);tell(names[id]+' in hand',.65);return true;
   }
@@ -290,7 +355,8 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
       cover(id,!plan.pilotBlocked.has(id));
     }
   }
-  function visit(stop,mapped){
+  function visit(stop,mapped,route){
+    if(route&&instruments.travel?.(route.id))bench.route=route.id;
     if(!active||mapped!==plan)mount(mapped);
     active=layer.visible=true;
     controls.clear();pending=null;
@@ -304,7 +370,9 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
     pads.clear();mouseRay=null;
   }
   function reset(){
+    const route=bench.route;
     cancel();bench=createBench();
+    if(route)bench.route=route;
     for(const id of items.keys())returnToSeat(id);
     save();
   }
@@ -360,23 +428,23 @@ export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
       track('mouse',pointerRay?.()??mouseRay,null,0);
     }
     const held=busy();
+    const count=bench.history?.length;
     tick(bench,dt,held);
+    if(count!==bench.history?.length){
+      save();
+      for(let i=count;i<bench.history.length;i++)sound('complete',stations[bench.history[i].id]);
+    }
     if((elapsed+=dt)>2.5)save();
     for(const t of slots.values())t.ring.visible=held.some(id=>isPlug(id)===isJack(t.id)&&seating(id,t,false).ok);
     for(const [id,o] of items)o.update(stateFor(bench,id),held.includes(id),dt);
-    if(stations['16-11'].visible||stations['03-03'].visible)fab(bench.film,held,dt);
-    if(stations['05-01'].visible||stations['05-06'].visible)measure(bench.film,held,dt);
-    cable.visible=rack.visible&&!(!xr&&overlay&&held.some(isPlug));
-    if(rack.visible){
-      electrical(bench.signal,held,dt,witnessLoad(bench.film,held));
-      if(cable.visible)flex(dt,rack,held.some(isPlug));
-    }
+    instruments.update(bench,held,dt,xr,overlay);
     const prefix=held.map(id=>names[id]).join(' + ');
     const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
     if(card.mesh.visible)drawCard(label,text);
     return text;
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
+    inventory:()=>model.inventory?.(bench,busy()),
     get active(){return active;},get holding(){return !!(holds.size||controls.size);},
     get carrying(){return holds.size>0;},
     rotate(angle){const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},

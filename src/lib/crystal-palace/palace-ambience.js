@@ -42,6 +42,35 @@ export function createPalaceAmbience() {
   }
   return {
     get level(){return level;},
+    // Contact transients share the same spatial mix, mute and audio lifecycle
+    // as the laboratory. Avoid a second context when entering a workbench.
+    mechanism(kind,pan=0,attenuation=1){
+      if(!active||!levels[level]||ctx?.state!=='running'||!ctx.createStereoPanner)return;
+      const voice=ctx.createStereoPanner();
+      voice.pan.value=Math.max(-1,Math.min(1,pan));voice.connect(master);
+      const profiles={
+        detent:[[1700,.015,.040,0],[730,.022,.033,.003]],
+        release:[[820,.04,.035,0],[1480,.018,.03,.011]],
+        seat:[[340,.053,.052,0],[1400,.022,.048,.009],[580,.043,.031,.023]],
+        latch:[[225,.068,.078,0],[980,.026,.048,.014],[350,.053,.04,.086]],
+        complete:[[850,.15,.031,0],[1275,.125,.026,.12]],
+        key:[[510,.024,.06,0],[1540,.014,.031,.004]]
+      };
+      const tones=profiles[kind]||profiles.key;
+      let playing=tones.length;
+      for(const [hz,decay,volume,delay] of tones){
+        const t=ctx.currentTime+delay,g=gain(0,voice);
+        const src=ctx.createOscillator();
+        src.type='triangle';src.connect(g);
+        src.frequency.setValueAtTime(hz,t);
+        if(kind!=='complete')src.frequency.exponentialRampToValueAtTime(hz*.61,t+decay);
+        g.gain.setValueAtTime(0,t);
+        g.gain.linearRampToValueAtTime(volume*attenuation,t+.001);
+        g.gain.exponentialRampToValueAtTime(.00001,t+decay);
+        src.onended=()=>{src.disconnect();g.disconnect();if(--playing===0)voice.disconnect();};
+        src.start(t);src.stop(t+decay+.002);
+      }
+    },
     setLevel(value){
       if(!Object.hasOwn(levels,value))return;
       level=value;try{localStorage.setItem(key,value);}catch{}

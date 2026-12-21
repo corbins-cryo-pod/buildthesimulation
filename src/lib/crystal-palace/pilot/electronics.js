@@ -78,7 +78,7 @@ function monitor(canvas,s,m,generator){
     row(83,'MEASURED FREQUENCY',freq(m.hz),sea);
     row(169,'MEASURED AMPLITUDE',m.vpp==null?'—':digits(m.vpp)+' Vpp');
     row(255,'TRIGGER   /   '+s.slope.toUpperCase(),digits(s.trigger)+' V');
-    row(341,m.strip?'STRIP   /   PARALLEL TO '+(s.load===50?'50 Ω':'1 MΩ'):'CH 1 TERMINATION',termination,m.strip||s.load===50?gold:sea);
+    row(341,m.strip?(m.strip.device?'P1–P2':'STRIP')+'   /   PARALLEL TO '+(s.load===50?'50 Ω':'1 MΩ'):'CH 1 TERMINATION',termination,m.strip||s.load===50?gold:sea);
   }
   canvas.refresh();
 }
@@ -281,14 +281,16 @@ function scope(api){
   dock.rotation.x=1.32;
   disc(dock,dark,0,-.009,0,.063,.018);
   h.ring(dock,h.green,0,.001,0,.053,.0022);
-  api.slot(dock,'shunt','CH 1 · film load',0,.001,0);
-  const fingers=joint(dock,'Strip contacts');
+  api.slot(dock,'shunt',api.device?'P1–P2 · device seat':'CH 1 · film load',0,.001,0);
+  // The device insert indexes the top two pads on the 50× die preview.
+  const fingers=joint(dock,'Spring contacts');
+  const span=api.device?.020:.010,tip=api.device?-.006:.012;
   for(const sign of [-1,1]){
-    box(fingers,h.brass,sign*.010,.010,.034,.0019,.0013,.046);
-    box(fingers,h.brass,sign*.010,.008,.012,.001,.004,.002);
-    box(dock,steel,sign*.010,.003,.056,.006,.009,.006);
+    box(fingers,h.brass,sign*span,.010,(.056+tip)/2,.0019,.0013,.058-tip);
+    box(fingers,h.brass,sign*span,.008,tip,.001,.004,.002);
+    box(dock,steel,sign*span,.003,.056,.006,.009,.006);
   }
-  text(root,'FILM',-.019,.104,.241,.050,.019);
+  text(root,api.device?'P1–P2':'FILM',-.019,.104,.241,.050,.019);
   text(root,'CH 1',-.019,.083,.241,.050,.015);
   const p=joint(cradle,'465B',0,0,-.2157),z=.2105;
   box(p,steel,0,-.003,0,.314,.006,.418,.002);

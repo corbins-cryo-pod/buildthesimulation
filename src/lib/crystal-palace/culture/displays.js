@@ -129,9 +129,9 @@ export function createDisplays({root,stations,targets,plan,layout}){
     lastReset=undefined;
   }
   const chartTexture=face.material.map;
-  function update(state,route,index,feet,held,focus,notice,reset,mapped=plan){
+  function update(state,route,index,feet,held,focus,notice,reset,mapped=plan,inventory){
     if(board.visible){
-      if(!enlarged&&drawRouteMap(chart,{plan:mapped,layout,route,index,feet}))chartTexture.needsUpdate=true;
+      if(!enlarged&&drawRouteMap(chart,{plan:mapped,layout,route,index,feet,inventory}))chartTexture.needsUpdate=true;
       if(reset!==lastReset){
         buttons(binding,['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
         strip.material.map.needsUpdate=true;lastReset=reset;
