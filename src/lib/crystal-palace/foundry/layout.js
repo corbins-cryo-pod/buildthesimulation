@@ -38,7 +38,7 @@ function offsetRow(row,[u,v]){
   return [x+c*u+s*v,z-s*u+c*v,w,d,a,Math.max(top,base+1.55),base];
 }
 
-function supported(plan,[x,z,w,d,a]){
+export function supported(plan,[x,z,w,d,a]){
   const c=Math.cos(a),s=Math.sin(a);
   const corners=[[-w,d],[w,d],[w,-d],[-w,-d]].map(([u,v])=>[x+c*u+s*v,z-s*u+c*v]);
   if(!plan.supportsOutline(corners))return false;
@@ -56,7 +56,7 @@ function supported(plan,[x,z,w,d,a]){
   return true;
 }
 
-function overlaps(p,q){
+export function overlaps(p,q){
   if(p[6]>=q[5]||q[6]>=p[5])return false;
   const dx=q[0]-p[0],dz=q[1]-p[1];
   const c=Math.abs(Math.cos(p[4]-q[4])),s=Math.abs(Math.sin(p[4]-q[4]));

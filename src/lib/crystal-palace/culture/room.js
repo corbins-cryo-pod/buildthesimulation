@@ -1,3 +1,4 @@
+import {assemblyLayout,isAssembly} from '../assembly/layout.js';
 import {foundryLayout,isFoundry} from '../foundry/layout.js';
 import {createFoundry} from '../foundry/runtime.js';
 import {pilotLayout} from '../pilot/layout.js';
@@ -50,13 +51,16 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     persistTime=0;
   }
   const moved=new Map();
-  let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,routes=[],mapped=plan,stale=true;
+  const deviceRoute=r=>isFoundry(r)||isAssembly(r);
+  const workPlan=()=>isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
+  let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
     mapped=routePlan(plan,moved);
     pilotPlan=pilotLayout(mapped,nav);
     foundryPlan=foundryLayout(mapped,nav);
-    routes=createRoutes(pilotPlan,nav,foundryPlan);
+    assemblyPlan=assemblyLayout(mapped,nav);
+    routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan);
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -141,7 +145,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="cycle">Route ↻</button><button data-route="exit" aria-label="Leave route">×</button>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="cycle">Route ↻</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button>';
   stage.append(bar);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
   bar.addEventListener('click',e=>{
@@ -205,9 +209,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null){
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
-    if(route!==desired&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
+    if(route!==desired&&!(deviceRoute(route)&&deviceRoute(desired))&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
     const context={root,nav,ambience,cover,view,command,tell,pointerRay};
-    const target=isFoundry(desired)?(foundryRoom??=createFoundry(context)):
+    const target=deviceRoute(desired)?(foundryRoom??=createFoundry(context)):
       isPilot(desired)?(filmRoom??=createPilot(context)):null;
     if(pilot!==target)pilot?.end();
     pilot=target;
@@ -216,7 +220,13 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     displays.hide();root.visible=true;bar.hidden=false;stage.classList.add('route-active');
     onRoute(route.id,index);
     setAccess(inZone(),stop);
-    pilot?.visit(stop,isFoundry(route)?foundryPlan:pilotPlan,route);
+    const jump=bar.querySelector('[data-device-link]');
+    if(jump?.dataset){
+      jump.hidden=!deviceRoute(route);
+      const [action,text]=({package:['bench','Test'],bench:['bond','Bonds'],bond:['lift','Design']})[route.id]??['package','Package'];
+      jump.dataset.route=action;jump.textContent=text;
+    }
+    pilot?.visit(stop,workPlan(),route);
     title.textContent=route.label+'   /   '+(i+1)+' · '+stop.label;
     focus=aim=null;notice='';noticeTime=resetTime=0;refresh=0;
     go(stop);
@@ -227,7 +237,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     const {eye,direction}=view();
     if(typeof action==='number')visit(action);
     else if(action==='back'||action==='next')visit(index+(action==='next'?1:-1));
-    else if(action==='lift'||action==='etch')visit(0,routes.find(r=>r.id===action));
+    else if(deviceRoute({id:action}))visit(0,routes.find(r=>r.id===action));
     else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
     else if(action==='exit')end();
     else if(action==='map'||action?.isTexture){
@@ -236,9 +246,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        if(pilot?.active){pilot.reset();visit(0,route);tell(isFoundry(route)?'New Phase II pair':'New Phase I run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell(isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
         else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
-      }else{resetTime=4;tell(isFoundry(route)?'Press again to reset both wafers and drawings':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
+      }else{resetTime=4;tell(isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to reset wafers, drawing and package':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
       else if(holds.size||pilot?.holding)cancel();
@@ -369,11 +379,11 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       root.visible=active;bar.hidden=xr||!active;
       noticeTime-=dt;resetTime-=dt;
       const msg=noticeTime>0?notice:'';
-      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,isFoundry(route)?foundryPlan:pilotPlan);
+      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,workPlan());
       if(line!==subtitle.textContent)subtitle.textContent=line;
       highlight.visible=false;
       if(displays.open){
-        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,isFoundry(route)?foundryPlan:pilotPlan,pilot.inventory());
+        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,workPlan(),pilot.inventory());
         for(const {controller,line,aiming} of controllers){
           if(!controller.visible||aiming)continue;
           const t=pick(controller,pointerAt(controller));

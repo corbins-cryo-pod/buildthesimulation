@@ -1,3 +1,4 @@
+import {assemblyPaths,assemblyView} from '../assembly/layout.js';
 import {foundryPaths,foundryView} from '../foundry/layout.js';
 import {installedPlan} from '../pilot/layout.js';
 import controls from '../control-viewpoints.json' with {type:'json'};
@@ -165,7 +166,7 @@ export function routePlan(plan,moved){
   return next;
 }
 
-export function createRoutes(plan,nav,foundryPlan) {
+export function createRoutes(plan,nav,foundryPlan,assemblyPlan) {
   const installed=installedPlan(plan);
   const rows=(installed??plan).revisedFootprints.stations;
   // Reuse calibrated joint targets for the aligners, hood, lids and probe.
@@ -191,6 +192,7 @@ export function createRoutes(plan,nav,foundryPlan) {
   }).filter(r=>r.stops.length);
   if(installed)addWorkRoutes(routes,plan,nav,pilotItineraries);
   if(foundryPlan)addWorkRoutes(routes,foundryPlan,nav,foundryPaths,foundryView);
+  if(assemblyPlan)addWorkRoutes(routes,assemblyPlan,nav,assemblyPaths,assemblyView);
   return routes;
 }
 

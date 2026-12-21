@@ -113,26 +113,34 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   const api={stations,slot,control,screen,cancelled:()=>closed,
     travel(id){for(const o of controls.values())if(o.id===id)return o.travel;return null;}};
   const instruments=build(api,layer);
+  const stored=group(layer,'Parts on inactive routes');
+  stored.visible=false;
   function returnToSeat(id){
     const o=items.get(id).group;
-    o.visible=true;
-    resetTransform(o,slots.get(home(bench,id)).anchor);
+    o.visible=!instruments.consumed?.(bench,id);
+    resetTransform(o,slots.get(home(bench,id))?.anchor??stored);
   }
-  for(const [id,label] of Object.entries(names)){
-    const jack=isPlug(id),item=instruments.item(id);
-    const mesh=collision(item.group,'Grip · '+id,new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
-    if(jack)mesh.rotation.x=Math.PI/2;
-    const entry={...item,kind:'item',id,label,mesh};
-    items.set(id,entry);targets.push(entry);returnToSeat(id);
+  function register(){
+    for(const [id,label] of Object.entries(names)){
+      if(items.has(id))continue;
+      const jack=isPlug(id),item=instruments.item(id);
+      if(!item)continue;
+      const mesh=collision(item.group,'Grip · '+id,new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
+      if(jack)mesh.rotation.x=Math.PI/2;
+      const entry={...item,kind:'item',id,label,mesh};
+      items.set(id,entry);targets.push(entry);returnToSeat(id);
+    }
+    instruments.ready?.(items);
   }
-  instruments.ready?.(items);
+  register();
   const markers=Array.from({length:2},()=>{
     const mark=new T.Mesh(new T.SphereGeometry(.005,12,8),keyed);
     mark.visible=false;layer.add(mark);return mark;
   });
   // A physical route card gives hand-tracking users the same shortcuts as
   // controller buttons. Anchor it at the landing, never to head rotation.
-  const card=panel(layer,.51,.083,0,0,0,0,1024,168);
+  const keys=model.shortcuts;
+  const card=panel(layer,.51,keys?.117:.083,0,0,0,0,1024,keys?234:168);
   card.mesh.name='Pilot route card';
   targets.push({kind:'card',label:'Route card',mesh:card.mesh});
   let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
@@ -146,6 +154,12 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
       c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
       c.fillStyle='#112b2b';c.font='bold 30px Arial';c.fillText(s,100+i*342,149);
+    });
+    keys?.forEach(([text,id],i)=>{
+      const w=1024/keys.length;
+      c.fillStyle=bench.route===id?'#95e0c8':'#324845';c.fillRect(w*i,172,w-4,62);
+      c.fillStyle=bench.route===id?'#112b2b':'#fffae6';c.font='bold 31px Arial';
+      c.fillText(text,i*w+(w-c.measureText(text).width)/2,214,w-10);
     });
     card.canvas.refresh();
   }
@@ -299,7 +313,12 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(t.kind==='card'&&grip&&holds.has(key))return true;
     const {id,kind,mesh}=t;
     if(grip&&key!=='mouse')blocked.add(key);
-    if(kind==='card'){command(t.uv.y>.36?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);return true;}
+    if(kind==='card'){
+      const y=(1-t.uv.y)*card.canvas.height;
+      if(keys&&y>170)command(keys[Math.min(keys.length-1,Math.floor(t.uv.x*keys.length))][1]);
+      else command(y<108?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);
+      return true;
+    }
     if(kind==='screen'){command(mesh.material.map);return true;}
     if(kind==='slot')return release(key,ray);
     if(kind==='control'){
@@ -350,6 +369,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(plan&&mapped.pilotBlocked.size)cancel();
     plan=mapped;
     for(const [id,g] of Object.entries(stations)){
+      if(instruments.enabled&&!instruments.enabled(id)){cover(id,false);g.visible=false;continue;}
       const [x,z,,,angle,,y]=plan.revisedFootprints.stations[id];
       g.position.set(x,y,z);g.rotation.y=angle;
       cover(id,!plan.pilotBlocked.has(id));
@@ -357,6 +377,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   function visit(stop,mapped,route){
     if(route&&instruments.travel?.(route.id))bench.route=route.id;
+    if(instruments.visit?.(bench))register();
     if(!active||mapped!==plan)mount(mapped);
     active=layer.visible=true;
     controls.clear();pending=null;
@@ -371,7 +392,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   function reset(){
     const route=bench.route;
-    cancel();bench=createBench();
+    cancel();bench=instruments.reset?.(bench)??createBench();
     if(route)bench.route=route;
     for(const id of items.keys())returnToSeat(id);
     save();
@@ -390,10 +411,12 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const {eye,xr}=view();
     let hover=null;
     for(const [id,g] of Object.entries(stations))
-      g.visible=!plan.pilotBlocked.has(id)&&g.position.distanceToSquared(eye)<(g.visible?28:23);
-    const rack=stations['16-13'];
+      g.visible=(!instruments.enabled||instruments.enabled(id))&&!plan.pilotBlocked.has(id)&&g.position.distanceToSquared(eye)<(g.visible?28:23);
     // A cable never stretches across the Palace, even on teleport.
-    for(const [k,h] of holds)if(isPlug(h.id)&&eye.distanceToSquared(rack.position)>5.76)release(k,null,true);
+    for(const [k,h] of holds)if(isPlug(h.id)){
+      const rack=stations[instruments.tether?.(h.id)??'16-13'];
+      if(!rack.visible||eye.distanceToSquared(rack.position)>5.76)release(k,null,true);
+    }
     card.mesh.visible=!!xr&&!overlay;
     if(!xr)reframe=true;
     if(card.mesh.visible&&(reframe||eye.distanceToSquared(card.mesh.position)>2.25)){
@@ -436,7 +459,15 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
     if((elapsed+=dt)>2.5)save();
     for(const t of slots.values())t.ring.visible=held.some(id=>isPlug(id)===isJack(t.id)&&seating(id,t,false).ok);
-    for(const [id,o] of items)o.update(stateFor(bench,id),held.includes(id),dt);
+    for(const [id,o] of items){
+      const carrying=held.includes(id);
+      if(!carrying){
+        const seat=slots.get(home(bench,id))?.anchor;
+        if(seat&&o.group.parent!==seat)returnToSeat(id);
+        o.group.visible=!instruments.consumed?.(bench,id);
+      }
+      if(carrying||visible(o.group))o.update(stateFor(bench,id),carrying,dt);
+    }
     instruments.update(bench,held,dt,xr,overlay);
     const prefix=held.map(id=>names[id]).join(' + ');
     const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
