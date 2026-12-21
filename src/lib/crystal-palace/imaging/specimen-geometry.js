@@ -32,9 +32,9 @@ export function specimen(s,item){
     return snapshot(item,'plate','PL-'+part.serial,p.finish?2:1,
       {part,marks:centres,finish:p.finish??null,gridUm:25});
   }
-  const packaged=item==='board'||item==='pkg',die=item==='die';
+  const flex=item==='dur-ref',packaged=flex||item==='board'||item==='pkg',die=item==='die';
   if(!packaged&&!die&&!['trainer','a','b'].includes(item))return null;
-  const p=s.assembly,w=s.wafers?.[item];
+  const p=flex?s.lab?.durability?.reference:s.assembly,w=s.wafers?.[item];
   if(item==='board'&&!p?.mounted||item==='pkg'&&!p?.attached)return null;
   if(!packaged&&!die&&w?.stage!=='finished')return null;
   const pattern=packaged||die?p?.pattern:w?.pattern;

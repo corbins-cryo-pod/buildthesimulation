@@ -52,7 +52,7 @@ export function projectSite([x,y],turn){
   for(let n=0;n<turn;n++)[x,y]=[y,-x];
   return [x||0,y||0];
 }
-function padMap(s,id){
+export function padMap(s,id){
   if(id==='rec-ref')return four.map(site=>({site,xy:sites[site],resistance:0,status:'OK'}));
   if(!id)return four.map(()=>({status:'NO TILE'}));
   const p=s.assembly,w=p.pattern,d=w.design;

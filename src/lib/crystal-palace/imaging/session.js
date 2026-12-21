@@ -7,7 +7,7 @@ export const shared={
   'img-film':['Film witness','img-filmhome'],
   'img-data':['Image cartridge','data-01-06']
 };
-export const specimens=['img-ref','img-film','a','b','trainer','die','pkg','board','pr-plate','rec-ref'];
+export const specimens=['img-ref','img-film','a','b','trainer','die','pkg','board','pr-plate','rec-ref','dur-ref'];
 export const isSpecimen=item=>specimens.includes(item);
 export const imagingGroup=name=>['micro','optics','volume','archive'].includes(name);
 export const stationAt=slot=>/^(img|data)-\d\d-\d\d$/.test(slot)?slot.slice(-5):null;

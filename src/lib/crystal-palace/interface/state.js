@@ -1,3 +1,7 @@
+import * as durability from '../reliability/durability.js';
+import * as materials from '../reliability/materials.js';
+import * as register from '../reliability/register.js';
+import * as sensory from '../reliability/sensory.js';
 // The experiment spans the fabrication, package and recording benches. Store
 // only committed actions. A hand temporarily reserves a seat until release.
 import * as micro from '../imaging/micro.js';
@@ -12,7 +16,8 @@ import * as service from './service.js';
 import * as gallery from './gallery.js';
 import {initAssembly} from '../assembly/state.js';
 
-export const domains={record,stage,print,service,gallery,micro,optics,volume,archive};
+export const domains={record,stage,print,service,gallery,micro,optics,volume,archive,durability,materials,register,sensory};
+export const reliabilityGroup=name=>['durability','materials','register','sensory'].includes(name);
 export const key=route=>route==='flow'?'print':Object.hasOwn(domains,route)?route:null;
 export const onRoute=route=>!!key(route);
 const entries=Object.entries(domains);
@@ -53,6 +58,7 @@ function withdraw(s,items){
   for(const item of items){
     const id=session.stationAt(s.locations[item]);
     if(!id)continue;
+    domains[station.get(id)]?.withdraw?.(s,id,item);
     if(micro.scopes[id]){
       delete micro.running[id];
       micro.scopes[id].locked=false;
@@ -70,8 +76,8 @@ export function resetLab(s){
   withdraw(s,['rec-ref','pr-plate']);
   // Keep the imaging archive independent of the recording run.
   const film=s.lab.links.film;
-  for(const [name,d] of entries)if(!session.imagingGroup(name))s.lab[name]=d.initial();
-  for(const [id,part] of parts)if(!imagingPart(part.name))s.locations[id]=part.home;
+  for(const [name,d] of entries)if(!session.imagingGroup(name)&&!reliabilityGroup(name))s.lab[name]=d.initial();
+  for(const [id,part] of parts)if(!imagingPart(part.name)&&!reliabilityGroup(part.name))s.locations[id]=part.home;
   s.lab.run++;
   s.lab.links={source:0,shield:false,isolated:false,service:true,probe:0,pattern:0,film};
   // A docked PCB stays in its socket. Only the latch resets.
@@ -83,6 +89,23 @@ export function resetImaging(s){
   for(const [id,part] of parts)if(imagingPart(part.name))s.locations[id]=part.home;
   s.lab.imaging=session.initial();
   log(s,'resetImaging');
+}
+// Reset the teaching fixtures independently. Real wear belongs to the
+// assembly. A board still in an opened clamp keeps its serial and revision.
+export function resetReliability(s){
+  // Finish the delivered part of an active exposure just as a physical
+  // STOP does. The control event pins fractional time for deterministic replay.
+  for(const [id,task] of Object.entries(s.lab.durability.running)){
+    if(task.item==='board'&&task.seeded)operate(s,'durability:'+id+':run');
+  }
+  withdraw(s,['dur-ref']);
+  const run=(s.lab.durability.run??1)+1;
+  for(const [name,d] of entries)if(reliabilityGroup(name))s.lab[name]=d.initial();
+  // A new reference must never inherit the identity of a cracked one.
+  s.lab.durability.run=run;
+  s.lab.durability.reference.serial='FLEX-'+String(run).padStart(2,'0');
+  for(const [id,part] of parts)if(reliabilityGroup(part.name))s.locations[id]=part.home;
+  log(s,'resetReliability');
 }
 export function releaseBoard(s){
   withdraw(s,['board','pkg','die','trainer']);
@@ -125,6 +148,7 @@ export function lift(s,id,held=[]){
 // rasterize the whole substrate. Only the final acquisition takes a snapshot.
 function prepared(s,id){
   if(id==='img-film')return !!s.lab.links.film;
+  if(id==='dur-ref')return !!s.lab.durability.reference;
   if(id==='board')return s.assembly.mounted;
   if(id==='pkg')return s.assembly.attached;
   if(id==='die')return !!s.assembly.source&&!s.assembly.attached;
@@ -136,11 +160,17 @@ export function place(s,id,slot,held=[],commit=true){
   const stage=session.stationAt(slot),group=stage?station.get(stage):id==='board'?'record':owner(id);
   const park=(id==='img-ref'||id==='img-film')&&slot===session.shared[id][1];
   const d=park?{access:()=>ok('Returned to rack')}:domains[group];
-  if(!d||typeof slot!=='string'||(stage&&!session.imagingGroup(group)))return no('Use a marked socket');
-  if(stage){
+  if(stage&&reliabilityGroup(group)){
+    // Shared devices retain the locks of their upstream instruments.
+    const shared=(id==='board'&&(group==='durability'||group==='sensory'))||
+      (group==='sensory'&&(id==='rec-ref'||id==='dur-ref'));
+    if(!slot.startsWith('img-')||(!shared&&owner(id)!==group))return no('Use the matching fixture');
+    if(shared&&!prepared(s,id))return no('Mount the board before testing');
+  }else if(!d||typeof slot!=='string'||(stage&&!session.imagingGroup(group)))return no('Use a marked socket');
+  if(stage&&!reliabilityGroup(group)){
     if(slot.startsWith('data-')?id!=='img-data':!session.isSpecimen(id))return no('Use a compatible carrier');
     if(id!=='img-data'&&!prepared(s,id))return no('Finish this part before imaging');
-  }else if(id==='board'&&(slot!==boardDock||!s.assembly.mounted))return no('Use the mounted PCB at the array dock');
+  }else if(!stage&&id==='board'&&(slot!==boardDock||!s.assembly.mounted))return no('Use the mounted PCB at the array dock');
   const from=s.locations[id],others=activeParts(s,held.filter(k=>k!==id));
   if(from===slot)return ok('Returned');
   const prior=Object.keys(s.locations).find(k=>s.locations[k]===slot);
@@ -214,6 +244,7 @@ export function recoverProgress(s,raw){
 export function replay(s,e,placePart){
   if(e.op==='reset'){resetLab(s);return true;}
   if(e.run!==s.lab.run)return false;
+  if(e.op==='resetReliability'){resetReliability(s);return true;}
   if(e.op==='resetImaging'){resetImaging(s);return true;}
   if(e.op==='witness')return importFilm(s,e.film);
   if(e.op==='complete')return finish(s,e.group,e.id);
@@ -230,7 +261,8 @@ export function hint(s,id,held){
 }
 export function inventory(s,held){
   const name=key(s.route),items=Object.keys(domains[name].items);
-  if(name==='record')items.unshift('board');
+  if(name==='record'||name==='durability'||name==='sensory')items.unshift('board');
+  if(name==='sensory')items.push('rec-ref','dur-ref');
   if(session.imagingGroup(name)){
     const list=[...held,...session.specimens.filter(k=>session.isStage(s.locations[k])),'img-data','img-ref'];
     return [...new Set(list)].slice(0,4).map(k=>(names[k]??k)+' '+(held.includes(k)?'HAND':s.locations[k])).join('  /  ');

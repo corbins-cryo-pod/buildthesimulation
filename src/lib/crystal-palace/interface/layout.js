@@ -1,3 +1,4 @@
+import {isReliability,reliabilityMounts} from '../reliability/layout.js';
 import {imagingMounts,isImaging} from '../imaging/layout.js';
 import {supported,overlaps} from '../foundry/layout.js';
 
@@ -37,7 +38,7 @@ export const interfacePaths=[
 ];
 
 export const interfaceIds=[...new Set(interfacePaths.flatMap(([, , stops])=>stops.map(([id])=>id)))];
-export const isInterface=r=>isImaging(r)||interfacePaths.some(([id])=>id===r?.id);
+export const isInterface=r=>isReliability(r)||isImaging(r)||interfacePaths.some(([id])=>id===r?.id);
 const kit=id=>id==='flow'?'print':id;
 
 // Centre x, z in metres and yaw about the bench normal. These are removable
@@ -45,6 +46,7 @@ const kit=id=>id==='flow'?'print':id;
 // fixtures on the print path so the same plate can travel between both rooms.
 const mounts={
   ...imagingMounts,
+  ...reliabilityMounts,
   record:{
     '10-11':[7.475708,1.950894,-0.124000],
     '10-09':[6.855424,1.873582,-0.124000],

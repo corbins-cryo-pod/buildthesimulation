@@ -1,3 +1,7 @@
+import * as durability from '../reliability/durability-scene.js';
+import * as materials from '../reliability/materials-scene.js';
+import * as register from '../reliability/register-scene.js';
+import * as sensory from '../reliability/sensory-scene.js';
 import * as assembly from '../assembly/state.js';
 import {assemblyIds} from '../assembly/layout.js';
 import {die,item as part} from '../assembly/die.js';
@@ -26,7 +30,7 @@ import {alignment} from './alignment.js';
 import {machines} from './machines.js';
 import {inspect} from './inspect.js';
 
-const scenes={record,stage,print,service,gallery,micro,optics,volume,archive};
+const scenes={record,stage,print,service,gallery,micro,optics,volume,archive,durability,materials,register,sensory};
 const tether={record:'10-09',print:'06-07',service:'16-14'};
 const interfaceIds=Object.values(lab.domains).flatMap(d=>d.ids);
 
@@ -67,7 +71,8 @@ function instruments(api,layer,film){
       if(name==='imaging')return imagingGroup(group)?carrier(id):null;
       // A saved part may be on an imaging stage on the first visit, before
       // its original fabrication or recording station has been constructed.
-      if(imagingGroup(group)&&isSpecimen(id)){
+      if((imagingGroup(group)&&isSpecimen(id))||
+          (lab.reliabilityGroup(group)&&(id==='board'||id==='rec-ref'||id==='dur-ref'))){
         if(name)return scenes[name].item(id);
         return Object.hasOwn(assembly.names,id)?part(id):item(id);
       }
@@ -80,6 +85,7 @@ function instruments(api,layer,film){
     ready(items){for(const ready of pending.splice(0))ready(items);},
     travel:id=>id==='lift'||id==='etch'||assembly.onRoute(id)||lab.onRoute(id),
     reset(s){
+      if(lab.reliabilityGroup(group)){lab.resetReliability(s);return s;}
       if(imagingGroup(group)){lab.resetImaging(s);return s;}
       if(group){lab.resetLab(s);return s;}
       if(packaging){model.restartAssembly(s);return s;}
@@ -96,6 +102,11 @@ function instruments(api,layer,film){
       return t&&!t.open;
     },
     gate(s,id){
+      // A lever moves its own clamp during the grip. Only a new reading
+      // waits for mechanical settling. Release and abort must still work.
+      const [domain,station,action]=id.split(':');
+      if(lab.reliabilityGroup(domain)&&(action==='run'||action==='save')&&
+          !s.lab[domain].running[station])return 'img-'+station;
       if(/^(volume|micro):[0-9-]+:scan$/.test(id))return 'img-'+id.split(':')[1];
       if(/^archive:[0-9-]+:(write|solve|mark)$/.test(id))return 'data-'+id.split(':')[1];
       if(id==='record:10-10:take')return 'rec-dock';

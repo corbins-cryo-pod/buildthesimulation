@@ -358,11 +358,12 @@ export function restore(raw){
       if(e.seq!==event?.seq||event.serial!==e.serial||event.rev!==e.rev||event.commit!==e.commit)return null;
     }
     if(s.lab&&!lab.recoverProgress(s,raw))return null;
-    // Pre-imaging saves lack only the new homes. Never trust supplied
+    // Older saves lack homes for stations added later. Never trust supplied
     // frame buffers or material descriptions in place of the event stream.
-    const old=raw.lab&&!raw.lab.imaging;
+    const introduced=k=>(!raw.lab?.imaging&&lab.newItem(k))||
+      (!raw.lab?.durability&&lab.reliabilityGroup(lab.owner(k)));
     if(Object.keys(s.locations).some(k=>s.locations[k]!==raw.locations[k]&&
-        !(old&&raw.locations[k]===undefined&&lab.newItem(k))))return null;
+        !(raw.locations[k]===undefined&&introduced(k))))return null;
     for(const [id,t] of Object.entries(s.assembly?.tools??{})){
       if(!t.running)continue;
       const progress=raw.assembly.tools[id].progress;

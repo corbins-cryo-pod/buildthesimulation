@@ -4,6 +4,7 @@ import {CanvasTexture,SRGBColorSpace,LinearFilter} from 'three';
 import {validateCulture} from '../culture/model.js';
 import {imagingGroup,stationAt} from '../imaging/session.js';
 import {consumed} from '../assembly/state.js';
+import {testsPage,kitPage} from '../reliability/journal.js';
 import {filmSnapshot} from './state.js';
 
 const dark='#132e31',paper='#f7f0db',teal='#176859',copper='#a34321',grey='#475e5b';
@@ -13,7 +14,8 @@ const answer=v=>v?'Yes':'No';
 const pages=[
   ['specimen','Device history'],['bonds','Package connections'],['electric','Bench readings'],
   ['capture','Signal cartridge'],['bench','Fixture checks'],['inventory','Zone 07 inventory'],['archive','Measurement history'],
-  ['locator','Find a specimen'],['images','Recent images']
+  ['locator','Find a specimen'],['images','Recent images'],
+  ['tests','Stress and retest'],['tools','References and fixtures']
 ];
 export function inventory(zone){
   if(!validateCulture(zone?.model))return null;
@@ -21,8 +23,12 @@ export function inventory(zone){
   const items=vessels.map(([id,v])=>({id,position:location(zone,id),count:v.cells,volume:v.volume}));
   return {items,count:items.reduce((a,v)=>a+v.count,0),volume:items.reduce((a,v)=>a+v.volume,0)};
 }
-const firstPage=id=>imagingGroup(id)?7:({package:1,bond:1,bench:2,record:3,stage:4,flow:4,print:4,service:4,gallery:4,culture:5,biology:5})[id]??0;
+const firstPage=id=>imagingGroup(id)?7:({durability:9,materials:10,register:10,sensory:10,package:1,bond:1,bench:2,record:3,stage:4,flow:4,print:4,service:4,gallery:4,culture:5,biology:5})[id]??0;
 const lastValue=r=>{
+  if(r.kind==='Device durability')return r.value+' · '+Math.round(r.damage*100)+'%';
+  if(r.solver==='CP-SENSE/1')return r.peakDelta!=null?'Δ peak '+value(r.peakDelta):'Prediction '+r.n;
+  if(r.model==='CP-REG/1')return r.fit?.ok?value(r.fit.error,' mm check'):'Check landmarks';
+  if(r.summary)return r.summary;
   if(r.mode&&r.sample)return 'Image '+r.n+' · '+r.mode;
   if(r.kind==='Image comparison')return r.b?'Compare '+r.a+' / '+r.b:'Review '+r.a;
   if(r.kind==='Model cross-section')return 'Section · '+r.serial;
@@ -139,7 +145,7 @@ export function makeLogbook(){
         ...(s?pair:[['Foundry','No run','Phase II']]),
         ['Package',a?.source?a.serial:'Awaiting die',a?.source?'From '+a.wafer:'Phase III'],
         ['Board',a?.mounted?'Mounted':'Loose',location(s,'board')],
-        ['Station events',s?.history.length??0,'Phases II – V']
+        ['Station events',s?.history.length??0,'Phases II – VI']
       ]],
       [a?.source?a.serial+'    /    Revision '+a.rev:'Awaiting a package at the dicing saw',[
         ...[0,1,2,3].map(i=>{
@@ -170,7 +176,8 @@ export function makeLogbook(){
       ['Select the middle of a row to visit its bench   /   edges turn pages',locator(s)],
       ['Select a row to visit the instrument   /   write to cartridge at 01-06',images.length?
         images.map(f=>['#'+f.n+'   '+f.id,f.mode,f.sample.serial+'  /  R'+f.sample.revision,f.id]):
-        [['No images','Start at the stereo scope','Go to 12-01','12-01']]]
+        [['No images','Start at the stereo scope','Go to 12-01','12-01']]],
+      testsPage(s),kitPage(s)
     ];
     sheets=book.map(([subtitle,rows,clip],i)=>({title:pages[i][1],subtitle,rows,clip}));
     page=firstPage(id);paint();return texture;

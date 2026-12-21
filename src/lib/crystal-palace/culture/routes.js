@@ -1,3 +1,4 @@
+import {reliabilityPaths} from '../reliability/layout.js';
 import {imagingPaths} from '../imaging/layout.js';
 import {interfacePaths,interfaceView} from '../interface/layout.js';
 import {assemblyPaths,assemblyView} from '../assembly/layout.js';
@@ -168,7 +169,7 @@ export function routePlan(plan,moved){
   return next;
 }
 
-export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,imagingPlan) {
+export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,imagingPlan,reliabilityPlan) {
   const installed=installedPlan(plan);
   const rows=(installed??plan).revisedFootprints.stations;
   // Reuse calibrated joint targets for the aligners, hood, lids and probe.
@@ -195,7 +196,7 @@ export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,ima
   if(installed)addWorkRoutes(routes,plan,nav,pilotItineraries);
   if(foundryPlan)addWorkRoutes(routes,foundryPlan,nav,foundryPaths,foundryView);
   if(assemblyPlan)addWorkRoutes(routes,assemblyPlan,nav,assemblyPaths,assemblyView);
-  for(const [getPlan,paths] of [[interfacePlan,interfacePaths],[imagingPlan,imagingPaths]]){
+  for(const [getPlan,paths] of [[interfacePlan,interfacePaths],[imagingPlan,imagingPaths],[reliabilityPlan,reliabilityPaths]]){
     if(getPlan)for(const path of paths){
       addWorkRoutes(routes,getPlan(path[0]),nav,[path],interfaceView);
     }

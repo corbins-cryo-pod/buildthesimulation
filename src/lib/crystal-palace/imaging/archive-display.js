@@ -1,12 +1,11 @@
 // GPU comparison is an inverse pose transform over the *saved* rasters.
 // Repainting from today's instrument or the currently mounted device would
 // silently apply a different focus, gain, orientation or revision.
-import {drawImage,toField} from './specimen.js';
-import {sliceRaster} from './volume.js';
+import {toField} from './specimen.js';
 import {frames,hasData,loaded,sample} from './session.js';
 import {
   readable,missing,pose,sameSample,source,nas,gpu,cpu,frameLabel,compare,profile,
-  solver,capacity
+  solver,capacity,detectorPlane,traceChange,tracePair
 } from './archive.js';
 
 const ink='#0c1c27',slate='#1a3544',cream='#fff2d3',jade='#75ecc7',
@@ -23,25 +22,20 @@ const metrics=f=>{
 function plane(f){
   if(!readable(f)||missing(f)||typeof document==='undefined')return null;
   const plane=document.createElement('canvas');
-  const {view:v}=f;
-  const raster=f.volume?sliceRaster(f):null;
-  plane.width=raster?.width||(f.id.startsWith('11-')?410:480);
-  plane.height=raster?.height||(f.id.startsWith('11-')?230:Math.round(plane.width/(v.aspect||16/9)));
+  const raster=detectorPlane(f);
+  plane.width=raster.width;plane.height=raster.height;
   const c=plane.getContext('2d');
   if(!c)return null;
-  if(raster){
-    const im=c.createImageData(plane.width,plane.height);
-    if(!im?.data)return null;
+  const im=c.createImageData(plane.width,plane.height);
+  if(!im?.data)return null;
+  if(f.volume){
     for(let i=0;i<raster.pixels.length;i++){
       const color=raster.pixels[i];
       im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=color;
       im.data[4*i+3]=255;
     }
-    c.putImageData(im,0,0);
-  }else{
-    // Keep the true detector image separate from marks and scale legends.
-    drawImage(c,f.sample,0,0,plane.width,plane.height,{...v,scale:false});
-  }
+  }else im.data.set(raster.pixels);
+  c.putImageData(im,0,0);
   return plane;
 }
 export function archiveDisplay(screen,id){
@@ -119,7 +113,7 @@ export function archiveDisplay(screen,id){
     }
     ctx.restore();
   }
-  function wipe(first,second,reg,split){
+  function wipe(first,second,reg,split,trace){
     if(reg.error){message('Cannot register',reg.error);return;}
     const k=Math.min(732/reg.width,251/reg.height),w=k*reg.width,h=k*reg.height;
     const X=384-w/2,Y=225-h/2,x=X+w*split/10;
@@ -131,11 +125,48 @@ export function archiveDisplay(screen,id){
       ctx.save();ctx.beginPath();
       ctx.rect(i?x:X,Y,i?X+w-x:x-X,h);ctx.clip();
       ctx.translate(384+dx,225+dy);ctx.rotate(-Math.PI/2*(v.turn??0));
+      if(trace)ctx.imageSmoothingEnabled=false;
       ctx.drawImage(im,-width/2,-height/2,width,height);
       ctx.restore();
     }
     bar(x-1,Y,2,h,cream);bar(x-9,Y-2,18,5,gold);bar(x-9,Y+h-3,18,5,gold);
-    text(precision(reg.width)+' × '+precision(reg.height)+' µm common field',384,365,21,sky,715,'center');
+    if(trace){
+      // Brackets locate the measured edges on the fixed substrate even
+      // when WIPE reveals the intact earlier image underneath.
+      const [left,right]=trace.after.edges.map(p=>384+(p-reg.x)*k);
+      const y=225+(reg.y-trace.y)*k;
+      if(left!==undefined){
+        for(const u of [left,right])for(const d of [-1,1]){
+          const marker=[[u-6,y+d*21],[u,y+d*14],[u+6,y+d*21]];
+          path(marker,ink,7);path(marker,coral,4);
+        }
+      }
+      text('Trace Y '+precision(trace.y)+' µm    /    Native pitch  '+precision(trace.before.pitch,2)+'  ·  '+
+        precision(trace.after.pitch,2)+' µm per pixel',384,365,21,sky,715,'center');
+    }else text(precision(reg.width)+' × '+precision(reg.height)+' µm common field',384,365,21,sky,715,'center');
+  }
+  function durability(a,first,last){
+    const paired=traceChange(first,last);
+    header('01-03   /   BEFORE AND AFTER',first.sample.serial+'  ·  '+a.split*10+'%');
+    if(paired.error){
+      message('Trace unavailable',paired.error);
+      footer('Check A and B or change VIEW',gold);
+      return;
+    }
+    const {trace:t,registration:r}=paired;
+    const marked=a.comparison?.trace&&a.comparison.a===first.n&&a.comparison.b===last.n;
+    const width=Math.min(r.width,240),height=Math.min(r.height,82);
+    const fit=(center,goal,d)=>Math.max(center-d/2,Math.min(center+d/2,goal));
+    const crop={width,height,x:fit(r.x,t.x,r.width-width),y:fit(r.y,t.y,r.height-height)};
+    for(const [i,q] of [t.before,t.after].entries()){
+      const n=i?last.n:first.n;
+      text((i?'B':'A')+'   #'+n+'   /   r'+q.revision+'   ·   gap '+precision(q.gap)+' µm',
+        18+372*i,77,24,i?gold:jade,355);
+    }
+    wipe(first,last,crop,a.split,t);
+    const resistance=q=>q.ohms==null?'OPEN':precision(q.ohms,2)+' Ω';
+    footer('P1–P2 model   '+resistance(t.before)+'  →  '+resistance(t.after)+
+      '    /    Δ gap '+precision(t.delta)+' µm    ·    '+(marked?'Stored':'MARK'),t.delta>0?coral:jade);
   }
   function storage(s,a){
     const q=frames(s),f=a.running[nas]?.pending??source(s);
@@ -161,7 +192,9 @@ export function archiveDisplay(screen,id){
     }else footer(archived?'Saved   /   Turn SOURCE or release LATCH':'Press WRITE to freeze the selected frame');
   }
   function graphics(a){
-    const first=a.saved[a.a],second=a.saved[a.b],reg=compare(first,second);
+    const first=a.saved[a.a],second=a.saved[a.b];
+    if(a.display===3)return durability(a,first,second);
+    const reg=compare(first,second);
     header(['01-03   /   PAIRED REPLAY','01-03   /   REGISTERED XY','01-03   /   REPLAY A'][a.display],solver+'   ·   '+(a.display===1?a.split*10+'%':'FROZEN'));
     if(a.display===2){
       replay(first,16,68,736,267);
@@ -179,6 +212,10 @@ export function archiveDisplay(screen,id){
       }
     }
     if(a.display===1)wipe(first,second,reg,a.split);
+    if(a.display===0&&tracePair(a)){
+      footer('VIEW    /    Compare revisions of '+first.sample.serial+' at P1–P2',gold);
+      return;
+    }
     const stored=a.comparison?.a===first.n&&a.comparison?.b===second.n;
     const note=stored&&a.comparison.spanDelta!=null?'Δ span  '+precision(a.comparison.spanDelta,2)+' µm':stored?'Marked':'A → B';
     footer(reg.error??(first.n===second.n?'One frame   /   select a second source':

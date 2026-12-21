@@ -181,7 +181,7 @@ function rack(h,p,id,api){
 }
 // The reversible centre index is mechanically coupled to the wipe position.
 function comparator(h,p,id,api){
-  const {box,disc,steel,band,black,dark,brass,red,text}=h;
+  const {box,disc,steel,band,black,dark,brass,text}=h;
   box(p,black,.08,.091,.079,.353,.077,.100,.007);
   for(let i=0;i<3;i++){
     const x=-.039+i*.053;
@@ -193,7 +193,14 @@ function comparator(h,p,id,api){
     }
     disc(p,band,x,.092,.142,.006,.005,front);
   }
-  box(p,red,.170,.113,.131,.136,.005,.007);
+  // A pair of backlit bars shows the two stored model continuity states.
+  // Keep the lamps dark until the selected revisions have been measured.
+  box(p,black,.17,.116,.132,.138,.016,.007,.002);
+  const indicators=[.139,.201].map(x=>[h.lamp,h.amber].map(material=>{
+    const strip=joint(p,'Trace lamp',x,.116,.137);
+    box(strip,material,0,0,0,.054,.009,.003,.001);
+    return strip;
+  }));
   for(let i=0;i<15;i++)box(p,steel,.095+.011*i,.085,.132,.003,.022,.005);
   box(p,dark,.077,.062,.154,.349,.023,.039,.003);
   box(p,black,.077,.063,.175,.349,.021,.007);
@@ -204,7 +211,16 @@ function comparator(h,p,id,api){
   const dialAt=(op,label,x)=>dial(h,p,id,api,op,label,x,a=>a[op]);
   return [dialAt('a','A',-.139),dialAt('b','B',-.047),dialAt('split','WIPE',.045),
     button(h,p,id,api,'view','VIEW',.136,h.band),button(h,p,id,api,'mark','MARK',.225),
-    (s,held,dt)=>pointer.position.x=follow(pointer.position.x,.078+.026*(s.lab.archive.split-5),dt*.45)];
+    (s,held,dt)=>{
+      const a=s.lab.archive,r=a.comparison;
+      pointer.position.x=follow(pointer.position.x,.078+.026*(a.split-5),dt*.45);
+      const enabled=a.locked[id]&&a.display===3&&r?.trace&&
+        r.a===a.saved[a.a]?.n&&r.b===a.saved[a.b]?.n;
+      for(let i=0;i<2;i++){
+        const pair=indicators[i],open=enabled&&r.trace[i?'after':'before'].ohms===null;
+        pair[0].visible=!!enabled&&!open;pair[1].visible=!!open;
+      }
+    }];
 }
 function solver(h,p,id,api){
   const {disc,box,text,ring,steel,black,brass,glass,lamp}=h;

@@ -15,6 +15,7 @@ const tracks=[
   ['Record','record'],['Stage','stage'],['Pattern','print'],['Flow','flow'],['Utilities','service'],['Replay','gallery'],
   ['Microscopy','micro'],['Optics','optics'],['Volume','volume'],['Archive','archive']
 ];
+const tests=[['Durability','durability'],['Materials','materials'],['Registration','register'],['Sensory','sensory']];
 const material=new T.MeshBasicMaterial({visible:false});
 const group=(parent,name,x=0,y=0,z=0)=>{
   const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;
@@ -147,6 +148,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   let routeKey;
   const card=panel(layer,.53,.19,0,0,0,0,1024,368);
   card.mesh.name='Pilot route card';
+  // A fourth strip keeps the original three rows and their aim points intact.
+  const strip=panel(card.mesh,.53,.034,0,-.112,0,0,1024,66);
+  strip.mesh.name='Reliability route card';
+  targets.push({kind:'card',label:'Phase VI',mesh:strip.mesh});
   targets.push({kind:'card',label:'Route card',mesh:card.mesh});
   let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
   function drawCard(label,text){
@@ -155,7 +160,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const c=card.canvas.getContext('2d');
     c.fillStyle='#142d2d';c.fillRect(0,0,1024,168);
     c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,824);
-    c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('LOG  ↗',875,42);
+    c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('LOG  >',875,42);
     c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,984);
     ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
       c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
@@ -167,7 +172,13 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       c.fillStyle=routeKey===id?'#112b2b':'#fffae6';c.font='bold 31px Arial';
       c.textAlign='center';c.fillText(text,x+w/2,y+42,w-10);c.textAlign='left';
     });
-    card.canvas.refresh();
+    const row=strip.canvas.getContext('2d');
+    row.textAlign='center';row.font='bold 31px Arial';
+    tests.forEach(([text,id],i)=>{
+      row.fillStyle=routeKey===id?'#95e0c8':'#324845';row.fillRect(i*256,2,252,62);
+      row.fillStyle=routeKey===id?'#112b2b':'#fffae6';row.fillText(text,i*256+128,44,242);
+    });
+    strip.canvas.refresh();card.canvas.refresh();
   }
   const pads=new Map();
   function pulse(key,strength=.27){
@@ -322,7 +333,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
       const y=(1-t.uv.y)*card.canvas.height;
-      if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
+      if(mesh===strip.mesh)command(tests[Math.min(3,Math.floor(t.uv.x*4))][1]);
+      else if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
       else if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
       else if(t.uv.x>.83&&y<66)command('log');
       else command(y<108?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);
