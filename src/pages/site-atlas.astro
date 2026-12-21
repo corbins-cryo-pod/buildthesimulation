@@ -1,0 +1,42 @@
+---
+import Layout from '../layouts/Layout.astro';
+import snapshot from '../lib/site-atlas/snapshot.txt?raw';
+import atlas from '../lib/site-atlas/atlas.js?raw';
+import styles from '../lib/site-atlas/atlas.css?raw';
+---
+<Layout pageTitle="Site Atlas" subtitle="" wide
+  description="Explore Build the Simulation with an interactive site map, page directory and searchable manual.">
+  <link slot="head" rel="canonical" href="https://buildthesimulation.com/site-atlas/" />
+  <style id="atlas-style" is:inline set:html={styles}></style>
+  <section id="site-atlas" aria-label="Site Atlas">
+    <header id="bar">
+      <nav id="tabs" aria-label="Atlas views"></nav>
+      <div class="row">
+        <button class="find" data-do="search" aria-label="Search the atlas" aria-keyshortcuts="/"></button>
+        <button class="iconbtn clear" data-do="about" aria-label="About, coverage and downloads" title="About, coverage and downloads" id="info"></button>
+      </div>
+    </header>
+    <div id="main">
+      <section id="field" aria-label="Interactive page map">
+        <canvas id="network" tabindex="0" aria-label="Website map. Press slash to search for any page, or use the Directory for a list of all pages. Use arrow keys to pan and plus or minus to zoom."></canvas>
+        <div id="maphead"></div>
+        <div id="zoom"></div>
+        <div id="aux"></div>
+        <span class="hint">Drag to pan &nbsp; · &nbsp; Scroll to zoom</span>
+        <div id="tooltip" hidden></div>
+      </section>
+      <aside id="side" aria-label="Map details">
+        <div class="section">Reading the site index…</div>
+      </aside>
+      <section id="pages" aria-label="Page directory" hidden></section>
+      <section id="manual" aria-label="Site manual" hidden>
+        <aside id="shelf"></aside>
+        <div id="reader"><article id="article"></article></div>
+      </section>
+    </div>
+    <dialog id="dialog" aria-label="Atlas tools"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </section>
+  <script id="snapshot" type="application/octet-stream" is:inline set:html={snapshot.trim()}></script>
+  <script is:inline set:html={atlas}></script>
+</Layout>

@@ -53,6 +53,7 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <slot name="head" />
   </head>
 
   <body class={bodyClass}>
