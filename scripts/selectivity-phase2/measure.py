@@ -105,7 +105,14 @@ def command(sweep, convert):
     if max(abs(pre-baseline).max(), abs(post-baseline).max(),
            abs(plateau-baseline-height).max()) > max(2, .02*height):
         raise ValueError('nonrectangular command')
-    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=round(baseline, 5),
+    # In these NWB files bias_current is a separate DC term in amperes.
+    # Require a zero command baseline so it cannot be double-counted.
+    if abs(baseline) > 0.01:
+        raise ValueError('ambiguous current baseline')
+    bias = float(sweep['response/timeseries/bias_current'][()])*1e12
+    if not np.isfinite(bias) or abs(bias)>2000:
+        raise ValueError('missing or implausible holding current')
+    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=round(bias, 5),
                 incrementPa=round(height, 5))
 
 
@@ -140,6 +147,8 @@ def observations(sweep, meta, convert):
 
 
 def extract(f, row):
+    if int(f['general/aibs_specimen_id'][()]) != row['cell']:
+        raise ValueError('Unexpected specimen')
     version, scale = pipeline(f)
     eligible, excluded, names = [], [], Counter()
     for key in f['epochs']:
