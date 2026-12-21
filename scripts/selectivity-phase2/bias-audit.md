@@ -1,0 +1,7 @@
+# Bias-current audit before calibration
+
+In the first import the stimulus channel was flat at zero pA between commands. The holding current is stored separately under the response series. The ten pinned NWB files contain three cases. Some entries explicitly use amperes with plausible SI values. Some have a unit of Amps but single-element array values of order unity. Some are absent. The public sweep lookup did not yield an independent bias field. A 2,000 pA absolute bound is a data plausibility check for this replay. Never automatically reinterpret conflicting units or infer a bias from the measured voltage.
+
+Keep the frozen stimulus selection unchanged. Use only available, finite, explicitly labeled SI values consistent with the bound for the primary comparison. Identify missing and conflicting entries for each cell. Leave out donors with no usable trials and report the denominator. Do not replace donors. Do not run the source cell as a measured-hold comparison if its metadata are inconsistent.
+
+As a separate sensitivity analysis, simulate the conflicting entries both with zero added bias and under the hypothesis that the number shown was already in pA. For missing entries simulate the zero case only. Retain all actual SI values as reported. Never choose the interpretation by waveform fit. Use the primary development multiplier without refitting for these extra trials. Always show unscaled results. Keep the original source cell separate. These assumptions cannot restore missing metadata or establish measurement accuracy.

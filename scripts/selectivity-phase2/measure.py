@@ -109,11 +109,24 @@ def command(sweep, convert):
     # Require a zero command baseline so it cannot be double-counted.
     if abs(baseline) > 0.01:
         raise ValueError('ambiguous current baseline')
-    bias = float(sweep['response/timeseries/bias_current'][()])*1e12 if 'bias_current' in sweep['response/timeseries'] else float('nan')
-    if not np.isfinite(bias) or abs(bias)>2000:
-        bias = None
-    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=round(bias, 5) if bias is not None else None,
-                incrementPa=round(height, 5))
+    entry = sweep['response/timeseries'].get('bias_current')
+    raw = None
+    bias = None
+    reason = 'absent'
+    if entry is not None:
+        if label(entry.attrs['unit']).lower() != 'amps' or np.asarray(entry[()]).size != 1:
+            raise ValueError('unexpected holding metadata')
+        raw = float(np.asarray(entry[()]).ravel()[0])
+        if not np.isfinite(raw):
+            raw = None
+            reason = 'nonfinite'
+        elif abs(raw * 1e12) <= 2000:
+            bias = round(raw * 1e12, 5)
+            reason = 'reported'
+        else:
+            reason = 'unit conflict'
+    return dict(start=i, rateHz=rate, durationMs=width, holdingPa=bias,
+                biasAsStored=raw, biasStatus=reason, incrementPa=round(height, 5))
 
 
 def events(v, dt, zero):
@@ -168,13 +181,11 @@ def extract(f, row):
     eligible.sort(key=lambda r: (r['incrementPa'], r['sweep']))
     selected = eligible if len(eligible) <= 12 else [eligible[i] for i in np.rint(np.linspace(0, len(eligible)-1, 12)).astype(int)]
     for s in selected:
-        ts = f['epochs'][f"Sweep_{s['sweep']}"]['response/timeseries']
-        b = ts.get('bias_current')
-        if s == selected[0]:
-            print("BIAS",row['cell'], b[()] if b is not None else None, dict(b.attrs) if b is not None else None, list(ts.keys()))
         try:
             s.update(observations(f['epochs'][f"Sweep_{s['sweep']}"], s, scale))
-            s['valid'] = True
+            s['valid'] = s['holdingPa'] is not None
+            if not s['valid']:
+                s['reason'] = 'Holding current ' + s['biasStatus']
         except ValueError as e:
             s.update(valid=False, reason=str(e))
     print(row['cell'], version, names, 'eligible:', len(eligible), 'excluded:', Counter(s['reason'] for s in excluded))
