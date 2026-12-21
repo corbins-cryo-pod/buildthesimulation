@@ -75,7 +75,7 @@ export function probe(id){
 
 // Cord geometry and buffers persist between frames. The service loop hangs
 // below the operator deck with both strain relief tangents pinned to the lead.
-function lead(parent,base,tool,color,sign){
+export function lead(parent,base,tool,color,sign){
   const point=new T.Vector3(),tip=new T.Vector3(),axis=new T.Vector3(),endpoint=new T.Vector3();
   const count=28,sides=7,geometry=new T.BufferGeometry();
   const surface=new T.Float32BufferAttribute(new Float32Array((count+1)*sides*3),3);

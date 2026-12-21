@@ -1,3 +1,7 @@
+import {interfaceLayout,isInterface} from '../interface/layout.js';
+import {makeLogbook} from '../interface/logbook.js';
+import {restore as readFilm,pilotKey} from '../pilot/bench.js';
+import {restore as readDevice,pilotKey as deviceKey} from '../foundry/model.js';
 import {assemblyLayout,isAssembly} from '../assembly/layout.js';
 import {foundryLayout,isFoundry} from '../foundry/layout.js';
 import {createFoundry} from '../foundry/runtime.js';
@@ -51,8 +55,23 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     persistTime=0;
   }
   const moved=new Map();
-  const deviceRoute=r=>isFoundry(r)||isAssembly(r);
-  const workPlan=()=>isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
+  const deviceRoute=r=>isFoundry(r)||isAssembly(r)||isInterface(r);
+  const deviceState=()=>{
+    if(foundryRoom)return foundryRoom.experiment();
+    try{return readDevice(JSON.parse(localStorage.getItem(deviceKey)));}catch{return null;}
+  };
+  const film=()=>{
+    if(filmRoom)return filmRoom.experiment().film;
+    try{return readFilm(JSON.parse(localStorage.getItem(pilotKey)))?.film;}catch{return undefined;}
+  };
+  const logbook=makeLogbook();
+  const mounts=new Map();
+  const getPlan=id=>{
+    const name=id==='flow'?'print':id;
+    if(!mounts.has(name))mounts.set(name,interfaceLayout(mapped,nav,name));
+    return mounts.get(name);
+  };
+  const workPlan=()=>isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
   let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
@@ -60,7 +79,8 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     pilotPlan=pilotLayout(mapped,nav);
     foundryPlan=foundryLayout(mapped,nav);
     assemblyPlan=assemblyLayout(mapped,nav);
-    routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan);
+    mounts.clear();
+    routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan);
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -145,7 +165,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="cycle">Route ↻</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button>';
   stage.append(bar);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
   bar.addEventListener('click',e=>{
@@ -210,7 +230,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
     if(route!==desired&&!(deviceRoute(route)&&deviceRoute(desired))&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
-    const context={root,nav,ambience,cover,view,command,tell,pointerRay};
+    const context={root,nav,ambience,cover,view,command,tell,pointerRay,film};
     const target=deviceRoute(desired)?(foundryRoom??=createFoundry(context)):
       isPilot(desired)?(filmRoom??=createPilot(context)):null;
     if(pilot!==target)pilot?.end();
@@ -222,8 +242,12 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     setAccess(inZone(),stop);
     const jump=bar.querySelector('[data-device-link]');
     if(jump?.dataset){
-      jump.hidden=!deviceRoute(route);
-      const [action,text]=({package:['bench','Test'],bench:['bond','Bonds'],bond:['lift','Design']})[route.id]??['package','Package'];
+      jump.hidden=false;
+      const [action,text]=({
+        lift:['package','Package'],etch:['package','Package'],package:['bench','Test'],bond:['bench','Test'],
+        record:['stage','Stage'],stage:['print','Pattern'],print:['flow','Flow'],flow:['service','Utilities'],
+        service:['gallery','Replay'],gallery:['record','Record']
+      })[route.id]??['record','Record'];
       jump.dataset.route=action;jump.textContent=text;
     }
     pilot?.visit(stop,workPlan(),route);
@@ -237,18 +261,23 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     const {eye,direction}=view();
     if(typeof action==='number')visit(action);
     else if(action==='back'||action==='next')visit(index+(action==='next'?1:-1));
-    else if(deviceRoute({id:action}))visit(0,routes.find(r=>r.id===action));
+    else if(action==='pilot'||deviceRoute({id:action}))visit(0,routes.find(r=>r.id===action));
     else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
     else if(action==='exit')end();
+    else if(action==='log'){
+      if(displays.open)displays.hide();
+      else displays.openBook(eye,direction,logbook.open(deviceState(),film(),bench,route.id));
+    }else if(action==='bookMap')displays.show(eye,direction);
+    else if(action==='previousPage'||action==='nextPage')logbook.turn(action==='previousPage'?-1:1);
     else if(action==='map'||action?.isTexture){
       if(displays.open)displays.hide();
       else displays.show(eye,direction,action?.isTexture?action:null);
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        if(pilot?.active){pilot.reset();visit(0,route);tell(isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell(isInterface(route)?'New instrument run · wafer and package retained':isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
         else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
-      }else{resetTime=4;tell(isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to reset wafers, drawing and package':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
+      }else{resetTime=4;tell(isInterface(route)?'Press again to reset all Phase IV fixtures and recordings':isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to clear Phases II, III and IV':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
       else if(holds.size||pilot?.holding)cancel();
@@ -460,6 +489,6 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       }
       if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
     },
-    dispose(){end();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+    dispose(){end();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
 }

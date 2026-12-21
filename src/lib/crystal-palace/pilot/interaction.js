@@ -10,6 +10,10 @@ import * as filmModel from './bench.js';
 
 const V=T.Vector3,Q=T.Quaternion,clamp=T.MathUtils.clamp;
 const worldUp=new V(0,1,0);
+const tracks=[
+  ['Film','pilot'],['Design','lift'],['Etch','etch'],['Package','package'],['Bonds','bond'],['Test','bench'],
+  ['Record','record'],['Stage','stage'],['Pattern','print'],['Flow','flow'],['Utilities','service'],['Replay','gallery']
+];
 const material=new T.MeshBasicMaterial({visible:false});
 const group=(parent,name,x=0,y=0,z=0)=>{
   const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;
@@ -139,27 +143,28 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   });
   // A physical route card gives hand-tracking users the same shortcuts as
   // controller buttons. Anchor it at the landing, never to head rotation.
-  const keys=model.shortcuts;
-  const card=panel(layer,.51,keys?.117:.083,0,0,0,0,1024,keys?234:168);
+  let routeKey;
+  const card=panel(layer,.53,.155,0,0,0,0,1024,300);
   card.mesh.name='Pilot route card';
   targets.push({kind:'card',label:'Route card',mesh:card.mesh});
   let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
   function drawCard(label,text){
-    const k=label+'|'+text;
+    const k=routeKey+'|'+label+'|'+text;
     if(k===lastCard)return;lastCard=k;
     const c=card.canvas.getContext('2d');
     c.fillStyle='#142d2d';c.fillRect(0,0,1024,168);
-    c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,984);
+    c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,824);
+    c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('LOG  ↗',875,42);
     c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,984);
     ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
       c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
       c.fillStyle='#112b2b';c.font='bold 30px Arial';c.fillText(s,100+i*342,149);
     });
-    keys?.forEach(([text,id],i)=>{
-      const w=1024/keys.length;
-      c.fillStyle=bench.route===id?'#95e0c8':'#324845';c.fillRect(w*i,172,w-4,62);
-      c.fillStyle=bench.route===id?'#112b2b':'#fffae6';c.font='bold 31px Arial';
-      c.fillText(text,i*w+(w-c.measureText(text).width)/2,214,w-10);
+    tracks.forEach(([text,id],i)=>{
+      const w=1024/6,x=w*(i%6),y=172+66*Math.floor(i/6);
+      c.fillStyle=routeKey===id?'#95e0c8':'#324845';c.fillRect(x,y,w-4,62);
+      c.fillStyle=routeKey===id?'#112b2b':'#fffae6';c.font='bold 31px Arial';
+      c.fillText(text,x+(w-c.measureText(text).width)/2,y+42,w-10);
     });
     card.canvas.refresh();
   }
@@ -257,6 +262,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(mode==='lever'){
       delta.applyQuaternion(data.frame);
       data.travel=clamp((delta.y+delta.z)/.126,-1,1);
+      if(data.max<.4&&Math.abs(data.travel)>=.4)pulse(key,.16);
       data.max=Math.max(data.max,Math.abs(data.travel));return;
     }
     let amount;
@@ -315,7 +321,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
       const y=(1-t.uv.y)*card.canvas.height;
-      if(keys&&y>170)command(keys[Math.min(keys.length-1,Math.floor(t.uv.x*keys.length))][1]);
+      if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
+      else if(t.uv.x>.83&&y<66)command('log');
       else command(y<108?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);
       return true;
     }
@@ -365,8 +372,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     for(const k of holds.keys())release(k,null,true);
     blocked.clear();controls.clear();pending=null;
   }
-  function mount(mapped){
-    if(plan&&mapped.pilotBlocked.size)cancel();
+  function mount(mapped,travel=false){
+    // A remote obstruction must not dislodge a part held by either hand on
+    // entry to another work aisle. A changed physical layout cancels gestures.
+    if(plan&&!travel&&mapped.pilotBlocked.size)cancel();
     plan=mapped;
     for(const [id,g] of Object.entries(stations)){
       if(instruments.enabled&&!instruments.enabled(id)){cover(id,false);g.visible=false;continue;}
@@ -376,13 +385,20 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
   }
   function visit(stop,mapped,route){
+    routeKey=route?.id;
     if(route&&instruments.travel?.(route.id))bench.route=route.id;
+    const previous=bench.history?.length;
     if(instruments.visit?.(bench))register();
-    if(!active||mapped!==plan)mount(mapped);
+    if(previous!==bench.history?.length)save();
+    if(!active||mapped!==plan)mount(mapped,true);
     active=layer.visible=true;
     controls.clear();pending=null;
     station=stop.station;landingYaw=stop.yaw;reframe=true;
-    for(const [k,h] of holds)if(isPlug(h.id)&&!station.startsWith('09-')&&station!=='16-13')release(k,null,true);
+    for(const [k,h] of holds)if(isPlug(h.id)){
+      const from=instruments.tether?.(h.id)??'16-13';
+      const short=from!=='16-13'&&from!=='09-03'&&from!=='09-04';
+      if(short?station!==from:(!station.startsWith('09-')&&station!=='16-13'))release(k,null,true);
+    }
   }
   function end(){
     if(!active)return;
@@ -458,7 +474,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       for(let i=count;i<bench.history.length;i++)sound('complete',stations[bench.history[i].id]);
     }
     if((elapsed+=dt)>2.5)save();
-    for(const t of slots.values())t.ring.visible=held.some(id=>isPlug(id)===isJack(t.id)&&seating(id,t,false).ok);
+    for(const t of slots.values())t.ring.visible=held.length>0&&visible(t.anchor)&&held.some(id=>isPlug(id)===isJack(t.id)&&seating(id,t,false).ok);
     for(const [id,o] of items){
       const carrying=held.includes(id);
       if(!carrying){
@@ -476,6 +492,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
     inventory:()=>model.inventory?.(bench,busy()),
+    experiment:()=>bench,
     get active(){return active;},get holding(){return !!(holds.size||controls.size);},
     get carrying(){return holds.size>0;},
     rotate(angle){const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},

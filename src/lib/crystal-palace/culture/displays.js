@@ -112,15 +112,18 @@ export function createDisplays({root,stations,targets,plan,layout}){
   back.position.set(0,-.036,-.011);board.add(back);
   const overlay=[
     {id:'chart',mesh:face,label:'Visit stop',action:uv=>{
+      if(book&&uv.x<.23)return 'previousPage';
+      if(book&&uv.x>.77)return 'nextPage';
       if(enlarged)return 'close';
       const stop=pickMapStop(chart,uv);
       return stop===-1?'close':stop;
     }},
-    {id:'binding',mesh:strip,label:'Route keys',action:uv=>keyAt(['cycle','reset','exit','close'],uv)}
+    {id:'binding',mesh:strip,label:'Route keys',action:uv=>keyAt(book?
+      ['previousPage','nextPage','bookMap','close']:['cycle','reset','exit','close'],uv)}
   ];
-  let enlarged=null,lastReset;
+  let enlarged=null,lastReset,book=false;
   function show(eye,direction,source=null){
-    enlarged=source;
+    book=false;enlarged=source;
     face.material.map=source||chartTexture;
     board.visible=true;
     const forward=direction.clone();forward.y=T.MathUtils.clamp(forward.y,-.52,.05);forward.normalize();
@@ -128,12 +131,15 @@ export function createDisplays({root,stations,targets,plan,layout}){
     board.lookAt(eye);
     lastReset=undefined;
   }
+  function openBook(eye,direction,texture){
+    show(eye,direction,texture);book=true;
+  }
   const chartTexture=face.material.map;
   function update(state,route,index,feet,held,focus,notice,reset,mapped=plan,inventory){
     if(board.visible){
       if(!enlarged&&drawRouteMap(chart,{plan:mapped,layout,route,index,feet,inventory}))chartTexture.needsUpdate=true;
       if(reset!==lastReset){
-        buttons(binding,['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
+        buttons(binding,book?['‹  PREV','NEXT  ›','PLAN','CLOSE']:['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
         strip.material.map.needsUpdate=true;lastReset=reset;
       }
     }
@@ -146,5 +152,5 @@ export function createDisplays({root,stations,targets,plan,layout}){
     }
   }
   function hide(){board.visible=false;face.material.map=chartTexture;enlarged=null;}
-  return {show,update,hide,overlay,get open(){return board.visible;}};
+  return {show,openBook,update,hide,overlay,get open(){return board.visible;}};
 }

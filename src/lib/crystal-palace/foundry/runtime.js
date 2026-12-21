@@ -5,6 +5,12 @@ import {bonders} from '../assembly/bonders.js';
 import {enclosure} from '../assembly/enclosure.js';
 import {instruments as meters,probe} from '../assembly/instruments.js';
 import {cell} from '../assembly/cell.js';
+import * as lab from '../interface/state.js';
+import * as record from '../interface/record-scene.js';
+import * as stage from '../interface/stage-scene.js';
+import * as print from '../interface/print-scene.js';
+import * as service from '../interface/service-scene.js';
+import * as gallery from '../interface/gallery-scene.js';
 import {plug} from '../pilot/electronics.js';
 import {createWorkbench,signalBench} from '../pilot/interaction.js';
 import {foundryIds} from './layout.js';
@@ -14,67 +20,95 @@ import {alignment} from './alignment.js';
 import {machines} from './machines.js';
 import {inspect} from './inspect.js';
 
-function instruments(api,layer){
-  // The scope time-base and I–V acquisition both have a sweep control.
-  const ac={...api,control:(p,id,...args)=>api.control(p,'ac-'+id,...args)};
-  const signal=signalBench(ac,layer,model.deviceLoad,true);
-  const desk=design(api),process=machines(api),optics=alignment(api),test=inspect(api);
-  let extra,electrical,packaging=false;
+const scenes={record,stage,print,service,gallery};
+const tether={record:'10-09',print:'06-07',service:'16-14'};
+const interfaceIds=Object.values(lab.domains).flatMap(d=>d.ids);
+
+function instruments(api,layer,film){
+  // Construct each group only on its first visit. In particular a direct
+  // entry to the array reader needs neither the foundry nor the packaging line.
+  const drawers=new Map(),pending=[];
+  const stations=api.stations;
+  let group,packaging,selected,desk,process,optics,test,signal,electrical,extra;
   return {
-    // Keep extra meshes, textures and cables off the Phase II startup path.
     visit(s){
+      group=lab.key(s.route);
       packaging=assembly.onRoute(s.route);
-      if(!packaging)return false;
-      if(!s.assembly)assembly.initAssembly(s);
-      if(extra)return false;
-      electrical=meters(api);
-      extra=[die(api),bonders(api),enclosure(api),electrical,cell(api)];
+      selected=group?lab.domains[group].ids:packaging?assemblyIds:foundryIds;
+      const prepare=task=>{if(task.ready)pending.push(items=>task.ready(items));return task;};
+      if(group){
+        lab.initLab(s);
+        const witness=film?.();
+        if(witness!==undefined)lab.importFilm(s,lab.filmSnapshot(witness));
+        if(!drawers.has(group))drawers.set(group,prepare(scenes[group].build(api)));
+      }else{
+        desk??=design(api);
+        if(packaging){
+          if(!s.assembly)assembly.initAssembly(s);
+          extra??=[die(api),bonders(api),enclosure(api),cell(api)];
+        }else if(!signal){
+          const ac={...api,control:(p,id,...args)=>api.control(p,'ac-'+id,...args)};
+          signal=prepare(signalBench(ac,layer,model.deviceLoad,true));
+          process=machines(api);optics=alignment(api);test=inspect(api);
+        }
+      }
+      if(packaging||group==='record')electrical??=prepare(meters(api));
       return true;
     },
-    enabled:id=>packaging?assemblyIds.includes(id):foundryIds.includes(id),
+    enabled:id=>selected.includes(id)||(group==='record'&&id==='09-03'),
     item(id){
-      if(Object.hasOwn(assembly.names,id))return extra?(assembly.isLead(id)?probe(id):part(id)):null;
-      return model.isPlug(id)?plug(id):item(id);
+      const name=lab.owner(id);
+      if(name)return drawers.has(name)?scenes[name].item(id):null;
+      if(assembly.isLead(id))return electrical?probe(id):null;
+      if(Object.hasOwn(assembly.names,id))return extra||id==='board'&&drawers.has('record')?part(id):null;
+      if(model.isPlug(id))return signal?plug(id):null;
+      return desk?item(id):null;
     },
-    ready(items){if(extra)electrical.ready(items);else signal.ready(items);},
-    travel:id=>id==='lift'||id==='etch'||assembly.onRoute(id),
+    ready(items){for(const ready of pending.splice(0))ready(items);},
+    travel:id=>id==='lift'||id==='etch'||assembly.onRoute(id)||lab.onRoute(id),
     reset(s){
+      if(group){lab.resetLab(s);return s;}
       if(packaging){model.restartAssembly(s);return s;}
       const fresh=model.createBench();
+      if(drawers.size)return lab.initLab(fresh);
       return extra?assembly.initAssembly(fresh):fresh;
     },
-    tether:id=>assembly.isLead(id)?id==='scopeProbe'?'09-04':'09-03':'16-13',
-    consumed:assembly.consumed,
+    tether:id=>tether[lab.owner(id)]??(assembly.isLead(id)?id==='scopeProbe'?'09-04':'09-03':'16-13'),
+    consumed:(s,id)=>assembly.consumed(s,id)||lab.consumed(s,id),
     hidden(s,id){
-      if(assembly.consumed(s,id))return true;
+      if(assembly.consumed(s,id)||lab.consumed(s,id))return true;
       const location=s.locations[id];
       const t=s.tools[location==='frame'?'02-01':location];
       return t&&!t.open;
     },
     gate(s,id){
+      if(id==='record:10-10:take')return 'rec-dock';
+      if(id==='service:16-10:read')return 'svc-cage';
+      if(id==='print:06-12:store')return 'pr-06-12';
       if(['cell:down','bench:09-01:key','bench:09-12:key'].includes(id))return '09-12';
+      if(/^print:06-(0[1-6]|11):run$/.test(id))return 'pr-'+id.split(':')[1];
       if(id.startsWith('run:'))return id.slice(4);
       if(id==='measure')return '05-02';
       if(id==='sweep')return '05-07';
       return null;
     },
     update(s,held,dt,xr,overlay){
-      signal.update(s,held,dt,xr,overlay);
-      const stations=api.stations;
+      signal?.update(s,held,dt,xr,overlay);
+      if(packaging||group==='record')electrical(s,held,dt);
+      if(group){drawers.get(group)(s,held,dt);return;}
       if(stations['01-01'].visible)desk(s,held,dt);
+      if(packaging){for(const update of extra)update(s,held,dt);return;}
       if(stations['05-02'].visible||stations['05-07'].visible)test(s,held,dt);
       if(stations['02-01'].visible||stations['02-03'].visible)optics(s,held,dt);
-      if(packaging)for(const update of extra)update(s,held,dt);
-      else process(s,held,dt);
+      process(s,held,dt);
     }
   };
 }
 export function createFoundry(context){
   return createWorkbench(context,{...model,
-    names:{...model.names,...assembly.names},
-    isPlug:id=>model.isPlug(id)||assembly.isLead(id),
-    isJack:id=>model.isJack(id)||assembly.isJack(id),
-    stationIds:[...new Set([...foundryIds,...assemblyIds])],
-    shortcuts:[['Design','lift'],['Etch','etch'],['Package','package'],['Bonds','bond'],['Test','bench']]
-  },instruments,'Phase II');
+    names:{...model.names,...assembly.names,...lab.names},
+    isPlug:id=>model.isPlug(id)||assembly.isLead(id)||lab.isLead(id),
+    isJack:id=>model.isJack(id)||assembly.isJack(id)||lab.isJack(id),
+    stationIds:[...new Set([...foundryIds,...assemblyIds,...interfaceIds])]
+  },(api,layer)=>instruments(api,layer,context.film),'Phase II');
 }

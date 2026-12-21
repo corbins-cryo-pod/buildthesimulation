@@ -1,3 +1,4 @@
+import * as lab from '../interface/state.js';
 import * as assembly from '../assembly/state.js';
 import {isPlug,isJack} from '../pilot/bench.js';
 import {createSignal,stepSignal,signalAction,canSeatSignal,seatSignal,canLiftSignal} from '../pilot/signal.js';
@@ -57,6 +58,7 @@ function access(s,slot){
   return ok('Accessible');
 }
 export function lift(s,id,held=[]){
+  if(s.lab&&(lab.owner(id)||id==='board'&&s.locations.board===lab.boardDock))return lab.lift(s,id,held);
   if(s.assembly&&(Object.hasOwn(assembly.names,id)||s.locations[id]==='04-07'))return assembly.lift(s,id,held);
   if(isPlug(id))return canLiftSignal(s.signal,id,held);
   if(!Object.hasOwn(names,id)||held.includes(id))return no('Already in hand');
@@ -80,6 +82,10 @@ export function place(s,id,slot,held=[],commit=true){
     const result=(commit?seatSignal:canSeatSignal)(s.signal,id,slot,held);
     if(commit&&result.ok&&from!==slot)log(s,'place',{id,slot,from});
     return result;
+  }
+  if(s.lab&&(lab.owner(id)||slot===lab.boardDock)){
+    const source=lift(s,id,held.filter(k=>k!==id));
+    return source.ok?lab.place(s,id,slot,held,commit):source;
   }
   if(s.assembly&&(Object.hasOwn(assembly.names,id)||slot==='04-07')){
     const source=lift(s,id);
@@ -231,6 +237,7 @@ function finish(s,id){
 }
 export function tick(s,dt){
   if(!(dt>0&&Number.isFinite(dt)))return;
+  if(s.lab)lab.tick(s,dt);
   if(s.assembly)assembly.tick(s,dt);
   stepSignal(s.signal,dt);
   s.confirm=Math.max(0,s.confirm-dt);
@@ -296,6 +303,7 @@ function detector(s,id,dir,held){
 export function operate(s,control,step=1,held=[]){
   const [op,id]=control.split(':'),dir=step<0?-1:1;
   if(control!=='replace')s.confirm=0;
+  if(s.lab&&lab.matches(control))return lab.operate(s,control,dir,held);
   if(s.assembly&&assembly.matches(control))return assembly.operate(s,control,dir,held);
   const prior=s.archive.length;
   let result;
@@ -318,16 +326,21 @@ export function operate(s,control,step=1,held=[]){
 
 // Discard cached readouts during restore. Replaying successful actions also
 // reconstructs every intermediate revision and every archived pair of tests.
-export function restartAssembly(s){assembly.restart(s,sample);}
-const validRoute=id=>['lift','etch'].includes(id)||assembly.onRoute(id);
+export function restartAssembly(s){lab.releaseBoard(s);assembly.restart(s,sample);}
+const validRoute=id=>['lift','etch'].includes(id)||assembly.onRoute(id)||lab.onRoute(id);
 export function restore(raw){
   if(raw?.version!==1||!Array.isArray(raw.history)||!validRoute(raw.route))return null;
   const s=createBench();
   if(raw.assembly)assembly.initAssembly(s);
+  if(raw.lab)lab.initLab(s);
   try{
     for(const e of raw.history){
       if(e.seq!==s.history.length+1)return null;
-      if(e.kind==='assembly'){
+      if(e.kind==='interface'){
+        if(!s.lab||!lab.replay(s,e,place))return null;
+      }else if(e.kind==='assembly'){
+        if(e.op==='new')lab.releaseBoard(s);
+        if(e.op==='seat'&&e.id==='board'&&s.lab&&!lift(s,'board').ok)return null;
         if(!s.assembly||!assembly.replay(s,e,sample))return null;
       }else if(e.kind==='place'){
         if(!place(s,e.id,e.slot).ok)return null;
@@ -342,6 +355,7 @@ export function restore(raw){
       const event=s.history.at(-1);
       if(e.seq!==event?.seq||event.serial!==e.serial||event.rev!==e.rev||event.commit!==e.commit)return null;
     }
+    if(s.lab&&!lab.recoverProgress(s,raw))return null;
     if(Object.keys(s.locations).some(k=>s.locations[k]!==raw.locations[k]))return null;
     for(const [id,t] of Object.entries(s.assembly?.tools??{})){
       if(!t.running)continue;
@@ -370,7 +384,11 @@ export function deviceLoad(s,held=[]){
   return {id:w.id,tag:w.serial,revision:w.rev,ohms,device:true};
 }
 export function hint(s,station,held){
-  if(assembly.onRoute(s.route))return assembly.hint(s,station,held);
+  if(station==='09-03'&&s.locations.board===lab.boardDock&&!held.includes('board'))return 'Board at Record · release the MEA clamp';
+  if(s.route==='record'&&station==='10-11'&&s.locations.board==='09-03'&&!held.includes('board')&&s.locations['rec-ref']!==lab.boardDock)
+    return 'Board at stop 9 · park leads before lifting';
+  if(lab.onRoute(s.route)&&station!=='09-03')return lab.hint(s,station,held);
+  if(assembly.onRoute(s.route)||lab.onRoute(s.route))return assembly.hint(s,station,held);
   if(station==='16-13'||station.startsWith('09-')){
     if(held.some(id=>s.wafers[id]))return 'Seat the device beneath the scope · P1–P2';
     const ports=['plugA','plugB'].filter(k=>!held.includes(k)).map(k=>s.signal.locations[k]);
@@ -400,6 +418,7 @@ export function hint(s,station,held){
 
 // Print the actual locations, even when the part is on the other route.
 export function inventory(s,held){
+  if(lab.onRoute(s.route))return lab.inventory(s,held);
   if(assembly.onRoute(s.route))return assembly.inventory(s,held);
   return ['a','b','mask'].map(id=>{
     const k=home(s,id);
