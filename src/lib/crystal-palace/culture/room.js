@@ -1,3 +1,5 @@
+import {foundryLayout,isFoundry} from '../foundry/layout.js';
+import {createFoundry} from '../foundry/runtime.js';
 import {pilotLayout} from '../pilot/layout.js';
 import {createPilot} from '../pilot/interaction.js';
 import {isPilot} from '../pilot/bench.js';
@@ -36,7 +38,7 @@ function stationTransform(root,source,delta){
   root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
 }
 
-export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay}){
+export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay}){
   let bench;
   try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
   bench??=makeBench();
@@ -48,12 +50,13 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     persistTime=0;
   }
   const moved=new Map();
-  let pilot,pilotPlan,routes=[],mapped=plan,stale=true;
+  let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
     mapped=routePlan(plan,moved);
     pilotPlan=pilotLayout(mapped,nav);
-    routes=createRoutes(pilotPlan,nav);
+    foundryPlan=foundryLayout(mapped,nav);
+    routes=createRoutes(pilotPlan,nav,foundryPlan);
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -203,14 +206,17 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
     if(route!==desired&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
-    if(!isPilot(desired))pilot?.end();
-    else if(!pilot)pilot=createPilot({root,nav,cover,view,command,tell,pointerRay});
+    const context={root,nav,ambience,cover,view,command,tell,pointerRay};
+    const target=isFoundry(desired)?(foundryRoom??=createFoundry(context)):
+      isPilot(desired)?(filmRoom??=createPilot(context)):null;
+    if(pilot!==target)pilot?.end();
+    pilot=target;
     fingers.clear();
     route=desired;index=i;
     displays.hide();root.visible=true;bar.hidden=false;stage.classList.add('route-active');
     onRoute(route.id,index);
     setAccess(inZone(),stop);
-    if(isPilot(route))pilot.visit(stop,pilotPlan);
+    pilot?.visit(stop,isFoundry(route)?foundryPlan:pilotPlan,route);
     title.textContent=route.label+'   /   '+(i+1)+' · '+stop.label;
     focus=aim=null;notice='';noticeTime=resetTime=0;refresh=0;
     go(stop);
@@ -221,6 +227,7 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     const {eye,direction}=view();
     if(typeof action==='number')visit(action);
     else if(action==='back'||action==='next')visit(index+(action==='next'?1:-1));
+    else if(action==='lift'||action==='etch')visit(0,routes.find(r=>r.id===action));
     else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
     else if(action==='exit')end();
     else if(action==='map'||action?.isTexture){
@@ -229,9 +236,9 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        if(pilot?.active){pilot.reset();visit(0,route);tell('New Phase I run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell(isFoundry(route)?'New Phase II pair':'New Phase I run');}
         else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
-      }else{resetTime=4;tell(pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
+      }else{resetTime=4;tell(isFoundry(route)?'Press again to reset both wafers and drawings':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
       else if(holds.size||pilot?.holding)cancel();
@@ -362,11 +369,11 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
       root.visible=active;bar.hidden=xr||!active;
       noticeTime-=dt;resetTime-=dt;
       const msg=noticeTime>0?notice:'';
-      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,pilotPlan);
+      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,isFoundry(route)?foundryPlan:pilotPlan);
       if(line!==subtitle.textContent)subtitle.textContent=line;
       highlight.visible=false;
       if(displays.open){
-        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,pilotPlan);
+        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,isFoundry(route)?foundryPlan:pilotPlan,pilot.inventory());
         for(const {controller,line,aiming} of controllers){
           if(!controller.visible||aiming)continue;
           const t=pick(controller,pointerAt(controller));
@@ -443,6 +450,6 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
       }
       if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
     },
-    dispose(){end();pilot?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+    dispose(){end();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
 }

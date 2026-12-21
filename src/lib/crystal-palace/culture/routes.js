@@ -1,3 +1,4 @@
+import {foundryPaths,foundryView} from '../foundry/layout.js';
 import {installedPlan} from '../pilot/layout.js';
 import controls from '../control-viewpoints.json' with {type:'json'};
 import {workingControlViewpoints} from '../table-layout.js';
@@ -105,11 +106,11 @@ function clearApproach(nav, row, eye, aim) {
   return !nav.blocksWallControl(eye,{x:dx/dist,y:dy/dist,z:dz/dist},dist*enter-.015);
 }
 
-function approach(station,row,nav,working=false) {
+function approach(station,row,nav,working=false,view) {
   const [cx,cz,w,d,a,top,base]=row;
   const c=Math.cos(a),s=Math.sin(a);
   const at=(u,y,v)=>({x:cx+u*c+v*s, y, z:cz-u*s+v*c});
-  const [eyeX,eyeZ,u,h,v]=(working?workViews:framing)[station]??[0, d+.75, 0, (top-base)*.66, d*.5];
+  const [eyeX,eyeZ,u,h,v]=view??(working?workViews:framing)[station]??[0, d+.75, 0, (top-base)*.66, d*.5];
   const aim=at(u,base+h,v);
   // Try the front aisle first. Some outlying survey instruments have a wall
   // in front or sit deep on curved tables, so also test oblique approaches.
@@ -164,7 +165,7 @@ export function routePlan(plan,moved){
   return next;
 }
 
-export function createRoutes(plan,nav) {
+export function createRoutes(plan,nav,foundryPlan) {
   const installed=installedPlan(plan);
   const rows=(installed??plan).revisedFootprints.stations;
   // Reuse calibrated joint targets for the aligners, hood, lids and probe.
@@ -188,20 +189,24 @@ export function createRoutes(plan,nav) {
     });
     return {id,label,stops};
   }).filter(r=>r.stops.length);
-  if(!installed)return routes;
+  if(installed)addWorkRoutes(routes,plan,nav,pilotItineraries);
+  if(foundryPlan)addWorkRoutes(routes,foundryPlan,nav,foundryPaths,foundryView);
+  return routes;
+}
+
+function addWorkRoutes(routes,plan,nav,paths,frame){
   const views=new Map();
   const work=plan.revisedFootprints.stations;
-  for(const [id,label,register] of pilotItineraries){
+  for(const [id,label,register] of paths){
     const stops=register.map(([station,name],i)=>{
       if(!views.has(station)){
         const available=work[station]&&!plan.pilotBlocked.has(station);
-        views.set(station,available?approach(station,work[station],nav,true):null);
+        views.set(station,available?approach(station,work[station],nav,true,frame?.(station,work[station])):null);
       }
       return {...(views.get(station)??{blocked:true}),station,id:id+'-'+(i+1),label:name};
     });
     if(register.every(([key])=>work[key]))routes.push({id,label,stops});
   }
-  return routes;
 }
 
 const maps=new WeakMap();
@@ -219,22 +224,27 @@ function project(plan,route){
   const x0=Math.min(...x), x1=Math.max(...x), z0=Math.min(...z), z1=Math.max(...z);
   const scale=Math.min((mapW-128)/(x1-x0),(mapH-110)/(z1-z0),110);
   const xy=([x,z])=>[mapX+mapW/2+(x-(x0+x1)/2)*scale,mapY+mapH/2+(z-(z0+z1)/2)*scale];
+  // Leave clearance around every landing for the moving operator dot.
+  // A distant pair of instruments can compress a stop onto its landing.
+  const landings=points.slice(centers.length).map(xy);
   const markers=[];
   // Spread closely spaced labels and add leader lines back to the equipment.
   for(const [i,row] of centers.entries()){
     const [x,y]=xy(row);
-    let best;
+    let best,fallback;
     for(let r=0;r<=112;r+=8){
       for(let k=0;k<16;k++){
         const a=k*Math.PI/8, u=x+r*Math.cos(a),v=y+r*Math.sin(a);
         if(u<mapX+22||u>mapX+mapW-22||v<mapY+22||v>mapY+mapH-22)continue;
         if(markers.some(m=>Math.hypot(u-m.u,v-m.v)<42))continue;
+        fallback??={i,x,y,u,v};
+        if(landings.some(([fx,fy])=>Math.hypot(u-fx,v-fy)<29))continue;
         best={i,x,y,u,v};
         break;
       }
       if(best)break;
     }
-    markers.push(best??{i,x,y,u:x,v:y});
+    markers.push(best??fallback??{i,x,y,u:x,v:y});
   }
   return {plan,route,markers,scale,xy};
 }
@@ -249,7 +259,7 @@ export function pickMapStop(canvas,uv){
     (x>=592&&x<=1002&&y>=m.top&&y<m.bottom))?.i??-1;
 }
 
-export function drawRouteMap(canvas,{plan,route,index,feet,layout}){
+export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
   if(!route?.stops.length)return false;
   let map=maps.get(canvas);
   if(map?.plan!==plan||map.route!==route){
@@ -260,7 +270,7 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout}){
   const {scale,xy,markers}=map;
   const [fx,fy]=feet?xy([feet.x,feet.z]):[-1,-1];
   const here=fx>=mapX&&fx<=mapX+mapW&&fy>=mapY&&fy<=mapY+mapH;
-  const stamp=[index,here?Math.round(fx/2):'-',here?Math.round(fy/2):'-'].join('/');
+  const stamp=[index,here?Math.round(fx/2):'-',here?Math.round(fy/2):'-',inventory].join('/');
   if(map.stamp===stamp&&map.layout===layout)return false;
   map.stamp=stamp;
   map.layout=layout;
@@ -339,7 +349,7 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout}){
   text(meters+' m',end+11,547,mono);
   dot(343,546,9,ink);dot(343,546,6.5,paper);dot(343,546,4,orange);
   text(here?'You are here':'Outside map',362,547,mono);
-  text('Select a numbered stop',1001,547,'italic 24px Georgia, serif',ink,'right');
+  text(inventory||'Select a numbered stop',1001,547,inventory?mono:'italic 24px Georgia, serif',ink,'right',478);
   c.restore();
   return true;
 }

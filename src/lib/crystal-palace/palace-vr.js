@@ -83,6 +83,7 @@ const interfaceHTML = `<div class="palace-stage">
 <div class="palace-actions">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
   <button type="button" class="palace-pilot-enter" disabled>Phase I · Film &amp; signals</button>
+  <button type="button" class="palace-foundry-enter" disabled>Phase II · Device foundry</button>
   <button type="button" class="palace-culture-enter" disabled>Neural culture</button>
   <button type="button" class="palace-command-enter" disabled>Laboratory Menu</button>
   <button type="button" class="palace-research-enter">Nerve experiment</button>
@@ -316,6 +317,7 @@ export default function initPalaceVR(root) {
   rig.add(camera);
 
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
+  const foundryButton=root.querySelector('.palace-foundry-enter');
   const pilotButton=root.querySelector('.palace-pilot-enter');
   const cultureButton=root.querySelector('.palace-culture-enter');
   let culture=null, cultureLoad, pan=null, planPressed=false, routeChord=false;
@@ -601,7 +603,7 @@ export default function initPalaceVR(root) {
       try{
         const {createCultureRoom}=await cultureLoad;
         if(closed||!ready||construction?.active)return;
-        culture=createCultureRoom({scene,plan:installedPlan,nav,layout:roomLayout,stage,canvas,disposeModel,announce,
+        culture=createCultureRoom({scene,ambience,plan:installedPlan,nav,layout:roomLayout,stage,canvas,disposeModel,announce,
           cover:(id,active)=>workingDetail?.replace(id,active),go:routeStop,
           pointerRay(){consoleRay.setFromCamera(consolePointer,camera);return consoleRay;},
           view:()=>({feet,eye:avatarEye,direction:avatarForward,xr:renderer.xr.isPresenting,yaw:freeYaw}),
@@ -626,6 +628,7 @@ export default function initPalaceVR(root) {
     culture.start(id,step);
     if(!renderer.xr.isPresenting){canvas.focus({preventScroll:true});stage.scrollIntoView({block:'center'});}
   }
+  listen(foundryButton,'click',()=>startRoute('lift'));
   listen(pilotButton,'click',()=>startRoute('pilot'));
   listen(cultureButton,'click',()=>culture?.active?culture.end():startRoute());
   function jumpTo(index, face) {
@@ -1145,6 +1148,7 @@ export default function initPalaceVR(root) {
         const mode=key.slice(5);selectMode(mode);
         return {tab:mode==='construction'?'build':'modes',close:mode==='patch'};
       }
+      if(key==='lift'||key==='etch'){void startRoute(key);return {close:true};}
       if(key==='pilot'){void startRoute('pilot');return {close:true};}
       if(key==='validation'){openValidation();return {close:true};}
       if(key==='research'){openResearch();return {close:true};}
@@ -1521,7 +1525,7 @@ export default function initPalaceVR(root) {
   function syncButtons() {
     enterButton.disabled=!ready || !xrAvailable || startingXR;
     enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
-    pilotButton.disabled=cultureButton.disabled=placeMenu.disabled=!ready||!!construction?.active;
+    foundryButton.disabled=pilotButton.disabled=cultureButton.disabled=placeMenu.disabled=!ready||!!construction?.active;
     hologramButton.disabled=!ready || !!construction?.active || renderer.xr.isPresenting;
     validationButton.disabled=!!construction?.active;researchButton.disabled=!!construction?.active;research?.refresh();
     projectorButton.disabled=resetEquipment.disabled=!ready||!!construction?.active;
