@@ -1,3 +1,6 @@
+import {pilotLayout} from '../pilot/layout.js';
+import {createPilot} from '../pilot/interaction.js';
+import {isPilot} from '../pilot/bench.js';
 import * as T from 'three';
 import {createFixtures} from './fixtures.js';
 import {createObject} from './objects.js';
@@ -39,16 +42,18 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
   bench??=makeBench();
   let persistTime=0,writeFailed=false;
   function save(){
+    if(pilot?.active){pilot.save();return;}
     try{localStorage.setItem(saveKey,JSON.stringify(bench));}
     catch{if(!writeFailed)announce('Browser storage unavailable. This run is temporary.');writeFailed=true;}
     persistTime=0;
   }
   const moved=new Map();
-  let routes=[],mapped=plan,stale=true;
+  let pilot,pilotPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
     mapped=routePlan(plan,moved);
-    routes=createRoutes(mapped,nav);
+    pilotPlan=pilotLayout(mapped,nav);
+    routes=createRoutes(pilotPlan,nav);
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -166,6 +171,7 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     o.position.set(0,0,0);o.quaternion.identity();
   }
   function release(key,ray,cancel=false){
+    if(pilot?.active&&pilot.occupied(key))return pilot.release(key,ray,cancel||displays.open);
     triggers.delete(key);
     if(finishPull(key,ray,cancel))return true;
     const hand=holds.get(key);
@@ -179,12 +185,13 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     return true;
   }
   function cancel(){
+    if(pilot?.active)pilot.cancel();
     for(const key of holds.keys())release(key,null,true);
     triggers.clear();fingers.clear();pending=null;
   }
   function end(){
     if(!route)return;
-    cancel();save();setAccess(false);displays.hide();route=null;root.visible=false;
+    cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
     bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
   }
   function visit(next,desired=route){
@@ -196,11 +203,14 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
     if(route!==desired&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
+    if(!isPilot(desired))pilot?.end();
+    else if(!pilot)pilot=createPilot({root,nav,cover,view,command,tell,pointerRay});
     fingers.clear();
     route=desired;index=i;
     displays.hide();root.visible=true;bar.hidden=false;stage.classList.add('route-active');
     onRoute(route.id,index);
     setAccess(inZone(),stop);
+    if(isPilot(route))pilot.visit(stop,pilotPlan);
     title.textContent=route.label+'   /   '+(i+1)+' · '+stop.label;
     focus=aim=null;notice='';noticeTime=resetTime=0;refresh=0;
     go(stop);
@@ -219,11 +229,12 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');
-      }else{resetTime=4;tell('Press again to replace this culture run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell('New Phase I run');}
+        else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
+      }else{resetTime=4;tell(pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
-      else if(holds.size)cancel();
+      else if(holds.size||pilot?.holding)cancel();
       else end();
     }
     refresh=0;
@@ -276,6 +287,7 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
     follow(key,ray,null);
   }
   function press(key,ray,gripping=false){
+    if(pilot?.active&&!displays.open)return pilot.press(key,ray,gripping);
     const target=pick(key,ray);
     const grip=holds.get(key);
     if(!target)return displays.open||!!grip;
@@ -320,6 +332,7 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
   }
   function pointer(type,e,ray){
     if(!route)return false;
+    if(pilot?.active&&!displays.open)return pilot.pointer(type,e,ray);
     lastPointer??=new T.Raycaster();lastPointer.ray.copy(ray.ray);
     if(type==='move'){
       if(pending&&Math.hypot(pending.x-e.clientX,pending.y-e.clientY)>6)pending.drag=true;
@@ -344,6 +357,24 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
   function update(dt,active,controllers){
     if(!route)return;
     const {eye,feet,xr}=view();
+    if(pilot?.active){
+      if(stale)refreshPlan();
+      root.visible=active;bar.hidden=xr||!active;
+      noticeTime-=dt;resetTime-=dt;
+      const msg=noticeTime>0?notice:'';
+      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,pilotPlan);
+      if(line!==subtitle.textContent)subtitle.textContent=line;
+      highlight.visible=false;
+      if(displays.open){
+        displays.update(bench,route,index,feet,[],null,msg,resetTime>0,pilotPlan);
+        for(const {controller,line,aiming} of controllers){
+          if(!controller.visible||aiming)continue;
+          const t=pick(controller,pointerAt(controller));
+          if(t){line.visible=true;line.scale.z=t.distance;line.material.color.setHex(0xf2c77c);}
+        }
+      }
+      return;
+    }
     const carrying=held();
     tick(bench,dt,carrying);
     if((persistTime+=dt)>3)save();
@@ -399,10 +430,12 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
   return {
     start(id='culture',step=0){refreshPlan();visit(step,routes.find(r=>r.id===id)??routes[0]);},
     get active(){return !!route;},get mapOpen(){return displays.open;},
-    get holding(){return holds.size>0||fingers.size>0;},blocks:key=>holds.has(key)||triggers.has(key),
+    get holding(){return holds.size>0||fingers.size>0||!!pilot?.holding;},
+    get pilotActive(){return !!pilot?.active;},
+    blocks:key=>holds.has(key)||triggers.has(key)||!!(pilot?.active&&pilot.occupied(key)),
     grip:(key,ray)=>press(key,ray,true),select:(key,ray)=>press(key,ray),
     drop:(key,lost)=>release(key,pointerAt(key),lost),pointer,command,update,end,cancel,save,
-    rotate(angle){const hand=holds.get('mouse');if(hand)hand.yaw+=angle;return !!hand;},
+    rotate(angle){if(pilot?.active)return pilot.rotate(angle);const hand=holds.get('mouse');if(hand)hand.yaw+=angle;return !!hand;},
     moveStation(id,delta,phase){
       if(phase!=='physics'&&phase!=='update'&&phase!=='begin'){
         moved.set(id,delta.clone());
@@ -410,6 +443,6 @@ export function createCultureRoom({scene,plan,nav,layout,cover,go,announce,dispo
       }
       if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
     },
-    dispose(){end();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+    dispose(){end();pilot?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
 }

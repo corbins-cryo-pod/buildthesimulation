@@ -82,6 +82,7 @@ const interfaceHTML = `<div class="palace-stage">
 </div>
 <div class="palace-actions">
   <button type="button" class="palace-vr-enter" disabled>Enter VR</button>
+  <button type="button" class="palace-pilot-enter" disabled>Phase I · Film &amp; signals</button>
   <button type="button" class="palace-culture-enter" disabled>Neural culture</button>
   <button type="button" class="palace-command-enter" disabled>Laboratory Menu</button>
   <button type="button" class="palace-research-enter">Nerve experiment</button>
@@ -108,7 +109,7 @@ const interfaceHTML = `<div class="palace-stage">
   <button type="button" data-use-shared hidden>Use shared layout</button>
 </div>
 <p class="palace-status" role="status" aria-live="polite">Preparing the Simulation Laboratory…</p>
-<p class="palace-controls"><strong>Lab routes</strong> Start Neural culture or press A + X together in VR. Grip an object and release over a lit seat. Use the trigger for handles and the pipette. On screen, click to carry and click a seat to place. Press Escape to return a held item. A / X or ] / [ visit the next / previous stop. Click the right stick or press M for a map. Use Route ↻ to change paths. These are accelerated virtual experiments.</p>
+<p class="palace-controls"><strong>Lab routes</strong> Choose Phase I for films and signals or Neural culture for dishes. Press A + X together in VR to start or switch routes. Use grip to pull a lever or turn a dial. Select a display to enlarge it. Grip an object and release over a lit seat. Use the trigger for handles and the pipette. On screen, click to carry and click a seat to place. Press Escape to return a held item. A / X or ] / [ visit the next / previous stop. Click the right stick or press M for a map. Use Route ↻ to change paths. These are accelerated virtual experiments.</p>
 <p class="palace-controls"><span>On a hologram, drag to rotate, Shift-drag to pan, and scroll to zoom. Point at a machine part for its label. Click a button, drag a handle, or drag a dial to operate it. Click the cabinet housing for its operator panel. Other benches keep running. Pause &amp; save stops one bench, and selecting it resumes your progress in this browser. Drag a drawer for partial travel or pick up a loose object. Scroll to change your reach and release to drop it. Drag the background to look and use WASD or the arrows to walk.</span><span>Drag a hologram to rotate. Use two fingers to pan or pinch to zoom. Drag a control or loose object. Drag the background to look and hold an arrow to walk.</span> With tracked hands, pinch thumb and index to select or teleport, thumb and middle to grab, and thumb and ring to open the Laboratory Menu. With controllers, point at a machine part and pull the trigger to operate it. On labeled handles and dials, hold the side grip and pull or twist. Select the housing for the operator panel. B or Y restores the last control you used. Use X for the next working instrument, A for the next room viewpoint, or the trigger to teleport. Aim the trigger at nearby equipment to read its reference panel. Choose Nerve experiment to model a fiber and save runs. Shift-click a dial to reverse it. Drag the operator panel title to reposition it. Select Design Atlas to visit the nerve design bench. In VR, aim at its brass-edged tray and pull the trigger, or squeeze a specimen to inspect it. Select the west aisle workstation monitor to browse the internet. Use the control center beside the south door for lighting and weather, or click the left thumbstick to open the Laboratory Menu from anywhere. Choose Holograms for a room map and scientific models. Grip with one hand to carry or turn a model. Grip with both hands to pan, rotate, or change its size. Choose Posture &amp; chair to stand, sit, or bring a rolling chair to you. Hold X + Y together on the left controller to enter or exit Construction Mode.</p>`;
 const instances = new WeakMap();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -315,6 +316,7 @@ export default function initPalaceVR(root) {
   rig.add(camera);
 
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
+  const pilotButton=root.querySelector('.palace-pilot-enter');
   const cultureButton=root.querySelector('.palace-culture-enter');
   let culture=null, cultureLoad, pan=null, planPressed=false, routeChord=false;
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
@@ -605,6 +607,7 @@ export default function initPalaceVR(root) {
           view:()=>({feet,eye:avatarEye,direction:avatarForward,xr:renderer.xr.isPresenting,yaw:freeYaw}),
           onRoute(id,index){
             if(closed)return;
+            if(camera.zoom!==1){camera.zoom=1;camera.updateProjectionMatrix();}
             cultureButton.textContent=id?'Leave route':'Neural culture';
             const u=new URL(location.href);
             if(id){u.searchParams.set('route',id);u.searchParams.set('stop',String(index+1));}
@@ -623,6 +626,7 @@ export default function initPalaceVR(root) {
     culture.start(id,step);
     if(!renderer.xr.isPresenting){canvas.focus({preventScroll:true});stage.scrollIntoView({block:'center'});}
   }
+  listen(pilotButton,'click',()=>startRoute('pilot'));
   listen(cultureButton,'click',()=>culture?.active?culture.end():startRoute());
   function jumpTo(index, face) {
     culture?.end();
@@ -867,6 +871,12 @@ export default function initPalaceVR(root) {
     else if(!['KeyQ','KeyE'].includes(e.code)||!culture.rotate(e.code==='KeyQ'?-.18:.18))return;
     e.preventDefault();e.stopImmediatePropagation();
   },{capture:true});
+  // Zoom around the operator's focus without moving the headset or a held part.
+  listen(canvas,'wheel',e=>{
+    if(!culture?.pilotActive||culture.mapOpen||renderer.xr.isPresenting||!canUseRoute())return;
+    e.preventDefault();e.stopImmediatePropagation();
+    camera.zoom=clamp(camera.zoom*Math.exp(-e.deltaY*.001),.85,2.8);camera.updateProjectionMatrix();
+  },{capture:true,passive:false});
   listen(window,'blur',()=>{culture?.cancel();if(culture?.active)culture.save();});
   listen(window,'pagehide',()=>{if(culture?.active)culture.save();});
   let dragId=null, lastX=0, lastY=0;
@@ -1135,6 +1145,7 @@ export default function initPalaceVR(root) {
         const mode=key.slice(5);selectMode(mode);
         return {tab:mode==='construction'?'build':'modes',close:mode==='patch'};
       }
+      if(key==='pilot'){void startRoute('pilot');return {close:true};}
       if(key==='validation'){openValidation();return {close:true};}
       if(key==='research'){openResearch();return {close:true};}
       if(key==='atlas'||key==='desk'){if(construction?.active)return {note:'Exit construction to use scientific exhibits.'};commandMenu.close();if(key==='atlas')visitAtlas();else visitDesk();return {close:true};}
@@ -1238,7 +1249,7 @@ export default function initPalaceVR(root) {
     },
     wholeStation: () => targetMenu.value === 'station',
     patchMode: () => targetMenu.value==='patch', patchHover: ray=>patch.hover(ray),
-    enabled: () => ready && !closed && !shiftHand && !research?.visible && !validation?.visible && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
+    enabled: () => ready && !closed && !culture?.pilotActive && !shiftHand && !research?.visible && !validation?.visible && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;
@@ -1510,7 +1521,7 @@ export default function initPalaceVR(root) {
   function syncButtons() {
     enterButton.disabled=!ready || !xrAvailable || startingXR;
     enterButton.textContent=renderer.xr.isPresenting?'Exit VR': 'Enter VR';
-    cultureButton.disabled=placeMenu.disabled=!ready||!!construction?.active;
+    pilotButton.disabled=cultureButton.disabled=placeMenu.disabled=!ready||!!construction?.active;
     hologramButton.disabled=!ready || !!construction?.active || renderer.xr.isPresenting;
     validationButton.disabled=!!construction?.active;researchButton.disabled=!!construction?.active;research?.refresh();
     projectorButton.disabled=resetEquipment.disabled=!ready||!!construction?.active;
@@ -1676,7 +1687,10 @@ export default function initPalaceVR(root) {
       patch.update(time,eyePosition);
       equipmentGrab.update(time,gripAxes);
       scopePreview.update(time,eyePosition);
-      if(culture?.active)culture.update(elapsed,canUseRoute(),controllers);
+      if(culture?.active){
+        if(culture.mapOpen&&camera.zoom!==1&&!renderer.xr.isPresenting){camera.zoom=1;camera.updateProjectionMatrix();}
+        culture.update(elapsed,canUseRoute(),controllers);
+      }
     }
     // Loading and the modal desk cover the canvas. Keep clocks and assets
     // progressing without submitting hidden frames to the headset or GPU.

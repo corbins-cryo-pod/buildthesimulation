@@ -1,0 +1,384 @@
+// Shared physical interaction layer. Each station supplies its local handles,
+// sockets and displays. One mechanism services mouse, hand rays and controllers.
+import * as T from 'three';
+import {witnessLoad} from './film.js';
+import {fabrication,coupon} from './fabrication.js';
+import {metrology} from './metrology.js';
+import {electronics,plug} from './electronics.js';
+import {patchLead} from './harness.js';
+import {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint} from './bench.js';
+
+const V=T.Vector3,Q=T.Quaternion,clamp=T.MathUtils.clamp;
+const worldUp=new V(0,1,0);
+const material=new T.MeshBasicMaterial({visible:false});
+const group=(parent,name,x=0,y=0,z=0)=>{
+  const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;
+};
+function collision(parent,name,shape,x=0,y=0,z=0){
+  const m=new T.Mesh(shape,material);m.name=name;m.position.set(x,y,z);
+  parent.add(m);return m;
+}
+function panel(parent,w,h,x,y,z,rx=0,width=768,height=432){
+  const c=document.createElement('canvas');c.width=width;c.height=height;
+  const map=new T.CanvasTexture(c);
+  map.colorSpace=T.SRGBColorSpace;map.minFilter=T.LinearFilter;map.generateMipmaps=false;
+  c.refresh=()=>{map.needsUpdate=true;};
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}));
+  mesh.rotation.x=rx;mesh.position.set(x,y,z);parent.add(mesh);
+  return {canvas:c,mesh};
+}
+function visible(node){
+  for(;node;node=node.parent)if(!node.visible)return false;
+  return true;
+}
+function resetTransform(object,parent){
+  parent.add(object);object.position.set(0,0,0);object.quaternion.identity();
+}
+
+export function createPilot({root,nav,cover,view,command,tell,pointerRay}){
+  let bench,active=false,plan,elapsed=0,closed=false,failed=false;
+  try{bench=restore(JSON.parse(localStorage.getItem(pilotKey)));}catch{}
+  bench??=createBench();
+  function save(){
+    elapsed=0;
+    try{localStorage.setItem(pilotKey,JSON.stringify(bench));}
+    catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
+  }
+  const layer=group(root,'Phase I · hands-on instruments');
+  const stations=Object.fromEntries(stationIds.map(id=>[id,group(layer,'Pilot · '+id)]));
+  const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set();
+  const busy=()=>Array.from(holds.values(),o=>o.id);
+  const occupied=key=>blocked.has(key)||controls.has(key)||holds.has(key);
+  const collider=(p,label,x,y,z,w,h,d)=>collision(p,label,new T.BoxGeometry(w,h,d),x,y,z);
+  const glow=new T.MeshBasicMaterial({color:0x76ffcd,transparent:true,opacity:.85,toneMapped:false,depthWrite:false});
+  const keyed=new T.MeshBasicMaterial({color:0xffbc47,toneMapped:false});
+  function slot(parent,id,label,x,y,z){
+    const anchor=group(parent,'Seat · '+id,x,y,z),jack=isJack(id);
+    const mesh=collision(anchor,'Socket · '+id,new T.CylinderGeometry(jack?.015:.061,jack?.015:.061,jack?.03:.048,24),0,jack?0:.014,jack?.013:0);
+    if(jack)mesh.rotation.x=Math.PI/2;
+    const ring=new T.Mesh(new T.RingGeometry(jack?.012:.052,jack?.015:.058,40),glow);
+    ring.position.set(0,jack?0:.007,jack?.019:0);
+    if(!jack)ring.rotation.x=-Math.PI/2;
+    ring.visible=false;anchor.add(ring);
+    const entry={kind:'slot',id,label,anchor,mesh,ring};
+    slots.set(id,entry);targets.push(entry);return anchor;
+  }
+  function control(parent,id,label,x,y,z,w,h,d,mode='button'){
+    const mesh=collider(parent,'Control · '+id,x,y,z,w,h,d);
+    targets.push({kind:'control',id,label,mesh,mode});return mesh;
+  }
+  function screen(parent,label,x,y,z,w,h,rx=0){
+    const {mesh,canvas}=panel(parent,w,h,x,y,z,rx);
+    mesh.name=label;targets.push({kind:'screen',label,mesh});return canvas;
+  }
+  const api={stations,slot,control,screen,cancelled:()=>closed,
+    travel(id){for(const o of controls.values())if(o.id===id)return o.travel;return null;}};
+  const fab=fabrication(api),measure=metrology(api),electrical=electronics(api);
+  function returnToSeat(id){
+    const o=items.get(id).group;
+    o.visible=true;
+    resetTransform(o,slots.get(home(bench,id)).anchor);
+  }
+  for(const [id,label] of Object.entries(names)){
+    const jack=isPlug(id),item=jack?plug(id):coupon(id);
+    const mesh=collision(item.group,'Grip · '+id,new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
+    if(jack)mesh.rotation.x=Math.PI/2;
+    const entry={...item,kind:'item',id,label,mesh};
+    items.set(id,entry);targets.push(entry);returnToSeat(id);
+  }
+  const cable=group(layer,'Patch lead');
+  const flex=patchLead(cable,items.get('plugA').group,items.get('plugB').group);
+  const markers=Array.from({length:2},()=>{
+    const mark=new T.Mesh(new T.SphereGeometry(.005,12,8),keyed);
+    mark.visible=false;layer.add(mark);return mark;
+  });
+  // A physical route card gives hand-tracking users the same shortcuts as
+  // controller buttons. Anchor it at the landing, never to head rotation.
+  const card=panel(layer,.51,.083,0,0,0,0,1024,168);
+  card.mesh.name='Pilot route card';
+  targets.push({kind:'card',label:'Route card',mesh:card.mesh});
+  let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
+  function drawCard(label,text){
+    const k=label+'|'+text;
+    if(k===lastCard)return;lastCard=k;
+    const c=card.canvas.getContext('2d');
+    c.fillStyle='#142d2d';c.fillRect(0,0,1024,168);
+    c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,984);
+    c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,984);
+    ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
+      c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
+      c.fillStyle='#112b2b';c.font='bold 30px Arial';c.fillText(s,100+i*342,149);
+    });
+    card.canvas.refresh();
+  }
+  const pads=new Map();
+  function pulse(key,strength=.27){
+    try{pads.get(key)?.hapticActuators?.[0]?.pulse?.(strength,24)?.catch?.(()=>{});}catch{}
+  }
+  function feedback(key,result){
+    tell(result.message,1.25);pulse(key,result.ok?.26:.48);
+    if(result.ok)save();
+  }
+  const scratch=new V(),delta=new V(),rot=new Q(),origin=new V(),hits=[],nearPoint=new V(),axis=new V();
+  function pick(key,ray,drop=false){
+    if(!ray)return null;
+    const hand=holds.get(key),vr=key!=='mouse';
+    let best=null,bestScore=Infinity;
+    const from=ray.ray.origin,dir=ray.ray.direction;
+    if(hand&&vr){ray.ray.at(hand.depth,nearPoint);if(!isPlug(hand.id))nearPoint.y-=.035;}
+    for(const target of targets){
+      const {mesh,id,kind}=target;
+      if(!visible(mesh))continue;
+      if(drop&&kind!=='slot')continue;
+      if(kind==='slot'&&(!hand||isPlug(hand.id)!==isJack(id)))continue;
+      if(kind==='item'&&(hand||busy().includes(id)))continue;
+      if(kind==='item'&&id==='blank'&&home(bench,id)==='chamber'&&!bench.film.deposition.open)continue;
+      mesh.updateWorldMatrix(true,false);
+      origin.setFromMatrixPosition(mesh.matrixWorld);
+      if(origin.distanceToSquared(from)>5.76)continue;
+      hits.length=0;mesh.raycast(ray,hits);
+      let hit=hits[0],score=hit?.distance??Infinity;
+      if(vr&&kind!=='card'&&kind!=='screen'){
+        // Prefer the actual tip over the ray for an arm's-length insertion.
+        const contact=hand&&kind==='slot'?nearPoint:from;
+        const error=origin.distanceTo(contact);
+        const range=kind==='control'?.025:(isJack(id)||isPlug(id))?.032:.068;
+        if(error<range){
+          score=error-.2;
+          hit={distance:origin.distanceTo(from),point:origin.clone()};
+        }
+      }
+      if(!hit||score>=bestScore||hit.distance>2.3)continue;
+      if(kind!=='card'&&nav.blocksGrab(from,dir,hit.distance))continue;
+      bestScore=score;best={...target,point:hit.point,distance:hit.distance,uv:hit.uv};
+    }
+    return best;
+  }
+  function seating(id,t,commit){
+    if(t.anchor.userData.busy)return {ok:false,message:'Wait for the mechanism to stop'};
+    return place(bench,id,t.id,busy(),commit);
+  }
+  function follow(key,ray,t){
+    const hand=holds.get(key);if(!hand)return;
+    const {id,depth}=hand,o=items.get(id).group,vr=key!=='mouse';
+    ray.ray.at(depth,o.position);
+    if(vr){
+      key.getWorldQuaternion(o.quaternion);
+      if(!isPlug(id))o.position.y-=.035;
+    }else{
+      o.quaternion.setFromAxisAngle(worldUp,view().yaw+hand.yaw);
+      o.position.y+=isPlug(id)?.024:.046;
+      o.position.x-=ray.ray.direction.z*.045;o.position.z+=ray.ray.direction.x*.045;
+    }
+    // Keep a tangible clearance at the jack or over the nest until release.
+    const latch=t?.kind==='slot'&&seating(id,t,false).ok&&(!vr||o.position.distanceTo(t.point)<.14);
+    if(latch){
+      t.anchor.localToWorld(o.position.set(0,isPlug(id)?0:.023,isPlug(id)?.019:0));
+      t.anchor.getWorldQuaternion(o.quaternion);
+      if(!hand.latched)pulse(key,.13);
+    }
+    hand.latched=latch;
+  }
+  function activate(key,t,value){
+    const gate=t.id==='deposit'?'chamber':
+      t.id==='scan'&&!bench.film.scan.running?'stylus':
+      t.id==='tips'&&!bench.film.probe.down?'probe':null;
+    if(gate&&slots.get(gate).anchor.userData.busy){tell('Wait for the mechanism to stop');return;}
+    feedback(key,operate(bench,t.id,value,busy()));
+  }
+  function turn(key,ray){
+    const data=controls.get(key);if(!data||!ray)return;
+    const {distance,start,pose,mode}=data;
+    if(key==='mouse')ray.ray.at(distance,scratch);else scratch.copy(ray.ray.origin);
+    delta.subVectors(scratch,start);
+    if(mode==='lever'){
+      delta.applyQuaternion(data.frame);
+      data.travel=clamp((delta.y+delta.z)/.126,-1,1);
+      data.max=Math.max(data.max,Math.abs(data.travel));return;
+    }
+    let amount;
+    if(key==='mouse'){
+      delta.applyQuaternion(data.frame);
+      amount=(delta.x+delta.y)/.037;
+    }else{
+      key.getWorldQuaternion(rot);rot.multiply(pose);
+      const twist=-2*Math.atan2(rot.x*data.axis.x+rot.y*data.axis.y+rot.z*data.axis.z,rot.w);
+      amount=Math.atan2(Math.sin(twist),Math.cos(twist))/.29;
+    }
+    const ticks=clamp(Math.trunc(amount-data.steps),-5,5);
+    if(ticks){
+      data.steps+=ticks;data.turned=true;
+      for(let i=0;i<Math.abs(ticks);i++)activate(key,data,Math.sign(ticks));
+    }
+  }
+  function release(key,ray,lost=false){
+    blocked.delete(key);
+    const gesture=controls.get(key);
+    if(gesture){
+      if(!lost)turn(key,ray);
+      controls.delete(key);
+      if(!lost&&!gesture.turned&&(gesture.max<.08||Math.abs(gesture.travel)>=.4))activate(key,gesture,gesture.step);
+      return true;
+    }
+    const grip=holds.get(key);
+    if(!grip)return false;
+    const t=lost?null:pick(key,ray,true);
+    holds.delete(key);
+    const result=t?seating(grip.id,t,true):{ok:false,message:names[grip.id]+' returned to its seat'};
+    returnToSeat(grip.id);feedback(key,result);
+    return true;
+  }
+  function press(key,ray,grip=false,step=1){
+    if(controls.has(key))return true;
+    const t=pick(key,ray);
+    if(!t)return holds.has(key);
+    if(t.kind==='card'&&grip&&holds.has(key))return true;
+    const {id,kind,mesh}=t;
+    if(grip&&key!=='mouse')blocked.add(key);
+    if(kind==='card'){command(t.uv.y>.36?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);return true;}
+    if(kind==='screen'){command(mesh.material.map);return true;}
+    if(kind==='slot')return release(key,ray);
+    if(kind==='control'){
+      if(holds.has(key)&&key!=='mouse'&&grip)return true;
+      if((key==='mouse'||grip)&&t.mode!=='button'){
+        if([...controls.values()].some(v=>v.id===id))return true;
+        const start=(key==='mouse'?t.point:ray.ray.origin).clone();
+        const pose=new Q();if(key!=='mouse')key.getWorldQuaternion(pose).invert();
+        controls.set(key,{...t,start,step,pose,frame:mesh.parent.getWorldQuaternion(new Q()).invert(),steps:0,travel:0,max:0,turned:false,
+          axis:axis.copy(ray.ray.direction).negate().clone()});
+      }else activate(key,t,step);
+      return true;
+    }
+    if(key!=='mouse'&&!grip){tell('Hold the side grip or pinch to carry '+t.label);return true;}
+    const allowed=lift(bench,id,busy());
+    if(!allowed.ok){tell(allowed.message);return true;}
+    if(slots.get(home(bench,id)).anchor.userData.busy){tell('Wait for the mechanism to stop');return true;}
+    const depth=key==='mouse'?clamp(t.distance,.24,.62):isPlug(id)?.068:.167;
+    holds.set(key,{id,depth,yaw:0});
+    layer.attach(items.get(id).group);
+    follow(key,ray,null);pulse(key);tell(names[id]+' in hand',.65);return true;
+  }
+  function pointer(type,e,ray){
+    mouseRay??=new T.Raycaster();
+    mouseRay.ray.copy(ray.ray);
+    if(type==='cancel'){pending=null;return release('mouse',null,true);}
+    if(type==='move'){
+      if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>6)pending.drag=true;
+      if(controls.has('mouse'))turn('mouse',ray);
+      return !!pending;
+    }
+    if(type==='up'){
+      if(!pending||pending.id!==e.pointerId)return false;
+      if(controls.has('mouse')||pending.drag)release('mouse',ray);
+      pending=null;return true;
+    }
+    const before=holds.has('mouse');
+    if(!press('mouse',ray,false,e.shiftKey?-1:1))return false;
+    if(!before&&occupied('mouse'))pending={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};
+    return true;
+  }
+  function cancel(){
+    for(const k of holds.keys())release(k,null,true);
+    blocked.clear();controls.clear();pending=null;
+  }
+  function mount(mapped){
+    if(plan&&mapped.pilotBlocked.size)cancel();
+    plan=mapped;
+    for(const [id,g] of Object.entries(stations)){
+      const [x,z,,,angle,,y]=plan.revisedFootprints.stations[id];
+      g.position.set(x,y,z);g.rotation.y=angle;
+      cover(id,!plan.pilotBlocked.has(id));
+    }
+  }
+  function visit(stop,mapped){
+    if(!active||mapped!==plan)mount(mapped);
+    active=layer.visible=true;
+    controls.clear();pending=null;
+    station=stop.station;landingYaw=stop.yaw;reframe=true;
+    for(const [k,h] of holds)if(isPlug(h.id)&&!station.startsWith('09-')&&station!=='16-13')release(k,null,true);
+  }
+  function end(){
+    if(!active)return;
+    cancel();save();active=layer.visible=false;
+    for(const id of stationIds)cover(id,false);
+    pads.clear();mouseRay=null;
+  }
+  function reset(){
+    cancel();bench=createBench();
+    for(const id of items.keys())returnToSeat(id);
+    save();
+  }
+  const handRay=new T.Raycaster();
+  function cast(key){
+    key.updateWorldMatrix(true,false);
+    handRay.ray.origin.setFromMatrixPosition(key.matrixWorld);
+    handRay.ray.direction.set(0,0,-1).transformDirection(key.matrixWorld);return handRay;
+  }
+  function update(dt,visibleNow,controllers,overlay,label,msg,mapped){
+    if(plan!==mapped)mount(mapped);
+    layer.visible=visibleNow;
+    for(const m of markers)m.visible=false;
+    if(!visibleNow){if(holds.size||controls.size||blocked.size)cancel();reframe=true;return '';}
+    const {eye,xr}=view();
+    let hover=null;
+    for(const [id,g] of Object.entries(stations))
+      g.visible=!plan.pilotBlocked.has(id)&&g.position.distanceToSquared(eye)<(g.visible?28:23);
+    const rack=stations['16-13'];
+    // A cable never stretches across the Palace, even on teleport.
+    for(const [k,h] of holds)if(isPlug(h.id)&&eye.distanceToSquared(rack.position)>5.76)release(k,null,true);
+    card.mesh.visible=!!xr&&!overlay;
+    if(!xr)reframe=true;
+    if(card.mesh.visible&&(reframe||eye.distanceToSquared(card.mesh.position)>2.25)){
+      const yaw=reframe?landingYaw:Math.atan2(-view().direction.x,-view().direction.z);
+      card.mesh.position.set(eye.x-.74*Math.sin(yaw),Math.max(1.59,eye.y+.22),eye.z-.74*Math.cos(yaw));
+      card.mesh.lookAt(eye);reframe=false;
+    }
+    const track=(k,ray,line,index)=>{
+      const target=overlay?null:pick(k,ray);
+      if(!overlay)turn(k,ray);
+      follow(k,ray,target);
+      if(!target)return;
+      const m=markers[index];
+      if(m){
+        m.visible=true;m.position.copy(target.point);
+        m.scale.setScalar(clamp(target.distance,.42,1.4));
+      }
+      if(line){line.visible=true;line.scale.z=target.distance;line.material.color.setHex(0xffcc82);}
+      hover=target;
+    };
+    if(xr){
+      controllers.forEach(({controller:k,line,aiming,source},i)=>{
+        if(!k.visible){if(occupied(k))release(k,null,true);pads.delete(k);return;}
+        if(source?.gamepad)pads.set(k,source.gamepad);
+        if(!aiming)track(k,cast(k),line,i);
+      });
+    }else if(mouseRay){
+      // Keep the mouse reservation but clear the line of sight to the map.
+      // XR users can move their own hands out of the way.
+      const carried=holds.get('mouse');
+      if(carried)items.get(carried.id).group.visible=!overlay;
+      track('mouse',pointerRay?.()??mouseRay,null,0);
+    }
+    const held=busy();
+    tick(bench,dt,held);
+    if((elapsed+=dt)>2.5)save();
+    for(const t of slots.values())t.ring.visible=held.some(id=>isPlug(id)===isJack(t.id)&&seating(id,t,false).ok);
+    for(const [id,o] of items)o.update(stateFor(bench,id),held.includes(id),dt);
+    if(stations['16-11'].visible||stations['03-03'].visible)fab(bench.film,held,dt);
+    if(stations['05-01'].visible||stations['05-06'].visible)measure(bench.film,held,dt);
+    cable.visible=rack.visible&&!(!xr&&overlay&&held.some(isPlug));
+    if(rack.visible){
+      electrical(bench.signal,held,dt,witnessLoad(bench.film,held));
+      if(cable.visible)flex(dt,rack,held.some(isPlug));
+    }
+    const prefix=held.map(id=>names[id]).join(' + ');
+    const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
+    if(card.mesh.visible)drawCard(label,text);
+    return text;
+  }
+  return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
+    get active(){return active;},get holding(){return !!(holds.size||controls.size);},
+    get carrying(){return holds.size>0;},
+    rotate(angle){const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},
+    dispose(){closed=true;end();}};
+}

@@ -131,12 +131,13 @@ export function createDisplays({root,stations,targets,plan,layout}){
   const chartTexture=face.material.map;
   function update(state,route,index,feet,held,focus,notice,reset,mapped=plan){
     if(board.visible){
-      if(!enlarged&&drawRouteMap(chart,{plan,layout,route,index,feet}))chartTexture.needsUpdate=true;
+      if(!enlarged&&drawRouteMap(chart,{plan:mapped,layout,route,index,feet}))chartTexture.needsUpdate=true;
       if(reset!==lastReset){
         buttons(binding,['ROUTE ↻',reset?'SURE?':'NEW RUN','EXIT','CLOSE'],0,104);
         strip.material.map.needsUpdate=true;lastReset=reset;
       }
     }
+    if(!['culture','biology'].includes(route.id))return;
     for(const p of panels){
       const rows=lines(p.id,state,held,focus),note=notice||cue(state,p.id,held);
       const key=rows.join('|')+note;

@@ -1,3 +1,4 @@
+import {installedPlan} from '../pilot/layout.js';
 import controls from '../control-viewpoints.json' with {type:'json'};
 import {workingControlViewpoints} from '../table-layout.js';
 
@@ -37,6 +38,18 @@ const itineraries = [
   ]]
 ];
 
+const film = [
+  ['16-11','Coupon handling'], ['03-03','Magnetron sputtering'],
+  ['05-01','Stylus profilometer'], ['05-06','Four-point probe']
+];
+const signal = [
+  ['16-13','Cable rack'], ['09-06','Waveform generator'], ['09-05','Oscilloscope']
+];
+const pilotItineraries = [
+  ['pilot','Phase I · Seven stations',[...film,...signal]],
+  ['film','Thin film',film], ['signal','Signal bench',signal]
+];
+
 // Local +Z faces the operator. Frame the working parts rather than the
 // geometric centers. The first two numbers locate the eye in plan, then the
 // three coordinates of the subject are relative to the instrument base.
@@ -62,6 +75,18 @@ const framing = {
   '05-02': [0, 2.17, .12, .50, .107],
 };
 
+// Specific to the temporary workstations. Other itineraries still use
+// the original instrument geometry and its calibrated controls.
+const workViews = {
+  '16-11': [0,.73, 0,.153,.05],
+  '03-03': [0,1.59, 0,1.27,.49],
+  '05-01': [0,1.05, 0,.25,.08],
+  '05-06': [0,.91, 0,.205,.09],
+  '16-13': [0,.71, 0,.265,.08],
+  '09-06': [0,.77, 0,.269,.14],
+  '09-05': [0,.84, 0,.284,.20],
+};
+
 // Stop the room occlusion query just before the target's oriented box.
 // Otherwise a ray to a recess would be blocked by the machine itself.
 function clearApproach(nav, row, eye, aim) {
@@ -80,15 +105,18 @@ function clearApproach(nav, row, eye, aim) {
   return !nav.blocksWallControl(eye,{x:dx/dist,y:dy/dist,z:dz/dist},dist*enter-.015);
 }
 
-function approach(station,row,nav) {
+function approach(station,row,nav,working=false) {
   const [cx,cz,w,d,a,top,base]=row;
   const c=Math.cos(a),s=Math.sin(a);
   const at=(u,y,v)=>({x:cx+u*c+v*s, y, z:cz-u*s+v*c});
-  const [eyeX,eyeZ,u,h,v]=framing[station]??[0, d+.75, 0, (top-base)*.66, d*.5];
+  const [eyeX,eyeZ,u,h,v]=(working?workViews:framing)[station]??[0, d+.75, 0, (top-base)*.66, d*.5];
   const aim=at(u,base+h,v);
   // Try the front aisle first. Some outlying survey instruments have a wall
   // in front or sit deep on curved tables, so also test oblique approaches.
-  for(const [start,end] of [[0,0],[1,3],[4,7],[8,11],[12,18]]){
+  // Limit physical pilot interactions to the front forty degrees so
+  // an obstruction cannot send the operator behind a shield or panel.
+  const spans=working?[[0,0],[1,3],[4,4]]:[[0,0],[1,3],[4,7],[8,11],[12,18]];
+  for(const [start,end] of spans){
     for(const gap of [0,.16,-.12,.33,.55,.8,1.15,1.55]){
       for(let i=start;i<=end;i++){
         for(const side of i===0||i===18?[1]:[1,-1]){
@@ -97,6 +125,7 @@ function approach(station,row,nav) {
           const radius=Math.min(w/Math.abs(dx),d/Math.abs(dz))+eyeZ-d+gap;
           const eye=at(eyeX+dx*radius,1.64,dz*radius);
           if(nav.floorAt(eye.x,eye.z,0)!==0||!clearApproach(nav,row,eye,aim))continue;
+          if(working&&!clearApproach(nav,row,{...eye,y:1.16},aim))continue;
           const range=Math.hypot(eye.x-aim.x,eye.z-aim.z);
           if(range<.1||Math.hypot(range,eye.y-aim.y)>2.2)continue;
           return {x:eye.x,z:eye.z,y:0,yaw:Math.atan2(eye.x-aim.x,eye.z-aim.z),
@@ -136,11 +165,12 @@ export function routePlan(plan,moved){
 }
 
 export function createRoutes(plan,nav) {
-  const rows=plan.revisedFootprints.stations;
+  const installed=installedPlan(plan);
+  const rows=(installed??plan).revisedFootprints.stations;
   // Reuse calibrated joint targets for the aligners, hood, lids and probe.
   const calibrated=workingControlViewpoints(controls,plan.defaultPoses,nav);
   const cache=new Map();
-  return itineraries.map(([id,label,register])=>{
+  const routes=itineraries.map(([id,label,register])=>{
     const stops=[];
     register.forEach(([station,name],i)=>{
       if(!rows[station])return;
@@ -158,6 +188,20 @@ export function createRoutes(plan,nav) {
     });
     return {id,label,stops};
   }).filter(r=>r.stops.length);
+  if(!installed)return routes;
+  const views=new Map();
+  const work=plan.revisedFootprints.stations;
+  for(const [id,label,register] of pilotItineraries){
+    const stops=register.map(([station,name],i)=>{
+      if(!views.has(station)){
+        const available=work[station]&&!plan.pilotBlocked.has(station);
+        views.set(station,available?approach(station,work[station],nav,true):null);
+      }
+      return {...(views.get(station)??{blocked:true}),station,id:id+'-'+(i+1),label:name};
+    });
+    if(register.every(([key])=>work[key]))routes.push({id,label,stops});
+  }
+  return routes;
 }
 
 const maps=new WeakMap();
