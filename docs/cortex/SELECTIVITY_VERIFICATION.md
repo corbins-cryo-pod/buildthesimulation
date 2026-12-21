@@ -77,3 +77,9 @@ node --test tests/palace-neuron-fields.mjs tests/palace-selectivity-*.mjs tests/
 ```
 
 The recording test separately constructs the square-pad lead field in SI units and recomputes voltage from intracellular axial flow. This shares the active integrator and is an independent check of the measurement calculation only. The original control and pulse are compared against the earlier saved replay. No absolute physiological claim follows from either regression.
+
+## Stage-resolved nominal diagnostic
+
+`node scripts/palace-nominal-diagnostics.mjs` reads the unchanged checked-in baseline (or a supplied JSON/gzip path, or `-` for stdin), without rerunning or overwriting the original. It measures target-soma RMS per half-open window on the original unaligned clock: before drive, its two phases, and recovery, including the final sample. The corresponding zero-drive pair is reported separately, not subtracted.
+
+Across the four nominal pairs, the quiet-control and pre-pulse window errors stay below 0.001 mV. The largest first-phase RMS is 0.139 mV; the second phase ranges from 0.736 to 3.950 mV, and recovery ranges from 9.318 to 13.145 mV. This localizes the visible discrepancy to the stimulus/recovery trajectory rather than a large somatic resting offset. It cannot exclude hidden state differences or distinguish field coupling, channel dynamics, or discretization. Next, compare compartment-level drive and state at both phase boundaries against an independent matched reference. The original all-cell and recording acceptance gates are unchanged.

@@ -1,4 +1,5 @@
 ---
+import diagnostic from '../../../../lib/crystal-palace/fields/verification/nominal-diagnostics.json';
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../lib/crystal-palace/fields/verification/style.css';
 ---
@@ -101,6 +102,25 @@ import '../../../../lib/crystal-palace/fields/verification/style.css';
         <p data-fail class="v-warn"></p>
       </section>
     </div>
+    <section aria-labelledby="nominal-diagnostics">
+      <h2 id="nominal-diagnostics">Where the nominal solutions diverge</h2>
+      <p>This is a diagnostic of the saved baseline (25 µA, 0.30 S/m, no shift). It stays fixed when you run a different study. The target firing label matches in each pair; timing and waveform agreement still fail.</p>
+      <div class="v-scroll">
+        <table>
+          <caption>Target soma difference on the same clock. RMS values in mV; signed event shift in ms (fine minus coarse).</caption>
+          <thead><tr><th scope="col">Refinement</th><th scope="col">Before pulse</th><th scope="col">First phase</th><th scope="col">Second phase</th><th scope="col">Recovery</th><th scope="col">Quiet control, largest window RMS</th><th scope="col">Event shift</th></tr></thead>
+          <tbody>{diagnostic.pairs.map(pair => (
+            <tr>
+              <th scope="row">{pair.axis === 'mesh' ? `${pair.coarse[0]} → ${pair.fine[0]} µm` : `${pair.coarse[1] * 1000} → ${pair.fine[1] * 1000} µs`}</th>
+              {pair.windows.map(window => <td>{window.rmsMv.toFixed(6)}</td>)}
+              <td>{Math.max(...pair.windows.map(window => window.quietRmsMv)).toFixed(6)}</td>
+              <td>{pair.deltaApMs?.toFixed(3) ?? '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p>Disagreement is small before stimulation and in the matched zero-current controls. It grows during the second phase and is largest after the pulse. This locates the discrepancy in time; it does not identify the cause or replace the existing numerical checks.</p>
+    </section>
     <section id="protocol">
       <h2>Protocol &amp; evidence</h2>
       <details open>

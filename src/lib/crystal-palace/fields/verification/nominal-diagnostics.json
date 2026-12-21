@@ -1,0 +1,190 @@
+{
+  "specimen": 601927090,
+  "ampUa": 25,
+  "sigmaSm": 0.3,
+  "nominalShiftUm": [
+    0,
+    0,
+    0
+  ],
+  "sampleMs": 0.025,
+  "notes": "Target soma on the unshifted common sample clock. The quiet trial is a control, not subtracted; differences locate divergence in time but do not identify its cause. See the original comparisons for acceptance.",
+  "pairs": [
+    {
+      "axis": "mesh",
+      "coarse": [
+        40,
+        0.005
+      ],
+      "fine": [
+        20,
+        0.005
+      ],
+      "coarseStatus": "ap",
+      "fineStatus": "ap",
+      "deltaApMs": 0.829844,
+      "windows": [
+        {
+          "name": "pre-pulse",
+          "rmsMv": 0.000761,
+          "maxMv": 0.000763,
+          "peakAtMs": 0,
+          "quietRmsMv": 0.000761
+        },
+        {
+          "name": "negative phase",
+          "rmsMv": 0.139042,
+          "maxMv": 0.437099,
+          "peakAtMs": 0.675,
+          "quietRmsMv": 0.000761
+        },
+        {
+          "name": "positive phase",
+          "rmsMv": 3.950489,
+          "maxMv": 7.627483,
+          "peakAtMs": 1.175,
+          "quietRmsMv": 0.000761
+        },
+        {
+          "name": "recovery",
+          "rmsMv": 13.144546,
+          "maxMv": 71.5797,
+          "peakAtMs": 1.575,
+          "quietRmsMv": 0.000765
+        }
+      ]
+    },
+    {
+      "axis": "mesh",
+      "coarse": [
+        20,
+        0.005
+      ],
+      "fine": [
+        10,
+        0.005
+      ],
+      "coarseStatus": "ap",
+      "fineStatus": "ap",
+      "deltaApMs": 0.263617,
+      "windows": [
+        {
+          "name": "pre-pulse",
+          "rmsMv": 0.000054,
+          "maxMv": 0.000061,
+          "peakAtMs": 0.175,
+          "quietRmsMv": 0.000054
+        },
+        {
+          "name": "negative phase",
+          "rmsMv": 0.051749,
+          "maxMv": 0.14851,
+          "peakAtMs": 0.675,
+          "quietRmsMv": 0.000054
+        },
+        {
+          "name": "positive phase",
+          "rmsMv": 0.736059,
+          "maxMv": 0.847668,
+          "peakAtMs": 0.875,
+          "quietRmsMv": 0.000054
+        },
+        {
+          "name": "recovery",
+          "rmsMv": 9.318361,
+          "maxMv": 65.697377,
+          "peakAtMs": 2.4,
+          "quietRmsMv": 0.000054
+        }
+      ]
+    },
+    {
+      "axis": "time step",
+      "coarse": [
+        10,
+        0.005
+      ],
+      "fine": [
+        10,
+        0.0025
+      ],
+      "coarseStatus": "ap",
+      "fineStatus": "ap",
+      "deltaApMs": -0.574914,
+      "windows": [
+        {
+          "name": "pre-pulse",
+          "rmsMv": 0.000005,
+          "maxMv": 0.000008,
+          "peakAtMs": 0.05,
+          "quietRmsMv": 0.000005
+        },
+        {
+          "name": "negative phase",
+          "rmsMv": 0.138964,
+          "maxMv": 0.409763,
+          "peakAtMs": 0.675,
+          "quietRmsMv": 0.000006
+        },
+        {
+          "name": "positive phase",
+          "rmsMv": 2.1618,
+          "maxMv": 2.646194,
+          "peakAtMs": 0.875,
+          "quietRmsMv": 0.000006
+        },
+        {
+          "name": "recovery",
+          "rmsMv": 12.452342,
+          "maxMv": 70.792227,
+          "peakAtMs": 2.1,
+          "quietRmsMv": 0.000005
+        }
+      ]
+    },
+    {
+      "axis": "time step",
+      "coarse": [
+        10,
+        0.0025
+      ],
+      "fine": [
+        10,
+        0.00125
+      ],
+      "coarseStatus": "ap",
+      "fineStatus": "ap",
+      "deltaApMs": -0.273973,
+      "windows": [
+        {
+          "name": "pre-pulse",
+          "rmsMv": 0.000005,
+          "maxMv": 0.000008,
+          "peakAtMs": 0,
+          "quietRmsMv": 0.000005
+        },
+        {
+          "name": "negative phase",
+          "rmsMv": 0.072231,
+          "maxMv": 0.215767,
+          "peakAtMs": 0.675,
+          "quietRmsMv": 0.000004
+        },
+        {
+          "name": "positive phase",
+          "rmsMv": 1.68026,
+          "maxMv": 2.206833,
+          "peakAtMs": 1.15,
+          "quietRmsMv": 0.000004
+        },
+        {
+          "name": "recovery",
+          "rmsMv": 9.340273,
+          "maxMv": 64.91916,
+          "peakAtMs": 1.8,
+          "quietRmsMv": 0.000004
+        }
+      ]
+    }
+  ]
+}
