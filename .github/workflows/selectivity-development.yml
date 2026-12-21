@@ -1,0 +1,30 @@
+name: Selectivity human development reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/selectivity-phase2-reference]
+    paths:
+      - 'scripts/selectivity-phase2/measure.py'
+      - '.github/workflows/selectivity-development.yml'
+permissions:
+  contents: read
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/selectivity-phase2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: numpy==2.2.6 h5py==3.14.0
+      - name: Extract derived features for the locked development donors and source cell
+        run: python -u scripts/selectivity-phase2/measure.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selectivity-development
+          path: artifacts/selectivity-development
+          retention-days: 14
