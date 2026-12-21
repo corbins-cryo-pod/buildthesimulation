@@ -20,6 +20,11 @@ export const simulationIndexGroups = [
         desc: "Follow one pulse from the electrode to three active cells and an ideal recording. Check placement, mesh and time-step sensitivity."
       },
       {
+        title: "Human Spike Prediction · Phase 2",
+        href: "/simulations/neuron-selectivity/verification/phase-2/",
+        desc: "Compare a fitted neuron with human current-clamp recordings. Check its spike timing, inspect missed responses and test agreement with NEURON."
+      },
+      {
         title: "Neural Interface Laboratory",
         href: "/cortex/interface/",
         desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."

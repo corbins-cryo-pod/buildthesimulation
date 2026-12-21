@@ -1,0 +1,65 @@
+name: Matched current clamp numerics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clamp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /scripts/cortex-active-mechanisms/
+            /scripts/cortex-active-model.py
+            /scripts/cortex-cell-library-model.py
+            /scripts/palace-selectivity-native.py
+            /scripts/selectivity-phase2/native-clamp.py
+            /scripts/selectivity-phase2/commands.json
+            /scripts/selectivity-phase2/*.mjs
+            /tests/palace_selectivity_clamp_test.py
+            /src/lib/cortex/
+            /src/lib/crystal-palace/fields/verification/protocol.js
+            /src/lib/crystal-palace/fields/verification/compare.js
+            /src/lib/crystal-palace/fields/verification/calibration.js
+            /public/models/cortex/library/allen601927090-10.json.gz
+            /public/models/cortex/allen571654895/optim_param_571654895.json
+            /public/models/cortex/human-eap/601927090.swc
+            /public/models/cortex/human-eap/optim_param_601927090.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test input and detector, compile original mechanisms
+        run: |
+          python -m pip install --only-binary=:all: neuron==9.0.1 numpy==2.2.6
+          python tests/palace_selectivity_clamp_test.py
+          nrnivmodl scripts/cortex-active-mechanisms
+      - name: Run the native soma clamp
+        run: |
+          export CORTEX_ACTIVE_MECHANISM_LIBRARY="$GITHUB_WORKSPACE/x86_64/libnrnmech.so"
+          test -s "$CORTEX_ACTIVE_MECHANISM_LIBRARY"
+          cd "$RUNNER_TEMP"
+          python -u "$GITHUB_WORKSPACE/scripts/selectivity-phase2/native-clamp.py" --output "$GITHUB_WORKSPACE/clamp-output"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay identical unscaled commands in the JavaScript solver
+        run: node scripts/selectivity-phase2/js-clamp.mjs clamp-output/js-clamp.json.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selectivity-clamp
+          path: clamp-output/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

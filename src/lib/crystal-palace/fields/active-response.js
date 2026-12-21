@@ -77,10 +77,12 @@ function checkpoint(cable) {
 // A phase specifies a signed mV/µA field per compartment and durationUs, with
 // the trial amplitude in µA. Alternatively, sampled patterns superpose fields
 // using waveform[k] or waveform(midpointMs,k), timed from trial start.
-export function createActiveResponse(cell, {dtMs = .005, settleMs = 100, onProgress} = {}) {
+export function createActiveResponse(cell, {dtMs = .005, settleMs = 100, onProgress, referenceStep = false} = {}) {
   if (!cell?.info?.modelId || cell.info.tissue !== 'cortex')
     throw new Error('Active trials require a fitted cortical reconstruction.');
-  if (!(Number.isFinite(dtMs) && dtMs >= .00125 && dtMs <= .01 && settleMs >= 100 && settleMs <= 500))
+  // Additional fixed steps for the offline cross-solver comparison.
+  const supportedStep = (dtMs >= .00125 && dtMs <= .01) || (referenceStep === true && [.000625,.0003125,.00015625].includes(dtMs));
+  if (!(Number.isFinite(dtMs) && supportedStep && settleMs >= 100 && settleMs <= 500))
     throw new RangeError('Use a 0.00125–0.01 ms timestep and 100–500 ms conditioning.');
   const settleSteps = stepCount(settleMs, dtMs, 'Conditioning interval');
   const model = getActiveModel(cell.info.modelId);

@@ -1,0 +1,57 @@
+{
+  "schema": "bts.selectivity-confirmation/1",
+  "design": {
+    "endpoint": "paired-first-somatic-ap-0-to-12-ms/1",
+    "inventoryComplete": false,
+    "numericalScreenPassed": false,
+    "splitUtc": null,
+    "fitStartedUtc": null,
+    "frozenUtc": null,
+    "modelSha256": null,
+    "protocolSha256": null,
+    "cohorts": {
+      "exposed": [
+        {"preparation": "allen-508378649", "donor": "allen-504921484", "site": null},
+        {"preparation": "allen-508417989", "donor": "allen-504921484", "site": null},
+        {"preparation": "allen-526734407", "donor": "allen-526633593", "site": null},
+        {"preparation": "allen-528038990", "donor": "allen-527747035", "site": null},
+        {"preparation": "allen-529807751", "donor": "allen-529678110", "site": null},
+        {"preparation": "allen-529878215", "donor": "allen-529678110", "site": null},
+        {"preparation": "allen-531520637", "donor": "allen-518229880", "site": null},
+        {"preparation": "allen-531526539", "donor": "allen-518229880", "site": null},
+        {"preparation": "allen-541536216", "donor": "allen-541516760", "site": null},
+        {"preparation": "allen-541563728", "donor": "allen-541516760", "site": null},
+        {"preparation": "allen-548457754", "donor": "allen-548298531", "site": null},
+        {"preparation": "allen-569844159", "donor": "allen-569800644", "site": null},
+        {"preparation": "allen-571500474", "donor": "allen-571364629", "site": null},
+        {"preparation": "allen-571654895", "donor": "allen-571458187", "site": null},
+        {"preparation": "allen-601927090", "donor": "allen-601901227", "site": null},
+        {"preparation": "allen-614651270", "donor": "allen-567704703", "site": null},
+        {"preparation": "allen-561432315", "donor": "allen-561414332", "site": null},
+        {"preparation": "allen-611623402", "donor": "allen-611526465", "site": null},
+        {"preparation": "allen-539640410", "donor": "allen-539522943", "site": null},
+        {"preparation": "allen-519853636", "donor": "allen-518641172", "site": null},
+        {"preparation": "allen-643572206", "donor": "allen-643488707", "site": null},
+        {"preparation": "allen-545604343", "donor": "allen-545510854", "site": null},
+        {"preparation": "allen-558181151", "donor": "allen-557958365", "site": null},
+        {"preparation": "allen-637038252", "donor": "allen-636948822", "site": null},
+        {"preparation": "allen-488386504", "donor": "allen-486909083", "site": null}
+      ],
+      "fit": [],
+      "explore": [],
+      "confirm": []
+    },
+    "pairs": [],
+    "limits": {
+      "minDonors": null,
+      "minSites": null,
+      "minPairsPerPreparation": null,
+      "maxPatternErrorRate": null,
+      "maxTargetMissRate": null,
+      "maxBystanderRate": null,
+      "maxShamRate": null,
+      "maxTimingErrorMs": null
+    }
+  },
+  "review": null
+}

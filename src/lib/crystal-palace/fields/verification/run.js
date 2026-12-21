@@ -75,13 +75,15 @@ export function observe(lead,stride) {
   return {sample,trace,get maxResidualNa(){return maxResidualNa;}};
 }
 
-function trial({state,group,solver,deltaUm,meshUm,dtMs,control,controlId}) {
+// Offline refinement changes only the drive integration rule. It reuses the
+// same detector, contact poses, current observer and control checks.
+export function trial({state,group,solver,deltaUm,meshUm,dtMs,control,controlId},designDrive=designFor) {
   const pose=shifted(state,deltaUm), placed=placement(pose);
   if(placed.probe.model.revision!==device.revision||placed.site.samples.length!==device.padSamples)
     throw Error('Device geometry revision changed.');
   const sensor=placement({...pose,site:device.senseSite,ref:device.referenceSite});
   const overlap=intersections(group,placed);
-  const design=designFor(pose,group,stimulus.pattern);
+  const design=designDrive(pose,group,stimulus.pattern);
   const ampUa=control?0:state.amp;
   const issues=overlap.length?['Probe intersects '+overlap.map(i=>role[i]).join(', ')+'.']:[];
   const cells=group.map((item,i)=>{

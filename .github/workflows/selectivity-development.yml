@@ -1,0 +1,43 @@
+name: Selectivity human development reference
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /scripts/selectivity-phase2/
+            /tests/palace_selectivity_measure_test.py
+            /src/lib/cortex/
+            /src/lib/crystal-palace/fields/verification/protocol.js
+            /src/lib/crystal-palace/fields/verification/compare.js
+            /src/lib/crystal-palace/fields/verification/calibration.js
+            /public/models/cortex/library/allen601927090-10.json.gz
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 h5py==3.14.0
+      - run: python tests/palace_selectivity_measure_test.py
+      - name: Extract derived features for the locked development donors and source cell
+        run: python -u scripts/selectivity-phase2/measure.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run active cable predictions and leave-one-donor-out fits
+        run: node scripts/selectivity-phase2/replay.mjs artifacts/selectivity-development/measurements.json artifacts/selectivity-development/development.json 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selectivity-development
+          path: artifacts/selectivity-development
+          retention-days: 14
