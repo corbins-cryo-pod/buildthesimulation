@@ -15,6 +15,11 @@ export const simulationIndexGroups = [
         desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
       },
       {
+        title: "Selectivity Verification",
+        href: "/simulations/neuron-selectivity/verification/",
+        desc: "Follow one pulse from the electrode to three active cells and an ideal recording. Check placement, mesh and time-step sensitivity."
+      },
+      {
         title: "Neural Interface Laboratory",
         href: "/cortex/interface/",
         desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
