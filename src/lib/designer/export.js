@@ -32,7 +32,8 @@ export function exportSvg(contacts,r,result,mode='review',layer=1) {
 }
 export function exportNetlist(contacts,result) {
   const byId=new Map((result?.routes??[]).map(t=>[t.contactId,t]));
-  return 'contact_id,pad_id,channel,exit_side,layer,status,x_um,y_um,contact_area_um2,trace_width_um,trace_length_um,estimated_trace_resistance_ohm\n'+contacts.map(c=>{
-    const t=byId.get(c.id); return [c.id,t?.padId??'',t?.channel??'',t?.side??'',t?.layer??'',t?.status??'unrouted',c.x,c.y,contactArea(c),t?.width??'',t?.length??'',t?.resistance??''].map(v=>{const text=typeof v==='string'&&/^[\s]*[=+@-]/.test(v)?`'${v}`:String(v);return `"${text.replaceAll('"','""')}"`;}).join(',');
+  const pads=new Map((result?.pads??[]).map(p=>[p.contactId,p]));
+  return 'contact_id,pad_id,channel,exit_side,layer,status,x_um,y_um,contact_area_um2,trace_width_um,trace_length_um,estimated_trace_resistance_ohm,bank_position,pad_x_um,pad_y_um,reason\n'+contacts.map(c=>{
+    const t=byId.get(c.id),p=pads.get(c.id); return [c.id,t?.padId??'',t?.channel??'',t?.side??'',t?.layer??'',t?.status??'unrouted',c.x,c.y,contactArea(c),t?.width??'',t?.length??'',t?.resistance??'',p?.bankPosition??'',p?.x??'',p?.y??'',t?.reason??''].map(v=>{const text=typeof v==='string'&&/^[\s]*[=+@-]/.test(v)?`'${v}`:String(v);return `"${text.replaceAll('"','""')}"`;}).join(',');
   }).join('\n');
 }

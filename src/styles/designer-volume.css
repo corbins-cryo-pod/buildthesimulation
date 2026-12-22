@@ -1,0 +1,207 @@
+.nd .nd-volume {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  color: #e3ede7;
+  background: #102028;
+  font: 13px/1.25 var(--font-body, Georgia, serif);
+}
+.nd .nd-v-port {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  isolation: isolate;
+}
+.nd .nd-volume canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.nd .nd-volume canvas:active {
+  cursor: grabbing;
+}
+.nd .nd-volume canvas[aria-hidden] {
+  pointer-events: none;
+  background: none;
+}
+.nd .nd-volume canvas:focus-visible {
+  outline: 1px dashed #7fe6d7;
+  outline-offset: -4px;
+}
+.nd .nd-v-strip,
+.nd .nd-v-tools,
+.nd .nd-v-strip label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  font: inherit;
+}
+.nd .nd-v-strip {
+  padding: 7px 10px;
+  justify-content: space-between;
+  background: #0e1b21;
+  border-bottom: 1px solid #334951;
+}
+.nd .nd-v-section {
+  border: 0;
+  border-top: 1px solid #334951;
+}
+.nd .nd-v-strip label {
+  color: #d4e7e3;
+}
+.nd .nd-v-strip output {
+  font: 11px var(--nd-mono, monospace);
+  width: 4.5ch;
+  text-align: right;
+}
+.nd .nd-volume button,
+.nd .nd-v-strip select {
+  width: auto;
+  min-width: 28px;
+  min-height: 29px;
+  margin: 0;
+  padding: 4px 9px;
+  line-height: 1.25;
+  color: #e7efed;
+  background: #1a2b31;
+  border: 1px solid #48606a;
+  border-radius: 0;
+  font: inherit;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+  color-scheme: dark;
+}
+.nd .nd-v-strip select option {
+  background: #102028;
+  color: #e3ede7;
+}
+.nd .nd-volume button:hover:not(:disabled),
+.nd .nd-volume button[aria-pressed='true'] {
+  color: #112228;
+  background: #f3ce8b;
+  border-color: #f3ce8b;
+}
+.nd .nd-volume button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.nd .nd-volume :is(button, select, input):focus-visible {
+  outline: 2px solid #8be7da;
+  outline-offset: 1px;
+}
+.nd .nd-v-strip input[type='range'] {
+  padding: 0;
+  margin: 0 4px;
+  width: clamp(66px, 17cqi, 160px);
+  min-height: 24px;
+  color-scheme: dark;
+  accent-color: #f5ca80;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+.nd .nd-v-notice,
+.nd .nd-v-hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.nd .nd-v-notice {
+  top: 8px;
+  padding: 6px 10px;
+  background: #091a20e8;
+  color: #ffdfa6;
+}
+.nd .nd-v-hint {
+  bottom: 10px;
+  white-space: nowrap;
+  color: #b5cace;
+  text-shadow: 0 1px 4px #0a1a20;
+}
+.nd .nd-v-fallback {
+  margin: auto;
+  text-align: center;
+  max-width: 36ch;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  font-size: 15px;
+}
+@container (max-width: 660px) {
+  .nd .nd-v-hint {
+    display: none;
+  }
+}
+@container (max-width: 545px) {
+  .nd .nd-v-tools,
+  .nd .nd-v-strip,
+  .nd .nd-v-strip label {
+    gap: 3px;
+  }
+  .nd .nd-v-strip {
+    padding: 5px;
+  }
+  .nd .nd-volume button,
+  .nd .nd-v-strip select {
+    min-width: 24px;
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .nd .nd-v-strip input[type='range'] {
+    margin: 0;
+    width: 18cqi;
+  }
+  .nd .nd-v-strip output {
+    display: none;
+  }
+}
+.nd .nd-v-strip label.nd-v-arc {
+  flex: 1;
+  padding-inline: 6px;
+}
+.nd .nd-v-arc input[type='range'] {
+  flex: 1;
+}
+.nd .nd-v-arc output {
+  width: auto;
+  min-width: 5.5ch;
+  display: block;
+}
+.nd .nd-volume .nd-v-strip button[aria-pressed='true']:hover:enabled {
+  color: #112228;
+  background: #f3ce8b;
+  border-color: #f3ce8b;
+}
+@container (max-width: 615px) {
+  .nd .nd-v-strip button svg {
+    display: none;
+  }
+}
+@container (max-width: 430px) {
+  .nd .nd-v-strip input[type='range'] {
+    width: 14cqi;
+  }
+  .nd .nd-v-strip button {
+    padding-inline: 5px;
+  }
+  .nd .nd-v-strip:not(.nd-v-section) .nd-v-tools[aria-label='Camera'] {
+    width: 100%;
+  }
+  .nd .nd-v-strip:not(.nd-v-section) .nd-v-tools[aria-label='Camera'] button {
+    flex: 1;
+  }
+}

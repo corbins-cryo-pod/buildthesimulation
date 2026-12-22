@@ -1,3 +1,5 @@
+export const METALS = ['Au', 'Pt', 'PtIr', 'Cu', 'Al', 'Ti', 'ITO', 'Graphene', 'Custom'];
+export const SUBSTRATES = ['Polyimide', 'Parylene-C', 'SU-8', 'PDMS', 'Silicone', 'TPU', 'SEBS', 'LCP', 'Glass', 'Silicon', 'SiN', 'Hydrogel', 'Custom'];
 export const MAX_CONTACTS = 4096;
 export const SHAPES = ['circle', 'square', 'rectangle', 'ellipse', 'ring'];
 export const SIDES = ['left', 'right', 'top', 'bottom'];
@@ -15,14 +17,14 @@ export function normalizedContact(c, i = 0) {
     exit: SIDES.includes(c.exit) ? c.exit : 'auto', layer: clamp(Math.floor(finite(c.layer, 0)), 0, 4) };
 }
 export function normalizeRouting(r = {}) {
-  const out = { ...DEFAULT_ROUTING, ...r };
+  const out = Object.fromEntries(Object.entries(DEFAULT_ROUTING).map(([key, value]) => [key, r?.[key] ?? value]));
   for (const [key, low, high] of [['width', .5, 500], ['gap', .5, 500], ['layers', 1, 4], ['bankDistance', 100, 20000], ['padPitch', 5, 2000], ['padWidth', 2, 1000], ['padHeight', 2, 1000], ['padOffset', -20000, 20000], ['radius', 0, 1000], ['amplitude', 0, 500], ['wavelength', 20, 2000], ['sheetResistance', 0, 1000], ['minWidth', .5, 500], ['minGap', .5, 500], ['substrateMargin', 0, 2000], ['substrateRadius', 0, 2000], ['insulationMargin', 0, 1000], ['substrateThickness', .1, 1000]]) out[key] = clamp(finite(out[key], DEFAULT_ROUTING[key]), low, high);
   out.layers = Math.floor(out.layers);
   if (!['left', 'right', 'top', 'bottom', 'split-lr', 'split-tb', 'interleave-lr', 'rows-lr', 'cols-tb', 'four-sides'].includes(out.arrangement)) out.arrangement = 'split-lr';
   if (!['straight', 'manhattan', 'rounded', 'serpentine'].includes(out.style)) out.style = 'rounded';
   if (!['geometric', 'id', 'reverse', 'column', 'snake'].includes(out.order)) out.order = 'geometric';
-  out.material = ['Au', 'Pt', 'Custom'].includes(out.material) ? out.material : 'Au';
-  out.dielectric = ['Polyimide', 'Parylene-C', 'SU-8', 'Custom'].includes(out.dielectric) ? out.dielectric : 'Polyimide';
+  out.material = METALS.includes(out.material) ? out.material : 'Au';
+  out.dielectric = SUBSTRATES.includes(out.dielectric) ? out.dielectric : 'Polyimide';
   out.substrateStyle = out.substrateStyle === 'ribbons' ? 'ribbons' : 'envelope';
   return out;
 }
@@ -87,13 +89,18 @@ export function contactPort(c, side, overlap = 1) {
   const inset = c.shape === 'ring' ? Math.min(overlap, (c.w - c.inner) / 4) : Math.min(overlap, distance / 2);
   return { x: c.x + dir[0] * (distance - inset), y: c.y + dir[1] * (distance - inset) };
 }
-export function assignPads(contacts, routing) {
-  const b = layoutBounds(contacts), cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+export function assignPads(contacts, routing, shanks = []) {
+  const b = layoutBounds(contacts);
+  // Flat probes fan out behind the common base, regardless of where the first site lies.
+  if (shanks.length) b.minY = shanks[0].baseY;
+  const cx = shanks.length ? (shanks[0].x + shanks.at(-1).x) / 2 : (b.minX + b.maxX) / 2;
+  const cy = (b.minY + b.maxY) / 2;
   const groups = Object.fromEntries(SIDES.map(s => [s, []]));
   contacts.forEach((c, i) => {
     let side = c.exit;
     if (side === 'auto') {
-      if (SIDES.includes(routing.arrangement)) side = routing.arrangement;
+      if (shanks.length) side = 'top';
+      else if (SIDES.includes(routing.arrangement)) side = routing.arrangement;
       else if (routing.arrangement === 'split-lr') side = c.x < cx ? 'left' : 'right';
       else if (routing.arrangement === 'split-tb') side = c.y < cy ? 'top' : 'bottom';
       else if (routing.arrangement === 'interleave-lr') side = i % 2 ? 'right' : 'left';
@@ -110,7 +117,7 @@ export function assignPads(contacts, routing) {
     if (routing.order === 'reverse') groups[side].reverse();
     groups[side].forEach(({ c, originalIndex }, i) => {
       const t = (i - (groups[side].length - 1) / 2) * routing.padPitch + routing.padOffset;
-      pads.push({ id: `P-${c.id}`, contactId: c.id, side, channel: originalIndex + 1, x: horizontal ? (side === 'left' ? b.minX - routing.bankDistance : b.maxX + routing.bankDistance) : cx + t, y: horizontal ? cy + t : (side === 'top' ? b.minY - routing.bankDistance : b.maxY + routing.bankDistance), w: horizontal ? routing.padHeight : routing.padWidth, h: horizontal ? routing.padWidth : routing.padHeight });
+      pads.push({ id: `P-${c.id}`, contactId: c.id, side, bankPosition: i + 1, channel: originalIndex + 1, x: horizontal ? (side === 'left' ? b.minX - routing.bankDistance : b.maxX + routing.bankDistance) : cx + t, y: horizontal ? cy + t : (side === 'top' ? b.minY - routing.bankDistance : b.maxY + routing.bankDistance), w: horizontal ? routing.padHeight : routing.padWidth, h: horizontal ? routing.padWidth : routing.padHeight });
     });
   }
   return pads;

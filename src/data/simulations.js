@@ -157,7 +157,7 @@ export const simulationIndexGroups = [
       {
         title: "Neural Interface Designer",
         href: "/simulations/interface-designer/",
-        desc: "Lay out electrode contacts, route leads and export the design at its physical scale."
+        desc: "Design surface and penetrating arrays, optimize leads, inspect 3D layers and export mask sets."
       },
       {
         title: "Device Foundry",

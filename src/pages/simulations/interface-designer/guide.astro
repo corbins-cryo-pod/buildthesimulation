@@ -1,60 +1,270 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import SimHero from '../../../components/SimHero.jsx';
+import { PRESETS } from '../../../lib/designer/catalog.js';
+import { LAYOUTS, LAYOUT_NOTES } from '../../../lib/designer/patterns.js';
+import { geometry } from '../../../lib/designer/device.js';
+import { fromPreset } from '../../../lib/designer/project.js';
+import { routeDesign } from '../../../lib/designer/routing.js';
+import { maskSvg } from '../../../lib/designer/masks.js';
+
+const home = '/simulations/interface-designer/';
+const examples = [
+  ['iris', 'Fit a light source', 'Check a square emitter inside a metal ring.'],
+  ['quill', 'Route a flat probe', 'Watch paths converge at the shank base.'],
+  ['summit', 'Inspect vertical tips', 'Compare the projected sites with the raised tips.'],
+  ['reservoir', 'Follow a manifold', 'Trace a shared header into four shanks.'],
+].map(([id,title,caption])=>{
+  const doc = fromPreset(PRESETS.find(p=>p.id===id));
+  const {shanks,lights}=geometry(doc,null);
+  const result=routeDesign(doc.contacts,doc.routing,()=>{},{shanks,lights});
+  const svg=maskSvg(doc,result).replace(/^[\s\S]*?<svg /,'<svg aria-hidden="true" ').replace(/ width="[^"]+" height="[^"]+" viewBox=/,' viewBox=');
+  return {title,caption,id,name:doc.name,svg:svg.replaceAll(' id="',' id="'+id+'-')};
+});
+const contents = [
+  ['workflow','First drawing'], ['contacts','Arrays & contacts'],['probes','Probes & needles'],
+  ['routing','Routing'],['fabrication','Material stack'],['hybrid','Extra layers'],
+  ['views','Inspection'],['exports','Masks & files'],['limits','Review limits'],['sources','References'],
+];
 const papers = [
   {id:'s1',year:'2012',authors:'Kato et al.',title:'Photosensitive-polyimide based method for fabricating various neural electrode architectures',url:'https://www.frontiersin.org/journals/neuroengineering/articles/10.3389/fneng.2012.00011/full',takeaway:'Photosensitive polyimide with patterned metal and insulation supports a range of electrode architectures. This is why the designer keeps contacts, interconnects and substrate as separate geometry.'},
-  {id:'s2',year:'2013',authors:'Sankar et al.',title:'A Highly Compliant Serpentine Shaped Polyimide Interconnect for Front-End Strain Relief in Chronic Neural Implants',url:'https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2013.00124/full',takeaway:'Tests whole serpentine polyimide cables, not just a bend in a metal trace. The compliance gain applies to the tested dimensions and stack, and the paper calls for in vivo validation.'},
+  {id:'s2',year:'2013',authors:'Sankar et al.',title:'A Highly Compliant Serpentine Shaped Polyimide Interconnect for Front-End Strain Relief in Chronic Neural Implants',url:'https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2013.00124/full',takeaway:'Tests serpentine polyimide cables as a complete structure. The compliance gain applies to the tested dimensions and stack, and the paper calls for in vivo validation.'},
   {id:'s3',year:'2024',authors:'Geramifard et al.',title:'Flexible and Extensible Ribbon-Cable Interconnects for Implantable Electrical Neural Interfaces',url:'https://pubmed.ncbi.nlm.nih.gov/39476818/',takeaway:'Compares linear, serpentine and open-lattice a-SiC / polyimide cables with Ti / Au metal. Bending and tensile extension have to be evaluated separately.'},
   {id:'s4',year:'2020',authors:'Fan et al.',title:'Sputtered porous Pt for wafer-scale manufacture of low-impedance flexible microelectrodes',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7880536/',takeaway:'Studies patterned contact shapes, including rings, together with porous platinum. Surface texture and material change the electrochemical interface, so outline alone does not predict impedance.'},
   {id:'s5',year:'2014',authors:'Wang et al.',title:'Evaluation of High-Perimeter Electrode Designs for Deep Brain Stimulation',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4198383/',takeaway:'Compares high-perimeter contact geometries with electrochemical measurements and stimulation modeling. Perimeter matters, but it does not settle stimulation performance on its own.'},
-  {id:'s6',year:'2026',authors:'Fan et al.',title:'High-channel-count neural recording and stimulation platform with 5376 simultaneous recording channels',url:'https://www.nature.com/articles/s44385-026-00103-8',takeaway:'Reports four metal routing layers with 1,344 channels per layer, 2 µm minimum linewidth and 2.5 µm spacing. It is the reference for the dense-process example, not a general fabrication limit.'},
+  {id:'s6',year:'2026',authors:'Fan et al.',title:'High-channel-count neural recording and stimulation platform with 5376 simultaneous recording channels',url:'https://www.nature.com/articles/s44385-026-00103-8',takeaway:'Reports four metal routing layers with 1,344 channels per layer, 2 µm minimum linewidth and 2.5 µm spacing. The dense rule example borrows those two minimum dimensions.'},
   {id:'s7',year:'2021',authors:'Della Valle et al.',title:'Impedance scaling for gold and platinum microelectrodes',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8819721/',takeaway:'Shows how impedance scales with size for gold and platinum microelectrodes. The designer reports geometric area and assumed trace resistance instead of estimating impedance from diameter.'},
-];
-const exits = [
-  ['All left / right / top / bottom','One connector bank and a consistent cable direction.','Interior contacts must route past outer ones, and bank length grows with channel count.'],
-  ['Split left / right or top / bottom','Distributes fan-out across opposite edges.','Needs more than one bank and tail to package; pad order can still force crossings.'],
-  ['Interleaved left / right','Alternates channel destinations and keeps one pad per contact.','Can add detours and congestion. No biological advantage is assumed.'],
-  ['Alternating rows or columns','Keeps a regular row / column assignment for inspection.','Often harder to route than splitting the array by region. Compare plane count and pad order.'],
-  ['Nearest of four sides','Offers more escape edges for dense arrays.','Four tails or perimeter packaging may not fit a given implant site.'],
-  ['Per-contact override','Routes selected sites toward a desired side on a chosen plane.','Overrides limit the router; ones it cannot satisfy stay visible as unresolved nets.'],
+  {id:'s8',year:'2019',authors:'Shin et al.',title:'Multifunctional multi-shank neural probe for investigating and modulating long-range neural circuits in vivo',url:'https://pubmed.ncbi.nlm.nih.gov/31439845/',takeaway:'An example of optical waveguides, fluidic channels and recording sites integrated on a multi-shank probe.'},
+  {id:'s9',year:'2017',authors:'Nature Neuroscience',title:'One-step optogenetics with multifunctional flexible polymer fibers',url:'https://www.nature.com/articles/nn.4510',takeaway:'A different geometry combines electrodes, a waveguide and fluid channels in a fiber. The designer uses planar masks.'},
+  {id:'s10',year:'2024',authors:'Duan et al.',title:'Bioelectronic Neural Interfaces: Improving Neuromodulation Through Organic Conductive Coatings',url:'https://pubmed.ncbi.nlm.nih.gov/38115740/',takeaway:'Reviews organic conductors for neural interfaces. A coating changes the interface in ways a nominal opening area cannot predict.'},
+  {id:'s11',year:'1984',authors:'Calma',title:'GDS II Stream Format 5.1',url:'https://www.bitsavers.org/pdf/calma/GDS_II_Stream_Format_5.1_Aug84.pdf',takeaway:'Reference for stream records, layout structures and database units.'},
 ];
 ---
-<Layout pageTitle="Interface design guide" subtitle="Routing choices, fabrication assumptions and sources for the neural interface designer." description="Reference notes for the neural interface designer: electrode shapes, lead arrangements, flexible cables, the multilayer stack and primary sources.">
-  <article class="guide">
-    <p class="top"><a href="/simulations/interface-designer/">← Open the designer</a></p>
-    <p class="lede">The designer is a micrometer-scale layout tool for planar thin-film interfaces. Every contact gets its own pad, metal planes are kept separate, and incomplete routing stays visible. It produces geometry for later electrical and mechanical simulation. It does not predict implant performance.</p>
-    <nav class="contents" aria-label="Guide contents"><a href="#workflow">Getting started</a><a href="#contacts">Contacts</a><a href="#routing">Lead arrangements</a><a href="#mechanics">Flexible leads</a><a href="#fabrication">Photolithography</a><a href="#exports">Exports</a><a href="#sources">Sources</a></nav>
-    <section id="workflow"><h2>Getting started</h2><ol><li>Generate a grid, line, staggered array, circle, arc, concentric pattern, perimeter or spiral. Counts are capped at 4,096 for browser performance. A single contact is allowed.</li><li>Set contact size and center-to-center pitch. Add more patterns or place single contacts. Box-select a subset and change its shape, size, position, exit side or metal layer in the Selection tab.</li><li>Pick a connector-bank arrangement, trace width, clearance and number of metal planes. Compare completed routes, total length and assumed trace resistance.</li><li>Look at unresolved airwires and rule findings. Try more exit sides, a different pad order, narrower traces within your process rules, or a smaller array.</li><li>Save the JSON to keep an editable design. Export single metal planes, contact openings and substrate footprints for review.</li></ol><p>Shift-click adds or removes contacts from the selection. Arrow keys nudge, shift-arrow moves ten grid steps, Ctrl/Cmd-Z undoes, scroll zooms at the pointer and space-drag pans. The ID list and numeric fields in the Selection tab work without a pointer. Designs are saved in the browser.</p></section>
-    <section id="contacts"><h2>Contact geometry</h2><p>Circles, squares, rectangles, ellipses and rings trade off area, perimeter and packing. Area is computed exactly: a circle is πd²/4 and a ring is π(D² − d²)/4. A ring lead lands on the conductive annulus, not the hole.</p><p>Rings and other high-perimeter shapes show up in studies of platinum contacts and deep brain stimulation, but the results depend on material, surface structure, electrolyte and stimulation conditions. The designer reports geometry and does not pick a best shape or an impedance. <a href="#s4">[4]</a> <a href="#s5">[5]</a> Impedance also scales differently by material. <a href="#s7">[7]</a></p><p>Grids are easy to index, staggered layouts change neighbor distances, lines sample along one axis and circles sample around a center. Choosing pitch for a real target also depends on anatomy, signal bandwidth, recording depth and a field model, none of which this tool has.</p><p>Geometric area is not electrochemically active area. A porous coating or rough surface does not show up in a 2D outline. Contact rotation is separate from array rotation. Overlap checks are exact for circles and rings and use axis-aligned envelopes for other shapes, so some rotated shapes get conservative warnings.</p></section>
-    <section id="routing"><h2>Lead exits, pad order and channels</h2><p>Each electrode is its own net with a unique channel and pad. "Interleaved" describes where leads exit. It never joins electrodes together. These arrangements are heuristics built into the editor. The source papers do not show any of them to be better.</p><div class="table-scroll"><table><thead><tr><th>Arrangement</th><th>Why try it</th><th>Tradeoff</th></tr></thead><tbody>{exits.map(row=><tr>{row.map(cell=><td>{cell}</td>)}</tr>)}</tbody></table></div>
-    <p>Position order places pads along the bank by contact position. Creation order keeps the channel sequence. Reverse, column and row-serpentine orders give other pin mappings. Pad order changes congestion even when the contacts do not move. A row-serpentine <em>pin order</em> is not a serpentine <em>trace</em>.</p><p>The router is a clearance-aware orthogonal search with conservative contact and pad envelopes. It routes outer contacts first, tries each plane for automatic assignments, and smooths corners only where the sampled route stays clear. Direct straight leads are checked, not assumed connected. Red dashed airwires have no completed path.</p><p>It is a bounded heuristic, not an optimal autorouter, and routing order can miss valid paths. Large layouts use a coarser grid and a fixed search budget. Unresolved contacts stay in the netlist with their status. Add planes, move banks or adjust spacing before treating a layout as connected.</p></section>
-    <section id="mechanics"><h2>Straight, rounded and serpentine leads</h2><p>Straight leads have the shortest centerline for fixed endpoints but can cross other contacts or traces. Orthogonal leads give predictable corridors. Rounded leads replace corners with sampled quadratic curves. Corner setback sets where the curve starts, not a guaranteed bend radius.</p><p>Serpentine cables can lower stiffness and take up displacement. Sankar et al. measured higher compliance in a complete serpentine polyimide interconnect than in the straight design they compared. The result depends on the cable geometry, thickness and loading, and the paper does not show that rounding a trace improves chronic tissue response. <a href="#s2">[2]</a></p><p>More recent work compares linear, serpentine and open-lattice thin-film ribbon cables with a-SiC / polyimide structure and Ti / Au traces. Bending tolerance and tensile extensibility are separate properties, and the architecture around the traces matters. <a href="#s3">[3]</a></p><p>Here, the serpentine option adds a smooth wave to the longest eligible segment, and the conformal-ribbon substrate adds margin around the resulting paths. Both are geometry only. There is no finite-element strain, fatigue, adhesion, encapsulation, tissue response or biocompatibility model. A metal wave on a wide continuous substrate is not automatically a compliant cable.</p></section>
-    <section id="fabrication"><h2>Photolithography and the multilayer stack</h2><p>A thin-film interface needs patterned conductor and insulator layers, openings for the recording or stimulation sites, and a substrate outline. Photosensitive-polyimide processing shows how those layers support different electrode architectures. <a href="#s1">[1]</a> The editor keeps metal, openings and substrate as separate exports for that reason.</p><p>A 2026 high-channel-count μECoG platform reports four metal routing layers, 1,344 channels per layer, 2 µm minimum linewidth and 2.5 µm minimum spacing in its own process. <a href="#s6">[6]</a> Those two numbers are the only thing borrowed from it. The device, metal thicknesses, via technology, alignment and yield are not reproduced. The default 3 / 3 µm rules are placeholders you can edit.</p><p>More metal planes open more routing corridors. A contact, its trace and its pad stay on one plane. Shapes on different planes are treated as electrically isolated, but the tool generates no vias, interlayer dielectric or process-specific openings. The openings export is a nominal plan-view template, not a qualified multilayer opening sequence.</p><p>The gold / platinum conductor and polyimide / Parylene-C / SU-8 options are labels for your assumptions and do not change the geometry. A real mask set needs the foundry's minimum widths and gaps, overlay allowances, alignment marks, etch or lift-off bias, pad finishes, passivation overlaps, minimum radii and release and packaging constraints. The built-in checks cover only some of these.</p></section>
-    <section id="exports"><h2>Exports</h2><div class="table-scroll"><table><thead><tr><th>Output</th><th>Contents</th></tr></thead><tbody>
-      <tr><td>Design JSON</td><td>Versioned, editable contacts, routing and stack assumptions, plus the current routes, pads and checks when available. Import recomputes routes and does not trust stored paths.</td></tr><tr><td>Netlist CSV</td><td>Contact-to-pad mapping, channel, exit side, metal layer, route status, area, width, length and assumed trace resistance.</td></tr><tr><td>Review SVG</td><td>Colored metal planes and the substrate footprint. Shapes on different planes overlap visually but stay grouped by layer.</td></tr><tr><td>Metal SVG</td><td>One metal plane in black with contacts, completed traces and connector pads. Unresolved airwires are left out. Conflicting direct leads stay in, so check the findings before use.</td></tr><tr><td>Contact openings SVG</td><td>Nominal plan-view contact and pad windows. Rings keep their hole. No process-specific overlap or layer-access corrections.</td></tr><tr><td>Substrate SVG</td><td>Rounded bounding envelope or conformal ribbons with widened contact and pad regions. A concept footprint with no mechanical or release-process qualification.</td></tr>
-    </tbody></table></div><p>Coordinates are in micrometers. SVG viewBox units match, and the outer width and height are in millimeters so the file keeps its physical size. Rounded and serpentine centerlines export as sampled polylines. Trace thickness is not modeled and substrate thickness is metadata. The screen enforces a minimum visible line width for inspection at low zoom, while the SVG keeps the requested trace width.</p><p>Estimated trace resistance is R = (length / width) × R<sub>sheet</sub>. The 0.2 Ω/□ default is an assumed value and does not change with the material label. It leaves out electrode / electrolyte impedance, connector resistance, parasitic capacitance, leakage and frequency effects.</p><p>This version outputs editable geometry and a netlist for downstream simulation. It cannot yet load a custom design into the cortical recording lab or the peripheral-nerve sandbox. Keep the JSON to retain every layout and routing assumption.</p></section>
-    <section id="sources"><h2>Sources</h2><p class="reviewed">Reviewed 5 October 2026. Measured results from the papers are kept separate from the editor's own routing choices.</p><div class="sources">{papers.map((p,i)=><div class="source" id={p.id}><span class="source-meta">[{i+1}] {p.authors} · {p.year}</span><h3><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title} →</a></h3><p>{p.takeaway}</p></div>)}</div></section>
-    <p class="top"><a href="/simulations/interface-designer/">Open the designer →</a></p>
-  </article>
+<Layout pageTitle="Interface design guide" wide={true} compactHeader={true}
+  description="An illustrated guide to drawing electrode arrays, comparing routes, inspecting multi-layer probes and exporting SVG, DXF and GDSII mask sets.">
+  <SimHero kicker="Design & microfabrication / Field manual" title="Interface design guide"
+    intro="Follow a contact from its opening to its connector pad, then check what each mask will contain."
+    links={[{href:home,label:'Open designer'}]}/>
+  <div class="manual">
+    <nav aria-label="Guide contents">
+      {contents.map(([id,label],i)=><a href={'#'+id}><span>{String(i+1).padStart(2,'0')}</span>{label}</a>)}
+      <a class="return" href={home}>Open designer →</a>
+    </nav>
+    <article>
+      <section id="workflow">
+        <h2>Start with a drawing</h2>
+        <p>Choose <strong>Surface</strong> for a sheet, mesh, band or culture plate. Choose <strong>Penetrating</strong> for flat shanks or vertical needles. The catalog contains {PRESETS.length} editable starting points. Each example below opens a preview. If a saved drawing exists, Undo restores it. Editing the example replaces the local copy.</p>
+        <div class="examples">
+          {examples.map(ex=><a href={home+'?preset='+ex.id}>
+            <div class="figure" set:html={ex.svg}></div>
+            <span>{ex.name}</span><strong>{ex.title} →</strong><small>{ex.caption}</small>
+          </a>)}
+        </div>
+        <h3>First exercise · Make a light window fit</h3>
+        <ol>
+          <li>Open <a href={home+'?preset=iris'}>Iris</a>. Its rings contain 8, 16 and 24 sites. In <strong>Array</strong>, read the 96 µm outer diameter and 50 µm inner diameter.</li>
+          <li>In <strong>Extras</strong>, find the 30 µm square LED. Its diagonal is about 42.43 µm. At the center, the gap to the ring at each corner is (50 − 42.43) / 2 ≈ 3.79 µm.</li>
+          <li>Change the LED side to 34 µm. The corner gap falls to about 0.96 µm. Open the routing findings to see why the 3 µm minimum gap fails, even though the side length is still below 50 µm.</li>
+          <li>Undo the change. Isolate a metal plane, inspect an annulus at high zoom, then switch to <strong>Masks</strong> and compare the LED and opening layers.</li>
+        </ol>
+        <p class="note">Counts describe the drawing. Independent neural activation requires a separate study.</p>
+      </section>
+
+      <section id="contacts">
+        <h2>Build and edit an array</h2>
+        <p>The plan uses micrometres, with X increasing rightward and Y downward. Pitches are center to center. <strong>Live update</strong> replaces the array as you commit each field. Switch it off to prepare a second pattern, set a new center in <strong>Origin &amp; rotation</strong> and choose <strong>Add pattern</strong>. Drag the selected group to place it. A single drawing holds up to 4,096 contacts.</p>
+        <p><strong>Replace array</strong> discards manual changes to positions, dimensions and routing overrides. Undo brings them back. Choosing a new pattern keeps the site shape and origin, then supplies dimensions appropriate for that motif. Check the accessory layers after switching.</p>
+        <details>
+          <summary>Pattern index · {LAYOUTS.length} generators</summary>
+          <dl class="terms">{LAYOUTS.map(([id,label])=><div><dt>{label}</dt><dd>{LAYOUT_NOTES[id]}</dd></div>)}</dl>
+        </details>
+        <h3>Repeat a group on one die</h3>
+        <p>Select a group in the plan. Choose <strong>Edit → Repeat selection</strong> to copy it along two axes or around a pivot. The preview marks originals in gold and copies in teal. Row, column and instance counts include the original group. For a partial arc, turn off Full circle and enter the angle between copies. Positive angles turn clockwise on the plan.</p>
+        <p>Copies get their own connector pads and retain any locked exits and planes. Set a custom snap interval under Edit to move them by a precise distance. To repeat a whole device with identical routing on a mask, use <strong>Masks → Step &amp; repeat</strong>.</p>
+        <h3>Contact geometry</h3>
+        <p>A disc of diameter D has area πD²/4. An annulus with inner diameter d has area π(D² − d²)/4. The router lands on its wall. A square or rectangle has area width × height. An ellipse uses π × width × height / 4. The <strong>Open area</strong> reading sums site apertures after the inset, excluding connector pads. Overlapping drawings can double-count area.</p>
+        <p>The site angle turns each rectangle or ellipse in place. The array angle rotates the pattern of centers. Compare contact shapes at equal area before attributing a difference to perimeter. Porous coatings and impedance depend on the material and surface as well as the outline. <a href="#s4">[4]</a> <a href="#s5">[5]</a> <a href="#s7">[7]</a></p>
+        <h3>Select and transform</h3>
+        <p>Click a site, Shift-click to extend a selection or drag a box around site centers. Double-click a site for <strong>Edit</strong>. Use Find contact to zoom by ID. For multiple sites, the panel shows the first site's values and applies a field change to the entire selection. Align puts centers on a common axis. Space distributes them evenly between the extreme centers. A group rotates about the center of its bounding box.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Control</th><th>Effect in the plan</th></tr></thead>
+          <tbody>
+            <tr><td>V · H · P · R</td><td>Select, pan, place one site, measure</td></tr>
+            <tr><td>Wheel · pinch · F</td><td>Zoom at the pointer, zoom with two fingers, fit the full drawing</td></tr>
+            <tr><td>Space + drag · right drag</td><td>Pan while editing</td></tr>
+            <tr><td>Arrows · Shift + arrows</td><td>Nudge by one or ten snap intervals, or 1 or 10 µm with Snap off</td></tr>
+            <tr><td>Ctrl / Cmd + A · D · S</td><td>Select all sites, duplicate, save project JSON</td></tr>
+            <tr><td>Ctrl / Cmd + Z · Shift + Z</td><td>Undo or redo up to 40 recent edits in the current session</td></tr>
+            <tr><td>Delete · Esc</td><td>Remove the selection, leave focus view or clear the selection</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="probes">
+        <h2>Flat probes and vertical needles</h2>
+        <p>Start with <a href={home+'?preset=quill'}>Quill</a>. Follow the eight contacts on one shank toward its shoulder. All four shanks meet the same support, and the connector bank sits above it. Adjust the site pitch and watch the carrier length change. For an unrotated shank pattern the editor matches shank count and pitch to the columns. The taper length is part of the overall length.</p>
+        <p>Use <strong>Carrier placement</strong> for a deliberate offset. Moving a contact off its shank or forcing its exit through a side bank leaves an unresolved path. Check the narrowest section through which all deeper routes have to pass.</p>
+        <p><a href={home+'?preset=summit'}>Summit</a> gives each plan position a vertical needle. The contact dimensions describe the exposed tip. The base diameter, length and final taper set the profile. Inspect the edge view in 3D. Plan tracks end at projected contact locations on the backing. You still need to design the electrical path up each needle.</p>
+      </section>
+
+      <section id="routing">
+        <h2>Route and compare paths</h2>
+        <p>Each contact has one channel and a distinct pad. Try <a href={home+'?preset=grid-256'}>256 sites</a> with all leads exiting one side. Choose <strong>Optimize</strong> and compare the trial rows. A short total length can simply mean that several hard connections are missing. Read the connected count first.</p>
+        <dl class="terms">
+          <div><dt>Exits</dt><dd>One side gathers every connector in one bank. Split divides the field across two banks. Interleaving alternates sites. Four sides assigns a site to the nearest edge.</dd></div>
+          <div><dt>Pad order</dt><dd>Position orders sites along the bank. Creation, column, reverse and serpentine orders give different pin maps. A serpentine order does not bend the traces.</dd></div>
+          <div><dt>Stand-off</dt><dd>Distance from the site envelope to a bank's center line, or from the base for flat probes. Check the total frame size and connector mapping after any change.</dd></div>
+          <div><dt>Overrides</dt><dd>In Edit, fix an exit or metal plane for selected contacts. Automatic trials preserve these locks. Choosing an absent plane leaves the site unresolved.</dd></div>
+        </dl>
+        <p>Open <strong>Net map</strong> to find a site by ID or channel. Sort by resistance to inspect the longest electrical paths at constant width, or filter for incomplete connections. Select a row to see both ends of the lead. Channel follows contact order. Bank position counts from one within each side, left to right on the top and bottom, top to bottom on the left and right. The netlist CSV also records both pad coordinates in µm.</p>
+        <p>The router tries separated lanes and orthogonal turns before a bounded grid search. It checks segment distances and uses conservative envelopes around contacts, light sites and pads. Dense designs can exhaust the search budget. A dashed connection shows the intended destination of an unresolved net. A red direct path indicates a conflict.</p>
+        <p>Optimize tests a limited set of bank mappings, including the current one. It can also increase bank stand-off. Trials rank by completed paths, then fewer direct conflicts, fewer routing errors, shorter combined length and lower maximum trace resistance. You decide which result to apply. The search cannot prove a global optimum or impossibility.</p>
+        <h3 id="mechanics">Bends and strain relief</h3>
+        <p>Direct leads follow one segment. Rounded leads replace right angles with sampled quadratic bends. Setback is a distance along the original segments. When room runs out the router can reduce that distance or keep the sharp corner. Serpentine relief adds waves along an eligible straight run and keeps the original path if the wave fails clearance. Review both the metal and the backing. <a href="#s2">[2]</a> <a href="#s3">[3]</a></p>
+      </section>
+
+      <section id="fabrication">
+        <h2>Define the material stack</h2>
+        <p>Start with the substrate in <strong>Stack</strong>. Compare a glass plate with a thin polyimide carrier in the 3D edge view. For a soft band, try silicone, PDMS, TPU or SEBS and inspect the transition to the connector. The material changes the label and rendering. You set the dimensions and sheet resistance independently.</p>
+        <dl class="terms">
+          <div><dt>Sheet or ribbon</dt><dd>A sheet covers the site and pad envelope plus the edge margin. A ribbon follows the leads, with a separate margin around the sites. Look for unsupported areas when adding other layers.</dd></div>
+          <div><dt>Conductor &amp; finish</dt><dd>Set the track conductor separately from the exposed finish. Film thickness controls the 3D cross section. Trace resistance uses R = R<sub>sheet</sub> × length / width, with your sheet resistance in Ω/□. Contact impedance, vias and connectors are excluded.</dd></div>
+          <div><dt>Opening inset</dt><dd>A positive inset shrinks the outer boundary on each side and expands an annulus's hole. For a 96/50 µm ring, a 3 µm inset leaves a 90/56 µm opening. An opening that collapses triggers an error and is omitted. Pad openings keep their full outline.</dd></div>
+          <div><dt>Drawing rules</dt><dd>Minimum width and minimum gap are screening thresholds. The 2 / 2.5 µm example draws on a published process <a href="#s6">[6]</a>. Enter the rules for your own process. Changing these thresholds leaves the actual trace width and clearance under Leads unchanged.</dd></div>
+        </dl>
+        <p>In a multilayer design each route, contact and pad shares one selected metal plane. A published polyimide process illustrates how separate patterned layers form an interface <a href="#s1">[1]</a>. This tool gives you one nominal openings drawing. Define each dielectric opening, via, overlap, release step and process bias separately before fabrication.</p>
+      </section>
+      <section id="hybrid">
+        <h2>Combine optical, fluidic and coating layers</h2>
+        <p>Open <strong>Extras</strong>. Any combination of the three features can coexist with an electrode layout. <a href="#s8">[8]</a> and <a href="#s9">[9]</a> show how integrated probes differ in architecture. The examples here explore the space available for components.</p>
+        <h3>Optogenetic layouts</h3>
+        <p>Choose square microLEDs, circular windows or windows with straight waveguides from the top edge. Set the first offset from the site center. Every Nth site starts with the first contact in creation order, even if the pad order changes. Wavelength changes the display color. The router reserves emitter or window footprints on every plane. Inspect guide crossings independently.</p>
+        <h3>Microchannels</h3>
+        <p>Try <a href={home+'?preset=capillary'}>Capillary</a> for a side lumen or <a href={home+'?preset=reservoir'}>Reservoir</a> for connected branches. Center X and Y position the entire group. Run length controls the straight portions. The serpentine option joins alternate ends. Nominal volume in nL is centerline length × width × depth in µm divided by 10⁶. This simple total ignores junction overlap and end corrections.</p>
+        <h3>Hydrogels</h3>
+        <p>Open <a href={home+'?preset=dew'}>Dew</a> and increase the coating overlap until adjacent island envelopes touch. Compare with a continuous sheet. Choose PEG, alginate, GelMA or a conductive gel. Thickness describes the state you wish to draw. Check swelling, electrical isolation and adhesion with independent data <a href="#s10">[10]</a>.</p>
+      </section>
+      <section id="views">
+        <h2>Inspect the drawing</h2>
+        <p><strong>2D plan.</strong> Hover over a site or pad to follow its net. Use the metal buttons to isolate a plane. The ruler reports coordinates in µm. At low zoom, the grid skips lines for legibility while the snap interval stays fixed. Drag the measuring tool between two contacts to read their center spacing.</p>
+        <p><strong>3D view.</strong> Drag to orbit, right-drag to pan and scroll or pinch to zoom. Choose Iso, Top or Edge for a repeatable camera position. Select a site and Shift-click another to measure their plan spacing. Use Focus to inspect one site. Explode separates the layers for visibility. Select a section plane and move the cut through the stack to see what occupies the same space.</p>
+        <p><strong>Bend a surface.</strong> Open the <a href={home+'?preset=flat-cuff'}>flat cuff</a> in 3D and select Bend. Change the axis and angle. The sheet wraps around a cylinder while preserving the arc length at the carrier mid-plane. A negative angle reverses the curvature. This view illustrates coverage without calculating stress, strain or a minimum safe bend radius. The mask and GLB stay flat.</p>
+        <p>The 3D envelope excludes registration marks. The frame below the drawing includes them. Very dense overviews simplify subpixel details. The 3D assembly is schematic. Transparent sheets do not subtract holes or route vertical connections.</p>
+        <p><strong>PNG and GLB.</strong> Capture the current 3D view as a PNG. GLB saves the assembled geometry in metres with Y up. Inspection settings such as clipping or exploded spacing do not alter the model file.</p>
+      </section>
+      <section id="exports">
+        <h2>Prepare a mask sheet</h2>
+        <ol>
+          <li>Choose <strong>Masks</strong>. Compare the positive drawings for each process layer. Display switches in the plan affect only that view.</li>
+          <li>Set rows and columns, up to 20 × 20 copies. The street is the distance between full drawing frames, including any registration crosses. Copies extend rightward and downward from the first drawing.</li>
+          <li>Check the total size and inspect one contact, its trace, opening and pad at high zoom. Unrouted and conflicting tracks are omitted from masks. Their sites and pads can remain. Check the netlist before counting the connected sites.</li>
+          <li>Choose <strong>Export → Complete mask set</strong>. The ZIP includes the editable project, netlist, contact CSV, SVGs, GDSII layout and a manifest of active layers and drawing bounds.</li>
+        </ol>
+        <h3>Layer map</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>GDS layer</th><th>Positive geometry</th></tr></thead>
+          <tbody>
+            <tr><td>1–4</td><td>Individual metal planes with routed tracks, contacts and pads</td></tr>
+            <tr><td>10 · 11</td><td>Substrate outline including planar shanks · vertical needle bases</td></tr>
+            <tr><td>20</td><td>Site and pad openings</td></tr>
+            <tr><td>30 · 31</td><td>Waveguides · optical footprints</td></tr>
+            <tr><td>40 · 50</td><td>Channel footprints · gel coverage</td></tr>
+            <tr><td>90</td><td>Registration crosses. Combine with each required process layer in the layout editor.</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>SVG</strong> uses a shared micrometre viewBox and physical dimensions in millimetres. Every individual layer includes the crosses when enabled. Repeat arrays use local SVG references. Confirm that your import tool resolves these references and respects the physical scale.</p>
+        <p><strong>GDSII</strong> uses a 1 nm database unit with datatype 0 <a href="#s11">[11]</a>. Coordinates increase to the right and upward, so Y is negated from the plan. The DIE cell holds geometry. Repeated sheets use a RETICLE cell containing references. Circles use 96 segments. Rings use two half-annuli. Centerlines use round-ended PATH records, whose joins can differ slightly between tools.</p>
+        <p><strong>DXF</strong> is available as a separate download. Coordinates use millimetres with Y upward. The first two digits of each layer name match its GDS layer number. Choose a CAD reader that supports block inserts and polyline arcs. The file draws closed positive outlines. Combine overlapping regions on each layer before generating toolpaths.</p>
+        <h3>Reopen or import a drawing</h3>
+        <p><strong>Save</strong> downloads editable JSON. The designer reads versions 1 and 2, restores the contacts and recalculates the routes. For large projects it can omit the derived paths to keep the file compact. Browser autosave keeps the latest drawing on this device. Download a copy before clearing site data or switching browsers.</p>
+        <p>Reopen an exported mask ZIP directly with <strong>Import</strong>. The designer reads only the top-level <code>project.json</code> and regenerates the geometry. Changes made separately to the SVG, DXF or GDSII artwork stay outside the project.</p>
+        <p>Drag a contacts CSV onto the workspace or choose <strong>Import</strong>. It replaces the sites while retaining current routing and accessory settings. The two required columns are <code>x_um</code> and <code>y_um</code>. The following file places two contacts on one row.</p>
+        <pre>contact_id,x_um,y_um,shape,width_um,height_um,inner_um
+E1,0,0,ring,96,96,50
+E2,200,0,rectangle,40,60,0</pre>
+        <p>Optional fields include <code>rotation_deg</code>, <code>exit</code>, <code>layer</code>, <code>group</code>, <code>row</code> and <code>col</code>. Use unique IDs, shapes circle, ring, square, rectangle or ellipse, and an exit of auto, left, right, top or bottom. Layer 0 is automatic. Layers 1–4 lock the site. Missing size defaults to 40 µm and missing shape to circle. The netlist CSV is a connectivity report and lacks the complete site geometry.</p>
+      </section>
+      <section id="limits">
+        <h2>What the checks cover</h2>
+        <p>The review flags selected line and gap violations, close contacts and pads, missing routes, trace conflicts, shank and needle constraints, optical clearances and certain coating or channel overlaps. Conservative envelopes can flag rotated shapes that would clear in an exact polygon test. Select a finding to zoom to its example sites.</p>
+        <h3>Check the exported metal</h3>
+        <p>For a second check, download the <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/scripts/verify-designer-masks.py">GDSII verification script</a> and install the Python package <code>gdstk</code>. Save the script beside a complete mask ZIP and substitute your filename below.</p>
+        <pre>python3 verify-designer-masks.py my-masks.zip</pre>
+        <p>The reader merges touching metal on each plane of the DIE cell. It checks whether each pad shares a region with its contact, whether pads are shorted together and whether metal remains unassigned. It samples a point on the wall of each annulus. This check covers one copy at the drawn dimensions.</p>
+        <p>Separate reviews are needed for complete substrate coverage, dielectric access, process tone and alignment, material compatibility, packaging, electrical isolation, strain, thermal behavior and lifetime. These layouts do not predict neural selectivity, impedance, biological response, flow, irradiance or safe operating levels.</p>
+        <p class="note">A connected drawing can still require substantial redesign. Verify the mask geometry and connectivity in your process-specific CAD and rule-checking tools before using it for fabrication.</p>
+      </section>
+      <section id="sources">
+        <h2>References</h2>
+        <div class="sources">{papers.map((p,i)=><div id={p.id}>
+          <span>[{i+1}] {p.authors} · {p.year}</span>
+          <a href={p.url}>{p.title}</a><p>{p.takeaway}</p>
+        </div>)}</div>
+      </section>
+      <a class="return" href={home}>Return to the designer →</a>
+    </article>
+  </div>
 </Layout>
+
 <style>
-  .guide { margin-top: 14px; padding: 22px; border-radius:0; border: 1px solid var(--border); background: var(--panel); max-width: 960px; font-size: 19px; line-height: 1.7; }
-  .guide.guide h2 { font-family: var(--font-heading); font-size: var(--title-section); font-weight: 400; margin: 0 0 12px; line-height: 1.2; }
-  .guide.guide h3 { font-family: var(--font-heading); font-size: 24px; font-weight: 400; line-height: 1.4; margin: 6px 0 8px; }
-  .guide a { color: inherit; text-underline-offset: 3px; }
-  .guide p, .guide li { line-height: 1.7; }
-  .guide section { scroll-margin-top: 24px; padding: 26px 0; border-top: 1px solid var(--border); }
-  .top { margin: 0; font-size: 14px; }
-  .lede { margin: 14px 0 16px; opacity: 0.82; }
-  .contents { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .contents a { border: 1px solid var(--border); border-radius:0; padding: 5px 12px; font-size: 13px; text-decoration: none; background: var(--panel); }
-  .contents a:hover { border-color: var(--borderStrong); background: var(--panelHover); }
-  .table-scroll { overflow-x: auto; }
-  .guide table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 540px; }
-  .guide td, .guide th { text-align: left; vertical-align: top; border: 1px solid var(--border); padding: 10px 12px; }
-  .guide th { background: var(--panelStrong); font-weight: 400; font-style: italic; }
-  .guide td:first-child { width: 23%; }
-  .source { padding: 16px 0; border-top: 1px solid var(--border); scroll-margin-top: 24px; }
-  .source p { margin: 0; font-size: 14px; opacity: 0.85; }
-  .source-meta, .reviewed { font-size: 13px; opacity: 0.7; }
-  @media (max-width: 680px) { .guide { padding: 16px; } .guide.guide h2 { font-family: var(--font-heading); font-size: 28px; } }
+  .manual {display:grid;grid-template-columns:200px minmax(0,1000px);gap:clamp(24px,5vw,82px);justify-content:center;padding:36px 0;}
+  nav {align-self:start;position:sticky;top:24px;display:grid;gap:0;}
+  nav a {display:flex;gap:12px;align-items:center;font-size:15px;padding:10px 0;text-decoration:none;border-top:1px solid var(--accent);}
+  nav a:hover {background:var(--panelStrong);}
+  nav span,.examples span,.sources span {font:12px var(--font-heading);color:var(--muted);}
+  :global(body:has(.manual) .sim-hero-links a span) {display:none;}
+  :global(body:has(.manual) .sim-hero-links a::after) {content:"→";font:16px var(--font-body);}
+  :global(body:has(.manual) .sim-hero-intro) {text-align:left;}
+  .manual a.return {display:inline-block;text-decoration:none;background:var(--ink);color:var(--paper);padding:10px 14px;margin-top:10px;}
+  .manual a.return:hover {background:var(--muted);}
+  article {min-width:0;counter-reset:number;}
+  section {margin:0 0 38px;border-top:2px solid var(--rule);padding-top:16px;scroll-margin:20px;counter-increment:number;}
+  h2,h3,p {margin:0;text-align:left;}
+  h2 {font-size:clamp(24px,2.4vw,36px);font-weight:400;}
+  h2:before {content:counter(number,decimal-leading-zero) "  /  ";color:var(--muted);font-size:.65em;}
+  h3 {font-size:21px;margin-top:25px;font-weight:400;}
+  .manual p,.manual li,.manual dd,.manual td {line-height:1.56!important;}
+  p,li,dl,td {font-size:17px;}
+  p,li {margin-top:14px;max-width:85ch;}
+  .manual li {text-align:left;}
+  ol {padding-left:1.5em;}
+  .manual a {overflow-wrap:anywhere;}
+  .manual .note {background:var(--panelStrong);border-left:3px solid var(--accent);padding:15px 19px;font-style:italic;}
+  .examples {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0;}
+  .examples a {display:flex;flex-direction:column;gap:7px;text-decoration:none;border:1px solid var(--accent);padding-bottom:15px;}
+  .examples a:hover {border-color:var(--ink);background:var(--panelStrong);}
+  .examples a>*:not(.figure) {margin:0 12px;}
+  .examples strong {font:18px var(--font-heading);}
+  .examples small {font-size:14px;}
+  .figure {background:#152529;padding:10px;}
+  .figure :global(svg) {width:100%;height:165px;display:block;}
+  .examples .figure+span {margin-top:6px;}
+  .terms>div,.sources>div {border-bottom:1px solid var(--accent);padding:13px 0;scroll-margin-top:12px;}
+  .terms>div {display:grid;grid-template-columns:175px 1fr;gap:16px;}
+  dt,th {font-family:var(--font-heading);font-weight:400;}
+  dd {margin:0;}
+  details {margin-top:20px;border:1px solid var(--accent);padding:12px;}
+  summary {cursor:pointer;font-family:var(--font-heading);}
+  .scroll,pre {max-width:100%;overflow:auto;margin-top:18px;}
+  pre {padding:16px;background:var(--panelStrong);font-size:14px;}
+  code {font-size:14px;}
+  table {border-collapse:collapse;text-align:left;font-size:16px;}
+  th,td {padding:8px 11px;border:1px solid var(--accent);vertical-align:top;}
+  th {background:var(--panelStrong);}
+  td:first-child {min-width:120px;}
+  .sources a {display:block;font-size:17px;margin-top:7px;}
+  .sources p {font-size:15px;margin:6px 0 0;}
+  @media(max-width:1050px){
+    .manual {display:block;padding:22px 0;}
+    nav {position:static;display:flex;gap:8px 15px;flex-wrap:wrap;margin-bottom:18px;}
+    nav a {border:0;padding:5px 0;gap:6px;}
+    nav .return {margin-top:0;}
+  }
+  @media(max-width:730px){
+    .examples {grid-template-columns:repeat(2,minmax(0,1fr));}
+    .figure :global(svg) {height:135px;}
+    .terms>div {display:block;}
+    dd {margin-top:5px;}
+    p,li,dl,td {font-size:16px;}
+  }
 </style>

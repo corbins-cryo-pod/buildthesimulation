@@ -49,7 +49,9 @@ test('routed traces on a common plane maintain independent centerline clearance'
   for(let i=0;i<routes.length;i++)for(let j=0;j<i;j++){const a=routes[i],b=routes[j];if(a.layer!==b.layer)continue;let gap=Infinity;for(let x=1;x<a.points.length;x++)for(let y=1;y<b.points.length;y++)gap=Math.min(gap,segmentDistance(a.points[x-1],a.points[x],b.points[y-1],b.points[y]));assert.ok(gap>=r.width+r.gap-1e-5,`${a.contactId} / ${b.contactId}: ${gap}`);}
 });
 test('unresolved routes and direct collisions are explicit and reach checks / exports',()=>{
-  const contacts=generatePattern({...DEFAULT_PATTERN,rows:8,cols:8}),r={...DEFAULT_ROUTING,layers:1,arrangement:'left'},result=routeDesign(contacts,r),checks=checkDesign(contacts,r,result);assert.ok(checks.unconnected>0);assert.ok(checks.errors>0);
+  // An ordinary 150 µm grid can now escape to one bank. An 8 µm aisle
+  // cannot fit a 5 µm lead plus two 5 µm clearances, even on a fresh plane.
+  const contacts=generatePattern({...DEFAULT_PATTERN,rows:8,cols:8,pitchX:48,pitchY:48}),r={...DEFAULT_ROUTING,layers:1,arrangement:'left'},result=routeDesign(contacts,r),checks=checkDesign(contacts,r,result);assert.ok(checks.unconnected>0);assert.ok(checks.errors>0);
   const svg=exportSvg(contacts,r,result,'metal',1);assert.equal((svg.match(/<polyline/g)||[]).length,checks.routed);assert.match(exportNetlist(contacts,result),/unrouted/);
   const directR={...r,style:'straight'},direct=routeDesign(contacts,directR);assert.ok(direct.routes.some(t=>t.status==='conflict'));assert.ok(checkDesign(contacts,directR,direct).conflicts>0);
 });
