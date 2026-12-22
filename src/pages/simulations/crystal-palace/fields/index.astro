@@ -1,92 +1,178 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../lib/crystal-palace/fields/desk.css';
+import '../../../../lib/crystal-palace/fields/selectivity.css';
 import {limits} from '../../../../lib/crystal-palace/fields/geometry.js';
-const groups=[
-  [['x','X · µm'],['y','Y · µm'],['z','Z · µm']],
-  [['spin','Spin · °'],['tilt','Tilt · °'],['slice','Slice Z · µm']],
-  [['drive','Drive · µA',.1],['phase','Phase · µs',10],['input','Input · nA',.1],['sigma','Tissue · S/m',.01]]
-];
+const pose=[[['x','X · µm'],['y','Y · µm'],['z','Z · µm']],[['spin','Spin · °'],['tilt','Tilt · °'],['slice','Slice Z · µm']]];
+const modes=[['stim','Stimulation'],['record','Recording'],['selectivity','Selectivity']];
 ---
-<Layout pageTitle="Neural electric fields" compactHeader={true} wide={true} description="Place a probe beside a neuron and compare extracellular measurements with passive membrane polarization at the same physical scale.">
-  <section class="ef" data-fields>
+<Layout pageTitle="Neural Stimulation and Selectivity Laboratory" wide={true} compactHeader={true}
+  description="Position one probe, inspect electric fields and passive membrane changes, record extracellular signals and compare active responses in neighboring cortical neurons.">
+  <section class="ef sel" data-fields>
     <header>
-      <div><a class="ef-label" href="/simulations/crystal-palace/">Crystal Palace / Simulation Laboratory</a>
-        <h1>Neural electric fields</h1></div>
-      <div class="ef-switch" role="group" aria-label="Experiment">
-        <button data-mode="stim" aria-pressed="true">Stimulation</button>
-        <button data-mode="record" aria-pressed="false">Recording</button>
+      <h1>Neural Stimulation and Selectivity Laboratory</h1>
+      <div class="ef-toolbar">
+        <a class="ef-label" href="/simulations/crystal-palace/">← Crystal Palace</a>
+        <div class="ef-switch" role="group" aria-label="Experiment">
+          {modes.map(([mode,label])=><button data-mode={mode} aria-pressed={mode==='stim'?'true':'false'}>{label}</button>)}
+        </div>
+        <a href="/simulations/neuron-selectivity/verification/">Verify the baseline</a>
       </div>
     </header>
     <div class="ef-grid">
       <div class="ef-work">
         <div class="ef-view">
-          <canvas data-scene data-bts-preserve-backdrop aria-label="Neuron and device in micrometers. Drag the probe to move it or drag the background to rotate."></canvas>
-          <span class="ef-tag ef-pad"></span><span class="ef-tag ef-target"></span><span class="ef-tag ef-ref"></span>
-          <div class="ef-legend"><span data-map></span><i></i><span data-max></span></div>
+          <canvas data-scene data-bts-preserve-backdrop aria-label="Neuron and electrode in micrometers. Drag the probe to move it or drag the background to rotate."></canvas>
+          {Array.from({length:8},(_,i)=><span hidden class={'ef-tag '+(['ef-pad','','ef-ref',''][i]??'sel-other')}></span>)}
           <div class="ef-controls" role="group" aria-label="Frame the scene">
-            <button data-focus="pair">Contact + cell</button><button data-focus="cell">Neuron</button><button data-focus="all">Full assembly</button>
+            <button data-focus="group" data-active hidden>Group</button><button data-focus="pair">Contact</button><button data-focus="cell">Neuron</button><button data-focus="all">Assembly</button>
           </div>
-          <span class="ef-scale"></span><span class="ef-hint">Drag probe to move · Orbit on background · Pinch to zoom</span>
-          <div role="status" data-status>Preparing cell…</div>
+          <div class="ef-legend" hidden><span data-map></span><i></i><span data-max></span></div>
+          <span class="ef-scale"></span><span class="ef-hint">Drag probe · Pick pad or branch · Orbit on background</span>
+          <div role="status" data-status>Loading neuron…</div>
         </div>
-        <div class="ef-readouts">
-          <div><span>Center distance</span><b data-distance></b></div>
+        <div class="sel-pulse" data-active hidden>
+          <div class="ef-strip"><strong data-design>Pulse</strong><span data-preview></span></div>
+          <div data-phases class="ef-row" aria-label="Inspect a phase"></div>
+          <div data-currents></div>
+        </div>
+        <div class="ef-readouts" data-passive>
+          <div><span>Center distance</span><b data-separation></b></div>
           <div><span data-field-title></span><b data-field></b></div>
           <div><span data-metric></span><b data-reading></b></div>
         </div>
+        <div class="ef-readouts" data-active hidden>
+          <div><span>Target soma</span><b data-target>—</b></div>
+          <div><span>Neighbor APs</span><b data-count>—</b></div>
+          <div><span>Target crossing</span><b data-latency>—</b></div>
+        </div>
         <div class="ef-scope">
           <div class="ef-strip"><strong data-trace></strong><span data-peak></span></div>
-          <canvas data-plot aria-label="Time response over three milliseconds. Use the time slider to inspect a sample."></canvas>
-          <div class="ef-scrub">
+          <canvas data-plot aria-label="Voltage response"></canvas>
+          <div data-key data-active hidden class="ef-row"></div>
+          <div class="ef-scrub" data-passive>
             <button data-peak-button>Peak</button>
             <input name="frame" aria-label="Sample time in steps of 0.01 milliseconds" type="range" min="0" max="300" value="40" />
             <output data-time></output>
           </div>
         </div>
       </div>
-      <aside>
-        <label>Neuron<select name="cell"></select></label>
-        <label>Device<select name="device"></select></label>
+      <aside aria-label="Experiment settings">
+        <div class="ef-strip"><strong>01 &nbsp; Neuron</strong><span data-specimen></span></div>
+        <select name="cell" aria-label="Target specimen"></select>
         <div class="ef-row">
-          <label>Contact<select name="site"></select></label>
-          <label><span data-return></span><select name="ref"></select></label>
-        </div>
-        <div class="ef-note" data-dim></div>
-        <div class="ef-strip ef-rule"><strong>Placement</strong><button data-center>Align to target</button><button data-reset>Reset</button></div>
-        {groups.map((group,i)=><Fragment>
-          {i===2 && <div class="ef-strip ef-rule"><strong data-experiment></strong></div>}
-          <div class="ef-row">{group.map(([key,label,step])=>
-            <label>{label}<input name={key} type="number" min={limits[key][0]} max={limits[key][1]} step={step??1}/></label>
-          )}</div>
-        </Fragment>)}
-        <div class="ef-row">
+          <label data-passive>Neighbor at +X<select name="neighbor"><option value="0">None</option>
+            {[25,50,100,150,250,500,1000].map(n=><option value={n}>{n} µm</option>)}
+          </select></label>
+          <label data-active hidden>Step · µs<select name="dt"><option value="0.005">5</option><option value="0.0025">2.5</option></select></label>
           <label>Display<select name="layer">
             <option value="voltage">Potential</option><option value="field">Field strength</option><option value="membrane">Membrane ΔV</option><option value="off">Anatomy only</option>
           </select></label>
-          <label>Neighbor at +X<select name="neighbor"><option value="0">None</option>
-            {[25,50,100,150,250,500,1000].map(n=><option value={n}>{n} µm</option>)}
-          </select></label>
         </div>
-        <div class="ef-strip ef-rule"><strong data-focus-label></strong><button data-soma>Reset target</button></div>
-        <div class="ef-note" data-tip></div>
+        <label data-active hidden>Neighbor specimen<select name="other"></select></label>
+        <div class="ef-row" data-active hidden>
+          <label>Neighbors<select name="count"><option>1</option><option>2</option><option>4</option></select></label>
+          <label>Radius · µm<input type="number" name="spacing" min="20" max="1000" step="any"/></label>
+          <label>Angle · °<input type="number" name="angle" min="-180" max="180" step="any"/></label>
+        </div>
+        <div class="ef-strip sel-aim"><span data-aim></span><button data-soma>Reset target</button><button data-axon data-active hidden>Axon</button></div>
+        <div class="ef-note" data-unavailable hidden>Active trials require a fitted cortical neuron. <button data-example>Load cortical example</button></div>
+        <div class="ef-strip ef-rule"><strong>02 &nbsp; Probe</strong><span data-distance></span></div>
+        <select name="device" aria-label="Device geometry"></select>
+        <div class="ef-row">
+          <label>Contact<select name="site"></select></label>
+          <label><span data-return>Return</span><select name="ref"></select></label>
+        </div>
+        <div class="ef-note" data-dim></div>
+        <details open>
+          <summary>Position and orientation</summary>
+          {pose.map(row=><div class="ef-row">{row.map(([key,label])=><label>{label}<input type="number" name={key} min={limits[key][0]} max={limits[key][1]}/></label>)}</div>)}
+          <div class="ef-row ef-place"><button data-center>Align to target</button><button data-reset>Reset position</button></div>
+        </details>
         <div class="ef-note" data-conflict></div>
-        <a data-to-selectivity href="/simulations/crystal-palace/selectivity/">Test cortical selectivity ↗</a>
-        <a href="/simulations/neuron-selectivity/verification/">Verify the three-cell experiment ↗</a>
-        <div class="ef-actions"><button data-csv>Export CSV</button><a data-room>Project in lab ↗︎</a></div>
+        <div class="ef-strip ef-rule"><strong data-experiment>Biphasic pulse</strong><span data-charge></span></div>
+        <div class="ef-row" data-active hidden>
+          <label class="sel-wide">Pattern<select name="pattern"></select></label>
+          <label>Lead sign<select name="reverse"><option value="0">Negative</option><option value="1">Positive</option></select></label>
+        </div>
+        <div class="ef-row">
+          <label>Drive · µA<input name="amp" type="number" min="0" max="20" step="any"/></label>
+          <label>Width · µs<input name="phase" type="number" min="20" max="1000" step="10"/></label>
+          <label hidden>Input · nA<input name="input" type="number" min="0" max="5" step="any"/></label>
+          <label>Tissue · S/m<input name="sigma" type="number" min=".05" max="2" step="any"/></label>
+        </div>
+        <div class="ef-note" data-tip></div>
+        <div class="sel-runs" data-active hidden>
+          <button data-run="single" disabled>Test pulse</button><button data-run="compare" disabled>Compare all 5</button>
+          <button data-run="sweep" disabled>Find window</button><button data-run="jitter" disabled>Shift ±5 µm</button>
+          <button data-run="check" disabled>Check both time steps</button>
+        </div>
+        <div class="ef-strip sel-progress" data-active hidden><span data-progress role="status"></span><button data-cancel hidden>Cancel</button></div>
+        <div class="ef-actions" data-active hidden><button data-example>Load example</button><button data-export disabled>Export JSON</button></div>
+        <div class="ef-actions" data-passive><button data-csv>Export CSV</button><a data-room>Project in lab</a></div>
       </aside>
     </div>
-    <p class="ef-caption" data-caption></p>
-    <details>
-      <summary>Geometry, sources and model limits</summary>
-      <p><a data-cell-source>Neuron model</a> · <span data-cell-note></span></p>
-      <p><a data-device-source>Device geometry</a> · <span data-device-note></span></p>
-      <p>All models share micrometers. X, Y and Z position a fixed anchor pad. Spin rotates about Z after tilt about Y. The distance readout connects the chosen contact center and compartment center. A placement warning flags possible intersections. Hold Shift and drag to orbit over a large device. Geometry remains editable and tissue is never displaced.</p>
-      <p>Membrane ΔV colors the primary neuron by its local voltage change from rest. The XY slice samples extracellular potential relative to infinity or electric field magnitude. Arrows show the in-plane field direction. Colors use a compressed scale with a new maximum at each sample. A hidden slice leaves the electrical calculation unchanged. The neighbor trace runs the same experiment separately at a translated position. The slice always shows the primary experiment. Field components in the CSV refer to the primary target center during stimulation and the sensing pad center during recording.</p>
-      <p>Recording uses a prescribed inward membrane current at the selected compartment with a 0.2 ms rise to peak. All outward membrane currents, including capacitive return, contribute to the contact average. A second contact subtracts its voltage. Stimulation uses a cathodic-first, charge-balanced rectangular pulse and reports the passive voltage change from rest. The two phases have equal width. Drive starts at 0.2 ms. Samples describe the interval just completed.</p>
-      <p>The model assumes a uniform infinite conductor and ideal contacts. Finite pad samples and compartment radii soften the near field. It omits substrate shielding, electrode impedance, tissue boundaries, noise and active ion channels. Driving a recording probe here is a hypothetical geometry test. Results cannot establish firing thresholds, hardware capability or safe use.</p>
-      <p><a href="/models/cortex/human-eap/LICENSE.txt">Allen Institute license</a> · <a href="/models/cortex/human-epilepsy/LICENSE.txt">Basket cell license</a> · <a href="https://doi.org/10.3389/fninf.2013.00041">Extracellular forward modeling</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/22036892/">Electrical stimulation modeling</a> · <a href="/simulations/crystal-palace/anatomy/" data-atlas>Anatomy atlas</a></p>
-    </details>
+    <div data-passive>
+      <p class="ef-caption" data-caption></p>
+      <details>
+        <summary>Geometry, sources and passive model limits</summary>
+        <p><a data-cell-source>Neuron model</a> · <span data-cell-note></span></p>
+        <p><a data-device-source>Device geometry</a> · <span data-device-note></span></p>
+        <p>All models share micrometers. X, Y and Z position a fixed anchor pad. Spin rotates about Z after tilt about Y. The distance readout connects the chosen contact center and compartment center. A placement warning flags possible intersections. Hold Shift and drag to orbit over a large device. Geometry remains editable and tissue is never displaced.</p>
+        <p>Membrane ΔV colors the primary neuron by its local voltage change from rest. The XY slice samples extracellular potential relative to infinity or electric field magnitude. Arrows show the in-plane field direction. Colors use a compressed scale with a new maximum at each sample. A hidden slice leaves the electrical calculation unchanged. The neighbor trace runs the same experiment separately at a translated position. The slice always shows the primary experiment. Field components in the CSV refer to the primary target center during stimulation and the sensing pad center during recording.</p>
+        <p>Recording uses a prescribed inward membrane current at the selected compartment with a 0.2 ms rise to peak. All outward membrane currents, including capacitive return, contribute to the contact average. A second contact subtracts its voltage. Stimulation uses a cathodic-first, charge-balanced rectangular pulse and reports the passive voltage change from rest. The two phases have equal width. Drive starts at 0.2 ms. Samples describe the interval just completed.</p>
+        <p>The model assumes a uniform infinite conductor and ideal contacts. Finite pad samples and compartment radii soften the near field. It omits substrate shielding, electrode impedance, tissue boundaries, noise and active ion channels. Driving a recording probe here is a hypothetical geometry test. Results cannot establish firing thresholds, hardware capability or safe use.</p>
+        <p><a href="/models/cortex/human-eap/LICENSE.txt">Allen Institute license</a> · <a href="/models/cortex/human-epilepsy/LICENSE.txt">Basket cell license</a> · <a href="https://doi.org/10.3389/fninf.2013.00041">Extracellular forward modeling</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/22036892/">Electrical stimulation modeling</a> · <a href="/simulations/crystal-palace/anatomy/" data-atlas>Anatomy atlas</a></p>
+      </details>
+    </div>
+    <div data-active hidden>
+      <div class="sel-note"><span data-description></span> <span data-surrogate></span></div>
+      <div class="sel-report">
+        <div>
+          <h2 data-results>Trial record</h2>
+          <p data-summary></p>
+          <div class="sel-table"><table><thead><tr><th>Inspect trial</th><th>µA</th><th>Target</th><th>Other APs</th><th>Outcome</th></tr></thead><tbody data-rows></tbody></table></div>
+          <p data-empty>Choose a test. Each run starts with a zero-current control.</p>
+        </div>
+        <div>
+          <h2>Cell responses</h2>
+          <p data-detail></p>
+          <div class="sel-table"><table><thead><tr><th>Cell</th><th>Peak mV</th><th>First crossing</th><th>Soma AP</th><th>Recovery</th></tr></thead><tbody data-cells></tbody></table></div>
+          <p data-reason></p>
+        </div>
+      </div>
+      <p class="ef-caption">Model experiment only. A somatic AP is an action-potential-like voltage waveform. Local means a compartment crossed −25 mV without a qualifying somatic AP. An asterisk marks a crossing during the pulse. Neither establishes axonal propagation, hardware capability or safe use.</p>
+      <h2>Experiments in selectivity</h2>
+      <div class="sel-ideas">
+        <article><h3>Challenge the quiet neighbors</h3>
+          <p>Bring the same two cells closer. Does either soma respond, or does a branch cross first? Then rotate the pair around the target to separate distance from arbor shape.</p>
+          <button data-idea="close">Set radius to 80 µm</button></article>
+        <article><h3>Steer around a branch</h3>
+          <p>Select a target compartment. Search local returns for less passive depolarization in the neighbors, then compare all five patterns in the active model. A larger passive difference can still lose the target.</p>
+          <button data-idea="steer">Aim at the proximal axon</button></article>
+        <article><h3>Separate space from time</h3>
+          <p>Split and switching returns deliver equal net charge to each pad over each half of the pulse. Change when each return carries current and compare their somatic responses at the same drive.</p>
+          <button data-idea="switch">Inspect switching returns</button></article>
+      </div>
+      <details>
+        <summary>How to interpret the window and placement tests</summary>
+        <p>Find window uses Drive as its upper bound. It samples zero, ten evenly spaced amplitudes and the quarter and three-quarter points, then bisects each first observed somatic transition twice if possible. The interval runs from the last sampled non-event to the first sampled event. The gap subtracts the target interval from the earliest neighbor interval. A positive lower bound favors the target under a monotonic response assumption. Unsampled events can be missed.</p>
+        <p>A control with a crossing, a possible device intersection, an unresolved response or a detected reversal blocks a window estimate. Crossing during a pulse can reflect direct forcing. Check both time steps compares the same nominal pulse at 5 and 2.5 µs, with independent zero-current controls. The passive search uses the selected step in both runs. Agreement alone does not establish numerical convergence. For a placement test, the nominal contact weights stay fixed while the entire probe moves by ±5 µm along X, Y and Z separately. The six shifts sample sensitivity along the axes.</p>
+        <p>Click any trial to inspect its actual field and traces. The controls retain the nominal setup. The aim point sets the objective of the steered return search. All tests evaluate the target soma. Choose a phase to see the signed current at each contact. The color range rescales for every XY slice and uses nonlinear compression. Gold pads sink current and violet pads source it. The gold ring identifies the selected pad. X, Y and Z move a fixed device anchor. The angle rotates the ring of neighbor somata while preserving each arbor’s orientation.</p>
+      </details>
+      <details>
+        <summary>Model assumptions, evidence and data sources</summary>
+        <p><a data-cell-source>Target specimen</a> · <a data-other-source>Neighbor specimen</a> · <a data-device-source>Device geometry</a> · <a href="/models/cortex/human-eap/LICENSE.txt">Allen Institute license</a> · <a href="/models/cortex/human-epilepsy/LICENSE.txt">Basket cell license</a></p>
+        <p>Each cortical fit uses its active ion channels, 10 µm morphology discretization and a synthetic 60 µm axon stub. Cells respond independently to the same extracellular drive. Their positions are synthetic. The simulation omits synapses, passing axons, mutual electrical coupling, cell packing, tissue boundaries, probe shielding and electrode impedance. Surface samples approximate finite contacts in a uniform infinite conductor. Distant return means a reference at infinity.</p>
+        <p>After 100 ms of conditioning, each 12 ms simulation starts from the same state with pulse onset at 0.2 ms. A somatic event requires an upward crossing of −25 mV, a peak of at least 0 mV within 3 ms and recovery below −40 mV. First crossing includes all physical compartments. All event checks use the integration step. The plot samples live runs every 25 µs and the example every 50 µs.</p>
+        <p>Published experiments motivate the comparisons. See <a href="https://pubmed.ncbi.nlm.nih.gov/30523958/">local returns in primate retina</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/41615801/">three-electrode steering in retina</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/34710857/">avoiding passing retinal axons</a> and <a href="https://www.nature.com/articles/srep31332">subcellular targeting in cultured cortical neurons</a>. These studies do not validate the thresholds of this cortical simulation.</p>
+      </details>
+      <details>
+        <summary>Future methods to test · electrothermal overlap and microcoils</summary>
+        <p><strong>Hybrid electrothermal stimulation.</strong> Can a narrow thermal perturbation bias excitability only where it overlaps a broader electric field? A future model would solve transient heat diffusion and temperature-dependent membrane dynamics. Compare heat alone, current alone, aligned inputs and spatially offset inputs. Reject the hypothesis if the neighbor threshold falls as far as the target’s. <a href="https://pubmed.ncbi.nlm.nih.gov/23186608/">Duke et al.</a> measured muscle force in a rat sciatic nerve study, a different endpoint from single-cell selectivity.</p>
+        <p><strong>Directional microcoils.</strong> Could rotation spare a nearby passing fiber? Compare induced fields along each cable segment while rotating a coil relative to the target axon and crossing fibers. This needs a vector field solver and extended axons. <a href="https://pubmed.ncbi.nlm.nih.gov/27957537/">Lee et al.</a> studied implantable cortical microcoils. Both ideas here are proposals for future simulations.</p>
+      </details>
+    </div>
     <noscript>Enable JavaScript to run the field experiment.</noscript>
   </section>
 </Layout>

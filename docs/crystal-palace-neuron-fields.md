@@ -1,16 +1,25 @@
-# Crystal Palace · Neural electric fields
+# Crystal Palace · Neural Stimulation and Selectivity Laboratory
 
-Open **Simulations → Neural electric fields**, **Simulation Laboratory → Neural electric fields**, the Anatomy atlas link or a participating device's model section. The route is `/simulations/crystal-palace/fields/`. The default experiment pairs human cortical specimen 571654895 with a Neuropixels 1.0 shank. All device drives are hypothetical. Using a recording contact as a current source here makes no claim about support for stimulation on the physical device.
+Open **Simulations → Neural Stimulation and Selectivity Laboratory**, **Simulation Laboratory → Neural stimulation and selectivity**, the Anatomy atlas link or a participating device's model section. The route is `/simulations/crystal-palace/fields/`. The default experiment pairs human cortical specimen 571654895 with a Neuropixels 1.0 shank. All device drives are hypothetical. Using a recording contact as a current source here makes no claim about support for stimulation on the physical device.
 
 ## Try a spatial comparison
 
 1. Pick a branch or the soma. Choose a contact by name or click its face. The reference electrode is also the return in stimulation mode. **Distant** places that electrode at infinity.
 2. Drag the probe to move it in the camera plane. Release to solve. Drag the background to orbit, right-drag to pan and pinch or scroll to zoom. Hold Shift while dragging on a large substrate to orbit. Use the position controls for exact offsets.
-3. **Contact + cell** frames the chosen pair. **Align to target** translates the contact to the target's X and Y coordinates and restores a nominal Z offset. **Neuron** and **Full assembly** change only the camera.
+3. **Contact** frames the chosen pair. **Align to target** translates the contact to the target's X and Y coordinates and restores a nominal Z offset. **Neuron** and **Assembly** change only the camera.
 4. Under **Display**, compare extracellular potential, field magnitude and membrane polarization. Move the trace cursor across the two phases. **Peak** returns to the sample with the largest absolute primary reading, retaining its sign.
 5. Set **Neighbor at +X** to 100 µm. Compare the primary trace with an identical translated cell at the corresponding compartment. These are independent trials. They have no synapses or electrical coupling to each other. The electrode and coordinate system stay fixed.
 6. Switch to **Recording** with the same geometry. Compare a local reference with a distant reference. Export the traces or copy the address to reproduce the experiment. Peak selection uses frame −1. The URL omits camera position.
-7. **Project in lab** transfers the configuration to a common cropped volume. In **Holograms → Field controls**, shift the device in 10 µm steps, change modes or change the display. The control station shows the primary reading. Grips move and magnify the entire window without changing the physical distances. **Neural electric fields** above the room returns the selected settings to the desk.
+7. **Project in lab** transfers the configuration to a common cropped volume. In **Holograms → Field controls**, shift the device in 10 µm steps, change modes or change the display. The control station shows the primary reading. Grips move and magnify the entire window without changing the physical distances. **Neural stimulation and selectivity** above the room returns the selected settings to the desk.
+
+## Compare passive and active responses
+
+Select **Selectivity** with any fitted human cortical neuron. The same target, contact pair, probe pose, conductivity, aim, slice and nominal pulse width carry over. The passive neighbor is a translated copy on +X. Active trials can place one, two or four neighbors at a chosen radius and angle and can use a different reconstruction. Choose **Load example** to inspect the saved five-pattern comparison, or open [the active example](/simulations/crystal-palace/fields/?mode=selectivity). The old `/simulations/crystal-palace/selectivity/` URL transfers its query and fragment to the unified page.
+
+- **Stimulation** uses the selected return with a negative first phase. **Selectivity** also offers split, steered, switching and slow-recharge designs and reversed polarity. Use the selected return and negative lead sign for a matched comparison. Passive drive is limited to 20 µA and active drive to 0.01–100 µA. A value outside the other mode's range stays saved when switching modes. Editing the displayed drive changes the nominal value.
+- **Test pulse** computes a zero-current control and an active trial. **Compare all 5**, **Find window**, **Shift ±5 µm** and **Check both time steps** vary the stated parameter. Inspect a row and its phases to see the actual currents, field and traces. The controls retain the nominal setup. Export the results as JSON before changing the experiment.
+- Switching away stops a running study and retains completed rows. Changing the physical setup or pulse clears those results. Camera, layer, slice and recording-only changes preserve the active record. The address saves the setup. Reloading it does not restore live results.
+- Active trials use fitted channels and a synthetic proximal axon. A somatic action potential alone does not establish propagation. The retinal, auditory and peripheral nerve examples support passive stimulation and recording only.
 
 ## Geometry
 
@@ -20,7 +29,7 @@ Cortical cells use all sixteen existing human reconstructions with the 10 µm di
 
 The intersection test checks piecewise centerlines against substrate boxes expanded by the larger endpoint radius. It is deliberately conservative at tapered tips and rounded cuff corners. A warning leaves the math available for inspection. The simulation does not model deformation, insertion, intercellular collisions or displaced tissue.
 
-## Electrical model
+## Passive electrical model
 
 For a contact sample and a compartment separated by displacement **r** in µm, the transfer coefficient in µV/nA (equivalently mV/µA) is
 
@@ -39,4 +48,4 @@ This is a homogeneous, isotropic, unbounded, quasistatic approximation. Softenin
 
 Background reading includes [Lindén et al. on extracellular forward modeling](https://doi.org/10.3389/fninf.2013.00041) and [Joucla and Yvert on stimulation modeling](https://pubmed.ncbi.nlm.nih.gov/22036892/). The smoothing, synthetic input, placement and display choices here are specific to this experiment.
 
-Run `node --test tests/palace-neuron-fields.mjs` to check units, the electric field gradient, transforms for every pad, passive cable conservation, charge balance, reciprocity, voltage scaling, saved settings and room projection. These tests check implementation consistency. They do not establish experimental validation.
+Run `node --test tests/palace-neuron-fields.mjs tests/palace-unified-lab.mjs tests/palace-selectivity-*.mjs` to check units, the electric field gradient, transforms for every pad, passive cable conservation, charge balance, reciprocity, voltage scaling, saved settings and room projection. These tests check implementation consistency. They do not establish experimental validation.

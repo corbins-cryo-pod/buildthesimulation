@@ -30,14 +30,14 @@ export const simulationIndexGroups = [
         desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
       },
       {
-        title: "Single-neuron selectivity",
-        href: "/simulations/crystal-palace/selectivity/",
-        desc: "Compare active cortical responses to five pulse patterns. Measure how moving the probe changes recruitment of nearby neurons."
-      },
-      {
-        title: "Neural electric fields",
+        title: "Neural Stimulation and Selectivity Laboratory",
         href: "/simulations/crystal-palace/fields/",
-        desc: "Place a device beside a neuron at the same scale. Compare the recording and passive stimulation response as the contacts move."
+        desc: "Explore electric fields, passive responses and recording. Test single-neuron selectivity with five pulse patterns in the same geometry.",
+        sections: [
+          { title: "Stimulation", href: "/simulations/crystal-palace/fields/?mode=stim" },
+          { title: "Recording", href: "/simulations/crystal-palace/fields/?mode=record" },
+          { title: "Selectivity", href: "/simulations/crystal-palace/fields/?mode=selectivity" }
+        ]
       },
       {
         title: "Cortical Stimulation Laboratory",

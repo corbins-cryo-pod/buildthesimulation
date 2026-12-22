@@ -35,6 +35,10 @@ export function parseSetup(search){
 export async function population(state,readAsset){
   const cell=await loadCell(state.cell,readAsset);
   const other=state.other==='copy'?cell:await loadCell(state.other,readAsset);
+  return arrangePopulation(state,cell,other);
+}
+
+export function arrangePopulation(state,cell,other){
   return [{cell,offset:[0,0,0]},...Array.from({length:state.count},(_,i)=>{
     const a=(state.angle/180+2*i/state.count)*Math.PI;
     return {cell:other,offset:[Math.cos(a),Math.sin(a),0].map(v=>Math.round(v*state.spacing*1e6)/1e6)};

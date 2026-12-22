@@ -1,5 +1,5 @@
 import {makeActiveMorphology} from '../../cortex/active-morphology.js';
-import {loadActiveModel} from '../../cortex/model-library.js';
+import {loadActiveModel} from '../../cortex/browser-models.js';
 import {modelRegistry} from '../../cortex/model-registry.js';
 import {createNerveModel} from '../../cochlear/nerve.js';
 import {morphology, layersAt, cellWorld} from '../../retina-lab/anatomy.mjs';

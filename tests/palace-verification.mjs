@@ -104,11 +104,12 @@ test('sampled CSV preserves phase areas, 0.2 ms onset and independent differenti
   }
 });
 
-test('simulation directory, tour and both existing labs expose the verification view',async()=>{
+test('simulation directory, tour and unified laboratory expose the verification view',async()=>{
   const href='/simulations/neuron-selectivity/verification/';
   assert.equal(simulationIndexGroups.flatMap(g=>g.entries).filter(e=>e.href===href).length,1);
   assert.match(await readFile('public/simulations/neuron-selectivity/index.html','utf8'),/href="\.\/verification\/"/);
-  for(const lab of ['fields','selectivity'])
-    assert.ok((await readFile('src/pages/simulations/crystal-palace/'+lab+'/index.astro','utf8')).includes(href));
+  const lab=await readFile('src/pages/simulations/crystal-palace/fields/index.astro','utf8');
+  assert.ok(lab.includes(href));
+  assert.ok(lab.indexOf(href)<lab.indexOf('data-active'),'verification stays accessible above both experiments');
   assert.ok((await readFile('src/pages'+href+'index.astro','utf8')).includes('data-verification'));
 });

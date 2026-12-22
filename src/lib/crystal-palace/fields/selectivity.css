@@ -1,6 +1,5 @@
 .sel{padding-bottom:2.5rem}
-.sel header .ef-row{flex-wrap:wrap}
-.sel a{color:inherit;text-underline-offset:3px}
+.sel a:not([data-room]){color:inherit;text-underline-offset:3px}
 .sel .ef-view{min-height:clamp(380px,45vh,650px)}
 .sel .ef-grid{grid-template-columns:minmax(0,1fr) clamp(350px,30%,405px)}
 .sel .ef-tag.sel-other{color:#dfdcd0}
@@ -14,7 +13,7 @@
 .sel [data-phases] button{min-width:0;flex-basis:auto;line-height:1.15;padding:.4rem .2rem;font-size:.96rem}
 .sel [data-phases] button[aria-pressed=true]{background:#285044;border-color:var(--mint);color:var(--mint)}
 .sel [data-currents]{color:var(--brass);white-space:pre-wrap}
-.sel [data-plot]{height:145px;cursor:default}
+.sel.is-active [data-plot]{height:145px;cursor:default}
 .sel [data-key]{margin-top:.55rem;gap:.5rem 1.4rem;flex-wrap:wrap}
 .sel .ef-readouts div{padding:.55rem 1rem}
 .sel aside{gap:.46rem;padding:.95rem 1.05rem}
@@ -56,7 +55,6 @@
 }
 @media(max-width:850px){
   .sel .ef-grid,.sel-ideas{grid-template-columns:minmax(0,1fr)}
-  .sel header .ef-row{gap:.45rem}
   .sel .ef-readouts div{padding:.6rem .45rem}
   .sel .ef-hint{max-width:54%}
   .sel .sel-pulse{padding:.6rem}

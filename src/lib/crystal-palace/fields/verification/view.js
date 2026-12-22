@@ -75,7 +75,7 @@ export function mount(root){
     el('results').hidden=false;
     put('kind',kind+' · simulation');
     el('save').disabled=select.disabled=false;
-    el('open').href='/simulations/crystal-palace/selectivity/?'+new URLSearchParams({amp:inputs.ampUa,sigma:inputs.sigmaSm});
+    el('open').href='/simulations/crystal-palace/fields/?'+new URLSearchParams({mode:'selectivity',amp:inputs.ampUa,sigma:inputs.sigmaSm});
     put('hits',s.targetOnly+' / '+s.positions);
     const passed=s.comparisons.filter(c=>c.pass).length;
     put('check',s.agreement===null?'Not run':passed+' / '+s.comparisons.length+' passed');
