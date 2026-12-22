@@ -2,7 +2,7 @@
 title: "StimDust ultrasonic nerve stimulator,2020"
 order: 111
 pubDate: 2026-10-07
-updatedDate: 2026-11-30
+updatedDate: 2026-12-22
 device_id: "BTSD-ACAD-0070"
 interface_class: "pni"
 status: "preclinical"
@@ -154,6 +154,10 @@ No chronic implanted lifetime, hermetic-package qualification or clinical effica
 ## Model boundary
 
 The 3D plate shows the published tissue-facing electrode pair and board section. The cuff, ultrasound transmitter and complete IC are not reconstructed. Dimensions from earlier prototypes are not promoted into fabrication CAD for the 2020 mote.
+
+## Related research: ultrasound-powered brain stimulation
+
+Zhang and colleagues built a separate implant that uses an acoustic grating to pass two ultrasound frequencies and convert the incoming energy into electrical pulses of opposite polarity. They tested stimulation of the fornix in a rat model of Alzheimer's disease. This is preclinical evidence from a different implant, not a StimDust specification or evidence of human benefit. [Zhang et al., Nature Communications, Dec 21, 2026](https://www.nature.com/articles/s41467-026-81256-3).
 
 ## References
 
