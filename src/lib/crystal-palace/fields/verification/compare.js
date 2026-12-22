@@ -1,4 +1,4 @@
-// Numerical checks for a fixed three-cell experiment. A finer run supplies a
+// Numerical checks for a fixed population. A finer run supplies a
 // comparison waveform, never a measurement. Do not shift or resample traces.
 export const limits=Object.freeze({
   eventTimeMs:.1,
@@ -16,7 +16,7 @@ function finiteVector(v,n){
   return true;
 }
 
-function validate(run,label,grid,issues){
+function validate(run,label,grid,issues,cellCount){
   if(run?.valid!==true){
     issues.push(label+' trial is invalid or incomplete.');
     return;
@@ -30,8 +30,8 @@ function validate(run,label,grid,issues){
   // Neural samples represent completed intervals. Soma traces also include t=0.
   if(!finiteVector(run.neuralUv,intervals))
     issues.push(label+' neural trace must contain 480 finite interval samples.');
-  if(!Array.isArray(run.cells)||run.cells.length!==3){
-    issues.push(label+' trial requires a target and two neighbors.');
+  if(!Array.isArray(run.cells)||run.cells.length!==cellCount){
+    issues.push(label+' trial requires a target and '+(cellCount-1)+' neighbors.');
     return;
   }
   for(const [i,cell] of run.cells.entries()){
@@ -64,13 +64,13 @@ function difference(a,b){
   return {maximum,rms:maximum*Math.sqrt(sum/a.length)};
 }
 
-export function compare(a,b){
+export function compare(a,b,cellCount=3){
   const issues=[];
   const failed={pass:false,issues,maxTimingMs:null,maxRmsMv:null,maxErrorMv:null,
     neuralRmsUv:null,neuralLimitUv:null};
   const grid=a?.cells?.[0]?.timeMs;
-  validate(a,'Coarse',grid,issues);
-  validate(b,'Fine',grid,issues);
+  validate(a,'Coarse',grid,issues,cellCount);
+  validate(b,'Fine',grid,issues,cellCount);
   if(issues.length)return failed;
   if(a.ampUa!==b.ampUa||a.sigmaSm!==b.sigmaSm)
     issues.push('Drive or conductivity differs between trials.');

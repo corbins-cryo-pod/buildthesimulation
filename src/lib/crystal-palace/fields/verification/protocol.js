@@ -55,7 +55,7 @@ export function settings(input) {
   return {ampUa,sigmaSm,study};
 }
 
-function identical(a,b) {
+export function identical(a,b) {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' ||
       Array.isArray(a) !== Array.isArray(b) || Object.keys(a).length !== Object.keys(b).length) return false;

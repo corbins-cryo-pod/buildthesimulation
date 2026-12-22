@@ -2,31 +2,49 @@ import {protocol} from './protocol.js';
 
 const {timing,stimulus}=protocol;
 const onset=Math.round(timing.onsetMs/timing.sampleMs);
-const width=Math.round(stimulus.phaseUs/(1000*timing.sampleMs));
-const end=onset+2*width, last=Math.round(timing.durationMs/timing.sampleMs);
-const colors=['#99f2d4','#f4c286','#c9bbff'];
-export const potential=(cell,k)=>k<=onset||k>end?0:cell.phasePotentialMv[k<=onset+width?0:1];
+const last=Math.round(timing.durationMs/timing.sampleMs);
+const colors=['#99f2d4','#f4c286','#c9bbff','#8ad8ff','#f6a4d6'];
+const sampleUs=1000*timing.sampleMs;
+const baseline=stimulus.signs.map(weight=>({weight,durationUs:stimulus.phaseUs}));
+const cellNames=row=>row.cells.map((_,i)=>row.phases?(i?'Neighbor '+i:'Target'):['Target','Neighbor +X','Neighbor −X'][i]);
+
+// Average the piecewise constant drive over each saved interval. A switching
+// phase may be shorter than 25 µs or straddle a sample boundary.
+function sample(phases=baseline,k,values){
+  const end=(k-onset)*sampleUs;
+  if(end<=0)return 0;
+  let start=0,sum=0;
+  for(let i=0;i<phases.length;i++){
+    const stop=start+phases[i].durationUs;
+    const overlap=Math.min(stop,end)-Math.max(start,end-sampleUs);
+    if(overlap>0)sum+=(overlap/sampleUs)*(values?values[i]:phases[i].weight);
+    start=stop;
+  }
+  return sum;
+}
+export const potential=(cell,k,phases)=>sample(phases,k,cell.phasePotentialMv);
 const fmt=x=>x==null?'—':Math.abs(x)>0&&Math.abs(x)<.001?x.toExponential(1):x.toFixed(2);
 
 export function csv(row){
   if(!row.valid)throw Error('Resolve the trial before exporting traces.');
+  const names=row.phases?row.cells.map((_,i)=>i?'neighbor_'+i:'target'):['target','positive_x','negative_x'];
   const header=['ms','applied_uA','mesh_um','step_ms','sigma_S_per_m','shift_x_um','shift_y_um','shift_z_um',
-    ...['target','positive_x','negative_x'].flatMap(name=>[name+'_external_mV',name+'_soma_mV',name+'_neural_uV']),'differential_neural_uV'];
+    ...names.flatMap(name=>[name+'_external_mV',name+'_soma_mV',name+'_neural_uV']),'differential_neural_uV'];
   const lines=[header.join(',')];
   for(let k=1;k<=last;k++){
-    const amp=k<=onset||k>end?0:k<=onset+width?-row.ampUa:row.ampUa;
+    const amp=row.ampUa*sample(row.phases,k);
     lines.push([(k*timing.sampleMs).toFixed(3),amp,row.meshUm,row.dtMs,row.sigmaSm,...row.deltaUm,
-      ...row.cells.flatMap(c=>[potential(c,k),c.somaMv[k],c.neuralUv[k-1]]),row.neuralUv[k-1]].join(','));
+      ...row.cells.flatMap(c=>[potential(c,k,row.phases),c.somaMv[k],c.neuralUv[k-1]]),row.neuralUv[k-1]].join(','));
   }
   return lines.join('\n')+'\n';
 }
 
-export function createScope(root){
+export function createScope(root,signal){
   const el=key=>root.querySelector('[data-'+key+']');
   const canvas=el('plot'), ctx=canvas.getContext('2d'), slider=el('time');
-  let row,coarse,post=false,left,right;
+  let row,coarse,post=false,left,right,end;
   function draw(){
-    if(!row)return;
+    if(!row||!canvas.clientWidth)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
     canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
     const start=post?end+1:0,k=+slider.value;
@@ -48,12 +66,12 @@ export function createScope(root){
     const rows=coarse?[row,coarse]:[row];
     const band=(h-25)/3;
     const peak=Math.max(.001,...rows.flatMap(r=>r.neuralUv.slice(Math.max(0,start-1)).map(Math.abs)))*1.1;
-    const field=Math.max(1,...rows.flatMap(r=>r.cells.map(c=>Math.abs(c.phasePotentialMv[0]))))*1.1;
+    const field=Math.max(1,...rows.flatMap(r=>r.cells.flatMap(c=>c.phasePotentialMv.map(Math.abs))))*1.1;
     const volts=rows.flatMap(r=>r.cells.flatMap(c=>c.somaMv));
     const tracks=[
-      ['Extracellular at soma',-field,field,'mV',(r,j,i)=>potential(r.cells[j],i)],
+      ['Extracellular at soma',-field,field,'mV',(r,j,i)=>potential(r.cells[j],i,r.phases)],
       ['Soma voltage',Math.min(-90,Math.floor(Math.min(...volts)-4)),Math.max(35,Math.ceil(Math.max(...volts)+4)),'mV',(r,j,i)=>r.cells[j].somaMv[i]],
-      ['Pads 2 − 12',-peak,peak,'µV',(r,j,i)=>r.neuralUv[i-1]]
+      ['Pads '+(row.pads??[2,12]).join(' − '),-peak,peak,'µV',(r,j,i)=>r.neuralUv[i-1]]
     ];
     for(const [idx,[title,lo,hi,unit,value]] of tracks.entries()){
       const y0=idx*band+24,y1=(idx+1)*band-9;
@@ -65,7 +83,7 @@ export function createScope(root){
         line(left,Y(v),right,Y(v),v===0?'#4b726b':'#30504d');
         text(tick(v),left-6,Y(v)+4,'#b1c6bf','right');
       }
-      for(let t=post?2:0;t<=12;t+=2){
+      for(let t=Math.ceil(start*timing.sampleMs/2)*2;t<=12;t+=2){
         const x=X(t/timing.sampleMs);
         line(x,y0,x,y1,'#2c4948');
         if(idx===2)text(t===12?'12 ms':t,x,y1+21,'#b1c6bf','center');
@@ -80,7 +98,7 @@ export function createScope(root){
         const from=Math.max(start,idx===2?1:0);
         ctx.beginPath();ctx.strokeStyle=color;
         ctx.lineWidth=dashed?1.55:j?1.4:2;
-        ctx.setLineDash(dashed?[6,4]:j===2?[3,5]:[]);
+        ctx.setLineDash(dashed?[6,4]:j>=2?[3,5]:[]);
         for(let i=from;i<=last;i++){
           const y=Y(value(r,j,i));
           if(i===from)ctx.moveTo(X(i),y);
@@ -90,7 +108,7 @@ export function createScope(root){
         }
         ctx.stroke();ctx.setLineDash([]);
       }
-      if(idx!==2){path(row,1,colors[1]);path(row,2,colors[2]);}
+      if(idx!==2)for(let j=1;j<row.cells.length;j++)path(row,j,colors[j]);
       path(row,0,idx===2?'#f2ecda':colors[0]);
       if(coarse&&idx>0)path(coarse,0,'#ff9c9b',true);
       line(X(k),y0,X(k),y1,'#e7dbc890');
@@ -98,7 +116,7 @@ export function createScope(root){
     }
     el('clock').textContent=(k*timing.sampleMs).toFixed(3)+' ms';
     slider.setAttribute('aria-valuetext',el('clock').textContent);
-    el('readout').textContent='Soma (mV)    '+row.cells.map((c,i)=>['Target','+X','−X'][i]+' '+fmt(c.somaMv[k])).join('     ');
+    el('readout').textContent='Soma (mV)    '+cellNames(row).map((name,i)=>name+' '+fmt(row.cells[i].somaMv[k])).join('     ');
   }
   slider.oninput=draw;
   el('zoom').onclick=()=>{
@@ -117,11 +135,21 @@ export function createScope(root){
   }
   canvas.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)point(e);};
   canvas.onpointerdown=point;
-  new ResizeObserver(draw).observe(canvas);
+  const observer=new ResizeObserver(draw);
+  observer.observe(canvas);
+  signal.addEventListener('abort',()=>observer.disconnect());
   return (trial,comparison)=>{
     row=trial;coarse=comparison?.valid&&trial.valid?comparison:null;
     post=false;slider.min=1;el('zoom').textContent='After pulse';el('zoom').setAttribute('aria-pressed','false');
-    el('overlay').hidden=!coarse;
+    end=onset+Math.ceil((row.phases??baseline).reduce((sum,p)=>sum+p.durationUs,0)/sampleUs);
+    const names=cellNames(row);
+    if(coarse)names.push('Coarser target');
+    el('key').replaceChildren(...names.map((name,i)=>{
+      const span=document.createElement('span');
+      span.textContent=name;
+      span.style.color=i===row.cells.length?'#ff9c9b':colors[i];
+      return span;
+    }));
     slider.disabled=el('zoom').disabled=!row.valid;
     slider.value=Math.max(1,Math.round((row.cells[0].apCrossingMs??row.cells[0].firstLocalMs??.5)/timing.sampleMs));
     draw();

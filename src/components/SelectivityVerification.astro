@@ -1,0 +1,141 @@
+---
+import '../lib/crystal-palace/fields/verification/style.css';
+---
+  <section class="verify" data-verification hidden>
+    <div class="v-setup">
+      <div><div class="v-tag" data-source></div><div data-setup></div></div>
+      <button type="button" data-edit>Edit in Selectivity</button>
+    </div>
+    <div class="v-main">
+      <section class="v-scope" aria-label="Three synchronized simulated signals">
+        <div class="v-ready" data-ready>
+          <div class="v-tag">Verification</div>
+          <h2 data-prompt>Loading saved study…</h2>
+          <p data-plan></p>
+        </div>
+        <div data-signals hidden>
+        <div class="v-bar">
+          <div><span class="v-tag" data-kind>Modeled signals</span><h2 data-trial>Loading baseline…</h2></div>
+          <label>Inspect trial<select data-select aria-label="Inspect trial" disabled></select></label>
+        </div>
+        <div class="v-meta" data-meta></div>
+        <div class="v-key" data-key></div>
+        <canvas data-plot height="340" role="img" aria-label="Extracellular potential at each soma, somatic membrane voltage and differential neural recording. Use the time slider or the data tables to inspect values."></canvas>
+        <div class="v-cursor"><output data-clock>0.000 ms</output><input type="range" min="1" max="480" value="100" data-time aria-label="Inspect time" /><button data-zoom aria-pressed="false">After pulse</button></div>
+        <div class="v-foot" data-readout></div>
+        </div>
+      </section>
+      <aside>
+        <div data-metrics hidden>
+        <div class="v-tag">Displayed experiment</div>
+        <div class="v-facts">
+          <div><div data-hits>—</div><span>target only<br /><span data-step>10 µm / 5 µs</span></span></div>
+          <div><div data-check>—</div><span>refinement checks<br />all positions</span></div>
+        </div>
+        <p data-finding>Each trial uses one modeled neuron and two copies. Only the probe moves.</p>
+        </div>
+        <form data-form>
+          <fieldset>
+            <legend>Run a new experiment</legend>
+            <div class="v-pair">
+              <label>Drive (µA)<input name="ampUa" type="number" value="25" min="0.01" max="100" step="any" required /></label>
+              <label>Tissue (S/m)<input name="sigmaSm" type="number" value="0.3" min="0.05" max="2" step="any" required /></label>
+            </div>
+            <label>Study<select name="study">
+              <option value="pulse">Nominal pulse + control</option>
+              <option value="placement">Nominal + six shifts</option>
+              <option value="full" selected>Shifts + refinement checks</option>
+            </select></label>
+            <div class="v-actions"><button class="v-go" type="submit">Run study</button><button data-base type="button">Reset baseline</button></div>
+          </fieldset>
+          <div data-running hidden><progress max="1" value="0" aria-label="Estimated solve progress"></progress><button type="button" data-cancel>Cancel</button></div>
+          <div role="status" data-status>Reading the saved simulation…</div>
+        </form>
+        <div class="v-actions v-files">
+          <button data-save disabled>Run JSON</button><button data-csv disabled>Trial CSV</button>
+          <button data-import>Load setup</button><input data-file type="file" accept=".json,application/json" hidden />
+        </div>
+      </aside>
+    </div>
+    <p class="v-disclosure">Simulated responses only. The ideal recording combines signals from all modeled cells. It omits direct stimulus artifact, electronic noise and spike sorting.</p>
+    <nav class="v-links" aria-label="Related experiments">
+      <a href="/simulations/neuron-selectivity/">← Single-Neuron Control</a>
+      <a href="/simulations/neuron-selectivity/verification/phase-2/"><strong>Phase 2 · Human recordings →</strong></a>
+      <a href="#protocol">Protocol &amp; evidence</a>
+    </nav>
+    <div data-results hidden>
+      <div class="v-columns">
+        <section>
+          <div class="v-tag">01 &nbsp; Fixed drive</div>
+          <h2>Placement sensitivity</h2>
+          <p data-positions></p>
+          <div class="v-scroll"><table>
+            <thead><tr><th>Probe shift</th><th>Target</th><th>Neighbor APs</th><th>Time (ms)</th><th>|Peak| (µV)</th></tr></thead>
+            <tbody data-placements></tbody>
+          </table></div>
+          <p class="v-note">Time is the target’s qualifying somatic crossing from trial start. Peak is the largest absolute sampled neural voltage, including the pulse interval.</p>
+        </section>
+        <section>
+          <div class="v-tag">02 &nbsp; Selected trial</div>
+          <h2 data-response>Cell responses</h2>
+          <p data-verdict></p>
+          <div class="v-scroll"><table>
+            <thead><tr><th>Cell</th><th>Response</th><th>Peak (mV)</th><th>First (ms)</th><th>AP (ms)</th></tr></thead>
+            <tbody data-cells></tbody>
+          </table></div>
+          <p class="v-note">First marks a −25 mV upcrossing anywhere on a membrane. An AP also requires a somatic overshoot and recovery. A local crossing alone does not qualify.</p>
+          <div data-control></div>
+          <p data-reason class="v-warn"></p>
+        </section>
+      </div>
+      <section class="v-refine">
+        <div class="v-tag">03 &nbsp; All placements</div>
+        <h2>Numerical agreement</h2>
+        <p data-conclusion></p>
+        <div data-grid hidden>
+          <p data-stable></p>
+          <div class="v-scroll"><table class="v-matrix">
+            <thead><tr><th>Mesh / step</th><th>Nominal</th><th>X −5</th><th>X +5</th><th>Y −5</th><th>Y +5</th><th>Z −5</th><th>Z +5</th><th>Target only</th></tr></thead>
+            <tbody data-matrix></tbody>
+          </table></div>
+          <p class="v-note">Select a cell to inspect that trial. Shifts are in µm. Green cells show target-only AP time in ms. An asterisk marks a crossing during the pulse. “Local” means a crossing without a qualifying somatic AP.</p>
+          <div class="v-bar v-compare"><h2>Compare two resolutions</h2><label>Probe position <select data-position></select></label></div>
+        </div>
+        <div class="v-scroll"><table data-checktable>
+          <thead><tr><th>Compare solutions</th><th>Checks</th><th>AP shift (ms)</th><th>RMS (mV)</th><th>Max (mV)</th><th>Signal RMS / limit (µV)</th></tr></thead>
+          <tbody data-comparisons></tbody>
+        </table></div>
+        <p class="v-note" data-comparenote>Choose a pair to overlay the coarser target and recording as dashed lines. Each pair changes one setting. Differences use the same clock without aligning spikes.</p>
+        <p data-fail class="v-warn"></p>
+      </section>
+    </div>
+    <section id="protocol">
+      <h2>Protocol &amp; evidence</h2>
+      <details>
+        <summary>How does verification use my setup?</summary>
+        <p>Verification takes the target, neighbors, probe pose, contacts and waveform from Selectivity. Drive and conductivity apply to both modes. For a steered return, the current split stays fixed while the probe shifts and the cable mesh changes. Use Saved baseline to restore the published setup.</p>
+        <p>Pulse and placement studies use the selected integration step. The full study always starts at 5 µs and includes both finer steps. The recording uses pads 2 and 12, or 0 and 1 on smaller probes. The CSV and plot average the applied current and extracellular potential over each 25 µs interval. Membrane voltage and recording samples are taken at the end of the interval.</p>
+      </details>
+      <details open>
+        <summary>What counts as target only?</summary>
+        <p>The target soma must cross −25 mV upward, reach at least 0 mV within 3 ms and return below −40 mV. No neighbor may have that waveform. A neighbor can still have a local crossing. A crossing during the pulse may reflect direct forcing. Nothing here establishes axonal propagation or repeated independent control.</p>
+        <p>Each cell starts from the same 100 ms conditioned state at 34 °C. A zero-current trial must remain quiet at every resolution. Overlap, incomplete recovery and failed current balance prevent a positive verdict. All cells are observed for 12 ms.</p>
+      </details>
+      <details>
+        <summary>Saved baseline · Cell, device and recording model</summary>
+        <p>For the saved baseline, the target is <a href="https://github.com/AllenInstitute/Human_all_active_models_EAP">Allen human cortical model 601927090</a>. The two neighbors are copies at ±150 µm on X. Each has the same 60 µm synthetic axon stub. There are no synapses, passing fibers or mutual electrical coupling.</p>
+        <p>Neuropixels 1.0 supplies pad geometry for a hypothetical drive. Site 0 is centered 55 µm below the target soma. Two opposite 500 µs phases start at 0.2 ms, negative first, with a distant return. The probe moves as one rigid body. There are no boundaries, shielding or electrode impedance in the uniform conductor.</p>
+        <p>A finite contact field in mV/µA drives every compartment. The outward currents in nA then use <a href="https://lfpykit.readthedocs.io/en/latest/_modules/lfpykit/models.html">linear forward projection</a> in µV/nA to give the difference between pads 2 and 12. The plot and CSV sample every 25 µs at the end of the interval. Event detection uses every solver step. A voltage at a pad cannot identify a firing neuron by itself.</p>
+      </details>
+      <details>
+        <summary>Which checks have to pass?</summary>
+        <p>Compare 40, 20 and 10 µm cable meshes at a 5 µs step. Then compare 5, 2.5 and 1.25 µs steps at 10 µm. Pad sampling stays fixed for each device. The baseline uses 8 × 8 samples. Each pair must agree on every cell’s response. The limits are 0.1 ms for somatic timing, 1 mV for the largest per-cell root mean square (RMS) difference and 5 mV for maximum voltage difference.</p>
+        <p>The neural recording RMS limit is the larger of 0.01 µV and 5% of the finer absolute peak. Every step must balance current within 10⁻⁸ nA. These are numerical screens. The finer run is another estimate. No biological confidence interval follows from seven deterministic positions.</p>
+      </details>
+      <details>
+        <summary>What remains unverified?</summary>
+        <p>The <a href="/simulations/neuron-selectivity/notes/PALACE_EXCITABILITY.md">human current-clamp comparison</a> used a different neuron. Only three of 15 observed spikes matched the fitted model within 5 ms. Those recordings cannot validate the target and neighbors here. The next test needs matched independent measurements, agreed endpoints and a frozen model.</p>
+        <p><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/SELECTIVITY_VERIFICATION.md">Review, development plan and reproduction instructions</a> · <a href="/models/cortex/human-eap/LICENSE.txt">Cell model license</a></p>
+      </details>
+    </section>
+  </section>

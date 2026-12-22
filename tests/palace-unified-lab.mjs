@@ -17,7 +17,7 @@ test('one directory entry and one scene, with old selectivity links forwarding t
   const entries=simulationIndexGroups.flatMap(g=>g.entries).filter(e=>[lab,legacy].includes(e.href));
   assert.equal(entries.length,1);
   assert.equal(entries[0].href,lab);
-  assert.deepEqual(entries[0].sections.map(s=>s.href),['stim','record','selectivity'].map(m=>lab+'?mode='+m));
+  assert.deepEqual(entries[0].sections.map(s=>s.href),['stim','record','selectivity','verification'].map(m=>lab+'?mode='+m));
   const page=await readFile('src/pages'+lab+'index.astro','utf8');
   for(const key of ['data-scene','data-plot','name="cell"','name="device"','name="site"','name="ref"'])
     assert.equal(page.split(key).length,2,key);

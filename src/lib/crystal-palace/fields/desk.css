@@ -3,7 +3,7 @@
 .ef [hidden]{display:none!important}
 .ef header,.ef-switch,.ef-strip,.ef-row,.ef-actions,.ef-readouts,.ef-controls,.ef-scrub,.ef-legend{display:flex;align-items:center}
 .ef header{justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:1rem 0}
-.ef h1{margin:.2rem auto 0;font-size:clamp(1.6rem,3vw,2.6rem)}
+.ef header h1{margin:.2rem auto 0;font-size:clamp(1.4rem,2.2vw,2.1rem)!important;text-wrap:balance}
 .ef-label,.ef-legend,.ef-tag,.ef-scale,.ef-readouts span,.ef [data-peak],.ef output{font:500 .78rem/1.3 ui-monospace,monospace}
 .ef-label{color:var(--muted);text-decoration:none;text-transform:uppercase}
 .ef-label:hover{text-decoration:underline}
@@ -63,7 +63,7 @@
 @media(max-width:850px){.ef-grid{grid-template-columns:minmax(0,1fr)}.ef aside{padding:1rem}.ef-view{min-height:415px}.ef-switch{flex:1;max-width:450px}.ef-switch button{flex:1}.ef-readouts div{padding:.55rem .6rem}.ef-readouts span{font-size:.72rem}.ef-legend{top:54px;left:10px}.ef-controls{left:10px;right:auto}.ef .ef-controls button{font-size:.9rem;padding:.37rem .42rem}.ef-legend i{width:45px}.ef-scope{padding:.65rem}.ef .ef-hint{font-size:.78rem}.ef-readouts b{font-size:1.1rem}.ef [data-peak]{font-size:.72rem}.ef .ef-strip strong{font-size:1rem}}
 .ef .ef-toolbar{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem}
 .ef-toolbar>a:last-child{justify-self:end}
-.ef .ef-switch{display:grid;grid-template-columns:repeat(3,1fr);max-width:none}
+.ef .ef-switch{display:grid;grid-template-columns:repeat(4,1fr);max-width:none}
 .ef .ef-switch button{padding:.6rem 1.2rem}
 .ef .ef-switch button+button{margin-left:-1px}
 .ef .ef-place button{flex:1;font-size:.92rem;padding:.32rem}
@@ -86,4 +86,10 @@
   .ef .ef-strip{flex-wrap:wrap}
   .ef .ef-scope [data-peak]{text-align:left}
   .ef aside .ef-actions>*{min-width:0;padding:.5rem .24rem!important}
+}
+@media(max-width:600px){
+  .ef .ef-switch{grid-template-columns:repeat(2,1fr)}
+  .ef .ef-switch button:nth-child(3){margin-left:0}
+  .ef .ef-switch button:nth-child(n+3){margin-top:-1px}
+  .ef .ef-actions{flex-wrap:wrap}
 }

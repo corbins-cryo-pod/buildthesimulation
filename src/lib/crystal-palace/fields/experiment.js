@@ -2,6 +2,7 @@
 import {defaultPose,fromSearch,limits,probes} from './geometry.js';
 import {cortical,parseSetup} from './selectivity-model.js';
 
+const isActive=mode=>mode==='selectivity'||mode==='verification';
 export const supportsTrials=id=>cortical.some(c=>c.id===id);
 export const passiveLimit=limits.drive[1];
 
@@ -9,13 +10,13 @@ export function readExperiment(search){
   const params=new URLSearchParams(search);
   const active=parseSetup(params);
   const fields=fromSearch(params);
-  const selectivity=params.get('mode')==='selectivity'&&supportsTrials(fields.cell);
+  const selectivity=isActive(params.get('mode'))&&supportsTrials(fields.cell);
   // Old selectivity URLs contain a redundant passive drive and mode=stim.
   // The redirect sets the mode, so amp is authoritative for these links.
   const setup=selectivity?active:fields;
   const {drive,...state}={...active,...setup};
   if(selectivity){
-    state.mode='selectivity';
+    state.mode=params.get('mode');
     if(params.has('amp')&&params.get('amp')===params.get('drive')&&fields.drive<.01)
       state.amp=fields.drive;
     state.neighbor=params.has('neighbor')?fields.neighbor:active.spacing;
@@ -49,10 +50,10 @@ export function updateExperiment(state,patch){
   if(patch.device&&patch.device!==state.device)
     Object.assign(next,defaultPose(probes.find(p=>p.id===patch.device)));
   if(patch.cell&&patch.cell!==state.cell)Object.assign(next,{target:-1,frame:-1,slice:0});
-  if(patch.mode&&patch.mode!==state.mode&&patch.mode!=='selectivity')next.frame=-1;
+  if(patch.mode&&patch.mode!==state.mode&&!isActive(patch.mode))next.frame=-1;
   if(patch.neighbor)next.spacing=Math.max(20,patch.neighbor);
   if(patch.spacing&&state.neighbor)next.neighbor=patch.spacing;
-  if(next.mode==='selectivity'&&!supportsTrials(next.cell))
+  if(isActive(next.mode)&&!supportsTrials(next.cell))
     throw Error('Choose a fitted cortical neuron for active trials.');
   return readExperiment(experimentQuery(next));
 }

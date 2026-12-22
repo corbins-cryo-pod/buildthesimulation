@@ -32,9 +32,9 @@ export function parseSetup(search){
   return state;
 }
 
-export async function population(state,readAsset){
-  const cell=await loadCell(state.cell,readAsset);
-  const other=state.other==='copy'?cell:await loadCell(state.other,readAsset);
+export async function population(state,readAsset,meshUm=10){
+  const cell=await loadCell(state.cell,readAsset,meshUm);
+  const other=state.other==='copy'?cell:await loadCell(state.other,readAsset,meshUm);
   return arrangePopulation(state,cell,other);
 }
 
@@ -56,9 +56,9 @@ export function shifted(state,delta){
 
 // Lock the nominal current split, even for a passively optimized pattern.
 // Translating the probe changes only its lead fields, never its control law.
-export function designFor(state,cells,id,delta=[0,0,0],nominal){
+export function designFor(state,cells,id,delta=[0,0,0],nominal,reproject=false){
   const base=nominal??preparePattern(state,cells,id,state.dt);
-  if(!delta.some(Boolean))return base;
+  if(!reproject&&!delta.some(Boolean))return base;
   const move=p=>p.map((x,k)=>x+delta[k]);
   const contacts=base.contacts.map(c=>({...c,center:c.center&&move(c.center),
     samples:c.samples.map(s=>({...s,p:move(s.p)}))}));

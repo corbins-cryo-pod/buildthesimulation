@@ -1,3 +1,4 @@
+import {runStudy} from './verification/run.js';
 import {createActiveResponse} from './active-response.js';
 import {experiment,population,timing} from './selectivity-model.js';
 
@@ -17,8 +18,13 @@ function condition(cells,dtMs){
   return solvers;
 }
 
-self.onmessage=async({data:{state,mode}})=>{
+self.onmessage=async({data:{state,mode,inputs}})=>{
   try{
+    if(mode==='verification'){
+      const result=await runStudy(inputs,{setup:state,progress:(fraction,label)=>postMessage({fraction,label})});
+      postMessage({result});
+      return;
+    }
     const cells=await population(state);
     for(const dtMs of mode==='check'?[.005,.0025]:[state.dt]){
       // The passive search uses the nominal setup at BOTH integration steps.

@@ -1,4 +1,6 @@
-import {baseline,readSetup,settings} from './protocol.js';
+import {baseline,identical,protocol,readSetup} from './protocol.js';
+import {readStudy,studyRequest} from './setup.js';
+import {patterns} from '../patterns.js';
 import {createScope,csv} from './scope.js';
 
 const number=(x,n=3)=>x==null?'—':x!==0&&Math.abs(x)<.001?x.toExponential(1):x.toFixed(n);
@@ -28,19 +30,19 @@ function download(content,extension,mime){
   setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 }
 
-export function mount(root){
+export function createVerification(root,{signal,createWorker,update,restore,edit}){
   const el=key=>root.querySelector('[data-'+key+']');
   const put=(key,value)=>{el(key).textContent=value;};
   const status=s=>put('status',s);
   const form=el('form'),fieldset=form.querySelector('fieldset'),select=el('select');
-  const plot=createScope(root);
-  let result,row,worker,replay;
+  const plot=createScope(root,signal);
+  let result,row,worker,replay,state,lastRun,version=0;
   function inspect(index,pair=null,scroll=false){
     const {rows}=result;
     row=rows[index];
     select.value=index;
     put('trial',place(row)+' · '+size(row));
-    put('meta',row.ampUa+' µA   /   '+row.sigmaSm+' S/m   /   '+row.nodes+' nodes per cell'+
+    put('meta',row.ampUa+' µA   /   '+row.sigmaSm+' S/m   /   '+row.nodes+' target nodes'+
       (pair?'   /   dashed '+size(rows[pair.coarse]):''));
     put('response',place(row)+' · cells');
     put('verdict',!row.valid?'This trial is inconclusive.':row.control?'All cells remained quiet.':
@@ -48,7 +50,7 @@ export function mount(root){
       'The target did not meet the somatic AP criterion.');
     el('cells').replaceChildren();
     for(const [i,c] of row.cells.entries()){
-      line(el('cells'),[['Target','+150 µm','−150 µm'][i],label(c)+(c.duringDrive?' *':''),number(c.somaPeakMv,2),
+      line(el('cells'),[(row.phases&&i?'Neighbor '+i:['Target','+150 µm','−150 µm'][i]),label(c)+(c.duringDrive?' *':''),number(c.somaPeakMv,2),
         number(c.firstLocalMs),number(c.apCrossingMs)]);
     }
     const control=rows[row.controlId];
@@ -70,32 +72,33 @@ export function mount(root){
     if(scroll)root.querySelector('.v-scope').scrollIntoView({block:'start'});
   }
   function display(record,kind){
-    const {rows,inputs,summary:s}=record;
+    const {rows,summary:s}=record;
     result=record;
-    el('results').hidden=false;
+    el('ready').hidden=true;
+    el('results').hidden=el('metrics').hidden=el('signals').hidden=false;
     put('kind',kind+' · simulation');
     el('save').disabled=select.disabled=false;
-    el('open').href='/simulations/crystal-palace/fields/?'+new URLSearchParams({mode:'selectivity',amp:inputs.ampUa,sigma:inputs.sigmaSm});
     put('hits',s.targetOnly+' / '+s.positions);
     const passed=s.comparisons.filter(c=>c.pass).length;
     put('check',s.agreement===null?'Not run':passed+' / '+s.comparisons.length+' passed');
     el('check').classList.toggle('v-warn',s.agreement===false);
     const base=rows[1];
+    put('step',size(base));
     const hitText=!base.valid?'Nominal trial unresolved.':base.targetOnly?'The nominal pulse isolates the target soma.':'The nominal pulse does not isolate the target soma.';
-    const shifted=rows.filter(r=>!r.control&&r.meshUm===10&&r.dtMs===.005&&r.deltaUm.some(Boolean));
+    const shifted=rows.filter(r=>!r.control&&r.meshUm===10&&r.dtMs===base.dtMs&&r.deltaUm.some(Boolean));
     const changes=shifted.filter(r=>r.valid&&r.targetOnly!==base.targetOnly);
     const shifts=shifted.length&&base.valid?(changes.length?' The outcome changes at '+changes.map(place).join(', ')+'.':' No resolved shift changes that verdict.'):'';
     put('finding',hitText+shifts+(s.invalid?' '+s.invalid+' unresolved position(s).':'')+
       (s.agreement===false?' Numerical agreement failed.':s.agreement===null?' Run the full study to check numerical agreement.':''));
-    put('positions',(shifted.length?'The probe moves along one axis at a time. All seven trials below use a 10 µm mesh and 5 µs steps.':'This study tests nominal placement only.')+
+    put('positions',(shifted.length?'The probe moves along one axis at a time. All seven trials below use a 10 µm mesh and '+base.dtMs*1000+' µs steps.':'This study tests nominal placement only.')+
       (s.latencyRangeMs&&s.latencyRangeMs[0]!==s.latencyRangeMs[1]?' Target AP times span '+s.latencyRangeMs.map(v=>number(v)).join('–')+' ms.':''));
     select.replaceChildren();el('placements').replaceChildren();el('comparisons').replaceChildren();
     for(const [i,r] of rows.entries()){
       select.add(new Option(place(r)+' · '+size(r),i));
-      if(r.control||r.meshUm!==10||r.dtMs!==.005)continue;
+      if(r.control||r.meshUm!==10||r.dtMs!==base.dtMs)continue;
       const b=button(place(r),()=>inspect(i,null,true));b.dataset.row=i;
       line(el('placements'),[b,r.valid?label(r.cells[0]):'Unresolved',
-        r.valid?r.cells.slice(1).filter(c=>c.fired).length+' / 2':'—',
+        r.valid?r.cells.slice(1).filter(c=>c.fired).length+' / '+(r.cells.length-1):'—',
         r.valid?number(r.cells[0].apCrossingMs):'—',number(r.peakUv)]);
     }
     el('checktable').hidden=el('comparenote').hidden=!s.comparisons.length;
@@ -148,8 +151,11 @@ export function mount(root){
   }
   el('position').onchange=renderPairs;
   select.onchange=()=>inspect(+select.value);
-  function setup(input){
-    for(const [key,val] of Object.entries(input))form.elements.namedItem(key).value=val;
+  function clear(){
+    result=row=null;
+    el('ready').hidden=false;
+    el('results').hidden=el('metrics').hidden=el('signals').hidden=true;
+    el('save').disabled=el('csv').disabled=select.disabled=true;
   }
   function busy(on){
     fieldset.disabled=el('import').disabled=on;
@@ -159,22 +165,101 @@ export function mount(root){
   function stop(message){
     worker?.terminate();worker=null;busy(false);status(message);
   }
+  function leave(){
+    version++;
+    stop('');
+    root.hidden=true;
+  }
+  signal.addEventListener('abort',leave);
   const retained=()=>result?' The previous record remains displayed.':' No result was saved.';
-  form.oninput=()=>status('New inputs are pending. Displayed values and downloads still refer to the last run.');
+  const inputs=()=>({ampUa:form.elements.ampUa.valueAsNumber,sigmaSm:form.elements.sigmaSm.valueAsNumber,study:form.elements.study.value});
+  function describe(request){
+    const {inputs,protocol:spec}=request;
+    const {device}=spec;
+    const pattern=patterns.find(p=>p.id===state.pattern);
+    const reference=spec.schema===protocol.schema;
+    put('source',reference?'Reference geometry and pulse':'Custom simulation');
+    put('setup',[
+      'Neuron '+state.cell,
+      state.count+' '+(state.other==='copy'?(state.count===1?'copy':'copies'):'× '+state.other)+' at '+state.spacing+' µm, '+state.angle+'°',
+      device.name+' pad '+state.site+(['switch','split'].includes(state.pattern)?'':state.ref===-1?' with distant return':' with return '+state.ref),
+      'Anchor ('+[state.x,state.y,state.z].join(', ')+') µm'+(state.spin||state.tilt?' · spin '+state.spin+'°, tilt '+state.tilt+'°':''),
+      pattern.label+' · '+state.phase+' µs, '+(state.reverse?'positive':'negative')+' first',
+      'Record pads '+device.senseSite+' − '+device.referenceSite
+    ].join('  ·  '));
+    const plans={
+      pulse:'Compare zero current with a single pulse at the selected placement.',
+      placement:'Compare the nominal placement with six 5 µm shifts along the three axes.',
+      full:'Compare seven placements across five resolutions, with a zero-current control at each resolution. This can take several minutes.'
+    };
+    put('prompt','Test this setup');
+    put('plan',plans[inputs.study]+' The initial step is '+spec.design.baselineStepMs*1000+' µs.'+
+      (state.pattern==='steer'?' The nominal current split stays fixed throughout the study.':''));
+  }
+  async function refresh(imported=false){
+    const token=++version;
+    clear();
+    if(!form.checkValidity()){
+      put('prompt','Check the drive and conductivity');
+      put('plan','Enter a value within the range shown by each control.');
+      status('Waiting for valid inputs.');
+      return;
+    }
+    const cfg=inputs();
+    state=update(cfg);
+    const request=studyRequest(cfg,state);
+    describe(request);
+    if(imported){
+      status('Setup loaded. Run to recompute it. Imported outputs are ignored.');
+      return;
+    }
+    if(lastRun&&identical(lastRun.inputs,cfg)&&identical(lastRun.protocol,request.protocol)){
+      display(lastRun,'Live solve');
+      status('Showing your last completed study for these settings.');
+      return;
+    }
+    if(request.protocol.schema!==protocol.schema||!identical(cfg,baseline)){
+      status('Ready to run with the current laboratory settings.');
+      return;
+    }
+    try{
+      status('Reading the saved simulation…');
+      if(!replay){
+        const res=await fetch('/simulations/neuron-selectivity/verification/baseline.json.gz',{signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+        if(!res.ok)throw Error('HTTP '+res.status);
+        const bytes=await res.arrayBuffer();
+        const payload=new Uint8Array(bytes)[0]===31
+          ?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
+        const record=await new Response(payload).json();
+        if(!identical(readSetup(record),baseline))throw Error('Unexpected baseline settings.');
+        replay=record;
+      }
+      if(version!==token)return;
+      display(replay,'Saved baseline');
+      status('Saved simulation loaded. A full rerun can take several minutes.');
+    }catch(error){
+      if(version===token)status('Baseline unavailable. '+error.message+' You can still run a study.');
+    }
+  }
+  form.oninput=()=>refresh();
   form.onsubmit=e=>{
     e.preventDefault();
     if(worker)return;
     try{
-      const cfg=settings({ampUa:form.elements.ampUa.valueAsNumber,sigmaSm:form.elements.sigmaSm.valueAsNumber,study:form.elements.study.value});
+      version++;
+      const cfg=inputs();
+      state=update(cfg);
+      studyRequest(cfg,state);
       busy(true);status('Starting solver…'+retained());
-      const job=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
+      const job=createWorker();
       worker=job;
       job.onmessageerror=()=>{if(job===worker)stop('Unreadable solver response.'+retained());};
       job.onmessage=({data})=>{
         if(job!==worker)return;
         if(data.error){stop('Solve failed. '+data.error+retained());return;}
         if(data.result){
-          display(data.result,'Live solve');
+          lastRun=data.result;
+          display(lastRun,'Live solve');
           stop(data.result.status==='complete'?(data.result.inputs.study==='full'?'Run complete. Check numerical agreement below.':'Run complete. Refinement checks were not requested.'):'Run ended with unresolved trials. Inspect their causes below.');
           return;
         }
@@ -182,7 +267,7 @@ export function mount(root){
         status(Math.round(data.fraction*100)+'% · '+data.label+(result?' Previous run shown.':''));
       };
       job.onerror=()=>{if(job===worker)stop('Worker failed. Reload the page and retry.'+retained());};
-      job.postMessage(cfg);
+      job.postMessage({mode:'verification',state,inputs:cfg});
     }catch(error){stop(error.message+retained());}
   };
   el('cancel').onclick=()=>stop('Cancelled. No partial results were saved.'+retained());
@@ -190,32 +275,27 @@ export function mount(root){
   el('csv').onclick=()=>download(csv(row),'trial.csv','text/csv');
   el('import').onclick=()=>el('file').click();
   el('file').onchange=async e=>{
-    const file=e.target.files[0];e.target.value='';
+    const file=e.target.files[0],token=version;e.target.value='';
     if(!file)return;
     try{
       if(file.size>8000000)throw Error('Choose a run file under 8 MB.');
-      const cfg=readSetup(JSON.parse(await file.text()));
-      if(worker)return;
-      setup(cfg);status('Setup loaded. Run to recompute it. Imported outputs are ignored.'+retained());
-    }catch(error){status('Could not load setup. '+error.message);}
+      const record=readStudy(JSON.parse(await file.text()));
+      if(token===version&&!worker)restore(record);
+    }catch(error){if(token===version)status('Could not load setup. '+error.message);}
   };
-  async function reset(){
-    busy(true);el('running').hidden=true;
-    try{
-      if(!replay){
-        const res=await fetch('/simulations/neuron-selectivity/verification/baseline.json.gz',{signal:AbortSignal.timeout(20000)});
-        if(!res.ok)throw Error('HTTP '+res.status);
-        const bytes=await res.arrayBuffer();
-        const payload=new Uint8Array(bytes)[0]===31
-          ?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes;
-        const record=await new Response(payload).json();readSetup(record);
-        replay=record;
-      }
-      setup(baseline);display(replay,'Saved baseline');
-      status('Saved simulation loaded. A full rerun can take several minutes.');
-    }catch(error){status('Baseline unavailable. '+error.message+' You can still run a study.');}
-    finally{busy(false);}
-  }
-  el('base').onclick=reset;
-  reset();
+  el('base').onclick=()=>restore();
+  el('edit').onclick=edit;
+  return {
+    leave,
+    show(setup,study,{imported=false,reset=false}={}){
+      stop('');
+      root.hidden=false;
+      if(reset)lastRun=null;
+      form.elements.ampUa.value=setup.amp;
+      form.elements.sigmaSm.value=setup.sigma;
+      form.elements.study.value=study;
+      refresh(imported);
+    },
+    error(message){status(message);}
+  };
 }

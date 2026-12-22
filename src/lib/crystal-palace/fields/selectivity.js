@@ -4,7 +4,7 @@ import {drawPlot,fmt,renderRows,summary,titles,detail,cellName,nameOf} from './s
 
 // Trial results belong to the nominal setup. A selected row can temporarily
 // display a different pattern, amplitude or placement without editing it.
-export function createTrials({host,signal,el,put,all,listen,render}){
+export function createTrials({host,signal,el,put,all,listen,render,createWorker}){
   const plot=el('plot');
   let state,group,worker,busy=false;
   let rows=[],selected,mode='compare',phase=0,exampleMode=false,finished=false;
@@ -48,6 +48,10 @@ export function createTrials({host,signal,el,put,all,listen,render}){
       const bounds=el('plot').getBoundingClientRect();
       if(bounds.top<0||bounds.bottom>innerHeight)el('plot').scrollIntoView({block:'center'});
     });
+    // A shifted row is a perturbation of the nominal design. Re-centering a
+    // steered return on it would silently change the optimized currents.
+    el('verify').hidden=busy||!selected||selected.amp<.01||selected.delta.some(Boolean)||
+      (mode==='check'&&selected.dtMs!==state.dt);
     detail(host,selected,group);
     drawPlot(plot,selected);
     if(refresh)preview(reset);
@@ -80,7 +84,7 @@ export function createTrials({host,signal,el,put,all,listen,render}){
     put('progress','Preparing fitted cells…');
     const max={single:2,compare:6,jitter:8,sweep:17,check:4}[mode];
     try{
-      worker??=new Worker(new URL('./selectivity-worker.js',import.meta.url),{type:'module'});
+      worker??=createWorker();
       const live=worker;
       live.onerror=e=>{if(live===worker)stop(e.message||'Worker could not load. Try reloading this page.');};
       live.onmessage=({data})=>{
@@ -120,7 +124,8 @@ export function createTrials({host,signal,el,put,all,listen,render}){
   signal.addEventListener('abort',()=>worker?.terminate());
   return {
     reset:resetRecord,
-    leave(){if(busy)stop('Canceled · Partial trials retained.');},
+    selectedPulse:()=>({amp:selected.amp,pattern:selected.design.id}),
+    leave(){if(worker)stop(busy?'Canceled · Partial trials retained.':null);},
     draw(){drawPlot(plot,selected);},
     show(setup,cells,reset,example){
       state=setup;group=cells;

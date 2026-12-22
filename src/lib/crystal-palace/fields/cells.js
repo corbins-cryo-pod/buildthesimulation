@@ -66,12 +66,12 @@ function nerve() {
   return {nodes,focus};
 }
 
-export async function loadCell(id, readAsset) {
+export async function loadCell(id, readAsset, segmentLengthUm=10) {
   const info=specimens.find(s=>s.id===id);
   if(!info) throw Error('Unknown specimen');
   if(!info.modelId) return {info,...({retina,nerve,cochlea})[id]()};
-  await loadActiveModel(info.modelId,10,readAsset);
-  const {nodes}=makeActiveMorphology({neuron:{modelId:info.modelId,segmentLengthUm:10,
+  await loadActiveModel(info.modelId,segmentLengthUm,readAsset);
+  const {nodes}=makeActiveMorphology({neuron:{modelId:info.modelId,segmentLengthUm,
     rotationDeg:[90,0,0],somaUm:[0,0,0]}});
   return {info,nodes,focus:0};
 }

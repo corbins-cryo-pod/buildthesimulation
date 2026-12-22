@@ -105,11 +105,18 @@ test('sampled CSV preserves phase areas, 0.2 ms onset and independent differenti
 });
 
 test('simulation directory, tour and unified laboratory expose the verification view',async()=>{
-  const href='/simulations/neuron-selectivity/verification/';
-  assert.equal(simulationIndexGroups.flatMap(g=>g.entries).filter(e=>e.href===href).length,1);
-  assert.match(await readFile('public/simulations/neuron-selectivity/index.html','utf8'),/href="\.\/verification\/"/);
-  const lab=await readFile('src/pages/simulations/crystal-palace/fields/index.astro','utf8');
-  assert.ok(lab.includes(href));
-  assert.ok(lab.indexOf(href)<lab.indexOf('data-active'),'verification stays accessible above both experiments');
-  assert.ok((await readFile('src/pages'+href+'index.astro','utf8')).includes('data-verification'));
+  const legacy='/simulations/neuron-selectivity/verification/';
+  const lab='/simulations/crystal-palace/fields/';
+  const href=lab+'?mode=verification';
+  const entries=simulationIndexGroups.flatMap(g=>g.entries);
+  assert.equal(entries.some(e=>e.href===legacy),false);
+  assert.ok(entries.find(e=>e.href===lab).sections.some(s=>s.href===href));
+  assert.ok((await readFile('public/simulations/neuron-selectivity/index.html','utf8')).includes(href));
+  const page=await readFile('src/pages'+lab+'index.astro','utf8');
+  assert.match(page,/<SelectivityVerification \/>/);
+  assert.match(page,/\['verification','Verification'\]/);
+  const redirect=await readFile('src/pages'+legacy+'index.astro','utf8');
+  assert.ok(redirect.includes(lab));
+  assert.match(redirect,/url.searchParams.set\('mode','verification'\)/);
+  assert.doesNotMatch(redirect,/data-verification/);
 });
