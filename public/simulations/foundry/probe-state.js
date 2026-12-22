@@ -1,3 +1,4 @@
+import * as phys from './physics.js';
 import {modes,counts} from './probe-catalog.js';
 import {paths,evaluate,registration} from './probe-checks.js';
 export const keyFor=line=>'palace.probe.1.'+line.key;
@@ -12,6 +13,7 @@ export function guidance(line,s,held=[]){
   const x=stage(line,s);
   if(s.preview)return 'Finished example · park on left and press BACK';
   if(s.running)return 'Replay in motion · STOP cancels';
+  if(s.physics?.down)return 'Raise TEST to save the reading and free the fixture';
   if(complete(s)){
     if(s.locked)return 'Pull LOCK to release';
     if(finished(line,s))return 'Study complete · review Log or take the model';
@@ -23,6 +25,8 @@ export function guidance(line,s,held=[]){
   if(receipt(x)&&!s.ack)return 'Read the record · ACK accepts a teaching substitute';
   if(s.offset)return 'Turn ALIGN to zero · Shift or reverse for −';
   if(s.fault)return 'Missing ID '+s.fault+' · clear FAULT before committing';
+  const issue=phys.hold(line,s);
+  if(issue)return issue;
   return receipt(x)?'Press FILE to record this handoff':'Press RUN to record the witness';
 }
 function stepRecord(line,s){
@@ -31,20 +35,20 @@ function stepRecord(line,s){
     fixtureFit:x.fit.status,reference:receipt(x),alignment:receipt(x)?null:s.offset,face:s.face,bank:s.bank,serial:s.serial,
     from:s.index,to:s.index+1};
 }
-export function passport(line,s){
+export function passport(line,s,full=false){
   const quality=evaluate(line,s);
   return {scope:'Educational replay of the Foundry sequence. No machine recipe, biological result, physical acceptance or clinical release.',
     label:line.label,profile:line.key,serial:s.serial,comparison:line.comparison,hypothetical:line.hypothetical,
     status:finished(line,s)?'REFERENCE MODEL COMPLETE':'IN PROGRESS',qualified:false,
     completed:s.history.length,required:line.total,types:counts(line),limits:line.gap,
-    tests:s.tests,identity:quality,channelTable:paths(line,s.face),
+    physics:phys.report(line,s,full),tests:s.tests,identity:quality,channelTable:paths(line,s.face),
     stages:line.steps.map((x,i)=>({title:x.title,station:x.machine,equipment:x.equipmentId||null,mode:modes[x.mode],
       record:s.history[i]||null,expectedInput:x.before,expectedOutput:x.after,source:x.evidence,gap:x.limit,fixtureFit:x.fit,settings:x.settings,operation:x.operation}))};
 }
 function initial(line,index=0){
   return {version:1,key:line.key,serial:'CP-'+line.key+'-'+Date.now().toString(36).toUpperCase(),index,
     seat:'shelf',preview:false,locked:false,offset:zero(line.steps[index]),ack:false,running:false,progress:0,
-    history:[],tests:[],face:'top',fault:0,bank:0,page:0};
+    physics:phys.blank(line),history:[],tests:[],face:'top',fault:0,bank:0,page:0};
 }
 export function nextIssue(line,s,held){
   if(s.preview)return 'Park the example and return to your tray first';
@@ -58,6 +62,7 @@ export function advance(line,s,held){
   if(nextIssue(line,s,held))return false;
   const index=s.index+1;
   Object.assign(s,{index,seat:'shelf',ack:false,offset:zero(line.steps[index]),progress:0,page:0});
+  phys.station(line,s);
   return true;
 }
 export function workflow(line){
@@ -87,7 +92,8 @@ export function workflow(line){
       if(Object.keys(expected).some(key=>rec[key]!==expected[key]))return null;
     }
     if(r.locked&&r.seat!=='chuck'||complete(r)&&(r.offset||r.fault))return null;
-    return {...initial(line),index:r.index,serial:r.serial,face:r.face,bank:r.bank,history:r.history,tests:r.tests.slice(-100),
+    if(!phys.intact(line,r))return null;
+    return {...initial(line),physics:r.physics??phys.blank(line),index:r.index,serial:r.serial,face:r.face,bank:r.bank,history:r.history,tests:r.tests.slice(-100),
       seat:r.seat,locked:!!r.locked,ack:!!r.ack&&!!r.locked,offset:r.offset,fault:r.fault,progress:complete(r)?1:0};
   }
   function lift(s){
@@ -107,7 +113,9 @@ export function workflow(line){
       return good(s.preview?'Finished example · your progress is unchanged':'Your original workpiece');
     }
     if(s.preview)return bad('Return the example with BACK first');
-    if(key==='page'){s.page=(s.page+1)%4;return good(['Work order','Source settings','Capability limits','Identity check'][s.page]);}
+    const outcome=phys.actuate(line,s,key,dir,held);
+    if(outcome)return outcome;
+    if(key==='page'){s.page=s.physics.page?0:(s.page+1)%4;s.physics.page=0;return good(['Work order','Source settings','Capability limits','Identity check'][s.page]);}
     if(s.running){
       if(key!=='run')return bad('Press STOP before changing the fixture');
       s.running=false;s.progress=0;return good('Stopped · no change recorded');
@@ -124,6 +132,7 @@ export function workflow(line){
       s.offset=s.offset===3&&dir>0?-3:s.offset===-3&&dir<0?3:s.offset+Math.sign(dir);
       return good('Registration '+s.offset+' ticks');
     }
+    if(['face','align','fault','select'].includes(key))s.physics.page=0;
     if(key==='face'){
       if(line.id==='03'){s.face=s.face==='top'?'bottom':'top';s.page=3;return good('Connector face · '+s.face);}
       if(['02','09'].includes(line.id)){s.bank=1-s.bank;s.page=3;return good(s.bank?'Last 384 identities':'First 384 identities');}
@@ -147,7 +156,9 @@ export function workflow(line){
       affected:qc.inWindow,eligible:ok});
     s.tests=s.tests.slice(-100);
     if(!ok)return bad(s.offset?'Registration off by '+s.offset+' ticks'+(measure===null?'':' · '+measure+' of 64 centers on metal'):'Missing ID '+s.fault+' · clear the test fault');
-    s.running=true;s.progress=0;s.page=0;
+    const issue=phys.hold(line,s);
+    if(issue){s.physics.page=1;return bad(issue);}
+    s.physics.page=0;s.running=true;s.progress=0;s.page=0;
     return good(receipt(x)?'Filing record':'Replaying virtual step');
   }
   function tick(s,dt){
@@ -155,7 +166,7 @@ export function workflow(line){
     s.progress=Math.min(1,s.progress+dt/speed(stage(line,s)));
     if(s.progress>=1){
       s.running=false;
-      if(!complete(s)&&s.locked&&s.seat==='chuck'&&!s.fault&&!s.offset)s.history.push(stepRecord(line,s));
+      if(!complete(s)&&s.locked&&s.seat==='chuck'&&!s.fault&&!s.offset&&!s.physics.down&&!phys.hold(line,s))s.history.push({...stepRecord(line,s),fabrication:phys.committed(line,s)});
     }
   }
   return {pilotKey:keyFor(line),stationIds:[...new Set([...line.steps.map(x=>x.station),'01-01','05-02','05-07'])],

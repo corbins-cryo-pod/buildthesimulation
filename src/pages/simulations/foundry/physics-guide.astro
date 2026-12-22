@@ -1,0 +1,105 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import '../../../styles/equipment.css';
+---
+<Layout pageTitle="Fabrication physics" subtitle="" description="Follow a simulated fabrication defect from the reticle to the amplifier in the Crystal Palace Laboratory.">
+  <article class="equipment eq-sheet manual">
+    <nav class="eq-nav"><a href="/simulations/foundry/">Device foundry</a><a href="#directory">29 configurations</a><a href="#circuit">Read the traces</a></nav>
+    <p class="eq-meta">Crystal Palace Laboratory · Instrument manual 03</p>
+    <h1>From mask to signal</h1>
+    <p class="eq-lede">Can the lead still conduct when half the electrode is covered? Follow one channel through the Masmanidis 64D, change the alignment, then measure it again. Use the same bench to inspect silicon, polymer, mesh, cuff and optical devices.</p>
+    <a class="start" href="/simulations/crystal-palace/?route=probes&amp;probe=03">Start at the 64D reticle →</a>
+    <section class="spread">
+      <div>
+        <h2>01 &nbsp; Load the carrier</h2>
+        <p>In VR, squeeze the side grip or pinch to lift the brass tray on the left. Release it over the center nest. On desktop, click the tray and then the nest. Pull <b>LOCK</b>. Trigger or tap to advance a dial. Grip and twist to reverse it, or Shift-click on desktop.</p>
+        <p>Press <b>SCOPE</b>. The first view shows a parameter and the operation that owns it. The 64D starts at channel 32. The gold contour shows metal, the white outline shows the window, and mint shows the exposed overlap.</p>
+      </div>
+      <div>
+        <h2>02 &nbsp; Displace the mask</h2>
+        <p>Turn <b>PARAM</b> to <b>Mask X</b> (9 of 31). Set <b>STEP</b> to ×10 and turn <b>TRIM</b> one tick to +5 µm. Watch how the window moves over the routed metal. Use <b>−</b> to reverse a tick or <b>NORM</b> to restore this parameter.</p>
+        <p>Lower <b>TEST</b>. Compare the amber reference with the mint tray. Try a different <b>Hz</b> or <b>LOAD</b>, then lift the contact to capture the reading. The fixture locks the tray during a test. Use <b>Log</b> to enlarge its display.</p>
+      </div>
+    </section>
+    <section class="plate">
+      <p class="eq-meta">Worked example · Channel 32 · 1 kHz · 100 MΩ ∥ 8 pF</p>
+      <h2>One defect, two very different tests</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Simulated case</th><th>Exposed</th><th>Dry path</th><th>Terminal |Z|</th><th>Signal out</th><th>RMS noise</th></tr></thead>
+        <tbody>
+          <tr><th>Reference</th><td>100 µm²</td><td>1.47 kΩ</td><td>200 kΩ</td><td>98.6 µV</td><td>3.67 µV</td></tr>
+          <tr><th>Mask X +5 µm</th><td>50 µm²</td><td>1.47 kΩ</td><td>397 kΩ</td><td>97.2 µV</td><td>4.04 µV</td></tr>
+        </tbody>
+      </table></div>
+      <p>The buried conductor survives. Half the active area is lost, so the interface impedance roughly doubles. The high input impedance still passes most of the signal. Set <b>LOAD</b> to 1 MΩ to see when the loss becomes more important.</p>
+    </section>
+    <section class="spread">
+      <div>
+        <h2>03 &nbsp; Diagnose a fault</h2>
+        <p>Raise TEST and restore Mask X. Set <b>Local notch</b> to 0.40 µm on channel 32. Compare it to <b>Site residue</b> with the notch restored. Both can remove the signal. Only the notch breaks the dry path in this example.</p>
+        <p>After restoring the last defect, try <b>Metal edge</b> at +0.20 µm. Scan with <b>CH</b> for shared signals. The test strip multiplexes up to 32 fixture positions. The numeric ID identifies the actual simulated path. Each local variable targets one ID. Turning CH alone leaves the defect in place. Trimming that variable again assigns its current setting to the selected ID.</p>
+      </div>
+      <div>
+        <h2>04 &nbsp; Follow the build</h2>
+        <p><b>SCOPE</b> cycles through process, response, inspection, parameter sweep and work order. The inspection chart is an ID index. Red indicates lost access or an open path, violet a bridge, amber an inspection flag and muted green an unselected address. The sweep changes one variable across sampled settings. Its lines connect samples, so a narrow transition may fall between them.</p>
+        <p>Use <b>PAGE</b> for the order, source, limits and logical checks. Register with <b>ALIGN</b> at zero or accept a labeled outside record with <b>ACK</b>. Press <b>RUN</b> or <b>FILE</b>, release <b>FREE</b>, then carry or park the tray and press <b>NEXT</b>. Use the <b>KIT</b> keys to change designs.</p>
+      </div>
+    </section>
+    <h2 id="circuit">What the readout means</h2>
+    <p>Each configuration projects the end of its route using the current settings. An early test can include layers you have yet to make. The order records only settings through the filed step. Revising an earlier layer creates a virtual rework entry on the next filing. A transfer hold blocks its operation until corrected. Electrical faults can travel with the tray. <b>FAULT</b> is a separate missing-ID exercise.</p>
+    <dl>
+      <dt>Dry and wet tests</dt><dd>The dry value includes the modeled lead and contact. The wet circuit uses a measured spectrum, a parallel RC pair or a constant-phase element scaled by accessible area. A remaining capacitor or leakage path can give an apparent terminal impedance even with an open signal path.</dd>
+      <dt>Terminal and load</dt><dd>The sweep covers 10 Hz to 100 kHz. Terminal impedance and phase exclude the amplifier. The signal trace includes its parallel input resistance and capacitance. The test source is a 100 µV RMS sine. Pickup is the largest modeled contribution from a bridged neighbor driven separately. For Neuropixels 1.0 the bank estimate includes the additional gate model. The terminal trace tests the site directly.</dd>
+      <dt>Noise and SNR</dt><dd>The fixture integrates thermal noise from the dissipative part of the loaded network over 300 Hz to 7 kHz at 298.15 K, then combines it with a 3.2 µV RMS amplifier floor. SNR uses the selected test tone and this fixed noise band. Outside that band it is a comparison to the same floor. There is no biological signal generator in this test.</dd>
+      <dt>Evidence</dt><dd>The 64D uses traced reticle artwork. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7227378/">Yang and colleagues</a> supply pooled impedance anchors. Coating progress, parasitics and defect sizes are modeling assumptions. The predicted unplated channel 32 noise of about 7.1 µV exceeds the reported pooled mean of 4.5 µV. These results support sensitivity studies. Predicting real yield requires wafer metrology, local impedance spectra and independent validation lots.</dd>
+      <dt>Records</dt><dd>Raising TEST saves the selected trial on this carrier. The latest 20 captures persist when browser storage is available. On desktop, <b>Data</b> downloads the serial history, nominal and altered terminal results, controls, captures, assumptions and active sweep as JSON. Use the same browser to recover a session. Resetting from Plan starts a fresh carrier.</dd>
+    </dl>
+    <h2 id="directory">Choose an instrument study</h2>
+    <p>Open a record to see each adjustable quantity, its stage and its evidence limits. The Utah families stop at geometric isolation and symbolic addresses. Neuropixels 2.0 tests synthetic routing. A duct, optical film, transistor or photovoltaic pixel has its own readout.</p>
+    <div id="probe-index"><p>Loading the instrument records…</p></div>
+  </article>
+  <script is:inline type="module">
+    import {lines} from '/simulations/foundry/probe-catalog.js';
+    import {setup,blank,forecast} from '/simulations/foundry/physics.js';
+    const index=document.getElementById('probe-index');
+    const add=(p,t,s)=>{const o=document.createElement(t);o.textContent=s;p.append(o);return o;};
+    index.replaceChildren();
+    for(const line of lines){
+      const {knobs}=setup(line);
+      const panel=add(index,'details','');
+      add(panel,'summary',line.key+'   /   '+line.label+'   ·   '+knobs.length+' controls');
+      add(panel,'a','Take this route →').href='/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(line.key);
+      panel.addEventListener('toggle',()=>{
+        if(!panel.open||panel.dataset.ready)return;
+        panel.dataset.ready='1';
+        const model=forecast(line,{physics:blank(line),bank:0,face:'top'});
+        const ul=add(panel,'ul','');
+        for(const note of model.assumptions)add(ul,'li',note);
+        const table=add(add(panel,'div',''),'table','');
+        table.parentElement.className='scroll';
+        const head=add(table,'tr','');
+        for(const s of ['Stop','Parameter','Range','Reference','Model'])add(head,'th',s);
+        for(const k of knobs){
+          const tr=add(table,'tr','');
+          for(const s of [k.stage,k.label+(k.local?' · local':''),k.min+' to '+k.max+' '+k.unit,k.nominal+' '+k.unit,k.note])add(tr,'td',s);
+        }
+      });
+    }
+  </script>
+</Layout>
+<style is:global>
+  .manual h1 { font: bold clamp(2.25rem,6vw,5rem)/1 Georgia,serif; letter-spacing:-.05em; margin: .25em 0; }
+  .manual h2 { font-size:clamp(1.4rem,2.7vw,2rem); margin:.8em 0 .4em; }
+  .manual p,.manual dd,.manual li { max-width:81ch; line-height:1.52; }
+  .manual .start { display:inline-block; padding:.75em 1.2em; background:var(--ink,#183b39); color:var(--paper,#fff4dc); font-weight:bold; margin-bottom:.6em; }
+  .manual .spread { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+  .manual .plate { border-block:3px double var(--border); margin:1rem 0; padding:.5rem 0; }
+  .manual .scroll { overflow:auto; }
+  .manual table { width:100%; min-width:670px; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
+  .manual th,.manual td { border-bottom:1px solid var(--border); padding:.7rem .55rem; vertical-align:top; }
+  .manual summary,.manual dt { cursor:pointer; font-weight:bold; padding:.9rem 0; }
+  .manual dt { cursor:default; }
+  .manual dd { margin:0; }
+  .manual details { border-top:1px solid var(--border); }
+  @media(max-width:750px){ .manual .spread { display:block; } }
+</style>

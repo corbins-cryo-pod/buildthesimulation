@@ -34,7 +34,8 @@ for(const [id,landing] of result){
  for (const h of [1.16,1.62]){
  const eye=new Vector3(landing.x,h,landing.z);
  const samples=[[-.236,.03,.019],[0,.03,.019],[.25,.08,.04],[.25,.10,-.03]];
- for(let j=-3;j<=3;j++)samples.push([j*.10,.03,.21],[j*.10,.21,-.14],[j*.10,.53,-.14]);
+ for(let j=-3;j<=3;j++)samples.push([j*.10,.03,.21],[j*.10,.21,-.14],[j*.10,.61,-.14]);
+ for(let j=0;j<10;j++)samples.push([(j-4.5)*.070,.196,-.093]);
  for(const [u,y,b] of samples){
  const v=d-.154+b;
  const target=new Vector3(x+Math.cos(a)*u+Math.sin(a)*v,.916+y,z-Math.sin(a)*u+Math.cos(a)*v);

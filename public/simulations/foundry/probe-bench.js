@@ -1,3 +1,6 @@
+import {sweep} from './physics.js';
+import {analyzer} from './physics-hardware.js';
+import {renderScope} from './physics-display.js';
 import {makeTool} from './probe-tools.js';
 import {makeProbeSolid} from './probe-solids.js';
 import {lines,solidSpec,modes,resolve} from './probe-catalog.js';
@@ -17,7 +20,8 @@ function recycle(group){
   });
   for(const o of seen)o.dispose();
 }
-function monitor(c,line,s,land,held){
+function monitor(c,line,s,land,held,scan){
+  if(s.physics.page&&!s.preview)return renderScope(c,line,s,scan);
   const ctx=c.getContext('2d'),x=stage(line,s),done=complete(s),q=evaluate(line,s);
   const rect=(a,b,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(a,b,w,h);};
   const write=(str,u,v,font,color=ink,w=960)=>{
@@ -82,11 +86,38 @@ function monitor(c,line,s,land,held){
   }
   rect(0,420,1024,156,ink);
   write(guidance(line,s,held),29,471,'bold 35px Arial',mint);
-  write(s.serial,30,535,'bold 23px monospace',ivory,396);
+  write(s.page?s.serial:'SCOPE · fabrication & response',30,535,'bold 23px monospace',ivory,424);
   write(s.running?Math.round(s.progress*100)+'%':(s.locked?'CLAMPED':'FREE')+'  /  '+(s.history.length)+' FILED',475,535,'bold 24px monospace',gold,515);
   c.refresh();
 }
-function build(T,line,api){
+// Debounce the dial, ignore stale responses and release the worker when
+// switching kits. No off-thread result can change the carrier or history.
+function scanner(line){
+  let worker,timer,last,output,rev=0,disposed=false;
+  return {
+    data(s,key,refresh){
+      if(last===key)return output;
+      last=key;output=null;const id=++rev;
+      clearTimeout(timer);
+      if(s.physics.page!==4||s.preview)return;
+      const {values,targets,channel,freq,load,knob}=s.physics;
+      const state={face:s.face,bank:s.bank,physics:{values:{...values},targets:{...targets},channel,freq,load,knob}};
+      const {id:family,branch,sites,total}=line;
+      const finish=data=>{if(!disposed&&data.id===rev){output=data.result;refresh();}};
+      if(typeof Worker==='undefined'||location.protocol==='file:')return output=sweep(line,state);
+      timer=setTimeout(()=>{
+        const fallback=()=>{worker?.terminate();worker=null;if(!disposed&&id===rev)finish({id,result:sweep(line,state)});};
+        try{
+          worker??=new Worker('/simulations/foundry/physics-worker.js',{type:'module'});
+          worker.onmessage=e=>finish(e.data);worker.onerror=fallback;
+          worker.postMessage({id,line:{id:family,branch,sites,total},s:state});
+        }catch{fallback();}
+      },110);
+    },
+    close(){disposed=true;clearTimeout(timer);worker?.terminate();}
+  };
+}
+function build(T,line,api,scan){
   const frame=new T.Group();frame.name='Probe workstation';
   function box(p,w,h,d,x,y,z,col,metalness=.15){
     const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:col,metalness,roughness:.4}));
@@ -96,10 +127,10 @@ function build(T,line,api){
   const foot=box(frame,.62,.904,.32,0,-.472,-.012,enamel);
   const base=box(frame,.724,.042,.399,0,-.021,.003,0x234b4b);
   box(base,.718,.005,.39,0,.022,0,0x638586);
-  box(frame,.693,.398,.034,0,.367,-.156,0x142e31);
-  box(frame,.704,.405,.013,0,.367,-.174,brass);
+  box(frame,.693,.398,.034,0,.432,-.156,0x142e31);
+  box(frame,.704,.405,.013,0,.432,-.174,brass);
   box(frame,.174,.21,.035,0,.1,-.156,enamel);
-  const c=api.screen(frame,'Read the probe order',0,.368,-.137,.665,.374);
+  const c=api.screen(frame,'Read the probe order',0,.433,-.137,.665,.374);
   c.width=1024;c.height=576;
   const dock=api.slot(frame,'shelf','Park carrier',-.236,.018,.019);
   const chuck=api.slot(frame,'chuck','Center nest',0,.018,.019);
@@ -114,6 +145,7 @@ function build(T,line,api){
     box(holder,.156,.012,.004,0,.006,.054*sign,brass);
   }
   box(holder,.022,.003,.007,-.057,.012,.053,0xf8c391);
+  const updateAnalyzer=analyzer(T,line,frame,holder,api,box);
   const slide=box(frame,.016,.024,.052,.11,.04,.019,brass);
   let current,land,tool,solid,lastArt=-1,lastDisplay='',lastKeys='';
   const keys={};
@@ -161,13 +193,18 @@ function build(T,line,api){
       recycle(solid);lastArt=s.preview?line.total:s.history.length;
       solid=makeProbeSolid(T,solidSpec(line,lastArt));solid.position.y+=.012;holder.add(solid);
     }}),
-    update(s,held){
+    update(s,held,dt){
+      updateAnalyzer(s,dt);
       tool.update(s.progress,s.locked,s.running);
       const lever=api.travel('lock')??0;
       slide.position.x=.107-.02*(lever?Math.abs(lever):Number(s.locked));
       slide.position.y=.041-.016*Number(s.locked);
-      const status=[s.preview,s.index,s.history.length,s.seat,s.locked,s.offset,s.ack,s.page,s.face,s.fault,s.bank,Math.round(s.progress*50),s.running,held.length].join('/');
-      if(status!==lastDisplay){monitor(c,line,s,land,held);lastDisplay=status;}
+      const a=s.physics;
+      const status=[a.page,a.down,a.knob,a.channel,a.step,a.freq,a.load,JSON.stringify(a.values),JSON.stringify(a.targets),s.preview,s.index,s.history.length,s.seat,s.locked,s.offset,s.ack,s.page,s.face,s.fault,s.bank,Math.round(s.progress*50),s.running,held.length].join('/');
+      if(status!==lastDisplay){
+        const lot=scan.data(s,status,()=>{lastDisplay='';});
+        monitor(c,line,s,land,held,lot);lastDisplay=status;
+      }
       const flags=[s.preview,s.index,s.locked,s.running,s.ack,s.fault>0].join('/');
       if(flags!==lastKeys){
         keys.model(s.preview?'BACK':'MODEL',s.preview?mint:gold);
@@ -181,12 +218,13 @@ function build(T,line,api){
 }
 export function makeBench(T,createWorkbench,context,line){
   const root=new T.Group();context.root.add(root);
-  const b=createWorkbench({...context,root},workflow(line),api=>build(T,line,api),'Probes');
+  const scan=scanner(line);
+  const b=createWorkbench({...context,root},workflow(line),api=>build(T,line,api,scan),'Probes');
   return Object.assign(Object.create(b),{
     line, issue:()=>nextIssue(line,b.experiment(),b.carrying),
     advance:()=>advance(line,b.experiment(),b.carrying),
-    report:()=>passport(line,b.experiment()),
+    report:full=>passport(line,b.experiment(),full),
     panel(){return root.getObjectByName('Read the probe order')?.material.map;},
-    dispose(){b.dispose();recycle(root);}
+    dispose(){scan.close();b.dispose();recycle(root);}
   });
 }

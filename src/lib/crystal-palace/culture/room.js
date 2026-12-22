@@ -170,7 +170,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button>';
   stage.append(bar);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
   bar.addEventListener('click',e=>{
@@ -275,6 +275,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     displays.hide();root.visible=true;bar.hidden=false;stage.classList.add('route-active');
     onRoute(route.id,index);
     setAccess(inZone(),stop);
+    bar.querySelector('[data-route="probeData"]').hidden=!probing;
     const jump=bar.querySelector('[data-device-link]');
     if(jump?.dataset){
       jump.hidden=false;
@@ -299,6 +300,13 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     const {eye,direction}=view();
     if(action==='probes')return loadProbe(probeRoom?.line.key??'03');
     if(isProbe(route)){
+      if(action==='probeData'){
+        const record=probeRoom.report(true);
+        const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+        const a=document.createElement('a');
+        a.href=url;a.download=record.serial+'.json';a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);return;
+      }
       if(action==='nextProbe'||action==='prevProbe'){
         if(pilot.holding||pilot.experiment().running)return tell('Park the carrier and stop the fixture first');
         const all=probeModule.lines;
