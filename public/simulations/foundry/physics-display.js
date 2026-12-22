@@ -1,4 +1,4 @@
-import {view,setup} from './physics.js';
+import {view,setup,recalled} from './physics.js';
 import {contact64} from './physics-64d.js';
 import {paths} from './probe-checks.js';
 
@@ -44,13 +44,15 @@ export function renderScope(canvas,line,s,scan){
  const tag=a.down?(s.history.length<line.total?'TEST · FORECAST':'TEST ENGAGED'):s.history.length===line.total?'FINAL MODEL':'FORECAST';
  const pin=line.id==='03'?paths(line,s.face)[c.channel-1]:null;
  const count=setup(line).knobs.length;
+ const log=a.page===5?recalled(line,s):null;
  const status=hold?'HOLD AT '+hold.stage+' · '+hold.message:fault||'No flags on this path';
  const path=line.id==='02'?(detail.enabled?'BANK '+f(detail.responseUv,1)+' µV at 1 kHz':'DIRECT ONLY · BANK OFF'):pin?'PIN '+pin.connectorPin+' · AMP['+pin.amplifierZero+'] · '+s.face.toUpperCase():kind[c.kind]||'Electrode';
  fill(0,0,1024,576,ink);
  text(line.label,26,40,32,white,660,true,'Georgia');
  mono(tag,744,38,25,a.down?mint:amber,255);
- mono('ID '+c.channel+' / '+n+'   '+path,26,78,24,mint,630);
- mono(['','1   PROCESS','2   RESPONSE','3   INSPECTION','4   TOLERANCE'][a.page],705,78,24,paper,290);
+ mono(log?'CAPTURE '+log.index+' / '+a.tests.length+'    ID '+log.channel+'    STOP '+log.stage:
+    'ID '+c.channel+' / '+n+'   '+path,26,78,24,mint,630);
+ mono(['','1   PROCESS','2   RESPONSE','3   INSPECTION','4   TOLERANCE','5   TRIAL LOG'][a.page],705,78,24,paper,290);
  fill(0,95,1024,4,amber);
  function map(x,y,w,h){
    const cols=n===64?8:n===128?16:n===1024&&line.branch==='narrow'?16:n===960?48:n===5120?80:
@@ -95,7 +97,31 @@ export function renderScope(canvas,line,s,scan){
      text(name,x+2,top,23,paper,w*.52);mono(v,x+w*.55,top,23,mint,w*.44);
    });
  }
- if(a.page===4){
+ if(a.page===5){
+   if(!log){
+     text('No trials saved on this carrier',28,182,40,white,920,true,'Georgia');
+     paragraph('Seat the tray, pull LOCK, then lower TEST. Choose a path using CH. Raise TEST to store that trial, including the settings and load. The last twenty trials stay with this serial.',29,247,913,5,paper,28);
+   }else{
+     const {prior,current}=log;
+     const rows=[['Dry series',r=>dry(r.c)]];
+     if(prior.ac){
+       rows.push(['Terminal |Z|',r=>ohm(r.ac.point.impedanceOhm)],['Out · µV',r=>f(r.ac.transferUv)],
+         ['Noise · µV',r=>f(r.ac.totalUv)],['SNR · dB',r=>f(r.ac.snrDb,1)],['Pickup',r=>pct(r.ac.point.coupling)]);
+     }else{
+       if(!prior.c.seriesOhm&&!current.c.seriesOhm&&!prior.c.open&&!current.c.open)rows.length=0;
+       const keys=Object.keys(prior.c.detail);
+       if(prior.c.parasiticPf!=null)rows.push(['Shunt · pF',r=>number(r.c.parasiticPf)]);
+       if(prior.c.kind==='wire')rows.push(['Leak · µS',r=>r.c.leakOhm?number(1e6/r.c.leakOhm):'0']);
+       for(const key of keys)if(rows.length<6)rows.push([nice(key),r=>number(r.c.detail[key])]);
+     }
+     text(prior.ac?log.hz+' Hz / '+log.inputMeg+' MΩ':kind[prior.c.kind],28,148,29,white,355);
+     mono('SAVED',421,148,26,amber);mono('RETEST',703,148,26,mint);
+     for(const [i,[label,fn]] of rows.entries()){
+       const y=202+i*46;fill(26,y-34,966,1,grid);
+       text(label,30,y,26,paper,362);mono(fn(prior),420,y,26,amber,255);mono(fn(current),704,y,26,mint,280);
+     }
+   }
+ }else if(a.page===4){
    text(k.label+'  ·  '+val+' '+k.unit+(k.local?'  /  applied to ID '+at:''),24,140,32,white,700,true,'Georgia');
    mono('REF '+k.nominal+' '+k.unit,764,138,24,amber,230);
    if(!scan)text('Calculating the response across this range…',30,310,30,mint);
@@ -179,13 +205,15 @@ export function renderScope(canvas,line,s,scan){
    fill(0,99,1024,351,paper);
    text(kind[c.kind]||'Inspection',25,141,32,ink,915,true,'Georgia');
    const fields=Object.keys(detail).filter(x=>typeof detail[x]!=='object'||detail[x]===null);
+   if(c.kind==='transistor')fields.splice(3,0,'shunt');
+   if(c.kind==='wire')fields.unshift('wireLeak');
    if(c.seriesOhm||ref.c.seriesOhm||c.open)fields.unshift('dryPath');
    const keys=fields.slice(0,6);
    mono('REFERENCE',434,140,22,green,207);mono('TRAY',747,140,22,wine,218);
    keys.forEach((key,j)=>{
      const y=190+j*44;
-     fill(24,y-30,973,1,'#c4b795');text(nice(key),28,y,25,ink,379);
-     for(const [v,x,col] of [[ref.c,433,green],[c,748,wine]])mono(key==='dryPath'?dry(v):number(v.detail[key]),x,y,24,col,245);
+     fill(24,y-30,973,1,'#c4b795');text(({shunt:'Shunt · pF',wireLeak:'Leak · µS'})[key]||nice(key),28,y,25,ink,379);
+     for(const [v,x,col] of [[ref.c,433,green],[c,748,wine]])mono(key==='dryPath'?dry(v):key==='shunt'?number(v.parasiticPf):key==='wireLeak'?number(v.leakOhm?1e6/v.leakOhm:0):number(v.detail[key]),x,y,24,col,245);
    });
  }else{
    map(20,113,460,284);
@@ -195,9 +223,9 @@ export function renderScope(canvas,line,s,scan){
    if(rows.length<7)rows.push(...Object.entries(detail).filter(([,x])=>typeof x==='number').slice(0,7-rows.length).map(([k,v])=>[nice(k),number(v)]));
    pairs(rows,502,144,502,42);
  }
- fill(0,466,1024,54,hold||fault?'#7d301f':'#19494a');
- text(status,22,502,27,white,978);
- const msg=a.page===4?'One variable at a time · SCOPE for order · PARAM to change variable':a.down?'Raise TEST to save · CH scans · Hz and LOAD adjust electrode response':
+ fill(0,466,1024,54,a.page!==5&&(hold||fault)?'#7d301f':'#19494a');
+ text(a.page===5?(log?.delta.length?'Changed · '+log.delta.join(' / '):log?'Same fabrication settings':'Trial log · '+s.serial):status,22,502,27,white,978);
+ const msg=a.page===5?'CH browses trials · RETEST applies saved fixture to current tray · SCOPE for order':a.page===4?'One variable at a time · SCOPE for order · PARAM to change variable':a.down?'Raise TEST to save · CH scans · Hz and LOAD adjust electrode response':
    a.page===2&&ac?'100 µV RMS in  ·  0.3–7 kHz noise  ·  TEST to engage  ·  ×'+amount:
    !s.locked?'Seat carrier and LOCK · SCOPE cycles views · PAGE returns to order':
    locked?'Filed · test before unlocking or PAGE for the order':

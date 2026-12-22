@@ -68,8 +68,9 @@ export function intact(line,r){
    if(JSON.stringify(committed(line,at))!==JSON.stringify(rec.fabrication))return false;
  }
  if(a===undefined)return !recorded;
- if(!check(line,a)||!validTest(line,a)||!inside(a.knob,knobs.length)||!inside(a.page,5)||!inside(a.step,steps.length)||
-   typeof a.down!=='boolean'||a.down&&(!r.locked||r.running)||!Array.isArray(a.tests)||a.tests.length>20)return false;
+ if(!check(line,a)||!validTest(line,a)||!inside(a.knob,knobs.length)||!inside(a.page,6)||!inside(a.step,steps.length)||
+   typeof a.down!=='boolean'||a.down&&(!r.locked||r.running)||!Array.isArray(a.tests)||a.tests.length>20||
+   !inside(a.recall??0,Math.max(1,a.tests.length)))return false;
  if(r.history.length>r.index&&recorded&&JSON.stringify(committed(line,r))!==JSON.stringify(r.history.at(-1).fabrication))return false;
  return a.tests.every(t=>validTest(line,t)&&check(line,t)&&integer(t.stage,1,r.index+1)&&
    (t.face==='top'||line.id==='03'&&t.face==='bottom')&&(t.bank===0||['02','09'].includes(line.id)&&t.bank===1));
@@ -126,8 +127,8 @@ export function actuate(line,s,key,dir,held){
  if(!['scope','param','trim','minus','channel','stride','frequency','inputLoad','contactTest','normal'].includes(key))return;
  if(s.running||held.length)return result(false,'Park the tray and stop motion first');
  if(key==='scope'){
-   a.page=wrap(a.page+sign,5);
-   return result(true,['Work order','Process forecast','Response comparison','Inspection map','Parameter sweep'][a.page]);
+   a.page=wrap(a.page+sign,6);
+   return result(true,['Work order','Process forecast','Response comparison','Inspection map','Parameter sweep','Saved trials'][a.page]);
  }
  const {knobs,n}=setup(line),{k,val,amount}=setting(line,s);
  if(key==='contactTest'){
@@ -135,9 +136,15 @@ export function actuate(line,s,key,dir,held){
    a.down=!a.down;
    if(a.down){a.page=2;return result(true,'Fixture engaged · scan channels');}
    const {channel,freq,load,values,targets}=a;
+   a.recall=0;
    a.tests.push({stage:s.index+1,face:s.face,bank:s.bank,channel,freq,load,values:{...values},targets:{...targets}});
    if(a.tests.length>20)a.tests.shift();
    return result(true,'Test captured · contact lifted');
+ }
+ if(a.page===5&&key==='channel'){
+   if(!a.tests.length)return result(false,'Lower then lift TEST to save a trial');
+   a.recall=wrap((a.recall??0)+sign,a.tests.length);
+   return result(true,'Saved trial '+(a.tests.length-a.recall));
  }
  if(key==='channel'){
    a.channel=wrap(a.channel-1+amount*sign,n)+1;
@@ -156,6 +163,7 @@ export function actuate(line,s,key,dir,held){
    a.knob=wrap(a.knob+sign,knobs.length);a.page=1;return result(true,knobs[a.knob].label);
  }
  if(!s.locked||s.history.length>s.index)return result(false,'Trim requires an unfiled, clamped carrier');
+ if(a.page===5)a.page=1;
  const v=key==='normal'?k.nominal:Math.max(k.min,Math.min(k.max,
      Number((val+(key==='minus'?-1:sign)*amount*k.step).toFixed(9))));
  if(v===k.nominal){delete a.values[k.key];delete a.targets[k.key];}
@@ -208,6 +216,19 @@ export function sweep(line,s){
    }
    if(c.seriesOhm>0||c.open)metrics['Series · Ω']=c.open?null:c.seriesOhm;
    for(const [name,x] of Object.entries(c.detail||{}))if(typeof x==='number')metrics[name]=x;
+   if(c.parasiticPf!=null)metrics['Shunt · pF']=c.parasiticPf;
+   if(c.kind==='wire')metrics['Leak · µS']=c.leakOhm?1e6/c.leakOhm:0;
+   if(line.id==='05'){
+     const r=b.channels.at(-1).detail.freeRadiusMm;
+     metrics['Free radius · mm']=r;
+     metrics['Radial clearance · mm']=r==null?null:r-(k.key==='mandrel'?value:input.mandrel)/2;
+   }
+   if(line.id==='02')metrics['Mean bank · µV']=b.channels.reduce((y,r)=>y+r.detail.responseUv,0)/384;
+   if(line.id==='06'){
+     const d=k.key==='diameter'?value:input.diameter;
+     const slack=k.key==='slack'?value:input.slack;
+     metrics['Wire reserve · mm']=Math.hypot(6*Math.PI,20)*(1+slack/100)-Math.hypot(Math.PI*d*1.5,20);
+   }
    metrics['Flagged paths']=flagged;
    metrics['Transfer holds']=b.holds.length;
    return {value,metrics,flagged,holds:b.holds.length,open:!!c.open,flags:c.flags};
@@ -223,4 +244,18 @@ export function sweep(line,s){
      reports.push({name:key,low,high,vec});
  }
  return {control:k.key,channel:a.channel,target:k.local?at:null,points,reports};
+}
+
+// Reproduce a capture and retest today's projection with the exact same
+// address, bank, orientation and fixture. Browsing never moves a local fault.
+export function recalled(line,s){
+ const a=s.physics,index=a.tests.length-1-(a.recall??0);
+ const t=a.tests[index];
+ if(!t)return null;
+ const recorded=forecast(line,{physics:t,bank:t.bank,face:t.face});
+ const latest=forecast(line,{physics:a,bank:t.bank,face:t.face});
+ const delta=setup(line).knobs.filter(k=>recorded.p[k.key]!==latest.p[k.key]||
+   k.local&&recorded.p.targets[k.key]!==latest.p.targets[k.key]).map(k=>k.label);
+ return {index:index+1,stage:t.stage,channel:t.channel,hz:freqs[t.freq],inputMeg:loads[t.load],
+    face:t.face,bank:t.bank,prior:sample(recorded,t),current:sample(latest,t),delta};
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as kit from '../public/simulations/foundry/probe-bench.js';
 import {advance,receipt,stage} from '../public/simulations/foundry/probe-state.js';
-import {setup,forecast,sweep,view} from '../public/simulations/foundry/physics.js';
+import {setup,forecast,sweep,view,recalled} from '../public/simulations/foundry/physics.js';
 import {fixture} from './helpers/palace-workbench.mjs';
 
 const copy=s=>JSON.parse(JSON.stringify(s));
@@ -76,6 +76,10 @@ test('64D stage-specific snapshots preserve past decisions, future settings, vir
  assert.equal(data.readings.length,64);
  assert.equal(data.readings[31].tray.impedanceOhm,reference);
  assert.equal(data.captures[0].ac.point.impedanceOhm,shifted.ac.point.impedanceOhm);
+ const replay=recalled(l,s);
+ assert.deepEqual(replay.delta,['Mask X']);
+ assert.equal(replay.prior.ac.point.impedanceOhm,shifted.ac.point.impedanceOhm);
+ assert.equal(replay.current.ac.point.impedanceOhm,reference);
  assert.ok(data.parameterSweep.points.some(x=>x.value===0));
  next();knob('depthUm');hit('minus');assert.ok(!m.operate(s,'run').ok);
  assert.equal(s.history.length,7);hit('normal');file();
@@ -132,6 +136,8 @@ for(const [xr,height] of [[false,1.62],[true,1.16],[true,1.62]])test('Use all an
  hit('scope');assert.equal(app.state().physics.page,3);
  hit('scope');assert.equal(app.state().physics.page,4);
  hit('contactTest');assert.equal(app.state().physics.tests.length,1);
+ hit('scope');assert.equal(app.state().physics.page,5);
+ hit('channel');assert.equal(recalled(l,app.state()).channel,42);
  hit('scope');assert.equal(app.state().physics.page,0);
  hit('lock');assert.equal(app.state().locked,false);
 });
