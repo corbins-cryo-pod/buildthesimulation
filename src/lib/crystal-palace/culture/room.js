@@ -8,14 +8,14 @@ import {assemblyLayout,isAssembly} from '../assembly/layout.js';
 import {foundryLayout,isFoundry} from '../foundry/layout.js';
 import {createFoundry} from '../foundry/runtime.js';
 import {pilotLayout} from '../pilot/layout.js';
-import {createPilot} from '../pilot/interaction.js';
+import {createPilot,createWorkbench} from '../pilot/interaction.js';
 import {isPilot} from '../pilot/bench.js';
 import * as T from 'three';
 import {createFixtures} from './fixtures.js';
 import {createObject} from './objects.js';
 import {createReaders} from './readers.js';
 import {createDisplays,cue} from './displays.js';
-import {createRoutes,routePlan} from './routes.js';
+import {createRoutes,routePlan,probeRoute} from './routes.js';
 import {summarize} from './model.js';
 import {at,canLift,canReach,canSeat,ids,makeBench,names,operate,restoreBench,seat,tick} from './bench.js';
 
@@ -45,7 +45,7 @@ function stationTransform(root,source,delta){
   root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
 }
 
-export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay}){
+export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule}){
   let bench;
   try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
   bench??=makeBench();
@@ -73,7 +73,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(!mounts.has(name))mounts.set(name,interfaceLayout(mapped,nav,name));
     return mounts.get(name);
   };
-  const workPlan=()=>isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
+  let probeRoom,request=0,closed=false;
+  const isProbe=r=>r?.id==='probes';
+  const workPlan=()=>isProbe(route)?foundryPlan:isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
   let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
@@ -83,6 +85,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     assemblyPlan=assemblyLayout(mapped,nav);
     mounts.clear();
     routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan,getPlan,getPlan);
+    if(probeRoom)routes.push(probeRoute(foundryPlan,nav,probeRoom.line));
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -223,17 +226,47 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
     bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
   }
+  function openProbe(kit,key){
+    if(closed)return;
+    probeModule=kit;
+    const line=kit.resolve(key);
+    if(probeRoom?.line!==line){
+      const previous=probeRoom;
+      if(previous===pilot)pilot=null;
+      previous?.dispose();
+      probeRoom=kit.makeBench(T,createWorkbench,{root,nav,ambience,cover,view,command,tell,pointerRay},line);
+      stale=true;
+    }
+    refreshPlan();
+    const r=routes.find(r=>isProbe(r));
+    if(typeof location!=='undefined'&&typeof history!=='undefined'){
+      try{
+        const u=new URL(location.href);u.searchParams.set('probe',line.key);
+        history.replaceState(history.state,'',u);
+      }catch{}
+    }
+    visit(probeRoom.experiment().index,r);
+  }
+  function loadProbe(key){
+    if(probeModule)return openProbe(probeModule,key);
+    const seq=++request,url='/simulations/foundry/probe-bench.js';
+    tell('Loading Foundry probe models');
+    return import(/* @vite-ignore */ url).then(kit=>{
+      if(!closed&&seq===request)openProbe(kit,key);
+    }).catch(e=>{console.warn('Probe module',e);tell('Could not load the probe models. Reopen Probes to retry.');});
+  }
   function visit(next,desired=route){
     refreshPlan();
     desired=routes.find(r=>r.id===desired?.id);
     if(!desired?.stops.length)return;
-    const i=wrap(next,desired.stops.length),stop=desired.stops[i];
+    const probing=isProbe(desired);
+    const i=probing?probeRoom.experiment().index:wrap(next,desired.stops.length),stop=desired.stops[i];
     if(stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null){
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
     if(route!==desired&&!(deviceRoute(route)&&deviceRoute(desired))&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
     const context={root,nav,ambience,cover,view,command,tell,pointerRay,film};
-    const target=deviceRoute(desired)?(foundryRoom??=createFoundry(context)):
+    const target=probing?probeRoom:deviceRoute(desired)?(foundryRoom??=createFoundry(context)):
       isPilot(desired)?(filmRoom??=createPilot(context)):null;
     if(pilot!==target)pilot?.end();
     pilot=target;
@@ -246,7 +279,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(jump?.dataset){
       jump.hidden=false;
       const [action,text]=({
-        lift:['package','Package'],etch:['package','Package'],package:['bench','Test'],bond:['bench','Test'],
+        probes:['nextProbe','Kit ›'],lift:['package','Package'],etch:['package','Package'],package:['bench','Test'],bond:['bench','Test'],
         record:['stage','Stage'],stage:['print','Pattern'],print:['flow','Flow'],flow:['service','Utilities'],
         service:['gallery','Replay'],gallery:['micro','Microscopy'],
         micro:['optics','Optics'],optics:['volume','Volume'],volume:['archive','Archive'],archive:['durability','Durability'],
@@ -264,10 +297,36 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(!route)return;
     refreshPlan();
     const {eye,direction}=view();
+    if(action==='probes')return loadProbe(probeRoom?.line.key??'03');
+    if(isProbe(route)){
+      if(action==='nextProbe'||action==='prevProbe'){
+        if(pilot.holding||pilot.experiment().running)return tell('Park the carrier and stop the fixture first');
+        const all=probeModule.lines;
+        return openProbe(probeModule,all[wrap(all.indexOf(probeRoom.line)+(action==='nextProbe'?1:-1),all.length)].key);
+      }
+      if(action==='log'||action==='back'){
+        if(displays.open)displays.hide();
+        else displays.show(eye,direction,probeRoom.panel());
+        return;
+      }
+      if(action==='next'||typeof action==='number'){
+        if(action===index){visit(index);return;}
+        if(typeof action==='number'&&action!==index+1)return tell('Follow the serial order · no skipped steps');
+        const issue=probeRoom.issue();
+        if(issue)return tell(issue);
+        const dest=route.stops[index+1];
+        if(dest.blocked||nav.floorAt(dest.x,dest.z,dest.y)===null)return tell('Next fixture blocked');
+        if(probeRoom.advance()){probeRoom.save();visit(index+1);}
+        return;
+      }
+    }
     if(typeof action==='number')visit(action);
     else if(action==='back'||action==='next')visit(index+(action==='next'?1:-1));
     else if(action==='pilot'||deviceRoute({id:action}))visit(0,routes.find(r=>r.id===action));
-    else if(action==='cycle')visit(0,routes[wrap(routes.indexOf(route)+1,routes.length)]);
+    else if(action==='cycle'){
+      const r=routes[wrap(routes.indexOf(route)+1,routes.length)];
+      if(isProbe(r))openProbe(probeModule,probeRoom.line.key);else visit(0,r);
+    }
     else if(action==='exit')end();
     else if(action?.station&&displays.open){
       const visits=r=>deviceRoute(r)&&r.stops.some(stop=>stop.station===action.station);
@@ -286,9 +345,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }else if(action==='close')displays.hide();
     else if(action==='reset'){
       if(resetTime>0){
-        if(pilot?.active){pilot.reset();visit(0,route);tell(isReliability(route)?'New Phase VI run · existing device wear retained':isImaging(route)?'New imaging run · earlier device retained':isInterface(route)?'New instrument run · wafer and package retained':isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
+        if(pilot?.active){pilot.reset();visit(0,route);tell(isProbe(route)?'New probe carrier':isReliability(route)?'New Phase VI run · existing device wear retained':isImaging(route)?'New imaging run · earlier device retained':isInterface(route)?'New instrument run · wafer and package retained':isAssembly(route)?'New package · earlier results archived':isFoundry(route)?'New Phase II pair':'New Phase I run');}
         else {cancel();bench=makeBench();ids.forEach(resetObject);save();visit(0,routes[0]);tell('New culture run');}
-      }else{resetTime=4;tell(isReliability(route)?'Press again to clear Phase VI fixtures and references · board wear remains':isImaging(route)?'Press again to clear all images, cartridge and Phase V fixtures':isInterface(route)?'Press again to reset all Phase IV fixtures and recordings':isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to clear Phases II through VI':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
+      }else{resetTime=4;tell(isProbe(route)?'Press again to clear this probe only':isReliability(route)?'Press again to clear Phase VI fixtures and references · board wear remains':isImaging(route)?'Press again to clear all images, cartridge and Phase V fixtures':isInterface(route)?'Press again to reset all Phase IV fixtures and recordings':isAssembly(route)?'Press again to archive this package and replace the parts':isFoundry(route)?'Press again to clear Phases II through VI':pilot?.active?'Press again to replace this Phase I run':'Press again to replace this culture run');}
     }else if(action==='cancel'){
       if(displays.open)displays.hide();
       else if(holds.size||pilot?.holding)cancel();
@@ -485,7 +544,12 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
   }
   return {
-    start(id='culture',step=0){refreshPlan();visit(step,routes.find(r=>r.id===id)??routes[0]);},
+    openProbe,
+    probeReport:()=>isProbe(route)?probeRoom.report():null,
+    start(id='culture',step=0){
+      request++;
+      if(id==='probes')return loadProbe(typeof location==='undefined'?'03':new URL(location.href).searchParams.get('probe'));
+      refreshPlan();visit(step,routes.find(r=>r.id===id)??routes[0]);},
     get active(){return !!route;},get mapOpen(){return displays.open;},
     get holding(){return holds.size>0||fingers.size>0||!!pilot?.holding;},
     get pilotActive(){return !!pilot?.active;},
@@ -500,6 +564,6 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       }
       if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
     },
-    dispose(){end();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+    dispose(){closed=true;end();probeRoom?.dispose();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
 }

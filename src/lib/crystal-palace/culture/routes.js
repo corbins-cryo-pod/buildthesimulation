@@ -363,3 +363,23 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
   c.restore();
   return true;
 }
+
+// The portable fixture needs a clear operator edge and a reachable tray in
+// both postures. Narrow cases stay in place and use the inspection desk.
+export function probeRoute(plan,nav,line){
+  const views=new Map();
+  function get(id){
+    if(views.has(id))return views.get(id);
+    const row=plan.revisedFootprints.stations[id];
+    if(!row||row[2]<.355||plan.pilotBlocked.has(id))return null;
+    const d=row[3],p=approach(id,row,nav,true,[0,d+.72,0,1.145-row[6],d-.154]);
+    const view=p&&Math.abs(Math.sin(p.yaw-row[4]))<.27&&p.aimRange>.74&&p.aimRange<1.15?{...p,station:id}:null;
+    views.set(id,view);return view;
+  }
+  const stops=line.steps.map((x,i)=>{
+    const visit=get(x.station)??get(x.kind==='test'?'05-07':'05-02')??get('01-01');
+    return {...(visit??{station:'01-01',blocked:true}),relay:visit?.station!==x.station,
+      label:x.title,id:'probes-'+(i+1)};
+  });
+  return {id:'probes',label:'Probe '+line.key,stops};
+}

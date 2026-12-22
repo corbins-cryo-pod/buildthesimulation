@@ -15,7 +15,7 @@ const tracks=[
   ['Record','record'],['Stage','stage'],['Pattern','print'],['Flow','flow'],['Utilities','service'],['Replay','gallery'],
   ['Microscopy','micro'],['Optics','optics'],['Volume','volume'],['Archive','archive']
 ];
-const tests=[['Durability','durability'],['Materials','materials'],['Registration','register'],['Sensory','sensory']];
+const tests=[['Durability','durability'],['Materials','materials'],['Registration','register'],['Sensory','sensory'],['Probes','probes']];
 const material=new T.MeshBasicMaterial({visible:false});
 const group=(parent,name,x=0,y=0,z=0)=>{
   const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;
@@ -131,7 +131,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(items.has(id))continue;
       const jack=isPlug(id),item=instruments.item(id);
       if(!item)continue;
-      const mesh=collision(item.group,'Grip · '+id,new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
+      const mesh=collision(item.group,'Grip · '+id,item.gripShape??new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
       if(jack)mesh.rotation.x=Math.PI/2;
       const entry={...item,kind:'item',id,label,mesh};
       items.set(id,entry);targets.push(entry);returnToSeat(id);
@@ -175,8 +175,9 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const row=strip.canvas.getContext('2d');
     row.textAlign='center';row.font='bold 31px Arial';
     tests.forEach(([text,id],i)=>{
-      row.fillStyle=routeKey===id?'#95e0c8':'#324845';row.fillRect(i*256,2,252,62);
-      row.fillStyle=routeKey===id?'#112b2b':'#fffae6';row.fillText(text,i*256+128,44,242);
+      const width=1024/tests.length;
+      row.fillStyle=routeKey===id?'#95e0c8':'#324845';row.fillRect(i*width,2,width-4,62);
+      row.fillStyle=routeKey===id?'#112b2b':'#fffae6';row.fillText(text,i*width+width/2,44,width-12);
     });
     strip.canvas.refresh();card.canvas.refresh();
   }
@@ -333,7 +334,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
       const y=(1-t.uv.y)*card.canvas.height;
-      if(mesh===strip.mesh)command(tests[Math.min(3,Math.floor(t.uv.x*4))][1]);
+      if(mesh===strip.mesh)command(tests[Math.min(tests.length-1,Math.floor(t.uv.x*tests.length))][1]);
       else if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
       else if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
       else if(t.uv.x>.83&&y<66)command('log');
@@ -402,9 +403,9 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     routeKey=route?.id;
     if(route&&instruments.travel?.(route.id))bench.route=route.id;
     const previous=bench.history?.length;
-    if(instruments.visit?.(bench))register();
+    if(instruments.visit?.(bench,stop,mapped))register();
     if(previous!==bench.history?.length)save();
-    if(!active||mapped!==plan)mount(mapped,true);
+    if(!active||mapped!==plan||instruments.remount)mount(mapped,true);
     active=layer.visible=true;
     controls.clear();pending=null;
     station=stop.station;landingYaw=stop.yaw;reframe=true;

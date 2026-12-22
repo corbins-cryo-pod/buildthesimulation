@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as kit from '../public/simulations/foundry/probe-bench.js';
+import {fixture} from './helpers/palace-workbench.mjs';
+test('Two-controller travel preserves the carrier, operator record and destination',t=>{
+  const line=kit.resolve('03'),m=kit.workflow(line);
+  const {room,hand,step,state,note}=fixture(t,true,1.16,'pilot',m.restore,m.pilotKey);
+  room.openProbe(kit,line.key);step(2);
+  const a=hand(),b=hand();
+  const move=(h,dest)=>{assert.ok(h.grip('Grip · probe'));step(1);h.drop('Socket · '+dest);};
+  const tap=(id)=>{assert.ok(b.tap('Control · '+id),id+' '+note());step(1);};
+  const serial=state().serial;
+  tap('next');assert.equal(state().index,0);
+  tap('model');move(a,'chuck');assert.equal(state().seat,'shelf');
+  tap('model');move(a,'chuck');assert.equal(state().seat,'chuck');
+  tap('lock');tap('align');tap('run');step(10);
+  assert.equal(state().history.length,1);
+  tap('lock');
+  assert.ok(a.grip('Grip · probe'));step(1);
+  tap('next');assert.ok(room.holding);assert.equal(state().index,1);
+  a.drop('Socket · chuck');assert.equal(state().seat,'chuck');assert.equal(state().serial,serial);
+  tap('nextProbe');assert.equal(room.probeReport().profile,'04-rigid');
+  tap('prevProbe');assert.equal(room.probeReport().profile,'03');
+  assert.equal(state().serial,serial);assert.equal(state().history.length,1);
+  room.start('lift');step(2);assert.equal(room.probeReport(),null);
+  room.start('probes');step(2);assert.equal(room.probeReport().serial,serial);
+});
