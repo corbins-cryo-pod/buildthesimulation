@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as kit from '../public/simulations/foundry/probe-bench.js';
 import {fixture} from './helpers/palace-workbench.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -226,6 +227,16 @@ for(const height of [1.16,1.62,1.64])test('XR grips, locks, controls and display
   });
 });
 
+// The lower strip contains all four reliability routes and the Probes
+// shortcut. Aim at the center of each painted label, including the last.
+const routeButtons=['durability','materials','register','sensory','probes'];
+function cardRay(strip,landing,height,column){
+  const u=(column+.5)/routeButtons.length;
+  const button=strip.localToWorld(new Vector3(strip.geometry.parameters.width*(u-.5),0,0));
+  const {x,z,yaw}=landing,c=Math.cos(yaw),s=Math.sin(yaw);
+  const origin=new Vector3(x+.11*c-.12*s,height-.18,z-.11*s-.12*c);
+  return new Raycaster(origin,button.sub(origin).normalize());
+}
 for(const height of [1.16,1.64])test('second hand uses the route card while the first keeps the board at '+height+' m',t=>{
   const {room,step,scene,hand,covered}=fixture(t,true,height,'durability');
   const left=hand(),right=hand();
@@ -233,10 +244,8 @@ for(const height of [1.16,1.64])test('second hand uses the route card while the 
   assert.ok(left.grip('Grip · dur-ref'));
   for(const column of [1,2,3,0]){
     const strip=scene.getObjectByName('Reliability route card');
-    const button=strip.localToWorld(new Vector3(strip.geometry.parameters.width*((column+.5)/4-.5),0,0));
-    const {x,z,yaw}=landing,c=Math.cos(yaw),s=Math.sin(yaw);
-    const origin=new Vector3(x+.11*c-.12*s,height-.18,z-.11*s-.12*c);
-    assert.ok(room.select(right.k,new Raycaster(origin,button.sub(origin).normalize())));
+    assert.equal(paths[column].id,routeButtons[column]);
+    assert.ok(room.select(right.k,cardRay(strip,landing,height,column)));
     step();
     const target=paths[column];
     assert.deepEqual(covered,new Set(target.stops.map(p=>p.station)));
@@ -246,4 +255,22 @@ for(const height of [1.16,1.64])test('second hand uses the route card while the 
   left.drop('Socket · img-14-10');
   assert.ok(!room.holding);
   assert.equal(scene.getObjectByName('Grip · dur-ref').parent.parent.name,'Seat · img-14-10');
+});
+
+for(const height of [1.16,1.64])test('the fifth route key returns to the same serialized probe at '+height+' m',t=>{
+  const {room,step,scene,hand}=fixture(t,true,height,'durability');
+  const right=hand();
+  // Prime the same lazy module the site loads on first entry.
+  room.openProbe(kit,'03');step();
+  const serial=room.probeReport().serial;
+  room.start('durability');step();
+  assert.equal(room.probeReport(),null);
+  let strip;
+  scene.traverseVisible(o=>{if(o.name==='Reliability route card')strip=o;});
+  assert.ok(strip);
+  assert.ok(room.select(right.k,cardRay(strip,paths[0].stops[0],height,routeButtons.indexOf('probes'))));
+  step();
+  assert.equal(room.probeReport()?.serial,serial);
+  assert.equal(room.probeReport()?.profile,'03');
+  assert.ok(right.tap('Control · scope'));
 });
