@@ -1,7 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import {updateById, updatePath} from '../../../data/crystal-update.js';
-import {previewHref, revisionById, revisionKinds, revisedDevicePath} from '../../../data/equipment-revisions.js';
+import {previewHref, revisionById, revisionKinds} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, base, report, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
 
@@ -9,9 +9,9 @@ const geometryStages = [...new Set(equipment.map(row => row.geometryStatus))].so
 const ready = equipment.filter(row => previewHref(revisionById[row.id])).length;
 const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 ---
-<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find original records, simulators, revised 3D previews and the latest Simulation Laboratory updates together.">
+<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find models, simulators, manuals and photos together.">
   <div class="equipment unified-register">
-    <p class="eq-lede">One record per instrument. Find the original specifications, simulator and revised 3D preview together, grouped by research zone.</p>
+    <p class="eq-lede">One record per instrument. Select an instrument to see its models, simulations, manuals and photos.</p>
     <nav class="eq-nav register-resources" aria-label="Equipment resources">
       <a href="/simulations/shared-virtual-lab/">Shared Virtual Lab</a>
       <a href={updatePath}>Simulation Laboratory updates</a>
@@ -46,7 +46,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
         const rev = revisionById[r.id];
         const launch = rev && previewHref(rev);
         const latest = updateById[r.id];
-        const original = base+r.id+'/';
+        const recordPath = base+r.id+'/';
         const kind = rev ? revisionKinds[rev.kind].label : '';
         return <li class="eq-row register-row" id={'equipment-'+r.id} data-id={r.id} data-zone={zone.id}
           data-priority={r.priority} data-evidence={r.evidence} data-geometry={r.geometryStatus}
@@ -54,17 +54,17 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
           data-terms={normalized([r.id,r.name,r.model,r.purpose,zone.name,kind,rev?.scope,latest?.scope].join(' '))}>
           <span class="eq-meta register-id">{r.id}</span>
           <div class="register-record">
-            <h3><a href={original}>{r.name}</a></h3>
+            <h3><a href={recordPath}>{r.name}</a></h3>
             <span class="eq-model">{r.model}</span>
             <div class="register-actions">
               {launch && <a class="register-open" href={launch}>Open revised preview</a>}
-              {r.simulator && <a href={r.simulator}>Original simulator</a>}
+              {r.simulator && <a href={r.simulator}>Simulator</a>}
               {latest && <a href={latest.href}>Latest lab update</a>}
             </div>
             {rev && <details class="register-revision">
               <summary>{kind}{!launch && ' · Not yet available'}</summary>
               <p>{rev.scope}</p>
-              <a href={revisedDevicePath(r.id)}>Revision details and evidence</a>
+              <a href={recordPath+'#revised-scope'}>Revision details and evidence</a>
             </details>}
           </div>
           <span class="eq-grade register-grade" aria-label={r.priority+', evidence Grade '+r.evidence}>{r.priority} · Grade {r.evidence}</span>

@@ -7,7 +7,6 @@ import { deviceModels } from './devices/catalog.js';
 import { organizationDisplayName, organizationSearchNames } from './organization-names.js';
 import { cleanDiscoveryTitle } from './discovery.js';
 import { equipment, zones } from '../data/equipment/index.js';
-import { revisionById } from '../data/equipment-revisions.js';
 import prototypesRelease from '../data/equipment-prototypes-2026-11-27.json';
 
 // One search index per deployment, not an embedded copy in every HTML page.
@@ -54,9 +53,9 @@ export async function buildDiscoveryIndex() {
     })),
     ...(() => {
       const zoneName = Object.fromEntries(zones.map(zone => [zone.id, zone.name]));
-      return equipment.filter(record => revisionById[record.id]).map(record => ({
+      return equipment.map(record => ({
         type: 'Equipment', title: `${record.id} · ${record.name}`,
-        href: `/simulations/equipment/${record.id}/revised/`,
+        href: `/simulations/equipment/${record.id}/`,
         detail: record.model ?? '', summary: record.purpose ?? '',
         keywords: [record.id, record.name ?? '', record.model ?? '', zoneName[record.id.slice(0, 2)] ?? ''],
       }));
@@ -111,7 +110,7 @@ export async function buildDiscoveryIndex() {
       ['Peripheral nerve sandbox', '/sim/', 'Nerve cross-sections and pulses', 'peripheral nerve cuff simulation'],
       ['Neural interface designer', '/simulations/interface-designer/', 'Electrode geometry and routing', 'design electrode layout exports'],
       ['3D model finder', '/devices/models/', 'Reference hardware geometry', 'models inspect implants'],
-      ['Laboratory Equipment Register', '/simulations/equipment/', 'Find original specifications, simulators and revised previews by instrument and research zone', 'equipment register instruments laboratory zone patch clamp microscope aligner revised previews simulation laboratory library'],
+      ['Laboratory Equipment Register', '/simulations/equipment/', 'Find models, manuals and photos by instrument and research zone', 'equipment register instruments laboratory zone patch clamp microscope aligner revised previews simulation laboratory library'],
       ['Simulation Laboratory shared virtual lab', '/simulations/shared-virtual-lab/', 'One virtual lab plan, three connected experiment routes', 'simulation laboratory shared lab station experiment route handoff'],
       ['Lab updates', '/simulations/equipment/updates/', 'Simulation Laboratory equipment updates and verified workflows', 'lab updates equipment workflows verified'],
       ['Device foundry', '/simulations/foundry/', 'Virtual fabrication workflows for silicon probes, flexible arrays and peripheral cuffs', 'foundry fabrication virtual labs devices manufacturing'],

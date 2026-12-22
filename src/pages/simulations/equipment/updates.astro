@@ -1,7 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import {equipment, base} from '../../../data/equipment';
-import {revisedDevicePath} from '../../../data/equipment-revisions.js';
 import {updates,scopes,workflows,room} from '../../../data/crystal-update.js';
 import '../../../styles/equipment.css';
 import '../../../styles/equipment-revisions.css';
@@ -52,7 +51,7 @@ const counts=Object.fromEntries(Object.keys(scopes).map(key=>[key,updates.filter
       <div class="rev-badges"><span class="rev-badge" data-kind={r.fidelity==='bounded_simulation'?'virtual':'documentary'}>{scope.label}</span></div>
       <p class="rev-scope">{r.scope}</p>
       <a class="rev-link" href={r.href}>Open updated preview →</a>
-      <a href={revisedDevicePath(r.id)}>Earlier preview and references</a>
+      <a href={base+r.id+'/'}>Equipment record and references</a>
     </li>
    );})}
    </ul>

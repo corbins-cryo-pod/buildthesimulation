@@ -1,8 +1,10 @@
 # Crystal Palace revised equipment releases
 
-The original equipment records and their simulator routes remain in place. The
-revised index at `/simulations/equipment/revised/` links to individual revision
-pages and their top-level browser previews. The source scopes distinguish a
+The register at `/simulations/equipment/` has one page per instrument.
+Each record links to its simulator and available full-screen previews and
+includes revision evidence, manuals and photos where available. Legacy
+`/simulations/equipment/<id>/revised/` links redirect to the same record.
+The source scopes distinguish a
 bounded instrument-related exercise from a documentary model. Neither is a
 physical instrument qualification or headset result.
 

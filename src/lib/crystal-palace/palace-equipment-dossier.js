@@ -3,32 +3,7 @@ import {
   localMediaUrl, nonempty, notesPath, recordPath, revisedPath, sourcePath,
 } from './palace-equipment-contract.js';
 
-// Preserve the specific source class. A facility guide, brochure, or manual
-// excerpt must not acquire the label of a full original operator manual.
-const DOCUMENT_KINDS = Object.freeze({
-  'acquisition-software-guide':'Acquisition software guide',
-  'facility-data-guide':'Facility data guide',
-  'facility-handbook-excerpt':'Facility handbook excerpt',
-  'facility-operator-handbook':'Facility operator handbook',
-  'facility-sop':'Facility procedure',
-  'facility-user-guide':'Facility user guide',
-  'facility-web-guide':'Facility web guide',
-  'getting-started-guide':'Getting started guide',
-  'manufacturer-accessory-catalog':'Manufacturer accessory catalog',
-  'manufacturer-brochure':'Manufacturer brochure',
-  'manufacturer-configuration-catalog':'Manufacturer configuration catalog',
-  'manufacturer-datasheet':'Manufacturer datasheet',
-  'manufacturer-guide-resource':'Manufacturer guide resource',
-  'manufacturer-hardware-reference':'Manufacturer hardware reference',
-  'manufacturer-technical-overview':'Manufacturer technical overview',
-  'manufacturer-technical-reference':'Manufacturer technical reference',
-  'module-user-guide':'Module user guide',
-  'operator-manual':'Operator manual',
-  'operator-manual-part':'Part of an operator manual',
-  'research-methods-guide-excerpt':'Research methods excerpt',
-  'service-manual':'Service manual',
-  'web-manual':'Original web manual',
-});
+import { DOCUMENT_KINDS } from './document-kinds.js';
 
 const instances = new WeakMap();
 const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -175,7 +150,7 @@ export function initPalaceEquipmentDossier(root) {
         : item?.kind === 'first-party-project-notes' ? notesPath(id) : null;
       if(!href || item.href!==href || !nonempty(item.title)) continue;
       const li=el('li');
-      li.append(link(item.title,href));
+      li.append(link(item.title,href === revisedPath(id) ? recordPath(id) : href));
       tidbits(li,[[item.label,item.publisher].filter(nonempty).join(' · '),item.scope,item.provenanceNote]);
       ul.append(li);
     }
@@ -188,7 +163,6 @@ export function initPalaceEquipmentDossier(root) {
     const kind=data.kind==='documentary' || data.kind==='virtual' ? data.kind : null;
     const href=data.revised===true ? revisedPath(id) : null;
     const source=href && kind ? sourcePath(id,data.entry) : null;
-    if (href) nav.append(link('Revised equipment page',href));
     if (source) nav.append(link(kind==='documentary'?'Open documentary model':'Open revised virtual exercise',source,true));
     const mlaLoading = kind === 'virtual' && id === '02-03' && data.entry === 'index.html' && !!source;
     if (mlaLoading) nav.append(link('Run the MLA 150 loading exercise','/simulations/crystal-palace/equipment/mla-150/v1/'));
@@ -236,7 +210,7 @@ export function initPalaceEquipmentDossier(root) {
     model.className='palace-file-scope';
     model.hidden=!row.model;
     const nav=el('div','','palace-file-links');
-    nav.append(link('Register sheet',recordPath(id)));
+    nav.append(link('Equipment record',recordPath(id)));
     const body=el('div');
     body.dataset.palaceEquipmentDetail='';
     article.append(head,model,nav,body);

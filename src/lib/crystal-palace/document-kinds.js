@@ -1,0 +1,26 @@
+// Preserve the specific source class. A facility guide, brochure, or manual
+// excerpt must not acquire the label of a full original operator manual.
+export const DOCUMENT_KINDS = Object.freeze({
+  'acquisition-software-guide':'Acquisition software guide',
+  'facility-data-guide':'Facility data guide',
+  'facility-handbook-excerpt':'Facility handbook excerpt',
+  'facility-operator-handbook':'Facility operator handbook',
+  'facility-sop':'Facility procedure',
+  'facility-user-guide':'Facility user guide',
+  'facility-web-guide':'Facility web guide',
+  'getting-started-guide':'Getting started guide',
+  'manufacturer-accessory-catalog':'Manufacturer accessory catalog',
+  'manufacturer-brochure':'Manufacturer brochure',
+  'manufacturer-configuration-catalog':'Manufacturer configuration catalog',
+  'manufacturer-datasheet':'Manufacturer datasheet',
+  'manufacturer-guide-resource':'Manufacturer guide resource',
+  'manufacturer-hardware-reference':'Manufacturer hardware reference',
+  'manufacturer-technical-overview':'Manufacturer technical overview',
+  'manufacturer-technical-reference':'Manufacturer technical reference',
+  'module-user-guide':'Module user guide',
+  'operator-manual':'Operator manual',
+  'operator-manual-part':'Part of an operator manual',
+  'research-methods-guide-excerpt':'Research methods excerpt',
+  'service-manual':'Service manual',
+  'web-manual':'Original web manual',
+});

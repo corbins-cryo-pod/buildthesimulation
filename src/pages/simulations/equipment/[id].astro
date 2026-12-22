@@ -1,13 +1,20 @@
 ---
+import {records} from '../../../data/equipment/dossiers.js';
+import {DOCUMENT_KINDS} from '../../../lib/crystal-palace/document-kinds.js';
+import prototypes from '../../../data/equipment-prototypes-2026-11-27.json';
 import Layout from '../../../layouts/Layout.astro';
-import {updateById,scopes} from '../../../data/crystal-update.js';
-import {revisionById,revisionKinds,revisedDevicePath} from '../../../data/equipment-revisions.js';
+import {updateById,scopes,updatePath} from '../../../data/crystal-update.js';
+import {revisionById,revisionKinds,previewHref} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, dossiers, base, report, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
 import '../../../styles/equipment-revisions.css';
 export function getStaticPaths() { return equipment.map(record => ({params:{id: record.id},props:{record}})); }
 const {record:r} = Astro.props;
 const rev=revisionById[r.id];
+const launcher = rev && previewHref(rev);
+const prototype = prototypes.devices.find(item => item.id === r.id);
+const {media, photos, handbooks, project} = records.get(r.id);
+const notes = project.filter(item => item.kind === 'first-party-project-notes');
 const update=updateById[r.id];
 const zone = zones.find(z => z.id === zoneId(r));
 const associated = dossiers.filter(d=>d[2].includes(r.id));
@@ -17,12 +24,43 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
     <nav class="eq-nav" aria-label="Register navigation"><a href={base}>← Equipment register</a><a href={base+'?zone='+zone.id}>Zone {zone.id} · {zone.name}</a><a href={base+'roadmap/'}>Ecosystem build plan</a><a href={`/simulations/foundry/atlas/#equipment=${r.id}`}>Mapped manufacturing workflows</a></nav>
     <header class="eq-mast"><span class="eq-meta">Equipment {r.id} &nbsp; / &nbsp; {r.priority}</span><h2>{r.model}</h2><p>{r.purpose}</p></header>
     <div class="rev-actions">
-      {update && <a class="rev-button primary" data-crystal-latest href={update.href}>Open latest virtual preview →</a>}
-      {rev && <a class="rev-button primary" href={revisedDevicePath(r.id)}>{rev.status==='ready'?'Open revised preview →':'View revision details →'}</a>}
+      {update && <a class="rev-button primary" data-crystal-latest href={update.href}>Open latest preview →</a>}
+      {launcher && <a class:list={['rev-button', {primary: !update}]} data-preview-launch href={launcher}>{update ? 'Earlier preview' : 'Open 3D preview'} →</a>}
       {r.simulator && <a href={r.simulator} class="rev-button">Open simulator →</a>}
+      {prototype && <a class="rev-button" href={prototype.href}>Open prototype →</a>}
     </div>
-    {update && <p class="rev-note"><strong>{scopes[update.fidelity].label}.</strong> {update.scope}</p>}
-    {rev && <p class="rev-note">{revisionKinds[rev.kind].label}. {rev.status==='ready'?'Revised preview available.':'The revised browser preview is not yet available here.'}</p>}
+    {update && <p><strong>{scopes[update.fidelity].label}.</strong> {update.scope} <a href={updatePath}>All lab updates</a></p>}
+    {prototype && <p><strong>Prototype.</strong> {prototype.summary}</p>}
+    {rev && <section aria-labelledby="revised-scope">
+      <h2 id="revised-scope">{update && 'Earlier preview · '}{revisionKinds[rev.kind].label}</h2>
+      <p>{rev.scope}</p>
+      {!launcher && <p>The browser preview is not yet available.</p>}
+      <details>
+        <summary id="revised-evidence">Model scope and evidence</summary>
+        <p>{revisionKinds[rev.kind].description}</p>
+        <p>Software checks and software headset emulation do not certify physical equipment, clinical use, a real procedure or operation on a physical headset.</p>
+        <ul>{rev.evidence.map(item => <li>{item}</li>)}</ul>
+      </details>
+    </section>}
+    {(media.length + photos.length + handbooks.length + notes.length > 0) && <section aria-labelledby="references">
+      <h2 id="references">Instrument references</h2>
+      {media.map(item => <figure>
+        {item.kind === 'photo' && <img loading="lazy" src={item.assetUrl} alt={item.title} />}
+        <figcaption>
+          <a href={item.assetUrl}>{item.title}{item.kind === 'pdf' && ' (PDF)'}</a>
+          <p>{item.scope}</p>
+          <small>{item.credit} · <a href={item.sourceUrl}>Original source</a> · {item.rights} {item.licenseUrl && <a href={item.licenseUrl}>License</a>}</small>
+        </figcaption>
+      </figure>)}
+      {[[handbooks,'Manuals and technical documents'],[photos,'Photo references'],[notes,'Project notes']].map(([items,title]) => items.length > 0 && <>
+        <h3>{title}</h3>
+        <ul>{items.map(item => <li>
+          <a href={item.url ?? item.href}>{item.title}</a>
+          <div>{[DOCUMENT_KINDS[item.kind] ?? item.label, item.publisher, item.edition].filter(Boolean).join(' · ')}</div>
+          <small>{[item.scope, item.credit, item.imageOrigin, item.rights, item.provenanceNote].filter(Boolean).join(' ')}</small>
+        </li>)}</ul>
+      </>)}
+    </section>}
     <dl class="eq-progress">{[['Geometry',r.geometryStatus],['Simulation',r.simulationStatus],['Integration',r.integrationStatus]].map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <section><h2>Model and behavior plan</h2><dl class="eq-fields">
       <dt>Reference acquisition</dt><dd>{evidence[r.evidence]} (grade {r.evidence}). {r.evidence === 'C' ? 'Identify a scale reference for the candidate or dimension the original design. Record which dimensions are design choices.' : 'Pin the installed variant and accessories, record a known dimension, and obtain orthogonal reference views before tracing the enclosure.'}</dd>
@@ -38,3 +76,9 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
     </section>
   </article>
 </Layout>
+<style>
+  figure { margin: 1rem 0; }
+  figure img { display: block; max-width: 100%; max-height: 24rem; margin-bottom: .5rem; }
+  section li { margin-bottom: .75rem; overflow-wrap: anywhere; }
+  summary { cursor: pointer; font-weight: bold; }
+</style>
