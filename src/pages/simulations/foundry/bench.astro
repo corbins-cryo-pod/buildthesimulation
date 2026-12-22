@@ -1,9 +1,10 @@
 ---
 import '../../../lib/crystal-palace/probe-controls.css';
+import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 import Layout from '../../../layouts/Layout.astro';
 ---
 <Layout pageTitle="Probe workbench" compactHeader={true} wide={true} description="Operate the Crystal Palace fabrication bench directly in WebXR or on screen.">
-  <article id="probe-bay">
+  <article id="probe-bay" data-probe-runtime={probeRuntime}>
     <header>
       <h1>Probe workbench</h1>
       <select aria-label="Probe configuration" disabled></select>

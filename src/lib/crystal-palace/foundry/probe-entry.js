@@ -2,6 +2,7 @@
 // room interaction layer and route module without the landscape or equipment
 // archive. Both doorways use the same serial, mesh, interlocks and reports.
 import * as T from 'three';
+import {loadProbeKit} from './probe-loader.js';
 import {createCultureRoom} from '../culture/room.js';
 import {createApprovedPalaceLayout} from '../table-layout.js';
 import {navigationFromData} from '../palace-navigation.js';
@@ -78,8 +79,7 @@ export async function openBench(host){
     if(!response.ok)throw Error('Missing room coordinates');
     return response.json();
   };
-  const url='/simulations/foundry/probe-bench.js';
-  const [kit,layout,footprints]=await Promise.all([import(/* @vite-ignore */ url),json('navigation'),json('equipment-footprints')]);
+  const [kit,layout,footprints]=await Promise.all([loadProbeKit(stage),json('navigation'),json('equipment-footprints')]);
   if(!host.isConnected)return;
   const plan=createApprovedPalaceLayout(footprints,layout,controls,saved);
   const nav=navigationFromData(layout,plan.sourceFootprints,plan,plan.revisedFootprints.stations);

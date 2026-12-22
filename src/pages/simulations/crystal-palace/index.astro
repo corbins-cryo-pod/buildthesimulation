@@ -1,5 +1,6 @@
 ---
 import '../../../lib/crystal-palace/palace-vr.css';
+import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 import Layout from '../../../layouts/Layout.astro';
 import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEquipmentDossier.astro';
 ---
@@ -19,7 +20,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
       <a data-send-palace href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fbuildthesimulation.com%2Fsimulations%2Fcrystal-palace%2F">Send to Meta Quest</a>
     </div>
   </div>
-  <div data-palace-vr data-assets="/models/crystal-palace-vr/"><div class="palace-stage"><div class="palace-loading" role="status" aria-label="Loading the laboratory"></div></div></div>
+  <div data-palace-vr data-probe-runtime={probeRuntime} data-assets="/models/crystal-palace-vr/"><div class="palace-stage"><div class="palace-loading" role="status" aria-label="Loading the laboratory"></div></div></div>
   <PalaceEquipmentDossier />
   <noscript>Enable JavaScript to open the Simulation Laboratory walkthrough.</noscript>
 </Layout>

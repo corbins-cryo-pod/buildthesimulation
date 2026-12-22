@@ -15,6 +15,7 @@ import {createFixtures} from './fixtures.js';
 import {createObject} from './objects.js';
 import {createReaders} from './readers.js';
 import {createDisplays,cue} from './displays.js';
+import {loadProbeKit} from '../foundry/probe-loader.js';
 import {createRoutes,routePlan,probeRoute} from './routes.js';
 import {summarize} from './model.js';
 import {at,canLift,canReach,canSeat,ids,makeBench,names,operate,restoreBench,seat,tick} from './bench.js';
@@ -259,9 +260,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   }
   function loadProbe(key){
     if(probeModule)return openProbe(probeModule,key);
-    const seq=++request,url='/simulations/foundry/probe-bench.js';
+    const seq=++request;
     tell('Loading Foundry probe models');
-    return import(/* @vite-ignore */ url).then(kit=>{
+    return loadProbeKit(stage).then(kit=>{
       if(!closed&&seq===request)openProbe(kit,key);
     }).catch(e=>{console.warn('Probe module',e);tell('Could not load the probe models. Reopen Probes to retry.');});
   }

@@ -1,4 +1,5 @@
 ---
+import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/equipment.css';
 ---
@@ -71,12 +72,12 @@ import '../../../styles/equipment.css';
     </dl>
     <h2 id="directory">Choose an instrument study</h2>
     <p>Open a record to see each adjustable quantity, its stage and its evidence limits. The Utah families stop at geometric isolation and symbolic addresses. Neuropixels 2.0 tests synthetic routing. A duct, optical film, transistor or photovoltaic pixel has its own readout.</p>
-    <div id="probe-index"><p>Loading the instrument records…</p></div>
+    <div id="probe-index" data-probe-runtime={probeRuntime}><p>Loading the instrument records…</p></div>
   </article>
   <script is:inline type="module">
-    import {lines} from '/simulations/foundry/probe-catalog.js';
-    import {setup,blank,forecast} from '/simulations/foundry/physics.js';
     const index=document.getElementById('probe-index');
+    const root=index.dataset.probeRuntime;
+    const [{lines},{setup,blank,forecast}]=await Promise.all([import(root+'probe-catalog.js'),import(root+'physics.js')]);
     const add=(p,t,s)=>{const o=document.createElement(t);o.textContent=s;p.append(o);return o;};
     index.replaceChildren();
     for(const line of lines){

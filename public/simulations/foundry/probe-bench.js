@@ -110,7 +110,7 @@ function scanner(line){
       timer=setTimeout(()=>{
         const fallback=()=>{worker?.terminate();worker=null;if(!disposed&&id===rev)finish({id,result:sweep(line,state)});};
         try{
-          worker??=new Worker('/simulations/foundry/physics-worker.js',{type:'module'});
+          worker??=new Worker(new URL('./physics-worker.js',import.meta.url),{type:'module'});
           worker.onmessage=e=>finish(e.data);worker.onerror=fallback;
           worker.postMessage({id,line:{id:family,branch,sites,total},s:state});
         }catch{fallback();}
