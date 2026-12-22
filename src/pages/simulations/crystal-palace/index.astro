@@ -8,6 +8,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     <h1>Simulation Laboratory</h1>
     <div class="walkthrough-heading-actions">
       <a href="?route=probes&amp;probe=03">Build a probe</a>
+      <a href="/simulations/foundry/bench/?probe=03" data-focused-probe>Workbench only</a>
       <a href="/simulations/crystal-palace/anatomy/" data-anatomy-link>Anatomy atlas</a>
       <a href="/simulations/crystal-palace/fields/" data-fields-link>Neural electric fields</a>
       <a href="/simulations/crystal-palace/selectivity/">Single-neuron selectivity</a>
@@ -48,6 +49,8 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   function updateQuestLink() {
     if (!send) return;
     const current = new URL(window.location.href);
+    const direct=document.querySelector<HTMLAnchorElement>('[data-focused-probe]');
+    if(direct)direct.href='/simulations/foundry/bench/?probe='+encodeURIComponent(current.searchParams.get('probe')||'03');
     if (selectedPlate !== undefined) {
       current.searchParams.delete('anatomy');
       current.searchParams.delete('level');
@@ -58,6 +61,9 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     }
     const palaceHost = current.hostname.endsWith('.buildthesimulation.pages.dev') ? current.origin : 'https://buildthesimulation.com';
     const page = new URL('/simulations/crystal-palace/', palaceHost);
+    if(current.searchParams.get('route')==='probes'&&current.searchParams.has('probe')){
+      page.searchParams.set('probe',current.searchParams.get('probe')||'03');
+    }
     for (const key of ['route', 'stop', 'location', 'atlas', 'anatomy', 'level', 'experiment', 'time', 'hour', 'weather', 'lamps', 'finish', 'lightning', 'sound']) {
       const value = current.searchParams.get(key);
       if (value) page.searchParams.set(key, value);

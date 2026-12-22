@@ -9,6 +9,8 @@ import '../../../styles/equipment.css';
     <h1>From mask to signal</h1>
     <p class="eq-lede">Can the lead still conduct when half the electrode is covered? Follow one channel through the Masmanidis 64D, change the alignment, then measure it again. Use the same bench to inspect silicon, polymer, mesh, cuff and optical devices.</p>
     <a class="start" href="/simulations/crystal-palace/?route=probes&amp;probe=03">Start at the 64D reticle →</a>
+    <a class="start" href="/simulations/foundry/bench/?probe=03">Open workbench only →</a>
+    <p>Workbench only loads the same instruments and carrier without the building and landscape. Switch between the two views in the same browser to continue the build. A link sent to another headset carries the kit selection. Saved progress stays with the original browser.</p>
     <section class="spread">
       <div>
         <h2>01 &nbsp; Load the carrier</h2>
@@ -69,6 +71,7 @@ import '../../../styles/equipment.css';
       const panel=add(index,'details','');
       add(panel,'summary',line.key+'   /   '+line.label+'   ·   '+knobs.length+' controls');
       add(panel,'a','Take this route →').href='/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(line.key);
+      add(panel,'a','Workbench only →').href='/simulations/foundry/bench/?probe='+encodeURIComponent(line.key);
       panel.addEventListener('toggle',()=>{
         if(!panel.open||panel.dataset.ready)return;
         panel.dataset.ready='1';
@@ -100,6 +103,7 @@ import '../../../styles/equipment.css';
   .manual summary,.manual dt { cursor:pointer; font-weight:bold; padding:.9rem 0; }
   .manual dt { cursor:default; }
   .manual dd { margin:0; }
+  .manual details a {display:inline-block; margin-right:1.25rem;}
   .manual details { border-top:1px solid var(--border); }
   @media(max-width:750px){ .manual .spread { display:block; } }
 </style>

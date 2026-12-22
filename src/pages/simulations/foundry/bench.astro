@@ -1,0 +1,61 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+---
+<Layout pageTitle="Probe workbench" compactHeader={true} wide={true} description="Operate the Crystal Palace fabrication bench directly in WebXR or on screen.">
+  <article id="probe-bay">
+    <header>
+      <h1>Probe workbench</h1>
+      <select aria-label="Probe configuration" disabled></select>
+      <a href="/simulations/foundry/physics-guide/">Manual</a>
+      <a href="/simulations/crystal-palace/?route=probes&amp;probe=03" data-palace>Full Palace</a>
+      <button data-center>Recenter</button>
+      <button data-vr disabled>Enter VR</button>
+    </header>
+    <section aria-label="Fabrication fixture">
+      <canvas tabindex="0" aria-label="Interactive instrument. Click the left tray then the center nest. Close LOCK and press SCOPE."></canvas>
+    </section>
+    <footer>
+      <b role="status">Preparing the instrument…</b>
+      <span>Drag to look · Scroll to zoom · Shift-click to reverse · Grip and twist in VR</span>
+    </footer>
+  </article>
+  <script>
+    import {openBench} from '../../../lib/crystal-palace/foundry/probe-entry.js';
+    const host=document.getElementById('probe-bay');
+    if(host)openBench(host).catch(error=>{
+      console.error('Probe bench',error);
+      const status=host.querySelector('[role=status]');
+      if(status)status.textContent='Could not start the bench. Check WebGL and reload to retry.';
+    });
+  </script>
+</Layout>
+<style is:global>
+  #probe-bay { color:#183636; background:#f9f3e0; border:1px solid #57716a; margin:1rem auto; }
+  #probe-bay header,#probe-bay footer { display:flex; align-items:center; flex-wrap:wrap; gap:.55em 1em; padding:.7rem 1rem; }
+  #probe-bay h1 { font:bold 1.8rem Georgia,serif; margin:0; letter-spacing:-.025em; }
+  #probe-bay header a { color:inherit; text-decoration:underline; }
+  #probe-bay :is(button,select) { padding:.5em .7em; font:bold 15px Arial,sans-serif; border:1px solid #537469; background:#fff4d6; color:#153331; cursor:pointer; }
+  #probe-bay select { margin-right:auto; max-width:min(30vw,350px); }
+  #probe-bay :is(button:hover,button:focus-visible,[data-vr]:enabled){background:#174443;color:#fff4df;}
+  #probe-bay button:disabled { opacity:.65; cursor:default; }
+  #probe-bay section { position:relative; display:flex; flex-direction:column; height:clamp(420px,75dvh,1150px); overflow:hidden; padding:0; margin:0; background:#173634; }
+  #probe-bay canvas { display:block; width:100%; flex:1; min-height:0; touch-action:none; outline-offset:-2px; }
+  #probe-bay .culture-strip:not([hidden]) { display:flex; order:-1; align-items:stretch; width:100%; background:#122d2c; color:#fff9dc; border:1px solid #bb9d65; box-shadow:0 6px 13px #10202145; }
+  #probe-bay .culture-strip div { flex:1; min-width:0; padding:.38rem .8rem; }
+  #probe-bay .culture-strip :is(b,span) { font:600 15px/1.35 Arial,sans-serif; display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #probe-bay .culture-strip span { color:#9be1ce; font-size:13px; }
+  #probe-bay .culture-strip button { color:inherit; background:none; border:0; border-left:1px solid #57716a; }
+  #probe-bay .culture-strip button:hover { color:#173634; background:#ffcf83; }
+  #probe-bay .culture-strip :is([data-route=back],[data-route=next],[data-route=exit]) { font:bold 23px/1 Georgia; padding:.3rem .8rem; }
+  #probe-bay footer { justify-content:space-between; font:15px Arial,sans-serif; }
+  #probe-bay footer span { font:italic 15px Georgia,serif; }
+  @media(max-width:800px){
+    #probe-bay select {max-width:90%;}
+    #probe-bay header {gap:.3rem .65rem;}
+    #probe-bay h1 {font-size:1.4rem;}
+    #probe-bay .culture-strip:not([hidden]) {flex-wrap:wrap;}
+    #probe-bay .culture-strip div {order:-1;flex-basis:100%;}
+    #probe-bay .culture-strip button {flex:1; padding:.42rem .25rem;}
+    #probe-bay .culture-strip [data-route=cycle] {display:none;}
+  }
+</style>
