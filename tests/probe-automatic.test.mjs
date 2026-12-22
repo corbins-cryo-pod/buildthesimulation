@@ -133,11 +133,13 @@ for(const [xr,height] of [[false,1.62],[true,1.16],[true,1.62]])test('Operate pl
  tap('manual');assert.equal(tray.position.length(),0);
  tap('autoRate');tap('autoRate');assert.equal(room.probeReport().automation.rate,4);
  tap('autoOnce');step(20);assert.equal(state().history.length,1);
+ assert.match(app.note(),/Stop filed/);
  tap('automatic');room.command('log');step(3);
  assert.equal(room.probeReport().automation.mode,'paused');room.command('log');
  tap('automatic');step(360);
  const r=room.probeReport();
  assert.equal(r.completed,l.total);assert.equal(r.automation.mode,'manual');
+ assert.match(app.note(),/Complete/);
  assert.equal(r.physics.captures.length,1);assert.equal(state().seat,'shelf');
  tap('page');tap('select');assert.equal(state().fault,0);
  assert.ok(app.note().includes('No changes'));

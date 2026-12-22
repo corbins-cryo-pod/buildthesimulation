@@ -10,6 +10,7 @@ import Layout from '../../../layouts/Layout.astro';
       <select aria-label="Probe configuration" disabled></select>
       <a href="/simulations/foundry/physics-guide/">Guide</a>
       <a href="/simulations/crystal-palace/?route=probes&amp;probe=03" data-palace>Full Palace</a>
+      <button data-retry hidden>Retry loading</button>
       <button data-center>Recenter</button>
       <button data-vr disabled>Enter VR</button>
     </header>
@@ -27,7 +28,14 @@ import Layout from '../../../layouts/Layout.astro';
     if(host)openBench(host).catch(error=>{
       console.error('Probe bench',error);
       const status=host.querySelector('[role=status]');
-      if(status)status.textContent='Could not start the bench. Check WebGL and reload to retry.';
+      const retry=host.querySelector('[data-retry]');
+      if(status)status.textContent=/fetch|import|loading|coordinates/i.test(String(error))
+        ?'An instrument file failed to load. Retry to fetch the current version.'
+        :'Could not start the bench. Check WebGL and retry.';
+      if(retry instanceof HTMLButtonElement){
+        retry.hidden=false;
+        retry.addEventListener('click',()=>location.reload());
+      }
     });
   </script>
 </Layout>

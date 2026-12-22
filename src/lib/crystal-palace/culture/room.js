@@ -171,7 +171,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output>Manual</output></aside>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
   stage.append(bar);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
   bar.addEventListener('click',e=>{
@@ -187,7 +187,12 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(play.textContent!==label)play.textContent=label;
     if(rate.textContent!==a.rate+'×')rate.textContent=a.rate+'×';
     const message=a.caption==='Manual'?'Run the route or work by hand':a.caption;
-    if(readout.textContent!==message)readout.textContent=message;
+    if(readout.textContent!==message){
+      readout.textContent=message;
+      // Keep the independent lab status in step with the instrument, even
+      // when the last interaction was the initial press of ONE or AUTO.
+      if(a.caption!=='Manual')announce(message);
+    }
   }
   const inZone=()=>route?.id==='culture'||route?.id==='biology';
   function tell(text,time=2.4){
@@ -264,7 +269,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     tell('Loading Foundry probe models');
     return loadProbeKit(stage).then(kit=>{
       if(!closed&&seq===request)openProbe(kit,key);
-    }).catch(e=>{console.warn('Probe module',e);tell('Could not load the probe models. Reopen Probes to retry.');});
+    }).catch(e=>{console.warn('Probe module',e);tell('Could not load the probe models. Reload this page to retry.');});
   }
   function visit(next,desired=route){
     refreshPlan();
