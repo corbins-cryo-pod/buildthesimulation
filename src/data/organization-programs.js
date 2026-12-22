@@ -1251,5 +1251,17 @@ export default {
         "Other"
       ]
     }
+  ],
+  "95-sirius-university-sagalajev-group": [
+    {
+      "name": "Noninvasive skin stimulation and sensory afferent research",
+      "stage": 2,
+      "regulatory": "R",
+      "evidenceUrl": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2026.2030456/abstract",
+      "notes": "Skin electrical stimulation with rat single-afferent recordings and a separate acute mouse skin assay. No implanted stimulator or human use reported.",
+      "interfaces": [
+        "Noninvasive"
+      ]
+    }
   ]
 };
