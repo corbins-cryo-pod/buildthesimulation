@@ -14,7 +14,7 @@ const organization = n => entries.find(entry => entry.slug.startsWith(`${String(
 const atlasEntry = n => {const entry = organization(n); return {slug: entry.slug, title: entry.data.title, kind: entry.data.kind, region: 'Other', tags: [], interfaces: [], devices: [], applications: [], classification: classifyOrganization(entry)};};
 
 test('every organization has explicitly scoped evidence and authorization records', () => {
-  assert.equal(entries.length, 94);
+  assert.equal(entries.length, 95);
   assert.deepEqual(Object.keys(catalog).sort(), entries.map(entry => entry.slug).sort());
   for (const entry of entries) {
     const classification = classifyOrganization(entry);
@@ -40,6 +40,12 @@ test('Subsense preclinical nanoparticle program carries no verified stage', () =
   const subsense = classifyOrganization(organization(94));
   assert.equal(subsense.primary.code, 'C?R');
   assert.deepEqual(subsense.primary.interfaces, ['Other']);
+});
+
+test('Sirius skin stimulation has animal evidence and is noninvasive', () => {
+  const sirius = classifyOrganization(organization(95));
+  assert.equal(sirius.primary.code, 'L2R');
+  assert.deepEqual(sirius.primary.interfaces, ['Noninvasive']);
 });
 
 test('clinical component authorization stays separate from future BCI and biohybrid programs', () => {
