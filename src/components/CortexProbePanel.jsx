@@ -3,14 +3,17 @@ import { freshInterfaceConfig, INTERFACE_COMPARISON_VERSION } from '../lib/corte
 import { INTERFACE_DESIGN, INTERFACE_CONTACT_VARIANTS, makeInterfaceDesign } from '../lib/cortex/interface-field.js';
 import { decodeInterfaceArchive, encodeInterfaceArchive } from '../lib/cortex/interface-archive.js';
 import { readInterfaceReplayFile, validateInterfaceReplay } from '../lib/cortex/interface-replay-validation.js';
+import { probeExamples as examples, probeDraft, singleFromProbe } from '../lib/cortex/probe-workspace.js';
+import { loadActiveModel } from '../lib/cortex/browser-models.js';
+import { modelRegistry } from '../lib/cortex/model-registry.js';
 import '../styles/cortex-interface.css';
 
 const palette = ['#79e3cf', '#91c9ff', '#dbb4ff', '#ffbc99', '#9fe3a4', '#f0ce8e', '#a9c8e6', '#f5a7c4'];
 const conditions = [{ key: 'baseline', label: 'A · baseline', color: '#91c9ff' }, { key: 'variant', label: 'B · variant', color: '#ffbc99' }];
-const examples = { default: 'Ongoing firing', evoked: 'Evoked spikes', geometry: 'Compare pad sizes', stimulation: 'Stimulus off / on' };
 const format = (n, digits = 1) => Number.isFinite(n) ? n.toFixed(digits) : '—';
 const units = magnitude => magnitude >= 1e6 ? { scale: 1e6, label: 'V' } : magnitude >= 1000 ? { scale: 1000, label: 'mV' } : { scale: 1, label: 'µV' };
 function potential(value) { const unit = units(Math.abs(value)); return `${format(value / unit.scale, 2)} ${unit.label}`; }
+const cellCount = run => `${run.cells.length} ${run.cells.length === 1 ? 'cell' : 'cells'}`;
 const eventCount = run => run.cells.reduce((sum, c) => sum + c.spikeTimesMs.length, 0);
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
 const configKey = config => JSON.stringify(canonical({ ...freshInterfaceConfig(), ...config, contactGeometry: config.contactGeometry ?? null }));
@@ -122,8 +125,12 @@ function Plot({ result, comparison, frame, kind, contact = 0, cell = 0, node = 0
     {graph && !graph.matched && <p class="ci-plot-warning">Time grids differ; only the displayed run is plotted. No interpolated comparison is shown.</p>}</div>;
 }
 
-export default function CortexInterfaceLaboratory() {
-  const host = useRef(null), view = useRef(null), worker = useRef(null), replayClock = useRef(0), resultRef = useRef(null), sceneRun = useRef(null);
+export default function CortexProbePanel({ active, worker, getWorker, baseConfig, initialExample, onExample, onBusy, onCompare }) {
+  const preferred = useRef(null), visible = useRef(active);
+  visible.current = active;
+  const [exchange, setExchange] = useState(''), [transferring, setTransferring] = useState(false);
+  const target = modelRegistry.find(m => m.id === baseConfig.neuron.modelId);
+  const host = useRef(null), view = useRef(null), replayClock = useRef(0), resultRef = useRef(null), sceneRun = useRef(null);
   const exampleRequest = useRef(null), loadId = useRef(0), jobId = useRef(0), mounted = useRef(false), reducedMotion = useRef(false), fileInput = useRef(null);
   const [config, setConfig] = useState(freshInterfaceConfig), [archive, setArchive] = useState(null), [side, setSide] = useState('variant');
   const [status, setStatus] = useState('Loading the computed 12-cell recording…'), [error, setError] = useState('');
@@ -135,20 +142,34 @@ export default function CortexInterfaceLaboratory() {
   const comparison = archive?.version === INTERFACE_COMPARISON_VERSION ? archive : null;
   const result = comparison ? comparison[side] : archive; resultRef.current = result;
   const draftReference = comparison?.variant ?? result;
-  const dirty = draftReference && configKey(config) !== configKey(draftReference.config), locked = busy || loading;
+  const dirty = draftReference && configKey(config) !== configKey(draftReference.config), locked = busy || loading || transferring;
+  useEffect(() => { onBusy(busy || transferring); }, [busy, transferring]);
   const draftDesign = useMemo(() => makeInterfaceDesign(config.contactGeometry ?? null), [config.contactGeometry]);
   const shownDesign = result?.design ?? INTERFACE_DESIGN, selected = result?.cells[cell], currentTime = result?.timeMs[frame] ?? 0;
-  const patch = values => setConfig(previous => ({ ...previous, ...values }));
+  const patch = values => {
+    setExchange('');
+    if (values.count !== undefined) preferred.current = null;
+    setConfig(previous => ({ ...previous, ...values }));
+  };
   const toggleContact = index => setConfig(previous => ({ ...previous, activeContacts: previous.activeContacts.includes(index) ? previous.activeContacts.filter(i => i !== index) : [...previous.activeContacts, index].sort((a, b) => a - b) }));
   const selectCell = index => { setCell(index); setNode(resultRef.current?.cells[index]?.somaIndex ?? 0); };
   const accept = payload => {
     const paired = payload.version === INTERFACE_COMPARISON_VERSION, run = paired ? payload.variant : payload;
-    const firstCell = run.config.mode === 'evoked' ? Math.max(0, run.cells.findIndex(c => c.spikeTimesMs.length)) : 0;
+    const match = run.cells.findIndex(c => c.id === preferred.current);
+    const firstCell = match >= 0 ? match : run.config.mode === 'evoked' ? Math.max(0, run.cells.findIndex(c => c.spikeTimesMs.length)) : 0;
     setArchive(payload); setSide('variant'); setConfig(structuredClone(run.config)); setFrame(0); setCell(firstCell); setNode(run.cells[firstCell].somaIndex);
     setContact(paired && payload.spec.kind === 'geometry' ? payload.spec.contactIndex : run.config.activeContacts[0] ?? 3);
     if (paired) { setCompareKind(payload.spec.kind); if (payload.spec.kind === 'geometry') { setCompareContact(payload.spec.contactIndex); setBaselineSize(payload.spec.baselineVariantId); setVariantSize(payload.spec.variantVariantId); } }
-    replayClock.current = 0; setPlaying(!reducedMotion.current); setBusy(false); setLoading(false); setError('');
-    setStatus(paired ? `Matched comparison ready · ${run.cells.length} cells per condition · A: ${eventCount(payload.baseline)} / B: ${eventCount(payload.variant)} complete somatic events` : `${run.cells.length} cells · ${run.compartments.toLocaleString()} compartments · ${run.timeMs.at(-1)} ms computed · ${eventCount(run)} complete somatic events`);
+    replayClock.current = 0; setPlaying(visible.current && !reducedMotion.current); setBusy(false); setLoading(false); setError('');
+    setStatus(paired ? `Matched comparison ready · ${cellCount(run)} per condition · A: ${eventCount(payload.baseline)} / B: ${eventCount(payload.variant)} complete somatic events` : `${cellCount(run)} · ${run.compartments.toLocaleString()} compartments · ${run.timeMs.at(-1)} ms computed · ${eventCount(run)} complete somatic events`);
+  };
+  const syncExample = name => {
+    onExample(name);
+    if (!visible.current) return;
+    const url = new URL(location.href);
+    if (name === 'default') url.searchParams.delete('example');
+    else url.searchParams.set('example', name);
+    history.replaceState(history.state, '', url);
   };
   const loadExample = async name => {
     exampleRequest.current?.abort(); const controller = new AbortController(), request = ++loadId.current; exampleRequest.current = controller;
@@ -156,8 +177,19 @@ export default function CortexInterfaceLaboratory() {
     try {
       const response = await fetch(`/models/cortex/interface/${name}.bin.gz`, { signal: controller.signal });
       if (!response.ok) throw new Error('The saved example could not be loaded. Run an experiment to calculate a new result.');
-      const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      if (mounted.current && request === loadId.current) accept(validateInterfaceReplay(decodeInterfaceArchive(bytes)));
+      // Static hosts can serve the gzip file intact or decode it in transit.
+      const blob = await response.blob();
+      const [a, b] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+      const bytes = a === 0x1f && b === 0x8b
+        ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+        : await blob.arrayBuffer();
+      if (mounted.current && request === loadId.current) {
+        const payload = validateInterfaceReplay(decodeInterfaceArchive(bytes));
+        preferred.current = null;
+        accept(payload);
+        setExchange('');
+        syncExample(name);
+      }
     } catch (e) { if (mounted.current && request === loadId.current && !controller.signal.aborted) { setLoading(false); setError(e.message); setStatus('The previous replay remains available. You can run a new experiment.'); } }
   };
   useEffect(() => {
@@ -165,14 +197,34 @@ export default function CortexInterfaceLaboratory() {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)'); reducedMotion.current = preference.matches;
     const motionChange = event => { reducedMotion.current = event.matches; if (event.matches) setPlaying(false); };
     preference.addEventListener('change', motionChange);
-    import('../lib/cortex/interface-scene.js').then(({ createInterfaceView }) => {
-      if (!mounted.current) return;
-      view.current = createInterfaceView(host.current, { onSelectCell: (ci, ni) => { setCell(ci); setNode(ni); }, onSelectContact: setContact, onStatus: setSceneStatus });
-      view.current.setGeometry({ design: INTERFACE_DESIGN, cells: [] }); setSceneReady(value => value + 1);
-    }).catch(e => { if (mounted.current) setSceneStatus(e.message); });
-    loadExample('default');
-    return () => { mounted.current = false; ++loadId.current; ++jobId.current; preference.removeEventListener('change', motionChange); exampleRequest.current?.abort(); worker.current?.terminate(); worker.current = null; view.current?.dispose(); };
+    loadExample(initialExample);
+    return () => {
+      mounted.current = false;
+      ++loadId.current;
+      ++jobId.current;
+      preference.removeEventListener('change', motionChange);
+      exampleRequest.current?.abort();
+    };
   }, []);
+  useEffect(() => {
+    if (!active) { setPlaying(false); return; }
+    let cancelled = false;
+    import('../lib/cortex/interface-scene.js').then(({ createInterfaceView }) => {
+      if (cancelled || !host.current) return;
+      view.current = createInterfaceView(host.current, {
+        onSelectCell: (ci, ni) => { setCell(ci); setNode(ni); },
+        onSelectContact: setContact, onStatus: setSceneStatus,
+      });
+      view.current.setGeometry({ design: INTERFACE_DESIGN, cells: [] });
+      setSceneReady(value => value + 1);
+    }).catch(e => { if (!cancelled) setSceneStatus(e.message); });
+    return () => {
+      cancelled = true;
+      view.current?.dispose();
+      view.current = null;
+      sceneRun.current = null;
+    };
+  }, [active]);
   useEffect(() => {
     if (!result || !view.current) return;
     const preserveView = !!comparison && (sceneRun.current === comparison.baseline || sceneRun.current === comparison.variant);
@@ -200,13 +252,19 @@ export default function CortexInterfaceLaboratory() {
     const request = ++jobId.current;
     const spec = type === 'compare' ? { version: INTERFACE_COMPARISON_VERSION, kind: compareKind, eventMatchWindowMs: 5, ...(compareKind === 'geometry' ? { contactIndex: compareContact, baselineVariantId: baselineSize, variantVariantId: variantSize } : {}) } : undefined;
     try {
-      const next = worker.current ?? new Worker(new URL('../lib/cortex/interface-worker.js', import.meta.url), { type: 'module' }); worker.current = next;
+      const next = getWorker();
       const fail = message => { if (worker.current !== next || jobId.current !== request) return; setError(message); setBusy(false); setStatus('Computation stopped. The previous completed replay is unchanged.'); next.terminate(); worker.current = null; };
       next.onmessage = ({ data }) => {
         if (!mounted.current || worker.current !== next || data.jobId !== request || jobId.current !== request) return;
         if (data.type === 'progress') setStatus(`${data.condition ? `${data.condition === 'baseline' ? 'A' : 'B'} · ` : ''}${data.message ?? data.stage} · full morphology computations can take several minutes`);
         // Geometry and progress belong to a draft job; only a complete accepted run replaces the replay.
-        if (data.type === 'result' || data.type === 'comparison') { try { accept(validateInterfaceReplay(data.comparison ?? data.result)); } catch (e) { fail(e.message); } }
+        if (data.type === 'result' || data.type === 'comparison') {
+          try {
+            accept(validateInterfaceReplay(data.comparison ?? data.result));
+            syncExample('default');
+            setExchange('');
+          } catch (e) { fail(e.message); }
+        }
         if (data.type === 'error') fail(data.message);
       };
       next.onerror = event => fail(event.message || 'The simulation worker stopped.');
@@ -216,8 +274,15 @@ export default function CortexInterfaceLaboratory() {
   const importReplay = async file => {
     if (!file || busy) return;
     exampleRequest.current?.abort(); const request = ++loadId.current; ++jobId.current; setLoading(true); setPlaying(false); setError(''); setStatus('Checking replay structure, geometry, arrays and matched conditions…');
-    try { const payload = await readInterfaceReplayFile(file); if (mounted.current && request === loadId.current) accept(payload); }
-    catch (e) { if (mounted.current && request === loadId.current) { setLoading(false); setError(e.message); setStatus('Import rejected. The previous completed replay is unchanged.'); } }
+    try {
+      const payload = await readInterfaceReplayFile(file);
+      if (mounted.current && request === loadId.current) {
+        preferred.current = null;
+        accept(payload);
+        syncExample('default');
+        setExchange('');
+      }
+    } catch (e) { if (mounted.current && request === loadId.current) { setLoading(false); setError(e.message); setStatus('Import rejected. The previous completed replay is unchanged.'); } }
   };
   const metrics = useMemo(() => !result ? [] : result.design.contacts.map((pad, k) => {
     let min = Infinity, max = -Infinity; for (let f = 0; f < result.timeMs.length; f++) { const value = result.neuralUv[f * 8 + k]; min = Math.min(min, value); max = Math.max(max, value); }
@@ -243,8 +308,40 @@ export default function CortexInterfaceLaboratory() {
   const contributionAvailable = !!result && (comparison ? [comparison.baseline, comparison.variant] : [result]).every(run => !!run.cells[cell]?.neuralUv);
   const compareProblem = compareKind === 'geometry' ? baselineSize === variantSize ? 'Choose two different contact sizes.' : '' : config.mode === 'recording' || config.amplitudeUa <= 0 || !config.activeContacts.length ? 'Choose a stimulation protocol, positive current and at least one active pad.' : '';
   const comparisonContact = comparison?.analysis.contacts[contact];
-  return <section class="ci-lab" aria-label="Neural Interface Laboratory">
-    <header class="ci-heading"><div><div class="ci-eyebrow"><span /> CORTEX / INTEGRATED EXPERIMENT</div><h1>Neural Interface Laboratory</h1><p>One shank. Twelve human neurons. Matched experiments in stimulation and recording.</p></div><a class="ci-method-link" href="/cortex/interface/methods/">Model &amp; evidence <span>↗</span></a></header>
+  const applySetup = () => {
+    try {
+      const draft = probeDraft(baseConfig, config);
+      setConfig(draft.config);
+      preferred.current = draft.index >= 0 ? target.id : null;
+      if (result?.cells[draft.index]?.id === target.id) selectCell(draft.index);
+      const specimen = draft.index >= 0
+        ? `The draft includes specimen ${target.specimenId} as cell ${draft.index + 1}.`
+        : `Specimen ${target.specimenId} is outside the calibrated group. Cell identities are unchanged.`;
+      setExchange(`${specimen} Copied conductivity${draft.pulse ? ' and pulse settings' : ''}. The probe keeps its own contacts and return path.`);
+    } catch (e) { setExchange(e.message); }
+  };
+  const compareCell = async () => {
+    setTransferring(true);
+    setPlaying(false);
+    try {
+      await loadActiveModel(selected.id, result.config.segmentLengthUm);
+      const condition = comparison ? (side === 'baseline' ? 'A · baseline' : 'B · variant') : '';
+      if (mounted.current && visible.current) onCompare(singleFromProbe(result, cell, condition));
+    } catch (e) { setExchange(e.message); }
+    finally { if (mounted.current) setTransferring(false); }
+  };
+  return <section class="ci-lab" aria-label="8-contact probe">
+    <div class="ci-exchange">
+      <div><span>Workspace target · {target.specimenId} · {baseConfig.tissue.conductivitySPerM} S/m</span>
+        <button disabled={locked} onClick={applySetup}>
+          {baseConfig.protocol.mode === 'extracellular-stimulation' ? 'Use pulse and conductivity' : 'Use conductivity'}
+        </button>
+      </div>
+      <div><span>{selected ? `Replay${comparison ? side === 'baseline' ? ' A' : ' B' : ''} · cell ${cell + 1} · ${selected.specimenId}` : 'Probe replay'}</span>
+        <button disabled={locked || !selected} onClick={compareCell} title="Replaces the current single-cell setup and result">Compare in One cell</button>
+      </div>
+      {exchange && <p role="status">{exchange}</p>}
+    </div>
     <div class="ci-workspace"><aside class="ci-controls">
       <div class="ci-section-title"><span>01</span> Experiment draft</div>
       <div class="ci-examples"><span>Computed examples</span><div>{Object.entries(examples).map(([name, label]) => <button key={name} disabled={locked} onClick={() => loadExample(name)}>{label}</button>)}</div></div>
@@ -276,7 +373,7 @@ export default function CortexInterfaceLaboratory() {
         <div class="ci-pair-metrics"><span>Contact {contact + 1} · all-cell neural p–p</span><b>A {potential(comparisonContact?.neural.baselinePeakToPeakUv)}</b><b>B {potential(comparisonContact?.neural.variantPeakToPeakUv)}</b><span>B − A {potential(comparisonContact?.neural.peakToPeakChangeUv)}</span></div>
       </section>}
       <section class="ci-scene-card"><div class="ci-card-heading"><div><span class="ci-section-label">{comparison ? `${side === 'baseline' ? 'A · BASELINE' : 'B · VARIANT'} / COMPUTED REPLAY` : 'COMPUTED REPLAY'}</span><h2>Membrane activity</h2></div><div class="ci-view-buttons">{['oblique','front','side'].map(name => <button key={name} onClick={() => view.current?.setView(name)}>{name}</button>)}<button onClick={() => view.current?.setView('cell', cell)}>Focus cell</button></div></div>
-        {result && <div class="ci-run-identity">Displayed run: {result.config.mode} · {result.cells.length} cells · {result.config.mode === 'recording' || !result.config.amplitudeUa ? 'no stimulus current' : `${format(result.config.amplitudeUa)} µA across pads ${result.config.activeContacts.map(k => k + 1).join(', ')}`}<small>{result.design.id}</small></div>}
+        {result && <div class="ci-run-identity">Displayed run: {result.config.mode} · {cellCount(result)} · {result.config.mode === 'recording' || !result.config.amplitudeUa ? 'no stimulus current' : `${format(result.config.amplitudeUa)} µA across pads ${result.config.activeContacts.map(k => k + 1).join(', ')}`}<small>{result.design.id}</small></div>}
         <div ref={host} class="ci-scene" aria-label="Single pointed electrode shank and human neurons showing solved compartment voltage" /><div class="ci-scene-footer"><span>Drag to orbit · scroll to zoom · click a branch or pad to inspect</span><label><input type="checkbox" checked={showLabels} onChange={e => setShowLabels(e.currentTarget.checked)} /> Labels</label></div>
         <div class="ci-voltage-key"><span>Membrane voltage</span><span>−100 mV</span><i /><span>+40 mV</span><span>Same voltage scale for every cell</span></div>{sceneStatus && <p class="ci-hint">{sceneStatus}</p>}
         <div class="ci-transport"><button onClick={() => setPlaying(!playing)} disabled={!result}>{playing ? 'Ⅱ Pause' : '▶ Play'}</button><input aria-label="Replay time" type="range" min="0" max={(result?.timeMs.length ?? 1) - 1} value={frame} disabled={!result} onInput={e => seek(result.timeMs[+e.currentTarget.value])} /><output>{format(currentTime)} <small>ms</small></output><select aria-label="Replay speed" value={speed} onChange={e => setSpeed(+e.currentTarget.value)}>{[2,8,20,50].map(value => <option key={value} value={value}>{value} ms / sec</option>)}</select></div>
@@ -285,6 +382,10 @@ export default function CortexInterfaceLaboratory() {
       </section>
       <div class="ci-status" role="status" aria-live="polite"><span class={busy || loading ? 'working' : ''} />{status}</div>{error && <p class="ci-error" role="alert">{error}</p>}
       <section class="ci-data-card"><div class="ci-card-heading"><div><span class="ci-section-label">INTRACELLULAR</span><h2>Inspect a cell</h2></div><div class="ci-inline"><label>Cell<select value={cell} disabled={!result} onChange={e => selectCell(+e.currentTarget.value)}>{result?.cells.map((entry, i) => <option key={entry.id + i} value={i}>{i + 1} · {entry.specimenId}</option>)}</select></label><label>Compartment<select value={node} disabled={!selected} onChange={e => setNode(+e.currentTarget.value)}>{selected?.nodes.map((entry, i) => <option key={i} value={i}>{i === selected.somaIndex ? 'Soma' : `${entry.sectionType} ${entry.sectionId} · ${i}`}</option>)}</select></label></div></div>
+        <div class="ci-transfer-cell">
+          <span>Open this specimen with its soma trace in One cell. This replaces the current single-cell setup and result.</span>
+          <button onClick={compareCell} disabled={locked || !selected}>Compare selected cell →</button>
+        </div>
         <div class="ci-readouts"><div><span>Selected Vm {comparison ? `· ${side === 'baseline' ? 'A' : 'B'}` : ''}</span><b>{format(selected?.membraneMv[frame * selected.nodes.length + node])} <small>mV</small></b></div><div><span>Somatic events</span><b>{selected?.spikeTimesMs.length ?? '—'} <small>/ window</small></b></div><div><span>Somatic drive</span><b>{format(selected?.backgroundNa, 2)} <small>nA</small></b></div><div><span>Specimen</span><b>{selected?.specimenId ?? '—'}</b></div></div>
         <Plot result={result} comparison={comparison} frame={frame} kind="voltage" cell={cell} node={node} /><p class="ci-hint">{selected ? `${selected.cellType} · ${selected.nodes.length} compartments. ` : ''}Select a soma, dendrite or axon compartment to follow its solved membrane voltage. Paired traces use identical compartment indices and voltage axes.</p>
         {selected && <div class="ci-ionic"><span>Soma outward ionic currents at this frame:</span><span>Na⁺ <b>{format(selected.somaSodiumNa[frame], 3)} nA</b></span><span>K⁺ <b>{format(selected.somaPotassiumNa[frame], 3)} nA</b></span><span>Ca²⁺ <b>{format(selected.somaCalciumNa[frame], 3)} nA</b></span></div>}
@@ -299,7 +400,7 @@ export default function CortexInterfaceLaboratory() {
       <section class="ci-data-card"><div class="ci-card-heading"><div><span class="ci-section-label">POPULATION</span><h2>Somatic spike raster</h2></div><span class="ci-small">{result?.cells.length ?? 12} independent cells</span></div><Plot result={result} comparison={comparison} frame={frame} kind="raster" cell={cell} /><p class="ci-hint">Ticks require a −25 mV upward crossing, a peak ≥ 0 mV and return below −40 mV. These are known simulated soma events, not spikes detected or sorted from the contact trace. Marks above each plot show stimulus times; coincidence alone does not establish causation.</p>
         <details class="ci-table-details"><summary>Cell {cell + 1} event times · {eventRows.length} entries</summary><div class="ci-table-scroll ci-event-table"><table><thead><tr><th>Condition</th><th>Event</th><th>Time · ms</th><th>Replay</th></tr></thead><tbody>{eventRows.map(row => <tr key={`${row.key}-${row.index}`}><td>{row.label}</td><td>{row.index + 1}</td><td>{format(row.time, 3)}</td><td><button onClick={() => { if (row.key) setSide(row.key); setNode(selected.somaIndex); seek(row.time, row.key ? comparison[row.key] : result); }}>Inspect event</button></td></tr>)}{!eventRows.length && <tr><td colSpan="4">No complete soma events in the selected cell’s window.</td></tr>}</tbody></table></div></details>
       </section>
-      <section class="ci-scope"><div><h2>What this experiment establishes</h2><p>All cells run the original human active membrane models. Stimulation and recording share one coupled finite surface-contact solution. The visible shank uses a <b>planar insulating backing approximation</b>: its tip, sides and back do not yet shape the field. Matched comparisons isolate an input within this model; they do not establish an optimal implant or validate a new configuration against native NEURON.</p><a href="/cortex/interface/methods/">Read equations, provenance and validation scope ↗</a></div><div class="ci-exports"><input ref={fileInput} type="file" accept=".gz,.bin,application/gzip,application/octet-stream" hidden onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; importReplay(file); }} /><button disabled={busy || exporting} onClick={() => fileInput.current?.click()}>Import full replay / comparison</button><button disabled={!archive || exporting} onClick={exportSummary}>Export signals &amp; protocol</button><button disabled={!archive || exporting} onClick={exportReplay}>{exporting ? 'Preparing export…' : comparison ? 'Export both full replays' : 'Export full compartment replay'}</button><a href="/cortex/">Original Cortex Laboratory</a></div></section>
+      <section class="ci-scope"><div><h2>What this experiment establishes</h2><p>All cells run the original human active membrane models. Stimulation and recording share one coupled finite surface-contact solution. The visible shank uses a <b>planar insulating backing approximation</b>: its tip, sides and back do not yet shape the field. Matched comparisons isolate an input within this model; they do not establish an optimal implant or validate a new configuration against native NEURON.</p><a href="/cortex/interface/methods/">Read equations, provenance and validation scope ↗</a></div><div class="ci-exports"><input ref={fileInput} type="file" accept=".gz,.bin,application/gzip,application/octet-stream" hidden onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; importReplay(file); }} /><button disabled={locked || exporting} onClick={() => fileInput.current?.click()}>Import full replay / comparison</button><button disabled={!archive || exporting} onClick={exportSummary}>Export signals &amp; protocol</button><button disabled={!archive || exporting} onClick={exportReplay}>{exporting ? 'Preparing export…' : comparison ? 'Export both full replays' : 'Export full compartment replay'}</button><a href="#cortex">Back to experiment modes ↑</a></div></section>
     </div></div>
   </section>;
 }

@@ -1,21 +1,20 @@
-# Cortex laboratories
+# Cortical Neural Interface Laboratory
 
-Current routes: `/cortex/` for the detailed cell/reference workbench;
-`/cortex/interface/` for the integrated twelve-cell neural interface.
-Active engine: `cortex-active/0.2.0`; original active experiment schema:
-`cortex-experiment/2`; integrated experiment schema: `cortex-interface/1`.
+The shared workspace opens at `/cortex/`. Its mode selector switches between One cell, Population, 8-contact probe and Finite disk. The probe opens directly at `/cortex/?mode=interface`. Existing `/cortex/interface/` links forward there with their query parameters and fragments.
+
+The active engine remains `cortex-active/0.2.0`. Single-cell setups use `cortex-experiment/2`, probe runs use `cortex-interface/1` and paired probe runs use `cortex-interface-comparison/1`.
 
 ## Current capabilities
 
 | Surface | Implemented scope | Current record |
 | --- | --- | --- |
-| Original Cortex Laboratory | Sixteen distinct human source specimens, current clamp, synaptic input, extracellular stimulation, physical implant placement, ideal recordings and detailed membrane replay | [Cell library](CELL_LIBRARY.md), [architecture](ARCHITECTURE.md) |
-| Original population experiments | Distinct-specimen cloud/grid/shell placements within the available filtered pool and work/memory limits; unsupported placements are explicit | [Cell library](CELL_LIBRARY.md), [population history](POPULATIONS.md) |
+| One cell | Sixteen distinct human source specimens, current clamp, synaptic input, extracellular stimulation, physical implant placement, ideal recordings and detailed membrane replay | [Cell library](CELL_LIBRARY.md), [architecture](ARCHITECTURE.md) |
+| Population | Distinct-specimen cloud/grid/shell placements within the available filtered pool and work/memory limits; unsupported placements are explicit | [Cell library](CELL_LIBRARY.md), [population history](POPULATIONS.md) |
 | Finite-disk laboratory mode | Active human-cell coupling to a pinned disk field with restricted coverage and exact-case evidence | [Finite integration](FINITE_CONTACT_INTEGRATION.md), [finite rigor](FINITE_RIGOR.md) |
-| Neural Interface Laboratory | Twelve distinct human active models, eight selectable finite rectangular pads on a hypothetical shank, complete compartment replay, ideal reciprocal recordings and soma-event rasters | [Integrated laboratory](INTERFACE_LABORATORY.md), [cell drive presets](INTERFACE_CELL_PRESETS.md) |
+| 8-contact probe | Twelve distinct human active models, eight selectable finite rectangular pads on a hypothetical shank, complete compartment replay, ideal reciprocal recordings and soma-event rasters | [Integrated laboratory](INTERFACE_LABORATORY.md), [cell drive presets](INTERFACE_CELL_PRESETS.md) |
 | Field benchmarks | Standalone finite-disk package and surface-geometry gallery with scoped numerical checks | [Finite contact handoff](FINITE_CONTACT_HANDOFF.md), [field gallery](FIELD_GALLERY.md) |
 
-The integrated laboratory uses a joint contact solution with an **infinite
+The 8-contact probe uses a joint contact solution with an **infinite
 insulating backing plane**, not a solved finite shank body. The shank tip,
 back and sides are visible geometry but do not yet shape its field. Repeated
 baseline firing comes from explicit calibrated somatic current; the cells are

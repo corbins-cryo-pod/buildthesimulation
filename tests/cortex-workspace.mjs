@@ -15,6 +15,11 @@ test('Default and legacy entries resolve to the correct drive and target', () =>
   assert.equal(many.config.protocol.amplitudeUa, 40);
   assert.equal(many.population, true);
   assert.equal(open('/cortex/?field=finite-disk').disk, true);
+  const probe = open('/cortex/?mode=interface&example=evoked');
+  assert.equal(probe.probe, true);
+  assert.equal(probe.probeExample, 'evoked');
+  assert.deepEqual(open('/cortex/interface/?example=evoked'), probe);
+  assert.equal(open('/cortex/?mode=interface&example=__proto__').probeExample, 'default');
   assert.equal(open('/cortex/?example=passive-subthreshold').id, 'active-intracellular-subthreshold');
   assert.equal(open('/cortex/?example=extra-bogus').config.protocol.mode, 'intracellular-current');
 });
@@ -53,6 +58,7 @@ test('Configuration round trip preserves population settings, including the seed
 test('The directory keeps the atlas and exposes the lab sections from one entry', () => {
   const tools = simulationIndexGroups.find(g=>g.id === 'neurons-populations').entries;
   assert.deepEqual(tools.map(t=>t.href),['/cortex/', '/cells/']);
-  assert.deepEqual(tools[0].sections.map(t=>t.href),['/cortex/?mode=population','/cortex/#electrophysiology','/cortex/#references']);
+  assert.deepEqual(tools[0].sections.map(t=>t.href),['/cortex/?mode=population','/cortex/?mode=interface','/cortex/#electrophysiology','/cortex/#references']);
+  assert.ok(!simulationIndexGroups.flatMap(group => group.entries).some(entry => entry.href === '/cortex/interface/'));
   assert.equal(homeSimulationLinks.filter(t=>t.href==='/cortex/').length,1);
 });

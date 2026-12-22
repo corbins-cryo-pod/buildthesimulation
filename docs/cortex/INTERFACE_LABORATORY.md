@@ -1,8 +1,16 @@
-# Integrated Neural Interface Laboratory
+# 8-contact probe in the Cortical Neural Interface Laboratory
 
-Route: `/cortex/interface/`. The existing Cortex Laboratory and finite-disk routes remain available.
+Open `/cortex/?mode=interface` or choose **8-contact probe** at `/cortex/`. The same workspace and worker handle the single-cell, population and probe experiments. The four saved examples can be opened with `&example=default`, `&example=evoked`, `&example=geometry` and `&example=stimulation`. Switching modes pauses the probe scene and retains its replay, selected condition and draft in memory. Export a full replay to keep it across reloads.
 
-The new experiment uses the original active cable solver, morphology meshes, fitted channels and human model library. Twelve independent cells retain every original compartment and use one membrane-voltage palette. No cell is replaced with a waveform template or omitted to conceal a failed solve. The default contains 3,428 compartments. The scene, selected branch trace, contact signals and soma raster share the same output times.
+## Comparing a cell across modes
+
+**Compare in One cell** uses the selected completed run, including the displayed side of a paired experiment. This replaces the single-cell setup and result. The transfer checks every compartment center against the current model after a rigid 500 µm depth translation into the cortical patch. Compartment length, conductivity, integration step and settling time carry over. A wider output interval is used when needed to fit the single-cell current and voltage arrays. The overlay plots each series against its own sample times.
+
+A stimulated transfer applies one pulse through a Utah source and local return, with no background current. An unstimulated transfer uses the saved somatic current, starting at the recorded offset or 1 ms, whichever is later, and ends 1 ms before the recording stops. The two field geometries differ. Use matched A/B comparisons within the probe for controlled comparisons.
+
+The reverse transfer copies conductivity and, for an extracellular drive, the first pulse timing and amplitude into the draft. The shank retains its contact selection, pulse frequency and fixed order of calibrated specimens. If the workspace target belongs to that group, the count expands as needed to include it.
+
+The probe uses the original active cable solver, morphology meshes, fitted channels and human model library. Twelve independent cells retain every original compartment and use one membrane-voltage palette. No cell is replaced with a waveform template or omitted to conceal a failed solve. The default contains 3,428 compartments. The scene, selected branch trace, contact signals and soma raster share the same output times.
 
 ## Test shank and finite fields
 

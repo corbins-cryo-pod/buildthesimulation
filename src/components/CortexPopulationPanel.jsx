@@ -50,21 +50,21 @@ function download(content, filename, type) {
 
 // Keep the placement, simulation and replay in one state machine. The main
 // Run button and the population inspector both operate on this experiment.
-export function usePopulationExperiment({ enabled, config, onTarget }) {
+export function usePopulationExperiment({ enabled, config, onTarget, worker, getWorker }) {
   const [settings, setSettings] = useState(freshPopulation);
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState('Choose a population and run the shared stimulation experiment.');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const worker = useRef(null), request = useRef(0), started = useRef(0);
+  const request = useRef(0), started = useRef(0);
   const [elapsed, setElapsed] = useState(0);
   const inputKey = useMemo(() => encodeJson({ config, settings }), [config, settings]);
   useEffect(() => {
     // A config may also be changed through a quick example or import above.
     // Never attach an in-flight result to changed geometry.
     request.current++;
-    worker.current?.terminate(); worker.current = null;
+    if (running) { worker.current?.terminate(); worker.current = null; }
     setResult(null); setRunning(false); setProgress(0); setError('');
     setStatus('Ready to calculate the supported cells.');
   }, [inputKey]);
@@ -95,7 +95,7 @@ export function usePopulationExperiment({ enabled, config, onTarget }) {
       ({ id, modelId, config, offsetUm, unsupportedReason })),
     responses: ready?.cells ?? null,
   } : null, [state.plan, ready]);
-  useEffect(() => () => { request.current++; worker.current?.terminate(); }, []);
+  useEffect(() => () => { request.current++; }, []);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setElapsed((performance.now() - started.current) / 1000), 500);
@@ -118,7 +118,7 @@ export function usePopulationExperiment({ enabled, config, onTarget }) {
       worker.current?.terminate(); worker.current = null;
     };
     try {
-      worker.current ??= new Worker(new URL('../lib/cortex/worker.js', import.meta.url), { type: 'module' });
+      getWorker();
       worker.current.onmessage = ({ data }) => {
         if (data.id !== request.current) return;
         if (data.type === 'progress') { setProgress(data.progress); setStatus(data.stage); }

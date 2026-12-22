@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { freshActiveConfig } from '../src/lib/cortex/config.js';
 import { Worker } from 'node:worker_threads';
 import { freshInterfaceConfig, INTERFACE_COMPARISON_VERSION } from '../src/lib/cortex/interface-contract.js';
 import { validateInterfaceReplay } from '../src/lib/cortex/interface-replay-validation.js';
@@ -15,7 +16,7 @@ test('retained worker echoes job identities and survives transferable results wi
     parentPort.postMessage({ type: 'ready' });
   `, { eval: true, type: 'module', workerData: {
     publicRoot: new URL('../public/', import.meta.url).href,
-    entry: new URL('../src/lib/cortex/interface-worker.js', import.meta.url).href,
+    entry: new URL('../src/lib/cortex/worker.js', import.meta.url).href,
   } });
   const inbox = [], waiters = [];
   worker.on('message', message => {
@@ -36,7 +37,13 @@ test('retained worker echoes job identities and survives transferable results wi
       assert.equal(message.type, 'result', message.message);
       return validateInterfaceReplay(message.result);
     };
-    const first = await run('first'), second = await run('second');
+    const first = await run('first');
+    worker.postMessage({ id: 'single', config: freshActiveConfig() });
+    const single = await wait(m => m.id === 'single' && ['result', 'error'].includes(m.type));
+    assert.equal(single.type, 'result', single.message);
+    assert.equal(single.result.config.neuron.modelId, first.cells[0].id);
+    assert.ok(single.result.membraneMv.byteLength > 0);
+    const second = await run('second');
     assert.deepEqual(second.cells[0].membraneMv, first.cells[0].membraneMv);
     assert.deepEqual(second.neuralUv, first.neuralUv);
     assert.deepEqual(second.currentUa, first.currentUa);
@@ -49,6 +56,6 @@ test('retained worker echoes job identities and survives transferable results wi
     const pair = validateInterfaceReplay(message.comparison);
     assert.deepEqual(pair.baseline.cells[0].membraneMv, pair.variant.cells[0].membraneMv);
     assert.ok(pair.analysis.contacts[0].neural.maximumAbsoluteDeltaUv > 0);
-    assert.ok(inbox.filter(message => ['progress','geometry','result','comparison'].includes(message.type)).every(message => ['first','second','paired'].includes(message.jobId)));
+    assert.ok(inbox.filter(message => message.id !== 'single' && ['progress','geometry','result','comparison'].includes(message.type)).every(message => ['first','second','paired'].includes(message.jobId)));
   } finally { await worker.terminate(); }
 });

@@ -9,7 +9,7 @@ import {
 import { INTERFACE_VERSION, INTERFACE_COMPARISON_VERSION } from "../src/lib/cortex/interface-contract.js";
 const html = readFileSync("dist/cortex/index.html", "utf8");
 const methods = readFileSync("dist/cortex/methods/index.html", "utf8");
-assert.match(html, /Cortex Laboratory/);
+assert.match(html, /Cortical Neural Interface Laboratory/);
 assert.match(html, /Device registry/);
 assert.match(html, /Replay &amp; inspect/);
 assert.match(html, /Electrophysiology/);
@@ -124,26 +124,21 @@ assert.match(
   /href="\/cortex\/"/,
 );
 
-// Verify the integrated laboratory independently of the original workspace.
-// Follow its current hydrated entry to the worker; stale dist files cannot pass.
+// The former standalone route preserves query parameters and fragments.
+// Check the probe contract in the actual workspace worker, ignoring stale assets.
 const interfaceHtml = readFileSync("dist/cortex/interface/index.html", "utf8");
 const interfaceMethods = readFileSync("dist/cortex/interface/methods/index.html", "utf8");
-assert.match(interfaceHtml, /Neural Interface Laboratory/);
-assert.match(interfaceHtml, /href="\/cortex\/interface\/methods\/"/);
+assert.match(interfaceHtml, /location.replace/);
+assert.doesNotMatch(interfaceHtml, /CortexInterfaceLaboratory/);
+assert.ok(interfaceHtml.includes('href="/cortex/?mode=interface"'));
+assert.ok(interfaceMethods.includes('href="/cortex/?mode=interface"'));
 assert.match(interfaceMethods, /infinite insulating plane/);
-const interfaceComponent = interfaceHtml.match(
-  /component-url="\/_astro\/(CortexInterfaceLaboratory\.[^"]+\.js)"/,
-)?.[1];
-assert.ok(interfaceComponent, "Missing hydrated interface laboratory component");
-const interfaceModules = new Map();
-visit(interfaceComponent, interfaceModules);
-const interfaceCode = [...interfaceModules.values()].join("\n");
-const interfaceWorker = interfaceCode.match(
-  /new Worker\(new URL\(["']\/_astro\/(interface-worker[-.][^"']+\.js)["']/,
-)?.[1];
-assert.ok(interfaceWorker, "Missing bundled interface worker");
-assert.ok(readFileSync(`dist/_astro/${interfaceWorker}`, "utf8").includes(INTERFACE_VERSION),
-  "Interface worker must include the current experiment contract");
+assert.ok(html.includes('href="/cortex/interface/methods/"'));
+assert.match(html, /aria-pressed="false"[^>]*>8-contact probe/);
+assert.match(componentCode, /Run matched comparison/);
+assert.match(componentCode, /Compare in One cell/);
+assert.ok(readFileSync(`dist/_astro/${worker}`, "utf8").includes(INTERFACE_VERSION),
+  "The shared workspace worker must include the probe contract");
 for (const name of ["default", "evoked"]) {
   const base = `dist/models/cortex/interface/${name}`;
   assert.ok(existsSync(`${base}.bin.gz`), `Missing ${name} compartment replay`);
@@ -159,9 +154,7 @@ for (const name of ["geometry", "stimulation"]) {
   assert.equal(metadata.baseline.cells.length, 12);
   assert.equal(metadata.variant.cells.length, 12);
 }
-assert.ok(entries.some(entry => entry.href === "/cortex/interface/"),
-  "Neural Interface Laboratory missing from site search");
-assert.match(readFileSync("dist/simulations/index.html", "utf8"), /href="\/cortex\/interface\/"/);
-console.log(
-  `Cortex static artifact checks passed: original and integrated routes, provenance labels, search, ${component}, ${worker}, ${interfaceComponent}, ${interfaceWorker}, saved replays. Browser QA remains pending.`,
-);
+assert.ok(entries.some(entry => entry.href === "/cortex/?mode=interface"));
+assert.ok(directory.includes('href="/cortex/?mode=interface"'));
+assert.ok(!directory.includes('href="/cortex/interface/"'));
+console.log(`Cortex static artifact checks passed for the unified workspace, legacy routes, search, ${component}, ${worker} and saved replays.`);

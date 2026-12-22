@@ -176,6 +176,29 @@ test('population rendering preserves distinct specimen trees and releases owned 
   disposeDeviceMesh(objects.root);assert.equal(sourceDisposed,true);
 });
 
+test('software population view retains individual paths, replay colors and resource cleanup', () => {
+  const objects = buildWorldGroup(makeWorld(gridBase()));
+  const cells = planPopulation(gridBase(), grid(2)).cells;
+  const nodes = makeWorld(cells[1].config).neuron.nodes;
+  const membraneMv = new Float32Array(nodes.length).fill(-100);
+  const scene = { cells, responses: [null, { replay: { frames: 1, compartments: nodes.length, membraneMv } }] };
+  updatePopulationOverlay(objects, scene, 0, {software: true});
+  const group = objects.populationMeshes[0];
+  assert.equal(group.children.length, nodes.filter(n => n.areaUm2).length);
+  const branch = group.children.findIndex(shape => shape.isLine);
+  const {compartment, material} = group.userData.compartmentRanges[branch];
+  const geometry = group.children[branch].geometry;
+  assert.equal(geometry.getAttribute('position').count, nodes[compartment].pathUm.length);
+  membraneMv[compartment] = 40;
+  updatePopulationOverlay(objects, scene, 0, {software: true});
+  assert.ok(material.color.equals(membraneVoltageColor(40)));
+  let disposed = false;
+  geometry.addEventListener('dispose', () => { disposed = true; });
+  updatePopulationOverlay(objects, null);
+  assert.ok(disposed);
+  disposeDeviceMesh(objects.root);
+});
+
 test('population worker transfers nested typed arrays and cancellation stops an unfinished batch', async () => {
   const worker = new Worker(new URL('./fixtures/cortex-worker-adapter.mjs', import.meta.url));
   try {

@@ -229,15 +229,35 @@ const neutralColor = new THREE.Color("#b6c4cc");
 // compartment surfaces into one draw call without rescaling or replacing trees.
 export function updatePopulationOverlay(objects, population, frame = 0, options = {}) {
   const cells = population?.cells?.slice(1) ?? [];
-  const key = JSON.stringify(cells.map(c => [c.modelId, c.config?.neuron, c.unsupportedReason]));
+  const key = JSON.stringify([!!options.software, cells.map(c => [c.modelId, c.config?.neuron, c.unsupportedReason])]);
   if (objects.populationKey !== key) {
     for (const mesh of objects.populationMeshes ?? []) {
-      objects.neurons.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose();
+      objects.neurons.remove(mesh); disposeDeviceMesh(mesh);
     }
     objects.populationMeshes = []; objects.populationKey = key;
 
     for (const cell of cells) {
       const nodes=makeActiveMorphology(cell.config).nodes, parts=[], ranges=[];
+      // SVGRenderer sorts every triangle on the main thread. Keep the exact
+      // centerlines and per-compartment colors for neighbors in software 3D.
+      if (options.software) {
+        const group = new THREE.Group();
+        for (const [compartment, node] of nodes.entries()) {
+          if (!node.areaUm2) continue;
+          const shape = node.kind === 'soma'
+            ? new THREE.Mesh(new THREE.SphereGeometry(node.diameterUm / 2000, 8, 4), new THREE.MeshBasicMaterial())
+            : new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+                node.pathUm.map(p => new THREE.Vector3(...mm(p)))), new THREE.LineBasicMaterial());
+          if (node.kind === 'soma') shape.position.fromArray(mm(node.centerUm));
+          ranges.push({ compartment, material: shape.material });
+          group.add(shape);
+        }
+        group.userData.compartmentRanges = ranges;
+        group.userData.specimenId = cell.modelId;
+        objects.neurons.add(group);
+        objects.populationMeshes.push(group);
+        continue;
+      }
       let vertexStart=0;
       for(const [compartment, node] of nodes.entries()) {
         if(!node.areaUm2) continue;
@@ -265,7 +285,7 @@ export function updatePopulationOverlay(objects, population, frame = 0, options 
     const response=responses?.[i+1]?.response;
     const excluded=cells[i].unsupportedReason || responses?.[i+1]?.status==='excluded';
     const replay=responses?.[i+1]?.replay;
-    const colors=mesh.geometry.getAttribute('color');
+    const colors=mesh.geometry?.getAttribute('color');
     const color=new THREE.Color();
     const validReplay=replay && frame>=0 && frame<replay.frames;
     for(const range of mesh.userData.compartmentRanges) {
@@ -274,9 +294,10 @@ export function updatePopulationOverlay(objects, population, frame = 0, options 
       else if(validReplay) membraneVoltageColor(replay.membraneMv[frame*replay.compartments+range.compartment],color);
       else color.set(!response?(options.restColor ?? '#79c9c1'):response.soma.thresholdEventCount>0?'#f2a05e'
         :response.membraneThresholdCrossings.compartmentCount>0?'#b28bdb':'#658dff');
-      for(let v=range.start;v<range.start+range.count;v++) colors.setXYZ(v,color.r,color.g,color.b);
+      if (range.material) range.material.color.copy(color);
+      else for(let v=range.start;v<range.start+range.count;v++) colors.setXYZ(v,color.r,color.g,color.b);
     }
-    colors.needsUpdate=true;
+    if (colors) colors.needsUpdate=true;
   });
 }
 const negativeColor = new THREE.Color("#438cff");
@@ -415,6 +436,10 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
       "three/addons/renderers/SVGRenderer.js"
     );
     renderer = new SVGRenderer();
+    // Keep depth ordering between objects. SVGRenderer's insertion sort
+    // across every projected triangle can block mode changes for minutes.
+    renderer.sortElements = false;
+    renderer.setPrecision(2);
     renderer.overdraw = 0;
     software = true;
   }
@@ -585,7 +610,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
   };
   renderer.domElement.addEventListener("pointerdown", pointerDown);
   renderer.domElement.addEventListener("pointerup", pick);
-  onStatus(software ? "Software 3D · CPU solver" : "WebGL 3D · CPU solver");
+  onStatus(software ? "Software 3D · approximate occlusion · CPU solver" : "WebGL 3D · CPU solver");
   return {
     setWorld(next, options) {
       if (world === next && objects) {
@@ -626,7 +651,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
     setFrame(result, frame, selected, options = {}) {
       if (!objects || !world) return;
       objects.device.group.visible = options.implantVisible !== false;
-      updatePopulationOverlay(objects, options.population, frame, options);
+      updatePopulationOverlay(objects, options.population, frame, { ...options, software });
       updateElectricalOverlay(objects.electrical, result, frame, options);
       for (const [i, mesh] of objects.nodeMeshes.entries()) {
         if (!mesh) continue;
@@ -685,6 +710,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
       renderer.domElement.removeEventListener("pointerup", pick);
       if (objects) disposeDeviceMesh(objects.root);
       renderer.dispose?.();
+      renderer.forceContextLoss?.();
       renderer.domElement.remove();
       labelLayer.remove();
     },

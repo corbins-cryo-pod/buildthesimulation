@@ -13,7 +13,7 @@ export const tools={
  TIMING:['Temporal multiplexing',net+'timing/'],ORDER:['Pulse order',net+'order/'],SENSITIVITY:['Synaptic sensitivity',net+'sensitivity/'],
  EXCITABILITY:['Firing calibration',net+'excitability/'],
  PROBE:['Active probe placement','/simulations/crystal-palace/fields/?mode=selectivity'],FIELDLAB:['Electric field desk','/simulations/crystal-palace/fields/'],
- INTERFACE:['Neural interface lab','/cortex/interface/'],FOUNDRY:['Device foundry','/simulations/microfabrication/']
+ INTERFACE:['8-contact probe','/cortex/?mode=interface'],FOUNDRY:['Device foundry','/simulations/microfabrication/']
 };
 export const reportFor=k=>({ARRAY:'VALIDATION',FILM:'NETWORK',PROBE:'FIELDS',FIELDLAB:'FIELDS',INTERFACE:'VALIDATION',FOUNDRY:'FABRICATION'}[k]||k);
 export const chapters=[

@@ -2,9 +2,9 @@
 import Layout from '../../../layouts/Layout.astro';
 import { INTERFACE_DESIGN } from '../../../lib/cortex/interface-field.js';
 ---
-<Layout pageTitle="Neural Interface Laboratory — methods" subtitle="Human cable models, finite surface contacts, and the limits of the combined experiment.">
+<Layout pageTitle="8-contact probe — methods" subtitle="Human cable models, finite surface contacts, and the limits of the combined experiment.">
   <article class="interface-methods">
-    <a href="/cortex/interface/">← Open the Neural Interface Laboratory</a>
+    <a href="/cortex/?mode=interface">← Open the 8-contact probe</a>
     <h2>One experiment, three linked calculations</h2>
     <p>The laboratory places independently simulated human cortical neurons beside one hypothetical test shank. Their compartment voltages drive the membrane colors and soma raster. Their transmembrane currents generate ideal extracellular recordings at the finite contacts. Selected contacts can also apply extracellular stimulation to the same cable equations.</p>
     <p><strong>This is an exploratory numerical experiment.</strong> It combines existing human-cell machinery with a new joint finite-contact conductor calculation. Earlier point-source and single-disk reference results do not independently validate this new geometry, its population placements, or its stimulation thresholds.</p>
@@ -29,6 +29,11 @@ import { INTERFACE_DESIGN } from '../../../lib/cortex/interface-field.js';
     </table>
     <p>All coordinates use micrometres. Positive z runs down the shank. The contact face lies at y = 0 and the modeled tissue occupies y &gt; 0. Contact surfaces and neuron branches are shown at their declared dimensions; labels and selection outlines are visual guides.</p>
     <p>Comparing contacts in this fixed layout changes both contact size and position relative to a neuron. A larger observed signal at one contact therefore does not isolate an electrode-area effect. A controlled geometry study must hold cell placement, contact center, tissue conductivity, and the compared current or voltage condition fixed.</p>
+
+    <h2>Following a probe cell into One cell</h2>
+    <p>Compare in One cell takes the selected specimen and soma trace from the displayed replay. The cell moves 500 µm deeper so the full reconstruction fits inside the cortical patch. The laboratory checks every compartment center after translation and keeps the same conductivity, settling time and 5 µs timestep. It can save voltage samples less frequently to fit the additional current traces in memory. Each curve uses its own sample times.</p>
+    <p>For a stimulated replay, One cell uses one pulse between two Utah contacts and omits background current. For an unstimulated replay, it applies the recorded somatic current from the later of 1 ms or the recorded onset until 1 ms before the recording ends. The overlay helps compare these different setups. For a controlled comparison, use the paired probe runs below.</p>
+    <p>When copying settings into the probe draft, the laboratory transfers conductivity and compatible extracellular pulse settings. The contact selection, train frequency and calibrated cell order stay with the probe.</p>
 
     <h2>Controlled comparisons</h2>
     <p>The comparison workspace calculates two complete conditions, A and B. A geometry comparison changes one selected pad between supported 12 × 12, 20 × 20, 30 × 30, and 12 × 24 µm rectangles. Its center, orientation, physical ID, other contact surfaces, cells, placement, background drive, waveform, and numerical settings remain fixed. Both fields are solved jointly with floating inactive contacts, so changing one surface can affect signals at other contacts as well.</p>
@@ -92,7 +97,7 @@ Direct applied-source artifact at contact k [µV]:
       <li><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/src/lib/cortex/interface-field.js">Joint finite-contact field implementation</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/src/lib/cortex/interface-experiment.js">Combined experiment implementation</a><p>The implementation and exported configuration define the model actually calculated. A reference citation is not an independent verification of this code.</p></li>
       <li><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/INTERFACE_CELL_PRESETS.md">Background-current calibration and retained failures</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/interface-field-numerics.json">Multicontact field checks</a><p>The scope of the new preset and field evidence, including resolution-sensitive timing and the untested revised-current half-timestep case.</p></li>
     </ul>
-    <p><a href="/cortex/interface/">Return to the Neural Interface Laboratory →</a></p>
+    <p><a href="/cortex/?mode=interface">Return to the 8-contact probe →</a></p>
   </article>
 </Layout>
 <style>

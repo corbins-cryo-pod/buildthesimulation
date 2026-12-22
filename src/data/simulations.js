@@ -25,11 +25,6 @@ export const simulationIndexGroups = [
         desc: "Compare a fitted neuron with human current-clamp recordings. Check its spike timing, inspect missed responses and test agreement with NEURON."
       },
       {
-        title: "Neural Interface Laboratory",
-        href: "/cortex/interface/",
-        desc: "Stimulate twelve reconstructed human neurons with a single probe. Compare membrane voltage, spike timing and the signal at each contact."
-      },
-      {
         title: "Neural Stimulation and Selectivity Laboratory",
         href: "/simulations/crystal-palace/fields/",
         desc: "Explore electric fields, passive responses and recording. Test single-neuron selectivity with five pulse patterns in the same geometry.",
@@ -67,11 +62,12 @@ export const simulationIndexGroups = [
     title: "Model neurons and populations",
     entries: [
       {
-        title: "Cortex Laboratory",
+        title: "Cortical Neural Interface Laboratory",
         href: "/cortex/",
-        desc: "Choose one neuron or a population, place a device and replay the response. Explore cellular electrophysiology, field models and validation.",
+        desc: "Stimulate one neuron or a population. Compare membrane voltage, spike timing and recordings from an eight-contact probe beside twelve human cells.",
         sections: [
           { title: "Population", href: "/cortex/?mode=population" },
+          { title: "8-contact probe", href: "/cortex/?mode=interface" },
           { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
           { title: "Methods & validation", href: "/cortex/#references" }
         ]
@@ -193,7 +189,6 @@ export const simulationIndexGroups = [
 // Only ranked entries appear on the homepage. Directory groups have their own reading order.
 export const homeRankByHref = {
   "/cortex/": 1,
-  "/cortex/interface/": 2,
   "/simulations/cochlear-implant/": 3,
   "/simulations/equipment/": 4,
   "/simulations/neuron-selectivity/": 5,

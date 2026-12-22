@@ -189,3 +189,37 @@ main.wrap:has(.cx-desk) .hero-compact .brand {width:auto;}
   .cx-desk .cx-viewbar > div:last-child {grid-template-columns:34px;}
   .cx-desk .cx-viewbar > div:last-child button {font-size:17px;}
 }
+
+.cx-desk .ci-lab { margin:12px 0 0; max-width:none; padding:0; border:0; background:transparent; }
+.cx-probe-note, .ci-exchange, .ci-exchange > div {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; justify-content:space-between;
+}
+.cx-probe-note > div {flex:1 1 300px}
+.cx-probe-note p,.ci-exchange p {margin:0}
+.ci-exchange {
+  background:var(--panelStrong); border:1px solid var(--rule); font-size:14px;
+  padding:10px 12px; margin-bottom:12px;
+}
+.ci-exchange p {flex-basis:100%; color:var(--cx-ink);}
+@media (max-width:560px) {
+  .cx-desk .cx-command .cx-switch {display:grid;grid-template-columns:1fr 1fr;}
+  .cx-desk .cx-command .cx-switch button:nth-child(even) {border-right-width:1px;}
+  .cx-desk .cx-command .cx-switch button:nth-child(n+3) {border-top:0;}
+  .ci-exchange > div {width:100%}
+}
+.ci-transfer-cell {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0; font-size:14px;
+}
+.ci-transfer-cell span {flex:1 1 210px}
+.cx-desk .ci-lab :is(.ci-exchange,.ci-transfer-cell) button {
+  background:var(--panelStrong); border:1px solid var(--cx-ink); color:var(--cx-ink);
+  cursor:pointer; font-size:14px; min-height:36px; padding:6px 10px;
+}
+.cx-desk .ci-lab :is(.ci-exchange,.ci-transfer-cell) button:enabled:hover {
+  background:var(--cx-ink); color:var(--cx-on-ink);
+}
+.cx-desk .ci-lab p {text-align:left;hyphens:manual}
+@media (max-width:560px) {
+  .cx-desk .ci-controls > :is(label,.ci-two) {grid-column:1/-1}
+  .ci-exchange > div {display:grid;grid-template-columns:1fr 46%;font-size:13px}
+}
