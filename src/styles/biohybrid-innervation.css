@@ -128,3 +128,75 @@
 #inn #play:before,#inn #pulse:before{content:"";display:inline-block;border:6px solid transparent;border-left:9px solid currentColor;margin-right:1px;vertical-align:middle}
 #inn #play.playing:before{border:solid;border-width:0 3px;width:9px;height:12px;margin-right:5px}
 #inn .ib-prints img{width:100%;height:auto;display:block;margin:0 auto 9px;background:#fbf9f0}
+
+/* Whole-array experiments share the transport and cameras with the study archive. */
+#inn :is(.ib-map,.ib-picker,#arrayForm,.ib-cellinfo div){font:400 15px/1.28 var(--font-heading);text-align:left}
+#inn .ib-map{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;border-top:var(--hair);padding:9px 0;justify-content:space-between}
+#inn .ib-map select{margin-left:6px;min-height:32px;padding:4px 8px}
+#inn #arrayWork{color:var(--muted);font-variant-numeric:tabular-nums}
+#inn .ib-focus{margin-top:-1px}
+#inn .ib-focus button{flex:1}
+#inn .ib-picker{display:grid;align-items:end;grid-template-columns:1fr 82px 1fr auto;gap:8px;padding:10px 0}
+#inn :is(.ib-picker,#arrayForm) label{font-size:13px}
+#inn :is(.ib-picker,#arrayForm) :is(input,select){margin-top:4px;display:block;width:100%;font:15px var(--font-heading);padding:6px 7px;border:var(--hair);border-radius:0;min-height:36px;box-sizing:border-box;text-overflow:ellipsis;color:var(--text);background:transparent}
+#inn :is(.ib-picker,#arrayForm) input{cursor:text}
+#inn [data-view=array]{white-space:nowrap}
+#inn .ib-cellinfo{margin:2px 0 12px;border-top:var(--hair)}
+#inn .ib-cellinfo div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;padding:4px 0 12px}
+#inn .ib-cellinfo span{border-bottom:var(--hair);padding-bottom:5px;overflow-wrap:anywhere}
+#inn .ib-cellinfo div b{font-weight:400;display:block;color:var(--muted);font-size:13px}
+#inn .ib-cellinfo div p{grid-column:1/-1;margin:0}
+#inn #arrayForm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px;padding:8px 0}
+#inn #arrayForm div{grid-column:1/-1}
+#inn #arrayForm [type=submit]{background:var(--text);color:var(--paper)}
+#inn #arrayInputs{font:15px var(--font-heading);padding:10px 0}
+#inn .ib-plot svg{display:block;width:100%;height:auto;margin:8px 0}
+#inn .ib-plot text{font:13px var(--font-heading);fill:currentColor}
+#inn .ib-counts table{font-variant-numeric:tabular-nums;width:100%}
+#inn .ib-counts :is(th,td):not(:first-child){text-align:right}
+#inn .ib-counts tr:last-child{background:var(--faint)}
+#inn .ib-counts i{display:inline-block;height:10px;width:10px;margin-right:7px;border-radius:50%}
+#inn .ib-series .ib-downloads{gap:5px;margin-top:10px}
+#inn .ib-series .ib-downloads button{font-size:14px;padding:6px;flex:1}
+#inn #backArrays{margin:12px 0}
+#inn .ib-panel:has(.ib-focus:not([hidden])) .ib-stage{height:clamp(355px,34vw,585px)}
+#inn #plates:not([data-layout=both]) .ib-panel:has(.ib-focus:not([hidden])) .ib-stage{height:clamp(380px,64vh,855px)}
+#inn .ib-map a{font:15px var(--font-heading)}
+@media(max-width:1090px){
+ #inn .ib-picker{grid-template-columns:1fr 68px 1fr auto;gap:5px}
+ #inn .ib-picker .ib-next{padding:4px}
+ #inn .ib-panel .ib-live{gap:4px}
+ #inn .ib-panel .ib-live span{font-size:13px}
+ #inn .ib-series .ib-downloads button{font-size:13px}
+}
+@media(max-width:870px){
+ #inn #arrayForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #inn .ib-panel:has(.ib-focus:not([hidden])) .ib-stage{height:clamp(315px,78vw,460px)}
+ #inn .ib-map{padding:6px 0}
+ #inn #arrayWork{width:100%;order:3;font-size:13px}
+ #inn .ib-map a{font-size:13px}
+ #inn .ib-picker{grid-template-columns:1fr 66px 1fr 54px}
+ #inn .ib-picker :is(input,select){padding:3px;font-size:14px}
+ #inn #growth .ib-strip .ib-tabs:first-child button{font-size:clamp(11px,3.15vw,14px);padding:4px 1px}
+ #inn .ib-panel .ib-status{min-height:56px}
+ #inn .ib-counts :is(td,th){font-size:14px;padding:6px 3px}
+}
+@media(max-width:370px){
+ #inn .ib-picker{grid-template-columns:1.4fr 1fr}
+ #inn .ib-panel .ib-live span{font-size:12px}
+}
+
+
+#inn .ib-layer-nav{display:flex;align-items:center;gap:10px;font:15px var(--font-heading);padding:7px 0;flex-wrap:wrap}
+#inn .ib-layer-nav input{width:58px;background:transparent;color:var(--text);border:var(--hair);font:16px var(--font-heading);text-align:center;padding:4px 0}
+#inn .ib-layer-nav span{color:var(--muted);margin-left:auto}
+@media(max-width:520px){
+ #inn .ib-picker{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:6px 10px}
+ #inn .ib-picker .ib-next{font-size:15px}
+ #inn .ib-map{display:grid;grid-template-columns:1fr auto;gap:5px}
+ #inn .ib-map label{font-size:13px}
+ #inn .ib-map select{font-size:13px;margin-left:2px;padding:4px}
+ #inn .ib-map a{font-size:12px}
+ #inn #arrayWork{grid-column:1/-1}
+ #inn .ib-layer-nav span{font-size:13px}
+}

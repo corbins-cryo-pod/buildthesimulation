@@ -1,3 +1,4 @@
+import {fullArrays,presentArray,arrayLegend} from './array-ui.js'
 import {makeScene} from './scenes.js'
 import {parseSWC,graft} from './graft.js'
 import {names,evidence,reference,csv} from './results.js'
@@ -46,6 +47,7 @@ function describe(s,t){
  return ['#'+c.well+' · '+event,live]
 }
 function present(s){
+ if(view==='array')return presentArray(s,day)
  const {panel,out,c}=s
  const [event,live]=describe(s,day)
  const tag=view==='atlas'?'Human cell · '+$('#specimen').value:
@@ -94,11 +96,13 @@ function choose(id,key,index=0){
  const box=p.querySelector('.ib-case')
  box.replaceChildren(...s.items.map((c,i)=>opt(i,'#'+c.well+' · '+(c.death?'lost day '+c.death:s.out?c.adjusted?'selective':'failed pulse':c.label.toLowerCase()))))
  box.value=index
- evidence(s,seek,choose)
+ evidence(s,d=>{if(view==='array')setView('bridge');seek(d)},choose)
+ if(view==='array'){setView('bridge');return}
  if(view==='atlas')setView('bridge')
  else{s.scene.setup(s);present(s);for(const l of all('.ib-cursor'))for(const k of ['x1','x2'])l.setAttribute(k,49+425*day/90)}
 }
 function legend(){
+ if(view==='array')return arrayLegend()
  const items=[['#66d4bb',view==='atlas'?'Human dendrites':'Graft cell'],['#e8a467','Host axon'],...(view==='atlas'?[['#e4d864','Graft sprout']]:[['#d5aa52','Contact'],['#e4d864','New extension']])]
  $('#legend').innerHTML=items.map(([col,t])=>'<span><i style="background:'+col+'"></i>'+t+'</span>').join('')
  $('#scope').textContent={
@@ -111,8 +115,9 @@ function legend(){
 function rebuild(reset=true){
  for(const s of Object.values(panels)){
   s.view=view;s.tissue=$('#host').checked;s.roof=$('#roof').checked
-  s.panel.querySelector('.ib-selects').hidden=view==='atlas'
-  s.scene.setup(s,reset)
+  s.panel.querySelector('.ib-selects').hidden=['array','atlas'].includes(view)
+  if(view==='array'){s.array.last=-1;s.array.visual.enter(reset)}
+  else s.scene.setup(s,reset)
  }
  render()
 }
@@ -176,10 +181,12 @@ async function loadCell(){
  if(req===request)updateAssay()
 }
 function setView(v){
+ if(view==='array'&&v!=='array')for(const s of Object.values(panels))s.array.visual.leave()
  view=v
+ for(const el of all('[data-full]'))el.hidden=v!=='array'
  for(const b of all('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===v)
  $('#assay').hidden=v!=='atlas'
- $('#roof').parentElement.hidden=!['bridge','well'].includes(v)
+ $('#roof').parentElement.hidden=!['array','bridge','well'].includes(v)
  legend()
  if(v==='atlas')loadCell()
  else {abortBatch();rebuild()}
@@ -223,7 +230,8 @@ function init(){
  $('#load').hidden=true
  $('#assayMethods').innerHTML='<p>In A, the original path is cut at 495 µm. From its first outlet day, a separate seeded walk advances 12 µm per day with correlated changes in direction. It has no homing signal, tissue barrier or synaptic rule. Death removes the path. B interpolates the host path from the collector to the sampled side opening. Background fibers illustrate local bundle density. Only the highlighted approach uses the selected host timing.</p><p>The atlas test leaves the mature soma and dendrites fixed. A new process starts between days 1 and 8. It follows a noisy axis at the chosen speed, without steering toward targets. We measure the smallest segment-to-segment separation reached so far. Test 32 paths varies both bundle positions and growth walks using matched seeds 1 through 32. These fractions describe sensitivity to those assumptions. The fiber bundle is placed at the centroid of traced profile 8. The source axon is omitted so it cannot be mistaken for new growth. Diameters of thin processes are enlarged for visibility. The 8 µm screen does not account for surface radii, cell identity, synaptogenesis or conduction. It does not change survival or electrical results. Neighboring cortical dendrites may already extend into the test bundle at small gaps.</p><p>One section is extended along the nerve axis for both assemblies. Centering its outline on B gives 105 of 160 inlet centers inside the selected profiles. This is an illustrative alignment, independent of simulated guide admission. The receiver model is local to a station. Its processes can continue beyond the modeled guide ends.</p>'
  const p=new URLSearchParams(location.search)
- if(['atlas','well','nerve'].includes(p.get('view')))setView(p.get('view'))
+ fullArrays(panels,{seek,render,stop,day:()=>day})
+ setView(p.get('view')==='tile'?'nerve':['atlas','well','bridge'].includes(p.get('view'))?p.get('view'):'array')
  if(p.has('day')&&Number.isFinite(+p.get('day')))seek(Math.min(90,Math.max(0,+p.get('day'))))
 }
 Promise.all(['out','inbound','nerve','registration'].map(json)).then(([out,incoming,nerve,reg])=>{

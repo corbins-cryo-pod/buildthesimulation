@@ -279,7 +279,7 @@ export function makeScene(panel){
   }
   f.flush();v.render()
  }
- return {setup,update,labels:v.labels,resize:v.resize,focus(day){
+ return {viewport:v,setup,update,labels:v.labels,resize:v.resize,focus(day){
   if(!s.trial)return
   const pair=s.trial.approach[Math.floor(day)]
   if(pair)v.focus(mix(...pair,.5),Math.max(1,Math.min(13,300/Math.max(1,dist(...pair)))))
