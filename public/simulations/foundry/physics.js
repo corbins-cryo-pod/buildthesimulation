@@ -178,12 +178,12 @@ export function report(line,s,full=false){
    return {...t,hz:freqs[t.freq],inputMeg:loads[t.load],...sample(test,t)};
  });
  return {
-  revision:1,scope:'Reduced-order endpoint sensitivity at the indicated settings. Earlier stops project unmade layers. No calibrated yield or clinical prediction.',
+  revision:2,captureBasis:'Saved settings are evaluated using the current solver revision.',scope:'Reduced-order endpoint sensitivity at the indicated settings. Earlier stops project unmade layers. No calibrated yield or clinical prediction.',
   basis:s.history.length===line.total&&s.history.at(-1)?.fabrication?'Final model':'Forecast including defaults and planned adjustments',
   controls:setup(line).knobs,inputs:model.p,metrics:model.metrics,assumptions:model.assumptions,holds:model.holds,
   fixture:{...loadDefaults,inputMeg,hz,sourceUvRms:100,noiseBandHz:[300,7000]},
   ...(full?{
-    parameterSweep:sweep(line,s),
+    parameterSweep:sweep(line,s),changeHistory:effects(line,s),
     readings:model.channels.map(row=>({channel:row.channel,
      reference:terminal(standard.net,row.channel,hz,inputMeg),
      tray:terminal(model.net,row.channel,hz,inputMeg)}))
@@ -258,4 +258,41 @@ export function recalled(line,s){
    k.local&&recorded.p.targets[k.key]!==latest.p.targets[k.key]).map(k=>k.label);
  return {index:index+1,stage:t.stage,channel:t.channel,hz:freqs[t.freq],inputMeg:loads[t.load],
     face:t.face,bank:t.bank,prior:sample(recorded,t),current:sample(latest,t),delta};
+}
+
+// Counterfactual replay of filed settings. Hold the test address and load
+// constant across the entire build. No new measurement or change to a tray.
+// A group of simultaneous edits is one comparison, never independent causes.
+export function effects(line,s){
+ const a=s.physics,{knobs}=setup(line);
+ const {channel,freq,load}=a;
+ function endpoint(data){
+   const model=forecast(line,{face:s.face,bank:s.bank,physics:data});
+   const {c,ac}=sample(model,a);
+   return {flagged:model.alerts,open:!!c.open,flags:c.flags,bridges:model.net.adj[channel-1].map(x=>x[0]),
+     dryOhm:c.open?null:c.seriesOhm??null,detail:c.detail,
+     response:ac?{impedanceOhm:ac.point.impedanceOhm,signalUv:ac.transferUv,noiseUv:ac.totalUv,
+       pickup:ac.point.coupling,phaseDeg:ac.point.phaseDeg}:null};
+ }
+ let prior={values:{},targets:{}},last=endpoint(prior);
+ const initial=last,events=[],unknown=[];
+ for(const record of s.history){
+   const data=record.fabrication;
+   if(!data){unknown.push(record.ordinal);continue;}
+   const edits=[];
+   for(const k of knobs){
+     const key=k.key;
+     const from=prior.values[key]??k.nominal,to=data.values[key]??k.nominal;
+     const was=prior.targets[key]??null,at=data.targets[key]??null;
+     if(from!==to||was!==at)edits.push({key,label:k.label,unit:k.unit,from,to,was,at});
+   }
+   if(edits.length){
+     const after=endpoint(data);
+     events.push({stage:record.ordinal,title:record.title,edits,before:last,after});
+     last=after;
+   }
+   prior=data;
+ }
+ return {channel,face:s.face,bank:s.bank,hz:freqs[freq],inputMeg:loads[load],initial,events,unknown,
+   scope:'Endpoint forecasts from filed edits at one common test setting. Unfiled layers and unknown legacy inputs use defaults. Simultaneous changes are grouped.'};
 }

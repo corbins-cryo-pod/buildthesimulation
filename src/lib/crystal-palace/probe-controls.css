@@ -1,0 +1,26 @@
+.culture-strip:has(> .probe-drive:not([hidden])) {
+  flex-wrap:wrap;
+}
+.culture-strip .probe-drive[hidden] {display:none;}
+.culture-strip .probe-drive:not([hidden]){
+  display:flex;flex:1 0 100%;align-items:stretch;
+  min-width:0;min-height:36px;box-sizing:border-box;
+  border-top:1px solid #57716a;background:#1c4141;
+}
+.culture-strip .probe-drive output {
+  align-self:center;min-width:0;padding:4px 12px;
+  font:600 13px/1.25 Arial,sans-serif;color:#c9f3e7;
+}
+.culture-strip .probe-drive button {min-width:58px;font-weight:bold;}
+:is(#probe-bay,.palace-stage) .probe-drive [data-route=automatic] {
+  color:#16332e;background:#a0efce;min-width:88px;
+}
+:is(#probe-bay,.palace-stage) .probe-drive [data-route=automatic]:is(:hover,:focus-visible){
+  background:#ffca79;
+}
+@media(max-width:620px){
+  .culture-strip:has(.probe-drive:not([hidden])) div {flex-basis:100%;order:-1;}
+  .culture-strip .probe-drive:not([hidden]) {flex-wrap:wrap;}
+  .culture-strip .probe-drive button {flex:1;min-height:34px;white-space:nowrap;}
+  .culture-strip .probe-drive output {flex-basis:100%;padding:4px 7px;font-size:12px;}
+}

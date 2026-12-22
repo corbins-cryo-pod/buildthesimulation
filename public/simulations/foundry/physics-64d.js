@@ -13,7 +13,7 @@ const knobs=[
   [4,'biasUm','Metal edge','µm',-.35,.35,.01,0,'Lateral movement per edge. Positive widens metal toward neighbors. Negative reduces the surviving width.'],
   [4,'neckUm','Local notch','µm',0,1,.02,0,'Width lost along a short part of the selected conductor at its narrowest section.',true],
   [5,'topNm','Top nitride','nm',100,800,25,400,'The upper insulator must clear at the bond pad and recording face.'],
-  [5,'pinholeUm','Pinhole radius','µm',0,2,.1,0,'A defect above the wet shank adds unwanted electrolyte access to one metal line.',true],
+  [5,'pinholeUm','Pinhole radius','µm',0,2,.1,0,'A circular defect centered on a shank trace exposes metal. A large hole can also reach neighboring lines.',true],
   [6,'dxUm','Mask X','µm',-12,12,.5,0,'Offset of the site and bond windows across the shank. Inspect overlap and unintended exposed neighbors.'],
   [6,'dzUm','Mask Z','µm',-12,12,.5,0,'Offset of both windows along the long axis of the reticle.'],
   [6,'blurUm','Optical blur σ','µm',.1,2,.05,.65,'Gaussian point spread in a separable threshold image.'],
@@ -117,6 +117,43 @@ function route(poly,i){
   return spans;
 }
 const routes=mask.metalPolysUm.map(route);
+// Parallel part of the shaft. Recover the first straight run of each
+// track from the reticle, including breaks at silicon outline vertices.
+const trunks=routes.map((spans,i)=>{
+  const first=spans.find(s=>s.start===rootZ);
+  const left=first.l[0],right=first.r[0];
+  let end=rootZ;
+  for(const s of spans){
+    if(s.start===end&&s.l[1]===left&&s.r[1]===right)end=s.end;
+  }
+  return {i,left,right,end};
+});
+const ordered=trunks.slice().sort((a,b)=>a.left-b.left);
+// Circular pinhole in the middle of the parallel section, intersected
+// with each strip. The antiderivative integrates the chord at offset x.
+function exposedStrip(p,track){
+  const r=p.pinholeUm;
+  if(!r)return 0;
+  const {left,right}=trunks[(p.targets?.pinholeUm??32)-1];
+  const x=(left+right)/2,lo=Math.max(-r,track.left-p.biasUm-x),hi=Math.min(r,track.right+p.biasUm-x);
+  const chord=t=>t*Math.sqrt(Math.max(0,r*r-t*t))+r*r*Math.asin(t/r);
+  return hi>lo?chord(hi)-chord(lo):0;
+}
+function coupleTraces(channels,p){
+  // Approximate only facing metal sidewalls. The plate formula uses
+  // the same nitride permittivity as the shunt model. No fringe fit.
+  for(let j=1;j<ordered.length;j++){
+    const a=ordered[j-1],b=ordered[j],u=channels[a.i],v=channels[b.i];
+    const gap=b.left-a.right-2*p.biasUm;
+    if(gap< -eps||u.open||v.open)continue;
+    const length=Math.min(a.end,b.end)-rootZ;
+    const pf=8.8541878128e-6*7.5*length*((p.goldNm+20)/1000)/Math.max(.001,gap);
+    for(const [from,to] of [[u,v],[v,u]]){
+      from.mutual.push({to:to.channel,pf});
+      from.detail.mutualPf+=pf;
+    }
+  }
+}
 // For a ±20 µm image, skip all perimeter edges entirely outside the
 // relevant axial band. A 1 µm guard exceeds the largest shifted miter.
 // A discarded chain lies wholly above or below this band. The straight
@@ -295,10 +332,11 @@ const sources=[
   'UCLA 2017 short-shaft field inferred from 64 sites. Yang et al., 2020, doi:10.1088/1741-2552/ab581a §§2.2–2.5 and Fig. 6.',
   'Series resistance integrates projected conductor squares from pad to site. Bulk 20 °C Au 24.4 and Ti 420 nΩ·m are lower-order references. Film multiplier is uncalibrated.',
   'Gaussian print model uses a rectangular threshold contour and ideal selective dielectric etching. Bond footprint 40 × 30 µm, contact resistance 0.2 Ω at full area and 5 µm notch length are illustrative.',
-  'Absolute misalignment is shared across the die. Shank clipping uses nominal X/Z side sections. The pinhole and misplaced electrode areas use equivalent 1 kHz wet shunts.',
+  'Absolute misalignment is shared across the die. Shank clipping uses nominal X/Z side sections. Pinhole, pad and misplaced window areas give parallel constant phase admittances. Their leakOhm is the 1 kHz magnitude.',
+  'Mutual capacitance uses facing Au/Ti sidewalls of adjacent continuous traces on the straight shank in nitride. A zero gap is resolved at 1 nm. Fringing, fanout and disconnected stubs are omitted.',
   'Ideal grounded substrate, wet upper shank and SiNx relative permittivity 7.5. Missing dielectric access gives a wet block, independent of the buried metal.',
   'Plating uses a log interpolation of 4.8 to 0.2 MΩ at 1 kHz from 128 pooled sites in saline. No 64D-specific fit, measured kinetics or individual yield is available.',
-  'Published pre/post RMS in saline over 300 Hz–7 kHz was 4.5 ± 0.4 and 3.5 ± 0.6 µV. CPE exponent and stray capacitance are assumptions. The noise output is an independent comparison.',
+  'Published pre/post RMS in saline over 300 Hz–7 kHz was 4.5 ± 0.4 and 3.5 ± 0.6 µV. Reference residual is predicted minus pooled mean. The assumed CPE phase sets dissipation and cannot be determined from a single impedance magnitude.',
   'A positive overlap at reticle edges makes a bridge with an assumed 1 µm contact length. The support witness uses 160 GPa silicon in small-deflection bending and gives no fracture criterion.'
 ];
 // Bulk resistivity anchors: https://faculty.ksu.edu.sa/sites/default/files/table.pdf
@@ -332,7 +370,8 @@ export function simulate(line,parameters,paths){
     // Additional exposed lead beyond the nominal pickup area admits an
     // unwanted signal, like a neighboring aperture crossing this trace.
     const excess=Math.max(0,windows[i]-nominalSite);
-    const access=neighborsWet[i]+excess+Math.PI*local('pinholeUm',i)**2;
+    const hole=exposedStrip(p,trunks[i]);
+    const access=neighborsWet[i]+excess+hole;
     const padWet=local('wetPct',i)/100*padUm2;
     const shunt=access/(z1k*nominalSite)+padWet/(4.8e6*nominalSite);
     // C[pF] = ε0[F/m] εr × 10^9 × A[µm²] / d[nm].
@@ -353,16 +392,18 @@ export function simulate(line,parameters,paths){
     else if(area<.99999)flags.push('Window reduced');
     if(excess>eps)flags.push('Excess wet area');
     if(neighborsWet[i])flags.push('Stray window access');
-    if(local('pinholeUm',i))flags.push('Passivation pinhole');
+    if(hole>eps)flags.push('Passivation pinhole');
     if(padWet)flags.push('Seal leak');
     if(plating<1&&area&&!open)flags.push('Low plating');
     if(local('contactOhm',i))flags.push('Test contact');
-    return {channel,seriesOhm,area,z1k,alpha:p.cpeAlpha,parasiticPf,open,flags,bridges:[],
-      ...(shunt>0&&joined>eps?{leakOhm:1/shunt}:{}),
+    return {channel,seriesOhm,area,z1k,alpha:p.cpeAlpha,parasiticPf,open,flags,bridges:[],mutual:[],
+      ...(shunt>0&&joined>eps?{leakOhm:1/shunt,leakAlpha:p.cpeAlpha}:{}),
       detail:{widthUm:w.width,sheetOhm,exposedUm2:windows[i],lengthUm:w.length,traceOhm,bondOhm,
+        pinholeUm2:hole,mutualPf:0,
         padFraction,padUm2,joinedFraction:joined,residueNm:residueNm+local('siteFilmNm',i),metalAreaUm2:lowerArea,unwantedUm2:access+padWet,
         platingPct:100*plating,printedUm:opt.cd,stressMPa:beam.stress,deflectionUm:beam.deflection}};
   });
+  coupleTraces(channels,p);
   let bridgeCount=0;
   const gaps=neighbors();
   for(const {from,to,gap} of gaps){
@@ -378,6 +419,13 @@ export function simulate(line,parameters,paths){
       c.bridges.push({to:j+1,ohm});
       if(!c.bridgeTo){c.bridgeTo=j+1;c.bridgeOhm=ohm;}
     }
+  }
+  // Compare only the two full-area endpoints. Never infer the phase or
+  // amplifier floor from the noise value being used to check the model.
+  for(const c of channels){
+    const plated=c.detail.platingPct===100;
+    if(c.open||c.area!==1||c.leakOhm||c.bridges.length||(!plated&&c.detail.platingPct!==0))continue;
+    c.noiseReference={stage:plated?'plated':'unplated',meanUv:plated?3.5:4.5,sdUv:plated?.6:.4,phaseDeg:-90*c.alpha};
   }
   const good=channels.filter(c=>!c.open).map(c=>c.seriesOhm);
   const R=good.length?Math.round(Math.min(...good))+'–'+Math.round(Math.max(...good))+' Ω':'All paths open';

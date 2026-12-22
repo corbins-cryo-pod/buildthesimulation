@@ -4,6 +4,7 @@ import {resolve} from '../public/simulations/foundry/probe-catalog.js';
 import {paths} from '../public/simulations/foundry/probe-checks.js';
 import {simulate,controls,contact64} from '../public/simulations/foundry/physics-64d.js';
 import {artwork64D} from '../public/simulations/foundry/cleanroom-64d-artwork.js';
+import {network,readout} from '../public/simulations/foundry/physics-ac.js';
 
 const line=resolve('03');
 const model=(p={},face='top')=>simulate(line,p,paths(line,face));
@@ -70,6 +71,24 @@ test('Blanket dielectric, local residue, perforation and assembly leaks are sepa
   assert.equal(ch({pinholeUm:1},2).leakOhm,undefined);
   close(ch({wetPct:25}).leakOhm,2*ch({wetPct:50}).leakOhm);
 });
+test('A circular pinhole intersects the selected strip and reaches separate neighbors at larger radii',()=>{
+  close(ch({pinholeUm:.2}).detail.pinholeUm2,Math.PI*.2**2);
+  const rows=model({pinholeUm:1}).channels;
+  const hit=rows.filter(c=>c.detail.pinholeUm2>0);
+  assert.deepEqual(hit.map(c=>c.channel),[31,32,33]);
+  const arc=x=>x*Math.sqrt(1-x*x)+Math.asin(x);
+  close(rows[31].detail.pinholeUm2,2*arc(.3));
+  close(rows[30].detail.pinholeUm2,Math.PI/2-arc(.9));
+  close(rows[32].detail.pinholeUm2,rows[30].detail.pinholeUm2);
+  for(const c of hit){
+    close(c.leakOhm*c.detail.pinholeUm2,c.z1k*100);
+    assert.equal(c.leakAlpha,c.alpha);
+    assert.ok(c.flags.includes('Passivation pinhole'));
+  }
+  const result=readout(network(rows),32);
+  assert.ok(result.noiseBudgetUv.leakage>0);
+  assert.equal(result.noiseReference,undefined);
+});
 test('Local notches and lifted wires follow the selected physical ID across connector faces',()=>{
   const p={neckUm:.6,targets:{neckUm:4}};
   for(const face of ['top','bottom']){
@@ -86,7 +105,7 @@ test('Local notches and lifted wires follow the selected physical ID across conn
   assert.equal(ch({chipUm:15},64).open,false);
   assert.ok(model({sideUm:12}).channels.some(c=>c.flags.includes('Edge severed')));
 });
-test('The closest routed conductors couple only after both edges consume their measured gap',()=>{
+test('The closest routed conductors bridge only after both edges consume their measured gap',()=>{
   assert.ok(model({biasUm:.19}).channels.every(c=>!c.bridgeTo));
   const touched=model({biasUm:.2}).channels;
   assert.ok(touched.some(c=>c.bridges.length>1));
@@ -96,6 +115,43 @@ test('The closest routed conductors couple only after both edges consume their m
     assert.notEqual(to,c.channel);assert.ok(ohm>0);
     assert.equal(touched[to-1].bridges.find(b=>b.to===c.channel).ohm,ohm);
     assert.ok(more[c.channel-1].bridges.find(b=>b.to===to).ohm<ohm);
+  }
+});
+test('The reticle couples adjacent straight runs before a conductive bridge forms',()=>{
+  const net=network(baseline.channels),measured=readout(net,32);
+  assert.equal(net.edges.length,0);
+  assert.ok(net.adj.every(list=>!list.length));
+  assert.deepEqual(ref.mutual.map(m=>m.to),[31,33]);
+  // 2310 µm run, 120 nm sidewall, 600 nm separation in nitride.
+  const side=8.8541878128e-12*7.5*(2310e-6*120e-9)/600e-9*1e12;
+  close(ref.detail.mutualPf,2*side);
+  close(ch({biasUm:.1}).detail.mutualPf,3*side);
+  close(ch({goldNm:40}).detail.mutualPf,side);
+  assert.ok(measured.point.coupling>0&&measured.point.coupling<.0001);
+  assert.ok([31,33].includes(measured.point.partner));
+  const lifted=model({liftPct:100}).channels;
+  assert.ok(lifted.every(c=>c.mutual.every(m=>m.to!==32)));
+  assert.equal(readout(network(lifted),32).point.coupling,0);
+});
+
+test('The pooled bare noise mismatch is visible and cannot be removed by muting the input floor',()=>{
+  const bare=network(model({plating:0}).channels);
+  const a=readout(bare,32),b=readout(network(baseline.channels),32);
+  for(const [v,mean,sd] of [[a,4.5,.4],[b,3.5,.6]]){
+    close(v.noiseReference.meanUv,mean);
+    close(v.noiseReference.sdUv,sd);
+    close(v.noiseReference.residualUv,v.totalUv-mean);
+    close(v.noiseReference.phaseDeg,-73.8);
+    close(Math.hypot(...Object.values(v.noiseBudgetUv)),v.totalUv);
+  }
+  const quiet=readout(bare,32,1000,{ampRmsUv:0});
+  assert.ok(quiet.noiseBudgetUv.interface>a.noiseReference.meanUv);
+  assert.ok(quiet.totalUv>a.noiseReference.meanUv);
+  const changed=model({plating:0,cpeAlpha:.96}).channels;
+  close(changed[31].z1k,bare.rows[31].z1k);
+  assert.ok(readout(network(changed),32).noiseBudgetUv.interface<a.noiseBudgetUv.interface);
+  for(const p of [{plating:50},{dxUm:5},{liftPct:100}]){
+    assert.equal(ch(p).noiseReference,undefined);
   }
 });
 test('A lifted joint isolates the fixture from a damaged, bridged die',()=>{

@@ -7,8 +7,8 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   <div class="walkthrough-heading">
     <h1>Simulation Laboratory</h1>
     <div class="walkthrough-heading-actions">
-      <a href="?route=probes&amp;probe=03">Build a probe</a>
-      <a href="/simulations/foundry/bench/?probe=03" data-focused-probe>Workbench only</a>
+      <a href="?route=probes&amp;probe=03" data-build-probe>Build a probe</a>
+      <a href="/simulations/foundry/bench/?probe=03" data-focused-probe title="Open this probe with fewer graphics and the same local progress">Workbench only</a>
       <a href="/simulations/crystal-palace/anatomy/" data-anatomy-link>Anatomy atlas</a>
       <a href="/simulations/crystal-palace/fields/" data-fields-link>Neural stimulation and selectivity</a>
       <a href="/simulations/neuron-selectivity/">Single-Neuron Control</a>
@@ -25,6 +25,7 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
 </Layout>
 <script>
   import initPalaceVR from '../../../lib/crystal-palace/palace-vr.js';
+  import {probeWorkbenchURL} from '../../../lib/crystal-palace/palace-startup.js';
   const host = document.querySelector('[data-palace-vr]');
   if (host) initPalaceVR(host);
   document.querySelector('[data-nerve-link]')?.addEventListener('click',event=>{
@@ -46,10 +47,12 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
     updateQuestLink();
   });
   function updateQuestLink() {
-    if (!send) return;
     const current = new URL(window.location.href);
     const direct=document.querySelector<HTMLAnchorElement>('[data-focused-probe]');
-    if(direct)direct.href='/simulations/foundry/bench/?probe='+encodeURIComponent(current.searchParams.get('probe')||'03');
+    if(direct)direct.href=probeWorkbenchURL(current.searchParams);
+    const build=document.querySelector<HTMLAnchorElement>('[data-build-probe]');
+    if(build)build.href='?route=probes&probe='+encodeURIComponent(current.searchParams.get('probe')||'03');
+    if (!send) return;
     if (selectedPlate !== undefined) {
       current.searchParams.delete('anatomy');
       current.searchParams.delete('level');
@@ -89,4 +92,6 @@ import PalaceEquipmentDossier from '../../../components/crystal-palace/PalaceEqu
   .walkthrough-heading { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; margin: .4rem 0 .85rem; }
   .walkthrough-heading h1 { margin: 0; font-size: clamp(1.55rem, 3vw, 2.2rem); }
   .walkthrough-heading a { font-size: 1rem; text-underline-offset: .15em; }
+  :global(.palace-recovery a) { display:grid; align-items:center; min-height:44px; color:#fff8e6; text-underline-offset:.2em; }
+  :global(.palace-recovery [data-resume-probe]) { background:#ead2a4; color:#242b23; border-radius:3px; padding:0 1.1rem; font-weight:650; }
 </style>

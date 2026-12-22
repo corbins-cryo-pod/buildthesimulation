@@ -1,4 +1,5 @@
-import {sweep} from './physics.js';
+import {automatic} from './probe-automatic.js';
+import {sweep,effects} from './physics.js';
 import {analyzer} from './physics-hardware.js';
 import {renderScope} from './physics-display.js';
 import {makeTool} from './probe-tools.js';
@@ -20,8 +21,9 @@ function recycle(group){
   });
   for(const o of seen)o.dispose();
 }
-function monitor(c,line,s,land,held,scan){
+function monitor(c,line,s,land,held,scan,auto){
   if(s.physics.page&&!s.preview)return renderScope(c,line,s,scan);
+  if(s.page===4&&!s.preview)return historyPanel(c,line,s);
   const ctx=c.getContext('2d'),x=stage(line,s),done=complete(s),q=evaluate(line,s);
   const rect=(a,b,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(a,b,w,h);};
   const write=(str,u,v,font,color=ink,w=960)=>{
@@ -85,7 +87,7 @@ function monitor(c,line,s,land,held,scan){
       'Logical comparison · no electrical measurement',32,386,'italic 30px Georgia','#87411c');
   }
   rect(0,420,1024,156,ink);
-  write(guidance(line,s,held),29,471,'bold 35px Arial',mint);
+  write(auto.caption==='Manual'?guidance(line,s,held):auto.caption,29,471,'bold 35px Arial',mint);
   write(s.page?s.serial:'SCOPE · fabrication & response',30,535,'bold 23px monospace',ivory,424);
   write(s.running?Math.round(s.progress*100)+'%':(s.locked?'CLAMPED':'FREE')+'  /  '+(s.history.length)+' FILED',475,535,'bold 24px monospace',gold,515);
   c.refresh();
@@ -117,7 +119,7 @@ function scanner(line){
     close(){disposed=true;clearTimeout(timer);worker?.terminate();}
   };
 }
-function build(T,line,api,scan){
+function build(T,line,api,scan,driver){
   const frame=new T.Group();frame.name='Probe workstation';
   function box(p,w,h,d,x,y,z,col,metalness=.15){
     const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:col,metalness,roughness:.4}));
@@ -146,9 +148,10 @@ function build(T,line,api,scan){
   }
   box(holder,.022,.003,.007,-.057,.012,.053,0xf8c391);
   const updateAnalyzer=analyzer(T,line,frame,holder,api,box);
+  const carriage=frame.getObjectByName('Multiplexed contact carriage');
   const slide=box(frame,.016,.024,.052,.11,.04,.019,brass);
-  let current,land,tool,solid,lastArt=-1,lastDisplay='',lastKeys='';
-  const keys={};
+  let current,land,tool,head,solid,lastArt=-1,lastDisplay='',lastKeys='';
+  const keys={},deck=new T.Group();
   function button(p,id,label,x,y,w,h,type='button',color=ivory){
     const housing=box(p,w,.017,h,x,.012,-y,0x1d3431);
     const face=document.createElement('canvas');face.width=270;face.height=100;
@@ -159,7 +162,7 @@ function build(T,line,api,scan){
     keys[id]=(str,col=color)=>{
       const k=face.getContext('2d');
       k.fillStyle=col;k.fillRect(0,0,270,100);k.fillStyle=ink;
-      k.font='bold 54px Arial';k.textAlign='center';k.fillText(str,135,69,248);map.needsUpdate=true;
+      k.font='bold '+(p===deck?66:54)+'px Arial';k.textAlign='center';k.fillText(str,135,p===deck?75:69,248);map.needsUpdate=true;
     };
     keys[id](label);return collision;
   }
@@ -167,6 +170,13 @@ function build(T,line,api,scan){
   box(rail,.718,.025,.07,0,-.003,0,enamel);
   const labels=[['prevProbe','‹ KIT'],['nextProbe','KIT ›'],['page','PAGE'],['lock','LOCK','lever',gold],['align','ALIGN','dial',mint],['run','RUN','button',gold],['next','NEXT ›','button',mint]];
   labels.forEach(([id,title,type,col],i)=>button(rail,id,title,(i-3)*.1,0,.094,.06,type,col));
+  frame.add(deck);deck.name='Automatic operator';
+  deck.position.set(-.229,.098,-.063);deck.rotation.x=.96;
+  box(deck,.255,.024,.063,0,-.004,0,enamel);
+  box(frame,.227,.082,.012,-.229,.056,-.083,enamel);
+  for(const [i,[id,label]] of [['automatic','AUTO'],['autoOnce','ONE'],['autoRate','1×'],['manual','MAN']].entries()){
+    button(deck,id,label,(i-1.5)*.063,0,.061,.055,'button',i===0?mint:ivory);
+  }
   const wing=new T.Group();frame.add(wing);wing.position.set(.248,.067,.004);wing.rotation.x=.55;
   box(wing,.196,.024,.184,0,-.007,0,enamel);
   button(wing,'fault','FAULT',-.046,.05,.086,.056);
@@ -181,7 +191,7 @@ function build(T,line,api,scan){
       foot.visible=row[6]<.3;
       const x=stage(line,s);
       if(current!==x){
-        recycle(tool?.group);tool=makeTool(T,x.fit.status==='incompatible'?{...x,mode:'review'}:x);chuck.add(tool.group);current=x;
+        recycle(tool?.group);tool=makeTool(T,x.fit.status==='incompatible'?{...x,mode:'review'}:x);chuck.add(tool.group);head=tool.group.getObjectByName('Tool head');current=x;
       }
       lastDisplay='';
     },
@@ -194,22 +204,44 @@ function build(T,line,api,scan){
       solid=makeProbeSolid(T,solidSpec(line,lastArt));solid.position.y+=.012;holder.add(solid);
     }}),
     update(s,held,dt){
-      updateAnalyzer(s,dt);
+      const auto=driver.status(s),paused=auto.mode==='paused';
+      // The shared grip layer reparents at arrival. Until then interpolate
+      // from the occupied seat, keeping the carrier level above its guides.
+      const travel=auto.phase==='load'?1:auto.phase==='park'?-1:0;
+      const u=auto.portion,t=u*u*(3-2*u);
+      const ramp=x=>{const v=Math.max(0,Math.min(1,x));return v*v*(3-2*v);};
+      // Clear the registration jaws, pass in front of the rear posts and
+      // sight tubes, then drop vertically. Retract the pickup and tool first.
+      const edge=travel?Math.min(u,1-u):0;
+      const clearance=ramp(edge/.13);
+      if(!held.length){
+        const rise=.021*ramp((edge-.08)/.14),forward=.041*ramp((edge-.13)/.14);
+        holder.position.set(travel*.236*ramp((u-.26)/.48),rise,forward);
+      }
+      updateAnalyzer(s,paused?0:dt);
+      carriage.position.z=.068*clearance;
       tool.update(s.progress,s.locked,s.running);
+      if(head)head.position.y+=19*clearance;
       const lever=api.travel('lock')??0;
-      slide.position.x=.107-.02*(lever?Math.abs(lever):Number(s.locked));
-      slide.position.y=.041-.016*Number(s.locked);
+      const latch=auto.phase==='lock'?t:auto.phase==='free'?1-t:lever?Math.abs(lever):Number(s.locked);
+      slide.position.x=.107-.02*latch;
+      slide.position.y=.041-.016*latch;
       const a=s.physics;
-      const status=[a.page,a.down,a.knob,a.channel,a.step,a.freq,a.load,JSON.stringify(a.values),JSON.stringify(a.targets),s.preview,s.index,s.history.length,s.seat,s.locked,s.offset,s.ack,s.page,s.face,s.fault,s.bank,Math.round(s.progress*50),s.running,held.length].join('/');
+      const status=[auto.caption,a.page,a.down,a.knob,a.channel,a.step,a.freq,a.load,JSON.stringify(a.values),JSON.stringify(a.targets),s.preview,s.index,s.history.length,s.seat,s.locked,s.offset,s.ack,s.page,s.traceBack,s.face,s.fault,s.bank,Math.round(s.progress*50),s.running,held.length].join('/');
       if(status!==lastDisplay){
         const lot=scan.data(s,status,()=>{lastDisplay='';});
-        monitor(c,line,s,land,held,lot);lastDisplay=status;
+        monitor(c,line,s,land,held,lot,auto);lastDisplay=status;
       }
-      const flags=[s.preview,s.index,s.locked,s.running,s.ack,s.fault>0].join('/');
+      const flags=[s.page,a.page,s.history.length,auto.mode,auto.rate,s.preview,s.index,s.locked,s.running,s.ack,s.fault>0].join('/');
       if(flags!==lastKeys){
+        keys.automatic(paused?'RESUME':auto.mode==='running'?'PAUSE':'AUTO',auto.mode==='running'?gold:mint);
+        keys.autoRate(auto.rate+'×');
+        keys.select(s.page===4&&!a.page?'EVENT':'ID +');
+        keys.manual('MAN',auto.mode==='manual'?gold:ivory);
+        keys.page(s.page===4&&!a.page?'SOURCE':s.history.length&&(finished(line,s)&&a.page||!a.page&&!s.page)?'CHANGES':'PAGE');
         keys.model(s.preview?'BACK':'MODEL',s.preview?mint:gold);
-        keys.lock(s.locked?'FREE':'LOCK',s.locked?mint:gold);
-        keys.run(s.running?'STOP':receipt(current)?'FILE':'RUN',s.running?'#f59b72':gold);
+        keys.lock(s.locked?'FREE':finished(line,s)&&a.page===2?'RETEST':'LOCK',s.locked?mint:gold);
+        keys.run(s.running?auto.mode==='manual'?'STOP':'PAUSE':receipt(current)?'FILE':'RUN',s.running?'#f59b72':gold);
         keys.align(receipt(current)?s.ack?'ACK ✓':'ACK':'ALIGN');
         keys.fault(s.fault?'CLEAR':'FAULT',s.fault?'#f6a47a':ivory);lastKeys=flags;
       }
@@ -218,13 +250,71 @@ function build(T,line,api,scan){
 }
 export function makeBench(T,createWorkbench,context,line){
   const root=new T.Group();context.root.add(root);
-  const scan=scanner(line);
-  const b=createWorkbench({...context,root},workflow(line),api=>build(T,line,api,scan),'Probes');
+  const scan=scanner(line),driver=automatic(line);
+  const b=createWorkbench({...context,root},driver.model,api=>build(T,line,api,scan,driver),'Probes');
+  const playback=()=>driver.status(b.experiment());
   return Object.assign(Object.create(b),{
-    line, issue:()=>nextIssue(line,b.experiment(),b.carrying),
+    line,playback,
+    control(key){
+      const result=driver.control(b.experiment(),key,b.holding?['fixture']:[]);
+      if(result.ok)b.save();
+      context.tell(result.message,1.25);
+    },
+    pause:()=>driver.pause(b.experiment()),
+    end(){driver.pause(b.experiment());b.end();},
+    ready:()=>driver.ready(b.experiment()),
+    travel:reason=>driver.travel(b.experiment(),reason),
+    issue:()=>nextIssue(line,b.experiment(),b.carrying),
     advance:()=>advance(line,b.experiment(),b.carrying),
-    report:full=>passport(line,b.experiment(),full),
+    report:full=>({...passport(line,b.experiment(),full),automation:playback()}),
     panel(){return root.getObjectByName('Read the probe order')?.material.map;},
     dispose(){scan.close();b.dispose();recycle(root);}
   });
+}
+
+function historyPanel(c,line,s){
+  const ctx=c.getContext('2d'),data=effects(line,s),n=data.events.length;
+  const i=n-1-Math.min(n-1,s.traceBack||0),event=data.events[i];
+  function write(str,x,y,size,color=ink,width=964){
+    ctx.fillStyle=color;ctx.font='bold '+size+'px Arial';ctx.textAlign='left';
+    ctx.fillText(str,x,y,width);
+  }
+  ctx.fillStyle=ivory;ctx.fillRect(0,0,1024,576);
+  ctx.fillStyle=ink;ctx.fillRect(0,0,1024,108);ctx.fillRect(0,472,1024,104);
+  write('Filed changes   /   Path '+data.channel,30,47,38,ivory,696);
+  write(n?'EVENT  '+(i+1)+' / '+n:'REFERENCE',730,46,30,gold,260);
+  write(data.hz+' Hz   ·   '+data.inputMeg+' MΩ   ·   Same test settings across all stops',30,88,25,mint);
+  if(event){
+    write(event.stage+'   /   '+event.title,30,156,36);
+    write(event.edits.map(k=>k.label+' '+k.from+(k.was?' #'+k.was:'')+' → '+k.to+' '+k.unit+(k.at?' #'+k.at:'')).join('    ·    '),30,198,27,'#943d20');
+    const {before,after}=event;
+    const rows=[['Flagged paths',before.flagged,after.flagged]];
+    if(after.response){
+      for(const [title,key,factor] of [['Terminal |Z| · kΩ','impedanceOhm',.001],['Signal · µV','signalUv',1],
+          ['Noise · µV RMS','noiseUv',1],['Pickup · %','pickup',100]]){
+        rows.push([title,...[before,after].map(r=>r.response[key]==null?'—':r.response[key]*factor)]);
+      }
+    }else{
+      if(after.dryOhm!=null||before.dryOhm!=null)rows.push(['Dry · Ω',before.dryOhm??'Open',after.dryOhm??'Open']);
+      const keys=Object.keys(after.detail||{}).filter(key=>typeof after.detail[key]!=='object');
+      keys.sort((a,b)=>Number(before.detail?.[a]===after.detail[a])-Number(before.detail?.[b]===after.detail[b]));
+      for(const k of keys.slice(0,5-rows.length))rows.push([k.replace(/([a-z])([A-Z])/g,'$1 $2'),before.detail?.[k],after.detail[k]]);
+    }
+    write('ENDPOINT FORECAST',30,244,24);
+    write('BEFORE',439,244,24);write('AFTER',737,244,24);
+    const fmt=v=>Number.isFinite(v)?String(+v.toPrecision(5)):String(v??'—');
+    rows.forEach(([label,from,to],j)=>{
+      const y=285+j*40;
+      write(label,30,y,27,ink,380);write(fmt(from),439,y,28,ink,255);
+      write(fmt(to),737,y,28,from===to?ink:'#035e4a',245);
+    });
+  }else{
+    write('No filed changes to compare',30,210,44);
+    write('Every recorded setting is at its reference value.',30,281,32);
+    write('Future trims appear here once the owning step is filed.',30,344,30);
+  }
+  write(data.unknown.length?'Legacy stops use assumed defaults · '+data.unknown.join(', '):
+    'Only filed edits are included. Unmade layers use defaults.',29,515,27,mint);
+  write('EVENT to review earlier changes   ·   PAGE for source   ·   SCOPE for process',29,555,25,ivory);
+  c.refresh();
 }

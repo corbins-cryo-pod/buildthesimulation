@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {electrical,gain1k,loadDefaults,network,readout,sweepHz} from '../public/simulations/foundry/physics-ac.js';
+import {electrical,gain1k,loadDefaults,network,readout,sweepHz,terminal} from '../public/simulations/foundry/physics-ac.js';
 
 // Independent analytic solutions. All electrodes in the resistive fixtures
 // have alpha = 0, so an arbitrary frequency should give the DC limit.
@@ -37,6 +37,12 @@ test('Series, leak and instrument loads give different unloaded impedance and lo
   near(result.noiseUv,noiseUv);
   near(result.totalUv,totalUv);
   near(result.snrDb,20*Math.log10(100*expectedGain/totalUv));
+  const scale=4*kB*loadDefaults.temperatureK*6700*1e12;
+  const budget=result.noiseBudgetUv;
+  near(budget.interface**2,scale*expectedGain**2*60000);
+  near(budget.series**2,scale*expectedGain**2*40000);
+  near(budget.leakage**2,scale*loaded**2/200000);
+  near(Math.hypot(...Object.values(budget)),totalUv);
 });
 
 test('Parallel RC area, phase and thermal band integral agree with the analytic one-pole solution',()=>{
@@ -57,7 +63,7 @@ test('Parallel RC area, phase and thermal band integral agree with the analytic 
   // Integrate G / ((G+Gin)² + (2πfC)²) exactly to bound quadrature error.
   const pole=(src+load)/(2*Math.PI*cap);
   const integral=src/(src+load)**2*pole*(Math.atan(7000/pole)-Math.atan(300/pole));
-  near(result.noiseUv,1e6*Math.sqrt(4*kB*loadDefaults.temperatureK*integral),.005);
+  near(result.noiseUv,1e6*Math.sqrt(4*kB*loadDefaults.temperatureK*integral),.00001);
 });
 
 test('CPE follows constant phase, fractional area and a logarithmic 10 Hz to 100 kHz sweep',()=>{
@@ -110,6 +116,54 @@ test('A capacitive two-node bridge separates into common and differential modes'
   }
 });
 
+test('Mutual C couples traces below contact without a DC short or spurious thermal loss',()=>{
+  const r=80000,pf=75,y=1/r+1e-6;
+  for(const ohm of [null,20000]){
+    const net=network([1,2].map(channel=>resistor(channel,r,{
+      mutual:[{to:3-channel,pf}],
+      ...(ohm?{bridgeTo:3-channel,bridgeOhm:ohm}:{})
+    })));
+    assert.equal(net.edges.length,ohm?1:0);
+    assert.equal(net.adj[0].length,ohm?1:0);
+    const result=readout(net,1,1000,input);
+    for(const p of result.curve){
+      const g=ohm?1/ohm:0,b=2*Math.PI*p.hz*pf*1e-12;
+      const differential=Math.hypot(y+2*g,2*b);
+      const self=Math.hypot(y+g,b)/(y*differential);
+      const mutual=Math.hypot(g,b)/(y*differential);
+      near(p.gain,self/r);
+      near(p.coupling,mutual/r);
+      assert.equal(p.partner,2);
+      near(p.thermalOhm,(self**2+mutual**2)/r+g/differential**2);
+    }
+    assert.equal(result.noiseBudgetUv.bridge>0,!!ohm);
+    near(Math.hypot(...Object.values(result.noiseBudgetUv)),result.totalUv);
+  }
+});
+
+test('A wet opening follows its own phase and frequency law, even on a covered electrode',()=>{
+  const wet=readout(network([resistor(1,100,{area:0,leakOhm:1e6,leakAlpha:.8})]),1,1000,input);
+  for(const p of wet.curve){
+    const g=(p.hz/1000)**.8*1e-6,real=g*Math.cos(.4*Math.PI);
+    near(p.impedanceOhm,1/g);
+    near(p.phaseDeg,-72);
+    near(p.thermalOhm,real/(g*g+2*real*1e-6+1e-12));
+    assert.equal(p.gain,0);
+  }
+  assert.equal(wet.noiseBudgetUv.interface,0);
+  near(wet.noiseBudgetUv.leakage,wet.noiseUv);
+});
+
+test('A branching tree of loads reduces to the parallel combination of its branches',()=>{
+  const rows=[resistor(1,1e5,{bridges:[{to:2,ohm:500},{to:3,ohm:2000}]}),
+    resistor(2,8e4,{bridgeTo:4,bridgeOhm:3000}),resistor(3,2e5),resistor(4,3e5)];
+  const second=parallel(8e4,3000+3e5);
+  const p=readout(network(rows),1,1000,input).point;
+  near(p.impedanceOhm,parallel(1e5,parallel(500+second,2000+2e5)));
+  const fromLeaf=readout(network(rows),4,1000,input).point;
+  near(fromLeaf.impedanceOhm,parallel(3e5,3000+parallel(8e4,500+parallel(1e5,2000+2e5))));
+});
+
 test('Four-way ring exercises sparse fill, reciprocal coupling and isolated components',()=>{
   const r=60000,bridge=9000;
   const ring=Array.from({length:4},(_,i)=>resistor(i+1,r,{bridgeTo:1+(i+1)%4,bridgeOhm:bridge}));
@@ -136,6 +190,7 @@ test('Local return adds its own impedance and a missing return suppresses transf
   const pair=readout(network([active,ref]),1,1000,input);
   near(pair.point.impedanceOhm,165000);
   near(pair.point.gain,1e6/1165000);
+  near(pair.noiseBudgetUv.return**2/pair.noiseBudgetUv.interface**2,85000/80000);
   for(const rows of [[active,{...ref,open:true}],[active,{...ref,area:0}],[active],
     [{...active,detail:{referenceLost:true}},ref]]){
     const result=readout(network(rows),1,1000,input);
@@ -180,11 +235,18 @@ test('An empirical cuff scales its impedance while preserving the tabulated phas
 
 test('Invalid physical inputs are rejected and a noise-free fixture never reports infinite SNR',()=>{
   const net=network([resistor(1,5000)]);
-  for(const hz of [0,-1,NaN,Infinity])assert.throws(()=>readout(net,1,hz),RangeError);
+  assert.deepEqual(terminal(net,1),readout(net,1).point);
+  for(const hz of [0,-1,NaN,Infinity]){
+    assert.throws(()=>readout(net,1,hz),RangeError);
+    assert.throws(()=>terminal(net,1,hz),RangeError);
+    assert.throws(()=>terminal(net,1,1000,hz),RangeError);
+  }
   for(const load of [{inputMeg:0},{inputMeg:NaN},{inputPf:-1},{temperatureK:-1},{ampRmsUv:Infinity}]){
     assert.throws(()=>readout(net,1,1000,load),RangeError);
   }
   const noiseless=readout(net,1,1000,{temperatureK:0,ampRmsUv:0});
   assert.equal(noiseless.totalUv,0);
   assert.equal(noiseless.snrDb,null);
+  const capacitor=network([resistor(1,5000,{alpha:1,leakAlpha:1,leakOhm:5e6})]);
+  assert.equal(readout(capacitor,1).noiseUv,0);
 });

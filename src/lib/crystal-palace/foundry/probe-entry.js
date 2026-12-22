@@ -127,7 +127,7 @@ export async function openBench(host){
       const key=new URL(location.href).searchParams.get('probe')||'03';
       choice.value=key;
       host.querySelector('[data-palace]').href='/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(key);
-      announce('Lift the tray, seat it in the center, then close LOCK.');
+      announce('Auto runs the route. For manual work, follow the instrument display.');
     }
   }
   for(const l of kit.lines)choice.add(new Option(l.label,l.key));
@@ -136,7 +136,7 @@ export async function openBench(host){
   choice.disabled=false;resize();
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   on(choice,'change',()=>{
-    if(room.holding){choice.value=new URL(location.href).searchParams.get('probe');announce('Park the tray first.');return;}
+    if(room.holding||room.probeReport()?.automation.mode==='running'){choice.value=new URL(location.href).searchParams.get('probe');announce('Pause playback and park the tray first.');return;}
     room.openProbe(kit,choice.value);canvas.focus({preventScroll:true});
   });
   function point(e){
@@ -196,15 +196,20 @@ export async function openBench(host){
     try{
       if(xr())return await renderer.xr.getSession().end();
       const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
+      session.addEventListener('visibilitychange',()=>{
+        if(session.visibilityState!=='visible')room.pauseProbe();
+      },{signal});
       await renderer.xr.setSession(session);vr.textContent='Exit VR';go(feet);
     }catch{announce('Could not start immersive VR. Use a WebXR headset or continue on screen.');}
   });
   renderer.xr.addEventListener('sessionend',()=>{
     if(closed)return;
     for(const h of controllers)room.drop(h.controller,true);
-    vr.textContent='Enter VR';resize();
+    room.pauseProbe();vr.textContent='Enter VR';resize();
   });
-  on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;room.save();announce('Graphics interrupted · saved the carrier. Waiting for recovery.');});
+  on(window,'blur',()=>{if(!xr())room.pauseProbe();});
+  on(document,'visibilitychange',()=>{if(document.hidden&&!xr())room.pauseProbe();});
+  on(canvas,'webglcontextlost',e=>{e.preventDefault();lost=true;room.pauseProbe();room.save();announce('Graphics interrupted · saved the carrier. Waiting for recovery.');});
   on(canvas,'webglcontextrestored',()=>{lost=false;resize();announce('Graphics restored');});
   renderer.setAnimationLoop(now=>{
     if(lost||closed)return;
@@ -219,6 +224,6 @@ export async function openBench(host){
     closed=true;renderer.setAnimationLoop(null);controller.abort();observer.disconnect();
     room.save();room.dispose();disposeModel(scene);renderer.dispose();
   }
-  on(window,'pagehide',e=>{room.save();if(!e.persisted)dispose();});
+  on(window,'pagehide',e=>{room.pauseProbe();room.save();if(!e.persisted)dispose();});
   on(document,'astro:before-swap',dispose);
 }

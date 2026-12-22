@@ -1,3 +1,4 @@
+@import './probe-controls.css';
 [data-palace-vr] {
   --palace-ink: var(--text, currentColor);
   --palace-border: color-mix(in srgb, currentColor 38%, transparent);

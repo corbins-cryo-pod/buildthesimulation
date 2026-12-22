@@ -1,4 +1,5 @@
 ---
+import '../../../lib/crystal-palace/probe-controls.css';
 import Layout from '../../../layouts/Layout.astro';
 ---
 <Layout pageTitle="Probe workbench" compactHeader={true} wide={true} description="Operate the Crystal Palace fabrication bench directly in WebXR or on screen.">
@@ -6,13 +7,13 @@ import Layout from '../../../layouts/Layout.astro';
     <header>
       <h1>Probe workbench</h1>
       <select aria-label="Probe configuration" disabled></select>
-      <a href="/simulations/foundry/physics-guide/">Manual</a>
+      <a href="/simulations/foundry/physics-guide/">Guide</a>
       <a href="/simulations/crystal-palace/?route=probes&amp;probe=03" data-palace>Full Palace</a>
       <button data-center>Recenter</button>
       <button data-vr disabled>Enter VR</button>
     </header>
     <section aria-label="Fabrication fixture">
-      <canvas tabindex="0" aria-label="Interactive instrument. Click the left tray then the center nest. Close LOCK and press SCOPE."></canvas>
+      <canvas tabindex="0" aria-label="Interactive instrument. Choose Auto to run a route. For manual operation, click the left tray then the center nest. Close LOCK and press SCOPE."></canvas>
     </section>
     <footer>
       <b role="status">Preparing the instrument…</b>

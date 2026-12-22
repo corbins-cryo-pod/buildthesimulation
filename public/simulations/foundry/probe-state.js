@@ -15,7 +15,7 @@ export function guidance(line,s,held=[]){
   if(s.running)return 'Replay in motion · STOP cancels';
   if(s.physics?.down)return 'Raise TEST to save the reading and free the fixture';
   if(complete(s)){
-    if(s.locked)return 'Pull LOCK to release';
+    if(s.locked)return finished(line,s)?'TEST to measure again · FREE to unload':'Pull LOCK to release';
     if(finished(line,s))return 'Study complete · review Log or take the model';
     return 'Carry the tray to NEXT or park it on the left first';
   }
@@ -115,17 +115,32 @@ export function workflow(line){
     if(s.preview)return bad('Return the example with BACK first');
     const outcome=phys.actuate(line,s,key,dir,held);
     if(outcome)return outcome;
-    if(key==='page'){s.page=s.physics.page?0:(s.page+1)%4;s.physics.page=0;return good(['Work order','Source settings','Capability limits','Identity check'][s.page]);}
+    if(key==='page'){
+      const cycle=s.history.length?[0,4,1,2,3]:[0,1,2,3];
+      s.page=s.physics.page?(finished(line,s)?4:0):cycle[(cycle.indexOf(s.page)+1)%cycle.length];
+      s.physics.page=0;s.traceBack=0;
+      return good(['Work order','Source settings','Capability limits','Identity check','Filed changes'][s.page]);
+    }
+    if(key==='select'&&s.page===4&&!s.physics.page&&!s.running){
+      const count=phys.effects(line,s).events.length;
+      if(!count)return bad('No changes in the filed settings');
+      s.traceBack=((s.traceBack||0)+Math.sign(dir)+count)%count;
+      return good('Change '+(count-s.traceBack)+' of '+count);
+    }
     if(s.running){
       if(key!=='run')return bad('Press STOP before changing the fixture');
       s.running=false;s.progress=0;return good('Stopped · no change recorded');
     }
     if(held.length||s.seat!=='chuck')return bad('Place the carrier in the center nest');
     if(key==='lock'){
-      if(complete(s)&&!s.locked)return bad('Already recorded · unload this tray');
+      if(complete(s)&&!s.locked){
+        if(!finished(line,s))return bad('Already recorded · unload this tray');
+        if(s.physics.page!==2)return bad('Open SCOPE 2 to reclamp for a final test');
+        s.locked=true;return good('Read-only retest · TEST lowers the contact');
+      }
       s.locked=!s.locked;s.ack=false;return good(s.locked?'Clamp locked':'Clamp released');
     }
-    if(complete(s))return bad('Recorded · unload this tray');
+    if(complete(s)&&!(finished(line,s)&&key==='face'))return bad('Recorded · unload this tray');
     if(!s.locked)return bad('Close LOCK before using the controls');
     if(key==='align'){
       if(receipt(x)){s.ack=!s.ack;return good(s.ack?'Teaching substitute accepted · no tool run':'Receipt withdrawn');}
