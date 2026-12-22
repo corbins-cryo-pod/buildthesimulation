@@ -111,6 +111,11 @@ export const simulationIndexGroups = [
     title: "Test biohybrid interfaces",
     entries: [
       {
+        title: "Biohybrid Innervation Laboratory",
+        href: "/simulations/biohybrid-innervation/",
+        desc: "Follow graft and host axons in opposite directions over 90 days. Compare eight devices, trace a human nerve section and test reconstructed cells."
+      },
+      {
         title: "Biohybrid Neural Interface Laboratory",
         href: "/simulations/biohybrid-interface/",
         desc: "Send activity through a living neural bridge and isolate the contributions of host and graft cells to a simulated recording."
@@ -198,6 +203,7 @@ export const homeRankByHref = {
   "/simulations/tissue-mechanics/": 10,
   "/simulations/interface-designer/": 11,
   "/simulations/cortical-stimulation/": 12,
+  "/simulations/biohybrid-innervation/": 13,
   "/simulations/biohybrid-interface/": 14,
   "/simulations/optogenetics/": 18,
   "/cells/": 20,

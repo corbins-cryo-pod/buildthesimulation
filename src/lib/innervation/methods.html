@@ -1,0 +1,29 @@
+<details>
+  <summary>What counts as success in each direction?</summary>
+  <p><strong>From well to nerve.</strong> Study 08 asks whether an electrode can activate one living neuron and send a spike down its own axon while its neighbours stay quiet. The test ends 495 µm along the device. It leaves transmission into host tissue untested.</p>
+  <p><strong>From nerve to well.</strong> Study 09 asks whether a regenerating host branch can approach a living receiver and whether that receiver could copy incoming spikes. A chemical connection in this direction would support readout. Sending a command back into the nerve would require a separate test.</p>
+</details>
+<details>
+  <summary>How do the cells grow for 90 days?</summary>
+  <p>The neuron model updates once per simulated minute. New processes compete as the cell develops. Initial orientation, the walls and available resources influence which process becomes the axon and where it grows. The model gives it no preferred direction toward the channel.</p>
+  <p>The outbound comparison repeats five rows of eight detailed cells across 10,000 wells per design. A separate reference uses 16 rows. Each inbound chamber shape uses 40 growth histories across 10,240 wells. Each address has its own loss threshold. Reusing a shape or a trajectory does not create an independent biological sample.</p>
+  <p>The animation interpolates between saved positions. The incoming path follows the collector geometry and sampled arrival times. The turn from the guide toward the opening is illustrative.</p>
+</details>
+<details>
+  <summary>Why do cells die despite shared support?</summary>
+  <p>Oxygen, glucose and a tracer representing soluble astrocyte support diffuse through the ceiling. The outbound study compares 16, 30 and 38 µm openings. Only the 30 µm opening also has a matched low-support condition. <a href="https://doi.org/10.3389/fnins.2018.00094">Short-term co-culture evidence</a> motivates this comparison. The strength of the protective effect remains uncertain.</p>
+  <p>Initial injury fades over time. Low energy, stress and weak support can let damage accumulate faster than repair. Both pathways increase the risk of irreversible loss. A cell dies when accumulated risk crosses its assigned threshold. The original population remains the denominator.</p>
+  <p>Two coefficients were fitted using about 55% survival at day 21 in <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2585802/">caged rat neurons</a> and a later retention ratio borrowed from a <a href="https://doi.org/10.1371/journal.pone.0102703">different culture system</a>. Day 90 is an extrapolation. The model cannot diagnose a biological cause of death.</p>
+</details>
+<details>
+  <summary>Can one electrode activate just one neuron?</summary>
+  <p>At day 90, a three-dimensional electrical field model drives the saved cells. Each trial starts from the same resting history. The model tests five settings spanning 15–55 mV between fluid probes, with two opposite 0.3 ms pulse phases.</p>
+  <p>A pass requires one spike at the cell body, ordered axon events at 120, 420 and 495 µm, one distal spike and silence in every other living cell in that row. The control without stimulation must also stay quiet.</p>
+  <p>A robust pass survives both a 10% increase and a 10% decrease in amplitude. The paired test requires a second cell in the row to pass independently in a separate trial. Simultaneous commands and interference across rows remain untested.</p>
+</details>
+<details>
+  <summary>How does an incoming branch become a candidate input?</summary>
+  <p>The model starts with 26,897 axon profiles, including 1,329 possible motor sources, based on <a href="https://doi.org/10.3171/2023.2.JNS23180">human ulnar nerve counts</a>. A 3 mm circular inlet is a separate design assumption. <a href="https://doi.org/10.1523/JNEUROSCI.22-15-06631.2002">Rat nerve repair data</a> inform the spread of starting times. Assumed extension speed averages 0.5 mm/day.</p>
+  <p>A branch must clear the opening and come within 8 µm of a selected dendritic site. The wall design allows the encounter at the opening. The other designs require entry into the chamber. The model waits for both branch arrival and sustained dendrite presence, then adds about 21 days for maturation. Each eligible encounter has an assumed 25% chance of forming a persistent input.</p>
+  <p>At day 90, an isolated receiver gets one simulated 8 nS input, then a separate test with two inputs 20 ms apart. Each input must produce exactly one spike within 12 ms with no extras. Branches from one parent still represent one source. Even perfect copying in this test cannot establish a biological synapse or independent recording.</p>
+</details>

@@ -1,0 +1,133 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import SimHero from '../../../components/SimHero.jsx';
+import {modelRegistry} from '../../../lib/cortex/model-registry.js';
+import methods from '../../../lib/innervation/methods.html?raw';
+import '../../../styles/biohybrid-innervation.css';
+const sides = ['out','in'];
+const views = [['nerve','Whole nerve'],['bridge','Interface'],['well','Single well'],['atlas','Atlas cell']];
+---
+<Layout pageTitle="Biohybrid Innervation Laboratory" description="Follow graft and host axons across a biohybrid interface in a 90-day simulation with human nerve anatomy, reconstructed cells and well-level results." wide={true} compactHeader={true}>
+ <SimHero kicker="Neural interface laboratories / Studies 08 & 09" title="Biohybrid Innervation"
+ intro="Which side should grow the axon? Follow a graft neuron into a nerve, or let a regenerating nerve find a receiver."
+ links={[{href:'#growth',label:'Growth viewer'},{href:'#evidence',label:'Day 90 results'},{href:'#tissue',label:'Human anatomy'},{href:'#methods',label:'Methods & data'}]} />
+ <div id="inn">
+  <noscript>Enable JavaScript for the interactive models. The design notes and study methods are available below.</noscript>
+  <section id="growth" aria-label="Growth comparison">
+   <div class="ib-strip">
+    <div class="ib-tabs" aria-label="Viewing scale">{views.map(([id,title])=><button data-view={id} aria-pressed={id==='bridge'}>{title}</button>)}</div>
+    <div class="ib-tabs" aria-label="Comparison layout">
+     <button data-layout="both" aria-pressed="true">Compare</button><button data-layout="out" aria-pressed="false">A only</button><button data-layout="in" aria-pressed="false">B only</button>
+    </div>
+   </div>
+   <div class="ib-transport">
+    <button id="play" disabled>Play</button>
+    <output id="day" for="clock">Day 36</output>
+    <div class="ib-slider"><input id="clock" aria-label="Simulation day" type="range" min="0" max="90" value="36" step="0.1" />
+      <div>{[0,15,30,45,60,75,90].map(d=><button data-day={d} aria-label={'Day '+d}>{d}</button>)}</div>
+    </div>
+    <select id="speed" aria-label="Playback speed"><option value="1">¼×</option><option selected value="4">1×</option><option value="12">3×</option></select>
+    <button id="restart" title="Watch from seeding">↺ Replay</button>
+   </div>
+   <div class="ib-options" id="assay" hidden>
+    <label>Human reconstruction<select id="specimen">{modelRegistry.map(m=><option value={m.specimenId} data-set={m.dataset} data-source={m.source}>{m.label}</option>)}</select></label>
+    <label>Bundle gap <output id="gapText">210 µm</output><input id="gap" type="range" min="80" max="500" step="10" value="210"/></label>
+    <label>Growth <output id="rateText">8 µm/day</output><input id="rate" type="range" min="2" max="18" value="8"/></label>
+    <button id="resample">New path</button><button id="fit">Zoom to approach</button>
+    <button id="sweep">Test 32 paths</button>
+    <div id="batch" hidden><span aria-live="polite"></span> <button id="downloadBatch" hidden>Export paths · CSV</button></div>
+    <p id="atlasnote" role="status"></p>
+   </div>
+   <div id="load" role="status">Loading both study records and the human nerve section…</div>
+   <div class="ib-duo" id="plates" data-layout="both">
+    {sides.map((side,k)=><article class="ib-panel" data-side={side}>
+     <header><b>{k?'B':'A'}</b><h2>{k?'Nerve to graft':'Graft to nerve'}</h2><span>{k?'Receiver':'Emitter'}</span></header>
+     <div class="ib-stage">
+       <div class="ib-surface" role="img" aria-label={k?'Host axon entering the receiver array':'Graft axon extending along an outlet'}></div>
+       <div class="ib-tag"></div><div class="ib-scale"><span></span><i></i></div>
+       <div class="ib-camera">
+         <button data-cmd="plus" aria-label="Zoom in">+</button><button data-cmd="minus" aria-label="Zoom out">−</button><button data-cmd="top" aria-label="Plan view" title="Plan view">⊤</button><button data-cmd="home" aria-label="Reset camera" title="Reset camera">⌂</button>
+       </div>
+       <div class="ib-edge"></div>
+     </div>
+     <div class="ib-status"></div>
+     <div class="ib-selects"><label>Design<select class="ib-design" aria-label={k?'Receiver geometry':'Emitter supply'}></select></label><label>Follow one well<select class="ib-case" aria-label={k?'Receiver trajectory':'Emitter trajectory'}></select></label></div>
+     <div class="ib-live"></div>
+    </article>)}
+   </div>
+   <div class="ib-tools"><div id="legend"></div><div class="ib-toggles">
+    <label><input type="checkbox" id="roof"/> Show supply layer</label>
+    <label><input type="checkbox" id="labels" checked/> Labels</label>
+    <label><input type="checkbox" id="host" checked/> Nerve tissue</label>
+   </div></div>
+   <p id="scope"></p>
+   <details class="ib-help"><summary>How to read the animation</summary>
+    <p>Drag to orbit, right-drag to pan and pinch or use + and − to zoom. The scale bar follows the camera. Tap a day or press Replay to start at seeding. The first two wells were selected to illustrate a response. Choose another well to follow a failure. For a controlled comparison, try well 2996 with the wall and narrow designs. The same host approach faces a different opening.</p>
+    <p>Geometry is in micrometers. Thin axons, passivation films and contacts have visual emphasis. The wells replay simulated branches at stored visits. Between visits the display interpolates geometry. Death ends the live trajectory. The whole-nerve view shows a cutaway and a sample of fibers, with projections aligned to the device for illustration. The atlas view runs a separate growth test.</p>
+   </details>
+  </section>
+  <section id="evidence">
+   <div class="ib-section"><span>01 / Endpoints</span><h2>Where do the cells drop out?</h2></div>
+   <p class="ib-lede">The two studies ask different questions. A tests whether one well can send a spike down a guide. B asks whether a host input could make a living receiver fire twice. Neither demonstrates a functional human nerve connection.</p>
+   <div class="ib-duo">{sides.map((side,k)=><article class="ib-results" data-side={side}>
+    <h3>{k?'B   /   Host input':'A   /   Selective output'}</h3>
+    <div class="ib-funnel"></div>
+    <div class="ib-chart"></div><div class="ib-note"></div>
+    <details><summary>Inspect every well and export data</summary>
+      <div class="ib-matrix"><canvas data-bts-preserve-backdrop tabindex="0" aria-label="Day 90 well map. Use arrow keys to inspect wells."></canvas></div>
+      <div class="ib-key"></div><p class="ib-well" aria-live="polite"></p>
+      <button class="ib-export">Export wells · CSV</button> <button class="ib-days">Export timeline · CSV</button>
+    </details>
+   </article>)}</div>
+   <div class="ib-section"><span>02 / Design changes</span><h2>Supply port or capture window?</h2></div>
+   <div class="ib-duo">{sides.map((side,k)=><article class="ib-compare" data-side={side}>
+    <h3>{k?'B   /   Open the side wall':'A   /   Feed each soma'}</h3>
+    <p>{k?'One shared guide passes 32 pairs of wells. A widening entrance exposes more dendrites to host branches. It also lets receiver processes escape.':'Each eight-well row shares a support rail above a membrane. A shallow funnel leads into an isolated 10 µm guide. The supply port changes while the outlet stays fixed.'}</p>
+    <div class="ib-table"></div>
+    <div class="ib-sub"></div>
+   </article>)}</div>
+   <details><summary>Open the dimensioned design drawings</summary>
+    <div class="ib-duo ib-prints">
+     <figure><a href="/innervation/Support-lid.svg"><img src="/innervation/Support-lid.svg" alt="Section and plan of a shared feed above eight emitter wells" loading="lazy"/></a>
+      <figcaption><a href="/innervation/Support-lid.svg">A · Eight-well supply lid ↗</a> A concept drawing of the 38 µm variant. Only 1 µm of radial ledge remains between port and well. The 30 µm opening leaves 5 µm. Both rely on a 5 µm membrane.</figcaption></figure>
+     <figure><a href="/innervation/Collector-160.svg"><img src="/innervation/Collector-160.svg" alt="Inlet, fan and exit lattice of a 160-guide collector" loading="lazy"/></a>
+      <figcaption><a href="/innervation/Collector-160.svg">B · Collector and receiver bank ↗</a> Each 100 × 100 µm guide expands its spacing from 120 µm at the inlet to 240 × 160 µm at the receiver bank. Narrow and straight windows measure 12 × 8 and 24 × 16 µm. Both flared designs open to 56 × 30 µm.</figcaption></figure>
+    </div>
+    <p>These are nominal geometry studies. Assembly tolerances, fluid seals, electrode routing and chronic function would need separate verification.</p>
+   </details>
+   <details><summary>Can more wells deliver 10,000 innervated cells?</summary><div id="density"></div><a href="/innervation/Array-D.svg">View the 122,880-well design with four parallel banks and three serial sections ↗</a></details>
+   <div class="ib-section"><span>03 / Signals</span><h2>From days to milliseconds</h2></div>
+   <div class="ib-strip"><p>Day 90 electrical tests for the selected wells. The two plots have different time scales.</p><button id="pulse">Replay signals</button></div>
+   <div class="ib-duo">{sides.map((side,k)=><article class="ib-signal" data-side={side}><h3>{k?'B   /   Input and receiver spikes':'A   /   Propagation along the guide'}</h3><div></div><p></p></article>)}</div>
+  </section>
+  <section id="tissue">
+   <div class="ib-section"><span>04 / Specimens</span><h2>Where the anatomy comes from</h2></div>
+   <div class="ib-duo"><figure><div id="sectionplot"></div>
+    <figcaption>Human proximal median nerve · selected profiles traced from <a href="https://doi.org/10.3389/fnins.2016.00286">Delgado-Martínez et al. (2016), Fig. 9A</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Outlines smoothed and scaled from the 1 mm bar. Choose a profile to inspect its area.</figcaption></figure>
+    <article><h3>Tissue section &amp; cell atlas</h3>
+    <p id="profile"></p>
+    <p>The cross-section comes from human tissue. The 3D nerve extends that outline along a straight axis. Its internal fibers and their growth are simulated. The historical host counts are a separate ulnar-nerve scenario. We did not register those axons to this donor.</p>
+    <p>The cell viewer reads the site’s human cortical reconstructions at their original scale. These are candidate graft shapes. Peripheral axons run through the nerve with their cell bodies elsewhere. A mature cortical arbor can be much larger than a well, so the atlas test uses open tissue.</p>
+    <div class="ib-tools"><button id="tryAtlas">Try an atlas cell ↑</button><a href="/cells/">Cell atlas ↗</a><a href="https://www.frontiersin.org/files/Articles/183042/xml-images/fnins-10-00286-g0009.webp">Original histology ↗</a></div></article>
+   </div>
+   <details id="histology"><summary>Compare the trace with the original tissue micrograph</summary>
+    <figure><img id="histPhoto" alt="Four-panel ChAT-stained human median nerve figure. Panel A shows the proximal section." loading="lazy" referrerpolicy="no-referrer" />
+    <figcaption><a href="https://doi.org/10.3389/fnins.2016.00286">Delgado-Martínez and colleagues, Fig. 9 (2016)</a> · CC BY 4.0. Panel A is the reference for our contour trace. The image loads from the journal. <a href="https://www.frontiersin.org/files/Articles/183042/xml-images/fnins-10-00286-g0009.webp">Open original image ↗</a></figcaption></figure>
+   </details>
+  </section>
+  <section id="methods">
+   <div class="ib-section"><span>05 / Record</span><h2>Methods &amp; data</h2></div>
+   <Fragment set:html={methods}/>
+   <details><summary>What did we add for the tissue animation?</summary>
+    <div id="assayMethods"></div>
+   </details>
+   <nav class="ib-downloads" aria-label="Download research data">
+    {['out.json','inbound.json','nerve.json','registration.json','methods.md','graft.js','growth.js','verify-graft.mjs'].map((name,i)=><a href={'/innervation/'+name} download>{['A · study data','B · study data','Traced section','Alignment','Model notes','Atlas calculation','Growth playback','Atlas tests'][i]} ↓</a>)}
+   </nav>
+   <nav class="ib-downloads" aria-label="Related laboratories">
+    <a href="/simulations/biohybrid-interface/">Biohybrid bridge ↗</a><a href="/simulations/biohybrid-axon-interface/">Axon resolution ↗</a><a href="/simulations/nerve-regeneration/">Nerve regeneration ↗</a><a href="/simulations/unified-neuron/">Unified neuron ↗</a>
+   </nav>
+  </section>
+ </div>
+ <script>import '../../../lib/innervation/main.js';</script>
+</Layout>
