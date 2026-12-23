@@ -223,3 +223,63 @@ test('a standalone bench or a probe visit cannot navigate into a second workflow
   assert.ok(f.room.probe.status().byHand);
   assert.deepEqual(f.visits,[]);
 });
+
+test('an installed view avoids gaps through adjacent frames, checks detailed meshes and retains a tight fallback',()=>{
+  function station(w,h,d,x,y,z){
+    const node=new Group();
+    node.position.set(x,y,z);
+    node.userData={equipmentLocalBounds:[-w,0,-d,w,h,d],equipmentBasis:node.matrix.toArray()};
+    return node;
+  }
+  const frames={'09-06':station(.15,.16,.16,0,.9,0),'09-05':station(.14,1,.11,0,.88,.51)};
+  const targets={portFrame:id=>frames[id]};
+  let blocked=false;
+  const detail={get(){},pick(ray,id){assert.equal(id,'09-06');return blocked;}};
+  const lab=createRoomInstruments({scene:new Scene(),targets,getDetail:()=>detail,announce(){}});
+  const floor={floorAt:()=>0};
+  const clear=()=>false;
+  const stop=lab.approach('09-06',floor,clear);
+  assert.ok(stop&&Math.abs(stop.x)>.29,'avoid the neighboring frame even if a ray fits between its posts');
+  const tight=lab.approach('09-06',{floorAt:(x,z)=>Math.abs(x)<.001&&z>0?0:null},clear);
+  assert.ok(tight&&Math.abs(tight.x)<.001,'recessed station retained');
+  blocked=true;
+  assert.equal(lab.approach('09-06',floor,clear),null);
+  blocked=false;
+  assert.equal(lab.approach('09-06',floor,()=>true),null);
+  delete frames['09-05'];
+  const aisle=lab.approach('09-06',floor,clear);
+  assert.equal(aisle.x,0);
+  lab.dispose();
+});
+
+test('desktop inspection renders the installed object in place and restores the room even on failure',async()=>{
+  const {createInstrumentInspection}=await import('../src/lib/crystal-palace/instrument-inspection.js');
+  const inspect=createInstrumentInspection();
+  const scene=new Scene(),neighbor=new Group(),anchor=new Group(),group=new Group(),parked=new Group();
+  const background=scene.background={test:'sky'},fog=scene.fog={test:'fog'};
+  parked.visible=false;
+  scene.add(neighbor,anchor,parked);anchor.add(group);
+  group.userData.equipmentBounds=[-.18,0,-.2,.18,.12,.2];
+  const bounds=new Box3(new Vector3(-.18,0,-.2),new Vector3(.18,.12,.2));
+  const handle={anchor,group,bounds};
+  let renders=0;
+  const renderer={render(s,camera){
+    renders++;assert.equal(s,scene);assert.equal(anchor.visible,true);
+    assert.equal(group.parent,anchor);
+    assert.equal(neighbor.visible,false);assert.equal(parked.visible,false);
+    assert.equal(s.fog,null);
+    const target=bounds.getCenter(new Vector3()).project(camera);
+    if(camera.aspect>1)assert.ok(target.x<-.2&&target.x>-.5);
+    else assert.ok(target.y>.25&&target.y<.45);
+    assert.ok(camera.position.z>0);
+    if(renders===2)throw Error('interrupted frame');
+  }};
+  assert.equal(inspect(renderer,scene,null,1000,550),false);
+  assert.equal(inspect(renderer,scene,handle,1000,550),true);
+  assert.throws(()=>inspect(renderer,scene,handle,390,600),/interrupted frame/);
+  assert.deepEqual(scene.children,[neighbor,anchor,parked]);
+  assert.equal(neighbor.visible,true);assert.equal(parked.visible,false);
+  assert.equal(scene.background,background);assert.equal(scene.fog,fog);
+  assert.equal(inspect(renderer,scene,handle,390,600),true);
+  assert.equal(renders,3);
+});

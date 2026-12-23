@@ -1,3 +1,4 @@
+import {createInstrumentInspection} from './instrument-inspection.js';
 import {createPalaceStartup, recoverProbeGraphics} from './palace-startup.js';
 import { createBenchReflections } from './palace-bench-reflections.js';
 import { monsteraGeometry, monsteraOutlines } from './exterior-monstera.js';
@@ -359,7 +360,11 @@ export default function initPalaceVR(root) {
     daylight.setCinematic(active);
     benchReflections?.setEnabled(active && !construction?.active);
   }
-  function renderPalace() {
+  let housingView=null;
+  const inspectInstrument=createInstrumentInspection();
+  function renderPalace(){
+    if(housingView&&!renderer.xr.isPresenting&&canUseRoute()&&
+        inspectInstrument(renderer,scene,workingDetail?.get(housingView),stage.clientWidth,stage.clientHeight,camera.zoom))return;
     if (cinematic && !renderer.xr.isPresenting) {
       if (!construction?.active) {
         benchReflections?.update(renderer,camera,solarDaylight(),clouds,lampLevel,settings.lamps==='off'?0:1);
@@ -628,7 +633,11 @@ export default function initPalaceVR(root) {
               if(!point)return false;
               workingDetail?.replace(id,false);
               routeStop({...point,label:id+' · Installed instrument'});
-            }else workingDetail?.replace(id,true);
+              housingView=id;
+            }else{
+              housingView=null;
+              workingDetail?.replace(id,true);
+            }
             return true;
           },
           returnToStation(id){
@@ -809,6 +818,7 @@ export default function initPalaceVR(root) {
   listen(placeMenu,'change',() => {desk.close();atlas.close();referencePanel.close();jumpTo(Number(placeMenu.value));});
 
   function move(side, forward, dt) {
+    if (housingView&&!renderer.xr.isPresenting)return;
     if (commandMenu?.isOpen || desk.isOpen || atlas.isOpen || referencePanel.isOpen || !feet || (!chairs.riding && !side && !forward)) return;
     if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
     const len = Math.hypot(side,forward);
@@ -832,7 +842,7 @@ export default function initPalaceVR(root) {
     rig.position.x-=trackedHead.x; rig.position.z-=trackedHead.z;
   }
   function look(dx,dy) {
-    if (renderer.xr.isPresenting || commandMenu?.isOpen || desk.isOpen || atlas.isOpen || referencePanel.isOpen) return;
+    if (housingView || renderer.xr.isPresenting || commandMenu?.isOpen || desk.isOpen || atlas.isOpen || referencePanel.isOpen) return;
     if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
     freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
     rig.rotation.y=freeYaw; camera.rotation.x=pitch;

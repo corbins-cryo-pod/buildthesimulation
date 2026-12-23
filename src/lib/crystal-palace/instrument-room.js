@@ -481,9 +481,28 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     station.updateWorldMatrix(true,false);
     const data=station.userData,bounds=data.equipmentLocalBounds;
     const pose=new Matrix4().fromArray(data.equipmentBasis).premultiply(station.matrixWorld);
-    const detailedBounds=getDetail()?.get(id)?.bounds;
+    const detail=getDetail(),model=detail?.get(id);
+    model?.place?.(station);
+    const detailedBounds=model?.bounds;
     const box=detailedBounds??new Box3(new Vector3().fromArray(bounds),new Vector3().fromArray(bounds,3)).applyMatrix4(pose);
     const at=box.getCenter(new Vector3()),half=box.getSize(new Vector3()).multiplyScalar(.5);
+    // A line through a gap between the jaws of another instrument can still
+    // leave nearly the entire panel behind that instrument. Keep a clear
+    // corridor to the target, including before detailed meshes have loaded.
+    const nearby=[];
+    for(const other of stationIds){
+      if(other===id||covered.has(other))continue;
+      const frame=targets.portFrame(other),b=frame?.userData.equipmentLocalBounds;
+      if(!b)continue;
+      frame.updateWorldMatrix(true,false);
+      const transform=new Matrix4().fromArray(frame.userData.equipmentBasis).premultiply(frame.matrixWorld);
+      const obstacle=new Box3(new Vector3().fromArray(b),new Vector3().fromArray(b,3)).applyMatrix4(transform);
+      const visible=detail?.get(other);
+      if(visible?.anchor?.visible&&visible.bounds)obstacle.union(visible.bounds);
+      if(obstacle.distanceToPoint(at)<5)nearby.push(obstacle.expandByScalar(.085));
+    }
+    let fallback=null;
+    const point=new Vector3();
     for(const gap of [.72,1.12,1.65,2.30,3.0])for(let i=0;i<48;i++) {
       const angle=Math.ceil(i/2)*Math.PI/24*(i%2?1:-1);
       const dir=new Vector3(Math.sin(angle),0,Math.cos(angle)).transformDirection(pose);
@@ -497,11 +516,17 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         const surface=new Ray(eye,aim).intersectBox(box,new Vector3());
         if(!surface||eye.distanceTo(surface)>3.92)continue;
         const ray=new Raycaster(eye,aim,0,Math.max(0,eye.distanceTo(surface)-.04));
-        if(blocksInstrument(ray,id))continue;
-        return {x:eye.x,z:eye.z,y,yaw:Math.atan2(eye.x-at.x,eye.z-at.z),aimHeight:target.y,aimRange:radius};
+        const narrow=nearby.some(b=>b.containsPoint(eye)||
+          (ray.ray.intersectBox(b,point)&&point.distanceTo(eye)<ray.far));
+        if(narrow&&fallback)continue;
+        if(blocksInstrument(ray,id)||detail?.pick?.(ray,id))continue;
+        const stop={x:eye.x,z:eye.z,y,yaw:Math.atan2(eye.x-at.x,eye.z-at.z),aimHeight:target.y,aimRange:radius};
+        if(!narrow)return stop;
+        // Keep access to a recessed machine when every approach is tight.
+        fallback=stop;
       }
     }
-    return null;
+    return fallback;
   }
   function isRunning(id){const run=runs.get(id);return !covered.has(id)&&!!run?.ready&&!!run.operating;}
   return {probe,cover,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};

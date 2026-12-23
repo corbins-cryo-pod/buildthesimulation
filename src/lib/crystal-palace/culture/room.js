@@ -574,7 +574,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
   }
   function pointer(type,e,ray){
-    if(panel?.installed)return false;
+    // The installed view may use a close camera. Never dispatch a click
+    // through it to a different object under the walking camera's ray.
+    if(panel?.installed)return true;
     if(!route)return false;
     if(pilot?.active&&!displays.open)return pilot.pointer(type,e,ray);
     lastPointer??=new T.Raycaster();lastPointer.ray.copy(ray.ray);
