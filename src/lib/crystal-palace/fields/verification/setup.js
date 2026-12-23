@@ -10,6 +10,12 @@ const physical=state=>Object.fromEntries(keys.map(k=>[k,state[k]]));
 const reference=physical(parseSetup(''));
 const schema='bts.selectivity-laboratory/1';
 
+export function recordingPair(state){
+  const {probe,site}=placement(state);
+  const [senseSite,referenceSite]=probe.sites.length>12?[2,12]:[0,1];
+  return {id:probe.id,revision:probe.model.revision,name:probe.name,senseSite,referenceSite,padSamples:site.samples.length};
+}
+
 export function studyRequest(inputs,setup){
   // Keep the fixed version 1 contract for existing files and offline runners.
   if(!setup)return {inputs:settings(inputs),protocol};
@@ -20,13 +26,11 @@ export function studyRequest(inputs,setup){
      !['pulse','placement','full'].includes(study))throw Error('Invalid laboratory setup or study inputs.');
   if(identical(values,reference)&&ampUa>=1&&ampUa<=60&&sigmaSm>=.15&&sigmaSm<=.6)
     return {inputs:settings(inputs),protocol};
-  const {probe,site}=placement(state);
-  const [senseSite,referenceSite]=probe.sites.length>12?[2,12]:[0,1];
   const {timing,units,screens,design}=protocol;
   return {inputs,state,protocol:{
     schema,evidence:'simulation',setup:values,timing,units,screens,
     design:{...design,baselineStepMs:study==='full'?.005:state.dt},
-    device:{id:probe.id,revision:probe.model.revision,name:probe.name,senseSite,referenceSite,padSamples:site.samples.length}
+    device:recordingPair(state)
   }};
 }
 

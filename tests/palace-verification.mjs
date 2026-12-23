@@ -114,7 +114,9 @@ test('simulation directory, tour and unified laboratory expose the verification 
   assert.ok((await readFile('public/simulations/neuron-selectivity/index.html','utf8')).includes(href));
   const page=await readFile('src/pages'+lab+'index.astro','utf8');
   assert.match(page,/<SelectivityVerification \/>/);
-  assert.match(page,/\['verification','Verification'\]/);
+  assert.doesNotMatch(page,/data-mode=/);
+  assert.match(page,/data-inspect="1">Test robustness/);
+  assert.match(page,/data-inspect="2">Human spike prediction/);
   const redirect=await readFile('src/pages'+legacy+'index.astro','utf8');
   assert.ok(redirect.includes(lab));
   assert.match(redirect,/url.searchParams.set\('mode','verification'\)/);

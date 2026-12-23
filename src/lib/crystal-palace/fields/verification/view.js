@@ -1,7 +1,7 @@
 import {baseline,identical,protocol,readSetup} from './protocol.js';
 import {readStudy,studyRequest} from './setup.js';
 import {patterns} from '../patterns.js';
-import {createScope,csv} from './scope.js';
+import {csv} from './scope.js';
 
 const number=(x,n=3)=>x==null?'—':x!==0&&Math.abs(x)<.001?x.toExponential(1):x.toFixed(n);
 const label=c=>({ap:'AP',local:'Local',quiet:'Quiet',unresolved:'Unknown'})[c.status];
@@ -30,12 +30,12 @@ function download(content,extension,mime){
   setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 }
 
-export function createVerification(root,{signal,createWorker,update,restore,edit}){
+export function createVerification(root,{signal,createWorker,update,restore,edit,review}){
   const el=key=>root.querySelector('[data-'+key+']');
   const put=(key,value)=>{el(key).textContent=value;};
   const status=s=>put('status',s);
   const form=el('form'),fieldset=form.querySelector('fieldset'),select=el('select');
-  const plot=createScope(root,signal);
+
   let result,row,worker,replay,state,lastRun,version=0;
   function inspect(index,pair=null,scroll=false){
     const {rows}=result;
@@ -68,8 +68,10 @@ export function createVerification(root,{signal,createWorker,update,restore,edit
     for(const b of root.querySelectorAll('[data-pair]'))b.setAttribute('aria-pressed',String(+b.dataset.pair===pair?.coarse));
     put('fail',pair?pair.issues.join(' '):'');
     el('csv').disabled=!row.valid;
-    plot(row,pair?rows[pair.coarse]:null);
-    if(scroll)root.querySelector('.v-scope').scrollIntoView({block:'start'});
+    const nominal=rows.find(r=>!r.control&&r.meshUm===row.meshUm&&r.dtMs===row.dtMs&&!r.deltaUm.some(Boolean));
+    const compare=pair?rows[pair.coarse]:row.deltaUm.some(Boolean)?nominal:null;
+    review(result,row,compare,place(row)+' · '+size(row),scroll);
+    el('locate').onclick=()=>review(result,row,compare,place(row)+' · '+size(row),true);
   }
   function display(record,kind){
     const {rows,summary:s}=record;
@@ -150,9 +152,9 @@ export function createVerification(root,{signal,createWorker,update,restore,edit
     }
   }
   el('position').onchange=renderPairs;
-  select.onchange=()=>inspect(+select.value);
+  select.onchange=()=>inspect(+select.value,null,true);
   function clear(){
-    result=row=null;
+    result=row=null;review(null);
     el('ready').hidden=false;
     el('results').hidden=el('metrics').hidden=el('signals').hidden=true;
     el('save').disabled=el('csv').disabled=select.disabled=true;
@@ -168,11 +170,11 @@ export function createVerification(root,{signal,createWorker,update,restore,edit
   function leave(){
     version++;
     stop('');
-    root.hidden=true;
+    result=row=null;root.hidden=true;
   }
   signal.addEventListener('abort',leave);
   const retained=()=>result?' The previous record remains displayed.':' No result was saved.';
-  const inputs=()=>({ampUa:form.elements.ampUa.valueAsNumber,sigmaSm:form.elements.sigmaSm.valueAsNumber,study:form.elements.study.value});
+  const inputs=()=>({ampUa:state.amp,sigmaSm:state.sigma,study:form.elements.study.value});
   function describe(request){
     const {inputs,protocol:spec}=request;
     const {device}=spec;
@@ -180,7 +182,7 @@ export function createVerification(root,{signal,createWorker,update,restore,edit
     const reference=spec.schema===protocol.schema;
     put('source',reference?'Reference geometry and pulse':'Custom simulation');
     put('setup',[
-      'Neuron '+state.cell,
+      'Neuron '+state.cell, state.amp+' µA',state.sigma+' S/m',
       state.count+' '+(state.other==='copy'?(state.count===1?'copy':'copies'):'× '+state.other)+' at '+state.spacing+' µm, '+state.angle+'°',
       device.name+' pad '+state.site+(['switch','split'].includes(state.pattern)?'':state.ref===-1?' with distant return':' with return '+state.ref),
       'Anchor ('+[state.x,state.y,state.z].join(', ')+') µm'+(state.spin||state.tilt?' · spin '+state.spin+'°, tilt '+state.tilt+'°':''),
@@ -291,8 +293,7 @@ export function createVerification(root,{signal,createWorker,update,restore,edit
       stop('');
       root.hidden=false;
       if(reset)lastRun=null;
-      form.elements.ampUa.value=setup.amp;
-      form.elements.sigmaSm.value=setup.sigma;
+      state=setup;
       form.elements.study.value=study;
       refresh(imported);
     },

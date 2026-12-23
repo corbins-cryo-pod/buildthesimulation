@@ -1,5 +1,6 @@
 import {loadCell,specimens} from './cells.js';
 import {fromSearch,initial,limits,placement,intersectsDevice} from './geometry.js';
+import {limits as screens} from './verification/compare.js';
 import {patterns,preparePattern} from './patterns.js';
 import {fieldAt} from './solve.js';
 
@@ -79,6 +80,7 @@ export function describeDesign(design){
 
 export function outcome(row){
   if(row.overlap.length)return 'overlap';
+  if(row.valid===false)return 'unknown';
   if(row.cells.some(c=>c.fired==null))return 'unknown';
   if(row.cells.slice(1).some(c=>c.fired))return row.cells[0].fired?'shared':'miss';
   if(!row.cells[0].fired)return row.cells.some(c=>c.status==='local')?'local':'quiet';
@@ -98,7 +100,7 @@ export function summarize(samples){
   if(rows.length<2||rows[0].amp!==0||rows[0].cells.some(c=>c.status!=='quiet'))
     return {error:'A quiet zero-current control is required.'};
   if(rows.some(r=>r.overlap.length))return {error:'Possible tissue–device intersection. Move the probe.'};
-  if(rows.some(r=>r.cells.some(c=>c.fired==null)))return {error:'Unresolved response. Reduce the ceiling or halve the time step.'};
+  if(rows.some(r=>r.valid===false||r.cells.some(c=>c.fired==null)))return {error:'Unresolved response. Reduce the ceiling or halve the time step.'};
   const target=bracket(rows,r=>r.cells[0].fired);
   const neighbor=bracket(rows,r=>r.cells.slice(1).some(c=>c.fired));
   if(rows[0].cells.some((_,i)=>bracket(rows,r=>r.cells[i].fired).reversal))return {error:'A response disappears at higher drive. Inspect individual trials.'};
@@ -107,12 +109,19 @@ export function summarize(samples){
   return {target,neighbor,gap};
 }
 
-export function experiment(state,cells,solvers,mode,emit){
+// The same trial schedule serves the historical voltage-only runners and
+// the workspace, which measures current and voltage in one integration.
+export function experiment(state,cells,solvers,mode,emit,measure){
   const rows=[];
   const baseline=preparePattern(state,cells,state.pattern,state.dt);
   function test(id,amp,delta=shifts[0]){
     const nominal=id===state.pattern?baseline:undefined;
     const design=designFor(state,cells,id,delta,nominal);
+    const row=measure?measure({amp,delta,design}):voltageOnly(amp,delta,design);
+    rows.push(row);
+    emit?.(row);
+  }
+  function voltageOnly(amp,delta,design){
     const overlap=intersections(cells,placement(shifted(state,delta)));
     const responses=cells.map(({cell},ci)=>{
       const solver=solvers.get(cell.info.id);
@@ -123,12 +132,10 @@ export function experiment(state,cells,solvers,mode,emit){
       return solver.trial({...timing,amplitude:amp,
         phases:design.phases.map(p=>({durationUs:p.durationUs,field:p.fields[ci]}))});
     });
-    const row={amp,delta,design:describeDesign(design),overlap,cells:responses};
-    rows.push(row);
-    emit?.(row);
+    return {amp,delta,design:describeDesign(design),overlap,cells:responses};
   }
   test(state.pattern,0);
-  if(rows[0].cells.some(c=>c.status!=='quiet'))return rows;
+  if(rows[0].cells.some(c=>c.status!=='quiet')||rows[0].maxResidualNa>screens.currentResidualNa)return rows;
   if(mode==='sweep'){
     for(const k of [1,2,2.5,3,4,5,6,7,7.5,8,9,10])test(state.pattern,state.amp*(k/10));
     for(let i=0;i<2;i++){

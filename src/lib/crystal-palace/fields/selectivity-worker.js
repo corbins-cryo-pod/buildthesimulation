@@ -1,6 +1,7 @@
 import {runStudy} from './verification/run.js';
 import {createActiveResponse} from './active-response.js';
-import {experiment,population,timing} from './selectivity-model.js';
+import {runTrials,optimize} from './engine.js';
+import {population,timing} from './selectivity-model.js';
 
 const cache=new Map();
 function condition(cells,dtMs){
@@ -18,7 +19,7 @@ function condition(cells,dtMs){
   return solvers;
 }
 
-self.onmessage=async({data:{state,mode,inputs}})=>{
+self.onmessage=async({data:{state,mode,inputs,goal}})=>{
   try{
     if(mode==='verification'){
       const result=await runStudy(inputs,{setup:state,progress:(fraction,label)=>postMessage({fraction,label})});
@@ -26,11 +27,17 @@ self.onmessage=async({data:{state,mode,inputs}})=>{
       return;
     }
     const cells=await population(state);
+    const emit=row=>postMessage({row});
+    if(mode==='optimize'){
+      optimize(state,cells,condition(cells,state.dt),goal,emit,label=>postMessage({label}));
+      postMessage({done:true});
+      return;
+    }
+    let controlId=0;
     for(const dtMs of mode==='check'?[.005,.0025]:[state.dt]){
       // The passive search uses the nominal setup at BOTH integration steps.
       // Only the active integrator changes, never the applied currents.
-      experiment(state,cells,condition(cells,dtMs),mode==='check'?'single':mode,
-        row=>postMessage({row:{...row,dtMs}}));
+      controlId+=runTrials(state,cells,condition(cells,dtMs),dtMs,mode==='check'?'single':mode,emit,controlId).length;
     }
     postMessage({done:true});
   }catch(e){postMessage({error:e.message});}

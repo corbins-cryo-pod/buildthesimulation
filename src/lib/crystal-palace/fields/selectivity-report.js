@@ -5,7 +5,7 @@ export const palette=['#a6f6cc','#ffc881','#a2c6ff','#ffa9ec','#fff898'];
 const status={ap:'AP',local:'Local',quiet:'Quiet',unresolved:'Unresolved'};
 const verdict={target:'Target only',branch:'Neighbor local',shared:'Shared AP',miss:'Off-target AP',
   quiet:'Quiet',local:'Local only',unknown:'Unresolved',overlap:'Overlap'};
-export const titles={compare:'Pattern comparison',sweep:'Amplitude sweep',jitter:'Placement test',single:'Pulse test',check:'Time step comparison'};
+export const titles={optimize:"Candidate search",compare:'Pattern comparison',sweep:'Amplitude sweep',jitter:'Placement test',single:'Pulse test',check:'Time step comparison'};
 export const cellName=i=>i?'N'+i:'Target';
 export const fmt=x=>x==null?'—':String(+x.toPrecision(4));
 const ms=x=>x==null?'—':x.toFixed(3)+' ms';
@@ -14,6 +14,11 @@ const label=c=>status[c.status]+(c.fired&&c.duringDrive?' *':'');
 export function nameOf(row,mode){
   if(mode==='check')return (row.amp?'Pulse':'Control')+' · '+row.dtMs*1000+' µs';
   if(!row.amp)return 'Control';
+  if(row.plan){
+    const {site,delta}=row.plan;
+    return patterns.find(p=>p.id===row.design.id).label+' · pad '+site+
+      (delta.some(Boolean)?' · Δ '+delta.join(',')+' µm':'')+(row.hits==null?'':' · '+row.hits+'/7');
+  }
   if(mode==='jitter'){
     const i=row.delta.findIndex(d=>d);
     return i<0?'Nominal':'XYZ'[i]+(row.delta[i]>0?' +':' ')+row.delta[i]+' µm';
@@ -63,7 +68,7 @@ export function renderRows(body,rows,mode,selected,inspect){
     b.textContent=nameOf(r,mode);
     b.setAttribute('aria-pressed',String(r===selected));
     b.setAttribute('aria-label','Inspect '+b.textContent+' at '+fmt(r.amp)+' µA');
-    const tr=line(body,[b,fmt(r.amp),label(r.cells[0]),otherCount(r),verdict[outcome(r)]]);
+    const tr=line(body,[b,fmt(r.amp),label(r.cells[0]),otherCount(r),verdict[outcome(r)],fmt(r.peakUv)]);
     tr.addEventListener('click',()=>{
       const focus=document.activeElement===b;
       inspect(r);
@@ -93,8 +98,8 @@ export function detail(host,row,group){
     key.style.color=palette[i];
     el('key').append(key);
     if(!row)continue;
-    const c=row.cells[i], kind=p.cell.nodes[c.firstLocalIndex]?.kind;
-    line(body,[cellName(i),c.somaPeakMv.toFixed(2),kind?kind+' '+ms(c.firstLocalMs):'—',
+    const c=row.cells[i], kind=row.meshUm&&row.meshUm!==10?null:p.cell.nodes[c.firstLocalIndex]?.kind;
+    line(body,[cellName(i),c.somaPeakMv.toFixed(2),kind?kind+' '+ms(c.firstLocalMs):ms(c.firstLocalMs),
       ms(c.apCrossingMs),ms(c.repolarizationMs)]);
     if(c.reason)notes.add(cellName(i)+' · '+c.reason);
     if(c.fired&&c.duringDrive)notes.add('* Crossing occurred during the pulse. Direct forcing can mimic an AP.');

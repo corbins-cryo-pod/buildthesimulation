@@ -1,6 +1,7 @@
+import {notebook} from './notebook.js';
 import {loadCell,specimens} from './cells.js';
 import {defaultPose,placement,probes,intersectsDevice} from './geometry.js';
-import {simulate,fieldAt,frames} from './solve.js';
+import {simulate,fieldAt,frames,dt} from './solve.js';
 import {createView} from './view.js';
 import {lengthLabel} from '../anatomy/catalog.js';
 import {patterns} from './patterns.js';
@@ -24,10 +25,25 @@ export function mountFields(host){
   const listen=(node,type,fn)=>node.addEventListener(type,fn,{signal});
   const options=(k,list)=>input(k).replaceChildren(...list.map(([id,name])=>new Option(name,id)));
   const tags=all('.ef-tag'),plot=el('plot');
-  let state=readExperiment(location.search),cell,neighbor,placed,view,active=false;
-  let run,other,frame,generation=0,task=0,saveTime=0;
+  const defaults=readExperiment('');
+  const landing=![...new URLSearchParams(location.search).keys()].some(k=>
+    Object.hasOwn(defaults,k)||k==='anatomy'||k==='drive');
+  let state=readExperiment(landing?'mode=selectivity':location.search),cell,neighbor,placed,view,active=false;
+  let passiveKey,run,other,frame,generation=0,task=0,saveTime=0;
   const createWorker=()=>new Worker(new URL('./selectivity-worker.js',import.meta.url),{type:'module'});
-  const trials=createTrials({host,signal,el,put,all,listen,render,createWorker});
+  const book=notebook({el,listen,put,
+    restore:(setup,choice)=>{
+      if(['full','placement','pulse'].includes(choice))study=choice;
+      human=false;
+      apply({...setup},true,false,{imported:true});
+    },
+    redraw:()=>{if(active)trials.signals();},
+    report:()=>({state,study,evidence:active?el('evidence').textContent:null,
+      ...(active?trials.report():{trace:run.trace,neighbor:other?.trace,dtMs:dt})})
+  });
+  const trials=createTrials({host,signal,el,put,all,listen,render,createWorker,book,
+    adopt:async patch=>{await change(patch);trials.start('single');}
+  });
   const requested=new URLSearchParams(location.search).get('study');
   let study=['pulse','placement','full'].includes(requested)?requested:'full';
   const studies=host.parentElement.querySelector('[data-verification]');
@@ -37,13 +53,14 @@ export function mountFields(host){
   let humanStudy,placementStarted=false;
   const verification=createVerification(placementPanel,{
     signal,createWorker,restore,
-    edit:()=>{change({mode:'selectivity'},true);host.scrollIntoView();},
-    update({ampUa,sigmaSm,study:choice}){
-      const current=activeSetup(state);
-      if(ampUa!==current.amp||sigmaSm!==current.sigma){
-        trials.reset();
-        state=updateExperiment(state,{amp:ampUa,sigma:sigmaSm});
-      }
+    edit:()=>host.scrollIntoView(),
+    review(result,...args){
+      const s=result?.summary;
+      put('reliability',s?s.targetOnly+' / '+s.positions+' target only · '+
+        (s.agreement===null?'Refinement untested':s.agreement?'Refinement passed':'Refinement failed'):'No checks for this setup');
+      trials.inspect(result,...args);
+    },
+    update({study:choice}){
       study=choice;
       save();
       return activeSetup(state);
@@ -82,18 +99,12 @@ export function mountFields(host){
       params.set('amp',record.inputs.ampUa);
       params.set('sigma',record.inputs.sigmaSm);
     }
-    openVerification(readExperiment(params),{imported:!!record,reset:!record});
+    human=false;
+    apply(readExperiment(params),true,false,{imported:!!record,reset:!record,scroll:true});
   }
-  function openVerification(next,options){
-    generation++;
-    cancelAnimationFrame(task);task=0;
-    trials.leave();
-    if(trialKey(state)!==trialKey(next))trials.reset();
-    state=next;active=true;
-    el('editor').hidden=true;
-    modes();
-    studies.hidden=false;
-    displayStudy(options?false:human,options);
+  function inspect(second,patch={}){
+    human=second;
+    apply(updateExperiment(state,{...patch,mode:'verification'}),false,false,{scroll:true});
   }
 
   function project(points,bar){
@@ -109,7 +120,7 @@ export function mountFields(host){
     });
   }
   try{
-    view=createView(el('scene'),signal,{project,
+    view=createView(el('scene'),signal,{project,inspect:i=>trials.focus(i),
       move:pose=>change(pose),pad:site=>change({site}),cell:target=>change({target}),
       preview:pose=>{
         for(const k of ['x','y','z'])input(k).value=pose[k];
@@ -142,11 +153,14 @@ export function mountFields(host){
   options('other',[['copy','Copy target morphology'],...cellOptions(cortical)]);
   options('device',probes.map(p=>[p.id,p.name]));
   options('pattern',patterns.map(p=>[p.id,p.label]));
-  function modes(){
-    for(const b of all('[data-mode]')){
-      b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode));
-      if(['selectivity','verification'].includes(b.dataset.mode))b.disabled=!supportsTrials(state.cell);
-    }
+  // The archived current-clamp study tests transfer of one particular fit.
+  // A matching donor ID alone does not mean that donor's fit was tested.
+  function evidence(){
+    const text=state.cell==='601927090'?'Source fit · six donor comparisons':
+      'Reference fit only · no validation of this fit';
+    put('evidence',text);
+    studies.querySelector('[data-context]').textContent='Target '+state.cell+' · '+text+
+      '. Current clamp does not validate electrode placement, recording amplitude or stimulation thresholds.';
   }
   function controls(setup){
     const {probe}=placed,record=state.mode==='record';
@@ -154,10 +168,10 @@ export function mountFields(host){
     for(const item of all('[data-active]'))item.hidden=!active;
     for(const item of all('[data-passive]'))item.hidden=active;
     host.classList.toggle('is-active',active);
-    modes();
+    el('source-model').value=active?'selectivity':state.mode;
+    el('source-model').options[0].disabled=!supported;
     el('unavailable').hidden=supported;
-    if(input('cell').options.length!==(active?cortical:specimens).length)
-      options('cell',cellOptions(active?cortical:specimens));
+    evidence();
     if(input('site').dataset.id!==probe.id){
       const sites=probe.sites.map((s,i)=>[i,s.id]);
       options('site',sites);options('ref',[[-1,'Distant'],...sites]);
@@ -191,7 +205,7 @@ export function mountFields(host){
     for(const link of all('[data-device-source]'))link.href='/devices/'+probe.model.slug+'/';
     el('atlas').href='/simulations/crystal-palace/anatomy/?anatomy='+cell.info.tissue;
     if(active)el('other-source').href=neighbor.info.source;
-    plot.setAttribute('aria-label',active?'Somatic voltage over twelve milliseconds. Exact event metrics appear in the cell table below.':
+    plot.setAttribute('aria-label',active?'Applied current, extracellular potential, soma voltages and evoked differential recording over twelve milliseconds.':
       'Time response over three milliseconds. Use the time slider to inspect a sample.');
   }
 
@@ -229,8 +243,13 @@ export function mountFields(host){
   }
   function passive(setup,reset){
     const stim=setup.mode==='stim';
-    run=simulate(cell,placed,setup);
-    other=setup.neighbor?simulate(cell,placed,setup,setup.neighbor):null;
+    const {layer,slice,frame:sample,...physics}=setup;
+    const key=JSON.stringify(physics);
+    if(!run||passiveKey!==key){
+      run=simulate(cell,placed,setup);
+      other=setup.neighbor?simulate(cell,placed,setup,setup.neighbor):null;
+      passiveKey=key;
+    }
     put('field-title',stim?'Field at target':'Field at pad center');
     put('metric',stim?'Membrane ΔV':'Contact voltage');
     put('trace',stim?'Membrane change · mV':'Recording · µV');
@@ -243,10 +262,10 @@ export function mountFields(host){
     showFrame(reset);
   }
 
-  async function apply(next,reset=false,replay=false){
-    if(next.mode==='verification')return openVerification(next);
+  async function apply(next,reset=false,replay=false,options={}){
     const job=++generation;
-    const isActive=next.mode==='selectivity';
+    if(!options.imported)put('notice','');
+    const isActive=next.mode==='selectivity'||next.mode==='verification';
     const otherId=isActive&&next.other!=='copy'?next.other:next.cell;
     const resolve=id=>[cell,neighbor].find(c=>c?.info.id===id)??loadCell(id);
     try{
@@ -255,15 +274,18 @@ export function mountFields(host){
       const loaded=await Promise.all([primary,otherId===next.cell?primary:resolve(otherId)]);
       if(job!==generation||signal.aborted)return;
       cancelAnimationFrame(task);task=0;
-      if(state.mode==='verification'){
-        verification.leave();
-        studies.hidden=true;placementStarted=false;human=false;
-      }
-      el('editor').hidden=false;
       [cell,neighbor]=loaded;
       if(!cell.nodes[next.target]?.areaUm2)next.target=-1;
-      if(!placed||replay||trialKey(state)!==trialKey(next))trials.reset();
+      const changed=!placed||replay||options.imported||options.reset||trialKey(state)!==trialKey(next);
+      if(changed||!isActive){
+        verification.leave();
+        placementStarted=false;
+        put('reliability','No checks for this setup');
+      }
+      if(changed)trials.reset();
       else if(active&&!isActive)trials.leave();
+      studies.hidden=next.mode!=='verification';
+      if(studies.hidden)human=false;
       state=next;active=isActive;
       const setup=active?activeSetup(state):passiveSetup(state);
       placed=placement(setup);
@@ -272,13 +294,23 @@ export function mountFields(host){
         run=other=null;
         put('trace','Somatic voltage · mV');
         trials.show(setup,arrangePopulation(setup,cell,neighbor),reset,replay?example:null);
-      }else passive(setup,reset);
+        if(!studies.hidden){
+          displayStudy(human,options.imported||options.reset?options:undefined);
+          if(options.scroll)studies.scrollIntoView({block:'start'});
+        }
+      }else{
+        el('overlay').hidden=true;
+        passive(setup,reset);
+        put('kind','Passive');
+        const stim=state.mode==='stim';
+        book.update({state:{...state},metrics:[state.cell,stim?setup.drive+' µA':setup.input+' nA','Passive','—',
+          fmt(run.trace[run.peak])+(stim?' mV':' µV'),'—']});
+      }
       if(!view)put('status','WebGL 2 unavailable. Traces and controls are active.');
       save();
     }catch(error){
       if(job!==generation||signal.aborted)return;
       console.warn('Neural laboratory',error);
-      if(state.mode==='verification')return verification.error('Could not load the selected neuron. Check your connection and try again.');
       put('status','Could not open this setup. Choose another neuron or reload.');
       if(placed)controls(active?activeSetup(state):passiveSetup(state));
     }
@@ -294,20 +326,17 @@ export function mountFields(host){
       return;
     }
     const value=f.type==='number'||f.name==='neighbor'?Number(f.value):f.value;
-    change({[f.name]:value},['cell','device','spacing','angle','count','other'].includes(f.name));
+    const fallback=f.name==='cell'&&active&&!supportsTrials(value)?{mode:'stim'}:{};
+    change({...fallback,[f.name]:value},['cell','device','spacing','angle','count','other'].includes(f.name));
   });
   for(const b of all('[data-focus]'))listen(b,'click',()=>view?.focus(b.dataset.focus));
-  for(const b of all('[data-mode]'))listen(b,'click',()=>{
-    if(state.mode!==b.dataset.mode)change({mode:b.dataset.mode},b.dataset.mode==='selectivity');
-  });
+  listen(el('source-model'),'change',e=>change({mode:e.target.value}));
+  for(const b of all('[data-inspect]'))listen(b,'click',()=>inspect(b.dataset.inspect==='2'));
   listen(el('baseline'),'click',event=>{
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();restore();
   });
-  listen(el('verify'),'click',()=>{
-    change({mode:'verification',...trials.selectedPulse()});
-    host.scrollIntoView();
-  });
+  listen(el('verify'),'click',()=>inspect(false,trials.selectedPulse()));
   for(const b of all('[data-example]'))listen(b,'click',()=>{
     const saved={...example.state,mode:'selectivity',neighbor:example.state.spacing};
     apply(readExperiment(experimentQuery(saved)),true,true);
@@ -338,12 +367,13 @@ export function mountFields(host){
   listen(plot,'pointerdown',e=>scrub(clip(Math.round((e.offsetX-52)*(frames-1)/(plot.clientWidth-64)),0,frames-1)));
   listen(el('csv'),'click',()=>{if(run)exportTrace(passiveSetup(state),cell,placed,run,other);});
   const observer=new ResizeObserver(()=>{
-    if(!el('editor').hidden)active?trials.draw():drawTrace(plot,run,other,frame);
+    active?trials.draw():drawTrace(plot,run,other,frame);
   });
   observer.observe(plot);
   listen(window,'pagehide',e=>{
     if(!e.persisted){abort.abort();observer.disconnect();cancelAnimationFrame(task);clearTimeout(saveTime);}
   });
-  const replay=state.mode==='selectivity'&&trialKey(state)===trialKey(example.state);
-  apply(state,true,replay);
+  apply(state,true,false,{scroll:state.mode==='verification'&&!location.hash}).then(()=>{
+    if(active&&generation===1&&state.mode==='selectivity')trials.start('single');
+  });
 }

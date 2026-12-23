@@ -1,0 +1,80 @@
+/* Keep the scene, inputs and result inspector mounted together. */
+.ef header h1{margin:.25rem 0 0;font-size:clamp(1.65rem,2.7vw,2.7rem)!important}
+.lab-tools{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.lab-tools a{margin-right:.45rem}
+.ef [data-notice]:not(:empty){padding:.6rem 0}
+.ef.sel .ef-grid{
+  grid-template-columns:clamp(260px,23%,334px) minmax(0,1fr) clamp(245px,21%,312px);
+  grid-template-areas:"setup scene results" "setup scope results";
+  grid-template-rows:minmax(0,1fr) auto;
+}
+.ef.sel aside{grid-area:setup;gap:.52rem;padding:.9rem;align-self:start}
+.ef.sel aside .ef-row{gap:.4rem;flex-wrap:wrap}
+.ef.sel aside .ef-strip{flex-wrap:wrap}
+.ef.sel aside .ef-strip strong{font-size:1rem}
+.ef.sel aside label{font-size:.9rem}
+.ef.sel aside :is(select,input){font-size:.91rem}
+.ef.sel aside .sel-aim{font-size:.78rem}
+.ef.sel aside .ef-strip span{font: .75rem ui-monospace,monospace;overflow-wrap:anywhere}
+.ef-work{grid-area:scene}
+.ef.sel .ef-view{min-height:clamp(330px,42vh,540px)}
+.ef .lab-results{grid-area:results;min-width:0;background:var(--paper);padding:1rem .85rem;overflow-wrap:anywhere}
+.lab-results .ef-label{font-size:.72rem}
+.ef .lab-results .ef-readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:transparent;margin:.7rem 0;border-color:var(--fine)}
+.ef .lab-results .ef-readouts div{padding:.55rem .2rem;border:0;color:inherit}
+.ef .lab-results .ef-readouts span{color:var(--muted);font-size:.75rem;min-height:0}
+.ef .lab-results .ef-readouts b{font-size:1.13rem;font-variant-numeric:tabular-nums}
+.lab-actions{display:grid;gap:.52rem;grid-template-columns:minmax(0,1fr)}
+.ef .lab-actions :is([data-search],[data-evidence],[data-sensor],[data-reliability],.sel-progress){color:var(--muted);font: .8rem/1.4 var(--font-heading)}
+.ef .lab-actions .sel-runs{margin:0}
+.ef .lab-actions .sel-runs button{grid-column:auto;font-size:.91rem}
+.ef .lab-actions .sel-runs button:first-child:not(:hover){background:transparent;color:inherit}
+.ef .lab-actions label{border-top:1px solid var(--fine);padding-top:.65rem;margin-top:.25rem}
+.ef .lab-actions select{display:block;width:100%;margin-top:.3rem;background:var(--paper);font-size:.9rem}
+.ef .lab-actions>button{padding:.59rem .25rem}
+.ef .lab-actions [data-run=single],.ef .lab-actions>button:hover,.ef .lab-tools [data-report]{background:#175346;color:#fff8de}
+.ef .lab-results [data-conflict]{margin-top:.6rem}
+.ef.sel .ef-scope{grid-area:scope;min-width:0;background:#102526;color:#f5f1e3;border-top:1px solid #47605b}
+.ef.sel .ef-scope button{background:#173632;border-color:#55756b;font-size:.9rem;padding:.3rem .5rem}
+.ef.sel .ef-scope button:hover,.ef.sel .ef-scope [aria-pressed=true]{border-color:var(--mint)}
+.ef.sel .ef-scope .ef-row{gap:.35rem;flex-wrap:wrap}
+.ef.sel .ef-scope [data-overlay]{color:var(--brass);margin-bottom:.4rem;font-size:.85rem}
+.ef.sel .ef-scope [data-plot]{cursor:crosshair;height:165px}
+.ef.sel.is-active .ef-scope:has(.has-recording) [data-plot]{height:365px}
+.ef.sel .ef-scope [data-clock-panel]:not(.has-recording) :is(.v-cursor,.v-foot){display:none}
+.ef.sel .ef-scope [data-clock-panel]>.ef-row{margin-top:.55rem}
+.ef.sel .ef-scope .v-foot{font-size:.76rem}
+.ef.sel .ef-scope input{padding:0}
+.ef.sel [data-comparison]{padding:1rem 0}
+.ef.sel [data-comparison] table{min-width:640px}
+.ef.sel .ef-legend{top:52px}
+.ef.sel .ef-hint{max-width:55%;font-size:.8rem;text-align:right}
+.ef.sel .ef-actions{flex-wrap:wrap}
+[data-verification]{scroll-margin-top:1rem;padding-bottom:2rem}
+[data-verification] [data-context]{font:1rem/1.4 var(--font-heading);text-align:center}
+[data-phase1] .v-scope{justify-content:center}
+@media(max-width:1120px){
+  .ef.sel .ef-grid{grid-template-columns:280px minmax(0,1fr);grid-template-areas:"setup scene" "setup scope" "results results"}
+  .ef .lab-results .ef-readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .lab-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+  .ef .lab-actions label{margin:0;padding:0;border:none}
+}
+@media(max-width:760px){
+  .ef.sel .ef-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"scene" "setup" "results" "scope"}
+  .ef.sel .ef-view{min-height:345px}
+  .ef.sel .ef-scope .v-cursor{gap:.35rem}
+  .ef.sel .ef-scope .v-cursor button{font-size:.79rem}
+  .ef.sel .ef-scope [data-plot]{height:155px}
+  .ef.sel.is-active .ef-scope:has(.has-recording) [data-plot]{height:380px}
+  .ef .lab-results .ef-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-actions{grid-template-columns:minmax(0,1fr)}
+  .lab-tools>*{font-size:.9rem!important}
+  .ef.sel .ef-view .ef-controls{gap:2px}
+  .ef.sel .ef-view .ef-controls button{font-size:.79rem;padding:.36rem .32rem}
+}
+
+@media(max-width:470px){
+  .ef.sel .ef-scope .v-cursor{flex-wrap:wrap}
+  .ef.sel .ef-scope .v-cursor input{order:1;flex-basis:100%;margin-block:.5rem}
+  .ef.sel .ef-scope [data-zoom]{margin-left:auto}
+}

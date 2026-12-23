@@ -111,6 +111,7 @@ export function createView(canvas,signal,callbacks){
     if(placed?.probe!==nextPlacement.probe){
       remove(probe);probe=makeProbe(nextPlacement,padCurrents);scene.add(probe.root);
     }else if(placed!==nextPlacement||padCurrents||hadCurrents) probe.update(nextPlacement,padCurrents);
+    overlay(run.nominal);
     placed=nextPlacement;
     pad.position.fromArray(placed.site.center);
     reference.visible=!!placed.ref&&(!padCurrents||!!padCurrents.get(placed.ref.index));
@@ -129,6 +130,26 @@ export function createView(canvas,signal,callbacks){
     if(reset||newCell) focus(run.population?'group':undefined);
     redraw();
     return field?.max??membrane;
+  }
+  // A translucent second instance marks the unchanged nominal device while
+  // the solid probe follows a selected perturbation.
+  let ghost;
+  function overlay(pose){
+    if(!pose){
+      if(ghost)ghost.root.visible=false;
+      return;
+    }
+    if(ghost?.id!==pose.probe.id){
+      remove(ghost);
+      ghost={...makeProbe(pose),id:pose.probe.id};
+      ghost.root.traverse(o=>{
+        if(!o.material)return;
+        for(const m of [o.material].flat())Object.assign(m,{transparent:true,opacity:.26,depthWrite:false});
+      });
+      scene.add(ghost.root);
+    }
+    ghost.update(pose);
+    ghost.root.visible=true;
   }
   let down;
   function cast(event){
@@ -174,6 +195,10 @@ export function createView(canvas,signal,callbacks){
       const index=neurons[0].identify(ray);
       if(prev.index!==undefined&&!e.shiftKey) callbacks.pad(prev.index);
       else if(index!==undefined) callbacks.cell(index);
+      else if(run.population){
+        const neighbor=neurons.findIndex((n,i)=>i>0&&n.identify(ray)!==undefined);
+        if(neighbor>0)callbacks.inspect(neighbor);
+      }
     }
   }
   listen('pointerup',e=>finish(e,false));
@@ -182,7 +207,7 @@ export function createView(canvas,signal,callbacks){
   signal.addEventListener('abort',()=>{
     observer.disconnect();controls.dispose();
     cancelAnimationFrame(frameId);
-    [field,...neurons,probe].forEach(remove);
+    [field,...neurons,probe,ghost].forEach(remove);
     for(const o of [target,pad,reference]){o.geometry.dispose();o.material.dispose();}
     renderer.dispose();
   });

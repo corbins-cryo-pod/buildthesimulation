@@ -88,7 +88,7 @@ export async function buildDiscoveryIndex() {
       keywords: [device.id, device.title, 'prototype', '3D', 'equipment'],
     })),
     ...[
-      ['Neural Stimulation, Selectivity and Verification Laboratory', '/simulations/crystal-palace/fields/', 'Explore electric fields and recording, compare pulse patterns and check single-neuron selectivity.', 'neural stimulation and selectivity laboratory selectivity verification probe placement refinement'],
+      ['Neural Interface Laboratory', '/simulations/crystal-palace/fields/', 'Compare pulse patterns, evoked recordings and single-neuron selectivity.', 'neural stimulation selectivity and verification laboratory human spike prediction probe placement refinement'],
       ['Cochlear Implant Laboratory', '/simulations/cochlear-implant/', 'Explore the human cochlea from the spiral to the ribbon synapse and compare electrode placements with modeled nerve responses', 'cochlea cochlear implant hearing auditory nerve spiral ganglion array electrode fibers middle ear ossicles micro-CT organ of Corti hair cells tonotopy spike trains histology'],
       ['Cochlear Implant Processor and Active Nerve', '/simulations/cochlear-implant/processor/', 'Compare sound coding, finite-contact fields and propagated spikes in an active auditory nerve model', 'cochlear implant hearing auditory nerve Rattay CIS n-of-m vocoder electrode recruitment spike raster threshold'],
       ['Cochlear Implant Processor Methods and Validation', '/simulations/cochlear-implant/methods/', 'Equations, numerical comparisons and experiment guide for the processor and active nerve model', 'cochlear auditory nerve methods validation finite disk Greenwood Rattay pulse charge numerical convergence'],

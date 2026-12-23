@@ -7,10 +7,11 @@ import '../lib/crystal-palace/fields/verification/style.css';
     <button data-stage="1" aria-pressed="true">Phase 1 · Probe placement</button>
     <button data-stage="2" aria-pressed="false">Phase 2 · Human spike prediction</button>
   </div>
+  <p data-context></p>
   <section class="verify" data-phase1 hidden>
     <div class="v-setup">
       <div><div class="v-tag" data-source></div><div data-setup></div></div>
-      <button type="button" data-edit>Edit in Selectivity</button>
+      <button type="button" data-edit>Back to workspace</button>
     </div>
     <div class="v-main">
       <section class="v-scope" aria-label="Three synchronized simulated signals">
@@ -25,10 +26,7 @@ import '../lib/crystal-palace/fields/verification/style.css';
           <label>Inspect trial<select data-select aria-label="Inspect trial" disabled></select></label>
         </div>
         <div class="v-meta" data-meta></div>
-        <div class="v-key" data-key></div>
-        <canvas data-plot height="340" role="img" aria-label="Extracellular potential at each soma, somatic membrane voltage and differential neural recording. Use the time slider or the data tables to inspect values."></canvas>
-        <div class="v-cursor"><output data-clock>0.000 ms</output><input type="range" min="1" max="480" value="100" data-time aria-label="Inspect time" /><button data-zoom aria-pressed="false">After pulse</button></div>
-        <div class="v-foot" data-readout></div>
+        <button type="button" data-locate>Inspect signals in workspace ↑</button>
         </div>
       </section>
       <aside>
@@ -42,11 +40,7 @@ import '../lib/crystal-palace/fields/verification/style.css';
         </div>
         <form data-form>
           <fieldset>
-            <legend>Run a new experiment</legend>
-            <div class="v-pair">
-              <label>Drive (µA)<input name="ampUa" type="number" value="25" min="0.01" max="100" step="any" required /></label>
-              <label>Tissue (S/m)<input name="sigmaSm" type="number" value="0.3" min="0.05" max="2" step="any" required /></label>
-            </div>
+            <legend>Check this experiment</legend>
             <label>Study<select name="study">
               <option value="pulse">Nominal pulse + control</option>
               <option value="placement">Nominal + six shifts</option>
@@ -118,7 +112,7 @@ import '../lib/crystal-palace/fields/verification/style.css';
       <h2>Protocol &amp; evidence</h2>
       <details>
         <summary>How does verification use my setup?</summary>
-        <p>Verification takes the target, neighbors, probe pose, contacts and waveform from Selectivity. Drive and conductivity apply to both modes. For a steered return, the current split stays fixed while the probe shifts and the cable mesh changes. Use Saved baseline to restore the published setup.</p>
+        <p>The study uses the target, neighbors, probe, pulse and tissue settings from the workspace. Choose Verify selected pulse to adopt a trial from a comparison or search. For a steered return, the current split stays fixed while the probe shifts and the cable mesh changes. Choose Reference study to restore the published setup.</p>
         <p>Pulse and placement studies use the selected integration step. The full study always starts at 5 µs and includes both finer steps. The recording uses pads 2 and 12, or 0 and 1 on smaller probes. The CSV and plot average the applied current and extracellular potential over each 25 µs interval. Membrane voltage and recording samples are taken at the end of the interval.</p>
       </details>
       <details open>
