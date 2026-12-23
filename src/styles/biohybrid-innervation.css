@@ -200,3 +200,20 @@
  #inn #arrayWork{grid-column:1/-1}
  #inn .ib-layer-nav span{font-size:13px}
 }
+
+#inn .ib-route,#inn .ib-fit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 12px;font:15px var(--font-heading);text-align:left}
+#inn .ib-route{background:var(--faint);border-top:var(--hair);padding:9px 12px}
+#inn .ib-route label select{margin-left:6px}
+#inn .ib-fit{font-size:14px;padding-bottom:8px}
+#inn .ib-fit b{font-weight:400;color:var(--tone)}
+#inn #arraySpan:disabled{opacity:.55;cursor:default}
+#inn .ib-series .ib-downloads{flex-wrap:wrap}
+@media(max-width:700px){
+ #inn .ib-route{padding:7px 0;gap:6px}
+ #inn .ib-route .ib-tabs{width:100%}
+ #inn .ib-route .ib-tabs button{flex:1}
+ #inn .ib-route :is(button,label,select){font-size:13px;padding:3px}
+ #inn .ib-panel .ib-focus button{padding:5px 2px;font-size:13px}
+ #inn .ib-fit{font-size:13px;gap:6px}
+}
+

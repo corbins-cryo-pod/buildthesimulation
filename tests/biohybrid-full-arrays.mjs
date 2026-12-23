@@ -23,7 +23,7 @@ test('Shared supply conserves reference uptake and responds to local demand',()=
  assert.ok(l[12]<signal)
 })
 for(const [key,n] of [['D30',10000],['wall',10240]])test(key+' grows every address and scores 91 daily states',()=>{
- const r=simulate(nerve,key)
+ const r=simulate(nerve,key,{taper:false})
  const {host,state,series,cfg,death}=r,A=cfg.out
  assert.equal(n,r.n);assert.equal(series.length,91)
  assert.equal(new Set(r.types).size,primaries.length)
@@ -94,5 +94,80 @@ for(const [key,n] of [['D30',10000],['wall',10240]])test(key+' grows every addre
  assert.equal(r.series[90].near,final.near)
  assert.equal(r.series[90].local,final.local)
  assert.equal(r.series[90].isolated,0);assert.equal(r.series[90].linked,0)
+})
+
+
+import {fitLayout,profileIds,facePoint,collector,segments,location,outlet,emitterPoint,bankLookup} from '../src/lib/innervation/array-taper.js'
+import {baseline} from '../src/lib/innervation/array-run.js'
+test('Nominal fit preserves distinct channels through the entire taper',()=>{
+ const a=fitLayout(layouts.D30,baseline),b=fitLayout(layouts.wall,baseline)
+ for(const cfg of [a,b]){
+  const p=profileIds(cfg,nerve,0)
+  assert.equal(p.filter(Boolean).length,cfg.out?10000:160)
+  assert.equal(profileIds({...cfg,taper:false},nerve,0).filter(Boolean).length,cfg.out?954:105)
+  assert.ok(profileIds(cfg,nerve,500).filter(Boolean).length<p.length)
+  const margin=cfg.out?42:74
+  for(let i=0;i<p.length;i++){
+   const [y,z]=facePoint(cfg,i),poly=nerve.fascicles.find(f=>f.id===p[i]).points
+   for(let k=0;k<poly.length;k++){
+    const [u,v]=poly[k],[x,w]=poly[(k+1)%poly.length],dx=x-u,dz=w-v
+    const t=Math.min(1,Math.max(0,((y-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
+    assert.ok((y-u-t*dx)**2+(z-v-t*dz)**2>margin**2)
+   }
+  }
+ }
+ // Nonnegative dot products make the squared center gap at any common
+ // blend fraction t at least (60(1-t))²+(16t)², above a 10 × 3 slit diagonal.
+ const ends=new Set(),U=[],V=[],x=[],y=[]
+ for(let i=0;i<10000;i++){
+  const [,u,v]=coord(true,i),[m,n]=facePoint(a,i)
+  assert.ok(m%16===0&&n%16===0)
+  ends.add(m+','+n)
+  U.push(u);V.push(v);x.push(m);y.push(n)
+  for(let j=0;j<i;j++)if((u-U[j])*(m-x[j])+(v-V[j])*(n-y[j])<0)assert.fail('crossed routes')
+  assert.deepEqual(location(a,i,[outlet(a,i),0,1.5]),[78+a.span,m,n])
+  assert.ok(dist(location(a,i,[78,0,1.5]),emitterPoint(a,i,0))<1e-7)
+ }
+ assert.equal(ends.size,10000)
+ const lookup=bankLookup(true)
+ for(let g=0;g<160;g++)assert.equal(lookup(...facePoint(b,g)),g)
+ for(let k=0;k<segments;k++){
+  const at=t=>Array.from({length:160},(_,g)=>collector(g,-3000+3000*t/segments,0,0,true))
+  const p=at(k),q=at(k+1)
+  for(let i=0;i<160;i++)for(let j=0;j<i;j++){
+   assert.ok([1,2].some(axis=>{
+    const x=p[i][axis]-p[j][axis],y=q[i][axis]-q[j][axis]
+    return x*y>0&&Math.min(Math.abs(x),Math.abs(y))>103.99
+   }))
+  }
+ }
+})
+for(const key of ['D30','wall'])test(key+' uses the same routes for anatomy, growth and encounters',()=>{
+ const r=simulate(nerve,key),A=r.cfg.out
+ assert.equal(r.profiles.filter(Boolean).length,A?10000:160)
+ assert.ok(r.series[90].near>0)
+ if(A){
+  assert.ok(r.series[90].exit<r.series[90].alive)
+  for(let i=0;i<r.n;i++){
+   if(r.exit[i]<=90){
+    assert.equal(r.bundle[i],r.profiles[i])
+    assert.ok(r.axlen[i*91+r.exit[i]]/10>=outlet(r.cfg,i)-25)
+   }
+   if(i%113)continue
+   const c=reconstruct(r,i),b=c.processes[c.winner]
+   if(b)assert.ok(dist(location(r.cfg,i,[b.x,b.y,b.z]),tip(r,i,r.death[i]-1))<.09)
+  }
+ }else{
+  for(const a of r.host.admitted){
+   const expected=[-3000,r.host.values[2*a.j]+1200,r.host.values[2*a.j+1]+1250]
+   assert.ok(dist(collector(a.g,-3000,a.dy,a.dz,true),expected)<1e-5)
+   assert.ok(Math.abs(a.entered-a.start-r.host.lengths[a.g]/a.speed)<1e-7)
+  }
+ }
+ for(const e of r.host.contacts){
+  assert.ok(dist(e.a,e.b)<=8.00001)
+  assert.ok(e.day>=r.entry[e.i]&&e.day<r.death[e.i])
+  if(A)assert.ok(e.a[0]>=78+r.cfg.span&&r.profiles[e.i]===r.host.region[e.j])
+ }
 })
 

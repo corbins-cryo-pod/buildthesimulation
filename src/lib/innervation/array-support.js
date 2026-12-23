@@ -1,6 +1,6 @@
 // Lumped steady conservation equations. µm, pL, s, amol and µM.
 // Factor the banded matrix once. Each group then has its own daily sink vector.
-function circuit(cfg,kind,flow){
+function circuit(cfg,kind,flow,first){
  const A=cfg.out, stations=A?8:32, pitch=A?2:5, n=pitch*stations
  const [D,inlet,uptake,film]=[[2690,180,50,.2],[840,5000,12.5,.2],[80,1,0,.04]][kind]
  const loss=kind===2?Math.LN2/3600:0
@@ -25,7 +25,7 @@ function circuit(cfg,kind,flow){
    if(s){link(i,i-pitch,feedG);m[i][i-pitch]-=q}
    if(A){
     // Diffusive access to the distal bath through the long slit.
-    const g=D*30/495000
+    const g=D*30/(1000*(cfg.lengths?.[first+s]??495))
     m[j][j]+=g;fixed[j]+=g*(kind===2?0:inlet)
    }else link(j,k+4,neck)
   }
@@ -67,9 +67,9 @@ function circuit(cfg,kind,flow){
   for(let i=0;i<out.length;i++)out[i]=Math.max(0,b[A?2*i+1:5*(i>>1)+2+i%2])
  }
 }
-export function supply(cfg,flow=1){
+export function supply(cfg,flow=1,first=0){
  const n=cfg.out?8:64
- const solvers=[0,1,2].map(k=>circuit(cfg,k,flow))
+ const solvers=[0,1,2].map(k=>circuit(cfg,k,flow,first))
  const values=solvers.map(()=>new Float64Array(n))
  return (demand,glia,load)=>{
   solvers[0](demand,1,load,values[0])

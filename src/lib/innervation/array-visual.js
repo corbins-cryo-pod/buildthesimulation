@@ -1,3 +1,4 @@
+import {endFace,location,emitterPoint,facePoint,collector,segments,outlet} from './array-taper.js'
 import * as T from 'three'
 import {coord,face,world,layerOf,route,unit} from './array-geometry.js'
 import {through,mix,dist,plus} from './growth.js'
@@ -47,10 +48,10 @@ function outline(batch,x1,x2,y1,y2,z,col){
  const p=[[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]]
  polyline(batch,[...p,p[0]],col)
 }
-function scaffold(v,nerve,A,offset,tissue){
+function scaffold(v,nerve,A,offset,tissue,cfg){
  const b=v.bg
  b.begin()
- const [x,y,z]=face(A,offset),far=x+(A?2400:-2400)
+ const [x,y,z]=endFace(cfg,offset),far=x+(A?2400:-2400)
  if(tissue){
   for(const [i,poly] of [nerve.outer,...nerve.fascicles.map(f=>f.points)].entries()){
    const p=poly.map(([u,w])=>[y+u,z+w]),q=p.filter((_,k)=>k%4===0)
@@ -62,7 +63,7 @@ function scaffold(v,nerve,A,offset,tissue){
  b.label([far,y,z+800],'Median nerve',A?38:28,-65,light)
  if(A){
   b.label([0,-2050,3250],'80 wells per layer',-55,-24,ice)
-  b.label([480,-2380,-2450],'Axon outlets',45,25,mint)
+  b.label(cfg.taper?[x,-830,-900]:[480,-2380,-2450],cfg.taper?'Matched outlets':'Axon outlets',45,25,mint)
  }else{
   b.label([1700,105,2350],'16 layers',-35,-74,ice)
   b.label([-1540,410,320],'160 guides',-18,56,pale)
@@ -73,7 +74,7 @@ function scaffold(v,nerve,A,offset,tissue){
 function position(A,layer){
  return A?[0,0,(layer-62)*65]:[1500,1200,layer*160]
 }
-function building(batch,A,layer,roof){
+function building(batch,A,layer,roof,cfg){
  batch.begin()
  const lines=A?125:16
  for(let l=0;l<lines;l++){
@@ -85,16 +86,30 @@ function building(batch,A,layer,roof){
     const arc=Array.from({length:15},(_,j)=>p(20*Math.cos(j*Math.PI/7),20*Math.sin(j*Math.PI/7),0))
     polyline(batch,arc,'#72989e')
     if(A){
-     for(const side of [-1,1])polyline(batch,[p(5,19*side,0),p(78,5*side,0),p(495,5*side,0)],'#60929b')
+     for(const side of [-1,1]){
+      const tail=cfg.taper?Array.from({length:segments},(_,k)=>{
+       const [x,y,z]=emitterPoint(cfg,i,(k+1)/segments)
+       return [x,y+5*side,z-1.5]
+      }):[p(495,5*side,0)]
+      polyline(batch,[p(5,19*side,0),p(78,5*side,0),...tail],'#60929b')
+     }
     }else batch.line(p(19,0,0),p(40,0,0),ice)
    }
   }
   const z=position(A,l)[2],c=layer>=0||l%5===0?'#b4e3ed':'#6e979e'
   if(A){
-   outline(batch,-105,495,-2400,2400,z,c)
+   outline(batch,-105,cfg.taper?78:495,-2400,2400,z,c)
    for(let u=0;u<80;u++){
     const y=(u-39.5)*60
-    if(layer<0)batch.line([52,y,z],[495,y,z],'#789da4')
+    if(layer<0){
+     if(cfg.taper){
+      const i=l*80+u
+      // Subsample only the background walls. Each terminal remains visible.
+      if(i%7===0)polyline(batch,Array.from({length:13},(_,k)=>emitterPoint(cfg,i,k/12)),'#78a999')
+      const q=emitterPoint(cfg,i,1)
+      batch.line(plus(q,[0,-5,0]),plus(q,[0,5,0]),'#8ff1c8')
+     }else batch.line([52,y,z],[495,y,z],'#789da4')
+    }
     if(roof&&u%8===0)outline(batch,-105,35,y-28,y+448,z+34,'#8abeff')
    }
   }else{
@@ -102,13 +117,13 @@ function building(batch,A,layer,roof){
    for(let u=0;u<10;u++){
     const g=10*l+u
     for(const a of [-50,50])for(const b of [-50,50]){
-     const pts=Array.from({length:13},(_,k)=>route(g,-3000+250*k,a,b))
+     const pts=Array.from({length:25},(_,k)=>collector(g,-3000+125*k,a,b,cfg.taper))
      polyline(batch,pts,c)
-     batch.line(pts[12],route(g,3000,a,b),c)
+     batch.line(pts[24],route(g,3000,a,b),c)
     }
     for(const x of [-3000,0,3000]){
      const p=[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]
-     polyline(batch,p.map(([a,b])=>route(g,x,a,b)),c)
+     polyline(batch,p.map(([a,b])=>collector(g,x,a,b,cfg.taper)),c)
     }
     if(roof)for(const y of [30,210])outline(batch,220,2780,u*240+y-24,u*240+y+24,z+55,'#8abeff')
    }
@@ -118,16 +133,23 @@ function building(batch,A,layer,roof){
 }
 function hostRays(batch,r,t,layer){
  batch.begin()
+ // Keep every motor shaft and every shaft in a selected layer. Subsample
+ // other overview shafts only when the population exceeds the line budget.
+ const stride=layer>=0?1:Math.max(1,Math.ceil(r.host.admitted.length/6000))
+ let index=0
  for(const s of r.host.admitted){
+  if(s.j>=MOTOR_COUNT&&index++%stride)continue
   if(t<s.start||layer>=0&&Math.floor(s.g/10)!==layer)continue
-  const x=t<s.entered?-3000+3000*(t-s.start)/(s.entered-s.start):Math.min(3000,(t-s.entered)*s.speed)
-  let p=route(s.g,-3000,s.dy,s.dz)
-  for(let u=-2625;u<x+375;u+=375){
-   const q=route(s.g,Math.min(u,x),s.dy,s.dz)
-   batch.line(p,q,s.j<MOTOR_COUNT?light:hostColor);p=q
-   if(u>=x||u>=0)break
+  let p=collector(s.g,-3000,s.dy,s.dz,r.cfg.taper)
+  let left=(t-s.start)*s.speed
+  for(let k=1;k<=segments;k++){
+   const q=collector(s.g,-3000+k*3000/segments,s.dy,s.dz,r.cfg.taper)
+   const length=dist(p,q)
+   batch.line(p,left<length?mix(p,q,left/length):q,s.j<MOTOR_COUNT?light:hostColor)
+   if(left<length)break
+   left-=length;p=q
   }
-  if(x>0)batch.line(p,route(s.g,x,s.dy,s.dz),hostColor)
+  if(t>s.entered)batch.line(p,route(s.g,Math.min(3000,(t-s.entered)*s.speed),s.dy,s.dz),hostColor)
  }
  for(const rays of r.host.attempts)for(const a of rays){
   if(a.split>t||layer>=0&&layerOf(false,a.i)!==layer)continue
@@ -145,11 +167,11 @@ function rayPoints(a,t){
 // walls are cut away above the neuron to expose primary and axonal processes.
 function chamber(f,r,i,roof){
  const A=r.cfg.out,{w,h,r:H,t,port}=r.cfg
- const p=(x,y,z)=>world(A,i,[x,y,z]),origin=p(0,0,0)
+ const p=(x,y,z)=>location(r.cfg,i,[x,y,z]),origin=p(0,0,0)
  const box=(x,y,z,a,b,c,col,alpha)=>f.box(p(x,y,z),A?[a,b,c]:[b,a,c],col,alpha)
  const disk=(x,radius)=>f.rod(p(x,0,-.3),p(x,0,.06),radius,gold)
  const tall=A?10:16
- box(A?235:10,0,-1,A?520:62,A?59:78,1.5,'#42636b',.6)
+ box(A?r.cfg.taper?26:235:10,0,-1,A?r.cfg.taper?104:520:62,A?59:78,1.5,'#42636b',.6)
  f.rod(p(0,0,-.28),origin,20,'#467878',.68)
  const a=A?.28:Math.asin(t/40)
  for(const z of [0,tall]){
@@ -168,7 +190,14 @@ function chamber(f,r,i,roof){
   box(13,0,-.1,4,6,.32,gold,1)
   for(const m of [120,420])box(m,0,-.1,10,9,.32,gold,1)
   for(const k of [-1,1]){
-   for(const z of [0,2])f.path([p(5,k*19,z),p(45,k*11.33,z),p(78,k*5,z?3:0),p(495,k*5,z?3:0)],.36,ice,.72)
+   for(const z of [0,2]){
+    const tail=r.cfg.taper?Array.from({length:segments},(_,j)=>{
+     const [x,y,h]=emitterPoint(r.cfg,i,(j+1)/segments)
+     return [x,y+5*k,h+(z?1.5:-1.5)]
+    }):[p(495,k*5,z?3:0)]
+    f.path([p(5,k*19,z),p(45,k*11.33,z),p(78,k*5,z?3:0),...tail],.36,ice,.72)
+   }
+   if(!r.cfg.taper)
    box(286.5,5.6*k,1.5,417,1.2,3,ice,.19)
   }
  }else{
@@ -198,7 +227,7 @@ function detailedCell(f,r,i,t,c,focus,tissue){
   f.ball(plus(center,[0,0,Z*.18]),[R*.57,R*.57,Z*.6],'#246067',.98)
   f.ball(plus(center,[R*.14,-R*.13,Z*.48]),R*.13,pale)
   for(let j=0;j<c.processes.length;j++){
-   const b=c.processes[j],path=through(b.points,t).map(q=>world(A,i,q))
+   const b=c.processes[j],path=through(b.points,t).map(q=>location(r.cfg,i,q))
    if(!path.length)continue
    const ax=j===c.winner&&t>c.polar-1
    const w=ax?.46:.29,color=ax?'#ffe67e':cyan
@@ -220,7 +249,7 @@ function detailedCell(f,r,i,t,c,focus,tissue){
 export function makeArrayView(s,onSelect){
  const {out:A,panel}=s,v=s.scene.viewport,{camera,control,base,hooks}=v
  const group=new T.Group(),N=A?10000:10240
- const nerve=field(group,53800,.055),guides=field(group,36000,.37)
+ const nerve=field(group,53800,.055),guides=field(group,68000,.37)
  // One physical cylindrical seat per address. Instance matrices are shared by
  // the device and layer views, without one scene object per cell.
  const shell=new T.CylinderGeometry(20,20,A?10:16,12,1,true)
@@ -234,11 +263,11 @@ export function makeArrayView(s,onSelect){
   for(let j=0;j<n;j++)sockets.setMatrixAt(j,m.makeTranslation(...coord(A,j+(layer<0?0:layer*n))))
   sockets.instanceMatrix.needsUpdate=true
  }
- const growing=field(group,A?2:240000,.22),axons=field(group,N*24,.51)
+ const growing=field(group,A?2:400000,.22),axons=field(group,N*24,.51)
  const lost=field(group,N,.62,true),cells=field(group,N,.95,true),tips=field(group,N,.94,true)
  const cache=new Map(),zs=A?80:640
  const index=Array.from({length:N},(_,i)=>i)
- let run,active=false,time=0,mode='device',selected=0,status='state',changed=true
+ let run,cfg={out:A},active=false,time=0,mode='device',selected=0,status='state',changed=true
  let drawnLayer=-2,choice=null,stored='',cellsAt=[],edges=[],center=[],prevPointer
  const pointFor=i=>run?soma(run,i):coord(A,i)
  const getCell=i=>{
@@ -250,6 +279,14 @@ export function makeArrayView(s,onSelect){
   if(!active||!run||!prevPointer||e.button!==0||Math.hypot(e.clientX-prevPointer[0],e.clientY-prevPointer[1])>5)return
   const bounds=base.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top
   let best=-1,score=15
+  if(mode==='face'){
+   for(let j=0;j<run.profiles.length;j++){
+    const [a,b]=v.project([endFace(cfg)[0],...facePoint(cfg,j)]),l=Math.hypot(x-a,y-b)
+    if(l<score){best=A?j:64*j+selected%64;score=l}
+   }
+   if(best>=0)onSelect(best,null)
+   return
+  }
   for(const i of cellsAt){
    const [a,b]=v.project(center[i]),l=Math.hypot(x-a,y-b)
    if(l<score){best=i;score=l}
@@ -260,9 +297,9 @@ export function makeArrayView(s,onSelect){
  base.addEventListener('click',pick)
  function focus(m,animate=true){
   if(mode==='contact'&&m!=='contact')updateChoice()
-  mode=m
+  mode=m;control.enableRotate=m!=='face'
   const l=layerOf(A,selected)
-  let dir=A?[-.645,-1,.28]:[.26,-1,.63],p=A?[850,0,0]:[-1050,1200,1270]
+  let dir=A?cfg.taper?[-.31,-1,.16]:[-.645,-1,.28]:[.26,-1,.63],p=A?[850,0,0]:[-1050,1200,1270]
   const h=A?10100:5650,w=A?8600:10300
   if(m==='device'){
    if(!animate||!base.clientWidth)v.frame(p,w,h,dir)
@@ -272,16 +309,21 @@ export function makeArrayView(s,onSelect){
    }
   }else{
    const a=pointFor(selected)
-   if(m==='layer'){
+   if(m==='face'){
+    const c=endFace(cfg,0)
+    c[1]+=.5*run.opt.offset
+    const span=Math.max(A&&!cfg.taper?9400:4070,3850+Math.abs(run.opt.offset))
+    v.fly(c,span,[1,0,.0001])
+   }else if(m==='layer'){
     const aspect=base.clientWidth/base.clientHeight||1
     v.fly(A?[700,0,position(A,l)[2]]:[0,1200,position(A,l)[2]],Math.max(3050,(A?5750:7150)/Math.max(1,aspect)),A?[-.47,-.001,1]:[.001,-.39,1])
    }
    else if(m==='well')v.fly(a,A?100:122,A?[.15,-.58,1]:[.43,-.37,1])
    else if(m==='path'){
     const b=run?tip(run,selected,Math.min(time,run.death[selected]-1)):a
-    const q=A?world(A,selected,[505,0,0]):world(A,selected,[129,0,0])
+    const q=A?location(cfg,selected,[outlet(cfg,selected)+10,0,1.5]):world(A,selected,[129,0,0])
     const end=dist(a,b)>dist(a,q)?b:q
-    v.fly(mix(a,end,.5),Math.max(A?370:230,dist(a,end)*.90),A?[.05,-.5,1]:[.38,-.51,1])
+    v.fly(mix(a,end,.5),Math.max(A?370:230,dist(a,end)*(A&&cfg.taper?1.27:.90)),A&&cfg.taper?[.12,-1,.24]:A?[.05,-.5,1]:[.38,-.51,1])
    }else if(m==='contact'){
     const b=choice?mix(choice.a,choice.b,.5):run?tip(run,selected,Math.min(time,run.death[selected]-1)):a
     v.fly(b,choice?31:58,A?[.1,-.65,1]:[.48,-.2,1])
@@ -292,10 +334,10 @@ export function makeArrayView(s,onSelect){
  }
  function setStatic(){
   const offset=run?.opt.offset??s.arrayOffset??0
-  scaffold(v,s.data.nerve,A,offset,s.tissue)
+  scaffold(v,s.data.nerve,A,offset,s.tissue,cfg)
   nerve.begin()
   if(run&&s.tissue){
-   const [x,y,z]=face(A,offset),a=run.host.values
+   const [x,y,z]=endFace(cfg,offset),a=run.host.values
    // At overview scale draw one in twelve shaft lines inside the traced
    // surface. All admitted fibers and full-resolution sites are kept separately.
    for(let j=0;j<a.length;j+=24){
@@ -310,7 +352,7 @@ export function makeArrayView(s,onSelect){
   choice=list.find(e=>e.assigned&&e.ready<=d)||list.find(e=>e.assigned&&e.ready<run.death[selected]&&e.day<=d)||list[0]
  }
  function assign(r,i){
-  run=r;selected=i;cache.clear();edges=Array.from({length:N},()=>[])
+  run=r;cfg=r?.cfg||{out:A,taper:s.arrayTaper,span:s.arraySpan};selected=i;cache.clear();edges=Array.from({length:N},()=>[])
   if(r)for(const e of r.host.contacts)edges[e.i].push(e)
   center=index.map(pointFor);updateChoice()
   if(active){setStatic();focus('device',false)}
@@ -361,7 +403,7 @@ export function makeArrayView(s,onSelect){
    f.label(point,A?'10 µm channel':'Side window',30,-46,ice)
   }
   if(alive&&c.winner>=0&&time>c.polar-1){
-   const path=through(c.processes[c.winner].points,time).map(q=>world(A,i,q))
+   const path=through(c.processes[c.winner].points,time).map(q=>location(run.cfg,i,q))
    if(unitPx<1.7)f.trace(path,'#fff59b')
    if(path.length&&mode==='path')f.label(path.at(-1),A&&run.exit[i]<=time&&!run.bundle[i]?'Stopped tip':'Axon tip',22,42,'#fff59b')
   }
@@ -369,7 +411,7 @@ export function makeArrayView(s,onSelect){
    // Nearby host cylinders are sampled from the very same host coordinates.
    const p=control.target.toArray()
    if(close&&A&&(p[0]>250||mode==='path')){
-    const [x,y,z]=face(true,run.opt.offset),a=run.host.values
+    const [x,y,z]=endFace(cfg,run.opt.offset),a=run.host.values
     for(let j=0;j<a.length;j+=2){
      const Y=y+a[j],Z=z+a[j+1]
      const near=alive&&choice?.j===j/2&&choice.day<=time
@@ -399,12 +441,19 @@ export function makeArrayView(s,onSelect){
   f.flush()
  }
  function before(unitPx,w,h){
+  group.visible=mode!=='face'
+  if(mode==='face'&&run){
+   hooks.hideScaffold=true
+   for(const g of v.bg.groups.values())if(g.mesh)g.mesh.visible=false
+   for(const mesh of v.bg.custom)mesh.visible=false
+   v.fg.begin();v.fg.flush();return
+  }
   const close=unitPx>.47||mode==='contact'||mode==='well'||mode==='path'
   const layer=close||mode==='layer'?layerOf(A,selected):-1
   const grade=unitPx>10?4:unitPx>2?3:unitPx>1.7?2:unitPx>.8?1:0
   const key=[close,grade,Math.floor(control.target.x/130),Math.floor(control.target.y/18),Math.floor(control.target.z/18)].join()
   if(layer!==drawnLayer){
-   building(guides,A,layer,s.roof);seats(layer);drawnLayer=layer;changed=true
+   building(guides,A,layer,s.roof,cfg);seats(layer);drawnLayer=layer;changed=true
   }
   if(changed)paint(layer,close)
   if(changed||key!==stored)drawDetail(close,unitPx)
@@ -422,12 +471,34 @@ export function makeArrayView(s,onSelect){
  }
  function overlay(ctx,project,unitPx,w,h){
   if(!run||!center[selected])return
+  if(mode==='face'){
+   const [x,y,z]=endFace(cfg,run.opt.offset)
+   ctx.save()
+   for(const [index,poly] of [s.data.nerve.outer,...s.data.nerve.fascicles.map(f=>f.points)].entries()){
+    ctx.beginPath()
+    for(const [a,b] of poly)ctx.lineTo(...project([x,y+a,z+b]))
+    ctx.closePath();ctx.fillStyle=index?'#814c36':'#423a32';ctx.fill()
+    ctx.strokeStyle=index?'#e1a577':'#fce5be';ctx.stroke()
+   }
+   const width=A?Math.max(1.25,10*unitPx):100*unitPx
+   for(let j=0;j<run.profiles.length;j++){
+    const [a,b]=project([x,...facePoint(cfg,j)])
+    const arrived=A?run.exit[j]<=time&&run.death[j]>time:run.host.admitted.some(p=>p.g===j&&p.entered<=time)
+    ctx.fillStyle=!run.profiles[j]?'#e97166':arrived?'#fff3ae':mint
+    ctx.fillRect(a-width/2,b-(A?Math.max(.6,unitPx*1.5):width/2),width,A?Math.max(1.2,unitPx*3):width)
+   }
+   const j=A?selected:selected>>6
+   ctx.beginPath();ctx.arc(...project([x,...facePoint(cfg,j)]),Math.max(7,width*.86),0,Math.PI*2)
+   ctx.lineWidth=1.6;ctx.strokeStyle='white';ctx.stroke();ctx.restore()
+   return
+  }
   const [x,y]=project(center[selected])
   if(x<0||y<0||x>w||y>h)return
   ctx.save();ctx.beginPath();ctx.arc(x,y,Math.max(7,unitPx*(run.somas[4*selected+2]+2)),0,Math.PI*2)
   ctx.strokeStyle='#f6e4b5';ctx.lineWidth=1.3;ctx.stroke();ctx.restore()
  }
  function flat(ctx,project,px,w,h){
+  if(mode==='face')return
   const p=project([0,0,0]),trans=[[1,0,0],[0,1,0],[0,0,1]].map(u=>project(u).map((v,k)=>v-p[k]))
   function xy(a,j,k){return p[k]+trans[0][k]*a[j]+trans[1][k]*a[j+1]+trans[2][k]*a[j+2]}
   ctx.save()
@@ -464,13 +535,13 @@ export function makeArrayView(s,onSelect){
    active=true;v.scene.add(group);control.maxZoom=2500
    Object.assign(hooks,{before,overlay,flat,command(cmd){
     if(cmd==='home'){focus('device');return true}
-    if(cmd==='top'){mode='device';panel.querySelectorAll('[data-focus]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.focus==='device'))}
+    if(cmd==='top'){control.enableRotate=true;changed=true;mode='device';panel.querySelectorAll('[data-focus]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.focus==='device'))}
    }})
    setStatic()
    if(reset)focus('device',false)
   },
   leave(){
-   active=false;panel.querySelector('.ib-layer-nav').hidden=true;v.cancel();v.scene.remove(group);control.maxZoom=60
+   active=false;control.enableRotate=true;panel.querySelector('.ib-layer-nav').hidden=true;v.cancel();v.scene.remove(group);control.maxZoom=60
    for(const k of ['before','flat','overlay','command','hideScaffold'])delete hooks[k]
    for(const g of v.bg.groups.values())if(g.mesh)g.mesh.visible=true
   },

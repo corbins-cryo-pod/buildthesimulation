@@ -54,9 +54,9 @@ export function bounds(poly){
  return q
 }
 // Cross section at a longitudinal position in the chamber, with a 0.5 µm wall allowance.
-export function halfWidth(cfg,x){
+export function halfWidth(cfg,x,end=495){
  if(!cfg.out&&x>=40)return Infinity
- if(cfg.out&&x>=495)return Infinity
+ if(cfg.out&&x>=end)return Infinity
  let half=Math.abs(x)<19.5?Math.sqrt(19.5**2-x*x):0
  if(cfg.out&&x>=5)half=Math.max(half,4.5+14*unit((78-x)/73))
  if(!cfg.out&&x>=12)half=Math.max(half,(cfg.t+(cfg.w-cfg.t)*unit((x-28)/12))/2-.5)

@@ -1,3 +1,4 @@
+import {collector,mouth,bankLookup,location} from './array-taper.js'
 import {hash,stream,gaussian,route,guideCenter,inlet,inside,bounds,coord,world,localIn,unit,face} from './array-geometry.js'
 export const PROFILE_COUNT=26897, MOTOR_COUNT=1329
 export const bins=24
@@ -7,10 +8,10 @@ function onset(rng){
  while(u>cuts[k])k++
  return days[k-1]+(days[k]-days[k-1])*(u-cuts[k-1])/(cuts[k]-cuts[k-1])
 }
-export function collectorLength(g){
- let len=0,p=route(g,-3000)
+export function collectorLength(g,fit=false){
+ let len=0,p=collector(g,-3000,0,0,fit)
  for(let k=1;k<=bins;k++){
-  const next=route(g,-3000+k*3000/bins)
+  const next=collector(g,-3000+k*3000/bins,0,0,fit)
   len+=Math.hypot(next[0]-p[0],next[1]-p[1],next[2]-p[2]);p=next
  }
  return len
@@ -39,7 +40,8 @@ export function hostModel(nerve,cfg,opt){
  const shafts=[],attempts=Array.from({length:cfg.out?0:10240},()=>[])
  const entry=Array.from({length:91},()=>0)
  const patent=Array.from({length:160},(_,k)=>stream(hash(opt.seed^k^58215))()<opt.patency)
- const lengths=Array.from({length:160},(_,g)=>collectorLength(g))
+ const lengths=Array.from({length:160},(_,g)=>collectorLength(g,cfg.taper))
+ const lookup=bankLookup(cfg.taper)
  const [xf,yf,zf]=face(cfg.out,offset)
  let openings=0,eligible=0
  // The mixed profile budget is an engineering scenario, spatially redistributed
@@ -52,10 +54,9 @@ export function hostModel(nerve,cfg,opt){
    grid.get(key).push(j)
    continue
   }
-  const col=Math.round((y-660)/120),layer=Math.round((z-350)/120)
-  if(col<0||col>9||layer<0||layer>15)continue
-  const g=10*layer+col,[y0,z0]=inlet(g),dy=y-y0,dz=z-z0
-  if(Math.abs(dy)>49.5||Math.abs(dz)>49.5)continue
+  const g=lookup(y,z)
+  if(g<0)continue
+  const [y0,z0]=mouth(g,cfg.taper),dy=y-y0,dz=z-z0
   openings++
   const rng=stream(hash(j^opt.seed^0xb3451))
   if(!patent[g]||rng()>=opt.regen)continue
@@ -103,10 +104,11 @@ export function hostModel(nerve,cfg,opt){
   hits.set(key,row)
  }
  function inspectA(c,b,day,isAxon,x,y,z,run){
-  if(!isAxon||b.x<495)return
+  if(!isAxon||b.x<c.end)return
   const i=c.i
-  if(x<495){
-   const crossed=(495-x)/(b.x-x),p=[c.origin[1]+y+(b.y-y)*crossed-offset,c.origin[2]+z+(b.z-z)*crossed]
+  if(x<c.end){
+   const crossed=(c.end-x)/(b.x-x)
+   const [,Y,Z]=location(cfg,i,[c.end,y+(b.y-y)*crossed,z+(b.z-z)*crossed]),p=[Y-offset,Z]
    run.exit[i]=day
    run.cross[i*2]=p[0]+offset;run.cross[2*i+1]=p[1]
    const f=nerve.fascicles.find(f=>inside(p,f.points))
@@ -114,7 +116,7 @@ export function hostModel(nerve,cfg,opt){
    if(f)run.bundle[i]=f.id
    else{b.stopped=true;return}
   }
-  const Y=b.y+c.origin[1],Z=b.z+c.origin[2],key=getBin(Y,Z)
+  const [X,Y,Z]=location(cfg,i,[b.x,b.y,b.z]),key=getBin(Y,Z)
   for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++){
    const candidates=grid.get(key+p*2000+q)
    if(!candidates)continue
@@ -122,7 +124,7 @@ export function hostModel(nerve,cfg,opt){
     if(region[j]!==run.bundle[i])continue
     const fy=values[2*j]+yf,fz=values[2*j+1]+zf
     if((fy-Y)**2+(fz-Z)**2<=64&&!hits.has(i*PROFILE_COUNT+j)){
-     edge(i,j,day,[b.x,Y,Z],[b.x,fy,fz])
+     edge(i,j,day,[X,Y,Z],[X,fy,fz])
     }
    }
   }
@@ -153,7 +155,7 @@ export function hostModel(nerve,cfg,opt){
  function finish(run){
   for(const row of hits.values())if(row.day<run.death[row.i])contacts.push(row)
   contacts.sort((a,b)=>a.day-b.day||a.i-b.i||a.j-b.j)
-  return {...host,admitted,attempts,contacts,entry,openings,eligible,groupCounts}
+  return {...host,lengths,admitted,attempts,contacts,entry,openings,eligible,groupCounts}
  }
  return {groupCounts,attempts,admitted,finish,inspect:cfg.out?inspectA:inspectB}
 }

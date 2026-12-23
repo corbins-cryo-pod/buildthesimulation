@@ -40,6 +40,16 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
     <p id="atlasnote" role="status"></p>
    </div>
    <div id="load" role="status">Loading both study records and the human nerve section…</div>
+   <div class="ib-route" data-full>
+    <div class="ib-tabs" aria-label="Nerve coupling">
+     <button data-routing="fit" aria-pressed="true">Matched taper</button>
+     <button data-routing="original" aria-pressed="false">Original layout</button>
+    </div>
+    <label>A · Taper depth <select id="arraySpan">
+     {[400,600,900,1200,1800].map(n=><option value={n} selected={n===600}>{n} µm</option>)}
+    </select></label>
+    <button id="inspectFaces">Compare nerve faces</button>
+   </div>
    <div class="ib-map" data-full>
     <label>Color wells by <select id="arrayMap"><option value="state">Nerve encounters</option><option value="pulse">Selective drive</option><option value="support">Energy reserve</option></select></label>
     <span id="arrayWork" role="status">Preparing two growth models…</span>
@@ -48,6 +58,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    <div class="ib-duo" id="plates" data-layout="both">
     {sides.map((side,k)=><article class="ib-panel" data-side={side}>
      <header><b>{k?'B':'A'}</b><h2>{k?'Nerve to graft':'Graft to nerve'}</h2><span>{k?'Receiver':'Emitter'}</span></header>
+     <div class="ib-fit" data-full></div>
      <div class="ib-stage">
        <div class="ib-surface" role="img" aria-label={k?'Host axon entering the receiver array':'Graft axon extending along an outlet'}></div>
        <div class="ib-tag"></div><div class="ib-scale"><span></span><i></i></div>
@@ -57,7 +68,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
        <div class="ib-edge"></div>
      </div>
      <div class="ib-tabs ib-focus" data-full>
-      {['Device','Layer','Path','Well','Contact'].map((f,i)=><button data-focus={f.toLowerCase()} aria-pressed={!i}>{f}</button>)}
+      {['Device','Face','Layer','Path','Well','Contact'].map((f,i)=><button data-focus={f.toLowerCase()} aria-pressed={!i}>{f}</button>)}
      </div>
      <div class="ib-layer-nav" hidden>
       <button data-plane="-1" aria-label="Previous layer">−</button><label>Layer <input type="number" class="ib-layer-number" min="1" step="1" value="1" max={k?16:125}/> of {k?16:125}</label><button data-plane="1" aria-label="Next layer">+</button>
@@ -82,7 +93,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    </div></div>
    <p id="scope"></p>
    <details class="ib-help"><summary>How to read the animation</summary>
-    <p>Drag to orbit, right-drag to pan and pinch or use + and − to zoom. The scale bar follows the camera. Tap a day or press Replay to start at seeding. The full view opens on examples that pass the day 90 screens when available. Tap a dot or type a well number, then choose Well to inspect its morphology. Layer isolates its entire plane. Use the layer number or the − and + buttons to move up and down the stack. Path follows the route between the device and the nerve. Contact jumps to a measured approach, or Tip to the end of the axon when no encounter was found. Next cycles through day 90 outcomes. The outcome filter does not hide other cells. In the original studies, the first two wells were selected to illustrate a response. Choose another well to follow a failure. For a controlled comparison, try well 2996 with the wall and narrow designs. The same host approach faces a different opening.</p>
+    <p>Drag to orbit, right-drag to pan and pinch or use + and − to zoom. The scale bar follows the camera. Tap a day or press Replay to start at seeding. The full view opens on examples that pass the day 90 screens when available. Tap a dot or type a well number, then choose Well to inspect its morphology. Face looks along the nerve axis. Mint marks aligned centers, red marks misses and gold marks outlets reached by living graft axons or guides entered by a host fiber. Tap a center to select a well or guide. Layer isolates its entire plane. Use the layer number or the − and + buttons to move up and down the stack. Path follows the route between the device and the nerve. Contact jumps to a measured approach, or Tip to the end of the axon when no encounter was found. Next cycles through day 90 outcomes. The outcome filter does not hide other cells. In the original studies, the first two wells were selected to illustrate a response. Choose another well to follow a failure. For a controlled comparison, try well 2996 with the wall and narrow designs. The same host approach faces a different opening.</p>
     <p>Geometry is in micrometers. Thin axons, passivation films and contacts have visual emphasis. At device scale each dot marks a well and fine lines simplify its trajectory. The close view replays each growth step of the selected cell. The original studies replay simulated branches at stored visits. Between visits the display interpolates geometry. Death ends the live trajectory. Study tile shows a cutaway and a sample of fibers, with projections aligned to the device for illustration. The atlas view runs a separate growth test.</p>
    </details>
   </section>
@@ -109,10 +120,10 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
     <div class="ib-plot"></div>
     <div class="ib-counts"></div>
     <div class="ib-downloads">
-     <button data-result="wells">All wells ↓</button><button data-result="days">90 days ↓</button><button data-result="contacts">Encounters ↓</button><button data-result="paths">Cell paths ↓</button>
+     <button data-result="routes">Routes ↓</button><button data-result="wells">All wells ↓</button><button data-result="days">90 days ↓</button><button data-result="contacts">Encounters ↓</button><button data-result="paths">Cell paths ↓</button>
     </div>
    </article>)}</div>
-   <p>All four downloads are CSV files. The cell paths file includes every growth step for the selected neuron. The three other files cover the entire design. Timelines include the seeding day.</p>
+   <p>The route CSV lists each opening, its path length and its corresponding profile. The cell paths file includes every growth step for the selected neuron. The other files cover the entire design. Timelines include the seeding day.</p>
    <details><summary>How does the full-array model work?</summary>
     <Fragment set:html={arrayMethods}/>
    </details>

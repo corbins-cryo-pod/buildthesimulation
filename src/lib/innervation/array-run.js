@@ -1,16 +1,17 @@
+import {fitLayout,location,profileIds} from './array-taper.js'
 import {layouts,unit,stream,hash,world} from './array-geometry.js'
 import {supply,metabolism} from './array-support.js'
 import {grow,createCell,primaries} from './array-cell.js'
 import {hostModel} from './array-host.js'
 import {electrical,graph} from './array-signal.js'
-export const baseline={seed:621907,flow:1,glia:1,offset:0,regen:.70,patency:.9,conversion:.25,specimen:0}
+export const baseline={taper:true,span:600,seed:621907,flow:1,glia:1,offset:0,regen:.70,patency:.9,conversion:.25,specimen:0}
 function storage(cfg,opt,key){
  const n=cfg.out?10000:10240,l=n*91
  const event=()=>new Uint8Array(n).fill(91),history=()=>new Uint8Array(l)
  return {cfg,opt,key,n,series:[],death:event(),exit:event(),entry:event(),bundle:new Uint8Array(n),
   cross:new Float32Array(n*2),somas:new Float32Array(n*4),exc:new Float32Array(n),types:new Uint8Array(n),
   win:new Uint8Array(n).fill(255),polar:new Uint8Array(n),seed:new Uint32Array(n),
-  state:history(),pulse:history(),tip:new Int16Array(l*3),drive:history(),energy:history(),oxygen:history(),
+  state:history(),pulse:history(),tip:new Int32Array(l*3),drive:history(),energy:history(),oxygen:history(),
   glucose:history(),ligand:history(),damage:history(),length:new Uint16Array(l),axlen:new Uint16Array(l)}
 }
 function store(run,c,d,o,g,s){
@@ -35,20 +36,22 @@ function store(run,c,d,o,g,s){
 export function tip(run,i,t){
  const d=Math.floor(t),k=i*91+d,r=t-d
  const lerp=j=>(run.tip[3*k+j]+(r>0&&d+1<run.death[i]&&d<90?r*(run.tip[3*k+j+3]-run.tip[3*k+j]):0))*.1
- return world(run.cfg.out,i,[lerp(0),lerp(1),lerp(2)])
+ return location(run.cfg,i,[lerp(0),lerp(1),lerp(2)])
 }
 export function simulate(nerve,key,settings={},progress=()=>{}){
- const opt={...baseline,...settings},cfg=layouts[key]
- if(!cfg||!Number.isInteger(opt.seed)||opt.seed<0||opt.seed>4294967295||
+ const opt={...baseline,...settings},base=layouts[key]
+ if(!base||typeof opt.taper!=='boolean'||!Number.isFinite(opt.span)||opt.span<300||opt.span>3000||!Number.isInteger(opt.seed)||opt.seed<0||opt.seed>4294967295||
   !Number.isFinite(opt.offset)||Math.abs(opt.offset)>3000||!(opt.flow>=.25&&opt.flow<=2)||
   ![opt.glia,opt.conversion,opt.regen,opt.patency].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||
   (opt.specimen&&!primaries.some(a=>a.id===opt.specimen)))throw Error('Invalid array settings')
+ const cfg=fitLayout(base,opt)
  const run=storage(cfg,opt,key),host=hostModel(nerve,cfg,opt)
- const span=cfg.out?8:64,count=run.n/span,solve=supply(cfg,opt.flow),demand=new Float64Array(span)
+ run.profiles=profileIds(cfg,nerve,opt.offset)
+ const span=cfg.out?8:64,count=run.n/span,common=cfg.lengths?null:supply(cfg,opt.flow),demand=new Float64Array(span)
  const visit=(c,b,d,ax,x,y,z)=>host.inspect(c,b,d,ax,x,y,z,run)
  // Every rail or paired rail is independent of other service lines.
  for(let j=0;j<count;j++){
-  const cells=[]
+  const cells=[],solve=common||supply(cfg,opt.flow,j*span)
   for(let u=0;u<span;u++){
    const i=j*span+u,c=createCell(opt,cfg,i)
    run.seed[i]=c.seed;run.polar[i]=c.polar;run.exc[i]=c.excitability

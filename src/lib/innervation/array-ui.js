@@ -1,6 +1,7 @@
+import {facePoint,location,outlet,endFace} from './array-taper.js'
 import {baseline} from './array-run.js'
 import {makeArrayView,palette} from './array-visual.js'
-import {coord,world,layerOf} from './array-geometry.js'
+import {coord,guideCenter,layerOf} from './array-geometry.js'
 import {primaries,reconstruct} from './array-cell.js'
 import {currents} from './array-signal.js'
 import {dist} from './growth.js'
@@ -45,7 +46,13 @@ function counts(box,r,d){
 function download(r,i,kind){
  const params=['design',...Object.keys(r.opt)],values=[r.key,...Object.values(r.opt)]
  const rows=[],A=r.cfg.out
- if(kind==='wells'){
+ if(kind==='routes'){
+  rows.push([A?'well':'guide','device_x_um','device_y_um','device_z_um','face_x_um','face_y_um','face_z_um','center_profile','route_um','first_crossing_day',...params])
+  for(let j=0;j<r.profiles.length;j++){
+   const day=A?r.exit[j]:Math.ceil(r.host.admitted.reduce((d,p)=>p.g===j?Math.min(p.entered,d):d,91))
+   rows.push([j+1,...(A?coord(true,j):[0,...guideCenter(j)]),endFace(r.cfg)[0],...facePoint(r.cfg,j),r.profiles[j]||'',A?outlet(r.cfg,j):r.host.lengths[j],realDay(day),...values])
+  }
+ }else if(kind==='wells'){
   rows.push(['well','layer','x_um','y_um','z_um','seed','specimen','soma_radius_um','polarized_day','axon_primary','death_day','axon_exit_day',A?'tissue_entry_day':'host_arrival_day','fascicle_or_guide','first_encounter_day','day90_state','day90_selective_uA','day90_axon_um',...params])
   const first=new Map()
   for(const e of r.host.contacts)if(!first.has(e.i))first.set(e.i,e.day)
@@ -63,7 +70,7 @@ function download(r,i,kind){
  }else if(kind==='paths'){
   const c=reconstruct(r,i)
   rows.push(['well','primary','eventual_role','time_day','x_um','y_um','z_um','death_day',...params])
-  c.processes.forEach((b,j)=>{for(const [d,...p] of b.points)if(d<r.death[i]&&d<=90)rows.push([i+1,j+1,c.winner<0?'unresolved':j===c.winner?'axon':'dendrite',d,...world(A,i,p),realDay(r.death[i]),...values])})
+  c.processes.forEach((b,j)=>{for(const [d,...p] of b.points)if(d<r.death[i]&&d<=90)rows.push([i+1,j+1,c.winner<0?'unresolved':j===c.winner?'axon':'dendrite',d,...location(r.cfg,i,p),realDay(r.death[i]),...values])})
  }else{
   rows.push(['well','host','day','gap_um','graft_x','graft_y','graft_z','host_x','host_y','host_z','conversion_draw','ready_day','ever_linked','active_day90','copy_pass',...params])
   for(const e of r.host.contacts){
@@ -71,13 +78,15 @@ function download(r,i,kind){
    rows.push([e.i+1,e.j+1,e.day,dist(e.a,e.b),...e.a,...e.b,e.assigned,e.ready,linked,linked&&r.death[e.i]>90,e.copy??'',...values])
   }
  }
- csv('array-'+r.key+'-'+r.opt.seed+'-'+kind+(['days','paths'].includes(kind)?'-'+(i+1):''),rows)
+ csv('array-'+(r.opt.taper?'fit-'+r.opt.span:'original')+'-'+r.key+'-'+r.opt.seed+'-'+kind+(['days','paths'].includes(kind)?'-'+(i+1):''),rows)
 }
 function details(box,r,i,t,e){
  const d=Math.floor(t),k=i*91+d,A=r.cfg.out,alive=!!r.state[k]
  const pairs=[['Atlas specimen',primaries[r.types[i]].id],['Cell seed',r.seed[i]],['Soma radius',r.somas[i*4+2].toFixed(2)+' µm'],['Primary processes',primaries[r.types[i]].angles.length],
  ['Axon identity',r.win[i]!==255&&d>=r.polar[i]?'Branch '+(r.win[i]+1)+' · day '+r.polar[i]:'Unresolved'],
  ['Local pulse',r.pulse[k]?currents[r.pulse[k]-1]+' µA':d&&alive?'No pass':'—']]
+ const route=A?i:i>>6
+ pairs.push(['Center profile',r.profiles[route]||'Outside profiles'],[A?'Guide length':'Collector length',fmt(Math.round(A?outlet(r.cfg,i):r.host.lengths[route]))+' µm'])
  if(alive)pairs.push(['Axon length',fmt(r.axlen[k]/10)+' µm'],['All processes',fmt(r.length[k]/10)+' µm'],['Oxygen',r.oxygen[k]+' µM'],['Glucose',fmt(5000-r.glucose[k])+' µM'],['Astrocyte tracer',(r.ligand[k]/255).toFixed(3)],['ATP index',(1.4*r.energy[k]/255).toFixed(3)],['Injury index',(2*r.damage[k]/255).toFixed(3)],['Layer',layerOf(A,i)+1])
  if(A&&r.exit[i]<=d)pairs.push(['Outlet','Day '+r.exit[i]],['Traced profile',r.bundle[i]||'Outside profiles'])
  if(!A)pairs.push(['Guide',(i>>6)+1],['Host arrival',r.entry[i]<=d?'Day '+r.entry[i]:'—'])
@@ -96,14 +105,22 @@ function explain(r,i,t,e){
   const text=st===6?'All screens pass.':st===5?'One-to-one link assumed.':st===4?'Link assumed.':'Proximity only.'
   return prefix+text+' '+(!e||e.day>d?'An earlier encounter is visible.':'Host #'+(e.j+1)+' came within '+dist(e.a,e.b).toFixed(2)+' µm on day '+e.day+'.')
  }
- if(A)return prefix+(r.entry[i]<=d?'Inside the nerve outline. No close encounter yet.':r.exit[i]<=d?'Outlet lies outside the nerve outline.':'Axon length '+fmt(r.axlen[i*91+d]/10)+' µm. The outlet is at 495 µm.')
+ if(A)return prefix+(r.entry[i]<=d?'Inside the nerve outline. No close encounter yet.':r.exit[i]<=d?'Outlet lies outside the nerve outline.':'Axon length '+fmt(r.axlen[i*91+d]/10)+' µm. Outlet path '+fmt(Math.round(outlet(r.cfg,i)))+' µm.')
  return prefix+(st===2?'Host branch at the window. No dendrite within 8 µm.':'No eligible host branch at this receiver yet. '+fmt(r.host.entry[d])+' parents in the bank.')
 }
 
 export function fullArrays(panels,clock){
  const params=new URLSearchParams(location.search)
  const form=$('#arrayForm'),items=Object.values(panels),work=$('#arrayWork')
- let opt={...baseline}
+ const span=$('#arraySpan'),routeButtons=document.querySelectorAll('#inn [data-routing]')
+ if([...span.options].some(o=>o.value===params.get('span')))span.value=params.get('span')
+ let opt={...baseline,taper:params.get('routing')!=='original',span:+span.value}
+ function routing(){
+  for(const b of routeButtons)b.setAttribute('aria-pressed',(b.dataset.routing==='fit')===opt.taper)
+  span.disabled=!opt.taper;span.value=opt.span
+  $('#inspectFaces').disabled=items.some(s=>!s.array.run)
+  $('#arrayInputs').textContent=(opt.taper?'Matched taper · A depth '+opt.span+' µm':'Original layout')+' · '+$('#arrayInputs').dataset.settings
+ }
  function progress(){
   const label=s=>s.array.error?'Run failed':s.array.run?fmt(s.array.run.n)+' wells':'Growing · '+s.array.pct+'%'
   txt(work,'A   '+label(items[0])+'    /    B   '+label(items[1])+'    ·    '+(items.every(s=>s.array.run)?'90 days simulated':'Independent runs'))
@@ -111,7 +128,10 @@ export function fullArrays(panels,clock){
  function runPanel(s,keep=false){
   const a=s.array,{visual,ui,plotBox,countBox,downloads}=a
   a.worker?.terminate();a.worker=null;a.run=null;a.pct=0;a.error='';a.last=-1
-  s.arrayOffset=opt.offset
+  s.arrayOffset=opt.offset;s.arrayTaper=opt.taper;s.arraySpan=opt.span
+  if(a.runMode==null&&a.hasRun)a.runMode=visual.mode
+  ui.fit.textContent='Calculating route lengths and alignment…'
+  $('#inspectFaces').disabled=true
   visual.assign(null,0);progress()
   ui.number.disabled=ui.next.disabled=ui.filter.disabled=true
   ui.layerNav.hidden=true
@@ -142,8 +162,13 @@ export function fullArrays(panels,clock){
      ui.focus.forEach(b=>b.disabled=false)
      downloads.forEach(b=>{b.disabled=false;b.onclick=()=>download(r,a.i,b.dataset.result)})
      plot(plotBox,r)
-     const focus=params.get('focus')
-     if(initial&&s.view==='array'&&['well','contact','path','layer'].includes(focus)){
+     const routes=r.profiles.filter(Boolean).length
+     const lengths=s.out?(r.cfg.lengths||[495]):r.host.lengths
+     ui.fit.innerHTML='<span><b>'+fmt(routes)+' / '+fmt(r.profiles.length)+'</b> '+(s.out?'outlets':'inlets')+' aligned</span><span>'+fmt(Math.round(Math.min(...lengths)))+(Math.max(...lengths)>Math.min(...lengths)?'–'+fmt(Math.round(Math.max(...lengths))):'')+' µm path</span>'
+     routing()
+     const focus=initial?params.get('focus'):a.runMode
+     a.runMode=null
+     if(s.view==='array'&&['well','contact','path','layer','face'].includes(focus)){
       // A deep link preserves the requested day in both panels.
       visual.update(clock.day());visual.focus(focus)
      }
@@ -157,7 +182,8 @@ export function fullArrays(panels,clock){
  function start(keep){
   clock.stop()
   const source=opt.specimen?'atlas '+opt.specimen:'16 atlas cells'
-  $('#arrayInputs').textContent='Run '+opt.seed+' · '+source+' · '+opt.flow+'× flow · '+Math.round(100*opt.glia)+'% support · '+opt.offset+' µm shift · '+Math.round(100*opt.conversion)+'% conversion · B regeneration '+Math.round(100*opt.regen)+'% · B patency '+Math.round(100*opt.patency)+'%'
+  $('#arrayInputs').dataset.settings='Run '+opt.seed+' · '+source+' · '+opt.flow+'× flow · '+Math.round(100*opt.glia)+'% support · '+opt.offset+' µm shift · '+Math.round(100*opt.conversion)+'% conversion · B regeneration '+Math.round(100*opt.regen)+'% · B patency '+Math.round(100*opt.patency)+'%'
+  routing()
   for(const s of items)runPanel(s,keep)
   clock.render()
  }
@@ -180,7 +206,7 @@ export function fullArrays(panels,clock){
  }
  for(const s of items){
   const find=q=>s.panel.querySelector(q),box=$('.ib-series[data-side='+s.id+']')
-  const ui={design:find('.ib-geometry'),number:find('.ib-number'),filter:find('.ib-outcome'),next:find('.ib-next'),
+  const ui={fit:find('.ib-fit'),design:find('.ib-geometry'),number:find('.ib-number'),filter:find('.ib-outcome'),next:find('.ib-next'),
    focus:s.panel.querySelectorAll('[data-focus]'),info:find('.ib-cellinfo div'),status:find('.ib-status'),
    edge:find('.ib-edge'),live:find('.ib-live'),tag:find('.ib-tag'),contact:find('[data-focus=contact]')}
   ui.layerNav=find('.ib-layer-nav');ui.plane=find('.ib-layer-number')
@@ -219,11 +245,21 @@ export function fullArrays(panels,clock){
    txt(ui.status,'No wells match this outcome on day 90. Choose a different outcome.')
   }
  }
+ for(const b of routeButtons)b.onclick=()=>{
+  const fit=b.dataset.routing==='fit'
+  if(opt.taper===fit)return
+  opt={...opt,taper:fit};start(true)
+ }
+ span.onchange=()=>{
+  clock.stop();opt={...opt,span:+span.value}
+  runPanel(items[0],true);routing();clock.render()
+ }
+ $('#inspectFaces').onclick=()=>{for(const s of items)dive(s,'face')}
  form.onsubmit=e=>{
   e.preventDefault()
   const next=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,+v]))
   for(const k of ['conversion','glia','regen','patency'])next[k]/=100
-  opt=next;start(true);$('#growth').scrollIntoView()
+  opt={...opt,...next};start(true);$('#growth').scrollIntoView()
  }
  form.onreset=()=>{
   for(const s of items)s.array.ui.design.selectedIndex=0
@@ -242,7 +278,7 @@ export function arrayLegend(){
   [[palette[0],'Lost'],['#5fa29e','No local pass'],['#fff1a1','Selective pulse']]:
   [[palette[0],'Lost'],['#e7896d','ATP < 0.89'],['#e9c069','0.89–1.09'],['#65efbc','≥ 1.10']]
  $('#legend').innerHTML=items.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')
- $('#scope').textContent='Tap a well or type its number, then choose Well or Contact. Initial examples favor day 90 successes. A tests a graft axon against host shafts. B tests host tips against receiver dendrites. The 8 µm screen measures proximity. Links and signal transfer are assumptions. Full arrays uses a separate model from the archived studies.'
+ $('#scope').textContent='Choose Face to inspect alignment, then Path to trace a selected route. Alignment counts opening centers in nerve profiles, independent of survival. Initial examples favor day 90 successes. A tests a graft axon against host shafts. B tests host tips against receiver dendrites. The 8 µm screen measures proximity. Links and signal transfer are assumptions. Full arrays uses a separate model from the archived studies.'
 }
 export function presentArray(s,t){
  const a=s.array
@@ -262,8 +298,8 @@ export function presentArray(s,t){
  if(document.activeElement!==ui.plane)ui.plane.value=layer
  txt(ui.contact,e?'Contact':'Tip')
  txt(ui.tag,visual.mode==='device'?size+' · '+(A?'125 layers':'160 guides'):'Layer '+layer+' · #'+(i+1)+' · '+states[at(r,i,d)])
- txt(ui.edge,visual.mode==='contact'&&e&&e.day<=t&&r.death[i]>t?'Approach · '+dist(e.a,e.b).toFixed(2)+' µm':A?'Graft → nerve':'Nerve → receiver')
- txt(ui.status,explain(r,i,t,e))
+ txt(ui.edge,visual.mode==='face'?(A?'Gold · reached outlet':'Gold · entered guide'):visual.mode==='contact'&&e&&e.day<=t&&r.death[i]>t?'Approach · '+dist(e.a,e.b).toFixed(2)+' µm':A?'Graft → nerve':'Nerve → receiver')
+ txt(ui.status,visual.mode==='face'?(A?'Outlet #'+(i+1):'Guide #'+((i>>6)+1))+' · '+(r.profiles[A?i:i>>6]?'Profile '+r.profiles[A?i:i>>6]:'Outside profiles')+'. Mint marks aligned centers. Red marks misses.':explain(r,i,t,e))
  const row=r.series[d]
  ui.live.innerHTML=[['Alive',row.alive],['Local drive',row.local],[A?'In tissue':'Host arrival',row.entry],['≤ 8 µm',row.near],['All screens',row.isolated]].map(([label,n])=>'<span><b>'+fmt(n)+'</b>'+label+'</span>').join('')
  details(ui.info,r,i,t,e);counts(a.countBox,r,d)
