@@ -8,6 +8,9 @@ export const MATERIALS = {
   custom: { name: 'Custom interface', capacitance: 100, resistance: 100, note: 'Set effective capacitance and charge-transfer resistance from your own measurements.' },
 };
 
+// World position in µm, depth positive from pia. Both experiments accept the
+// full recording slab, including contacts outside the solved V1 subvolume.
+export const POSITION_LIMITS = { x: [-1000, 1000], y: [-1000, 1000], z: [50, 1450] };
 export function electrode(id = 'E1', extra = {}) {
   return { id, x: 0, y: 0, z: 650, shape: 'disk', diameter: 40, width: 40, height: 80, innerRatio: .55, tilt: 90, weight: -1, material: 'irox', capacitance: 2000, resistance: 1000, ...extra };
 }
@@ -60,7 +63,7 @@ export function normalizeConfig(input = {}) {
   const list = Array.isArray(input.electrodes) && input.electrodes.length ? input.electrodes.slice(0, 6) : DEFAULT_CONFIG.electrodes;
   c.electrodes = list.map((raw, i) => {
     const e = electrode(`E${i + 1}`, raw); e.id = `E${i + 1}`;
-    for (const [key, lo, hi] of [['x', -500, 500], ['y', -500, 500], ['z', 100, 1200], ['diameter', 10, 200], ['width', 10, 200], ['height', 10, 300], ['innerRatio', .1, .9], ['tilt', 0, 180], ['weight', -2, 2], ['capacitance', 5, 20000], ['resistance', 10, 10000]]) {
+    for (const [key, lo, hi] of [['x', ...POSITION_LIMITS.x], ['y', ...POSITION_LIMITS.y], ['z', ...POSITION_LIMITS.z], ['diameter', 10, 200], ['width', 10, 200], ['height', 10, 300], ['innerRatio', .1, .9], ['tilt', 0, 180], ['weight', -2, 2], ['capacitance', 5, 20000], ['resistance', 10, 10000]]) {
       const value = Number(e[key]); e[key] = Math.max(lo, Math.min(hi, Number.isFinite(value) ? value : electrode()[key]));
     }
     if (!['disk', 'rectangle', 'ring', 'sphere'].includes(e.shape)) e.shape = 'disk';

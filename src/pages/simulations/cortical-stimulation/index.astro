@@ -1,11 +1,15 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import SimHero from '../../../components/SimHero.jsx';
-import CorticalStimulationLab from '../../../components/CorticalStimulationLab.jsx';
+import CorticalLaboratory from '../../../components/CorticalLaboratory.jsx';
 import '../../../styles/cortical-stimulation.css';
+const title = 'Cortical Stimulation and Recording Laboratory';
 ---
-<Layout pageTitle="Cortical Stimulation Laboratory" description="A finite-contact volume conductor and active multicompartment neuron simulation. Customize electrodes, materials, pulse waveforms and cortical anatomy; inspect fields, spikes and recruitment." wide={true} compactHeader={true}>
-  <SimHero kicker="Neural interface laboratories / Cortical stimulation" title="Cortical Stimulation Laboratory" intro="Explore how electrode geometry, current steering and neural anatomy shape electrical recruitment." links={[{ href: '/simulations/cortical-stimulation/guide/', label: 'Methods & validation' }]} />
-  <CorticalStimulationLab client:load />
-  <noscript><p>This simulation needs JavaScript to solve the fields and membrane equations. The <a href="/simulations/cortical-stimulation/guide/">model guide and scientific sources</a> are available without it.</p></noscript>
+<Layout pageTitle={title} description="Shape a pulse, inspect cortical recruitment and measure the evoked neural voltage at up to six contacts. Explore ongoing activity with the same electrode layout." wide compactHeader>
+  <SimHero kicker="Neural interface laboratories / Cortex" title={title} intro="Position up to six contacts. Follow a pulse through cortical neurons and see what the electrodes record." links={[
+    { href: '/simulations/cortical-stimulation/guide/', label: 'Stimulation guide' },
+    { href: '/simulations/cortex-slab/guide/', label: 'Recording guide' }
+  ]} />
+  <CorticalLaboratory client:load />
+  <noscript><p>Enable JavaScript to run the lab. The stimulation and recording guides describe both models.</p></noscript>
 </Layout>

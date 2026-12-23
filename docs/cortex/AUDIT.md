@@ -16,7 +16,7 @@ for the first bounded numerical experiment.
 | --- | --- | --- |
 | `src/lib/devices/catalog.js` | Versioned, cited contact coordinates in mm; unknown area/channel map preserved | Single source for the initial Utah model; do not duplicate specs |
 | `src/lib/devices/geometry.js` | Shared Three meshes and disposal; reconstruction caveats | Reuse directly; common rigid transform matches numerical contacts |
-| `public/scripts/cortex-v2/engine.js` | Actual legacy recording route uses seeded event generation, empirical spike kernel and distance gain, not membrane-current forward physics | Preserve explicitly synthetic tool; do not adopt as scientific recording kernel |
+| `src/lib/stimulation/ongoing.js` | Ongoing cortical recording uses seeded event generation, an empirical spike kernel and distance gain | Preserve as a synthetic tool. The separate evoked recording projects cable currents in `src/lib/stimulation/recording.js`. |
 | `src/lib/sim/cortex/` | Older typed contracts and Poisson/template forward code; not the current recording route's entry point | Do not mistake unused scaffolding for the live engine |
 | `src/lib/stimulation/field.js` | Full-space diagonal-tensor point kernel, finite-source quadrature, regularized patches and interface RC/compliance | Keep legacy tool; future adapter needs boundary and quadrature error comparison |
 | `src/lib/stimulation/membrane.js` | Reduced active cable; implicit tree solve, Pospischil-style kinetics and newly assumed spatial conductances | Reuse concepts; do not call this a validated human model or immediately merge its population assumptions |

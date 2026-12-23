@@ -31,14 +31,14 @@ export const simulationIndexGroups = [
         ]
       },
       {
-        title: "Cortical Stimulation Laboratory",
+        title: "Cortical Stimulation and Recording Laboratory",
         href: "/simulations/cortical-stimulation/",
-        desc: "Change electrode shape and pulse waveform to see where current flows and which cortical neurons respond."
-      },
-      {
-        title: "Cortical Recording Laboratory",
-        href: "/simulations/cortex-slab/",
-        desc: "Move recording contacts through a cortical slab to see how probe position and noise change simulated traces."
+        desc: "Shape a pulse, follow cortical recruitment and inspect evoked voltages. Compare ongoing recordings with the same contact layout.",
+        sections: [
+          { title: "Stimulation", href: "/simulations/cortical-stimulation/?mode=stim" },
+          { title: "Evoked recording", href: "/simulations/cortical-stimulation/?mode=evoked" },
+          { title: "Ongoing recording", href: "/simulations/cortical-stimulation/?mode=record" }
+        ]
       },
       {
         title: "Optogenetics Laboratory",

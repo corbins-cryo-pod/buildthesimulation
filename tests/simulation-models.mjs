@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine } from '../public/scripts/cortex-v2/engine.js';
+import { createEngine } from '../src/lib/stimulation/ongoing.js';
 
 const config = { seed: 1337, nNeurons: 20, bounds: { min: [-100, -100, 0], max: [100, 100, 200] },
   sampleRateHz: 8000, traceWindowS: 2, baseUv: 1800, r0Um: 45, noiseUv: 0,

@@ -23,16 +23,22 @@ export function fieldImage(field, kind) {
   return data;
 }
 
-export function createCortexView(host, onSelect) {
+export function createCortexView(host, onSelect, onMove) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7)); renderer.setClearColor(0x302f2d); renderer.outputColorSpace = THREE.SRGBColorSpace;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', 'Cortical tissue, electrodes, and simulated neurons. Drag to orbit, scroll to zoom. Use the view buttons and neuron selector for keyboard access.'); canvas.setAttribute('role', 'img'); host.append(canvas);
-  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xe9f8ff, 0x1a2c39, 2));
+  const scene = new THREE.Scene();
+  // The activity and cell colors are calibrated for the dark tissue view.
+  scene.userData.preserveBackdrop = true;
+  scene.add(new THREE.HemisphereLight(0xe9f8ff, 0x1a2c39, 2));
   const light = new THREE.DirectionalLight(0xffe8bb, 2); light.position.set(-200, -500, 100); scene.add(light);
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 10000); camera.up.set(0, 0, -1);
-  const controls = new OrbitControls(camera, canvas); controls.enableDamping = false; controls.minDistance = 25; controls.maxDistance = 3000;
+  const controls = new OrbitControls(camera, canvas); controls.enableDamping = false; controls.minDistance = 25; controls.maxDistance = 8000;
   let content = new THREE.Group(); scene.add(content);
   let detail = new THREE.Group(); scene.add(detail);
+  const slab = new THREE.Group(), sensors = new THREE.Group();
+  slab.visible = false; scene.add(slab); slab.add(sensors);
+  let surface, cloud, recordingView = 'oblique';
   let result = null, somata = null, background = null, selected = 0, texture = null, plane = null, time = null, populationVisible = true, fieldVisible = false, view = 'oblique';
   const color = new THREE.Color(), transform = new THREE.Object3D();
   const render = () => { if (!disposed) renderer.render(scene, camera); };
@@ -41,13 +47,70 @@ export function createCortexView(host, onSelect) {
   const observer = new ResizeObserver(resize); observer.observe(host); controls.addEventListener('change', render);
   function disposeGroup(group) { group.traverse(obj => { obj.geometry?.dispose(); if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose()); else obj.material?.dispose(); }); group.clear(); }
   function setView(next = 'oblique') {
-    view = next; const c = result?.config, center = new THREE.Vector3(0, 0, c ? c.top + c.depth / 2 : 650), distance = (c?.width ?? 600) * 2;
-    if (next === 'cell' && result) {
+    const live = slab.visible, c = result?.config;
+    if (live) recordingView = next;
+    else view = next;
+    const center = new THREE.Vector3(0, 0, live ? 750 : c ? c.top + c.depth / 2 : 650);
+    const distance = live ? 3970 : c ? Math.max(c.width * 2,
+      ...c.electrodes.map(e => 3.2 * Math.max(Math.abs(e.x), Math.abs(e.y), Math.abs(e.z - center.z)))) : 1200;
+    if (!live && next === 'cell' && result) {
       center.fromArray(result.samples[selected].position); camera.position.copy(center).add(new THREE.Vector3(100, -220, -90));
     } else if (next === 'top') camera.position.copy(center).add(new THREE.Vector3(0, -.01, -distance));
     else if (next === 'side') camera.position.copy(center).add(new THREE.Vector3(0, -distance, -.01));
     else camera.position.copy(center).add(new THREE.Vector3(distance * .6, -distance * .95, -distance * .42));
     controls.target.copy(center); controls.update(); render();
+  }
+  // Both experiments use the same camera, renderer and µm coordinates.
+  // The ongoing network has its own seeded anatomy and contains no active cable results.
+  function setOngoing(engine) {
+    const live = !!engine;
+    if (live && !cloud) {
+      const { min, max } = engine.cfg.bounds;
+      const geometry = new THREE.BoxGeometry(...max.map((v, i) => v - min[i]));
+      surface = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+        color: 0x86c4d9, transparent: true, opacity: .06, depthWrite: false, side: THREE.DoubleSide
+      }));
+      surface.position.set(0, 0, (max[2] + min[2]) / 2);
+      slab.add(surface, new THREE.BoxHelper(surface, 0x668b99));
+      const grid = new THREE.GridHelper(max[0] - min[0], 10, 0x597589, 0x3d484b);
+      grid.rotation.x = Math.PI / 2; slab.add(grid);
+      const points = new THREE.BufferGeometry(), neurons = engine.state.neurons;
+      points.setAttribute('position', new THREE.Float32BufferAttribute(neurons.flatMap(n => n.pos), 3));
+      points.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(neurons.length * 3), 3));
+      cloud = new THREE.Points(points, new THREE.PointsMaterial({ vertexColors: true, size: 34 }));
+      slab.add(cloud);
+    }
+    if (slab.visible !== live) {
+      renderer.setClearColor(live ? 0x0a1922 : 0x302f2d);
+      content.visible = detail.visible = !live;
+      slab.visible = live;
+      canvas.setAttribute('aria-label', live
+        ? 'Ongoing network. Click to move a contact, Shift-click for depth. Drag to orbit.'
+        : 'Cortical tissue, electrodes and simulated neurons. Click to inspect a cell or drag to orbit.');
+      setView(live ? recordingView : view);
+    }
+  }
+  function setSensors(electrodes, index) {
+    sensors.traverse(obj => obj.userData.labelTexture?.dispose());
+    disposeGroup(sensors);
+    electrodes.forEach(({ x, y, z }, i) => {
+      const point = new THREE.Mesh(new THREE.SphereGeometry(i === index ? 25 : 18, 16, 12),
+        new THREE.MeshBasicMaterial({ color: i === index ? 0xff8069 : 0xe3bb78 }));
+      point.position.set(x, y, z);
+      const shaft = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, 0), point.position]),
+        new THREE.LineBasicMaterial({ color: i === index ? 0xffcf86 : 0xb1b9c2 }));
+      const label = textSprite(electrodes[i].id, 85, i === index ? '#ffcc98' : '#e7e4df');
+      label.position.set(x + 105, y, z - 25);
+      sensors.add(point, shaft, label);
+    });
+    render();
+  }
+  function setActivity(activity) {
+    if (!slab.visible || !cloud) return;
+    const colors = cloud.geometry.getAttribute('color');
+    activity.forEach((v, i) => colors.setXYZ(i, .14 + .35 * v, .24 + .75 * v, .32 + .63 * v));
+    colors.needsUpdate = true;
+    render();
   }
   function textSprite(text, size = 18, tint = '#afc3ca') {
     const label = document.createElement('canvas'); label.width = 512; label.height = 96;
@@ -65,7 +128,7 @@ export function createCortexView(host, onSelect) {
     } else { geometry = new THREE.CylinderGeometry(e.diameter / 2, e.diameter / 2, 3, 32); geometry.rotateX(Math.PI / 2); }
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: e.weight < 0 ? 0xb4dff0 : e.weight > 0 ? 0xefba99 : 0x89959a, metalness: .65, roughness: .33, side: THREE.DoubleSide }));
     mesh.rotation.y = e.tilt * Math.PI / 180; mesh.position.set(e.x, e.y, e.z);
-    const label = textSprite(`${e.id}  ${e.weight < 0 ? '−' : '+'}`, 15, e.weight < 0 ? '#99d8f3' : '#f4b797'); label.position.set(e.x, e.y, e.z - e.diameter / 2 - 20); content.add(label);
+    const label = textSprite(`${e.id}  ${e.weight < 0 ? '−' : e.weight > 0 ? '+' : 'sense'}`, 15, e.weight < 0 ? '#99d8f3' : '#f4b797'); label.position.set(e.x, e.y, e.z - e.diameter / 2 - 20); content.add(label);
     return mesh;
   }
   function updateColors() {
@@ -124,22 +187,28 @@ export function createCortexView(host, onSelect) {
     c.electrodes.forEach(e => content.add(electrodeMesh(e)));
     const planeGeometry = new THREE.PlaneGeometry(c.width, c.depth); planeGeometry.rotateX(Math.PI / 2);
     plane = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: .7, depthWrite: false })); plane.position.set(0, 0, c.top + c.depth / 2); plane.visible = fieldVisible; content.add(plane); setField('magnitude');
-    selected = Math.min(selected, result.samples.length - 1); setSelected(selected); setView(view);
+    selected = Math.min(selected, result.samples.length - 1); setSelected(selected); if (!slab.visible) setView(view);
   }
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
   const pointerDown = e => { down = [e.clientX, e.clientY]; };
   const pointerUp = e => {
-    if (!somata || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const rect = canvas.getBoundingClientRect(); mouse.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); ray.setFromCamera(mouse, camera);
+    if (slab.visible) {
+      const hit = ray.intersectObject(surface)[0];
+      if (hit) onMove(hit.point, e.shiftKey);
+      return;
+    }
+    if (!somata) return;
     const hit = ray.intersectObject(somata)[0]; if (hit?.instanceId !== undefined) onSelect(hit.instanceId);
   };
   canvas.addEventListener('pointerdown', pointerDown); canvas.addEventListener('pointerup', pointerUp);
   resize(); setView();
   return {
-    setResult, setView, setSelected, setField,
+    setResult, setView, setSelected, setField, setOngoing, setSensors, setActivity,
     setTime(value) { time = value; updateColors(); },
     showPopulation(value) { populationVisible = value; if (background) background.visible = value; render(); },
     showField(value) { fieldVisible = value; if (plane) plane.visible = value; render(); },
-    dispose() { disposed = true; observer.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointerup', pointerUp); texture?.dispose(); content.traverse(obj => obj.userData.labelTexture?.dispose()); disposeGroup(content); disposeGroup(detail); renderer.dispose(); canvas.remove(); },
+    dispose() { disposed = true; observer.disconnect(); controls.dispose(); canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointerup', pointerUp); texture?.dispose(); content.traverse(obj => obj.userData.labelTexture?.dispose()); disposeGroup(content); disposeGroup(detail); slab.traverse(obj => obj.userData.labelTexture?.dispose()); disposeGroup(slab); renderer.dispose(); canvas.remove(); },
   };
 }

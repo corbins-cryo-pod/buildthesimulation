@@ -8,3 +8,52 @@ html[data-theme=dark] .cs-lab{--cs-accent:var(--accent-ink);--cs-warm:var(--acce
 @media(max-width:1200px){.cs-workspace{grid-template-columns:270px minmax(0,1fr)}.cs-metrics{grid-template-columns:repeat(2,1fr)}.cs-metrics strong{font-size:31px}.cs-plots{grid-template-columns:1fr}.cs-cell-facts{grid-template-columns:1fr 1fr}.cs-display-controls .cs-field{margin-left:0}.cs-stage{height:580px}.cs-topbar{padding:24px}.cs-topbar>a{white-space:normal}}
 @media(max-width:850px){.cs-workspace{display:flex;flex-direction:column}.cs-controls{border-right:0;border-bottom:1px solid var(--cs-line)}.cs-control-tabs{padding:10px 16px}.cs-control-tabs button{font-size:17px}.cs-control-panel{max-height:470px;overflow-y:auto;padding:22px}.cs-run{position:static;align-items:center}.cs-run p{width:auto;flex:1;min-width:200px}.cs-topbar{align-items:flex-start;flex-direction:column;gap:14px}.cs-presets>span{width:100%;margin-left:0}.cs-main{padding:14px}.cs-stage{height:560px;min-height:480px}.cs-cell-inspector{align-items:flex-start;flex-direction:column}.cs-cell-inspector select{max-width:100%}.cs-topbar h2{font-size:43px}.cs-playback{gap:8px;flex-wrap:wrap}.cs-playback input{min-width:130px}.cs-section-view{padding:16px 12px 78px}}
 @media(prefers-reduced-motion:reduce){.cs-lab *{scroll-behavior:auto}}
+
+/* Shared stimulation and recording workspace */
+.cs-modes{display:grid;grid-template-columns:repeat(3,1fr)}
+.cs-modes button{border:0;padding:15px 6px;font:clamp(1.1rem,2.1vw,1.55rem)/1.1 var(--font-heading)}
+.cs-modes button+button{border-left:1px solid var(--cs-line)}
+.cs-modes button[aria-pressed=true],.cs-modes button[aria-pressed=true]:hover{background:var(--cs-ink);color:var(--cs-paper)}
+.cs-stage[hidden]{display:none}
+.cs-stage.cs-live-stage{min-height:300px;height:clamp(320px,43vh,510px)}
+.cs-position .cs-field{margin-bottom:2px}
+.cs-position input[type=range]{margin:0 0 15px}
+.cs-ongoing{min-width:0}
+.cs-ongoing canvas{display:block;width:100%;height:auto}
+.cs-ongoing .cs-plot-title{margin-top:14px}
+.cs-ongoing h3,.cs-evoked h3{margin:0 0 5px}
+.cs-ongoing details{margin:20px 0;font-size:1rem}
+.cs-ongoing summary{cursor:pointer}
+.cs-record-toolbar,.cs-evoked-cursor{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-block:14px}
+.cs-record-toolbar{font-size:.95rem}
+.cs-record-toolbar label{display:flex;align-items:center;gap:8px;margin:0}
+.cs-record-toolbar label select{width:auto}
+.cs-record-toolbar output,.cs-evoked-cursor output{margin-left:auto;font: .92rem/1.5 ui-monospace,monospace}
+.cs-evoked{margin-bottom:15px}
+.cs-evoked-cursor input{flex:1 1 12rem}
+.cs-evoked .cs-caption{margin-bottom:0}
+.cs-evoked .cs-lineplot svg{max-height:300px}
+.cs-evoked .cs-lineplot text{font-size:11px}
+@media(max-width:600px){
+  .cs-modes button{font-size:1rem;min-width:0;overflow-wrap:anywhere;padding:12px 3px}
+  .cs-evoked{padding:10px}
+  .cs-record-toolbar{gap:8px}
+  .cs-record-toolbar button{font-size:.9rem;padding:7px 9px}
+  .cs-modes button[aria-pressed=true]{font-weight:600}
+  .cs-ongoing canvas{min-height:90px}
+}
+.cs-lab .cs-expand{display:none}
+.cs-controls .cs-contact-actions{display:grid;grid-template-columns:1fr 1fr}
+.cs-lab p.cs-note,.cs-lab p.cs-caption{text-align:left;hyphens:none}
+@media(max-width:850px){
+  .cs-lab .cs-expand{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;text-align:left}
+  .cs-controls:not(.cs-expanded) :is(.cs-control-tabs,.cs-control-panel){display:none}
+  .cs-controls .cs-run{padding:10px}
+  .cs-controls .cs-run p{display:none}
+  .cs-controls .cs-run .cs-primary,.cs-controls .cs-run button{min-width:0;flex:1;padding:10px 4px;font-size:1rem}
+}
+@media(max-width:550px){
+  .cs-presets{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:6px}
+  .cs-presets button{padding:7px 3px;font-size:.9rem}
+  .cs-presets>span{grid-column:1/-1}
+}

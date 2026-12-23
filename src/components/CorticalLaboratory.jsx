@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { DEFAULT_CONFIG, MATERIALS, MODEL_VERSION, PRESETS, electrode, normalizeConfig, presetConfig } from '../lib/stimulation/config.js';
+import { DEFAULT_CONFIG, MATERIALS, MODEL_VERSION, PRESETS, POSITION_LIMITS, normalizeConfig, presetConfig } from '../lib/stimulation/config.js';
 import { contactArea, contactNodes, conductivityTensor, fieldAt, distanceToContact } from '../lib/stimulation/field.js';
 
+import { createEngine, ONGOING_DEFAULTS } from '../lib/stimulation/ongoing.js';
+import { addContact, removeContact, position, recordingContacts, RECORDING_PRESETS } from '../lib/stimulation/contacts.js';
+import { EvokedSignals, OngoingSignals, RecordingControls, DISPLAY_DEFAULTS } from './CorticalRecording.jsx';
+
+const modes = [['stim', 'Stimulation'], ['evoked', 'Evoked recording'], ['record', 'Ongoing recording']];
+const newNetwork = () => createEngine({ ...ONGOING_DEFAULTS });
 const fmt = (n, digits = 1) => Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: digits }) : '—';
 const percent = n => `${fmt(n * 100, 1)}%`;
 function download(body, name, type) { const url = URL.createObjectURL(new Blob([body], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
@@ -12,18 +18,21 @@ function Toggle({ children, value, onChange }) { return <label class="cs-toggle"
 function LinePlot({ time, series, yLabel, yRange, marker = null }) {
   if (!time?.length) return null;
   const w = 620, h = 190, left = 48, right = 14, top = 16, bottom = 32;
-  const xMax = time[time.length - 1] || 1;
+  const xMin = time[0], xMax = time[time.length - 1] || 1;
   let lo = yRange?.[0] ?? Infinity, hi = yRange?.[1] ?? -Infinity;
   if (!yRange) series.forEach(s => s.values.forEach(v => { if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
   if (!Number.isFinite(lo)) lo = -1; if (!Number.isFinite(hi)) hi = 1;
   if (hi - lo < 1e-5) { hi++; lo--; }
-  const x = t => left + t / xMax * (w - left - right), y = v => top + (hi - v) / (hi - lo) * (h - top - bottom);
+  const x = t => left + (t - xMin) / (xMax - xMin) * (w - left - right), y = v => top + (hi - v) / (hi - lo) * (h - top - bottom);
   return <div class="cs-lineplot"><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${yLabel} over time. ${series.map(s => s.label).join(', ')}.`}>
-    {[0, .5, 1].map(f => <g><line x1={left} x2={w - right} y1={y(lo + f * (hi - lo))} y2={y(lo + f * (hi - lo))} class="cs-gridline"/><text x={left - 8} y={y(lo + f * (hi - lo)) + 4} text-anchor="end">{fmt(lo + f * (hi - lo), 1)}</text></g>)}
-    {[0, .25, .5, .75, 1].map(f => <text x={x(f * xMax)} y={h - 11} text-anchor="middle">{fmt(f * xMax, 1)}</text>)}
+    {[0, .5, 1].map(f => <g><line x1={left} x2={w - right} y1={y(lo + f * (hi - lo))} y2={y(lo + f * (hi - lo))} class="cs-gridline"/><text x={left - 8} y={y(lo + f * (hi - lo)) + 4} text-anchor="end">{fmt(lo + f * (hi - lo), hi - lo < 1 ? 4 : 1)}</text></g>)}
+    {[0, .25, .5, .75, 1].map(f => {
+      const tick = xMin + f * (xMax - xMin);
+      return <text x={x(tick)} y={h - 11} text-anchor={f === 1 ? 'end' : 'middle'}>{fmt(tick, 2)}{f === 1 ? ' ms' : ''}</text>;
+    })}
     {series.map(s => <path d={Array.from(time, (t, i) => `${i ? 'L' : 'M'}${x(t).toFixed(2)},${y(s.values[i]).toFixed(2)}`).join(' ')} fill="none" stroke={s.color} stroke-width="1.7" stroke-dasharray={s.dashed ? '5 3' : undefined}/>)}
     {marker !== null && <line x1={x(marker)} x2={x(marker)} y1={top} y2={h - bottom} class="cs-playhead"/>}
-    <text x={left} y={11}>{yLabel}</text><text x={w - 14} y={h - 11} text-anchor="end">ms</text>
+    <text x={left} y={11}>{yLabel}</text>
   </svg><div class="cs-chart-key">{series.map(s => <span><i style={{ background: s.color }}/>{s.label}</span>)}</div></div>;
 }
 
@@ -64,17 +73,34 @@ function FieldSection({ result, kind, selected, onSelect }) {
   return <div class="cs-section-view"><canvas ref={canvas} onPointerMove={inspect} onPointerLeave={() => setHover(null)} onClick={select} role="img" aria-label="Side cross-section of the extracellular field at y equals zero; physically scaled somata within a 40 micrometer slice."/><p>{hover?.masked ? 'Contact interior / near-surface field is masked' : hover ? `x ${fmt(hover.p[0], 0)} · depth ${fmt(hover.p[2], 0)} µm | φ ${fmt(hover.potential, 2)} mV | |E| ${fmt(hover.magnitude, 1)} V/m` : 'Field at y = 0 · somata within a 40 µm section · hover to inspect the field'}</p></div>;
 }
 
-export default function CorticalStimulationLab() {
+export default function CorticalLaboratory() {
+  const [expanded, setExpanded] = useState(false);
+  const [mode, setMode] = useState('stim'), [engine, setEngine] = useState(null);
+  const [settings, setSettings] = useState(DISPLAY_DEFAULTS), [ready, setReady] = useState(false);
+  const live = mode === 'record', evoked = mode === 'evoked';
+  const changeSetting = (key, value) => setSettings(previous => ({ ...previous, [key]: value }));
+  const restart = () => setEngine(newNetwork());
   const [config, setConfig] = useState(() => normalizeConfig(DEFAULT_CONFIG)), [result, setResult] = useState(null), [baseline, setBaseline] = useState(null);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState({ progress: 0, label: '' }), [error, setError] = useState('');
   const [tab, setTab] = useState('contacts'), [preset, setPreset] = useState('single'), [selectedElectrode, setSelectedElectrode] = useState(0), [spacing, setSpacing] = useState(150), [share, setShare] = useState(.5);
   const [selected, setSelected] = useState(0), [view, setView] = useState('3d'), [kind, setKind] = useState('magnitude'), [showPopulation, setShowPopulation] = useState(true), [showField, setShowField] = useState(false), [viewerError, setViewerError] = useState('');
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(null);
   const mount = useRef(null), viewer = useRef(null), worker = useRef(null), job = useRef(0), file = useRef(null), currentConfig = useRef(config), resultRef = useRef(result), displayRef = useRef(null);
-  currentConfig.current = config; resultRef.current = result; displayRef.current = { selected, kind, showPopulation, showField, time };
+  currentConfig.current = config; resultRef.current = result; displayRef.current = { selected, selectedElectrode, kind, showPopulation, showField, time };
   const update = (key, value) => setConfig(c => ({ ...c, [key]: value }));
   const e = config.electrodes[selectedElectrode] ?? config.electrodes[0];
-  const updateElectrode = (key, value) => setConfig(c => ({ ...c, electrodes: c.electrodes.map((contact, i) => i === selectedElectrode ? { ...contact, [key]: value } : contact) }));
+  const editContact = patch => {
+    const index = displayRef.current.selectedElectrode;
+    setConfig(c => ({ ...c, electrodes: c.electrodes.map((contact, i) => i === index ? { ...contact, ...patch } : contact) }));
+  };
+  const updateElectrode = (key, value) => {
+    if (Object.hasOwn(POSITION_LIMITS, key)) setPreset('custom');
+    editContact({ [key]: value });
+  };
+  const moveContact = ({ x, y, z }, depth) => {
+    setPreset('custom');
+    editContact({ x: Math.round(x), y: Math.round(y), ...(depth ? { z: position('z', Math.round(z)) } : {}) });
+  };
   const stale = result && JSON.stringify(normalizeConfig(config)) !== JSON.stringify(result.config);
   const run = (value = currentConfig.current) => {
     worker.current?.terminate(); const id = ++job.current, clean = normalizeConfig(value); setConfig(clean); setBusy(true); setError(''); setPlaying(false); setTime(null); setProgress({ progress: 0, label: 'Starting the experiment' });
@@ -91,17 +117,42 @@ export default function CorticalStimulationLab() {
     } catch (error) { setError(error.message); setBusy(false); }
   };
   const cancel = () => { job.current++; worker.current?.terminate(); worker.current = null; setBusy(false); setProgress({ progress: 0, label: 'Experiment cancelled' }); };
-  useEffect(() => { run(); return () => { job.current++; worker.current?.terminate(); }; }, []);
+  function changeMode(next) {
+    if (mode === next) return;
+    setPlaying(false);
+    if (next === 'record' && !engine) restart();
+    if (next !== 'record' && !result && !busy) run();
+    setMode(next); setExpanded(false);
+    const url = new URL(location.href);
+    url.searchParams.set('mode', next);
+    history.replaceState(history.state, '', url);
+  }
+  const applyRecordingPreset = id => {
+    setConfig(c => ({ ...c, electrodes: recordingContacts(id) }));
+    setSelectedElectrode(0); setPreset(id); restart();
+  };
+  useEffect(() => {
+    const initial = new URLSearchParams(location.search).get('mode');
+    if (initial === 'record') { applyRecordingPreset('point'); setMode('record'); }
+    else { if (initial === 'evoked') setMode('evoked'); run(); }
+    return () => { job.current++; worker.current?.terminate(); };
+  }, []);
   useEffect(() => {
     if (!mount.current || viewer.current) return;
     let cancelled = false;
     import('../lib/stimulation/view.js').then(({ createCortexView }) => {
       if (cancelled) return;
-      try { viewer.current = createCortexView(mount.current, setSelected); if (resultRef.current) viewer.current.setResult(resultRef.current); const d = displayRef.current; viewer.current.setSelected(d.selected); viewer.current.setField(d.kind); viewer.current.showPopulation(d.showPopulation); viewer.current.showField(d.showField); viewer.current.setTime(d.time); }
+      try { viewer.current = createCortexView(mount.current, setSelected, moveContact); setReady(true); if (resultRef.current) viewer.current.setResult(resultRef.current); const d = displayRef.current; viewer.current.setSelected(d.selected); viewer.current.setField(d.kind); viewer.current.showPopulation(d.showPopulation); viewer.current.showField(d.showField); viewer.current.setTime(d.time); }
       catch { setViewerError('3D is unavailable in this browser. The field section, neuron solver and charts still work.'); setView('section'); }
     }).catch(() => { setViewerError('3D could not load. Use the field section and charts.'); setView('section'); });
     return () => { cancelled = true; viewer.current?.dispose(); viewer.current = null; };
   }, []);
+  useEffect(() => {
+    if (ready) viewer.current.setOngoing(live ? engine : null);
+  }, [live, engine, ready]);
+  useEffect(() => {
+    if (live && ready) viewer.current.setSensors(config.electrodes, selectedElectrode);
+  }, [live, config.electrodes, selectedElectrode, ready]);
   useEffect(() => { if (result && viewer.current) viewer.current.setResult(result); }, [result]);
   useEffect(() => { viewer.current?.setSelected(selected); }, [selected, result]);
   useEffect(() => { viewer.current?.setField(kind); }, [kind, result]);
@@ -138,33 +189,64 @@ export default function CorticalStimulationLab() {
   const f = (key, label, unit, min, max, step = 1) => <NumberField label={label} unit={unit} value={config[key]} onChange={v => update(key, v)} min={min} max={max} step={step}/>;
   const ef = (key, label, unit, min, max, step = 1) => <NumberField label={label} unit={unit} value={e[key]} onChange={v => updateElectrode(key, v)} min={min} max={max} step={step}/>;
   return <div class="cs-lab">
-    <div class="cs-topbar"><div><span class="cs-eyebrow">Cortical stimulation · experiment 03</span><h2>Where does a pulse become a spike?</h2><p>Shape the current. Follow the axon. Inspect the response.</p></div><a href="/simulations/cortical-stimulation/guide/">Physics, anatomy &amp; sources</a></div>
-    <div class="cs-presets" aria-label="Electrode arrangement presets">{PRESETS.map(p => <button class={preset === p.id ? 'is-active' : ''} onClick={() => applyPreset(p.id)} title={p.description}>{p.name}</button>)}<span>Human V1 layers 2/3 · reduced active neurons</span></div>
+    <div class="cs-modes" role="group" aria-label="Cortical experiment">
+      {modes.map(([key, label]) => <button key={key} data-mode={key} aria-pressed={mode === key} onClick={() => changeMode(key)}>{label}</button>)}
+    </div>
+    <div class="cs-presets" aria-label="Electrode arrangement presets">
+      {(live ? RECORDING_PRESETS : PRESETS).map(p => <button key={p.id} class={preset === p.id ? 'is-active' : ''}
+        onClick={() => live ? applyRecordingPreset(p.id) : applyPreset(p.id)} title={p.description}>{p.name}</button>)}
+      <span>{live ? '1,600 synthetic neurons · 8 kHz' : 'Human V1 layers 2/3 · reduced active neurons'}</span>
+    </div>
     <div class="cs-workspace">
-      <aside class="cs-controls" aria-label="Experiment parameters">
-        <div class="cs-control-tabs" role="tablist" aria-label="Parameter groups">{[['contacts', 'Electrodes'], ['pulse', 'Pulse'], ['tissue', 'Tissue'], ['model', 'Model']].map(([key, label]) => <button role="tab" tabIndex={tab === key ? 0 : -1} onKeyDown={event => { const keys = ['contacts', 'pulse', 'tissue', 'model']; let next; if (event.key === 'ArrowRight') next = (keys.indexOf(tab) + 1) % 4; else if (event.key === 'ArrowLeft') next = (keys.indexOf(tab) + 3) % 4; else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = 3; if (next !== undefined) { event.preventDefault(); setTab(keys[next]); document.getElementById(`cs-tab-${keys[next]}`)?.focus(); } }} aria-selected={tab === key} aria-controls="cs-control-panel" id={`cs-tab-${key}`} class={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{label}</button>)}</div>
-        <div class="cs-control-panel" id="cs-control-panel" role="tabpanel" aria-labelledby={`cs-tab-${tab}`}>
-          {tab === 'contacts' && <>
-            <h3>Finite contacts</h3><p class="cs-note">Negative weights are cathodic in the leading phase. All weights multiply the pulse amplitude.</p>
-            <div class="cs-electrodes">{config.electrodes.map((contact, i) => <button class={i === selectedElectrode ? 'is-active' : ''} onClick={() => setSelectedElectrode(i)}>{contact.id} <small>{contact.weight > 0 ? '+' : ''}{fmt(contact.weight, 2)}</small></button>)}</div>
-            <div class="cs-buttonrow"><button disabled={config.electrodes.length >= 6} onClick={() => { setConfig(c => ({ ...c, electrodes: [...c.electrodes, electrode(`E${c.electrodes.length + 1}`, { x: [100, -100, 0, 0, 100][c.electrodes.length - 1], y: [0, 0, 100, -100, 100][c.electrodes.length - 1], weight: 1, z: c.top + c.depth / 2 })] })); setSelectedElectrode(config.electrodes.length); setPreset('custom'); }}>Add contact</button><button disabled={config.electrodes.length <= 1} onClick={() => { setConfig(c => ({ ...c, electrodes: c.electrodes.filter((_, i) => i !== selectedElectrode).map((e, i) => ({ ...e, id: `E${i + 1}` })) })); setSelectedElectrode(0); setPreset('custom'); }}>Remove</button></div>
+      <aside class={'cs-controls' + (expanded ? ' cs-expanded' : '')} aria-label="Experiment parameters">
+        <button class="cs-expand" aria-expanded={expanded} aria-controls="cs-control-panel"
+          onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide controls' : live ? 'Contact and signal controls' : 'Electrodes, pulse and model'} <span>{expanded ? '−' : '+'}</span></button>
+        {!live && <div class="cs-control-tabs" role="tablist" aria-label="Parameter groups">{[['contacts', 'Electrodes'], ['pulse', 'Pulse'], ['tissue', 'Tissue'], ['model', 'Model']].map(([key, label]) => <button role="tab" tabIndex={tab === key ? 0 : -1} onKeyDown={event => { const keys = ['contacts', 'pulse', 'tissue', 'model']; let next; if (event.key === 'ArrowRight') next = (keys.indexOf(tab) + 1) % 4; else if (event.key === 'ArrowLeft') next = (keys.indexOf(tab) + 3) % 4; else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = 3; if (next !== undefined) { event.preventDefault(); setTab(keys[next]); document.getElementById(`cs-tab-${keys[next]}`)?.focus(); } }} aria-selected={tab === key} aria-controls="cs-control-panel" id={`cs-tab-${key}`} class={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{label}</button>)}</div>}
+        <div class="cs-control-panel" id="cs-control-panel" role={live ? 'group' : 'tabpanel'} aria-labelledby={live ? undefined : 'cs-tab-' + tab}>
+          {(live || tab === 'contacts') && <>
+            <h3>{live ? 'Recording contacts' : 'Finite contacts'}</h3>
+            <p class="cs-note">{live ? 'These points share their centers with the stimulation contacts. Moving a point clears the recording.' : 'Negative weights are cathodic in the leading phase. Use zero weight for a listening contact.'}</p>
+            <div class="cs-electrodes">{config.electrodes.map((contact, i) => <button class={i === selectedElectrode ? 'is-active' : ''} aria-pressed={i === selectedElectrode} onClick={() => setSelectedElectrode(i)}>{contact.id} {!live && <small>{contact.weight > 0 ? '+' : ''}{fmt(contact.weight, 2)}</small>}</button>)}</div>
+            <div class="cs-buttonrow cs-contact-actions">
+              <button disabled={config.electrodes.length >= 6} onClick={() => {
+                setConfig(c => addContact(c, selectedElectrode, live)); setSelectedElectrode(config.electrodes.length); setPreset('custom');
+              }}>{live ? 'Add point' : 'Add contact'}</button>
+              <button disabled={config.electrodes.length <= 1} onClick={() => {
+                setConfig(c => removeContact(c, selectedElectrode)); setSelectedElectrode(Math.min(config.electrodes.length - 2, selectedElectrode)); setPreset('custom');
+              }}>{live ? 'Remove point' : 'Remove'}</button>
+              {live && <>{[[-1, 'Prev'], [1, 'Next']].map(([step, label]) => <button onClick={() =>
+                setSelectedElectrode((selectedElectrode + step + config.electrodes.length) % config.electrodes.length)}>{label}</button>)}</>}
+            </div>
+            <div class={live ? 'cs-position' : 'cs-fields'}>
+              {Object.entries(POSITION_LIMITS).map(([key, [min, max]]) => {
+                const label = key === 'z' ? 'Depth below pia' : key.toUpperCase() + ' position';
+                return <div key={key}>
+                  {ef(key, label, 'µm', min, max, 10)}
+                  {live && <input type="range" aria-label={label + ' slider'} min={min} max={max} value={e[key]}
+                    onInput={event => updateElectrode(key, event.currentTarget.valueAsNumber)} />}
+                </div>;
+              })}
+              {!live && e.shape !== 'sphere' && ef('tilt', 'Normal tilt from depth', '°', 0, 180, 5)}
+            </div>
+          </>}
+          {live && <RecordingControls settings={settings} change={changeSetting} />}
+          {!live && tab === 'contacts' && <>
             <Choice label="Contact shape" value={e.shape} onChange={v => updateElectrode('shape', v)} options={[["disk", "Disk"], ["rectangle", "Rectangle"], ["ring", "Annulus"], ["sphere", "Sphere"]]}/>
             <div class="cs-fields">{e.shape === 'rectangle' ? <>{ef('width', 'Width', 'µm', 10, 200)}{ef('height', 'Height', 'µm', 10, 300)}</> : ef('diameter', 'Diameter', 'µm', 10, 200)}{e.shape === 'ring' && ef('innerRatio', 'Inner / outer radius', '', .1, .9, .05)}{ef('weight', 'Current weight', '×', -2, 2, .05)}</div>
             <p class="cs-small-stat">Exposed interface area <strong>{fmt(contactArea(e), 0)} µm²</strong></p>{e.shape !== 'sphere' && <p class="cs-note">Immersed sheet: both faces exposed, rim insulated.</p>}
-            <div class="cs-fields">{ef('x', 'X position', 'µm', -500, 500, 10)}{ef('y', 'Y position', 'µm', -500, 500, 10)}{ef('z', 'Depth below pia', 'µm', 100, 1200, 10)}{e.shape !== 'sphere' && ef('tilt', 'Normal tilt from depth', '°', 0, 180, 5)}</div>
-            {config.electrodes.length > 1 && <NumberField label="Preset center spacing" value={spacing} unit="µm" min={30} max={300} step={10} onChange={v => { const scale = v / spacing; setSpacing(v); setConfig(c => ({ ...c, electrodes: c.electrodes.map(e => ({ ...e, x: e.x * scale, y: e.y * scale })) })); }}/>}
+            {config.electrodes.length > 1 && <NumberField label="Preset center spacing" value={spacing} unit="µm" min={30} max={300} step={10} onChange={v => { const scale = v / spacing; setSpacing(v); setConfig(c => ({ ...c, electrodes: c.electrodes.map(e => ({ ...e, x: position('x', e.x * scale), y: position('y', e.y * scale) })) })); }}/>}
             {preset === 'steer' && <label class="cs-field"><span>Share sent to E2 <small>{percent(share)}</small></span><input type="range" min="0" max="1" step=".05" value={share} onInput={event => { const value = +event.currentTarget.value; setShare(value); setConfig(c => ({ ...c, electrodes: c.electrodes.map((e, i) => ({ ...e, weight: i === 0 ? -(1 - value) : -value })) })); }}/></label>}
             <h3>Material &amp; interface</h3><Choice label="Material example" value={e.material} onChange={setMaterial} options={Object.entries(MATERIALS).map(([key, value]) => [key, value.name])}/><p class="cs-note">{MATERIALS[e.material].note}</p>
             <div class="cs-fields">{ef('capacitance', 'Effective capacitance', 'µF/cm²', 5, 20000, 5)}{ef('resistance', 'Charge-transfer resistance', 'Ω·cm²', 10, 10000, 10)}</div>
           </>}
-          {tab === 'pulse' && <>
+          {!live && tab === 'pulse' && <>
             <h3>Charge-balanced command</h3><p class="cs-note">Biphasic pulses start at 1 ms. The second phase repays the commanded charge; clipping can leave a delivered imbalance.</p>
             {f('amplitude', 'Pulse amplitude', 'µA × weight', 0, 100, 1)}
             <div class="cs-fields">{f('phaseWidth', 'Leading phase', 'µs', 50, 1000, 25)}{f('gap', 'Interphase gap', 'µs', 0, 500, 10)}{f('recoveryRatio', 'Recovery duration', '× leading', 1, 5, .5)}{f('pulses', 'Pulse count', '', 1, 4)}{f('frequency', 'Train frequency', 'Hz', 50, 200, 10)}{f('compliance', 'Voltage compliance', '±V', 1, 30, 1)}</div>
             <Toggle value={config.interfaceEnabled} onChange={v => update('interfaceEnabled', v)}>Include interface &amp; compliance</Toggle><p class="cs-note">When enabled, all channels scale together if one runs out of voltage, preserving local current balance. Disabled: an ideal current source with no interface voltage limit.</p>
             <div class="cs-explainer"><strong>Material changes the delivered pulse.</strong><p>At identical delivered currents, changing only the material leaves the bulk tissue field unchanged in this model. Smaller contacts raise both charge density and interface polarization.</p></div>
           </>}
-          {tab === 'tissue' && <>
+          {!live && tab === 'tissue' && <>
             <h3>Physical anatomy</h3><p class="cs-note">Human V1 L2/3 measurements anchor density and soma scale. The arrangement and branched morphologies are synthetic; individual cells are not anatomical reconstructions.</p>
             {f('density', 'Neuron density', 'neurons/mm³', 20000, 180000, 1000)}
             <div class="cs-fields">{f('somaDiameter', 'Soma profile-equivalent diameter', 'µm', 8, 22, .5)}{f('somaCV', 'Soma size dispersion', 'assumed CV', 0, .3, .02)}{f('inhibitoryFraction', 'FS-like fraction', '0–1', 0, .5, .01)}{f('width', 'Lateral width (X and Y)', 'µm', 300, 800, 50)}{f('depth', 'Volume thickness', 'µm', 300, 600, 50)}{f('top', 'Volume top below pia', 'µm', 281, 403, 10)}</div>
@@ -172,7 +254,7 @@ export default function CorticalStimulationLab() {
             <Choice label="Principal cell orientation" value={config.orientation} onChange={v => update('orientation', v)} options={[["radial", "Pyramidal axis toward pia"], ["random", "Randomized orientation experiment"]]}/>
             <p class="cs-note">Depth is an anatomical coordinate. The electrical medium extends indefinitely: pia, CSF, shank insulation, glia and blood vessels are not boundaries in this solver.</p>
           </>}
-          {tab === 'model' && <>
+          {!live && tab === 'model' && <>
             <h3>Active cable equations</h3><p class="cs-note">Na, delayed-rectifier K, slow M and leak currents are coupled through branched intracellular cables. Excitation is detected from upward 0 mV crossings, not from a field threshold.</p>
             <Choice label="Solved population sample" value={config.sampleCount} onChange={v => update('sampleCount', +v)} options={[[128, '128 · quick exploration'], [512, '512 · standard'], [1024, '1,024 · denser sample'], [2048, '2,048 · slower, denser sample']]}/>
             <Choice label="Time step" value={config.dt} onChange={v => update('dt', +v)} options={[[.005, '5 µs · standard'], [.0025, '2.5 µs · convergence check'], [.001, '1 µs · short pulses / fine']]}/>
@@ -183,18 +265,39 @@ export default function CorticalStimulationLab() {
             <button onClick={() => { setConfig(normalizeConfig(DEFAULT_CONFIG)); setPreset('single'); setSelectedElectrode(0); setSpacing(150); }}>Restore reference experiment</button>
           </>}
         </div>
-        <div class="cs-run"><button class="cs-primary" onClick={() => run()} disabled={busy}>{busy ? 'Solving…' : stale ? 'Run changed experiment' : 'Run experiment'}</button>{busy && <button onClick={cancel}>Cancel</button>}<p>{stale ? 'Views show the last completed run until you rerun.' : 'Seeded anatomy stays fixed while you change the stimulus.'}</p></div>
+        {!live && <div class="cs-run">
+          <button class="cs-primary" onClick={() => run()} disabled={busy}>{busy ? 'Solving…' : stale ? 'Run changed experiment' : 'Run experiment'}</button>
+          {busy && <button onClick={cancel}>Cancel</button>}
+          {result && !stale && !busy && <button onClick={() => changeMode(evoked ? 'stim' : 'evoked')}>{evoked ? 'Inspect stimulation' : 'Record response'}</button>}
+          <p>{stale ? 'The settings changed. Rerun to update the solved tissue and recordings.' : 'Seeded anatomy stays fixed while you change the stimulus.'}</p>
+        </div>}
       </aside>
       <div class="cs-main">
+        {live && <div class="cs-viewbar">
+          <div class="cs-buttonrow">{[['oblique', 'Reset view'], ['top', 'Top view'], ['side', 'Side view']].map(([key, label]) =>
+            <button disabled={!!viewerError} onClick={() => viewer.current?.setView(key)}>{label}</button>)}</div>
+          <span class="cs-caption">Drag to orbit · Click to move {e.id} · Shift-click for depth</span>
+        </div>}
+        {!live && stale && <p class="cs-alert" role="status">Showing the last solved tissue. Run the changed experiment to record from the new setup.</p>}
+        {!live && <>
         <div class="cs-metrics"><div><span>Spiking / within-domain neurons</span><strong>{result ? `${result.summary.activated} / ${result.summary.valid}` : '—'}</strong></div><div><span>First spike in axon / AIS</span><strong>{result ? result.summary.firstAxonal : '—'}</strong></div><div><span>90% soma-distance extent</span><strong>{result?.summary.activated ? `${fmt(result.summary.p90Distance, 0)} µm` : '—'}</strong></div><div><span>Represented anatomy</span><strong>{result ? fmt(result.population.count, 0) : '21,511'} <small>somata</small></strong></div></div>
+        {evoked && result && !stale && <EvokedSignals result={result} channel={electrodeTrace} select={setSelectedElectrode}
+          time={time} seek={value => { setPlaying(false); setTime(value); }} download={download} LinePlot={LinePlot} />}
         <div class="cs-viewbar"><div class="cs-buttonrow"><button class={view === '3d' ? 'is-active' : ''} disabled={!!viewerError} onClick={() => setView('3d')}>3D tissue</button><button class={view === 'section' ? 'is-active' : ''} onClick={() => setView('section')}>Field section</button></div><div class="cs-buttonrow">{[['oblique', 'Oblique'], ['side', 'Side'], ['top', 'Top'], ['cell', 'Inspect cell']].map(([key, label]) => <button disabled={!!viewerError} onClick={() => { setView('3d'); viewer.current?.setView(key); }}>{label}</button>)}</div></div>
-        <div class="cs-stage">
-          <div class={`cs-three ${view !== '3d' ? 'is-hidden' : ''}`} ref={mount}/>
+        </>}
+        <div key="tissue" class={'cs-stage' + (live ? ' cs-live-stage' : '')} hidden={live && !!viewerError}>
+          <div class={`cs-three ${!live && view !== '3d' ? 'is-hidden' : ''}`} ref={mount}/>
+          {!live && <>
           {view === 'section' && result && <FieldSection result={result} kind={kind} selected={selected} onSelect={setSelected}/>}
           {!result && <div class="cs-stage-intro"><span class="cs-eyebrow">From injected current to membrane voltage</span><h3>A tissue-scale experiment,<br/><em>one neuron at a time.</em></h3><p>{busy ? 'The reference experiment is being calculated.' : 'Run an experiment to calculate neural responses.'} Each bright soma will be a solved cell, surrounded by the anatomical population at its physical scale.</p></div>}
           {busy && <div class="cs-progress" role="status"><span>{progress.label}</span><progress max="1" value={progress.progress}/></div>}
           <div class="cs-stage-legend"><span><i class="unsolved"/>Anatomy only</span><span><i class="solved"/>Within domain · no spike</span><span><i class="spike"/>Within domain · spiked</span><span><i style={{ background: '#d56788' }}/>Invalid voltage trajectory</span><span><i class="selected"/>Selected cell</span></div>
+          </>}
         </div>
+        {live && viewerError && <p class="cs-note">3D is unavailable. Use the coordinate controls to move contacts. Recording and export still work.</p>}
+        {live && engine && <OngoingSignals engine={engine} electrodes={config.electrodes} selected={selectedElectrode}
+          settings={settings} change={changeSetting} viewer={viewer} restart={restart} download={download} />}
+        {!live && <>
         <div class="cs-display-controls"><Toggle value={showPopulation} onChange={setShowPopulation}>Anatomical background</Toggle><Toggle value={showField} onChange={setShowField}>Field plane in 3D</Toggle><Choice label="Field display" value={kind} onChange={setKind} options={[["magnitude", "Electric field · V/m"], ["potential", "Extracellular potential · mV"], ["currentDensity", "Current density · A/m²"]]}/></div>
         <div class="cs-color-key"><div class={kind === 'potential' ? 'potential' : 'magnitude'}/><span>{kind === 'potential' ? '−100 mV · 0 · +100 mV, asinh scale' : kind === 'currentDensity' ? '0 → 300 A/m², logarithmic scale' : '0 → 1,000 V/m, logarithmic scale'}</span><span>Field: peak delivered leading phase · values above the legend saturate</span></div>
         {result && <div class="cs-playback"><button onClick={() => { if (time === null) setTime(0); setPlaying(p => !p); }}>{playing ? 'Pause' : 'Replay recruitment'}</button><input aria-label="Recruitment playback time" type="range" min="0" max={result.traces.time[result.traces.time.length - 1]} step=".025" value={time ?? result.traces.time[result.traces.time.length - 1]} onInput={e => { setPlaying(false); setTime(+e.currentTarget.value); }}/><output>{time === null ? 'All responses' : `${fmt(time, 2)} ms`}</output><button onClick={() => { setPlaying(false); setTime(null); }}>Show all</button></div>}
@@ -219,6 +322,7 @@ export default function CorticalStimulationLab() {
           {baseline && <p class="cs-comparison">Saved comparison: {baseline.summary.activated}/{baseline.summary.valid} within-domain neurons spiked ({baseline.summary.invalid} invalid); current run: {result.summary.activated}/{result.summary.valid} ({result.summary.invalid} invalid). Different invalid sets change the denominators. {['seed', 'width', 'depth', 'top', 'density', 'somaDiameter', 'somaCV', 'inhibitoryFraction', 'orientation', 'axonDiameter', 'axonLength', 'sampleCount'].some(key => baseline.config[key] !== result.config[key]) ? 'Anatomy settings differ; these are not paired cell-by-cell results.' : 'Compare identical seeds and sampling settings to isolate a stimulus change.'}</p>}
           <div class="cs-export"><div><h3>Keep the experiment</h3><p>Configuration, units and model version travel with the export.</p></div><button onClick={() => download(JSON.stringify({ version: MODEL_VERSION, units: { geometry: 'µm', density: 'neurons/mm³', phaseWidthAndGap: 'µs', integrationAndTraceTime: 'ms', frequency: 'Hz', current: 'µA', membranePotential: 'mV', terminalVoltage: 'V', charge: 'nC', chargeDensity: 'mC/cm²', conductivity: 'S/m', electricField: 'V/m', currentDensity: 'A/m²', specificCapacitance: 'µF/cm²', specificChargeTransferResistance: 'Ω·cm²', axialResistivity: 'Ω·cm' }, config: result.config, summary: result.summary, recruitmentValidity: result.recruitmentValidity, invalidDiagnostics: result.samples.filter(n => !n.valid).map(n => ({ id: n.id, responseStatus: n.responseStatus, domainViolation: n.domainViolation, peakAbsVoltageMv: n.peakAbsVoltageMv, diagnosticCrossings: n.diagnosticCrossings })), anatomy: result.population, interfaces: result.interfaces, limitations: 'Reduced idealized active neurons; homogeneous full-space conductor; no synapses, myelin or reconstructed human cells. See /simulations/cortical-stimulation/guide/.' }, null, 2), 'cortical-stimulation-experiment.json', 'application/json')}>Export run JSON</button><button onClick={exportResults}>Export neuron CSV</button><button onClick={() => file.current?.click()}>Load configuration</button></div>
           <p class="cs-run-details">{MODEL_VERSION} · {fmt(result.summary.compartmentCount, 0)} compartments · Δt {fmt(result.config.dt * 1000, 1)} µs · {fmt(result.config.segmentLength, 0)} µm maximum segment · {result.summary.solved} trajectories simulated · {result.summary.valid} within domain · {result.summary.invalid} invalid · {result.summary.rejected} sampled cells excluded for contact intersections · achieved density {fmt(result.population.density, 0)} neurons/mm³ · accepted mean soma profile diameter {fmt(result.population.meanDiameter, 1)} µm · FS-like share {percent(result.population.inhibitoryFraction)} · nearest-neighbor median {fmt(result.population.nearestMedian, 1)} µm in a 256-cell placement audit.</p>
+        </>}
         </>}
       </div>
     </div>

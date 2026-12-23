@@ -105,7 +105,7 @@ export function createEngine(cfg) {
   const lastSpikeMs = new Float64Array(neurons.length).fill(-Infinity);
   let channels = new Map(), channelOrder = [];
   const state = {
-    tMs: 0,
+    tMs: 0, recorded: 0,
     recentSpikes: [],
     detectedSpikes: [], // detected by selected electrode for raster display
     neuronActivity: new Float32Array(neurons.length),
@@ -265,14 +265,34 @@ export function createEngine(cfg) {
       channel.trace = merged; state.tracesByElectrode[ei] = merged;
     }
 
+    state.recorded = Math.min(traceN, state.recorded + addSamp);
     state.tMs += stepMs;
   }
 
   function clearRecording() {
-    channels.clear(); channelOrder = [];
+    channels.clear(); channelOrder = []; state.recorded = 0;
     state.tracesByElectrode = [];
     state.noiseByElectrode = [];
     state.detectedSpikes = [];
   }
   return { cfg, state, step, clearRecording };
+}
+
+export const ONGOING_DEFAULTS = {
+  seed: 1337, bounds: { min: [-1000, -1000, 0], max: [1000, 1000, 1500] },
+  nNeurons: 1600, sampleRateHz: 8000, traceWindowS: 2, baseUv: 1800,
+  r0Um: 45, noiseUv: 1.2, rasterPeakUv: 6, burstSeedProb: .08,
+  recruitRadiusUm: 180, modStrength: 1.3, closeDipBoost: 1.45
+};
+
+export function ongoingCsv(engine, electrodes) {
+  const { state, cfg } = engine;
+  const buffers = state.tracesByElectrode;
+  if (!state.recorded || buffers.length !== electrodes.length) return '';
+  const rows = ['time_s,' + electrodes.map(e => e.id + '_uV').join(',')];
+  for (let i = buffers[0].length - state.recorded; i < buffers[0].length; i++) {
+    const t = state.tMs / 1000 - (buffers[0].length - i) / cfg.sampleRateHz;
+    rows.push([Math.max(0, t).toFixed(6), ...buffers.map(b => b[i].toFixed(6))].join(','));
+  }
+  return rows.join('\n') + '\n';
 }

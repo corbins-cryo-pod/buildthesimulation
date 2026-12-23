@@ -1,6 +1,7 @@
 import { normalizeConfig, simulationDuration } from './config.js';
-import { contactArea, contactNodes, conductivityTensor, contactField, accessMatrix, distanceToContact, interfaceStep, fieldAt } from './field.js';
+import { contactArea, contactNodes, conductivityTensor, accessMatrix, distanceToContact, interfaceStep, fieldAt } from './field.js';
 import { createPopulation, samplePopulation, createMorphology } from './anatomy.js';
+import { contactLeads, createRecorder } from './recording.js';
 import { compileCable, stepCable, MEMBRANE_DOMAIN_LIMIT_MV } from './membrane.js';
 
 export const RECRUITMENT_VALIDITY = Object.freeze({
@@ -88,12 +89,14 @@ export function runExperiment(input, report = () => {}) {
   }
   if (!morphologies.length) throw new Error('Every sampled cell intersects a contact. Move or shrink the electrodes.');
   report({ progress: .12, label: 'Integrating finite contact fields along each neuron' });
-  const extracellular = morphologies.flatMap(m => m.nodes.map(node => contacts.reduce((sum, contact, j) => sum + c.electrodes[j].weight * contactField(node.position, contact, sigma), 0)));
+  const { leads, extracellular } = contactLeads(morphologies, contacts, sigma);
   const cable = compileCable(morphologies, c, extracellular), matrix = accessMatrix(contacts, sigma), count = morphologies.length;
   const state = { firstSpike: new Float64Array(count).fill(-1), somaSpike: new Float64Array(count).fill(-1), axonSpike: new Float64Array(count).fill(-1), firstNode: new Int32Array(count).fill(-1), extreme: new Uint8Array(count), invalidAt: new Float64Array(count).fill(-1), invalidNode: new Int32Array(count).fill(-1), invalidVoltage: new Float64Array(count), peakAbsVoltage: new Float64Array(count).fill(70) };
   const duration = simulationDuration(c), steps = Math.ceil(duration / c.dt), stride = Math.max(1, Math.round(.025 / c.dt)), frames = Math.floor(steps / stride) + 1;
   const time = new Float32Array(frames), soma = new Float32Array(frames * count), ais = new Float32Array(frames * count), current = new Float32Array(frames * contacts.length), voltage = new Float32Array(frames * contacts.length), etaTrace = new Float32Array(frames * contacts.length);
   const polarization = contacts.map(() => 0), charge = contacts.map(() => ({ leading: Array(c.pulses).fill(0), recovery: Array(c.pulses).fill(0), net: 0, maxVoltage: 0, maxPolarization: 0, maxCurrent: 0 }));
+  const recorder = createRecorder(cable, leads, frames);
+  let previousDrive = 0;
   let clippedSteps = 0, onSteps = 0, peakDrive = 0, frame = 0;
   for (let step = 0; step <= steps; step++) {
     const t = step * c.dt, drive = c.amplitude * pulseAverage(t, c.dt, c), requested = c.electrodes.map(e => e.weight * drive);
@@ -111,11 +114,13 @@ export function runExperiment(input, report = () => {}) {
     });
     if (step % stride === 0) {
       time[frame] = t;
+      recorder.sample(frame, previousDrive);
       for (let i = 0; i < count; i++) { soma[frame * count + i] = cable.voltage[cable.root[i]]; ais[frame * count + i] = cable.voltage[cable.ais[i]]; }
       for (let j = 0; j < contacts.length; j++) { current[frame * contacts.length + j] = iface.delivered[j]; voltage[frame * contacts.length + j] = iface.initialTerminal[j]; etaTrace[frame * contacts.length + j] = oldPolarization[j]; }
       frame++;
     }
     if (step < steps) stepCable(cable, actualDrive, t + c.dt, state);
+    previousDrive = actualDrive;
     if (step % 100 === 0) report({ progress: .22 + .65 * step / steps, label: `Solving ${count.toLocaleString()} neurons · ${t.toFixed(1)} / ${duration.toFixed(1)} ms` });
   }
   report({ progress: .9, label: 'Mapping the field and measuring recruitment' });
@@ -124,5 +129,5 @@ export function runExperiment(input, report = () => {}) {
   const anatomy = { positions: new Float32Array(population.cells.length * 3), radii: new Float32Array(population.cells.length * 3) };
   population.cells.forEach((cell, i) => { anatomy.positions.set(cell.position, i * 3); anatomy.radii.set(cell.radii, i * 3); });
   const summary = { ...recruitment, solved: count, represented: population.cells.length, rejected: rejected.length, extreme: recruitment.invalid, clippedFraction: onSteps ? clippedSteps / onSteps : 0, netWeight: c.electrodes.reduce((s, e) => s + e.weight, 0), compartmentCount: cable.length, runtimeMs: Date.now() - started };
-  return { version: c.version, recruitmentValidity: RECRUITMENT_VALIDITY, config: c, anatomy, population: { count: population.cells.length, target: population.target, meanDiameter: population.meanDiameter, inhibitoryFraction: population.inhibitoryFraction, volume: population.volume, density: population.density, nearestMedian: population.nearestMedian, characteristicSpacing: population.characteristicSpacing }, samples: sampled, rejected, summary, bins, traces: { time, soma, ais, current, voltage, polarization: etaTrace, count, electrodes: contacts.length }, interfaces: charge.map((q, i) => ({ ...q, area: contactArea(c.electrodes[i]), phaseCharge: Math.max(...q.leading.map(Math.abs), ...q.recovery.map(Math.abs)), chargeDensity: Math.max(...q.leading.map(Math.abs), ...q.recovery.map(Math.abs)) / contactArea(c.electrodes[i]) * 100 })), field: fieldSlice(c, contacts, c.electrodes.map(e => e.weight * peakDrive)), peakDrive };
+  return { version: c.version, recruitmentValidity: RECRUITMENT_VALIDITY, config: c, anatomy, population: { count: population.cells.length, target: population.target, meanDiameter: population.meanDiameter, inhibitoryFraction: population.inhibitoryFraction, volume: population.volume, density: population.density, nearestMedian: population.nearestMedian, characteristicSpacing: population.characteristicSpacing }, samples: sampled, rejected, summary, bins, traces: { time, soma, ais, neuralUv: recorder.finish(sampled), current, voltage, polarization: etaTrace, count, electrodes: contacts.length }, interfaces: charge.map((q, i) => ({ ...q, area: contactArea(c.electrodes[i]), phaseCharge: Math.max(...q.leading.map(Math.abs), ...q.recovery.map(Math.abs)), chargeDensity: Math.max(...q.leading.map(Math.abs), ...q.recovery.map(Math.abs)) / contactArea(c.electrodes[i]) * 100 })), field: fieldSlice(c, contacts, c.electrodes.map(e => e.weight * peakDrive)), peakDrive };
 }
