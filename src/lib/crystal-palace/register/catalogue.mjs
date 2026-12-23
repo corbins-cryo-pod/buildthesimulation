@@ -6,8 +6,9 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {workflowIndex,probeCommands} from './workflows.mjs';
+import {instrumentDefinition,stationIds} from '../instrument-definitions.js';
+import {functionalAudit,roomInventory} from './functional-audit.mjs';
 
-const working='public/simulations/crystal-palace/working-models/';
 const root=process.cwd();
 const json=path=>JSON.parse(readFileSync(join(root,path),'utf8'));
 const hash=(value,type='sha256')=>createHash(type).update(value).digest('hex');
@@ -24,14 +25,14 @@ export function extendHistory(ledger,git=(...args)=>execFileSync('git',args,{
   const paths=new Map();
   for(const [id,asset] of Object.entries(ledger.assets)){
     paths.set(asset.path,asset.original);
-    paths.set(working+id+'.glb.gz',asset.installed);
+    paths.set('public'+instrumentDefinition(id).model,asset.installed);
   }
   if(!validSha(ledger.through))throw Error('Invalid equipment history base');
   let log;
   try{
     log=git('log','--reverse','--raw','--no-abbrev','--no-renames','--format=@%H %as %s',
       ledger.through+'..HEAD','--','public/equipment','public/equipment-assets',
-      'public/models/neuropixels-engineering/models',working);
+      'public/models/neuropixels-engineering/models','public/simulations/crystal-palace/working-models/');
   }catch{return false;}
   let meta;
   for(const line of log.split('\n')){
@@ -59,8 +60,8 @@ function assetInfo(path,versions,commit) {
   if(history.at(-1)?.blob!==blob)history.push({
     blob,msg:'Model changed in this build',sha:validSha(commit)?commit:null,date:null
   });
-  return {path,history,blob,bytes:file.length,sha256:hash(data),meshes:doc.meshes.length,
-    materials:doc.materials?.length||0,nodes:doc.nodes?.filter(n=>n.mesh!=null).length||0};
+  return {doc,info:{path,history,blob,bytes:file.length,sha256:hash(data),meshes:doc.meshes.length,
+    materials:doc.materials?.length||0,nodes:doc.nodes?.filter(n=>n.mesh!=null).length||0}};
 }
 
 export function catalogue(){
@@ -72,22 +73,22 @@ export function catalogue(){
   const scope=json('src/data/equipment-revisions.generated.json').records;
   const prototypes=json('src/data/equipment-prototypes-2026-11-27.json').devices;
   const updates=json('src/data/crystal-update.json').devices;
-  const packages=json('src/lib/crystal-palace/instrument-packages.json');
-  const masses=json('src/lib/crystal-palace/equipment-masses.json');
-  const parts=json('src/lib/crystal-palace/equipment-parts.json');
+  const rooms=roomInventory();
   const routes=workflowIndex();
   const targets=JSON.parse(execFileSync(process.execPath,[
     join(root,'src/lib/crystal-palace/register/targets.mjs')
   ],{encoding:'utf8',maxBuffer:4*1024*1024}));
   const items=equipment.map(r=>{
-    const id=r.id,history=ledger.assets[id],runtime=packages[id];
+    const id=r.id,history=ledger.assets[id],def=instrumentDefinition(id),runtime=def?.package;
     if(!history||!runtime)throw Error('Missing equipment history or Palace package for '+id);
-    const original=assetInfo(history.path,history.original,commit);
-    const installed=assetInfo(working+id+'.glb.gz',history.installed,commit);
+    const {info:original,doc:originalDoc}=assetInfo('public'+def.original,history.original,commit);
+    const {info:installed,doc:installedDoc}=assetInfo('public'+def.model,history.installed,commit);
+    const definition={routes:def.routes,assembly:def.assembly,key:def.key};
+    if(def.chassis)definition.chassis={limit:def.chassis.limit,required:def.chassis.required};
     const versions=new Set([...original.history,...installed.history].map(v=>v.blob)).size;
     const visits=routes.get(id)||[];
     const program=probeCommands(id,visits),benches=targets[id]||{};
-    const controls=Object.values(parts[id]||{}).map(p=>({name:p.label,type:p.type}));
+    const controls=Object.values(def.joints).map(p=>({name:p.label,type:p.type}));
     const preview=scope.find(t=>t.id===id),prototype=prototypes.find(t=>t.id===id);
     const update=updates.find(t=>t.id===id);
     const releases=[];
@@ -99,16 +100,23 @@ export function catalogue(){
     if(update)releases.push({type:'update',label:'Lab update',href:update.href,scope:update.scope});
     const summary={name:r.name,model:r.model,purpose:r.purpose,geometry:r.geometryStatus,
       simulation:r.simulationStatus,simulator:r.simulator,inputs:r.inputs,outputs:r.outputs};
+    const evidence={evidence:r.evidence,priority:r.priority,acceptance:r.acceptance,integration:r.integrationStatus};
+    // Keep the original six fingerprints comparable with saved v1 snapshots.
     const tracking={
       original:original.blob,installed:installed.blob,
       releases:fingerprint(releases),controls:fingerprint([runtime,program,controls,benches]),
-      workflows:fingerprint(visits),record:fingerprint([summary,masses[id]])
+      workflows:fingerprint(visits),record:fingerprint([summary,def.mass]),
+      definition:fingerprint([definition,def.joints,evidence,def.chassis?.select.toString()])
     };
-    return {id,...summary,original,installed,versions,controls,program,visits,releases,benches,
-      revision:runtime.sha256,mass:masses[id],tracking};
+    const item={id,...summary,...evidence,original,installed,versions,controls,program,visits,releases,benches,
+      revision:runtime.sha256,mass:def.mass,tracking,definition};
+    item.audit=functionalAudit(item,{originalDoc,installedDoc,rooms});
+    tracking.audit=fingerprint(item.audit);
+    return item;
   }).sort((a,b)=>a.id.localeCompare(b.id));
   const ids=new Set(items.map(t=>t.id));
-  for(const id of [...Object.keys(ledger.assets),...routes.keys()]){
+  if(items.length!==ids.size)throw Error('Duplicate equipment station');
+  for(const id of [...stationIds,...Object.keys(ledger.assets),...routes.keys(),...rooms.keys()]){
     if(!ids.has(id))throw Error('Unmatched equipment station '+id);
   }
   return {schema:1,through:ledger.through,hasHistory,releases:ledger.releases,zones,items};

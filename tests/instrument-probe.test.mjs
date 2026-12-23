@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group} from 'three';
-import {createProbeOperator} from '../src/lib/crystal-palace/instrument-probe.js';
+import {commandsFor,createProbeOperator} from '../src/lib/crystal-palace/instrument-probe.js';
 import {lines} from '../public/simulations/foundry/probe-catalog.js';
+import {bondPair} from '../public/simulations/foundry/probe-native-map.js';
 
 function fixture(names=[]){
   const events=[],buttons=names.map(id=>({el:{id,tagName:'BUTTON'},caption:id,run(index){
@@ -178,4 +179,47 @@ test('An external workpiece drawer cannot start an independent cabinet exercise'
   assert.equal(probe.step('run','dry').ok,false);
   assert.equal(probe.panel(),false);
   assert.deepEqual(events,[]);
+});
+
+test('08-02 transfers one 64D span through the native form and captures both targets with the lifter',async()=>{
+  const pair=bondPair(64,'top');
+  const buttons=commandsFor('08-02').map(a=>a.command).filter(k=>k.startsWith('a-'));
+  for(const scenario of ['valid','stale','blocked']){
+    const {probe,doc,untilDone}=fixture(buttons);
+    const number=()=>({type:'number',min:'',max:'',dispatchEvent(){}});
+    const aims=[];
+    let submissions=0;
+    const fields={
+      status:{dataset:{error:'false'}},dimensions:{requestSubmit(){submissions++;}},
+      'c-sampleId':{},'c-spanUm':number(),'c-blockHeightUm':number(),
+      plan:{width:740,height:305,getBoundingClientRect:()=>({x:17,y:21,width:370,height:152.5}),
+        onclick({clientX,clientY}){
+          aims.push([(clientX-17)*2,(clientY-21)*2]);
+          if(scenario==='blocked')fields.status.dataset.error='true';
+        }}
+    };
+    doc.defaultView={Event};doc.getElementById=id=>fields[id];
+    probe.attach('08-02','Bonder',{kind:'native'},{serial:'CP-03-X',channel:scenario==='stale'?1:64,pair});
+    probe.step('run','register');await untilDone();
+    const {actions,state}=probe.status();
+    if(scenario==='stale'){
+      assert.equal(state,'error');assert.equal(submissions,0);assert.deepEqual(aims,[]);continue;
+    }
+    assert.equal(submissions,1);
+    assert.equal(fields['c-sampleId'].value,'CP-03-X-CH64');
+    assert.equal(fields['c-spanUm'].valueAsNumber,pair.spanUm);
+    assert.equal(fields['c-blockHeightUm'].valueAsNumber,0);
+    if(scenario==='blocked'){
+      assert.equal(state,'error');assert.equal(aims.length,1);assert.equal(actions.at(-1).command,'aim/A');continue;
+    }
+    assert.equal(state,'ready');
+    const distance=pair.spanUm*275/(pair.spanUm+240);
+    assert.equal(aims.length,2);
+    for(const [i,[x,y]] of aims.entries()){
+      assert.ok(Math.abs(x-370-(i?distance:-distance))<1e-6);assert.equal(y,165);
+    }
+    assert.deepEqual(actions.slice(3).map(a=>a.command),['pair/64d',
+      'aim/A','a-lifter-0-4','a-record-1-5','a-lifter-0-4',
+      'aim/B','a-lifter-0-4','a-record-1-5','a-lifter-0-4','a-evaluate-2-0']);
+  }
 });

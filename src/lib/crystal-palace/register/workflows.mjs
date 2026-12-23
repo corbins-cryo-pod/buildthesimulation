@@ -1,10 +1,6 @@
 // Build-only projection of the same stop lists, fit decisions and mounts used in VR.
-import {itineraries,pilotItineraries} from '../culture/routes.js';
-import {foundryPaths} from '../foundry/layout.js';
-import {assemblyPaths} from '../assembly/layout.js';
-import {interfacePaths} from '../interface/layout.js';
-import {imagingPaths} from '../imaging/layout.js';
-import {reliabilityPaths} from '../reliability/layout.js';
+import {itineraries} from '../culture/routes.js';
+import {stationIds,instrumentDefinition} from '../instrument-definitions.js';
 import {phaseFixtures} from '../foundry/probe-fixtures.js';
 import {commandsFor} from '../instrument-probe.js';
 import {lines} from '../../../../public/simulations/foundry/probe-catalog.js';
@@ -12,11 +8,6 @@ import {nativeStep} from '../../../../public/simulations/foundry/probe-native-ma
 import {adapterName} from '../../../../public/simulations/foundry/probe-adapter.js';
 import {drawerName} from '../../../../public/simulations/foundry/probe-drawer.js';
 
-const groups = [
-  ['Phase I',pilotItineraries], ['Phase II',foundryPaths], ['Phase III',assemblyPaths],
-  ['Phase IV',interfacePaths], ['Phase V',imagingPaths], ['Phase VI',reliabilityPaths],
-  ['Tour',itineraries]
-];
 const stationUrl='/simulations/crystal-palace/?route=';
 export function workflowIndex() {
   const byStation = new Map();
@@ -24,13 +15,14 @@ export function workflowIndex() {
     if(!byStation.has(id)) byStation.set(id,[]);
     byStation.get(id).push(item);
   }
-  for (const [group,paths] of groups) {
-    for (const [key,title,stops] of paths) {
+  for(const id of stationIds){
+    for(const visit of instrumentDefinition(id).routes)add(id,visit);
+  }
+  for(const [key,title,stops] of itineraries){
       stops.forEach(([id,task],i)=>add(id,{
-        group,key,title,task,stop:i+1,total:stops.length,
-        kind:group==='Tour'?'tour':'phase',href:stationUrl+key+'&stop='+(i+1)
+        group:'Tour',key,title,task,stop:i+1,total:stops.length,
+        kind:'tour',href:stationUrl+key+'&stop='+(i+1)
       }));
-    }
   }
   for(const line of lines) {
     line.steps.forEach((step,i)=>{

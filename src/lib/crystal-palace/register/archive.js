@@ -1,4 +1,5 @@
-import {activity,baselineKey,changes,inventoryCSV,kinds,labels,matches,readSnapshot,routeCount,searchTerms,snapshot} from './records.js';
+import {activity,assemblies,auditLabels,baselineKey,changes,inventoryCSV,kinds,labels,matches,
+  priorityOrder,probeStops,readSnapshot,routeCount,searchTerms,snapshot,stopsCSV} from './records.js';
 
 const repo='corbins-cryo-pod/buildthesimulation';
 const git='https://github.com/'+repo;
@@ -42,6 +43,111 @@ function groupVisits(visits){
     out.get(v.key).push(v);
   }
   return out;
+}
+const assemblyNotes={
+  hybrid:'The installed chassis carries the phase workbench’s simulated controls and mechanisms. The exercise adds these parts for training.',
+  phase:'The station uses its authored workbench assembly during phase routes.',
+  installed:'This station has an installed model and no phase workbench.'
+};
+function targetCounts(a){
+  return [['controls','control'],['slots','seat'],['screens','screen'],['objects','item']]
+    .map(([key,label])=>a[key]+' '+label+(a[key]===1?'':'s')).join(' · ');
+}
+function stopCounts(stops){
+  const count=kind=>stops.filter(v=>v.kind===kind).length;
+  return 'Original receiver '+count('native')+' · Fixture '+count('fixture')+' · Record only '+count('record');
+}
+function auditLedger(el,items,route,choose,urlState){
+  const ledger=el('ledger'),select=el('probe'),steps=el('steps');
+  const stops=probeStops(items),groups=groupVisits(stops);
+  const sum=key=>format(items.reduce((n,r)=>n+r.audit[key],0));
+  const checked=items.filter(r=>r.audit.packageValid===true).length;
+  const skipped=items.reduce((n,r)=>n+(r.audit.receivers==null?r.audit.native:0),0);
+  const count=assembly=>items.filter(r=>r.definition?.assembly===assembly).length;
+  el('overview').textContent=checked+' / '+items.length+' program checks passed · '+stops.length+' Foundry stops · '+stopCounts(stops);
+  el('checks').append(field('Assemblies',count('hybrid')+' joined · '+count('phase')+' phase specific · '+count('installed')+' installed only'),
+    field('Mesh addresses',sum('bound')+' of '+sum('parts')+' unique'),
+    field('Room motion',sum('joints')+' of '+items.reduce((n,r)=>n+r.controls.length,0)+' joints passed travel and restore'),
+    field('Phase targets',sum('controls')+' controls · '+sum('slots')+' seats · '+sum('screens')+' screens · '+sum('objects')+' items'),
+    field('Bench state',items.filter(({audit:a})=>a.clock&&a.saveRestore&&a.revisionGuard&&a.conflictGuard).length+' of '+items.length+' passed clock, save, revision and conflict checks'),
+    field('Receivers',sum('receivers')+' of '+sum('native')+' stops matched model landmarks and seating paths. '+
+      (skipped?skipped+' unchecked. ':'')+sum('adapters')+' use an adapter.'),
+    field('Record only',sum('handoffs')+' outside or unassigned · '+sum('reviews')+' review · '+sum('incompatible')+' incompatible'));
+  const options=(name,labels,kind,match)=>{
+    const group=tag('optgroup');group.label=name;
+    for(const [key,label] of Object.entries(labels)){
+      const n=items.filter(r=>match(r)===key).length;
+      const value=kind+'-'+key;
+      if(kind==='audit'){
+        const b=button(label,()=>choose({show:value,sort:'review'}));
+        b.append(tag('b',n));b.disabled=!n;el('priorities').append(b);
+      }
+      if(n)group.append(new Option(label+' ('+n+')',value));
+    }
+    el('show').append(group);
+  };
+  options('Primary finding',auditLabels,'audit',r=>r.audit.status);
+  options('Station assembly',assemblies,'assembly',r=>r.definition?.assembly);
+  for(const [key,[v]] of groups)select.add(new Option(v.title,key));
+  select.value=groups.has(route)?route:groups.has('03')?'03':select.options[0].value;
+  function draw(){
+    const entries=groups.get(select.value);
+    el('breakdown').textContent=entries.length+' stops · '+stopCounts(entries);
+    steps.replaceChildren();steps.scrollTop=0;
+    for(const v of entries){
+      const row=button('',()=>choose({route:v.key,id:v.id}));
+      row.append(tag('span',v.stop,'ia-mono'),tag('b',v.id),tag('span',v.task),
+        tag('span',kinds[v.kind],'ia-'+v.kind),tag('small',v.mount||v.name));
+      steps.append(row);
+    }
+    el('resume').href=entries[0].href;
+  }
+  const download=(name,list)=>file('foundry-'+name+'.csv','\uFEFF'+stopsCSV(list),'text/csv;charset=utf-8');
+  el('reference').onclick=()=>{
+    ledger.open=true;select.value='03';draw();urlState();select.focus({preventScroll:true});
+    (window.innerWidth<=1000?select:ledger).scrollIntoView({block:'start'});
+  };
+  el('steps-csv').onclick=()=>download(select.value,groups.get(select.value));
+  el('all-csv').onclick=()=>download('all-stops',stops);
+  select.onchange=()=>{draw();urlState();};
+  ledger.ontoggle=urlState;draw();ledger.hidden=false;
+}
+function renderAudit(r,pane,inspect,open){
+  const a=r.audit,d=r.definition;
+  const verdict=v=>v==null?'Unavailable':v?'Passed':'Failed';
+  const hasPhase=Object.keys(r.benches).length>0;
+  const title=tag('div',null,'ia-audit-title');
+  title.append(tag('h3',auditLabels[a.status],a.status==='error'?'ia-alert':''),
+    tag('span',[r.priority,r.evidence&&'Evidence grade '+r.evidence].filter(Boolean).join(' · '),'ia-code'));
+  pane.append(title);
+  if(a.findings.length){
+    const list=tag('ul',null,'ia-findings');
+    for(const line of a.findings)list.append(tag('li',line));
+    pane.append(list);
+  }
+  const actions=tag('div',null,'ia-inline');
+  if(hasPhase)actions.append(button('Locate phase controls',()=>inspect('phase',null),'ia-under'));
+  if(r.visits.length)actions.append(button('Inspect workflow stops',()=>open('workflows'),'ia-under'));
+  actions.append(button('Compare model files',()=>inspect('compare',null),'ia-under'));
+  pane.append(actions);
+  const pair=tag('div',null,'ia-pair'),station=tag('div',null,'ia-card'),checks=tag('div',null,'ia-card');
+  pair.append(station,checks);pane.append(pair);
+  station.append(tag('h3',assemblies[d?.assembly]||'Station'));
+  if(d)station.append(tag('p',assemblyNotes[d.assembly]));
+  station.append(field('Geometry',format(a.bound)+' of '+format(a.parts)+' mesh addresses unique · '+r.installed.materials+' installed materials'),
+    field('Phase I–VI',hasPhase?targetCounts(a):'No phase targets'),
+    field('Foundry',a.native+a.fixture+a.record?stopCounts(r.visits):'No probe stops'),
+    field('Panel',a.commands?a.commands+' mapped probe commands':'No mapped probe commands'));
+  if(d?.chassis)station.append(field('Chassis',d.chassis.required.length+' required landmarks · '+verdict(a.chassis)));
+  if(a.native)station.append(field('Receivers',a.receivers==null?'Unavailable':a.receivers+' of '+a.native+' matched · '+a.adapters+' with an adapter'));
+  checks.append(tag('h3','Build checks'),
+    field('Program checks',verdict(a.packageValid)+' · '+a.dispatch+' command '+(a.dispatch===1?'hook':'hooks')),
+    field('Geometry','Meshes · '+verdict(a.geometryValid)+' / Room · '+verdict(a.room)+' / Placement · '+verdict(a.placed)),
+    field('Motion',r.controls.length?a.joints+' of '+r.controls.length+' joints passed · '+a.grips+' grip viewpoints':'No room joints specified'),
+    field('Session','Clock · '+verdict(a.clock)+' / Restore · '+verdict(a.saveRestore)+' / Revision guard · '+verdict(a.revisionGuard)+' / Save conflict · '+verdict(a.conflictGuard)));
+  pane.append(tag('p','Checks cover model structure, program identity, control registration and simulated state recovery. Physical accuracy, headset reach and real instrument behavior require separate validation.','ia-note'));
+  if(r.simulation)pane.append(field('Original simulator',r.simulation));
+  if(r.acceptance)pane.append(field('Proposed acceptance test',r.acceptance));
 }
 function renderVersions(r,data,pane,inspect){
   const n=Object.keys(r.benches).length;
@@ -104,7 +210,32 @@ function renderActivity(r,pane,status){
   pane.append(tag('p','This browser only. These entries come from retained bench events and saved work orders. Actions without a station ID or a clear match are excluded.','ia-note'));
   if(status.unavailable)pane.append(tag('p','Browser storage is unavailable.'));
   if(status.invalid)pane.append(tag('p','Unreadable saves skipped · '+status.invalid));
-  if(!r.events.length)pane.append(tag('p','No saved interactions found for this station.'));
+  const history=tag('section');
+  const load=button('Show previous runs',async()=>{
+    load.disabled=true;
+    try{
+      const {previousRuns}=await import('../instrument-history.js');
+      const runs=await previousRuns(r.id);
+      if(!history.isConnected)return;
+      history.replaceChildren(tag('h3','Previous runs · '+runs.length));
+      if(!runs.length)history.append(tag('p','No previous runs saved for this station.','ia-note'));
+      for(const run of runs){
+        const card=tag('div',null,'ia-entry');
+        const title=r.visits.find(v=>v.key===run.route)?.title||run.route||'Instrument bench';
+        card.append(tag('strong',[title,run.serial].filter(Boolean).join(' · ')),
+          tag('div',new Date(run.at).toLocaleString()+' · '+run.events+(run.events===1?' event':' events'),'ia-code'),
+          button('Download run JSON ↓',()=>file('run-'+r.id+'-'+run.at.replace(/[^0-9T-]/g,'')+'.json',
+            JSON.stringify(run.snapshot,null,2),'application/json'),'ia-under'));
+        history.append(card);
+      }
+    }catch{
+      load.disabled=false;
+      history.replaceChildren(load,tag('p','Previous runs are unavailable. Check browser storage and try again.','ia-alert'));
+    }
+  },'ia-under');
+  history.append(load);
+  pane.append(history,tag('h3','Current saves'));
+  if(!r.events.length)pane.append(tag('p','No current interactions found for this station.'));
   for(const e of r.events){
     const div=tag('div',null,'ia-entry');
     div.append(tag('strong',e.title),tag('div',[e.serial,e.note].filter(Boolean).join(' · '),'ia-code'));
@@ -145,6 +276,10 @@ function renderFiles(r,pane){
     pane.append(links);
   }
   pane.append(field('Room package SHA-256',r.revision));
+  if(r.definition?.chassis)pane.append(field('Required chassis parts',r.definition.chassis.required.join(' · ')),
+    field('Support height limit',format(1000*r.definition.chassis.limit)+' mm'));
+  if(r.definition)pane.append(field('Station assembly',assemblies[r.definition.assembly]),
+    field('Bench save key',r.definition.key),field('Station fingerprint',r.tracking.definition));
 }
 
 export async function start(root){
@@ -166,9 +301,13 @@ export async function start(root){
   }
   try{storage=window.localStorage;baseline=readSnapshot(storage.getItem(baselineKey));}catch{}
   const items=data.items,byId=new Map(items.map(r=>[r.id,r]));
+  const audited=items.every(r=>r.audit);
   let id=byId.has(params.get('id'))?params.get('id'):'02-01';
-  let mode=['original','installed','compare','phase'].includes(params.get('view'))?params.get('view'):'original';
-  let tab=['workflows','files','activity'].includes(params.get('tab'))?params.get('tab'):'versions';
+  let mode=['original','installed','compare','phase'].includes(params.get('view'))?params.get('view'):params.has('revision')?'original':'installed';
+  let tab=['versions','workflows','files','activity'].includes(params.get('tab'))?params.get('tab'):audited?'audit':'versions';
+  // During a rolling deployment the previous static index can still be cached.
+  root.querySelector('[data-tab="audit"]').hidden=!audited;
+  el('sort').querySelector('[value="review"]').disabled=!audited;
   let benchKey=params.get('bench');
   el('overlay').checked=params.get('pair')==='1';
   let archive=null,shown=[],recent,selected,loaded='',wire=false;
@@ -197,11 +336,22 @@ export async function start(root){
     for(const [key,[v]] of routes)if(v.group===group)g.append(new Option(v.title,key));
     el('route').append(g);
   }
+  el('reference').hidden=!audited;
+  if(audited)auditLedger(el,items,params.get('audit')||params.get('route'),choice=>{
+    el('ledger').open=false;
+    for(const key of filters)el(key).value=choice[key]||(key==='sort'?'id':'');
+    tab=choice.route?'workflows':'audit';mode='installed';archive=null;id=choice.id||'';
+    update(true);browse(false);
+    el('detail').scrollIntoView({block:'start'});
+    el('detail').focus({preventScroll:true});
+  },urlState);
+  if(audited&&el('probe').value===params.get('audit'))el('ledger').open=true;
   for(const k of filters){
     const field=el(k),p=params.get(k);
     if(p&&(k==='q'||Array.from(field.options).some(o=>!o.disabled&&o.value===p)))field.value=p;
     field.addEventListener(k==='q'?'input':'change',()=>{
       if(k==='route'&&field.value){tab='workflows';benchKey=field.value;}
+      if((k==='show'&&/^(audit|assembly)-/.test(field.value))||(k==='sort'&&field.value==='review'))tab='audit';
       if(k==='show'&&field.value==='activity')tab='activity';
       if(k==='show'&&['native','fixture','record','phase','tour'].includes(field.value))tab='workflows';
       update(true);
@@ -211,8 +361,9 @@ export async function start(root){
     const u=new URL(location.href);
     u.search='';
     if(id)u.searchParams.set('id',id);
-    if(mode!=='original')u.searchParams.set('view',mode);
-    if(tab!=='versions')u.searchParams.set('tab',tab);
+    if(el('ledger').open)u.searchParams.set('audit',el('probe').value);
+    if(mode!=='installed'||archive)u.searchParams.set('view',mode);
+    if(tab!=='audit')u.searchParams.set('tab',tab);
     if(archive)u.searchParams.set('revision',archive.sha);
     if(mode==='phase'){
       u.searchParams.set('bench',benchKey);
@@ -279,7 +430,7 @@ export async function start(root){
     if(!r)return;
     const phases=[...groupVisits(r.visits.filter(v=>v.kind==='phase')).values()].map(g=>g[0]);
     root.querySelector('[data-mode="phase"]').hidden=!phases.length;
-    if(!phases.length&&mode==='phase')mode='original';
+    if(!phases.length&&mode==='phase')mode='installed';
     el('fixturebar').hidden=mode!=='phase';
     if(phases.length){
       const active=phases.find(v=>v.key===benchKey)||phases.find(v=>v.key===el('route').value||v.group===el('route').value)||phases[0];
@@ -301,7 +452,7 @@ export async function start(root){
       link('Instrument record','/simulations/equipment/'+r.id+'/'),
       link('Foundry atlas','/simulations/foundry/atlas/#equipment='+r.id)
     );
-    const tabs={versions:'Versions '+r.versions,workflows:'Workflows '+routeCount(r),
+    const tabs={audit:'Audit',versions:'Versions '+r.versions,workflows:'Workflows '+routeCount(r),
       activity:'Local activity '+r.events.length,files:'File details'};
     for(const b of all('[data-tab]')){
       b.textContent=tabs[b.dataset.tab];b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
@@ -310,6 +461,7 @@ export async function start(root){
     display(r);
     pane.replaceChildren();
     if(r.changes.length)pane.append(tag('p','Since snapshot · '+r.changes.map(k=>eventNames[k]).join(', '),'ia-alert'));
+    if(tab==='audit')renderAudit(r,pane,inspect,next=>{tab=next;render();});
     if(tab==='versions')renderVersions(r,data,pane,inspect);
     if(tab==='workflows')renderWorkflows(r,pane,el('route').value);
     if(tab==='activity')renderActivity(r,pane,recent);
@@ -342,6 +494,7 @@ export async function start(root){
   function update(resetScroll=false){
     const f=Object.fromEntries(filters.map(k=>[k,el(k).value]));
     shown=items.filter(r=>matches(r,f));
+    if(f.sort==='review')shown.sort(priorityOrder);
     if(f.sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name));
     if(f.sort==='versions')shown.sort((a,b)=>b.versions-a.versions);
     if(f.sort==='visits')shown.sort((a,b)=>b.visits.length-a.visits.length);
@@ -352,8 +505,9 @@ export async function start(root){
     for(const r of shown){
       const b=button('',()=>select(r,true));b.dataset.id=r.id;
       const name=tag('span',r.name);name.append(tag('small',r.model));
+      if(audited)name.append(tag('small',auditLabels[r.audit.status],'ia-mark ia-'+r.audit.status));
       b.append(tag('b',r.id),name,tag('em',r.versions));
-      b.setAttribute('aria-label',r.id+' '+r.name+', '+r.versions+' model versions');
+      b.setAttribute('aria-label',r.id+' '+r.name+', '+r.versions+' model versions'+(audited?', '+auditLabels[r.audit.status]:''));
       if(r.changes.length){b.classList.add('ia-changed');b.title='Changed since snapshot';}
       list.append(b);
     }
@@ -366,19 +520,20 @@ export async function start(root){
     const removed=Object.keys(baseline?.stations||{}).filter(k=>!byId.has(k));
     el('baseline').textContent=baseline?[
       imported?'Imported':'Saved here',new Date(baseline.at).toLocaleString(),rows.length+' stations changed',
-      removed.length?removed.length+' removed':''
+      removed.length?removed.length+' removed':'',
+      audited&&Object.values(baseline.stations).some(s=>!s.audit)?'Earlier snapshot · no audit comparison for untracked entries':''
     ].filter(Boolean).join(' · '):'No reference saved yet.';
     el('save').textContent=baseline?'Replace saved snapshot':'Save snapshot';
     el('diff').replaceChildren();
     for(const r of rows){
       const b=button(r.id+' · '+r.name,()=>{
-        id=r.id;archive=null;tab='versions';dialog.close();reset();
+        id=r.id;archive=null;tab=audited&&r.changes.some(k=>['audit','definition'].includes(k))?'audit':'versions';dialog.close();reset();
         el('detail').scrollIntoView({block:'start'});
       },'ia-under');
       const card=tag('div',null,'ia-entry');card.append(b);
       for(const k of r.changes){
         const before=baseline.stations[r.id]?.[k];
-        card.append(field(eventNames[k],before?before.slice(0,10)+' → '+r.tracking[k].slice(0,10):'Added'));
+        card.append(field(eventNames[k],before?before.slice(0,10)+' → '+(r.tracking[k]?.slice(0,10)||'Untracked'):'Added'));
       }
       el('diff').append(card);
     }

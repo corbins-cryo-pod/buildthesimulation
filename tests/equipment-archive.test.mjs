@@ -53,7 +53,7 @@ test('original receivers, fixtures, reviews and camera links are independently a
   assert.equal(new Set(stops.filter(v=>v.kind==='phase').map(v=>v.key)).size,22);
   const probes=stops.filter(v=>v.group==='Foundry');
   assert.equal(new Set(probes.map(v=>v.key)).size,29);
-  assert.deepEqual(['native','fixture','record'].map(k=>probes.filter(v=>v.kind===k).length),[49,174,123]);
+  assert.deepEqual(['native','fixture','record'].map(k=>probes.filter(v=>v.kind===k).length),[72,159,115]);
   assert.equal(new Set(probes.map(v=>v.key+'/'+v.stop)).size,346);
   for(const s of stops){
     assert.ok(s.title&&s.task&&s.stop>=1&&s.stop<=s.total);
@@ -63,7 +63,9 @@ test('original receivers, fixtures, reviews and camera links are independently a
   const aligner=unit('02-01');
   assert.ok(aligner.program.some(([phase,key])=>phase==='load'&&key==='mask'));
   assert.equal(aligner.visits.find(v=>v.key==='03').kind,'native');
-  assert.equal(unit('08-02').visits.find(v=>v.key==='03').mount,'Phase III fixture');
+  const wire=unit('08-02').visits.find(v=>v.key==='03');
+  assert.equal(wire.kind,'native');assert.match(wire.mount,/K&S dry XY workholder/);
+  assert.equal(unit('08-10').visits.find(v=>v.key==='03').mount,'Phase III fixture');
   assert.ok(routeCount(aligner)<aligner.visits.length);
 });
 test('snapshots detect per-station changes separately, without lab data',()=>{

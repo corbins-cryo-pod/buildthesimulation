@@ -1,6 +1,7 @@
 // 02-01 / 02-03. The footprints and motion directions follow the Palace
 // register. The close-up fixtures, operator panels and field views are
 // teaching assemblies. The front edge of each machine is local z = 0.
+import {support} from '../instrument-chassis.js';
 import {hardware,joint,paint} from '../culture/fixtures-geometry.js';
 import {drawPattern,makePattern} from './pattern.js';
 
@@ -10,30 +11,30 @@ const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const signed=x=>(x>0?'+':'')+x;
 const mint='#91edd8',cream='#fff1d7',blue='#133037',yellow='#ffbe6c';
 
-function enclosure(h,p,laser) {
+function enclosure(h,p,laser,base) {
   const {disc,box,steel,dark,enamel,text}=h;
   const w=laser?2.71:1.173,d=laser?1.361:1.015;
   const cover=laser?paint('MLA enclosure',0xe3e1da):enamel;
   const trim=laser?paint('Writer trim',0x17678c):h.blue;
   // Isolation frame, levelling feet and lower utility bay.
   for(const x of [w/2-.105,-w/2+.105])for(const z of [-.12,-d+.12]){
-    disc(p,dark,x,.012,z,.05,.024);
-    disc(p,steel,x,.055,z,.026,.069);
+    disc(base,dark,x,.012,z,.05,.024);
+    disc(base,steel,x,.055,z,.026,.069);
   }
-  box(p,dark,0,.102,-d*.5,w-.111,.087,d-.14,.009);
-  box(p,cover,0,.511,-d*.5,w-.049,.756,d-.044,.013);
-  box(p,dark,0,.533,-.022,w-.075,.671,.01);
+  box(base,dark,0,.102,-d*.5,w-.111,.087,d-.14,.009);
+  box(base,cover,0,.511,-d*.5,w-.049,.756,d-.044,.013);
+  box(base,dark,0,.533,-.022,w-.075,.671,.01);
   const count=laser?6:3,div=(w-.08)/count;
   for(let i=0;i<count;i++){
     const x=div*(i-(count-1)/2);
-    box(p,cover,x,.533,-.015,div-.005,.667,.014,.004);
-    disc(p,steel,x+div/2-.058,.774,-.007,.019,.007,half);
-    box(p,dark,x+div/2-.058,.774,-.003,.013,.004,.002);
+    box(base,cover,x,.533,-.015,div-.005,.667,.014,.004);
+    disc(base,steel,x+div/2-.058,.774,-.007,.019,.007,half);
+    box(base,dark,x+div/2-.058,.774,-.003,.013,.004,.002);
     if(i===0||i===count-1)
-      for(let k=0;k<9;k++)box(p,dark,x,.259+k*.016,-.007,div*.65,.006,.003);
+      for(let k=0;k<9;k++)box(base,dark,x,.259+k*.016,-.007,div*.65,.006,.003);
   }
-  box(p,trim,0,.881,-d*.5,w,.038,d,.008);
-  box(p,dark,0,.917,-d*.5,w-.01,.038,d-.01,.008);
+  box(base,trim,0,.881,-d*.5,w,.038,d,.008);
+  box(base,dark,0,.917,-d*.5,w-.01,.038,d-.01,.008);
   // A separate overhead head and a rear wall set back from the load aperture.
   box(p,cover,0,1.22,-d/2-.25,w-.035,.568,d-.5,.016);
   box(p,dark,axis,1.211,-.48,.547,.563,.034);
@@ -360,7 +361,7 @@ function fieldDisplay(canvas,laser,w,tool,revision,drawing,dx,dy,mask,moving){
 function build(api,id,front,laser){
   const p=joint(api.stations[id],laser?'MLA 150':'MA6',0,0,front);
   const h=hardware();
-  enclosure(h,p,laser);
+  enclosure(h,p,laser,support(api,id,p,0,front));
   const move=stages(api,h,p,id,laser),panel=consolePanel(api,h,p,id,laser);
   h.flush();
   let position,last='';

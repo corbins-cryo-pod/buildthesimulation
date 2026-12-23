@@ -3,7 +3,7 @@ import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/instrument-archive.css';
 ---
 <Layout pageTitle="Equipment model archive" compactHeader={true} wide={true}
-  description="Inspect the original and installed 3D models, changes and workflow history for each instrument in the Simulation Laboratory.">
+  description="Compare original and installed models, inspect equipment checks and trace how each instrument handles workpieces in the Simulation Laboratory.">
   <article id="instrument-archive">
     <header class="ia-title">
       <div>
@@ -11,9 +11,35 @@ import '../../../styles/instrument-archive.css';
         <h1>Model archive</h1>
       </div>
       <div class="ia-stats" id="ia-stats"></div>
-      <button type="button" id="ia-tracking">Track changes</button>
+      <div class="ia-track-tools">
+        <button id="ia-reference" hidden>Masmanidis 64D audit</button>
+        <button type="button" id="ia-tracking">Track changes</button>
+      </div>
     </header>
     <div id="ia-loading" role="status">Opening the equipment register…</div>
+    <details id="ia-ledger" hidden>
+      <summary><b>Equipment audit</b> <span id="ia-overview"></span></summary>
+      <div class="ia-ledger-body">
+        <div>
+          <h3>Station checks</h3>
+          <div id="ia-checks"></div>
+          <p class="ia-note">Each station appears under its first finding in review order. Select a finding to inspect those stations.</p>
+          <div id="ia-priorities"></div>
+        </div>
+        <div>
+          <h3>Foundry routes</h3>
+          <select id="ia-probe" aria-label="Inspect a Foundry route"></select>
+          <div id="ia-breakdown" aria-live="polite"></div>
+          <div id="ia-steps" tabindex="0" role="region" aria-label="Ordered Foundry stops"></div>
+          <div class="ia-inline">
+            <a id="ia-resume">Open in lab ↗</a>
+            <button id="ia-steps-csv" class="ia-under">Export route CSV ↓</button>
+            <button id="ia-all-csv" class="ia-under">Export all stops ↓</button>
+          </div>
+          <p class="ia-note">Select a station to inspect it. Open in lab resumes its saved work order or starts at the first stop.</p>
+        </div>
+      </div>
+    </details>
     <div hidden id="ia-app">
       <aside aria-label="Instrument index">
         <button id="ia-browse" aria-expanded="false">Find equipment</button>
@@ -26,7 +52,7 @@ import '../../../styles/instrument-archive.css';
           <select id="ia-route" aria-label="Workflow"><option value="">All workflows</option></select>
           <select id="ia-show" aria-label="History or interaction">
             <option value="">All instruments</option><option value="history">Earlier model files</option>
-            <option value="changed">Changed since snapshot</option><option value="activity">With local activity</option>
+            <option value="changed">Changed since snapshot</option><option value="activity">Current local saves</option>
             <option value="native">Original receiver</option><option value="fixture">Added or shared fixture</option>
             <option value="record">Record-only steps</option><option value="phase">Phase routes</option>
             <option value="unmapped">No phase or probe route</option><option value="tour">Camera tours</option>
@@ -34,12 +60,12 @@ import '../../../styles/instrument-archive.css';
         </div>
         <div class="ia-count">
           <output id="ia-count"></output>
-          <select id="ia-sort" aria-label="Sort instruments"><option value="id">Station ID</option><option value="name">Name</option><option value="versions">Most versions</option><option value="visits">Most visits</option></select>
+          <select id="ia-sort" aria-label="Sort instruments"><option value="id">Station ID</option><option value="review">Audit priority</option><option value="name">Name</option><option value="versions">Most versions</option><option value="visits">Most visits</option></select>
         </div>
         <div id="ia-list" aria-label="Matching instruments"></div>
         <div class="ia-indexfoot"><span>Right column · versions</span><button id="ia-csv">Export CSV ↓</button></div>
       </aside>
-      <section class="ia-detail" id="ia-detail">
+      <section class="ia-detail" id="ia-detail" tabindex="-1">
         <header>
           <div><div class="ia-code" id="ia-code"></div><h2 id="ia-name"></h2><div id="ia-model"></div></div>
           <div class="ia-arrows"><button aria-label="Previous instrument" id="ia-prev">←</button><button aria-label="Next instrument" id="ia-next">→</button></div>
@@ -47,7 +73,7 @@ import '../../../styles/instrument-archive.css';
         <div class="ia-view" id="ia-view">
           <div class="ia-viewbar">
             <div class="ia-group" aria-label="Model view">
-              <button data-mode="original">Original</button><button data-mode="installed">Installed</button><button data-mode="compare">Compare</button><button data-mode="phase" hidden>Phase bench</button>
+              <button data-mode="installed">Installed</button><button data-mode="original">Original</button><button data-mode="compare">Compare</button><button data-mode="phase" hidden>Phase bench</button>
             </div>
             <div class="ia-group">
               <button id="ia-wire" aria-pressed="false">Wireframe</button>
@@ -63,7 +89,7 @@ import '../../../styles/instrument-archive.css';
             <canvas aria-label="Orbit the equipment model. Select a component to identify it."></canvas>
             <div id="ia-plates"></div>
             <output id="ia-pick"></output>
-            <div role="status" hidden id="ia-fallback">3D rendering is unavailable. You can still inspect versions, files and workflows below.</div>
+            <div role="status" hidden id="ia-fallback">3D rendering is unavailable. You can still inspect checks, files and workflows below.</div>
           </div>
           <div class="ia-views">
             <div class="ia-group">
@@ -78,7 +104,7 @@ import '../../../styles/instrument-archive.css';
         <div id="ia-scale">Model bounds in width × height × depth. Views are fitted independently.</div>
         <div class="ia-links" id="ia-links"></div>
         <nav class="ia-tabs" aria-label="Instrument information">
-          <button data-tab="versions">Versions</button><button data-tab="workflows">Workflows</button>
+          <button data-tab="audit">Audit</button><button data-tab="versions">Versions</button><button data-tab="workflows">Workflows</button>
           <button data-tab="activity">Local activity</button><button data-tab="files">File details</button>
         </nav>
         <section id="ia-pane"></section>
@@ -88,7 +114,7 @@ import '../../../styles/instrument-archive.css';
     <dialog id="ia-dialog" aria-labelledby="ia-d-title">
       <form method="dialog"><button aria-label="Close" autofocus>Close ×</button></form>
       <h2 id="ia-d-title">Track changes</h2>
-      <p>Save a reference for the full register. On future visits the archive will flag changes to model files, previews, controls, workflow stops and catalogue details.</p>
+      <p>Save a reference for the full register. On future visits the archive will flag changes to model files, previews, controls, workflow stops, catalogue details, station definitions and audit results.</p>
       <div id="ia-baseline"></div>
       <div class="ia-tools">
         <button id="ia-save">Save snapshot</button>

@@ -1,5 +1,19 @@
-export const labels={original:'Original file',installed:'Installed file',releases:'Previews',
+const legacyLabels={original:'Original file',installed:'Installed file',releases:'Previews',
   controls:'Controls',workflows:'Workflow stops',record:'Record'};
+export const labels={...legacyLabels,audit:'Audit results',definition:'Station definition'};
+export const auditLabels={
+  error:'Failed checks',unverified:'Exercise unavailable',record:'Record-only steps',
+  fixture:'Fixture steps',standalone:'Standalone',linked:'Route linked'
+};
+export const assemblies={
+  hybrid:'Joined assembly',phase:'Phase assembly',installed:'Installed only'
+};
+const reviewOrder=Object.keys(auditLabels);
+export function priorityOrder(a,b){
+  const left=a.audit,right=b.audit;
+  return reviewOrder.indexOf(left.status)-reviewOrder.indexOf(right.status)||
+    right.record-left.record||right.fixture-left.fixture||a.priority?.localeCompare(b.priority)||a.id.localeCompare(b.id);
+}
 export const baselineKey='bts.instrument-register.snapshot.1';
 export const kinds={native:'Original receiver',fixture:'Fixture',record:'Record only',phase:'Phase route',tour:'Camera tour'};
 export const normalize=value=>String(value).normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
@@ -10,17 +24,20 @@ export function readSnapshot(str){
   const s=JSON.parse(str);
   if(s?.schema!=='bts.instrument-register.1'||typeof s.at!=='string'||!Number.isFinite(Date.parse(s.at))
     ||!s.stations||!Object.keys(s.stations).length||Object.entries(s.stations).some(([id,row])=>
-      !/^\d\d-\d\d$/.test(id)||Object.keys(labels).some(k=>!/^([a-f0-9]{20}|[a-f0-9]{40})$/.test(row?.[k]))))
+      !/^\d\d-\d\d$/.test(id)||Object.keys(labels).some(k=>
+        (Object.hasOwn(legacyLabels,k)||Object.hasOwn(row||{},k))&&!/^([a-f0-9]{20}|[a-f0-9]{40})$/.test(row?.[k]))))
     throw Error('Select a valid instrument snapshot.');
   return s;
 }
 export function changes(r,baseline){
   if(!baseline)return [];
   const prev=baseline.stations[r.id];
-  return prev?Object.keys(labels).filter(k=>prev[k]!==r.tracking[k]):['added'];
+  // Snapshots made before the audit contain no evidence for the new fields.
+  return prev?Object.keys(labels).filter(k=>Object.hasOwn(prev,k)&&prev[k]!==r.tracking[k]):['added'];
 }
 export function searchTerms(r){
-  return normalize([r.id,r.name,r.model,r.purpose,r.geometry,r.simulation,
+  return normalize([r.id,r.name,r.model,r.purpose,r.geometry,r.simulation,r.acceptance,r.priority,
+    assemblies[r.definition?.assembly],auditLabels[r.audit?.status],...(r.audit?.findings||[]),
     ...r.releases.map(v=>v.label+' '+v.scope),...r.controls.map(c=>c.name),
     ...r.visits.flatMap(v=>[v.key,v.group,v.task,v.title,v.mount,kinds[v.kind]]),
     ...Object.values(r.benches).flat().map(c=>c[1]),...r.program.map(c=>c[1])].join(' '));
@@ -29,6 +46,8 @@ export function searchTerms(r){
 export function matches(r,f) {
   if(f.zone&&!r.id.startsWith(f.zone+'-'))return false;
   if(f.route&&!r.visits.some(v=>v.group===f.route||v.key===f.route))return false;
+  if(f.show?.startsWith('assembly-')&&r.definition?.assembly!==f.show.slice(9))return false;
+  if(f.show?.startsWith('audit-')&&r.audit?.status!==f.show.slice(6))return false;
   if(f.show==='changed'&&!r.changes.length||f.show==='history'&&r.versions<=2||
     f.show==='activity'&&!r.events.length||f.show==='unmapped'&&r.visits.some(v=>v.group!=='Tour'))return false;
   if(f.show in kinds&&!r.visits.some(v=>v.kind===f.show&&(!f.route||v.group===f.route||v.key===f.route)))return false;
@@ -36,20 +55,47 @@ export function matches(r,f) {
     /^\d\d-\d\d$/.test(t)?r.id===t:r.terms.includes(t));
 }
 
-export function inventoryCSV(items){
+function csv(rows){
   const cell=v=>{
     let text=String(v??'');
     if(/^\s*[=+@-]/.test(text))text="'"+text;
     return '"'+text.replaceAll('"','""')+'"';
   };
+  return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
+export function inventoryCSV(items){
   const header=['Station','Instrument','Model','Model file versions','Current original SHA-256',
     'Current Palace SHA-256','Previews','Phase benches','Phase interaction targets','Distinct routes','Phase stops','Original receiver',
-    'Fixture','Record only','Tour stops','Changes','Model viewer'];
-  return [header,...items.map(r=>[r.id,r.name,r.model,r.versions,r.original.sha256,r.installed.sha256,
-    r.releases.length,Object.keys(r.benches).length,Object.values(r.benches).flat().length,routeCount(r),...['phase','native','fixture','record','tour'].map(k=>r.visits.filter(v=>v.kind===k).length),
-    r.changes.map(k=>labels[k]||'Added').join(', '),
-    'https://buildthesimulation.com/simulations/equipment/models/?id='+r.id])]
-    .map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+    'Fixture','Record only','Tour stops','Changes','Model viewer','Priority','Evidence grade','Primary finding',
+    'Installed mesh nodes','Unique addresses','Valid bounds','Program signature and hooks','Dispatcher hooks',
+    'Mesh geometry verified','Room geometry verified','Original receiver matches','Receiver adapters','Outside or unassigned',
+    'Reviews','Incompatible fit','Room joints tested successfully','Room grip viewpoints','Phase controls','Phase seats','Phase screens',
+    'Phase items','Probe commands','Clock','Save and restore','Revision guard','Save conflict guard','Findings','Acceptance criterion',
+    'Control program SHA-256','Assembly','Chassis landmarks verified','Station definition fingerprint','Audit fingerprint'];
+  return csv([header,...items.map(r=>{
+    const a=r.audit||{};
+    return [r.id,r.name,r.model,r.versions,r.original.sha256,r.installed.sha256,
+      r.releases.length,Object.keys(r.benches).length,Object.values(r.benches).flat().length,routeCount(r),
+      ...['phase','native','fixture','record','tour'].map(k=>r.visits.filter(v=>v.kind===k).length),
+      r.changes.map(k=>labels[k]||'Added').join(', '),
+      'https://buildthesimulation.com/simulations/equipment/models/?id='+r.id,
+      r.priority,r.evidence,auditLabels[a.status],a.parts,a.bound,a.placed,a.packageValid??'Unavailable',a.dispatch,
+      a.geometryValid,a.room,a.receivers??'Unavailable',a.adapters,a.handoffs,a.reviews,a.incompatible,
+      a.joints,a.grips,a.controls,a.slots,a.screens,a.objects,a.commands,a.clock,a.saveRestore,a.revisionGuard,a.conflictGuard,
+      a.findings?.join(' '),r.acceptance,r.revision,assemblies[r.definition?.assembly],a.chassis??'',r.tracking?.definition,r.tracking?.audit];
+  })]);
+}
+
+// Keep repeated station visits distinct. Probe counts describe stops, not instruments.
+// Only route records are included. Local work orders never enter either export.
+export function probeStops(items){
+  return items.flatMap(r=>r.visits.filter(v=>v.group==='Foundry').map(v=>({...v,id:r.id,name:r.name})))
+    .sort((a,b)=>a.key.localeCompare(b.key)||a.stop-b.stop);
+}
+export function stopsCSV(stops){
+  return csv([['Route','Device','Stop','Total stops','Station','Instrument','Task','Interaction','Support or reason','Open route'],
+    ...stops.map(v=>[v.key,v.title,v.stop,v.total,v.id,v.name,v.task,kinds[v.kind],v.mount,'https://buildthesimulation.com'+v.href])]);
 }
 
 // Read existing logs without starting a renderer, replaying an event or writing
@@ -72,7 +118,7 @@ export function activity(items,storage){
       if(!owners.has(key))owners.set(key,{id:row.id,label});
       else if(owners.get(key)?.id!==row.id)owners.set(key,null);
     }
-    const bench=read('palace.bench.v1.'+row.id);
+    const bench=read(row.definition?.key??'palace.bench.v1.'+row.id);
     const actions=list(bench?.events).filter(e=>Array.isArray(e)&&['part','panel'].includes(e[1]));
     if(actions.length){
       indexed.get(row.id).push({title:'Instrument bench',note:bench.revision===row.revision?'Current control package':'Different control package',

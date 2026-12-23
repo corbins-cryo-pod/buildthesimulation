@@ -17,7 +17,10 @@ function host(){
     attach(id,title,info,params){
       calls++;
       const group=new Group(),model=new Group();
-      for(const name of [...info.hideNodes,'Stationary_platen_center_datum','Stationary_photo_platen_240mm_proxy','Dry_head_vertical_pivot_Y','Opaque_lifting_head_underface','Holder_plate_224mm','Holder_carriage','Holder_recess_lip','Hoist_lift','transport','rotor','lid_pivot','Dry_holder_carriage','Dry_door_pivot']){
+      for(const name of [...info.hideNodes,
+        'V12_ObjectPlate120','V12_ObjectStage','V12_FocusCarriage','V12_PlanApoFrontGlass',
+        'holder_gold_plane','fine_table_xy','gross_workholder_slide','bond_head_pivot','wedge_inert_foot',
+        'Stationary_platen_center_datum','Stationary_photo_platen_240mm_proxy','Dry_head_vertical_pivot_Y','Opaque_lifting_head_underface','Holder_plate_224mm','Holder_carriage','Holder_recess_lip','Hoist_lift','transport','rotor','lid_pivot','Dry_holder_carriage','Dry_door_pivot']){
         const g=new Group();g.name=name;model.add(g);
       }
       state={state:'ready',group,models:[model],mode:'fixture',id,actions:[],params};
@@ -85,6 +88,11 @@ for(const [xr,h] of [[false,1.62],[true,1.16],[true,1.62]])test('Installed 64D Â
       check(read.phaseDeg===ac.point.phaseDeg&&read.noiseUv===ac.totalUv,'phase and noise');
     }
     if(x.ordinal===6)check(r.instrument.seated&&device.poses,'original aligner mount');
+    if(x.ordinal===14){
+      check(r.instrument.kind==='native'&&r.instrument.seated,'dry XY workholder');
+      const {channel,connectorPin}=r.instrument.registration;
+      check(channel===32&&connectorPin===33&&r.instrument.reading.channel===channel,'same registered path');
+    }
     hit('lock');step(16);check(!state().locked,'release');
     move('shelf');check(state().seat==='shelf','return');
     if(x.ordinal<line.total)hit('next');
@@ -208,6 +216,29 @@ test('The portable contact and a suspended view cannot start a process',()=>{
   assert.ok(m.operate(s,'contactTest').ok);
   assert.equal(m.operate(s,'run').ok,false);
   assert.deepEqual(h.status().actions.map(a=>a.phase),['load','lock']);
+});
+
+test('The clamped 64D registration cannot be changed or reused after release',()=>{
+  const h=host(),line=kit.resolve('03'),d=stationDriver(line,h),m=d.model,s=m.createBench();
+  s.index=13;s.history=Array(13).fill({});s.offset=1;
+  d.visit(s,{station:'08-02'});
+  const settle=()=>{for(let i=0;i<20;i++)m.tick(s,.2);};
+  assert.ok(m.place(s,'probe','chuck',[],true).ok);
+  assert.ok(m.operate(s,'lock').ok);settle();
+  assert.equal(d.display().pair.channel,32);
+  assert.equal(m.operate(s,'channel').ok,false);
+  assert.equal(m.operate(s,'face').ok,false);
+  assert.ok(m.operate(s,'align',-1).ok);
+  assert.ok(m.operate(s,'lock').ok);settle();
+  assert.equal(d.display().pair,null);
+  assert.equal(h.calls,2);
+  assert.ok(m.operate(s,'channel').ok);
+  assert.ok(m.operate(s,'lock').ok);settle();
+  assert.ok(m.operate(s,'run').ok);settle();
+  const entry=s.history[13].instrument;
+  assert.equal(entry.registration.channel,33);
+  assert.equal(entry.reading.channel,33);
+  assert.deepEqual(entry.slide,{widthMm:62,depthMm:38,maxHeightMm:5.6});
 });
 
 test('Summit screens use the loaded AC response and distinguish a symbolic site from a short',()=>{

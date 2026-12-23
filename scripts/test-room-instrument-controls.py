@@ -17,6 +17,7 @@ parser.add_argument('ids', nargs='*', help='Equipment IDs (all by default)')
 parser.add_argument('--browser', help='Use an installed Chromium executable')
 parser.add_argument('--assets', choices=['dist', 'public'], default='dist')
 parser.add_argument('--sessions', action='store_true', help='Check multiple benches and restore their state across a reload')
+parser.add_argument('--workflows', action='store_true', help='Check phase controls, view changes, reloading and run history')
 args = parser.parse_args()
 
 
@@ -34,6 +35,9 @@ with tempfile.TemporaryDirectory() as directory:
     (base / 'index.html').write_text('<!doctype html><title>Instrument checks</title>')
     subprocess.run([ROOT / 'node_modules/.bin/esbuild', 'scripts/equipment/check-room-instrument.mjs',
                     '--bundle', '--format=esm', '--outfile=' + str(base / 'check.js')], cwd=ROOT, check=True)
+    if args.workflows:
+        subprocess.run([ROOT / 'node_modules/.bin/esbuild', 'scripts/equipment/check-station-workflows.mjs',
+                        '--bundle', '--format=esm', '--outfile=' + str(base / 'workflows.js')], cwd=ROOT, check=True)
     handler = functools.partial(QuietHandler, directory=directory)
     with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as playwright:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -48,7 +52,12 @@ with tempfile.TemporaryDirectory() as directory:
             page.reload()
             page.evaluate("async()=>{window.fixture=await import('/check.js');return fixture.benchSessions(true)}")
             print('Working detail, cabinet identity, distance transitions, concurrent operation, pause and reload passed.', flush=True)
-        for device in args.ids or ([] if args.sessions else ids):
+        if args.workflows:
+            for reloaded in [False, True]:
+                page.reload()
+                result = page.evaluate("async r=>(await import('/workflows.js')).verify(r)", reloaded)
+                print('Workflow check', json.dumps(result), flush=True)
+        for device in args.ids or ([] if args.sessions or args.workflows else ids):
             try:
                 result = page.evaluate('id=>fixture.check(id)', device)
                 print(device, json.dumps(result), flush=True)

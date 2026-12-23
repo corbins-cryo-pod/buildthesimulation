@@ -53,6 +53,12 @@ async function loadInspection(item,signal){
   signal.throwIfAborted();
   const {part,rest,entries}=phaseView(item.id,item.visit);
   release(rest);
+  if(part.getObjectByName('Support · '+item.id)){
+    const {installChassis}=await import('../instrument-chassis.js');
+    try{await installChassis(part,item.id,()=>signal.aborted,signal);}
+    catch(e){if(!signal.aborted)console.warn('Using workflow support',item.id,e);}
+    if(signal.aborted){release(part);signal.throwIfAborted();}
+  }
   item.entries=entries;
   return bounds(part);
 }

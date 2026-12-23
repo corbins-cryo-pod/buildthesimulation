@@ -2,6 +2,7 @@
 // public/equipment/{16-11/build-model.py,03-03/model-source.json}. The twin nests,
 // flip loader and transparent inspection door are original virtual accessories.
 import * as T from 'three';
+import {support} from '../instrument-chassis.js';
 import {hardware,joint,paint} from '../culture/fixtures-geometry.js';
 
 const half=Math.PI/2, top=-half, tau=Math.PI*2;
@@ -220,22 +221,23 @@ function pvd(api) {
     box(parent,dark,x,y,z+.0021,r*1.17,r*.26,.0003);
   }
   // PVD 75 enclosed form, nominal 1194 × 1905 × 889 mm.
-  box(root,dark,0,.050,0,1.194,.100,.889,.009);
+  const base=support(api,'03-03',root,0,0,'film');
+  box(base,dark,0,.050,0,1.194,.100,.889,.009);
   box(root,enamel,0,1.855,0,1.194,.100,.889,.012);
   box(root,recess,0,1.01,-.431,1.17,1.68,.027);
   for(const x of [-.585,.025,.585])box(root,enamel,x,.953,0,.024,1.704,.889,.005);
   box(root,dark,cx,.407,0,.565,.61,.874);
   box(root,dark,.305,.951,0,.529,1.693,.874);
   for(const x of [cx,.306]){
-    box(root,enamel,x,.401,.434,x<0?.572:.533,.591,.024,.005);
+    box(base,enamel,x,.401,.434,x<0?.572:.533,.591,.024,.005);
     for(let j=0;j<10;j++) {
-      box(root,recess,x,.19+j*.022,.446,.365,.011,.002);
-      box(root,steel,x,.196+j*.022,.448,.366,.003,.006);
+      box(base,recess,x,.19+j*.022,.446,.365,.011,.002);
+      box(base,steel,x,.196+j*.022,.448,.366,.003,.006);
     }
-    box(root,dark,x-.204,.55,.453,.023,.132,.022,.008);
+    box(base,dark,x-.204,.55,.453,.023,.132,.022,.008);
     for(const k of [-1,1]){
-      fastener(root,x+k*.225,.66,.448,.008);
-      fastener(root,x+k*.225,.135,.448,.008);
+      fastener(base,x+k*.225,.66,.448,.008);
+      fastener(base,x+k*.225,.135,.448,.008);
     }
   }
   box(root,dark,cx,1.230,-.18,.577,1.137,.510);

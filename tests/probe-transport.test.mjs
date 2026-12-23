@@ -241,7 +241,10 @@ test('All keyed saddles contain the incoming and outgoing solids and stay with t
           assert.equal(article.parent,group);
           assert.ok(Math.abs(plate.min.y-(surface?-.00035:spec.baseY))<1e-7);
           assert.ok(Math.abs(b.min.y-plate.max.y)<1e-7);
-          assert.ok(Math.hypot(b.max.x,b.max.z)<r-.004);
+          if(spec.waferMm){
+            assert.equal(article.userData.width*1000,spec.waferMm);
+            assert.ok(spec.waferMm/2000<r-.004);
+          }else assert.ok(Math.hypot(b.max.x,b.max.z)<r-.004);
           if(step.station==='02-01')assert.ok(b.max.y<.007,'clear of the aligner mask');
           if(step.station==='02-07')assert.ok(b.max.y<.008,'clear of the spin lid');
         }
@@ -251,7 +254,7 @@ test('All keyed saddles contain the incoming and outgoing solids and stay with t
     }
     dispose();
   }
-  assert.equal(count,35);
+  assert.equal(count,43);
 });
 
 test('The drawer holds the same grip during insertion, work and withdrawal, independent of playback speed',()=>{
@@ -341,4 +344,43 @@ test('The physical 64D uses the solver’s etched metal and raises only a fully 
     else assert.deepEqual(adjusted.slice(begin,end),initial.slice(begin,end));
   }
   dispose();
+});
+
+test('The 64D recessed slide puts the exposed landing 60 µm below the native dry wedge',()=>{
+  const line=resolve('03'),{chuck,group,article,update,dispose,s}=setup(line);
+  s.seat='chuck';chuck.add(group);chuck.userData.slide=true;
+  s.index=13;s.history=Array.from({length:13},()=>({}));
+  update(s,[],nativeStep(line.steps[s.index]));
+  const pads=bounds(article.getObjectByName('64 bond faces · source outlines'));
+  assert.ok(Math.abs(.00306-pads.max.y-.00006)<1e-8);
+  assert.ok(Math.abs(bounds(article).min.y)<1e-8);
+  const board=bounds(article.getObjectByName('64D · full PCB envelope'));
+  assert.ok(Math.abs(board.min.y-.002221)<1e-8);
+  assert.ok(bounds(article).max.y+.0025<.00966,'entry under raised wedge');
+  dispose();
+});
+
+test('All original microscope and bonder slide seats fit both article states',()=>{
+  let n=0;
+  for(const line of lines){
+    const steps=line.steps.filter(s=>nativeStep(s).slide);
+    if(!steps.length)continue;
+    const {s,chuck,group,article,update,dispose}=setup(line);
+    chuck.add(group);s.seat='chuck';chuck.userData.slide=true;
+    for(const step of steps){
+      s.index=step.ordinal-1;n++;
+      const info=nativeStep(step),spec=info.slide;
+      for(const count of [s.index,s.index+1]){
+        s.history=Array.from({length:count},()=>({}));
+        update(s,[],info);
+        const b=bounds(article),d=b.getSize(new T.Vector3());
+        assert.ok(Math.abs(b.min.y)<1e-8);
+        assert.ok(Math.abs(d.x*1000-spec.widthMm)<1e-5);
+        assert.ok(Math.abs(d.z*1000-spec.depthMm)<1e-5);
+        assert.ok(d.y*1000<=spec.maxHeightMm);
+      }
+    }
+    dispose();
+  }
+  assert.equal(n,15);
 });

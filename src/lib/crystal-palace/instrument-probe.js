@@ -1,7 +1,7 @@
-// Each key names an actual button on that instrument's original operator
-// panel (element ID or data attribute). These are the pinned exhibits' dry
-// exercises. Their local example files, coupons and training signals never
-// become measurements of the travelling probe.
+// Commands address original panel buttons (element IDs or data attributes)
+// or transfer workpiece data through the exhibit's own form, file reader
+// or optical plan. Its dry exercises, example coupons and training signals
+// never become measurements of the travelling probe.
 import {nativeControls} from './instrument-panel.js';
 import {stepMs} from './instrument-session.js';
 
@@ -51,9 +51,9 @@ const visits={
     free:'a-energy a-raise a-tipselect0 a-raise a-lever a-shield a-lock a-drawer a-vacuum a-load',
     park:'a-drawer a-lock a-shield'},
   '06-07':{mode:'witness',load:'review',align:'angle60',run:'read'},
-  '08-02':{mode:'witness',load:'a-power-0-0 a-seat-0-1 a-light-0-2',
-    align:'a-jog-1-0 a-lifter-0-4 a-record-1-5 a-lifter-0-4 a-jog-1-1 a-jog-1-1 a-lifter-0-4 a-record-1-5',
-    run:'a-evaluate-2-0',free:'a-lifter-0-4 a-centre-0-3 a-seat-0-1',park:'a-power-0-0'},
+  '08-02':{mode:'witness',load:'a-power-0-0 a-seat-0-1 a-light-0-2',lock:'pair/64d',
+    align:'aim/A a-lifter-0-4 a-record-1-5 a-lifter-0-4 aim/B a-lifter-0-4 a-record-1-5 a-lifter-0-4',
+    run:'a-evaluate-2-0',free:'a-centre-0-3 a-seat-0-1',park:'a-power-0-0'},
   '08-04':{mode:'witness',load:'a-enable-0-0 a-carrier-0-1 a-die-0-2',
     lock:'a-air-0-3 a-air-0-3',align:'a-measure-0-4 a-apply-0-5',
     run:'a-optics-1-0 a-arm-1-1 a-record-1-2',free:'a-arm-1-1 a-optics-1-0 a-die-0-2 a-carrier-0-1'},
@@ -66,7 +66,8 @@ const visits={
     park:'power force_hi force_lo'},
   '09-12':{load:'lead:WE lead:RE lead:CE',run:'run',free:'lead:CE lead:RE lead:WE'},
   '10-13':{mode:'review',load:'shield lever plug',lock:'lever shield',run:'run'},
-  '12-01':{align:'stage.marker pick.marker zoom.next coarse.down',run:'fine.down',park:'stage.origin'},
+  '12-01':{lock:'stage.origin',align:'stage.right zoom.next coarse.down',
+    run:'stage.left fine.down fine.down',free:'stage.origin zoom.prev',park:'coarse.up fine.up fine.up'},
   '16-09':{mode:'witness',align:'0',run:'issue'},
   '16-11':{mode:'witness',load:'MARK-100-A',lock:'pick',run:'stage100'},
   '16-13':{mode:'witness',load:'seat',free:'release'}
@@ -150,6 +151,43 @@ function replaySite({channel}){
   const site=channel-1,bank=Math.floor(site/384),local=site%384;
   return [{command:'bank'+bank},{command:'channel',caption:'Site '+channel+' · group '+bank+' / '+local,
     apply:doc=>setNumber(doc,'channel',local)}];
+}
+
+// The original bonder can register one pad pair at a time. Its optical
+// plan rounds stage motion to 5 µm. Send the routed span through its own
+// dimensions form and aim through the native canvas, leaving the capture,
+// travel limits, pad tolerances and lifter interlocks to the exhibit.
+function bondControl(command,{serial,channel,pair}={}){
+  const span=pair?.spanUm;
+  if(!serial||!Number.isInteger(channel)||channel<1||channel>64||channel!==pair?.channel||
+    !Number.isFinite(span)||span<250||span>2000)throw Error('No 64D die and board pair registered.');
+  const sample=serial+'-CH'+channel;
+  if(command==='pair/64d')return {
+    caption:sample+' · dry span '+span.toFixed(1)+' µm',
+    apply(doc){
+      const form=doc.getElementById('dimensions'),field=doc.getElementById('c-sampleId');
+      if(!form?.requestSubmit||!field||field.disabled)throw Error('Bonder geometry form unavailable.');
+      field.value=sample;
+      setNumber(doc,'c-spanUm',span);
+      // Remove the exercise's unrelated block. This is a dry XY witness,
+      // never evidence of the actual wire material or its vertical profile.
+      setNumber(doc,'c-blockHeightUm',0);
+      form.requestSubmit();
+      if(field.value!==sample||doc.getElementById('c-spanUm').valueAsNumber!==span||
+        doc.getElementById('c-blockHeightUm').valueAsNumber!==0)
+        throw Error('Bonder rejected the selected pair.');
+    }};
+  const side=command==='aim/A'?-1:1;
+  return {caption:sample+(side<0?' · register die pad':' · register board finger'),
+    apply(doc){
+      const plan=doc.getElementById('plan'),rect=plan?.getBoundingClientRect();
+      if(!plan?.onclick||!rect?.width||!rect.height||plan.width!==740||plan.height!==305||
+        doc.getElementById('c-sampleId')?.value!==sample||doc.getElementById('c-spanUm')?.valueAsNumber!==span)
+        throw Error('Dry alignment plan unavailable or registration changed.');
+      const scale=550/(Math.max(500,span)+240);
+      plan.onclick({clientX:rect.x+rect.width*(370+side*span*scale/2)/740,
+        clientY:rect.y+rect.height*165/305});
+    }};
 }
 
 export function commandsFor(id){
@@ -280,7 +318,8 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
       const entry=pending.entry;
       entry.feedback=feedback(r.host.doc);
       last.message=entry.caption+(entry.feedback?' · '+entry.feedback:'');
-      if(/^Blocked:/i.test(entry.feedback))return fail(r,last.message);
+      if(/^Blocked:/i.test(entry.feedback)||id==='08-02'&&r.host.doc.getElementById('status')?.dataset?.error==='true')
+        return fail(r,last.message);
       pending=null;cursor++;
     }
     const next=plan[cursor];
@@ -293,7 +332,9 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
       // Re-read every time. Some touchscreens replace their buttons after
       // power-on. Never bypass a disabled control or dispatch into hidden UI.
       let task,caption=next.caption;
-      if(next.apply)task=next.apply(r.host.doc);
+      const transfer=id==='08-02'&&['pair/64d','aim/A','aim/B'].includes(next.command)?
+        bondControl(next.command,inputs):next.apply?next:null;
+      if(transfer){caption=transfer.caption;task=transfer.apply(r.host.doc);}
       else{
         const item=controls(r.host.doc).find(({el})=>el.tagName==='BUTTON'&&
           (el.id||Object.values(el.dataset).join(';'))===next.command);
@@ -307,7 +348,7 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
         const end=item.run(0);
         end?.(false);
       }
-      settle(r,next,caption,next.apply?'transfer':'assisted',task);
+      settle(r,next,caption,transfer?'transfer':'assisted',task);
     }catch(reason){fail(r,reason);}
   }
   function step(phase,key){

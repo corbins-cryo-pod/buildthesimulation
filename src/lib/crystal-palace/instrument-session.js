@@ -28,7 +28,7 @@ export function createInstrumentClock() {
   return {install,start(){started=true;},advance,get step(){return step;}};
 }
 
-const prefix='palace.bench.v1.';
+import {benchPrefix as prefix} from './instrument-definitions.js';
 export function savedBenchIds(storage){
   const ids=new Set();
   try{

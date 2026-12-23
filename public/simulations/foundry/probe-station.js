@@ -4,11 +4,11 @@ import {automatic,autoKeys} from './probe-automatic.js';
 import {dryConductor} from './physics-ac.js';
 import {forecast,view} from './physics.js';
 import {stage,complete,receipt,guidance} from './probe-state.js';
-import {nativeStep,nativeModel} from './probe-native-map.js';
+import {nativeStep,nativeModel,bondPair} from './probe-native-map.js';
 
 const wait=message=>({ok:false,message});
 export function stationDriver(line,host,fixtures){
-  let phase,meter,reverse=false,actions=[],moving=false,access=null,tip=[false,false],bias=10;
+  let pair,phase,meter,reverse=false,actions=[],moving=false,access=null,tip=[false,false],bias=10;
   const immersive=!!host;
   const coupled=()=>info.kind==='native'||info.kind==='fixture'&&['09-02','10-13'].includes(info.id);
   const driver=automatic(line),base=driver.model;
@@ -17,7 +17,7 @@ export function stationDriver(line,host,fixtures){
   function inputs(s){
     const channel=s.physics.channel;
     const {seriesOhm,open}=forecast(line,s).channels[channel-1];
-    return {seriesOhm,open,channel,serial:s.serial,bank:s.bank};
+    return {seriesOhm,open,channel,serial:s.serial,bank:s.bank,pair};
   }
   function detach(){
     if(attached)host.detach();
@@ -34,7 +34,7 @@ export function stationDriver(line,host,fixtures){
     detach();
     step=stage(line,s);land=stop;info=nativeStep(step,stop.station);
     phase=fixtures?.has(info.id)&&info.kind!=='native'&&(info.kind==='fixture'||info.id==='01-01');
-    reverse=false;
+    pair=null;reverse=false;
     meter=phase&&info.id==='09-03'?fixtures.makeMeter():null;
     actions=[];moving=false;access=null;tip=[false,false];bias=10;
     insertion=0;settling=false;session++;
@@ -80,7 +80,10 @@ export function stationDriver(line,host,fixtures){
     const commands=(h?.actions??[]).map(({phase,command,caption,input,step,feedback})=>
       ({phase,command,caption,input,step,feedback}));
     entry.instrument={visit:sessionId(s),station:info.id,kind:info.kind,reason:info.reason,seated,
-      exercise:mount(),actions:[...actions,...commands],reading:current?.reading??access};
+      exercise:mount(),actions:[...actions,...commands],reading:current?.reading??access,
+      ...(info.slide?{slide:{...info.slide}}:{}),
+      ...(info.adapter?{adapter:{...info.adapter}}:{}),
+      ...(pair?{registration:{...pair,basis:'Dry alignment of one selected die pad and modeled board finger. The solver projects all 64 paths.'}}:{})};
   }
   function mount(){
     return info.kind==='record'?'Record':phase?fixtures.label(info.id):
@@ -131,7 +134,7 @@ export function stationDriver(line,host,fixtures){
       return;
     }
     const key=sessionId(s)+'/'+(++sequence);
-    if(phase==='run'||phase==='test')host.input?.(inputs(s));
+    if(phase==='run'||phase==='test'||phase==='lock')host.input?.(inputs(s));
     const r=host.step(phase,key);
     if(!r.ok){failed(s,r.message);return;}
     pending=r.done?null:{key,phase};
@@ -148,6 +151,8 @@ export function stationDriver(line,host,fixtures){
     else if(s.locked!==locked){
       settling=immersive&&info.kind!=='record';
       lockPending=settling&&s.locked;
+      if(lockPending&&info.id==='08-02'&&info.kind==='native')
+        pair=bondPair(s.physics.channel,s.face);
       if(lockPending&&!loaded)send(s,'load');
       else if(!lockPending)send(s,s.locked?'lock':'free');
     }else if(offset&&!s.offset)send(s,'align');
@@ -197,6 +202,9 @@ export function stationDriver(line,host,fixtures){
       if(!settling&&lockPending){
         lockPending=false;send(s,'lock');return;
       }
+      // An abandoned registration must not replay old captures for a
+      // different channel when the carrier is clamped again.
+      if(!settling&&!end&&pair&&!complete(s)){visit(s,land);return;}
     }
     if(settling)return;
     transition(s,()=>base.tick(s,dt,held));
@@ -227,6 +235,9 @@ export function stationDriver(line,host,fixtures){
   }
   const model={...base,tick,
     operate(s,key,dir,held){
+      // Changing the selected target after registration would move the
+      // board under the lowered tool and misattribute the saved evidence.
+      if(pair&&s.locked&&['channel','face'].includes(key))return wait('Release the 64D holder before changing the registered pair');
       if(key.startsWith('tool/')){
         if(driver.status(s).mode!=='manual'||held?.length||idle(s))return wait('Park the workpiece and select MAN');
         const op=key.slice(5);
@@ -294,7 +305,7 @@ export function stationDriver(line,host,fixtures){
     ready:s=>driver.ready(s)&&!idle(s),
     travel:(s,why)=>!idle(s)&&driver.travel(s,why),
     motion:busy=>{moving=immersive&&busy;},
-    display:()=>({info,step,land,root,insertion,settling,phase,moving,tip,bias,access,meter,readPath,reverse,
+    display:()=>({info,step,land,root,pair,insertion,settling,phase,moving,tip,bias,access,meter,readPath,reverse,
       sourcePoint:fixtures?.sourcePoint,group:root&&host.geometry()?.group}),
     pose:(ops,hidden)=>host.pose(ops,hidden),
     occluded:(ray,distance)=>attached&&host.panelDistance?.(ray)<distance,

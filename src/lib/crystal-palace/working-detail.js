@@ -2,7 +2,7 @@ import {Box3, Float32BufferAttribute, Group, Matrix4, Mesh, Vector3} from 'three
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalaceFinishes} from './palace-finishes.js';
 import {cabinetBevel, instrumentFinish, usesCabinetBevel} from './instrument-finishes.js';
-import records from './instrument-packages.json' with {type:'json'};
+import {instrumentDefinition,stationIds} from './instrument-definitions.js';
 
 const enterDistance=15,leaveDistance=18;
 const maxTransfers=2;
@@ -174,7 +174,7 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
 
 export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
   base=new URL('/simulations/crystal-palace/working-models/',location.href)}) {
-  const entries=new Map(Object.keys(records).map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
+  const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   let enabled=false,stopped=false,transfers=0,nextScan=0,queue=[];
   let visibleCount=0,allPreviouslyRequested=false;
@@ -237,7 +237,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     transfers++;entry.loading=true;
     let group;
     try{
-      const url=new URL(entry.id+'.glb.gz',base);
+      const url=new URL(instrumentDefinition(entry.id).model.split('/').pop(),base);
       const response=await fetch(url,{signal:controller.signal});
       if(!response.ok)throw Error('HTTP '+response.status);
       // A CDN may have already decoded the asset based on Content-Encoding.

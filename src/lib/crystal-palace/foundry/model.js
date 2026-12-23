@@ -3,7 +3,7 @@ import {isStage} from '../imaging/session.js';
 import * as lab from '../interface/state.js';
 import * as assembly from '../assembly/state.js';
 import {isPlug,isJack} from '../pilot/bench.js';
-import {createSignal,stepSignal,signalAction,canSeatSignal,seatSignal,canLiftSignal} from '../pilot/signal.js';
+import {restoreSignal,createSignal,stepSignal,signalAction,canSeatSignal,seatSignal,canLiftSignal} from '../pilot/signal.js';
 export {isPlug,isJack};
 // Matched drawings, independent substrates. Only completed machine cycles change
 // a layer. Controls and committed transfers are replayable without the renderer.
@@ -47,6 +47,15 @@ export function createBench(){
 }
 function log(s,kind,fields){
   s.history.push({seq:s.history.length+1,kind,...fields});
+}
+// Transferring a lead configuration is a single replayable operation.
+// Apply the topology atomically, including a swap of two occupied jacks.
+export function connectSignal(s,signal){
+  const next=restoreSignal(signal);
+  if(!next)return false;
+  s.signal=next;
+  log(s,'signal-rack',{signal:restoreSignal(next)});
+  return true;
 }
 export function active(s,slot,held=[]){
   const id=Object.keys(s.locations).find(k=>s.locations[k]===slot&&!held.includes(k));
@@ -357,7 +366,9 @@ export function restore(raw){
   try{
     for(const e of raw.history){
       if(e.seq!==s.history.length+1)return null;
-      if(e.kind==='handoff'){
+      if(e.kind==='signal-rack'){
+        if(!connectSignal(s,e.signal))return null;
+      }else if(e.kind==='handoff'){
         if(!s.lab||!registerProbe(s,e.packet,e).ok)return null;
       }else if(e.kind==='return-probe'){
         if(!s.lab||!returnProbe(s,e.serial).ok)return null;

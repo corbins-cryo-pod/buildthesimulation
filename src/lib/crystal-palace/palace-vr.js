@@ -621,7 +621,20 @@ export default function initPalaceVR(root) {
         const {createCultureRoom}=await cultureLoad;
         if(closed||!ready||construction?.active)return;
         culture=createCultureRoom({scene,ambience,plan:installedPlan,nav,layout:roomLayout,stage,canvas,disposeModel,announce,
-          native:instruments.probe,cover:(id,active)=>workingDetail?.replace(id,active),go:routeStop,
+          native:instruments.probe,cover:instruments.cover,go:routeStop,
+          presentHousing(id,on){
+            if(on){
+              const point=instruments.approach(id,nav,targets.blocksInstrument);
+              if(!point)return false;
+              workingDetail?.replace(id,false);
+              routeStop({...point,label:id+' · Installed instrument'});
+            }else workingDetail?.replace(id,true);
+            return true;
+          },
+          returnToStation(id){
+            const index=destinations.findIndex(p=>p.instrument===id);
+            if(index>=0)jumpTo(index);
+          },
           pointerRay(){consoleRay.setFromCamera(consolePointer,camera);return consoleRay;},
           view:()=>({feet,eye:avatarEye,direction:avatarForward,xr:renderer.xr.isPresenting,yaw:freeYaw}),
           onRoute(id,index){
@@ -995,6 +1008,7 @@ export default function initPalaceVR(root) {
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
   const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
+    visitStation:visit=>{void startRoute(visit.key,visit.stop-1);},
     getSpecimenAction(id){
       if(id==='10-01')return {label:'Neuron validation',open:()=>{
         if(instruments.readyAt(id)&&!construction?.active)openValidation();

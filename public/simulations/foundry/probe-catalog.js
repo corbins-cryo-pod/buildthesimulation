@@ -55,7 +55,13 @@ function recipe(id,branch,slug,count){
     const limit=tool?.[2]||(mode==='external'?'No matched process tool. An outside record is needed to proceed beyond this simulation.':'Desk comparison only. There is no matched tool operation here.');
     const station=mode==='external'||!x.equipmentId?'01-01':x.equipmentId;
     // Never assume the instrument's own nominal wafer for a device with no dimensions.
-    const fit=checkCleanroomFit(x.equipmentId,{shape:x.workpieceShape,sizeMm:x.sizeMm,allowMotion:x.allowModelMotion});
+    const bare=checkCleanroomFit(x.equipmentId,{shape:x.workpieceShape,sizeMm:x.sizeMm,allowMotion:x.allowModelMotion});
+    // Two routed wafer sizes now travel in the 150 mm drawer on a labelled
+    // locating plate. Keep the original incompatibility in the passport.
+    const plate=station==='02-01'&&x.workpieceShape==='wafer'&&x.allowModelMotion!==false&&
+      ((id==='04'&&x.sizeMm===101.6&&(i===1||i===6))||(id==='11'&&x.sizeMm===76.2&&(i===2||i===5)));
+    const fit=plate?{...bare,status:'adapted',bare,
+      reason:x.sizeMm+' mm wafer on a modeled 150 mm locating plate. Dry placement only.'}:bare;
     return {...x,title,phaseId,tool,mode,limit,fit,station,ordinal:i+1};
   });
 }

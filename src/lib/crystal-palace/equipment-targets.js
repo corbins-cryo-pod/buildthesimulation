@@ -1,5 +1,6 @@
 import { Box3, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
-import jointDefinitions from './equipment-parts.json' with { type: 'json' };
+import {stationIds,instrumentDefinition} from './instrument-definitions.js';
+const jointDefinitions=Object.fromEntries(stationIds.map(id=>[id,instrumentDefinition(id).joints]));
 import { getEquipmentMass } from './equipment-masses.js';
 
 const IDENTITY = new Matrix4();

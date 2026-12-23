@@ -82,6 +82,10 @@ export function workflow(line){
       !Number.isInteger(r.offset)||Math.abs(r.offset)>3||!Number.isInteger(r.fault)||r.fault<0||r.fault>paths(line).length)return null;
     const validView=o=>['top','bottom'].includes(o.face)&&[0,1].includes(o.bank)&&
       (o.face==='top'||line.id==='03')&&(!o.bank||['02','09'].includes(line.id));
+    // An old, acknowledged bare-chuck refusal grants no authority to run
+    // on the new adapter. Keep the serial and any previously filed handoff.
+    if(stage(line,r).fit.status==='adapted'&&r.ack===true&&r.locked&&r.seat==='chuck')
+      r={...r,ack:false,offset:complete(r)?0:zero(stage(line,r))};
     if(!validView(r)||typeof r.locked!=='boolean'||typeof r.ack!=='boolean'||r.tests.length>100||
         (r.ack&&(!r.locked||!receipt(stage(line,r))))||(r.offset&&receipt(stage(line,r))))return null;
     for(const t of r.tests){
@@ -102,6 +106,9 @@ export function workflow(line){
       const x=line.steps[i];
       if(!x.equipmentId&&x.mode==='reference'&&rec.reference===false&&rec.alignment===0){
         expected.reference=false;expected.alignment=0;
+      }
+      if(x.fit.status==='adapted'&&rec.fixtureFit===x.fit.bare.status&&rec.reference===true&&rec.alignment===null){
+        expected.fixtureFit=x.fit.bare.status;expected.reference=true;expected.alignment=null;
       }
       // Early cuff records swapped the two polymer captions. Only accept
       // the historical title at its exact ordinal on pre-channel saves.

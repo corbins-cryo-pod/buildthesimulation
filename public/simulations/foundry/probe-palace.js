@@ -112,7 +112,7 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
     inverse.copy(frame.matrixWorld).invert();
     right.updateMatrix();cart.copy(right.matrix);
     cart.decompose(chuck.position,chuck.quaternion,chuck.scale);
-    chuck.userData.surface=true;
+    chuck.userData.surface=true;chuck.userData.slide=false;
     const socket=adapter(s,display,article);
     const inDrawer=drawer(s,display,a,dt,chuck);
     const moving=shared?.draw(s,display,dt,article)??false;
@@ -140,18 +140,21 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
     if(!u){driver.pose([],info.hideNodes);return;}
     // First lift clear of the right-hand guide. Follow the authored path
     // only after reaching its entry pose. Reverse the same path to unload.
-    const pose=nativePose(step,Math.max(0,(u-.28)/.72),land.station,root);
+    const pose=nativePose(step,Math.max(0,(u-.28)/.72),land.station,root,
+      {pair:display.pair,origin:article.userData.layoutOrigin,height:article.userData.height});
     driver.pose(pose.nodeOps,info.hideNodes);
     approach.compose(v.fromArray(pose.position),q.setFromEuler(r.set(...pose.rotation,'XYZ')),one);
     local.multiply(approach).decompose(v,q,one);one.set(1,1,1);
     const t=Math.min(1,u/.28),p=t*t*(3-2*t);
     chuck.position.lerp(v,p);chuck.position.y+=.085*Math.sin(Math.PI*p);
     chuck.quaternion.slerp(q,p);chuck.userData.surface=false;
+    chuck.userData.slide=!!info.slide;
   }
-  function displayIndex(s,a,info,root){
+  function displayIndex(s,a,info,root,pair){
     const title=s.preview?'MODEL   /   ENLARGED VIEW':
       a.problem?'HOLD  /  RETRY':info.id+'  /  '+a.mount.toUpperCase();
     const note=s.preview?'BACK restores your workpiece':a.problem||
+      (pair?'CH '+pair.channel+' · pin '+pair.connectorPin+' · dry span '+pair.spanUm.toFixed(1)+' µm':'')||
       (info.kind==='fixture'?(shared?info.title:supportsDrawer(info.id)?drawerName(info.id):adapterName(info.id)):info.reason);
     const value=title+note+s.serial+a.commands;
     if(value===lastLabel)return;lastLabel=value;
@@ -205,7 +208,7 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
       buttons[4].position.z=.005+.013*Math.abs(api.travel('lock')||0);
       reader.visible=s.index===line.total-1||s.physics.down||s.physics.page===2;
       updateReader(s,elapsed);
-      displayIndex(s,a,info,root);
+      displayIndex(s,a,info,root,display.pair);
       const b=s.physics;
       const state=[a.caption,s.serial,s.page,s.index,s.history.length,s.seat,s.locked,s.ack,s.offset,s.preview,s.fault,s.face,
         s.bank,s.traceBack,s.running,Math.round(s.progress*50),held.length,b.wear?.revision,b.knob,b.channel,b.page,b.step,b.freq,b.load,b.down,JSON.stringify(b.values),JSON.stringify(b.targets)].join('/');

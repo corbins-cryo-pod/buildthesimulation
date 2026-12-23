@@ -1,6 +1,8 @@
 // Shared physical interaction layer. Each station supplies its local handles,
 // sockets and displays. One mechanism services mouse, hand rays and controllers.
 import * as T from 'three';
+import {retainRun} from '../instrument-history.js';
+import {instrumentDefinition} from '../instrument-definitions.js';
 import {witnessLoad} from './film.js';
 import {fabrication,coupon} from './fabrication.js';
 import {metrology} from './metrology.js';
@@ -79,19 +81,47 @@ export function createPilot(context){
 
 // All physical routes share grip ownership, near contact, wrist detents,
 // cancellation, per-eye placement, visibility and pointer arbitration.
-export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay,inspection},model,build,label){
+export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay,inspection,rack},model,build,label){
   const {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint}=model;
   let bench,active=false,plan,elapsed=0,closed=false,failed=false;
-  if(!inspection)try{bench=restore(JSON.parse(localStorage.getItem(pilotKey)));}catch{}
+  // Avoid overwriting a newer serial or action from another tab. Preserve
+  // the old save formats so any route can be resumed across this upgrade.
+  let previous=null,rackRevision=0;
+  // Keep the station index across reloads, including stops that have no event
+  // of their own. A record-only visit can still be part of a run's provenance.
+  const visited=new Set();
+  if(!inspection)try{
+    previous=localStorage.getItem(pilotKey)??null;
+    const raw=JSON.parse(previous);
+    bench=restore(raw);
+    if(bench){
+      rackRevision=raw.rackRevision;
+      if(Array.isArray(raw.visited))for(const id of raw.visited)if(stationIds.includes(id))visited.add(id);
+    }
+  }catch{}
   bench??=createBench();
   function save(){
     if(inspection)return false;
     elapsed=0;
-    try{localStorage.setItem(pilotKey,JSON.stringify(model.storageSnapshot?.(bench)??bench));return true;}
+    try{
+      if((localStorage.getItem(pilotKey)??null)!==previous){
+        if(!failed)tell('Another tab changed this experiment · keeping this run in memory');
+        failed=true;return false;
+      }
+      const state=model.storageSnapshot?.(bench)??bench;
+      if(rack&&active)rackRevision=rack.publish(bench);
+      const raw=JSON.stringify({...state,...(rack?{rackRevision}:{}),visited:[...visited]});
+      if(raw!==previous)localStorage.setItem(pilotKey,raw);
+      previous=raw;failed=false;return true;
+    }
     catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
   }
   const layer=group(root,label+' · hands-on instruments');
   const stations=Object.fromEntries(stationIds.map(id=>[id,group(layer,label+' · '+id)]));
+  for(const [id,node] of Object.entries(stations)){
+    const definition=instrumentDefinition(id);
+    if(definition)node.userData.instrumentId=definition.id;
+  }
   const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set();
   const busy=()=>Array.from(holds.values(),o=>o.id);
   const occupied=key=>blocked.has(key)||controls.has(key)||holds.has(key);
@@ -126,7 +156,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(node)targets.splice(i,1);
     }
   }
-  const api={stations,slot,control,screen,unmount,cancelled:()=>closed,
+  const api={stations,slot,control,screen,unmount,inspection,cancelled:()=>closed,
     travel(id){for(const o of controls.values())if(o.id===id)return o.travel;return null;}};
   const instruments=build(api,layer);
   const stored=group(layer,'Parts on inactive routes');
@@ -414,12 +444,16 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     routeKey=route?.id;
     if(route&&instruments.travel?.(route.id))bench.route=route.id;
     const previous=bench.history?.length;
+    if(!active&&rack&&!inspection){
+      rackRevision=rack.enter(pilotKey,bench,rackRevision,model.connectSignal);
+      for(const [id] of items)if(isPlug(id))returnToSeat(id);
+    }
     if(instruments.visit?.(bench,stop,mapped))register();
     if(previous!==bench.history?.length)save();
     if(!active||mapped!==plan||instruments.remount)mount(mapped,true);
     active=layer.visible=true;
     controls.clear();pending=null;
-    station=stop.station;landingYaw=stop.yaw;reframe=true;
+    station=stop.station;visited.add(station);landingYaw=stop.yaw;reframe=true;
     for(const [k,h] of holds)if(isPlug(h.id)){
       const from=instruments.tether?.(h.id)??'16-13';
       const short=from!=='16-13'&&from!=='09-03'&&from!=='09-04';
@@ -428,13 +462,20 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   function end(){
     if(!active)return;
+    showingHousing=false;
     cancel();save();active=layer.visible=false;
     for(const id of stationIds)cover(id,false);
     pads.clear();mouseRay=null;
   }
   function reset(){
     const route=bench.route;
-    cancel();bench=instruments.reset?.(bench)??createBench();
+    cancel();
+    if(!inspection&&typeof window!=='undefined'){
+      const raw=JSON.stringify(model.storageSnapshot?.(bench)??bench);
+      retainRun(raw,routeKey,visited).catch(()=>tell('Previous run could not be archived in this browser',5));
+    }
+    visited.clear();
+    bench=instruments.reset?.(bench)??createBench();
     if(route)bench.route=route;
     for(const id of items.keys())returnToSeat(id);
     save();
@@ -445,6 +486,45 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     handRay.ray.origin.setFromMatrixPosition(key.matrixWorld);
     handRay.ray.direction.set(0,0,-1).transformDirection(key.matrixWorld);return handRay;
   }
+  // Resolve controls from the real station subtree. Do not dispatch a command
+  // left over from a different route, a closed cover or a removed attachment.
+  let showingHousing=false;
+  function stationPanel(task,showHousing){
+    const id=station,route=routeKey,root=stations[id];
+    const current=()=>active&&station===id&&routeKey===route&&root&&!plan.pilotBlocked.has(id);
+    function member(target){
+      let node=target.mesh;
+      while(node&&node!==root){
+        if(!node.visible)return false;
+        node=node.parent;
+      }
+      return node===root;
+    }
+    function read(){
+      if(!current())return null;
+      const controls=[],screens=[],seen=new Set();
+      for(const target of targets){
+        if(target.kind==='control'&&!seen.has(target.id)&&member(target)){
+          const key=target.id;
+          seen.add(key);
+          controls.push({key,label:target.label,dial:target.mode==='dial',run(dir){
+            if(!current()||!member(target)||!targets.includes(target)||holds.size||occupied('mouse'))return;
+            activate('panel',target,dir===-1?-1:1);
+          }});
+        }else if(target.kind==='screen'&&member(target)){
+          screens.push({label:target.label,canvas:target.mesh.material.map.image});
+        }
+      }
+      return {id,task,controls,screens};
+    }
+    return {read,view(on){
+      if(on&&(!current()||holds.size||controls.size))return false;
+      if(!on&&(!showingHousing||id!==station||route!==routeKey))return false;
+      if(!showHousing(id,on))return false;
+      showingHousing=on;
+      return true;
+    }};
+  }
   function update(dt,visibleNow,controllers,overlay,label,msg,mapped){
     if(plan!==mapped)mount(mapped);
     layer.visible=visibleNow;
@@ -453,7 +533,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const {eye,xr}=view();
     let hover=null;
     for(const [id,g] of Object.entries(stations))
-      g.visible=(!instruments.enabled||instruments.enabled(id))&&!plan.pilotBlocked.has(id)&&g.position.distanceToSquared(eye)<(g.visible?28:23);
+      g.visible=(!instruments.enabled||instruments.enabled(id))&&!plan.pilotBlocked.has(id)&&
+        ((showingHousing&&station===id)||g.position.distanceToSquared(eye)<(g.visible?28:23));
     // A cable never stretches across the Palace, even on teleport.
     for(const [k,h] of holds)if(isPlug(h.id)){
       const rack=stations[instruments.tether?.(h.id)??'16-13'];
@@ -511,6 +592,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(carrying||visible(o.group))o.update(stateFor(bench,id),carrying,dt);
     }
     instruments.update(bench,held,dt,xr,overlay);
+    if(showingHousing)stations[station].visible=false;
     const prefix=held.map(id=>names[id]).join(' + ');
     const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
     if(card.mesh.visible)drawCard(label,text);
@@ -546,7 +628,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     return {part,entries,dispose(){closed=true;}};
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
-    inventory:()=>model.inventory?.(bench,busy()),
+    stationPanel,inventory:()=>model.inventory?.(bench,busy()),
     experiment:()=>bench,
     scopeAction({scope,op,dir}){
       if(!active||routeKey!=='micro'||!stations[scope]?.visible)return;

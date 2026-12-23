@@ -14,6 +14,7 @@ export function restore(raw){
   const film=restoreFilm(raw.film),signal=restoreSignal(raw.signal);
   return film&&signal?{version:1,film,signal}:null;
 }
+export function connectSignal(s,signal){s.signal=restoreSignal(signal);}
 export const stateFor=(s,id)=>isPlug(id)?s.signal:s.film;
 export const home=(s,id)=>stateFor(s,id).locations[id];
 export const lift=(s,id,busy)=>isPlug(id)?canLiftSignal(s.signal,id,busy):canLiftFilm(s.film,id,busy);

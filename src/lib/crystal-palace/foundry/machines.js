@@ -2,6 +2,7 @@
 // cabinet envelopes and CEE hinge axes come from the Palace register. These
 // internal mechanisms and the tactile control strips are teaching additions.
 import * as T from 'three';
+import {support} from '../instrument-chassis.js';
 import {hardware,joint,paint} from '../culture/fixtures-geometry.js';
 
 const half=Math.PI/2,tau=2*Math.PI;
@@ -294,7 +295,7 @@ function tower(api,h,p,id){
   const [,model,w,d,height]=models[id],top=height-.90;
   const wet=id==='04-06',liquid=wet||id==='02-10';
   const x=-.1625,back=-.419;
-  pedestal(p,h,w,d,w>.70?3:2);
+  pedestal(support(api,id,p,.9,d),h,w,d,w>.70?3:2);
   const trim=wet?steel:id==='04-05'?dark:blue;
   box(p,enamel,0,top-.030,-d,2*w,.060,2*d,.006);
   box(p,trim,0,top-.051,.001,2*w,.009,.003);

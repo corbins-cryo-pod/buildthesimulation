@@ -197,3 +197,27 @@ test('A completed tray can be reclamped on the response screen for a read-only m
  assert.deepEqual(s.history,record);
  assert.deepEqual(m.restore(copy(s)).history,record);
 });
+
+test('Pre-adapter aligner handoffs survive reopening and cannot authorize a new operation',()=>{
+  const {line,s,m,hit,play,d}=session(kit.resolve('04-poly'));
+  hit('automatic');play(()=>s.index===1&&s.locked);
+  const pending=copy(s);
+  pending.ack=true;pending.offset=0;
+  const resumed=m.restore(pending);
+  assert.equal(resumed.serial,s.serial);
+  assert.ok(!resumed.ack&&resumed.offset>0);
+  assert.equal(m.operate(resumed,'run').ok,false);
+  play();
+  const saved=copy(s);
+  for(const [index,entry] of saved.history.entries()){
+    if(line.steps[index].station!=='02-01')continue;
+    assert.equal(entry.fixtureFit,'adapted');
+    Object.assign(entry,{fixtureFit:'incompatible',reference:true,alignment:null,
+      instrument:{kind:'record',station:'02-01',seated:false,actions:[]}});
+  }
+  const restored=m.restore(saved);
+  assert.deepEqual(restored.history,saved.history);
+  assert.equal(d.status(restored).mode,'manual');
+  saved.history[1].alignment=0;
+  assert.equal(m.restore(saved),null);
+});

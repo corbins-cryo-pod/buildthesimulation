@@ -194,11 +194,11 @@ export function stageSolid(T,line,n,record,substrate,preview){
 
 // Sub-centimetre articles ride on a small indexed slide so there is a
 // physical object to pick up without putting fingers over the active face.
-function makeSlide(T){
+function makeSlide(T,seatMm){
   const slide=new T.Group();slide.name='Recessed sample slide';
   slide.scale.setScalar(mm);
   bars(T,slide,'Slide',0x687f8d,[[0,1,0,62,2,38]]);
-  bars(T,slide,'Sample seat',0x1b2834,[[0,2.25,0,41,.5,28]]);
+  bars(T,slide,'Sample seat',0x1b2834,[[0,1+seatMm/2,0,41,seatMm-2,28]]);
   const jaws=[];
   for(const sign of [-1,1]){
     for(let i=0;i<5;i++)jaws.push([sign*(22+i*1.8),2.5,0,.9,1,31]);
@@ -290,12 +290,16 @@ function workpiece(T,line,group){
       }
       const fieldWidth=width,fieldDepth=depth;
       if(width<=.038&&depth<=.024){
-        if(!slide){slide=makeSlide(T);mount.add(slide);}
+        // The 64D board rests on the same relieved slide throughout its
+        // journey. 2.221 mm + 0.764 mm PCB depth + 15 µm pad = 3 mm.
+        const seatMm=line.id==='03'?2.221:2.5;
+        if(!slide){slide=makeSlide(T,seatMm);mount.add(slide);}
         slide.visible=true;
-        (solid||wafer.group).position.y=.0025;
-        width=.062;depth=.038;height+=.0025;
+        (solid||wafer.group).position.y=seatMm*mm;
+        width=.062;depth=.038;height+=seatMm*mm;
       }else if(base)wafer.group.position.y=0;
-      group.userData={serial:s.serial,index:n,shape,preview:!!s.preview,width,depth,height,fieldWidth,fieldDepth,magnified,scaleNote};
+      const layoutOrigin=line.id==='03'&&n>=13?solid.children[0].position.clone():null;
+      group.userData={layoutOrigin,serial:s.serial,index:n,shape,preview:!!s.preview,width,depth,height,fieldWidth,fieldDepth,magnified,scaleNote};
       lastN=n;lastRecord=record;
       turnOver(s,n);
     },
@@ -428,7 +432,7 @@ export function createProbeTransport(T,line,api){
     }
     // Native waypoints use the wafer mid-plane. The external rack and
     // fixture supporting plate instead reference their supporting surfaces.
-    const seatY=adapter?saddleTop:chuck.userData.surface?-.00035:-article.userData.height/2;
+    const seatY=adapter?saddleTop:chuck.userData.surface?-.00035:chuck.userData.slide?0:-article.userData.height/2;
     article.position.y=seatY*ease(u);
     tongs.pose(Math.min(portion,1-portion),article);
     if(!loading&&!parking){

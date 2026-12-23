@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Group} from 'three';
 import {lines,resolve} from '../public/simulations/foundry/probe-catalog.js';
-import {nativeModel,nativePose,nativeStep} from '../public/simulations/foundry/probe-native-map.js';
+import {nativeModel,nativePose,nativeStep,bondPair} from '../public/simulations/foundry/probe-native-map.js';
 
 const packages=JSON.parse(readFileSync(new URL('../src/lib/crystal-palace/instrument-packages.json',import.meta.url)));
 const steps=lines.flatMap(l=>l.steps);
@@ -39,6 +39,9 @@ test('All Foundry branches resolve to registered instruments or explicit records
       adapters++;
       assert.ok(info.adapter.diameterMm>=101.6&&info.adapter.thicknessMm>0);
       assert.ok(['02-01','02-07','03-07'].includes(info.id));
+    }else if(info.slide){
+      assert.ok(['12-01','08-02'].includes(info.id));
+      assert.equal(info.shape,'slide');
     }else{
       if(!['03-02','03-07'].includes(info.id))assert.equal(step.fit.status,'match');
       assert.equal(info.sizeMm,step.sizeMm);
@@ -56,8 +59,8 @@ test('All Foundry branches resolve to registered instruments or explicit records
     assert.deepEqual(nativePose(step,-1),nativePose(step,0));
     assert.deepEqual(nativePose(step,2),nativePose(step,1));
   }
-  assert.deepEqual(counts,{native:49,fixture:174,record:123});
-  assert.equal(adapters,35);
+  assert.deepEqual(counts,{native:72,fixture:159,record:115});
+  assert.equal(adapters,43);
   assert.equal(stations.size,36);
 });
 
@@ -112,7 +115,8 @@ test('64D follows the moving alignment drawer and leaves the sealed Cobra cabine
   assert.equal(nativeModel(etch,[gauge,cabinet]),null);
   assert.equal(nativeStep(at(10)).kind,'fixture');
   assert.equal(nativeStep(at(13)).kind,'record');
-  for(const i of [14,15,16,17,18])assert.equal(nativeStep(at(i)).kind,'fixture');
+  assert.equal(nativeStep(at(14)).kind,'native');
+  for(const i of [15,16,17,18])assert.equal(nativeStep(at(i)).kind,'fixture');
 });
 
 test('A partial asset or invalid input cannot become a receiver',()=>{
@@ -217,4 +221,73 @@ test('A spinning wafer follows the live millimetre-scale rotor on its bench',()=
   near(pose.position,[-.09,1.131,-.7]);
   near(pose.rotation,[0,1.1,0]);
   assert.deepEqual(pose.nodeOps,[]);
+});
+
+test('Rounded stage travel lands on both 64D bond endpoints without scaling the PCB',()=>{
+  const step=resolve('03').steps[13],machine=new Group();
+  const base=child(machine,'holder_gold_plane',0,.15,.164);
+  child(machine,'fine_table_xy');child(machine,'gross_workholder_slide');
+  child(machine,'coupon_frame');child(machine,'workplate_insert');child(machine,'bond_head_pivot');
+  assert.equal(nativeModel(step,[machine]),null);
+  child(machine,'wedge_inert_foot');
+  assert.equal(nativeModel(step,[machine]),machine);
+  assert.deepEqual(nativeStep(step).hideNodes,['coupon_frame','workplate_insert']);
+  for(const face of ['top','bottom'])for(let channel=1;channel<=64;channel++){
+    const pair=bondPair(channel,face);
+    const origin={x:.0106,z:.00002};
+    assert.ok(pair.spanUm>897&&pair.spanUm<938);
+    for(const [i,end] of [pair.dieUm,pair.boardUm].entries()){
+      base.position.x=(i?-1:1)*Math.round(pair.spanUm/10)*5e-6;
+      const {position:[x,y,z],rotation:[,yaw]}=nativePose(step,1,step.station,machine,{origin,pair});
+      const u=origin.x+end[0]*1e-6,v=origin.z+end[1]*1e-6;
+      assert.ok(Math.abs(x+u*Math.cos(yaw)+v*Math.sin(yaw))<=2.5e-6);
+      assert.ok(Math.abs(z-u*Math.sin(yaw)+v*Math.cos(yaw)-.164)<1e-10);
+      assert.equal(y,.152);
+      // The slide's furthest corner fits on the 113 mm gold workholder.
+      assert.ok(Math.hypot(x,z-.164)+Math.hypot(.031,.019)<.0565);
+    }
+  }
+  assert.equal(bondPair(65,'top'),null);
+  assert.equal(nativeStep({...step,workpieceShape:'die'}).kind,'fixture');
+});
+
+test('The stereo stage uses the live XY carrier and rejects undocumented substitutions',()=>{
+  const step=resolve('12-g100').steps[10],model=new Group();
+  for(const name of ['V12_ObjectPlate120','V12_ObjectStage','V12_FocusCarriage','V12_PlanApoFrontGlass'])child(model,name);
+  assert.equal(nativeModel(step,[model]),null);
+  const slide=child(model,'V12_TeachingCoupon',0,.073,.018);
+  assert.equal(nativeModel(step,[model]),model);
+  for(const x of [0,.001,-.001]){
+    slide.position.x=x;
+    near(nativePose(step,1,step.station,model).position,[x,.065,.018]);
+    for(let n=0;n<=20;n++){
+      const [,y]=nativePose(step,n/20,step.station,model).position;
+      assert.ok(y>=.065-1e-8&&y+.0056<.13);
+    }
+  }
+  for(const extra of [{sizeMm:150},{allowModelMotion:false},{ordinal:14},{routeKey:'other'}])
+    assert.equal(nativeModel({...step,...extra},[model]),null);
+});
+
+test('Adapted wafers preserve the bare-chuck mismatch and the mirrored stage clears the mask',()=>{
+  for(const key of ['04-rigid','04-poly','11-16','11-32']){
+    const line=resolve(key),steps=line.steps.filter(x=>x.station==='02-01');
+    assert.equal(steps.length,2);
+    for(const step of steps){
+      const info=nativeStep(step);
+      assert.equal(info.kind,'native');
+      assert.equal(info.adapter.waferMm,step.sizeMm);
+      assert.equal(step.fit.bare.status,'incompatible');
+      assert.equal(step.fit.status,'adapted');
+      assert.equal(nativeStep({...step,sizeMm:140}).kind,'record');
+      assert.equal(nativeStep({...step,thicknessMm:2}).kind,'record');
+      const model=new Group(),stage=child(model,'stage_pose',0,.0337125,0);
+      child(stage,'wafer',0,1.0668,.11);
+      const pose=nativePose(step,1,step.station,model),delta=pose.nodeOps[0].position[1]-stage.position.y;
+      assert.ok(delta<0);
+      assert.ok(Math.abs(pose.position[1]-(1.1005125+delta))<1e-8);
+      assert.ok(pose.position[1]+info.adapter.baseY+.0022+.001<1.10085);
+      assert.equal(stage.position.y,.0337125);
+    }
+  }
 });

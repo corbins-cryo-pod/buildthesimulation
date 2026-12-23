@@ -11,6 +11,8 @@ import {returnProbe} from '../foundry/device.js';
 import {receiveProbe,probeWear} from '../foundry/handoff.js';
 import {phaseFixtures} from '../foundry/probe-fixtures.js';
 import {pilotLayout} from '../pilot/layout.js';
+import {workflowPanel} from '../workflow-panel.js';
+import {sharedRack} from '../pilot/shared-rack.js';
 import {createPilot,createWorkbench} from '../pilot/interaction.js';
 import {isPilot} from '../pilot/bench.js';
 import * as T from 'three';
@@ -49,7 +51,7 @@ function stationTransform(root,source,delta){
   root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
 }
 
-export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule,native,onProbeTransfer}){
+export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule,native,onProbeTransfer,returnToStation,presentHousing}){
   let bench;
   try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
   bench??=makeBench();
@@ -70,6 +72,15 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(filmRoom)return filmRoom.experiment().film;
     try{return readFilm(JSON.parse(localStorage.getItem(pilotKey)))?.film;}catch{return undefined;}
   };
+  const rack=sharedRack((key,revision)=>{
+    const other=key===deviceKey?pilotKey:deviceKey;
+    try{
+      const raw=JSON.parse(localStorage.getItem(other));
+      if(!Number.isSafeInteger(raw?.rackRevision)||raw.rackRevision<=revision)return;
+      const state=(other===pilotKey?readFilm:readDevice)(raw);
+      if(state)return {signal:state.signal,revision:raw.rackRevision};
+    }catch{}
+  });
   const logbook=makeLogbook();
   const mounts=new Map();
   const getPlan=id=>{
@@ -176,8 +187,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="package" data-device-link hidden>Package</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="package" data-device-link hidden>Package</button><button data-route="controls" hidden title="Operate this instrument">Controls</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
   stage.append(bar);
+  const panel=presentHousing&&workflowPanel(stage,command);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
   bar.addEventListener('click',e=>{
     if(!e.target.dataset.route)return;
@@ -247,11 +259,11 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   }
   function end(){
     if(!route)return;
-    cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
+    panel?.hide();cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
     bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
   }
   let hydration;
-  const sharedLab=()=>foundryRoom??=createFoundry({root,nav,ambience,cover,view,command,tell,pointerRay,film,
+  const sharedLab=()=>foundryRoom??=createFoundry({root,nav,ambience,cover,view,command,tell,pointerRay,film,rack,
     probeSolid:(key,packet)=>probeModule?.makeSolid?.(T,key,packet)});
   function destination(station){
     const target=routes.find(r=>r.id==='record'&&r.stops.some(x=>x.station===station))
@@ -333,7 +345,8 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
     if(route!==desired&&!(deviceRoute(route)&&deviceRoute(desired))&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
     const target=probing?probeRoom:deviceRoute(desired)?sharedLab():
-      isPilot(desired)?(filmRoom??=createPilot({root,nav,ambience,cover,view,command,tell,pointerRay,film})):null;
+      isPilot(desired)?(filmRoom??=createPilot({root,nav,ambience,cover,view,command,tell,pointerRay,film,rack})):null;
+    panel?.hide();
     if(pilot!==target)pilot?.end();
     pilot=target;
     // Reloading a linked route starts without the optional probe bundle.
@@ -348,6 +361,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     onRoute(route.id,index);
     setAccess(inZone(),stop);
     bar.querySelector('[data-route="probeData"]').hidden=!probing;
+    bar.querySelector('[data-route="controls"]').hidden=!panel||!pilot||probing;
     drive.hidden=!probing;
     bar.querySelector('[data-route="handoff"]').hidden=!probing;
     if(probing)syncDrive();
@@ -373,6 +387,23 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(!route)return;
     refreshPlan();
     const {eye,direction}=view();
+    if(panel&&action==='controls'&&pilot&&!isProbe(route)){
+      if(panel.open)return panel.hide();
+      if(pilot.holding)return tell('Release the controls and park the workpiece first');
+      displays.hide();
+      const stop=route.stops[index];
+      return panel.show(pilot.stationPanel(stop.label,(id,on)=>{
+        if(!presentHousing(id,on)){
+          tell('The installed station is blocked. Check its position in the room.');return false;
+        }
+        if(!on)go(stop);
+        return true;
+      }));
+    }
+    if(panel?.open){
+      panel.hide();
+      if(action==='cancel'||action==='close')return;
+    }
     if(action==='probes')return loadProbe(probeRoom?.line.key??'03');
     if(isProbe(route)){
       if(['automatic','autoOnce','autoRate','manual'].includes(action)){
@@ -418,6 +449,10 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     else if(action==='cycle'){
       const r=routes[wrap(routes.indexOf(route)+1,routes.length)];
       if(isProbe(r))openProbe(probeModule,probeRoom.line.key);else visit(0,r);
+    }
+    else if(action==='instrument'&&pilot&&returnToStation&&!isProbe(route)){
+      if(pilot.holding)return tell('Release the controls and park the workpiece first');
+      returnToStation(route.stops[index].station);
     }
     else if(action==='exit')end();
     else if(action?.station&&displays.open){
@@ -539,6 +574,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
   }
   function pointer(type,e,ray){
+    if(panel?.installed)return false;
     if(!route)return false;
     if(pilot?.active&&!displays.open)return pilot.pointer(type,e,ray);
     lastPointer??=new T.Raycaster();lastPointer.ray.copy(ray.ray);
@@ -576,7 +612,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
         if(suspended)probeRoom.pause();
         probeRoom.suspend?.(suspended);
       }
-      const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,workPlan());
+      if(xr&&panel?.open)panel.hide();
+      const line=pilot.update(dt,active,controllers,displays.open||!!panel?.installed,title.textContent,msg,workPlan());
+      panel?.update(dt,line,active&&!xr);
       if(probing){
         syncDrive();
         if(probeRoom.ready()){
