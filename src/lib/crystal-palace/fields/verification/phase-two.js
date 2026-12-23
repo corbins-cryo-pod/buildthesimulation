@@ -1,3 +1,4 @@
+import decodedWaveforms from './decoded-waveforms.json' with {type:'json'};
 import {calibrate, evaluate, gains, unscaled, repetitions} from './calibration.js';
 import {inspectConfirmation} from './confirmation.js';
 import {eventsPlot,voltagePlot,clampPlot} from './phase-plots.js';
@@ -46,7 +47,12 @@ async function asset(meta){
     if(!response.ok)throw Error('Missing waveform file.');
     const bytes=await response.arrayBuffer();
     const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-    if(sum!==meta.sha256)throw Error('Waveform file does not match this study revision.');
+    // Some hosts serve .gz assets with Content-Encoding: gzip. Fetch then
+    // returns decoded JSON. Check the expected digest for either transport.
+    const header=new Uint8Array(bytes,0,2);
+    const compressed=header[0]===31&&header[1]===139;
+    if(sum!==(compressed?meta.sha256:decodedWaveforms[meta.sha256]))throw Error('Waveform file does not match this study revision.');
+    if(!compressed)return new Response(bytes).json();
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   })();
   cache.set(meta.name,pending);

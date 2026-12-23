@@ -1,3 +1,4 @@
+import decodedWaveforms from '../src/lib/crystal-palace/fields/verification/decoded-waveforms.json' with {type:'json'};
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,7 +16,9 @@ function unpack(m){
   const bytes=readFileSync(dir+m.name);
   assert.equal(bytes.length,m.bytes);
   assert.equal(sha(bytes),m.sha256);
-  return JSON.parse(gunzipSync(bytes));
+  const decoded=gunzipSync(bytes);
+  assert.equal(sha(decoded),decodedWaveforms[m.sha256]);
+  return JSON.parse(decoded);
 }
 
 test('every published screen is independently reproducible from the downloadable unaligned traces',()=>{

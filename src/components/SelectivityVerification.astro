@@ -1,7 +1,13 @@
 ---
+import HumanSpikePrediction from './HumanSpikePrediction.astro';
 import '../lib/crystal-palace/fields/verification/style.css';
 ---
-  <section class="verify" data-verification hidden>
+<div data-verification hidden>
+  <div class="v-stages" role="group" aria-label="Verification study">
+    <button data-stage="1" aria-pressed="true">Phase 1 · Probe placement</button>
+    <button data-stage="2" aria-pressed="false">Phase 2 · Human spike prediction</button>
+  </div>
+  <section class="verify" data-phase1 hidden>
     <div class="v-setup">
       <div><div class="v-tag" data-source></div><div data-setup></div></div>
       <button type="button" data-edit>Edit in Selectivity</button>
@@ -60,7 +66,6 @@ import '../lib/crystal-palace/fields/verification/style.css';
     <p class="v-disclosure">Simulated responses only. The ideal recording combines signals from all modeled cells. It omits direct stimulus artifact, electronic noise and spike sorting.</p>
     <nav class="v-links" aria-label="Related experiments">
       <a href="/simulations/neuron-selectivity/">← Single-Neuron Control</a>
-      <a href="/simulations/neuron-selectivity/verification/phase-2/"><strong>Phase 2 · Human recordings →</strong></a>
       <a href="#protocol">Protocol &amp; evidence</a>
     </nav>
     <div data-results hidden>
@@ -139,3 +144,5 @@ import '../lib/crystal-palace/fields/verification/style.css';
       </details>
     </section>
   </section>
+  <HumanSpikePrediction />
+</div>

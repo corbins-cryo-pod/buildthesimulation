@@ -15,11 +15,6 @@ export const simulationIndexGroups = [
         desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
       },
       {
-        title: "Human Spike Prediction · Phase 2",
-        href: "/simulations/neuron-selectivity/verification/phase-2/",
-        desc: "Compare a fitted neuron with human current-clamp recordings. Check its spike timing, inspect missed responses and test agreement with NEURON."
-      },
-      {
         title: "Neural Stimulation, Selectivity and Verification Laboratory",
         href: "/simulations/crystal-palace/fields/",
         desc: "Explore electric fields, passive responses and recording. Compare five pulse patterns and verify single-neuron selectivity across probe shifts and solver resolutions.",

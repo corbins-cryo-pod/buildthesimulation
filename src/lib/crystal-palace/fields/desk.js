@@ -30,7 +30,12 @@ export function mountFields(host){
   const trials=createTrials({host,signal,el,put,all,listen,render,createWorker});
   const requested=new URLSearchParams(location.search).get('study');
   let study=['pulse','placement','full'].includes(requested)?requested:'full';
-  const verification=createVerification(host.parentElement.querySelector('[data-verification]'),{
+  const studies=host.parentElement.querySelector('[data-verification]');
+  const placementPanel=studies.querySelector('[data-phase1]'),humanPanel=studies.querySelector('[data-phase2]');
+  const stages=studies.querySelectorAll('[data-stage]');
+  let human=state.mode==='verification'&&new URLSearchParams(location.search).get('stage')==='2';
+  let humanStudy,placementStarted=false;
+  const verification=createVerification(placementPanel,{
     signal,createWorker,restore,
     edit:()=>{change({mode:'selectivity'},true);host.scrollIntoView();},
     update({ampUa,sigmaSm,study:choice}){
@@ -43,6 +48,32 @@ export function mountFields(host){
       save();
       return activeSetup(state);
     }
+  });
+  // Keep both panels mounted. Switching studies preserves the selected trial,
+  // running solver, donor, comparison and locally loaded confirmation plan.
+  function displayStudy(second,options){
+    human=second;
+    for(const button of stages)button.setAttribute('aria-pressed',String((button.dataset.stage==='2')===human));
+    humanPanel.hidden=!human;
+    placementPanel.hidden=human;
+    if(human){
+      const anchor=location.hash;
+      humanStudy??=import('./verification/phase-two.js').then(({mount})=>mount(humanPanel));
+      humanStudy.then(()=>{
+        if(!studies.hidden&&human&&anchor&&location.hash===anchor)
+          humanPanel.querySelectorAll('[id]').forEach(node=>{if('#'+node.id===anchor)node.scrollIntoView();});
+      }).catch(()=>{
+        humanPanel.querySelector('[data-load]').textContent='Unable to load the human study. Reload the page to retry.';
+      });
+    }else if(!placementStarted||options){
+      placementStarted=true;
+      verification.show(activeSetup(state),study,options);
+    }
+    save();
+  }
+  for(const button of stages)listen(button,'click',()=>{
+    const second=button.dataset.stage==='2';
+    if(second!==human)displayStudy(second);
   });
   function restore(record){
     const params=new URLSearchParams({mode:'verification',...record?.setup});
@@ -61,7 +92,8 @@ export function mountFields(host){
     state=next;active=true;
     el('editor').hidden=true;
     modes();
-    verification.show(activeSetup(state),study,options);
+    studies.hidden=false;
+    displayStudy(options?false:human,options);
   }
 
   function project(points,bar){
@@ -170,7 +202,14 @@ export function mountFields(host){
     const write=()=>{
       const params=experimentQuery(state);
       if(study!=='full')params.set('study',study);
-      const hash=state.mode!=='verification'&&location.hash==='#protocol'?'':location.hash;
+      if(state.mode==='verification'){
+        if(human)params.set('stage','2');
+        for(const [key,value] of new URLSearchParams(location.search))
+          if(!params.has(key)&&!['stage','study','anatomy'].includes(key))params.append(key,value);
+      }
+      let hash=location.hash;
+      if(hash==='#protocol'&&(state.mode!=='verification'||human))hash='';
+      if(['#donors','#numerical','#sodium','#confirmation'].includes(hash)&&!params.has('stage'))hash='';
       history.replaceState(history.state,'','?'+params+hash);
     };
     if(scrubbing)saveTime=setTimeout(write,160);
@@ -216,7 +255,10 @@ export function mountFields(host){
       const loaded=await Promise.all([primary,otherId===next.cell?primary:resolve(otherId)]);
       if(job!==generation||signal.aborted)return;
       cancelAnimationFrame(task);task=0;
-      if(state.mode==='verification')verification.leave();
+      if(state.mode==='verification'){
+        verification.leave();
+        studies.hidden=true;placementStarted=false;human=false;
+      }
       el('editor').hidden=false;
       [cell,neighbor]=loaded;
       if(!cell.nodes[next.target]?.areaUm2)next.target=-1;

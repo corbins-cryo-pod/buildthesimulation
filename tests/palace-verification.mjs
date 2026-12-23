@@ -120,3 +120,18 @@ test('simulation directory, tour and unified laboratory expose the verification 
   assert.match(redirect,/url.searchParams.set\('mode','verification'\)/);
   assert.doesNotMatch(redirect,/data-verification/);
 });
+
+test('human spike prediction is the second verification phase with a compatible legacy link',async()=>{
+  const legacy='/simulations/neuron-selectivity/verification/phase-2/';
+  const entries=simulationIndexGroups.flatMap(group=>group.entries);
+  assert.ok(!entries.some(entry=>entry.href===legacy||entry.title.includes('Human Spike Prediction')));
+  const panel=await readFile('src/components/SelectivityVerification.astro','utf8');
+  assert.match(panel,/data-stage="1".*Probe placement/);
+  assert.match(panel,/data-stage="2".*Human spike prediction/);
+  assert.match(panel,/<HumanSpikePrediction \/>/);
+  const redirect=await readFile('src/pages'+legacy+'index.astro','utf8');
+  assert.match(redirect,/new URL\(location.href\)/);
+  assert.match(redirect,/url.searchParams.set\('mode','verification'\)/);
+  assert.match(redirect,/url.searchParams.set\('stage','2'\)/);
+  assert.match(redirect,/location.replace\(url.href\)/);
+});

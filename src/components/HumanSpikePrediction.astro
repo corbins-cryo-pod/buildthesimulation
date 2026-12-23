@@ -1,0 +1,221 @@
+---
+import '../lib/crystal-palace/fields/verification/phase-two.css';
+---
+  <section class="verify phase2" data-phase2 hidden>
+    <nav class="v-links" aria-label="Study sections">
+      <a href="#donors">Donor results</a>
+      <a href="#numerical">Solver comparison</a>
+      <a href="#sodium">The +Z crossing</a>
+      <a href="#confirmation">Independent test</a>
+    </nav>
+    <p class="v-question">How well does a model fitted to one human neuron predict spikes in other donors? This study uses fixed recordings and the Phase 1 reference geometry.</p>
+    <noscript>Enable JavaScript to explore the data. The <a href="/simulations/neuron-selectivity/verification/phase-2/development.json">human results</a> and <a href="/simulations/neuron-selectivity/verification/phase-2/numerics.json">numerical results</a> are also available as JSON.</noscript>
+    <p role="status" data-load>Loading the recorded events and replaying the calibration…</p>
+    <section data-human hidden>
+      <div class="v-main">
+        <section class="v-scope" aria-label="Human recording compared with two model predictions">
+          <div class="v-bar">
+            <div><span class="v-tag">01 &nbsp; Human current clamp</span><h2 data-title>Recorded and predicted events</h2></div>
+            <label>Inspect a donor<select data-donor></select></label>
+          </div>
+          <div class="v-meta" data-meta></div>
+          <div class="p-views" role="group" aria-label="Human data view">
+            <button data-times-view aria-pressed="true">Spike times</button>
+            <button data-voltage-view aria-pressed="false">Voltage traces</button>
+          </div>
+          <div data-event-view>
+          <div class="v-key p-key"><span>Recorded</span><span>Original fit</span><span>Calibrated</span><button data-window aria-pressed="false">Full 20 ms</button></div>
+          <canvas data-events role="img" aria-label="Time of the first qualifying spike for each recorded command. The separate right column means no qualifying spike. Values are in the table below."></canvas>
+          </div>
+          <div data-voltage-panel hidden>
+            <div class="v-key p-trace-key">
+              <span>Recorded</span><span data-model-caption>Original fit</span><span>No step · model</span>
+            </div>
+            <div class="p-options"><label>Model<select data-voltage-model><option value="originalMv">Original fit</option><option value="calibratedMv">Calibrated</option></select></label>
+              <button data-v-wide aria-pressed="true">Zoom to pulse</button><button data-v-csv>Voltage CSV</button></div>
+            <canvas data-clamp-chart role="img" aria-label="Recorded and modeled voltage in mV. The third trace shows what the model does with no step added."></canvas>
+            <div class="v-cursor"><output data-v-clock></output><input data-v-time type="range" aria-label="Read voltage at time" min="0" max="499" value="230" /></div>
+            <div class="v-foot" data-v-values></div>
+          </div>
+          <div class="v-cursor"><output data-sweep-label></output><input aria-label="Select sweep" data-sweep type="range" min="0" step="1" value="0" /><button type="button" data-next title="Next missed or extra spike, or timing difference over 5 ms">Next error</button></div>
+          <div class="v-foot" data-event-note aria-live="polite"></div>
+        </section>
+        <aside>
+          <div class="v-tag">Six donors · 63 current steps</div>
+          <h2>Calibration did not reduce false alarms</h2>
+          <div class="v-facts">
+            <div><div data-matched></div><span>trials with a spike predicted correctly</span></div>
+            <div><div data-extra></div><span>silent trials with a false alarm</span></div>
+          </div>
+          <p data-assessment></p>
+          <div class="p-cardline">
+            <h2>Selected donor</h2>
+            <p data-fit></p>
+            <p class="v-note">Only the injected step changes. Each donor’s multiplier comes from the other donors. The original cell model and electrode settings stay fixed.</p>
+          </div>
+          <p class="v-note" data-window-note hidden>Plot points average 0.1 ms of voltage. Spike times use the original samples. Shading marks the injected step. The control trace uses just the model’s holding current.</p>
+          <div class="v-actions">
+            <button data-sweeps>All sweeps CSV</button><button data-summary>Study JSON</button>
+          </div>
+        </aside>
+      </div>
+      <p class="v-disclosure">The <a href="https://celltypes.brain-map.org/">Allen Cell Types Database</a> records voltage inside one neuron at a time. These trials cannot tell us whether an electrode outside the cell would spare its neighbors.</p>
+      <details class="p-details"><summary>Inspect individual sweeps and timing errors</summary>
+        <p>Times run from the beginning of each current step. A dash indicates no qualifying spike. The final column compares the calibrated prediction with the recording. Next error finds missed or extra spikes and timing differences over 5 ms.</p>
+        <div class="v-scroll"><table>
+          <thead><tr><th>Sweep</th><th>Hold (pA)</th><th>Step (pA)</th><th>Recorded (ms)</th><th>Original (ms)</th><th>Calibrated (ms)</th><th>Outcome</th></tr></thead>
+          <tbody data-pulses></tbody>
+        </table></div>
+      </details>
+      <div class="v-columns" id="donors">
+        <section>
+          <div class="v-tag">02 &nbsp; Leave one donor out</div>
+          <h2>Does calibration transfer?</h2>
+          <p data-overall></p>
+          <div class="v-scroll"><table class="p-donors">
+            <thead><tr><th>Donor</th><th>Trials</th><th>Gain</th><th>Original loss</th><th>Fitted loss</th><th>Change</th></tr></thead>
+            <tbody data-folds></tbody>
+          </table></div>
+          <p data-interval class="v-note"></p>
+          <details><summary>How the loss and interval work</summary>
+            <p>Missing an observed spike or predicting an extra spike costs 1. Two silent responses cost 0. For a pair of spikes, divide their absolute timing difference by 5 ms and cap the result at 1. Each donor has the same weight. Lower loss is better.</p>
+            <p>The 95% interval resamples the donor differences 10,000 times. Training sets overlap and the cohort is small. This is a descriptive interval. The 5 ms scale connects to the earlier study and has no clinical interpretation.</p>
+          </details>
+        </section>
+        <section>
+          <div class="v-tag">Training curve · other donors only</div>
+          <h2 data-curve-title>Choosing a step multiplier</h2>
+          <p data-curve-note></p>
+          <div data-curve class="p-curve" aria-label="Training loss for each multiplier"></div>
+          <output data-training role="status"></output>
+          <p data-gain-note class="v-note"></p>
+          <button type="button" data-recalculate>Recalculate all folds</button>
+          <output data-recalculated role="status"></output>
+        </section>
+      </div>
+      <div class="v-columns">
+        <section>
+          <div class="v-tag">03 &nbsp; Data quality</div>
+          <h2>Where the recordings went</h2>
+          <p data-coverage></p>
+          <div aria-hidden="true" data-flow class="p-flow"></div>
+          <div data-flow-labels class="p-breakdown"></div>
+          <p class="v-note" data-correction></p>
+          <details><summary>Source files and selection rules</summary>
+            <p>We excluded donors represented by the 16 published Allen fits, ordered the remaining donors using a fixed hash and selected the lowest eligible specimen ID per donor. Four donors were reserved before opening recordings. Within each cell, the current command alone determined which short squares to retain, up to 12 across the amplitude range.</p>
+            <p>All recordings come from the <a href="https://celltypes.brain-map.org/">Allen Cell Types Database</a>, Allen Institute for Brain Science. The files are identified by sweep, specimen, download ID and SHA-256 in the study JSON.</p>
+            <div class="v-scroll"><table><thead><tr><th>Specimen</th><th>Eligible</th><th>Selected</th><th>Usable</th><th>Role</th></tr></thead><tbody data-coverage-rows></tbody></table></div>
+          </details>
+        </section>
+        <section>
+          <div class="v-tag">Excluded from fitting</div>
+          <h2>What if the holding current is wrong?</h2>
+          <p>Some files label the holding current in amperes but give values far outside the replay range. Others omit the value. Compare the original fit and fixed gain under the available assumptions.</p>
+          <label>Specimen with uncertain bias<select data-conflict></select></label>
+          <div class="v-scroll"><table><thead><tr><th>Bias and gain</th><th>Spikes</th><th>Misses</th><th>Extra</th><th>Timing MAE</th></tr></thead><tbody data-alternatives></tbody></table></div>
+          <p data-sensitivity class="v-note"></p>
+        </section>
+      </div>
+      <section class="p-section">
+        <div class="v-tag">Follow-up · simulated control</div>
+        <h2>Does the cell fire without the step?</h2>
+        <p data-pre-activity></p><button data-inspect-pre>View Donor 3 before the pulse · sweep 7</button>
+        <p data-hold-explain>Replaying the measured holding current without adding the test pulse…</p>
+        <div class="v-scroll"><table><thead><tr><th>Donor</th><th>Hold (pA)</th><th>Recorded baseline (mV)</th><th>Model baseline (mV)</th><th>False alarms</th><th>Spikes without step</th></tr></thead><tbody data-hold-rows></tbody></table></div>
+        <p class="v-note">Hold and pre-pulse voltages are medians across sweeps. We measured each baseline over the last 20 ms before the pulse. Repeated holding currents reuse the same deterministic simulation. This exploratory check was added after inspecting the errors and leaves every original score unchanged.</p>
+        <a href="/simulations/neuron-selectivity/verification/phase-2/hold-control.json" download>Holding-current control JSON</a>
+      </section>
+      <section class="p-section">
+        <div class="v-tag">Follow-up · repeated commands</div>
+        <h2>The same current can give different responses</h2>
+        <p data-repeat-note></p>
+        <div class="v-scroll"><table><thead><tr><th>Specimen</th><th>Step (pA)</th><th>Hold (pA)</th><th>Sweeps</th><th>Recorded spikes</th><th>Original model</th></tr></thead><tbody data-repeat-rows></tbody></table></div>
+        <p class="v-note">Each group uses the same specimen, duration, holding current and step to the precision saved in the extraction. The original model starts in the same state on every repeat. The source recordings may differ in recent activity, cell state and noise. The available data cannot separate those effects.</p>
+      </section>
+      <details class="p-details"><summary>Inspect the current-clamp solver check</summary>
+        <p data-clamp-note>Comparing the two solvers on identical commands…</p>
+        <div class="v-scroll"><table><thead><tr><th>Specimen / sweep</th><th>Step (pA)</th><th>JS (ms)</th><th>NEURON (ms)</th><th>RMS (mV)</th><th>Max (mV)</th><th>Finer step (ms)</th></tr></thead><tbody data-clamp></tbody></table></div>
+      </details>
+    </section>
+
+    <section id="numerical" class="p-section">
+      <div class="v-tag">04 &nbsp; Extracellular simulation · <span style="text-transform:none">25 µA</span></div>
+      <h2>Do the solvers agree on the same cell?</h2>
+      <p data-narrative>Loading the matched three-cell comparisons…</p>
+      <div data-numeric hidden>
+        <div class="p-controls">
+          <label>Comparison<select data-kind><option value="solver">JavaScript vs NEURON</option><option value="time">Time step</option><option value="mesh">Cable mesh</option><option value="pad">Drive pad sampling</option><option value="nominal">Finest steps · center</option></select></label>
+          <label>Resolution pair<select data-pair></select></label>
+          <label>Probe shift<select data-position></select></label>
+          <label>Signal<select data-signal><option>Target soma</option><option>Neighbor +X</option><option>Neighbor −X</option><option>Recording</option></select></label>
+        </div>
+        <div class="v-main">
+          <section class="v-scope">
+            <div class="v-bar"><h2 data-pair-title></h2><button data-time-zoom aria-pressed="false">First 4 ms</button></div>
+            <div class="v-meta" data-pair-info></div>
+            <div class="v-key"><span data-left></span><span data-right></span></div>
+            <canvas data-signal-chart role="img" aria-label="Unaligned simulated waveforms with the stimulus interval shaded. Inspect values using the time slider."></canvas>
+            <div class="v-cursor"><output data-clock></output><input type="range" data-time min="0" max="480" value="60" aria-label="Inspect waveform time" /><button data-trial-csv>Trace CSV</button></div>
+            <div data-point class="v-foot" role="status"></div>
+          </section>
+          <aside>
+            <div class="v-tag">Phase 1 limits · unchanged</div>
+            <h2 data-verdict></h2>
+            <div data-metrics class="p-metrics"></div>
+            <p class="v-note" data-rule></p>
+            <div class="v-actions"><button data-comparison-csv>All comparisons CSV</button><button data-numeric-json>Results JSON</button></div>
+          </aside>
+        </div>
+        <p class="v-disclosure">All waveforms use their original clock. The recording is the summed neural voltage at pad 2 minus pad 12, without direct artifact, noise or amplification. The hardware drive is hypothetical.</p>
+        <details class="p-details"><summary>Inspect every resolution pair</summary>
+          <p>Each row compares all available driven placements. The extended tests include the center, −X, −Y and +Z. The three finest time steps cover the center alone. Zero-current controls are scored separately.</p>
+          <div class="v-scroll"><table><thead><tr><th>Comparison</th><th>Passed</th><th>Max Δt (ms)</th><th>Worst RMS (mV)</th><th>Worst max (mV)</th><th>Control</th></tr></thead><tbody data-comparisons></tbody></table></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="p-section" id="sodium">
+      <div class="v-tag">05 &nbsp; Mechanism check · simulation</div>
+      <h2>Why does +Z cross during the pulse?</h2>
+      <p data-mechanism>Loading the sodium-channel controls…</p>
+      <div data-sodium hidden class="v-main">
+        <section class="v-scope">
+          <div class="v-bar"><label>Placement<select data-diag-pos><option value="up">+Z · 5 µm</option><option value="center">Center</option><option value="off">Zero current</option></select></label>
+          <label>Mesh / step<select data-diag-mesh><option value="fine">2.5 µm / 0.625 µs</option><option value="base">10 µm / 1.25 µs</option></select></label></div>
+          <div class="v-meta">Target soma · first 4 ms · shaded drive from 0.2 to 1.2 ms</div>
+          <div class="v-key"><span>Active</span><span>Sodium disabled</span><span>Gates fixed</span></div>
+          <canvas data-control-chart role="img" aria-label="Model soma voltage with normal gating, with sodium disabled and with frozen gates. Peak values are in the table."></canvas>
+        </section>
+        <aside>
+          <div class="v-tag">Perturb at pulse onset</div>
+          <div class="v-scroll"><table><thead><tr><th>State</th><th>Peak (mV)</th><th>Cross (ms)</th></tr></thead><tbody data-control-rows></tbody></table></div>
+          <p data-control-note></p>
+          <p class="v-note">Each control shares the identical pre-pulse state. Disabling sodium or fixing gates and calcium changes the model after onset. A short axon stub cannot establish propagation to a distant site.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="confirmation" class="v-columns">
+      <section>
+        <div class="v-tag">06 &nbsp; Independent confirmation</div>
+        <h2>Four donors remain unopened</h2>
+        <p>The reserved recordings come from the same database. Testing an extracellular command requires an independent acquisition site and separate observations of the target and its neighbors, with sham trials.</p>
+        <p>A neurophysiologist must review the limits for missed targets, bystander activity and timing before anyone examines confirmation outcomes. No such review is recorded here.</p>
+        <p class="p-docs"><a href="/simulations/neuron-selectivity/verification/phase-2/confirmation-plan.json" download>Plan template</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/SELECTIVITY_CONFIRMATION.md">Review instructions</a></p>
+      </section>
+      <section>
+        <h2>Check a test plan</h2>
+        <p>Choose a JSON plan containing only study metadata and predictions. The check runs locally in this browser. Keep identifying information and measured outcomes out of the file.</p>
+        <div class="v-actions"><button data-inspect>Check local plan</button><input type="file" hidden accept=".json,application/json" data-plan-file /><button data-example>Restore template</button></div>
+        <p data-plan-status role="status"></p>
+        <details><summary>Review checklist</summary><ul data-issues></ul></details>
+      </section>
+    </section>
+    <footer class="p-section">
+      <h2>How to reproduce the study</h2>
+      <p>We used the published fit for Allen specimen 601927090, a layer 3 aspiny human neuron. For current clamp, we applied the recorded holding current for 120 ms before the pulse. A qualifying spike crosses −25 mV upward within 20 ms of pulse onset, reaches 0 mV within 3 ms of that crossing and returns below −40 mV by 30 ms.</p>
+      <p>The separate probe simulation reuses the Phase 1 geometry, two translated neighbors, independent cells, 34 °C and a homogeneous conductor. It tests labeled somatic events and ideal recording waveforms over 12 ms. No intracellular gain is transferred to the probe.</p>
+      <p class="v-note">Recording source © Allen Institute for Brain Science. The study uses derived features from the <a href="https://brain-map.org/support/documentation/cell-types-database-physiology-and-morphology">Allen Cell Types Database</a> for noncommercial research. Each specimen is linked above. The active model is from <a href="https://doi.org/10.1016/j.celrep.2020.02.027">Mosher, Wei et al. (2020)</a>. This independent analysis has no Allen Institute endorsement.</p>
+      <p class="p-docs"><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/SELECTIVITY_PHASE_2.md">Technical report and code</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/882cb2ef8b9a43581e2883bf0e4dae7ef4ff265f/scripts/selectivity-phase2/development.md">Protocol before extraction</a> · <a href="https://celltypes.brain-map.org/experiment/electrophysiology/601927090">Source cell</a> · <a href="https://github.com/AllenInstitute/Human_all_active_models_EAP/tree/750e7840cc1a9eb32492c924e79609a85a893b8a">Model source</a></p>
+    </footer>
+  </section>
