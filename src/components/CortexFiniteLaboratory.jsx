@@ -42,7 +42,7 @@ export default function CortexFiniteLaboratory({active,incoming,onView,getWorker
         <details class="cx-evidence"><summary>Evidence for this setup</summary><p id="disk-evidence">Loading scoped evidence…</p><a href="/cortex/validation/">Validation and limitations</a></details>
         <p>A 50 µm equipotential disk sits in an insulating plane with a distant grounded return. Tissue conductivity is 0.3 S/m.</p>
         <p>The cylinder bounds field coverage. The entire membrane must fit within a 250 µm radius and 25–250 µm above the plane. Reconstructions retain their full size and shape.</p>
-        <p>Recording and field magnitude are unavailable. Threshold crossings alone cannot establish propagation. Spatial and timestep convergence and firing thresholds remain unresolved.</p>
+        <p>The patch trace shows the soma voltage. Extracellular recording and field magnitude are unavailable. Threshold crossings alone cannot establish propagation. Spatial and timestep convergence and firing thresholds remain unresolved.</p>
         <a href="/cortex/finite-contact/">Field benchmark</a><a href="/cortex/fields/">Other geometries and sizes</a>
       </div>
     </aside>

@@ -1,13 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 ---
-<Layout pageTitle="8-contact probe · Cortical Neural Interface Laboratory" compactHeader={true}>
-  <script is:inline>
-    const destination = new URL(location.href);
-    destination.pathname = '/cortex/';
-    destination.searchParams.set('mode', 'interface');
-    location.replace(destination.href);
-  </script>
-  <p><a href="/cortex/?mode=interface">Open the 8-contact probe in the Cortical Neural Interface Laboratory</a></p>
-  <p><a href="/cortex/interface/methods/">Model equations, provenance and limitations</a></p>
+<Layout pageTitle="Cortical Neural Interface Laboratory" compactHeader={true}>
+  <script is:inline>location.replace('/cortex/');</script>
+  <p><a href="/cortex/">Open the Cortical Neural Interface Laboratory</a></p>
 </Layout>

@@ -1,7 +1,7 @@
 import { ACTIVE_MODEL_ID, ACTIVE_SCHEMA_VERSION } from './config.js';
 import { makeWorld } from './world.js';
 import { placementReport } from './placement.js';
-import { runExperiment } from './experiment.js';
+import { runCorticalExperiment } from './finite-experiment.js';
 import { resultBuffers } from './buffers.js';
 import { getActiveModel } from './model-library.js';
 import { modelRegistry, getModelMetadata, eligibleModels } from './model-registry.js';
@@ -209,7 +209,7 @@ export function runPopulation(config, settings, progress = () => {}) {
     // Deliberately keep one neighbor result at a time. Do not accumulate full
     // channel histories or clone a waveform from another cell. Retain voltage replay only.
     let detail;
-    try { detail = runExperiment(cell.config, status => {
+    try { detail = runCorticalExperiment(cell.config, status => {
       if (status.progress === 1 || status.stage !== 'Simulating' || status.biologicalMs % 2 < config.solver.dtMs * 128)
         progress({ progress: (cell.index + status.progress) / settings.count,
           stage: `Cell ${cell.index + 1} of ${settings.count} · ${status.stage ?? 'complete'}`,

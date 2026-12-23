@@ -2,9 +2,10 @@
 import Layout from '../../../layouts/Layout.astro';
 import { INTERFACE_DESIGN } from '../../../lib/cortex/interface-field.js';
 ---
-<Layout pageTitle="8-contact probe — methods" subtitle="Human cable models, finite surface contacts, and the limits of the combined experiment.">
+<Layout pageTitle="Archived 8-contact probe methods" subtitle="Human cable models, finite surface contacts, and the limits of the combined experiment.">
   <article class="interface-methods">
-    <a href="/cortex/?mode=interface">← Open the 8-contact probe</a>
+    <a href="/cortex/">← Open the cortical lab</a>
+    <p>This archive documents the retired shank experiment. Its data remain available for reproducibility.</p>
     <h2>One experiment, three linked calculations</h2>
     <p>The laboratory places independently simulated human cortical neurons beside one hypothetical test shank. Their compartment voltages drive the membrane colors and soma raster. Their transmembrane currents generate ideal extracellular recordings at the finite contacts. Selected contacts can also apply extracellular stimulation to the same cable equations.</p>
     <p><strong>This is an exploratory numerical experiment.</strong> It combines existing human-cell machinery with a new joint finite-contact conductor calculation. Earlier point-source and single-disk reference results do not independently validate this new geometry, its population placements, or its stimulation thresholds.</p>
@@ -97,7 +98,7 @@ Direct applied-source artifact at contact k [µV]:
       <li><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/src/lib/cortex/interface-field.js">Joint finite-contact field implementation</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/src/lib/cortex/interface-experiment.js">Combined experiment implementation</a><p>The implementation and exported configuration define the model actually calculated. A reference citation is not an independent verification of this code.</p></li>
       <li><a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/INTERFACE_CELL_PRESETS.md">Background-current calibration and retained failures</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/docs/cortex/interface-field-numerics.json">Multicontact field checks</a><p>The scope of the new preset and field evidence, including resolution-sensitive timing and the untested revised-current half-timestep case.</p></li>
     </ul>
-    <p><a href="/cortex/?mode=interface">Return to the 8-contact probe →</a></p>
+    <p><a href="/cortex/">Return to the cortical lab →</a></p>
   </article>
 </Layout>
 <style>

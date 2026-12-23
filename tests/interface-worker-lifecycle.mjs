@@ -5,17 +5,22 @@ import { Worker } from 'node:worker_threads';
 import { freshInterfaceConfig, INTERFACE_COMPARISON_VERSION } from '../src/lib/cortex/interface-contract.js';
 import { validateInterfaceReplay } from '../src/lib/cortex/interface-replay-validation.js';
 
-test('retained worker echoes job identities and survives transferable results without corrupting caches', { timeout: 60000 }, async () => {
+test('archived probe solver echoes job identities and survives transferable results without corrupting caches', { timeout: 60000 }, async () => {
   const worker = new Worker(`
     import { parentPort, workerData } from 'node:worker_threads';
     import { readFile } from 'node:fs/promises';
     globalThis.self = { postMessage: (message, buffers) => parentPort.postMessage(message, buffers) };
     globalThis.fetch = async path => new Response(await readFile(new URL('.' + path, workerData.publicRoot)));
+    const {solveProbe} = await import(workerData.archived);
     await import(workerData.entry);
+    const lab = self.onmessage;
+    self.onmessage = ({data}) => data.jobId === undefined ? lab({data})
+      : solveProbe(data, (message,buffers) => self.postMessage({...message,jobId:data.jobId},buffers));
     parentPort.on('message', data => self.onmessage({ data }));
     parentPort.postMessage({ type: 'ready' });
   `, { eval: true, type: 'module', workerData: {
     publicRoot: new URL('../public/', import.meta.url).href,
+    archived: new URL('../src/lib/cortex/interface-worker.js', import.meta.url).href,
     entry: new URL('../src/lib/cortex/worker.js', import.meta.url).href,
   } });
   const inbox = [], waiters = [];

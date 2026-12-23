@@ -6863,7 +6863,7 @@
   ],
   "sourceHashes": {
     "scripts/cortex-finite-rigor.mjs": "717f67be25bba56c357ceaa7bfc1b7e6c3b4533e89b6d402adbd3227ee6e45b5",
-    "src/lib/cortex/finite-experiment.js": "f46674cfdfbcf98f8148eb6fc8078333198da93093b86591d60030d95ffbe63a",
+    "src/lib/cortex/finite-experiment.js": "decaee7d13837ac4b985eb4326cadf48056e2e330f648daa8f8322d158fadd86",
     "src/lib/cortex/active-cable.js": "2e40c7dcdc3268490a3f5c552bf2f14a421e4048deff16090aa8298e03397537",
     "src/lib/cortex/active-channels.js": "be4c862dddd31f0492c27c7f9349d40550b0402b562d561d3fe22d799237afbb",
     "src/lib/cortex/finite-contact.js": "dc234e9eff03fffd89c3548925a87d9264968b07e4e866efa44a2a56aa43649d"

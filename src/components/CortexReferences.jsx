@@ -4,8 +4,8 @@ import '../styles/cortex-references.css';
 const topics = [
   {key:'methods', title:'Methods & sources', path:'/cortex/methods/',
     description:'Read the equations, follow a worked example or check which assumptions apply to a population.'},
-  {key:'finite-contact', title:'Finite disk benchmark', path:'/cortex/finite-contact/', interactive:true,
-    description:'Run a separate single-cell test above a 50 µm disk and inspect the membrane response.'},
+  {key:'finite-contact', title:'Finite disk benchmark', path:'/cortex/finite-contact/',
+    description:'Check the finite disk field, its coverage and the numerical reference data.'},
   {key:'fields', title:'Field gallery', path:'/cortex/fields/', interactive:true,
     description:'Compare voltage and field strength across four contact shapes and three sizes.'},
   {key:'validation', title:'Neuron validation', path:'/simulations/crystal-palace/validation/',
@@ -102,8 +102,6 @@ function Chapters({topic, chapter}) {
   </div>;
 }
 
-// The benchmark owns the same disk-* IDs as the main finite solver. Isolate
-// its controls and gallery workers while keeping each tool live on tab changes.
 function FieldTool({topic}) {
   const [state, setState] = useState('loading');
   function ready(event) {
@@ -115,11 +113,11 @@ function FieldTool({topic}) {
       html body main.wrap {padding:0!important;max-width:none!important;border:0!important}
       main.wrap > :is(header,footer,astro-island),main.wrap article > :is(a:first-child,h1,.intro,.lead),
       astro-dev-toolbar {display:none!important}
-      main.wrap article:is(.gallery,.field-handoff){padding:14px!important;margin:0 auto!important;font-size:16px;overflow-wrap:anywhere}
-      main.wrap article:is(.gallery,.field-handoff) p {text-align:left;margin:.6rem 0}
-      main.wrap article:is(.gallery,.field-handoff) h2 {font-size:24px!important}
+      main.wrap article.gallery{padding:14px!important;margin:0 auto!important;font-size:16px;overflow-wrap:anywhere}
+      main.wrap article.gallery p {text-align:left;margin:.6rem 0}
+      main.wrap article.gallery h2 {font-size:24px!important}
       main.wrap article :is(input,select,label){min-width:0;max-width:100%}
-      @media (max-width:520px){main.wrap article .benchmark,main.wrap article .controls{padding:10px}}
+      @media (max-width:520px){main.wrap article .controls{padding:10px}}
     `;
     doc.head.append(style);
     for (const link of article.querySelectorAll('a[href]:not([download])')) {
@@ -211,9 +209,6 @@ export default function CortexReferences() {
         t.key === 'validation' ? <Validation topic={t} active={t === selected} /> :
           <Chapters topic={t} chapter={t === selected ? chapter : undefined} />}
     </div>)}
-    <div class="cx-ref-related">
-      <span>Choose the 8-contact shank under Electrode model to study up to twelve cells.</span>
-      <a href="/cortex/interface/methods/" target="_blank" rel="noopener">Interface methods ↗</a>
-    </div>
+
   </section>;
 }

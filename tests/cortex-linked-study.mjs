@@ -4,18 +4,16 @@ import {readFile} from 'node:fs/promises';
 import {runLinkedStudy} from '../src/lib/cortex/linked-study.js';
 import {benchmarkCell, seriesObservations} from '../src/lib/cortex/bench.js';
 import {resultBuffers} from '../src/lib/cortex/buffers.js';
-import {validateInterfaceReplay} from '../src/lib/cortex/interface-replay-validation.js';
-
 const read = path => readFile(new URL('../public'+path,import.meta.url));
 
 // Exercise the real solvers and the same transferable payload the page uses.
 // Exact voltages are covered by the solver-specific reference suites.
-test('one pulse produces four synchronized, independently inspectable responses',async()=>{
-  const output = await runLinkedStudy({amplitudeUa:10,contact:3},undefined,read);
+test('one pulse produces three synchronized, independently inspectable responses',async()=>{
+  const output = await runLinkedStudy({amplitudeUa:10},undefined,read);
   const study = structuredClone(output,{transfer:resultBuffers(output)});
-  validateInterfaceReplay(study.shank);
+  assert.deepEqual(Object.keys(study).sort(), ["disk","population"]);
   const rows = seriesObservations(study);
-  const [point,group,shank,disk] = rows;
+  const [point,group,disk] = rows;
   for(const row of rows) {
     assert.equal(row.id,benchmarkCell);
     assert.equal(row.timeMs.length,201);
@@ -30,8 +28,6 @@ test('one pulse produces four synchronized, independently inspectable responses'
   assert.deepEqual(group.contributionUv,point.neuralUv);
   assert.notDeepEqual(group.neuralUv,point.neuralUv);
   assert.equal(group.cohort.filter(c=>c.status==='excluded').length,2);
-  assert.equal(shank.measured,'Pad 4');
-  assert.ok(shank.neuralPeakToPeakUv>0);
   assert.notDeepEqual(disk.somaMv,point.somaMv);
   assert.equal(disk.neuralUv,null);
 });

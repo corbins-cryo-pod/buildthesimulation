@@ -52,6 +52,30 @@ function morphologyGeometry(node) {
   g.computeVertexNormals();
   return g;
 }
+// Schematic pipette and electrode guides. Only the tip locations enter
+// the model. Neither shaft has volume, impedance or a tissue interaction.
+function makeRecordingGuide(patch) {
+  const group = new THREE.Group();
+  const axis = new THREE.Vector3(patch ? -1 : 1, patch ? -.55 : .45, -.43).normalize();
+  const color = patch ? '#84efca' : '#ffbc70';
+  const length = patch ? .24 : .21;
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(patch ? .015 : .005, .001, length, 12),
+    new THREE.MeshBasicMaterial({color, transparent:true, opacity:patch ? .38 : .7, depthWrite:false}),
+  );
+  shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+  shaft.position.copy(axis).multiplyScalar(length/2);
+  const core = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),axis.clone().multiplyScalar(length)]),
+    new THREE.LineBasicMaterial({color}),
+  );
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(patch ? .002 : .006,12,8),
+    new THREE.MeshBasicMaterial({color}));
+  group.add(shaft,core,tip);
+  group.visible = false;
+  return {group,tip,axis,color,anchor:axis.clone().multiplyScalar(length),label:patch?'Patch':'Extracellular'};
+}
+
 export function buildWorldGroup(world, options = {}) {
   const root = new THREE.Group(),
     tissue = new THREE.Group(),
@@ -162,7 +186,7 @@ export function buildWorldGroup(world, options = {}) {
         new THREE.LineBasicMaterial({
           color: "#79c9c1",
           transparent: true,
-          opacity: 0.7,
+          opacity: 0.95,
         }),
       );
       line.userData.nodeIndex = i;
@@ -203,6 +227,13 @@ export function buildWorldGroup(world, options = {}) {
   );
   selectedMarker.renderOrder = 10;
   root.add(selectedMarker);
+  const voltageMarkers = makeVoltageMarkers(world.neuron.nodes);
+  voltageMarkers.visible = false;
+  root.add(voltageMarkers);
+  const guides = [makeRecordingGuide(true),makeRecordingGuide(false)];
+  const soma = world.neuron.nodes[world.neuron.somaIndex ?? 0];
+  guides[0].group.position.fromArray(mm(soma.centerUm)).addScaledVector(guides[0].axis, soma.diameterUm/2000);
+  for (const guide of guides) root.add(guide.group);
   const electrical = buildElectricalOverlay(world, options);
   root.add(electrical.group);
   root.updateMatrixWorld(true);
@@ -214,16 +245,58 @@ export function buildWorldGroup(world, options = {}) {
     nodeMeshes,
     markers,
     selectedMarker,
+    voltageMarkers,
+    guides,
     electrical,
   };
 }
 
-const voltageRestColor = new THREE.Color('#658dff');
-const voltagePeakColor = new THREE.Color('#ff9c56');
-export function membraneVoltageColor(voltageMv, target = new THREE.Color()) {
-  return target.copy(voltageRestColor).lerp(voltagePeakColor,
-    Math.max(0, Math.min(1, (voltageMv + 100) / 140)));
+// The same absolute scale is used for every cell and frame. A small
+// point marks each real compartment whose sampled voltage exceeds −25 mV.
+const voltageScale = ['#608cff','#35cddd','#ffe794','#ff764d'].map(hex=>new THREE.Color(hex));
+export function membraneVoltageColor(mv, target = new THREE.Color()) {
+  const v = Math.min(40, Math.max(-100, mv));
+  if (v < -65) return target.copy(voltageScale[0]).lerp(voltageScale[1],(v+100)/35);
+  if (v < -25) return target.copy(voltageScale[1]).lerp(voltageScale[2],(v+65)/40);
+  return target.copy(voltageScale[2]).lerp(voltageScale[3],(v+25)/65);
 }
+
+function makeVoltageMarkers(nodes) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nodes.length*3),3)
+    .setUsage(THREE.DynamicDrawUsage));
+  geometry.setDrawRange(0,0);
+  const markers = new THREE.Points(geometry,new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    vertexShader:`void main(){
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      gl_PointSize=11.;
+    }`,
+    fragmentShader:`void main(){
+      float r=length(gl_PointCoord-.5);
+      float alpha=1.-smoothstep(.03,.5,r);
+      gl_FragColor=vec4(1.,.62,.14,alpha);
+    }`,
+  }));
+  markers.name='compartment-voltage-markers';
+  markers.frustumCulled=false;
+  markers.renderOrder=4;
+  return markers;
+}
+
+export function updateVoltageMarkers(markers, nodes, result, frame) {
+  const positions=markers.geometry.attributes.position;
+  let count=0;
+  if(result) for(let i=0; i<nodes.length; i++) {
+    const node=nodes[i];
+    if(!node.areaUm2 || !(result.membraneMv[frame*nodes.length+i] > -25)) continue;
+    positions.setXYZ(count++,...mm(node.centerUm));
+  }
+  markers.geometry.setDrawRange(0,count);
+  if(count)positions.needsUpdate=true;
+  markers.visible=count>0;
+}
+
 const neutralColor = new THREE.Color("#b6c4cc");
 // Each population specimen owns its own exact tapered morphology. Merge its
 // compartment surfaces into one draw call without rescaling or replacing trees.
@@ -444,7 +517,7 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
     software = true;
   }
   renderer.setPixelRatio?.(Math.min(devicePixelRatio || 1, 2));
-  renderer.setClearColor("#302f2d");
+  renderer.setClearColor("#0b202b");
   renderer.domElement.setAttribute("role", "img");
   renderer.domElement.setAttribute(
     "aria-label",
@@ -488,6 +561,14 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
       tip.element.textContent = tip.label;
       tip.element.style.left = `${Math.max(5, Math.min(host.clientWidth - 150, ((p.x + 1) * host.clientWidth) / 2 + 8))}px`;
       tip.element.style.top = `${Math.max(45, Math.min(host.clientHeight - 45, ((1 - p.y) * host.clientHeight) / 2 + (tip.index ? 8 : -36)))}px`;
+    }
+    for (const guide of objects?.guides ?? []) {
+      const p = guide.anchor.clone().add(guide.group.position).project(camera);
+      const visible = guide.group.visible && Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1;
+      guide.element.hidden = !visible;
+      if (!visible) continue;
+      guide.element.style.left = ((p.x+1)*50)+'%';
+      guide.element.style.top = ((1-p.y)*50)+'%';
     }
     const center = controls.target,
       right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -643,6 +724,15 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
         tip.element.hidden = true;
         labelLayer.append(tip.element);
       }
+      for (const guide of objects.guides) {
+        const tag = document.createElement('span');
+        tag.className = 'cx-guide-tag';
+        tag.textContent = guide.label;
+        tag.style.color = guide.color;
+        tag.hidden = true;
+        guide.element = tag;
+        labelLayer.append(tag);
+      }
       objects.cutaway = options.section;
       scene.add(objects.root);
       if (first || modelChanged || (implantChanged && ["contacts", "implant"].includes(currentView)) || (pairChanged && currentView === "contacts")) fit();
@@ -650,7 +740,19 @@ export async function createCortexView(host, onStatus, onScale, onPick) {
     },
     setFrame(result, frame, selected, options = {}) {
       if (!objects || !world) return;
+      // Keep a constant backing while reading a quantitative color scale.
+      scene.userData.preserveBackdrop = !!result && options.neuronColor !== false;
       objects.device.group.visible = options.implantVisible !== false;
+      objects.markers.visible = objects.device.group.visible;
+      const [patch, electrode] = objects.guides;
+      patch.group.visible = !!options.showGuides;
+      electrode.group.visible = !!(options.showGuides && options.electrode);
+      if (electrode.group.visible) {
+        electrode.group.position.fromArray(mm(options.electrode));
+        electrode.tip.material.color.set(options.invalidTip ? '#ff6748' : electrode.color);
+      }
+      if(!software) updateVoltageMarkers(objects.voltageMarkers,world.neuron.nodes,
+        options.neuronColor===false ? null : result,frame);
       updatePopulationOverlay(objects, options.population, frame, { ...options, software });
       updateElectricalOverlay(objects.electrical, result, frame, options);
       for (const [i, mesh] of objects.nodeMeshes.entries()) {

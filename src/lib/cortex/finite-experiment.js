@@ -1,5 +1,6 @@
-// Finite benchmark orchestration, derived from experiment.js at a028524.
-// Shares active/passive cable implementations; keep point-source provenance unchanged.
+// Runtime integrator for current clamp, point contacts and finite disks.
+// The pinned point reference in experiment.js is retained for regression
+// comparisons. Only the external coupling changes between field models.
 import { ENGINE_VERSION, ACTIVE_ENGINE_VERSION, validateConfig } from './config.js';
 import { makeWorld } from './world.js';
 import { createPassiveCable, stepPassiveCable } from './passive-cable.js';
@@ -32,7 +33,13 @@ export function biphasicAverage(t, dt, p) {
 }
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 export function runFiniteExperiment(input, progress = () => {}, finiteContact) {
-  if (!finiteContact?.field) throw new Error('Load the finite disk field before simulation.');
+  return runCorticalExperiment(input, progress, {...finiteContact, geometry:'disk'});
+}
+
+export function runCorticalExperiment(input, progress = () => {}, coupling = {}) {
+  const geometry = coupling.geometry ?? 'point';
+  if (geometry !== 'disk' && geometry !== 'point') throw new Error('Unknown stimulation geometry.');
+  if (geometry === 'disk' && !coupling.field) throw new Error('Load the finite disk field before simulation.');
   const started = performance.now(),
     world = makeWorld(input),
     c = world.config;
@@ -48,7 +55,7 @@ export function runFiniteExperiment(input, progress = () => {}, finiteContact) {
       ? createActiveCable(nodes, getActiveModel(c.neuron.modelId).fit, { kv2TauGuard: getActiveModel(c.neuron.modelId).kv2TauGuard !== false })
       : createPassiveCable(nodes, c.membrane),
     stepCable = active ? stepActiveCable : stepPassiveCable;
-  const finite = finiteContact ? prepareFiniteNodes(finiteContact.field, nodes, c, finiteContact.centerUm) : null;
+  const finite = geometry === 'disk' ? prepareFiniteNodes(coupling.field, nodes, c, coupling.centerUm) : null;
   if (finite && !finite.supported) throw new Error(`Whole neuron excluded: ${finite.issues[0].reason} (${finite.issues[0].id}).`);
   const lead = finite ? [new Float64Array(n).fill(NaN),new Float64Array(n).fill(NaN)] : leadField(nodes, selected, sigma, c.recording.sourceModel, c.recording.exclusionUm);
   const stimulationMode = c.protocol.mode === 'extracellular-stimulation';
@@ -378,7 +385,7 @@ export function runFiniteExperiment(input, progress = () => {}, finiteContact) {
       'Not established across supported meshes: all six extracellular spatial-threshold comparisons in the original 40/20/10 µm study fail the unchanged 2% gate. Independent solver agreement at a fixed mesh does not establish spatial convergence.';
   }
   result.diagnostics.elapsedMs = performance.now() - started;
-  result.modelStatus.verification = 'Finite field independently benchmarked; coupling unit/sign and worker tests pass. No independent NEURON comparison for this finite-field configuration; no biological validation.';
+  if (finite) result.modelStatus.verification = 'Finite field independently benchmarked; coupling unit/sign and worker tests pass. No independent NEURON comparison for this finite-field configuration; no biological validation.';
   result.diagnostics.wallSecondsPerBiologicalSecond =
     result.diagnostics.elapsedMs / c.solver.durationMs;
   result.diagnostics.outputBytes = resultBuffers(result).reduce(

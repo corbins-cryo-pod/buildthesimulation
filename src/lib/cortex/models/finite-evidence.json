@@ -3328,7 +3328,7 @@
     }
   },
   "sourceHashes": {
-    "src/lib/cortex/finite-experiment.js": "f46674cfdfbcf98f8148eb6fc8078333198da93093b86591d60030d95ffbe63a",
+    "src/lib/cortex/finite-experiment.js": "decaee7d13837ac4b985eb4326cadf48056e2e330f648daa8f8322d158fadd86",
     "src/lib/cortex/finite-contact.js": "dc234e9eff03fffd89c3548925a87d9264968b07e4e866efa44a2a56aa43649d",
     "src/lib/cortex/active-cable.js": "2e40c7dcdc3268490a3f5c552bf2f14a421e4048deff16090aa8298e03397537",
     "src/lib/cortex/active-channels.js": "be4c862dddd31f0492c27c7f9349d40550b0402b562d561d3fe22d799237afbb",
@@ -3342,7 +3342,7 @@
     "scripts/cortex-gallery-independent.py": "5a2058f8ca43e211070c93668fd862c728b1063c492722fb30601249a8d0aa48"
   },
   "reportHashes": {
-    "docs/cortex/finite-neural-rigor.json": "2404f0bda3253a2a42df2193ad7dcef5ad701e6db3acb5dab3139b98b77e8be3",
+    "docs/cortex/finite-neural-rigor.json": "14fdf171d80316a42772a96848898825cf25c4715e8d5735987eaf3a8655167a",
     "docs/cortex/finite-native-comparison.json": "7888cb1cbd844d7ba83d678519a6acf684d385af20a85713c9a64302fc5625d4",
     "docs/cortex/gallery-independent-comparison.json": "559bd9826ed3a29122748a7539c1799d6ca05ae22d12d6a344a9914f5c5f10fc"
   }

@@ -1,4 +1,3 @@
-import { probeExamples } from './probe-workspace.js';
 import { encodeJson } from './experiment.js';
 import { parseLaboratoryConfig } from './laboratory.js';
 import { loadActiveModels } from './browser-models.js';
@@ -28,11 +27,11 @@ export function forPopulation(config) {
 }
 
 export function readWorkspace(url) {
-  const q = url.searchParams;
+  let q = url.searchParams;
+  const retired = q.get('mode') === 'interface' || /\/cortex\/interface\/?$/.test(url.pathname);
+  if (retired) q = new URLSearchParams();
   const population = q.get('mode') === 'population' || /\/cortex\/population\/?$/.test(url.pathname);
-  const probe = q.get('mode') === 'interface' || /\/cortex\/interface\/?$/.test(url.pathname);
-  const probeExample = Object.hasOwn(probeExamples, q.get('example')) ? q.get('example') : 'default';
-  const disk = !probe && q.get('field') === 'finite-disk';
+  const disk = q.get('field') === 'finite-disk';
   const example = q.get('example') === 'passive-subthreshold'
     ? 'active-intracellular-subthreshold' : q.get('example');
   const requested = EXAMPLES.find(e => e.id === example);
@@ -43,7 +42,7 @@ export function readWorkspace(url) {
   if (device && (!population || device.extracellular)) config = selectCortexImplant(config, device.deviceId);
   const cell = modelRegistry.find(m => m.id === q.get('cell'));
   if (cell) config = withSpecimen(config, cell.id);
-  return { population, disk, probe, probeExample, id, config };
+  return { population, disk, retired, id, config };
 }
 
 const populationFile = 'cortex-population-setup/1';

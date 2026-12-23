@@ -23,9 +23,9 @@ assert.match(html, /16 distinct human specimens/);
 assert.doesNotMatch(html, /id="cx-population"|Shuffle angles|Distance cloud · default/);
 assert.doesNotMatch(html, /Exploratory passive model|Synthetic passive arbor|Passive · small synaptic response/);
 assert.match(html, /<option selected value="active-intracellular-spike">/);
-assert.match(html, /<option selected value="point">Point contacts/);
+assert.match(html, /<option selected value="clamp">Patch clamp · current clamp/);
 assert.match(html, /Cells<select[^>]*><option selected value="1">1/);
-assert.match(html, /Compare one pulse across all three electrode models/);
+assert.match(html, /Compare point contacts and finite disk/);
 assert.doesNotMatch(html, /Neuron model<select/);
 assert.match(html, /independent experimental validation/);
 assert.match(html, /cortex\/methods/);
@@ -53,8 +53,8 @@ const component = html.match(
   /component-url="\/_astro\/(CortexWorkspace\.[^"]+\.js)"/,
 )?.[1];
 assert.ok(component, "Missing hydrated component");
-assert.match(html, /Finite disk/);
-assert.match(html, /Electrode model/);
+assert.match(html, /finite disk/i);
+assert.match(html, /Experiment input/);
 // Vite can emit a thin re-export entry plus a shared implementation chunk.
 // Traverse only reachable module imports so stale output cannot satisfy this assertion.
 const reachable = new Map();
@@ -125,25 +125,34 @@ assert.match(
   /href="\/cortex\/"/,
 );
 
-// The former standalone route preserves query parameters and fragments.
-// Check the probe contract in the actual workspace worker, ignoring stale assets.
+// Old links land on the lab. Numerical evidence remains archived separately.
 const interfaceHtml = readFileSync("dist/cortex/interface/index.html", "utf8");
 const interfaceMethods = readFileSync("dist/cortex/interface/methods/index.html", "utf8");
 assert.match(interfaceHtml, /location.replace/);
 assert.doesNotMatch(interfaceHtml, /CortexInterfaceLaboratory/);
-assert.ok(interfaceHtml.includes('href="/cortex/?mode=interface"'));
-assert.ok(interfaceMethods.includes('href="/cortex/?mode=interface"'));
+assert.ok(interfaceHtml.includes('href="/cortex/"'));
+assert.ok(interfaceMethods.includes('href="/cortex/"'));
 assert.match(interfaceMethods, /infinite insulating plane/);
-assert.ok(html.includes('href="/cortex/interface/methods/"'));
-assert.match(html, /value="interface">8-contact shank/);
-assert.match(html, /value="disk">Finite disk/);
+assert.ok(!html.includes('href="/cortex/interface/methods/"'));
+assert.doesNotMatch(html, /value="interface"|8-contact shank|Shank drive/);
+assert.match(html, /value="point">External · point contacts/);
+assert.match(componentCode, /Continuous recording/);
+assert.match(html, /Movable electrode/);
+assert.match(html, /Near selection/);
+assert.match(componentCode, /Save window/);
+const fieldNotes = readFileSync("dist/cortex/finite-contact/index.html", "utf8");
+assert.ok(fieldNotes.includes('href="/cortex/?field=finite-disk"'));
+assert.doesNotMatch(fieldNotes, /id="disk-run"/);
+assert.match(componentCode, /Watch voltage spread/);
+assert.match(componentCode, /continuous-worker[-.]/);
+assert.match(html, /value="disk">External · finite disk/);
 assert.match(componentCode, /Run linked study/);
 assert.match(componentCode, /cortex-observations\/1/);
 assert.ok(readFileSync(`dist/_astro/${worker}`, "utf8").includes("linked-study"));
-assert.match(componentCode, /Run matched comparison/);
-assert.match(componentCode, /Compare point response/);
-assert.ok(readFileSync(`dist/_astro/${worker}`, "utf8").includes(INTERFACE_VERSION),
-  "The shared workspace worker must include the probe contract");
+assert.doesNotMatch(componentCode, /Run matched comparison|8-contact probe|Archived probe/);
+assert.match(componentCode, /Compare with point contacts/);
+assert.ok(!readFileSync(`dist/_astro/${worker}`, "utf8").includes(INTERFACE_VERSION),
+  "The retired probe solver should stay out of the lab worker");
 for (const name of ["default", "evoked"]) {
   const base = `dist/models/cortex/interface/${name}`;
   assert.ok(existsSync(`${base}.bin.gz`), `Missing ${name} compartment replay`);
@@ -159,8 +168,8 @@ for (const name of ["geometry", "stimulation"]) {
   assert.equal(metadata.baseline.cells.length, 12);
   assert.equal(metadata.variant.cells.length, 12);
 }
-assert.ok(entries.some(entry => entry.href === "/cortex/?mode=interface"));
-assert.ok(directory.includes('href="/cortex/?mode=interface"'));
+assert.ok(!entries.some(entry => entry.href === "/cortex/?mode=interface"));
+assert.ok(!directory.includes('href="/cortex/?mode=interface"'));
 assert.ok(directory.includes('href="/cortex/?field=finite-disk"'));
 assert.ok(!directory.includes('href="/cortex/interface/"'));
 console.log(`Cortex static artifact checks passed for the unified workspace, legacy routes, search, ${component}, ${worker} and saved replays.`);

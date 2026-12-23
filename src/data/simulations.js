@@ -55,10 +55,9 @@ export const simulationIndexGroups = [
       {
         title: "Cortical Neural Interface Laboratory",
         href: "/cortex/",
-        desc: "Compare one pulse across point contacts, an eight-contact shank and a finite disk. Follow the response from a single human cell to a population.",
+        desc: "Record from a somatic patch and a movable extracellular electrode. Watch voltage spread during current clamp, point stimulation or finite disk stimulation.",
         sections: [
           { title: "Population", href: "/cortex/?mode=population" },
-          { title: "8-contact shank", href: "/cortex/?mode=interface" },
           { title: "Finite disk", href: "/cortex/?field=finite-disk" },
           { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
           { title: "Methods & validation", href: "/cortex/#references" }

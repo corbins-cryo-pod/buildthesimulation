@@ -11,7 +11,7 @@ const $=id=>root.querySelector(`#${id}`);
 let disposed=false,animation,observer;
 const events=new AbortController();
 const listen=(element,type,handler)=>element.addEventListener(type,handler,{signal:events.signal});
-const select=$('disk-cell'),status=$('disk-status'),run=$('disk-run'),slider=$('disk-frame');
+const select=$('disk-cell'),status=$('disk-status'),slider=$('disk-frame');
 let field,config,nodes=[],support,result,worker,generation=0,playing=false,selectedNode=0;
 let renderer,scene,camera,controls,cellGroup,meshes=[],slices=[];
 const blue=new THREE.Color('#658dff'),orange=new THREE.Color('#ff9c56');
@@ -19,7 +19,6 @@ const position=p=>new THREE.Vector3(p[0],p[1],p[2]-1000);
 function publish(){
   if(disposed)return;
   const locked=!!worker || !support?.supported;
-  if(run)run.disabled=locked;
   onView?.({result,frame:Number(slider.value),playing,locked,busy:!!worker,
     run:launch,stop,play:togglePlay,
     seek:t=>{if(!result)return;playing=false;$('disk-play').textContent='Play';
@@ -134,7 +133,7 @@ function launch(){
     publish();
   };
   try{
-    worker=getWorker?getWorker():new Worker(new URL('./finite-worker.js',import.meta.url),{type:'module'});
+    worker=getWorker();
     worker.onerror=e=>fail(`Worker error: ${e.message}`);
     worker.onmessage=({data})=>{
       if(token!==generation || data.id!==token)return;
@@ -146,7 +145,7 @@ function launch(){
       release(false);
       accept(data.result);
     };
-    worker.postMessage({type:'finite',id:token,config});
+    worker.postMessage({geometry:'disk',id:token,config});
     publish();
   }catch(e){fail(`Worker unavailable: ${e.message}`);}
 }
@@ -161,10 +160,6 @@ function togglePlay(){
   $('disk-play').textContent=playing?'Pause':'Play';
   publish();
 }
-// The standalone field benchmark has local controls. In the workspace
-// these commands belong to the same toolbar as the other electrodes.
-if(run)listen(run,'click',launch);
-if($('disk-cancel'))listen($('disk-cancel'),'click',stop);
 for(const id of ['disk-cell','disk-mesh','disk-current','disk-offset','disk-dt'])listen($(id),'change',prepare);
 listen(slider,'input',updateFrame);
 listen($('disk-compartment'),'change',()=>{selectedNode=Number($('disk-compartment').value);updateFrame();});

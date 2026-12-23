@@ -1,8 +1,9 @@
+import {nearCompartment, recordingElectrode, electrodeObservation} from '../lib/cortex/recording-electrode.js';
+import CortexRecording from './CortexRecording.jsx';
 import CortexBench from './CortexBench.jsx';
 import { alignedPoint, observeCortex } from '../lib/cortex/bench.js';
 import { cellLibraryExample } from '../lib/cortex/library-examples.js';
 import { memo } from 'preact/compat';
-import CortexProbePanel from './CortexProbePanel.jsx';
 import CortexRegistry from './CortexRegistry.jsx';
 import CortexFiniteLaboratory from './CortexFiniteLaboratory.jsx';
 import CortexPhysiology from './CortexPhysiology.jsx';
@@ -195,8 +196,8 @@ function Trace({ time, series, unit, title, frame = 0, spikes = [] }) {
 export default function CortexLaboratory({ initialPopulation = false } = {}) {
   const [populationEnabled, setPopulationEnabled] = useState(initialPopulation);
   const [geometry, setGeometry] = useState("point");
-  const probe = geometry === "interface", disk = geometry === "disk";
-  const [tab, setTab] = useState("devices");
+  const disk = geometry === "disk";
+  const [tab, setTab] = useState(initialPopulation ? "devices" : "neurons");
   const [inspector, setInspector] = useState(initialPopulation ? "population" : "replay");
   const [physiologyLoaded, setPhysiologyLoaded] = useState(false);
   const [modelLoading, setModelLoading] = useState(false);
@@ -221,6 +222,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   const [config, setConfig] = useState(() => populationEnabled ? populationExampleConfig() : getExampleConfig("active-intracellular-spike")),
     [singleResult, setResult] = useState(null),
     [pinned, setPinned] = useState(null);
+  const [recordingConfig,setRecordingConfig] = useState(null);
   const [running, setRunning] = useState(false),
     [progress, setProgress] = useState(0),
     [error, setError] = useState(""),
@@ -231,7 +233,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     [playing, setPlaying] = useState(false),
     [selected, setSelected] = useState(0);
   const [section, setSection] = useState(true),
-    [opacity, setOpacity] = useState(0.12),
+    [opacity, setOpacity] = useState(0.04),
     [projection, setProjection] = useState(false),
     [electrical, setElectrical] = useState(true),
     [component, setComponent] = useState("neural"),
@@ -240,19 +242,17 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     [replaySpeed, setReplaySpeed] = useState(1),
     [exampleId, setExampleId] = useState(populationEnabled ? "extracellular-soma-spike" : "active-intracellular-spike"),
     [guideOpen, setGuideOpen] = useState(false);
-  const [probeExample, setProbeExample] = useState(null);
   const [series, setSeries] = useState(null);
   const [studyStatus, setStudyStatus] = useState("");
   const [studyError, setStudyError] = useState("");
-  const [pointChannel, setPointChannel] = useState(0);
+  const [pointChannel, setPointChannel] = useState(initialPopulation ? 0 : 2);
+  const [leadOffset, setLeadOffset] = useState(null);
+  const [showGuides, setShowGuides] = useState(true);
   const [focusCell, setFocusCell] = useState(0);
-  const [probeLoad, setProbeLoad] = useState(null);
   const [diskLoad, setDiskLoad] = useState(null);
-  const [probeView, setProbeView] = useState(null);
   const [diskView, setDiskView] = useState(null);
   const diskVisited = useRef(false);
-  const [probeBusy, setProbeBusy] = useState(false);
-  const [probeReference, setProbeReference] = useState(null);
+  const [diskReference, setDiskReference] = useState(null);
   const worker = useRef(null);
   const getWorker = () => worker.current ??= new Worker(
     new URL("../lib/cortex/worker.js", import.meta.url), { type: "module" },
@@ -271,15 +271,11 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   const populationRunning = population.running;
   const populationScene = population.scene;
   const result = populationEnabled ? population.ready?.targetResult : singleResult;
-  const busy = running || populationRunning || modelLoading || importing || probeBusy || !!studyStatus || (disk && !!diskView?.busy) || (probe && !!probeView?.busy);
-  const mode = probe ? "interface" : disk ? "disk" : populationEnabled ? "population" : "single";
-  const reference = mode === "single" && probeReference?.id === config.neuron.modelId ? probeReference : null;
+  const busy = running || populationRunning || modelLoading || importing || !!studyStatus || (disk && !!diskView?.busy);
+  const mode = disk ? "disk" : populationEnabled ? "population" : "single";
+  const reference = mode === "single" && diskReference?.id === config.neuron.modelId ? diskReference : null;
   const chosenExample = EXAMPLES.find((e) => e.id === exampleId);
   const matchesExample = useMemo(() => encodeJson(config) === encodeJson(chosenExample.config), [config, chosenExample]);
-  const displayOptions = useMemo(
-    () => ({ ...visual, electrical, component, implantVisible, restColor, population: populationScene }),
-    [visual, electrical, component, implantVisible, restColor, populationScene],
-  );
   const displayEdit = (key, value) =>
     setVisual((v) => ({ ...v, [key]: value }));
   const host = useRef(null),
@@ -299,6 +295,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   }, [config.neuron.modelId, config.neuron.segmentLengthUm]);
   const chooseModel = id => {
     setConfig(c => withSpecimen(c, id));
+    setLeadOffset(null);
     setSelected(0);
     setFrame(0);
     setResult(null);
@@ -323,6 +320,23 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   const world = state.world,
     stale = useMemo(() => !!result && encodeJson(result.config) !== encodeJson(config), [result, config]),
     ready = result && !stale && world && !running ? result : null;
+  const channel = disk || (populationEnabled && pointChannel===2) ? 0 : pointChannel;
+  const electrode = useMemo(() => {
+    if (mode!=="single" || channel!==2 || !world) return null;
+    const offset = leadOffset ?? nearCompartment(world,world.neuron.somaIndex) ?? [60,60,0];
+    return recordingElectrode(world, offset);
+  },[mode, channel, world, leadOffset]);
+  const moveNear = index => {
+    const offset = nearCompartment(world,index);
+    if (!offset) return setError("No supported placement found here. Adjust the tip manually.");
+    setLeadOffset(offset);
+    setError("");
+    setShowGuides(true);
+  };
+  const displayOptions = useMemo(
+    () => ({ ...visual, electrical, component, implantVisible, restColor, population: populationScene, showGuides:showGuides && mode==="single", electrode:electrode?.positionUm, invalidTip:!!electrode?.error }),
+    [visual, electrical, component, implantVisible, restColor, populationScene, mode, showGuides, electrode],
+  );
   const placement = useMemo(
     () => (world ? placementReport(world, selected) : null),
     [world, selected],
@@ -401,6 +415,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   };
   const chooseImplant = (deviceId) => {
     setConfig(c => selectCortexImplant(c, deviceId));
+    setPointChannel(0);
     setImplantVisible(true);
     setModeNote("");
     setMobilePanel("scene");
@@ -412,8 +427,10 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     const e = EXAMPLES.find((e) => e.id === id);
     setExampleId(id);
     setModeNote("");
-    setProbeReference(null);
+    setDiskReference(null);
     setConfig(getExampleConfig(id));
+    setLeadOffset(null);
+    setElectrical(e.config.protocol.mode==="extracellular-stimulation");
     setImplantVisible(true);
     setResult(null);
     setFrame(0);
@@ -444,10 +461,21 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       const finish = (r) => {
         if (!mounted.current || id !== runId.current) return;
         setResult(r);
-        setFrame(0);
+        // Start just before the first computed crossing, without forcing a
+        // propagation direction or adding activity to subthreshold runs.
+        const onset = r.diagnostics.firstThresholdCrossing?.timeMs ?? r.config.protocol.startMs;
+        setFrame(nearestFrame(r.timeMs,Math.max(0,onset-1.25)));
+        setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         setRunning(false);
         setProgress(1);
         setRunStage("Complete. Replay and inspect the calculated response.");
+        requestAnimationFrame(()=>{
+          const stage=host.current?.parentElement;
+          const signals=document.querySelector(".cx-observations");
+          if (!stage || !signals || signals.getBoundingClientRect().bottom<0) return;
+          if (stage.getBoundingClientRect().bottom>window.innerHeight)
+            stage.scrollIntoView({block:"end",behavior:"instant"});
+        });
         inspect("replay");
       };
       const fail = (message) => {
@@ -484,11 +512,17 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   useEffect(() => {
     mounted.current = true;
     const start = readWorkspace(new URL(window.location.href));
+    if (start.retired) history.replaceState(history.state, "", "/cortex/" + location.hash);
     setPopulationEnabled(start.population);
-    setGeometry(start.probe ? "interface" : start.disk ? "disk" : "point");
-    if (start.probe) setProbeExample(start.probeExample);
+    setGeometry(start.disk ? "disk" : "point");
+    if (start.population || location.search.includes("implant=")) {setPointChannel(0);setTab("devices");}
     setExampleId(start.id);
     setConfig(start.config);
+    if (!start.population && !start.disk && (!location.search || start.retired) && !location.hash) {
+      setRecordingConfig(start.config);
+      setElectrical(false);
+      setImplantVisible(false);
+    }
     setInspector(start.population ? "population" : "replay");
     const follow = () => {
       const hash = location.hash;
@@ -496,6 +530,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       if (hash === "#cx-response" || hash === "#cx-export") inspect("replay", true);
       if (hash === "#cx-population" && start.population) inspect("population", true);
       if (hash === "#cx-geometry" || hash === "#cx-choose") setMobilePanel("setup");
+      if (hash === "#cx-geometry") document.getElementById("cx-geometry")?.closest("details")?.setAttribute("open","");
       if (hash === "#neurons" || hash === "#devices" || hash === "#settings") {
         setTab(hash.slice(1));
         setMobilePanel("registry");
@@ -511,7 +546,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     };
   }, []);
   useEffect(() => {
-    if (probe || disk) return;
+    if (disk) return;
     let cancelled = false;
     import("../lib/cortex/scene.js")
       .then(async ({ createCortexView }) => {
@@ -546,7 +581,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       view.current?.dispose();
       view.current = null;
     };
-  }, [probe, disk]);
+  }, [disk]);
   useEffect(() => {
     setSelected(0);
     setPlaying(false);
@@ -646,17 +681,14 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   // the pinned comparison and the point-source view stay in memory.
   const switchMode = (next, transfer) => {
     if (busy || next === mode) return;
+    setRecordingConfig(null);
     const url = new URL(location.href);
     url.pathname = "/cortex/";
     for (const key of ["field", "mode", "example", "cell", "implant"]) url.searchParams.delete(key);
     if (["#electrophysiology", "#cx-export", "#cx-response", "#cx-population"].includes(url.hash)) url.hash = "";
     setPlaying(false);
     setGeometry(next === "single" || next === "population" ? "point" : next);
-    if (next === "interface") {
-      setProbeExample(probeExample ?? "default");
-      url.searchParams.set("mode", "interface");
-      if (probeExample && probeExample !== "default") url.searchParams.set("example", probeExample);
-    } else if (next === "disk") {
+    if (next === "disk") {
       url.searchParams.set("field", "finite-disk");
     } else {
       const many = next === "population";
@@ -668,7 +700,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
         setModeNote("");
         setConfig(nextConfig);
         setExampleId(transfer.example);
-        setProbeReference({ ...transfer.reference, setup: nextConfig });
+        setDiskReference({ ...transfer.reference, setup: nextConfig });
         setPlotReference(nextConfig.recording.reference);
         setImplantVisible(true);
         setResult(null);
@@ -707,30 +739,58 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     }
     history.replaceState(history.state, "", url);
   };
-  const external = probe ? probeView : disk ? diskView : null;
+  const external = disk ? diskView : null;
   const point = geometry === "point";
+  const recording = mode === "single" && recordingConfig === config && !!world && !running && !studyStatus;
+  const drive = config.protocol.mode === "extracellular-stimulation" ? "point" : config.protocol.mode === "intracellular-current" ? "clamp" : "legacy";
+  const chooseInput = input => {
+    if (busy) return;
+    setRecordingConfig(null);
+    if (input==="disk") return switchMode("disk");
+    const many = input==="point" && populationEnabled;
+    if (!point || many !== populationEnabled) switchMode(many?"population":"single");
+    const protocol = input==="clamp" ? "intracellular-current" : "extracellular-stimulation";
+    if (config.protocol.mode !== protocol || (input==="clamp" && populationEnabled)) {
+      previousSingle.current = null;
+      setConfig({...config,protocol:{...config.protocol,mode:protocol}});
+      setResult(null);
+      setFrame(0);
+      setPlaying(false);
+      setError("");
+      setRunStage("Input changed. Run to compute the evoked response.");
+    }
+    setImplantVisible(input==="point");
+    setElectrical(input==="point");
+  };
+  const startRecording = () => {
+    setPlaying(false);
+    setFrame(0);
+    setResult(null);
+    setRecordingConfig(config);
+    setMobilePanel("scene");
+    view.current?.setView("cell");
+  };
   const observedRun = point ? (populationEnabled ? population.ready : ready) : external?.result;
-  const selectedCell = probe ? external?.cell : populationEnabled && observedRun?.cells?.[focusCell]?.somaMv ? focusCell : 0;
-  const channel = probe ? external?.contact : disk ? 0 : pointChannel;
-  const leads = probe ? Array.from({length:8}, (_,i)=>`Pad ${i+1}`) : ready?.recordingSiteIds;
-  const observation = useMemo(() => observeCortex(mode, observedRun, selectedCell, channel),
-    [mode, observedRun, selectedCell, channel]);
+  const selectedCell = populationEnabled && observedRun?.cells?.[focusCell]?.somaMv ? focusCell : 0;
+  const leads = config.recording.contactIds;
+  const observation = useMemo(() => {
+    const row = observeCortex(mode, observedRun, selectedCell, electrode ? 0 : channel);
+    return row && electrode ? electrodeObservation(row, observedRun, electrode) : row;
+  }, [mode, observedRun, selectedCell, channel, electrode]);
   const onStudy = !!(series && observedRun && !external?.dirty && (
     mode === "population" ? observedRun === series.population && !selectedCell && !channel :
     mode === "single" ? observedRun === series.population.targetResult && !channel :
-    disk ? observedRun === series.disk :
-    observedRun === series.shank && selectedCell === series.target && channel === series.contact));
+    observedRun === series.disk));
   const compareDisk = () => {
     if (!disk || !observation) return;
     const {id,specimen,timeMs,somaMv} = observation;
     switchMode("single",{
       config:alignedPoint(observedRun.config), example:populationExample,
-      reference:{id,specimen,timeMs,somaMv,mode:"disk",condition:""}
+      reference:{id,specimen,timeMs,somaMv}
     });
   };
   const changeCount = count => {
-    if (probe) external.setCount(count);
-    else if (count === 1) switchMode("single");
+    if (count === 1) switchMode("single");
     else {
       population.setSettings(s => ({...s,count}));
       switchMode("population");
@@ -750,18 +810,14 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   // Only load the requested condition. Switching among solved conditions
   // uses the actual retained time grid and never schedules a second solve.
   const openStudy = (kind, time, study = series) => {
-    const run = kind === "interface" ? study.shank : kind === "disk" ? study.disk : study.population;
+    const run = kind === "disk" ? study.disk : study.population;
     const index = nearestFrame(run.timeMs, time);
     setPlaying(false);
     setGeometry(kind === "single" || kind === "population" ? "point" : kind);
     setFocusCell(0);
     setPointChannel(0);
     const url = new URL("/cortex/", location.href);
-    if (kind === "interface") {
-      setProbeExample("default");
-      setProbeLoad({run,target:study.target,frame:index});
-      url.searchParams.set("mode","interface");
-    } else if (kind === "disk") {
+    if (kind === "disk") {
       setDiskLoad({run,frame:index});
       url.searchParams.set("field","finite-disk");
     } else {
@@ -776,7 +832,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       setSelected(0);
       setFrame(index);
       setExampleId(populationExample);
-      setProbeReference(null);
+      setDiskReference(null);
       setModeNote("");
       setError("");
       setRunStage("Linked study complete. Inspect the point response.");
@@ -797,6 +853,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     if (busy) return;
     if (external?.playing) external.play();
     setPlaying(false);
+    setRecordingConfig(null);
     setStudyStatus("Preparing study…");
     setStudyError("");
     const id = ++runId.current;
@@ -817,15 +874,16 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     } catch (e) { stopStudy(e.message); }
   };
   const solving = point ? running || populationRunning : external?.busy;
-  const count = probe ? external?.count ?? 12 : mode==="population" ? population.settings.count : 1;
-  const capacity = probe ? 12 : disk ? 1 : population.state.capacity?.maxCells ?? Math.min(64, modelRegistry.length);
+  const count = mode==="population" ? population.settings.count : 1;
+  const capacity = disk ? 1 : population.state.capacity?.maxCells ?? Math.min(64, modelRegistry.length);
   if (disk) diskVisited.current = true;
   const plan = population.state.plan;
   const runLabel = populationEnabled
     ? populationRunning ? `Solving · ${Math.round(population.progress * 100)}%` : plan ? `Run ${plan.supportedCells} supported ${plan.supportedCells === 1 ? "cell" : "cells"}` : "Run population"
     : running ? `Solving · ${Math.round(progress * 100)}%` : "Run experiment";
-  const canRun = !busy && world && placement?.supported && (!populationEnabled || (plan && !plan.cells[0].unsupportedReason));
+  const canRun = !busy && world && ["intracellular-current","extracellular-stimulation"].includes(config.protocol.mode) && placement?.supported && (!populationEnabled || (plan && !plan.cells[0].unsupportedReason));
   const startRun = () => {
+    setRecordingConfig(null);
     setPlaying(false);
     setFrame(0);
     setError("");
@@ -849,21 +907,29 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
           <a href="#references">All references</a>
         </nav>
       </header>
-      <CortexBench kind={mode} change={next=>switchMode(next==="single" && populationEnabled ? "population" : next)}
+      <CortexBench kind={mode} drive={drive} change={chooseInput} canStimulate={implant.extracellular}
+        monitor={mode==="single" && !recording &&
+          <button disabled={busy||!world||!placement?.supported} onClick={startRecording}>Start recording</button>}
         count={count} cohort={capacity} setCount={changeCount} busy={busy || (!point && !external)}
         current={observation} frame={point ? frame : external?.frame ?? 0} dirty={external?.dirty}
         seek={seek} play={play} playing={point ? playing : external?.playing}
         series={series} onStudy={onStudy} compare={runStudy} progress={studyStatus}
         cancel={()=>stopStudy()} inspect={openStudy} studyError={studyError}
         identity={point ? <><b>{model.layer} · {model.cellType} · {model.specimenId}</b>
-          <small>{plan ? `${plan.supportedCells} of ${plan.cells.length} supported · independent cells` : implant.label}</small></> : null}
-        lead={observation && !disk && leads?.length>1 && <label>Recording<select disabled={busy} value={channel}
-          onChange={e=>(probe ? external.selectContact : setPointChannel)(+e.currentTarget.value)}>
-          {leads.map((id,i)=><option value={i}>{id}</option>)}
+          <small>{plan ? `${plan.supportedCells} of ${plan.cells.length} supported · independent cells` : electrode ? "Somatic patch + recording tip" : implant.label}</small></> : null}
+        lead={!disk && <label>Extracellular recording<select disabled={busy} value={channel}
+          onChange={e=>{
+            const next=+e.currentTarget.value;
+            setPointChannel(next);
+            if(next===2) setShowGuides(true);
+            else setImplantVisible(true);
+          }}>
+          {!populationEnabled && <option value={2}>Movable electrode</option>}
+          {leads.map((id,i)=><option value={i}>Site {i===0?"A":"B"} · {id}</option>)}
         </select></label>}
-        focus={observation && (probe || mode === 'population') &&
+        focus={observation && mode === 'population' &&
           <label>Trace cell<select value={selectedCell} disabled={busy}
-            onChange={e=>(probe ? external.selectCell : setFocusCell)(+e.currentTarget.value)}>
+            onChange={e=>setFocusCell(+e.currentTarget.value)}>
             {observedRun.cells.map((c,i)=><option value={i} disabled={!c.somaMv}>
               {c.specimenId ?? c.modelId.split('/')[0].split('-').at(-1)}{!c.somaMv?' · excluded':''}
             </option>)}
@@ -877,22 +943,17 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
         <CortexFiniteLaboratory active={disk} onView={setDiskView} incoming={diskLoad}
           getWorker={getWorker} worker={worker} compare={compareDisk} canCompare={!!observation && !busy}/>
       </div>}
-      <div hidden={disk || probe} inert={studyStatus ? true : undefined}>
+      <div hidden={disk} inert={studyStatus ? true : undefined}>
       <nav class="cx-mobile" aria-label="Workspace panels">
         {Object.entries({setup:"Load & set up", scene:"Scene & traces", registry:"Registry"}).map(([key,label]) =>
           <button aria-pressed={mobilePanel === key} onClick={() => setMobilePanel(key)}>{label}</button>)}
       </nav>
-      {reference && <div class="cx-banner cx-probe-note" role="status">
-        <div><strong>{reference.mode==="disk"?"Disk":"Shank"} comparison · specimen {reference.specimen} {reference.condition}</strong>
+      {reference && <div class="cx-banner cx-disk-note" role="status">
+        <div><strong>Disk comparison · specimen {reference.specimen}</strong>
           {config !== reference.setup ? <p>Point settings have changed. The reference still shows the original run.</p>
-          : reference.mode==="disk" ? <p>The cell pose, mesh, source center and pulse are unchanged. The point array uses a local return in an unbounded conductor. Run to compare soma voltage.</p>
-          : <p>The imported setup moves the same cell 500 µm deeper into the cortical patch.
-          {reference.stimulated
-            ? " One Utah pulse with a local return replaces the shank train. No background current is applied."
-            : " A somatic step uses the probe’s background current and ends 1 ms before the recording stops."}
-          {" "}Drive starts at {format(reference.startMs, 2)} ms. Voltage samples are saved every {reference.sampleMs} ms.</p>}
+          : <p>The cell pose, mesh, source center and pulse are unchanged. The point array uses a local return in an unbounded conductor. Run to compare soma voltage.</p>}
         </div>
-        <button onClick={() => setProbeReference(null)}>Remove reference</button>
+        <button onClick={() => setDiskReference(null)}>Remove reference</button>
       </div>}
       {modeNote && previousSingle.current?.preset === config && <p class="cx-banner" role="status">{modeNote}</p>}
       {(error || state.error || population.error || (populationEnabled && population.state.error && !plan)) &&
@@ -900,7 +961,25 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       {world && !placement?.supported && <p class="cx-error">A contact is too close to the target. Adjust implant placement or choose another specimen to restore {config.recording.exclusionUm} µm of clearance. <button disabled={busy} onClick={resetConfig}>Restore default setup</button></p>}
       <div class="cx-lab-grid">
         <aside class="cx-config cx-loader" aria-label="Load experiment">
-          <div class="cx-rail-title">Load experiment</div>
+          <div class="cx-rail-title">Experiment setup</div>
+          {electrode && <details class="cx-electrode" open>
+            <summary>Recording electrode</summary>
+            <p>Tip offset from soma · µm</p>
+            <div class="cx-coordinates">
+              {["X","Y","Z"].map((axis,i)=><NumberControl label={axis} step={1} min={-6000} max={6000}
+                value={electrode.offsetUm[i]} onChange={value=>{
+                  setLeadOffset(electrode.offsetUm.map((x,k)=>i===k?value:x));
+                  setShowGuides(true);
+                }}/>)}
+            </div>
+            <div class="cx-place">
+              <button onClick={()=>moveNear(world.neuron.somaIndex)}>Near soma</button>
+              <button disabled={!selectedNode} onClick={()=>moveNear(selected)}>Near selection</button>
+            </div>
+            {electrode.error ? <p role="alert">{electrode.error} Extracellular trace unavailable.</p>
+              : <p class="cx-muted">{electrode.clearanceUm.toFixed(1)} µm from the closest membrane.</p>}
+            <p class="cx-muted">Select a branch, then choose Near selection. Moving the tip updates the whole trace. The patch stays on the soma.</p>
+          </details>}
           {populationEnabled && <div class="cx-quick-pop">
             <PopulationControls experiment={population} disabled={busy} />
             <button onClick={() => inspect("population", true)}>Positions, exclusions &amp; results ↓</button>
@@ -913,106 +992,18 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
         <summary>First run · a one-minute guide</summary>
         <p>{populationEnabled
           ? "Inspect the supported count and run the shared Utah stimulus. Gold cells are outside the model’s limits. Their responses remain unknown."
-          : "Run the loaded example, then scrub the replay or jump to the next soma event. Choose a different cell or recording device on the right."}</p>
+          : "Watch the cell during continuous recording. Choose current clamp or external stimulation above, then run an experiment from a fresh resting state. Scrub the replay to inspect voltage along the branches."}</p>
         <p>Pin the result to compare a second run. Changing the camera or display keeps the calculation. Editing the geometry or input requires a new run.</p>
         <a href="#methods">Equations and model limits</a>
       </details>
           <fieldset disabled={busy}>
             <details open>
-              <summary id="cx-choose">Example & stimulus</summary>
-              <label>
-                Curated example
-                <select
-                  value={exampleId}
-                  onChange={(e) => setExampleId(e.currentTarget.value)}
-                >
-                  {EXAMPLES.filter(e => !populationEnabled || supportsPopulation(e.config)).map((e) => (
-                    <option value={e.id}>{e.title}</option>
-                  ))}
-                </select>
-              </label>
-              <p>{chosenExample.purpose}</p>
-              <details class="cx-example-details">
-                <summary>Description & reset behavior</summary>
-                <p>{chosenExample.description}</p>
-                <p class="cx-reset-notice">{chosenExample.resetDisclosure}</p>
-              </details>
-              <button type="button" onClick={() => loadExample()}>
-                Load example
-              </button>
-              <p class="cx-muted">
-                {matchesExample
-                  ? "Current settings match this example."
-                  : "Preview only. Load this example to apply its settings."}
-              </p>
-              <details>
-                <summary>Expected behavior & verification</summary>
-                <p>{chosenExample.expectedBehavior}</p>
-                <p class="cx-muted">{chosenExample.verification}</p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    save(
-                      encodeJson(chosenExample.config),
-                      `cortex-example-${exampleId}.json`,
-                    )
-                  }
-                >
-                  Save exact example configuration
-                </button>
-              </details>
-              <details class="cx-example-details"><summary>Neuron model · {model.specimenId}</summary>
-              <p class="cx-device-name">{model.label}</p>
-              <p class="cx-muted">
-                {model.scope} <a href={model.source}>Model source →</a>
-              </p>
-              {active && (
-                <p class="cx-muted">
-                  34 °C · fitted channel distributions ·{" "}
-                  {config.solver.settleMs} ms initialization conditioning.
-                  Detailed runs can take several seconds; repeat runs reuse
-                  identical conditioning.
-                </p>
-              )}
-              </details>
-              <label>
-                Protocol
-                <select
-                  value={config.protocol.mode} disabled={populationEnabled}
-                  onChange={(e) =>
-                    edit("protocol", "mode", e.currentTarget.value)
-                  }
-                >
-                  <option value="synaptic-recording">
-                    Record a synaptic response
-                  </option>
-                  <option value="extracellular-stimulation" disabled={!implant.extracellular}>
-                    Extracellular polarization
-                  </option>
-                  <option value="intracellular-current">
-                    Intracellular current clamp
-                  </option>
-                </select>
-              </label>
+              <summary id="cx-choose">Stimulus & timing</summary>
+              <p class="cx-muted">Experiment input · {drive==="clamp" ? "Somatic current clamp through a patch pipette" : "External stimulation through point contacts"}</p>
               {!implant.extracellular && <p class="cx-muted">This implant is recording-only here. Current clamp drives the neuron, not the device.</p>}
-              {config.protocol.mode === "synaptic-recording" ? (
-                <>
-                  <NumberControl
-                    label="Total synaptic conductance · nS"
-                    value={config.protocol.synapseNs}
-                    min={0}
-                    max={active ? 100 : 5}
-                    step={0.1}
-                    onChange={(v) => edit("protocol", "synapseNs", v)}
-                  />
-                  <p class="cx-muted">
-                    {active
-                      ? world?.neuron.synapseDescription
-                      : "A step conductance across the distal 100 µm of the apical branch."}{" "}
-                    Total membrane currents generate the recording.
-                  </p>
-                </>
-              ) : config.protocol.mode === "intracellular-current" ? (
+              {config.protocol.mode === "synaptic-recording" ?
+                <p role="alert">This legacy synaptic setup cannot drive an isolated experiment. Choose current clamp or external stimulation above.</p>
+                : config.protocol.mode === "intracellular-current" ? (
                 <>
                   <NumberControl
                     label="Soma current · nA"
@@ -1113,7 +1104,65 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
                 </p>
               )}
             </details>
-            <details open>
+            <details>
+              <summary>Examples & model</summary>
+              <label>
+                Curated example
+                <select
+                  value={exampleId}
+                  onChange={(e) => setExampleId(e.currentTarget.value)}
+                >
+                  {EXAMPLES.filter(e => !populationEnabled || supportsPopulation(e.config)).map((e) => (
+                    <option value={e.id}>{e.title}</option>
+                  ))}
+                </select>
+              </label>
+              <p>{chosenExample.purpose}</p>
+              <details class="cx-example-details">
+                <summary>Description & reset behavior</summary>
+                <p>{chosenExample.description}</p>
+                <p class="cx-reset-notice">{chosenExample.resetDisclosure}</p>
+              </details>
+              <button type="button" onClick={() => loadExample()}>
+                Load example
+              </button>
+              <p class="cx-muted">
+                {matchesExample
+                  ? "Current settings match this example."
+                  : "Preview only. Load this example to apply its settings."}
+              </p>
+              <details>
+                <summary>Expected behavior & verification</summary>
+                <p>{chosenExample.expectedBehavior}</p>
+                <p class="cx-muted">{chosenExample.verification}</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    save(
+                      encodeJson(chosenExample.config),
+                      `cortex-example-${exampleId}.json`,
+                    )
+                  }
+                >
+                  Save exact example configuration
+                </button>
+              </details>
+              <details class="cx-example-details"><summary>Neuron model · {model.specimenId}</summary>
+              <p class="cx-device-name">{model.label}</p>
+              <p class="cx-muted">
+                {model.scope} <a href={model.source}>Model source →</a>
+              </p>
+              {active && (
+                <p class="cx-muted">
+                  34 °C · fitted channel distributions ·{" "}
+                  {config.solver.settleMs} ms initialization conditioning.
+                  Detailed runs can take several seconds; repeat runs reuse
+                  identical conditioning.
+                </p>
+              )}
+              </details>
+            </details>
+            <details open={populationEnabled || drive==="point" || channel!==2}>
               <summary id="cx-geometry">Implant position & recording</summary>
               <label>
                 Implant geometry
@@ -1316,7 +1365,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
             <CortexRegistry tab={tab} config={config} onImplant={chooseImplant} onSelect={chooseModel}
               onPatch={id => {
                 setConfig(cellLibraryExample(id));
-                setImplantVisible(true); setRunStage("Patch clamp loaded. Inspect the placement and run.");
+                setImplantVisible(false); setElectrical(false); setPointChannel(2); setLeadOffset(null); setRunStage("Patch clamp loaded. Inspect the placement and run.");
                 setResult(null); setFrame(0); setSelected(0); setPlaying(false); setError("");
                 setMobilePanel("scene");
               }} disabled={busy} population={populationEnabled} />
@@ -1433,7 +1482,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
                     const { config: next, population: imported } = await readSetup(await file.text(), populationEnabled);
                     if (imported) population.setSettings(imported);
                     setRunStage("Configuration loaded. Inspect the scene and run.");
-                    setProbeReference(null);
+                    setDiskReference(null);
                     setConfig(next);
                     setResult(null);
                     setFrame(0);
@@ -1460,7 +1509,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
                 <button onClick={() => { if (v === "implant") setImplantVisible(true); view.current?.setView(v); }}>
                   {v === "cell"
                     ? "Cell detail"
-                    : v === "contacts" ? "Contact detail" : v === "implant" ? "Whole implant" : v.charAt(0).toUpperCase() + v.slice(1)}
+                    : v === "contacts" ? "Contact detail" : v === "implant" ? "Whole implant" : v==="patch" ? "Tissue" : v.charAt(0).toUpperCase() + v.slice(1)}
                 </button>
               ))}
             </div>
@@ -1479,6 +1528,8 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
               </button>
             </div>
           </div>
+          {recording && <CortexRecording config={config} view={view} selected={selected}
+            channel={channel} electrode={electrode} displayOptions={displayOptions} onEnd={()=>setRecordingConfig(null)}/>}
           <div class="cx-stage">
             <div class="cx-canvas" ref={host} />
             <div class="cx-stage-label">
@@ -1486,6 +1537,14 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
               <br />
               {populationEnabled ? "Gold = excluded · response unknown" : "Physical scale · enlarged contact guides"}
             </div>
+            {(recording||ready) && (recording||visual.neuronColor!==false) && <div class="cx-voltage-key">
+              <span>Membrane voltage</span><span>−100</span><i/><span>+40 mV</span>
+              {viewStatus.startsWith('WebGL') && <span class="cx-above">● &gt; −25 mV</span>}
+            </div>}
+            {ready && observation && mode==="single" && <div class="cx-scene-signals">
+              <span>Patch {format(observation.somaMv[frame])} mV</span>
+              {observation.neuralUv && <span>Extracellular {format(observation.neuralUv[frame])} µV</span>}
+            </div>}
             <div class="cx-scale">
               <div style={{ width: `${scale.pixels}px` }} />
               {scale.label}
@@ -1496,7 +1555,26 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
               </div>
             )}
           </div>
+          {ready && <div class="cx-wave-strip">
+            <button onClick={()=>setPlaying(v=>{
+              if (!v && frame===ready.timeMs.length-1) setFrame(0);
+              return !v;
+            })}>{playing?'Pause':'Play'}</button>
+            <input type="range" aria-label="Cell animation time" value={frame} min="0" max={ready.timeMs.length-1}
+              onInput={e=>{setFrame(+e.currentTarget.value);setPlaying(false);}}/>
+            <output>{ready.timeMs[frame]?.toFixed(2)} ms</output>
+            {ready.diagnostics.firstThresholdCrossing &&
+              <button onClick={()=>{
+                setFrame(nearestFrame(ready.timeMs,ready.diagnostics.firstThresholdCrossing.timeMs-.5));
+                setReplaySpeed(.5);
+                setPlaying(true);
+              }}>Watch voltage spread</button>}
+          </div>}
           <div class="cx-view-options">
+            {!populationEnabled && <label>
+              <input type="checkbox" checked={showGuides} onChange={e=>setShowGuides(e.currentTarget.checked)} />
+              Recording guides
+            </label>}
             <label>
               <input type="checkbox" checked={implantVisible} onChange={e => setImplantVisible(e.currentTarget.checked)} />
               Show implant
@@ -1719,7 +1797,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
           {reference && <Trace title="Soma voltage across setups" unit="mV"
             time={ready?.timeMs ?? reference.timeMs} frame={ready ? frame : 0}
             series={[
-              { label: reference.mode==="disk" ? "Finite disk" : `8-contact probe ${reference.condition}`, time: reference.timeMs, values: reference.somaMv, color: restColor },
+              { label: "Finite disk", time: reference.timeMs, values: reference.somaMv, color: restColor },
               ...(ready && traces ? [{ label: "One cell", values: traces.soma, color: "#b3532e" }] : []),
             ]} />}
           {populationEnabled && <p class="cx-notice">The traces here describe the target cell. <button onClick={() => inspect("population")}>See summed signals and per-cell responses</button></p>}
@@ -1752,7 +1830,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
                       setReplaySpeed(Number(e.currentTarget.value))
                     }
                   >
-                    {[0.25, 1, 5, 10, 25, 50, 100].map((v) => (
+                    {[0.25, 0.5, 1, 5, 10, 25, 50, 100].map((v) => (
                       <option value={v}>{v} biological ms/s</option>
                     ))}
                   </select>
@@ -2325,11 +2403,6 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       </div>
       </div>
     </section>
-    {probeExample && <div hidden={!probe} inert={studyStatus ? true : undefined}>
-      <CortexProbePanel active={probe} incoming={probeLoad} onView={setProbeView} worker={worker} getWorker={getWorker}
-        baseConfig={config} initialExample={probeExample} onExample={setProbeExample}
-        onBusy={setProbeBusy} onCompare={transfer => switchMode("single", transfer)} />
-    </div>}
     </>
   );
 }

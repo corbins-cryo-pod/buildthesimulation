@@ -64,3 +64,41 @@
   .cx-desk .cx-finite-settings :is(p,.cx-evidence,small) {grid-column:1/-1}
   .cx-disk-scene {border-inline:0}
 }
+.cx-desk .cx-recording {background:#102c2b;padding:10px 14px;color:#e9f2ea;font:13px/1.3 Arial,sans-serif}
+.cx-monitor-strip,.cx-wave-strip,.cx-voltage-key {display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.cx-desk .cx-recording .cx-monitor-strip strong {font:17px/1.2 var(--font-heading);margin-right:auto;color:#96efd9}
+.cx-monitor-strip span {font-variant-numeric:tabular-nums}
+.cx-monitor-strip span:first-child b {color:#84efca}
+.cx-monitor-strip span:nth-child(2) b {color:#ffbc70}
+.cx-recording canvas {width:100%;height:76px;display:block;margin:4px 0}
+.cx-recording .cx-monitor-strip:last-child {font-size:12px;padding-top:7px;color:#c9e5df}
+.cx-desk .cx-recording .cx-monitor-strip label {display:flex;gap:5px;align-items:center;color:#edf7ee}
+.cx-desk .cx-recording .cx-monitor-strip input {accent-color:#84efca}
+.cx-desk .cx-monitor-strip button {background:#204741;color:#fcf9eb;border:1px solid #719089;padding:5px 8px}
+.cx-wave-strip {padding:10px 12px;border-bottom:1px solid var(--cx-line);font-variant-numeric:tabular-nums}
+.cx-wave-strip input {flex:1;min-width:70px}
+.cx-voltage-key {position:absolute;bottom:10px;right:10px;gap:6px;background:#142b30db;color:#fff9eb;padding:6px 9px;font:12px/1.25 Arial,sans-serif;pointer-events:none}
+.cx-voltage-key i {width:64px;height:6px;background:linear-gradient(90deg,#608cff,#35cddd 25%,#ffe794 54%,#ff764d)}
+@media(max-width:620px){
+  .cx-monitor-strip {gap:5px 10px}
+  .cx-voltage-key span:first-child {display:none}
+  .cx-recording canvas {height:58px}
+}
+
+.cx-voltage-key .cx-above {color:#ffc45d}
+.cx-desk .cx-electrode p {font-size:13px;margin:4px 0;text-align:left}
+.cx-electrode [role=alert] {color:var(--cx-amber);font-weight:600}
+.cx-coordinates {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.cx-desk .cx-coordinates label.cx-number {display:grid;grid-template-columns:1fr;margin:4px 0;gap:2px}
+.cx-desk .cx-coordinates input[type=number] {padding:6px 3px;font-size:14px}
+.cx-desk .cx-place {display:flex;gap:5px;margin:0 0 9px}
+.cx-desk .cx-place button {flex:1 0 auto;width:auto;font-size:13px;padding:6px 4px}
+.cx-guide-tag {position:absolute;transform:translate(-50%,-100%);font:12px/1.2 Arial,sans-serif;white-space:nowrap;background:#10272df0;padding:4px 7px;border-bottom:1px solid currentColor}
+.cx-desk .cx-config details.cx-electrode {padding:0 14px 6px}
+.cx-scene-signals {position:absolute;top:10px;right:10px;pointer-events:none;display:grid;gap:4px;background:#10272df0;padding:6px 9px;font:13px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#84efca}
+.cx-scene-signals span+span {color:#ffbc70}
+@media (max-width:580px) {
+  .cx-stage:has(.cx-scene-signals) .cx-stage-label {display:none}
+  .cx-desk .cx-scene-signals {font-size:12px}
+  .cx-guide-tag {font-size:10px}
+}

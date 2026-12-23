@@ -15,31 +15,29 @@ export function alignedPoint(disk) {
 // A lightweight observation keeps its own clock and units. Full membrane
 // arrays stay with the solver that produced them, including archived replays.
 export const benchmarkCell = 'allen-human-601927090/1';
-export const geometries = { point:'Point contacts', interface:'8-contact shank', disk:'Finite disk' };
+export const geometries = {
+  clamp:'Patch clamp · current clamp',
+  point:'External · point contacts',
+  disk:'External · finite disk',
+};
 export function observeCortex(kind, run, cell = 0, contact = 0) {
   if (!run) return null;
-  const probe = kind === 'interface', disk = kind === 'disk', many = kind === 'population';
+  const disk = kind === 'disk', many = kind === 'population';
   const detail = many ? run.targetResult : run;
-  const selected = (probe || many) ? run.cells[cell] : null;
-  if ((probe || many) && !selected?.somaMv) return null;
+  const selected = many ? run.cells[cell] : null;
+  if (many && !selected?.somaMv) return null;
   const {timeMs, config} = run;
   const somaMv = selected?.somaMv ?? Float64Array.from(timeMs, (_, i) =>
     detail.membraneMv[i * detail.compartmentIds.length + detail.somaIndex]);
-  const channel = values => Float64Array.from(timeMs, (_, i) => values[i * 8 + contact]);
-  const neuralUv = disk ? null : probe ? channel(run.neuralUv) : run.neuralUv[contact];
-  const contributionUv = probe ? selected.neuralUv && channel(selected.neuralUv)
-    : disk || (many && cell !== 0) ? null : detail.neuralUv[contact];
-  const stimulus = probe ? Float64Array.from(timeMs, (_, i) => {
-    let sum = 0;
-    for (const pad of config.activeContacts) sum += run.currentUa[i * 8 + pad];
-    return sum;
-  }) : detail.drive;
-  const inputUnit = probe || config.protocol.mode === 'extracellular-stimulation' ? 'µA'
+  const neuralUv = disk ? null : run.neuralUv[contact];
+  const contributionUv = disk || (many && cell !== 0) ? null : detail.neuralUv[contact];
+  const stimulus = detail.drive;
+  const inputUnit = config.protocol.mode === 'extracellular-stimulation' ? 'µA'
     : config.protocol.mode === 'intracellular-current' ? 'nA' : 'nS';
-  const id = probe ? selected.id : many ? selected.modelId : config.neuron.modelId;
-  const label = probe ? 'Shank' : disk ? 'Disk' : many ? 'Point population' : 'Point target';
-  const measured = disk ? null : probe ? 'Pad ' + (contact + 1) : detail.recordingSiteIds[contact];
-  const count = many ? run.cells.filter(c => c.status === 'simulated').length : probe ? run.cells.length : 1;
+  const id = many ? selected.modelId : config.neuron.modelId;
+  const label = disk ? 'Disk' : many ? 'Point population' : inputUnit === 'nA' ? 'Current clamp' : 'Point target';
+  const measured = disk ? null : detail.recordingSiteIds[contact];
+  const count = many ? run.cells.filter(c => c.status === 'simulated').length : 1;
   const soma = extrema(somaMv);
   const neural = neuralUv && extrema(neuralUv);
   return {kind, label, id, specimen:id.split('/')[0].split('-').at(-1), count, measured,
@@ -67,9 +65,9 @@ export function sampleObservation(row, time) {
 }
 
 export function seriesObservations(series) {
-  const {population, disk, shank, target, contact} = series;
+  const {population, disk} = series;
   return [observeCortex('single', population.targetResult), observeCortex('population', population),
-    observeCortex('interface', shank, target, contact), observeCortex('disk', disk)];
+    observeCortex('disk', disk)];
 }
 
 export function exportObservations(observations) {
