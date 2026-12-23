@@ -212,7 +212,7 @@ export default function CortexReferences() {
           <Chapters topic={t} chapter={t === selected ? chapter : undefined} />}
     </div>)}
     <div class="cx-ref-related">
-      <span>Choose 8-contact probe above to study twelve cells beside a finite-contact shank.</span>
+      <span>Choose the 8-contact shank under Electrode model to study up to twelve cells.</span>
       <a href="/cortex/interface/methods/" target="_blank" rel="noopener">Interface methods ↗</a>
     </div>
   </section>;

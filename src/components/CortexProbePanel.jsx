@@ -125,7 +125,7 @@ function Plot({ result, comparison, frame, kind, contact = 0, cell = 0, node = 0
     {graph && !graph.matched && <p class="ci-plot-warning">Time grids differ; only the displayed run is plotted. No interpolated comparison is shown.</p>}</div>;
 }
 
-export default function CortexProbePanel({ active, worker, getWorker, baseConfig, initialExample, onExample, onBusy, onCompare }) {
+export default function CortexProbePanel({ active, worker, getWorker, baseConfig, initialExample, onExample, onBusy, onCompare, incoming, onView }) {
   const preferred = useRef(null), visible = useRef(active);
   visible.current = active;
   const [exchange, setExchange] = useState(''), [transferring, setTransferring] = useState(false);
@@ -197,7 +197,7 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)'); reducedMotion.current = preference.matches;
     const motionChange = event => { reducedMotion.current = event.matches; if (event.matches) setPlaying(false); };
     preference.addEventListener('change', motionChange);
-    loadExample(initialExample);
+    if (!incoming) loadExample(initialExample);
     return () => {
       mounted.current = false;
       ++loadId.current;
@@ -206,6 +206,18 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
       exampleRequest.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    if (!incoming) return;
+    ++loadId.current;
+    exampleRequest.current?.abort();
+    const {run, target, frame} = incoming;
+    preferred.current = run.cells[target].id;
+    accept(run);
+    setPlaying(false);
+    setFrame(frame);
+    replayClock.current = run.timeMs[frame];
+    setExchange('');
+  }, [incoming]);
   useEffect(() => {
     if (!active) { setPlaying(false); return; }
     let cancelled = false;
@@ -294,6 +306,11 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
   }, [result, contact, signal, source, cell, subtractMean]);
   const eventRows = useMemo(() => !result ? [] : (comparison ? conditions.map(condition => ({ ...condition, run: comparison[condition.key] })) : [{ key: null, label: 'Run', run: result }]).flatMap(entry => entry.run.cells[cell].spikeTimesMs.map((time, index) => ({ time, index, key: entry.key, label: entry.label }))).sort((a, b) => a.time - b.time), [result, comparison, cell]);
   const seek = (time, run = result) => { if (!run) return; const next = closestFrame(run.timeMs, time); setFrame(next); replayClock.current = run.timeMs[next]; setPlaying(false); };
+  useEffect(() => {
+    if (active) onView({result, cell, contact, frame, playing, dirty, count:config.count, locked, busy,
+      run:()=>run(), stop, seek:t=>seek(t), play:()=>setPlaying(v=>!v),
+      setCount:count=>patch({count}), selectCell, selectContact:setContact});
+  }, [active, result, cell, contact, frame, playing, dirty, config, locked, busy]);
   const adjacentEvent = direction => { const events = selected?.spikeTimesMs ?? []; const time = direction > 0 ? events.find(t => t > currentTime + .06) : [...events].reverse().find(t => t < currentTime - .06); if (time !== undefined) { setNode(selected.somaIndex); seek(time); } };
   const exportSummary = () => {
     if (!archive) return;
@@ -338,7 +355,7 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
         </button>
       </div>
       <div><span>{selected ? `Replay${comparison ? side === 'baseline' ? ' A' : ' B' : ''} · cell ${cell + 1} · ${selected.specimenId}` : 'Probe replay'}</span>
-        <button disabled={locked || !selected} onClick={compareCell} title="Replaces the current single-cell setup and result">Compare in One cell</button>
+        <button disabled={locked || !selected} onClick={compareCell} title="Replaces the current single-cell setup and result">Compare point response</button>
       </div>
       {exchange && <p role="status">{exchange}</p>}
     </div>
@@ -346,7 +363,7 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
       <div class="ci-section-title"><span>01</span> Experiment draft</div>
       <div class="ci-examples"><span>Computed examples</span><div>{Object.entries(examples).map(([name, label]) => <button key={name} disabled={locked} onClick={() => loadExample(name)}>{label}</button>)}</div></div>
       <label>Protocol<select value={config.mode} disabled={locked} onChange={e => patch({ mode: e.currentTarget.value })}><option value="recording">Record ongoing firing</option><option value="evoked">Stimulate resting cells</option><option value="combined">Background + stimulation</option></select></label>
-      <div class="ci-two"><label>Cells<select value={config.count} disabled={locked} onChange={e => patch({ count: +e.currentTarget.value })}>{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label><label>Clearance · µm<input type="number" min="25" max="200" step="5" value={config.clearanceUm} disabled={locked} onChange={e => patch({ clearanceUm: +e.currentTarget.value })} /></label></div>
+      <div><label>Clearance · µm<input type="number" min="25" max="200" step="5" value={config.clearanceUm} disabled={locked} onChange={e => patch({ clearanceUm: +e.currentTarget.value })} /></label></div>
       <label>Recording window · ms<select value={config.durationMs} disabled={locked} onChange={e => patch({ durationMs: +e.currentTarget.value })}>{[...new Set([100,260,300,config.durationMs])].sort((a,b) => a-b).map(value => <option key={value}>{value}</option>)}</select></label>
       <p class="ci-hint">Every cell uses its full reconstruction and fitted membrane channels. Background firing is driven by calibrated somatic current.</p>
       <div class="ci-section-title"><span>02</span> Surface contacts</div><p class="ci-hint">Select stimulation pads for the next run. Click a pad in the completed scene to inspect its recording. All eight contacts are recorded.</p>
@@ -383,7 +400,7 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
       <div class="ci-status" role="status" aria-live="polite"><span class={busy || loading ? 'working' : ''} />{status}</div>{error && <p class="ci-error" role="alert">{error}</p>}
       <section class="ci-data-card"><div class="ci-card-heading"><div><span class="ci-section-label">INTRACELLULAR</span><h2>Inspect a cell</h2></div><div class="ci-inline"><label>Cell<select value={cell} disabled={!result} onChange={e => selectCell(+e.currentTarget.value)}>{result?.cells.map((entry, i) => <option key={entry.id + i} value={i}>{i + 1} · {entry.specimenId}</option>)}</select></label><label>Compartment<select value={node} disabled={!selected} onChange={e => setNode(+e.currentTarget.value)}>{selected?.nodes.map((entry, i) => <option key={i} value={i}>{i === selected.somaIndex ? 'Soma' : `${entry.sectionType} ${entry.sectionId} · ${i}`}</option>)}</select></label></div></div>
         <div class="ci-transfer-cell">
-          <span>Open this specimen with its soma trace in One cell. This replaces the current single-cell setup and result.</span>
+          <span>Open this specimen and soma trace with point contacts. This replaces the current single-cell setup and result.</span>
           <button onClick={compareCell} disabled={locked || !selected}>Compare selected cell →</button>
         </div>
         <div class="ci-readouts"><div><span>Selected Vm {comparison ? `· ${side === 'baseline' ? 'A' : 'B'}` : ''}</span><b>{format(selected?.membraneMv[frame * selected.nodes.length + node])} <small>mV</small></b></div><div><span>Somatic events</span><b>{selected?.spikeTimesMs.length ?? '—'} <small>/ window</small></b></div><div><span>Somatic drive</span><b>{format(selected?.backgroundNa, 2)} <small>nA</small></b></div><div><span>Specimen</span><b>{selected?.specimenId ?? '—'}</b></div></div>
@@ -400,7 +417,7 @@ export default function CortexProbePanel({ active, worker, getWorker, baseConfig
       <section class="ci-data-card"><div class="ci-card-heading"><div><span class="ci-section-label">POPULATION</span><h2>Somatic spike raster</h2></div><span class="ci-small">{result?.cells.length ?? 12} independent cells</span></div><Plot result={result} comparison={comparison} frame={frame} kind="raster" cell={cell} /><p class="ci-hint">Ticks require a −25 mV upward crossing, a peak ≥ 0 mV and return below −40 mV. These are known simulated soma events, not spikes detected or sorted from the contact trace. Marks above each plot show stimulus times; coincidence alone does not establish causation.</p>
         <details class="ci-table-details"><summary>Cell {cell + 1} event times · {eventRows.length} entries</summary><div class="ci-table-scroll ci-event-table"><table><thead><tr><th>Condition</th><th>Event</th><th>Time · ms</th><th>Replay</th></tr></thead><tbody>{eventRows.map(row => <tr key={`${row.key}-${row.index}`}><td>{row.label}</td><td>{row.index + 1}</td><td>{format(row.time, 3)}</td><td><button onClick={() => { if (row.key) setSide(row.key); setNode(selected.somaIndex); seek(row.time, row.key ? comparison[row.key] : result); }}>Inspect event</button></td></tr>)}{!eventRows.length && <tr><td colSpan="4">No complete soma events in the selected cell’s window.</td></tr>}</tbody></table></div></details>
       </section>
-      <section class="ci-scope"><div><h2>What this experiment establishes</h2><p>All cells run the original human active membrane models. Stimulation and recording share one coupled finite surface-contact solution. The visible shank uses a <b>planar insulating backing approximation</b>: its tip, sides and back do not yet shape the field. Matched comparisons isolate an input within this model; they do not establish an optimal implant or validate a new configuration against native NEURON.</p><a href="/cortex/interface/methods/">Read equations, provenance and validation scope ↗</a></div><div class="ci-exports"><input ref={fileInput} type="file" accept=".gz,.bin,application/gzip,application/octet-stream" hidden onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; importReplay(file); }} /><button disabled={locked || exporting} onClick={() => fileInput.current?.click()}>Import full replay / comparison</button><button disabled={!archive || exporting} onClick={exportSummary}>Export signals &amp; protocol</button><button disabled={!archive || exporting} onClick={exportReplay}>{exporting ? 'Preparing export…' : comparison ? 'Export both full replays' : 'Export full compartment replay'}</button><a href="#cortex">Back to experiment modes ↑</a></div></section>
+      <section class="ci-scope"><div><h2>What this experiment establishes</h2><p>All cells run the original human active membrane models. Stimulation and recording share one coupled finite surface-contact solution. The visible shank uses a <b>planar insulating backing approximation</b>: its tip, sides and back do not yet shape the field. Matched comparisons isolate an input within this model; they do not establish an optimal implant or validate a new configuration against native NEURON.</p><a href="/cortex/interface/methods/">Read equations, provenance and validation scope ↗</a></div><div class="ci-exports"><input ref={fileInput} type="file" accept=".gz,.bin,application/gzip,application/octet-stream" hidden onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; importReplay(file); }} /><button disabled={locked || exporting} onClick={() => fileInput.current?.click()}>Import full replay / comparison</button><button disabled={!archive || exporting} onClick={exportSummary}>Export signals &amp; protocol</button><button disabled={!archive || exporting} onClick={exportReplay}>{exporting ? 'Preparing export…' : comparison ? 'Export both full replays' : 'Export full compartment replay'}</button><a href="#cortex">Back to experiment ↑</a></div></section>
     </div></div>
   </section>;
 }

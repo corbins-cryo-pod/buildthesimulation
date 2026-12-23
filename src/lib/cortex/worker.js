@@ -1,3 +1,6 @@
+import { runLinkedStudy } from './linked-study.js';
+import { loadFiniteContact } from './finite-contact.js';
+import { runFiniteExperiment } from './finite-experiment.js';
 import { runExperiment } from './experiment.js';
 import { resultBuffers } from './buffers.js';
 import { loadActiveModels } from './browser-models.js';
@@ -13,6 +16,15 @@ self.onmessage = async ({ data }) => {
   if (inFlight) return send({ type: 'error', message: 'Another experiment is still running.' });
   inFlight = true;
   try {
+    if (data.type === 'linked-study') {
+      let previous;
+      const result = await runLinkedStudy(data.setup, stage => {
+        if (stage !== previous) send({type:'progress', stage});
+        previous = stage;
+      });
+      send({type:'result', result}, resultBuffers(result));
+      return;
+    }
     if (data.jobId !== undefined) {
       await solveProbe(data, send);
       return;
@@ -22,6 +34,11 @@ self.onmessage = async ({ data }) => {
     if (population || config.neuron.modelId) {
       const ids = population ? populationModels(config, population).slice(0, population.count).map(m => m.id) : [config.neuron.modelId];
       await loadActiveModels(ids, config.neuron.segmentLengthUm);
+    }
+    if (data.type === 'finite') {
+      const result = runFiniteExperiment(config, progress, {field:await loadFiniteContact()});
+      send({type:'result', result}, resultBuffers(result));
+      return;
     }
     const result = population ? runPopulation(config, population, progress) : runExperiment(config, progress);
     send({ type: 'result', result }, resultBuffers(result));

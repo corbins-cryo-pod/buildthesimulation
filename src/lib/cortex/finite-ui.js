@@ -1,3 +1,4 @@
+import {nearestFrame} from './electrical.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {modelRegistry} from './model-registry.js';
@@ -5,7 +6,7 @@ import {loadActiveModel} from './browser-models.js';
 import {makeActiveMorphology} from './active-morphology.js';
 import {loadFiniteContact,finiteCellConfig,prepareFiniteNodes,finiteTransfer,FINITE_MODEL} from './finite-contact.js';
 import {assessExperimentEvidence,evidenceText} from './experiment-evidence.js';
-export function mountFiniteLaboratory(root) {
+export function mountFiniteLaboratory(root,{activeRef,onView,incoming,getWorker,shared}={}) {
 const $=id=>root.querySelector(`#${id}`);
 let disposed=false,animation,observer;
 const events=new AbortController();
@@ -15,8 +16,38 @@ let field,config,nodes=[],support,result,worker,generation=0,playing=false,selec
 let renderer,scene,camera,controls,cellGroup,meshes=[],slices=[];
 const blue=new THREE.Color('#658dff'),orange=new THREE.Color('#ff9c56');
 const position=p=>new THREE.Vector3(p[0],p[1],p[2]-1000);
+function publish(){
+  if(disposed)return;
+  const locked=!!worker || !support?.supported;
+  if(run)run.disabled=locked;
+  onView?.({result,frame:Number(slider.value),playing,locked,busy:!!worker,
+    run:launch,stop,play:togglePlay,
+    seek:t=>{if(!result)return;playing=false;$('disk-play').textContent='Play';
+      slider.value=String(nearestFrame(result.timeMs,t));updateFrame();}});
+}
+function release(cancel){
+  if(worker && (cancel || !shared)){
+    worker.terminate();
+    if(shared?.current===worker)shared.current=null;
+  }
+  worker=null;
+}
+select.replaceChildren();
 for(const m of modelRegistry){const o=document.createElement('option');o.value=m.id;o.textContent=m.label;select.append(o);}
 select.value='allen-human-601927090/1';
+if(onView){
+  $('disk-mesh').value='40';
+  $('disk-dt').value='0.005';
+}
+let pending=incoming;
+if(pending){
+  const c=pending.run.config;
+  select.value=c.neuron.modelId;
+  $('disk-mesh').value=String(c.neuron.segmentLengthUm);
+  $('disk-current').value=String(c.protocol.amplitudeUa);
+  $('disk-dt').value=String(c.solver.dtMs);
+  $('disk-offset').value='0';
+}
 function initScene(){
   const host=$('disk-scene');
   try{renderer=new THREE.WebGLRenderer({antialias:true});}catch{host.textContent='3D unavailable in this browser. Sampling, membrane traces and exports remain available.';return;}
@@ -54,9 +85,9 @@ function buildSlices(){
   }
 }
 function colorSlices(current){for(const s of slices){s.values.forEach((v,i)=>{const a=i*4;if(v===null){s.pixels[a+3]=0;return;}const t=Math.min(Math.abs(v*current)/10,1),c=new THREE.Color('#e1e7e5').lerp(new THREE.Color(current<0?'#426bd9':'#dd7041'),t);s.pixels[a]=Math.round(c.r*255);s.pixels[a+1]=Math.round(c.g*255);s.pixels[a+2]=Math.round(c.b*255);s.pixels[a+3]=current===0?0:180;});s.texture.needsUpdate=true;}}
-function clearRun(){generation++;worker?.terminate();worker=null;result=null;playing=false;$('disk-play').textContent='Play';slider.disabled=true;$('disk-play').disabled=true;$('disk-export').disabled=true;$('disk-trace').getContext('2d').clearRect(0,0,800,180);$('disk-readout').textContent='Run the cell to inspect membrane voltage and ionic currents.';}
+function clearRun(){generation++;release(true);result=null;playing=false;$('disk-play').textContent='Play';slider.disabled=true;$('disk-play').disabled=true;$('disk-export').disabled=true;$('disk-trace').getContext('2d').clearRect(0,0,800,180);$('disk-readout').textContent='Run the cell to inspect membrane voltage and ionic currents.';}
 async function prepare(){
-  clearRun();support=null;const token=generation;run.disabled=true;status.textContent='Loading verified field and human morphology…';
+  clearRun();support=null;const token=generation;publish();const restore=pending;pending=null;status.textContent='Loading verified field and human morphology…';
   if($('disk-evidence'))$('disk-evidence').textContent='Checking this configuration…';
   try{
     const length=Number($('disk-mesh').value),modelId=select.value;
@@ -66,8 +97,13 @@ async function prepare(){
     if($('disk-evidence'))$('disk-evidence').textContent=evidenceText(assessExperimentEvidence(config,support.metadata,support.supported));
     const compartments=$('disk-compartment');compartments.replaceChildren();nodes.forEach((n,i)=>{if(!n.areaUm2)return;const o=document.createElement('option');o.value=String(i);o.textContent=n.id;compartments.append(o);});
     drawCell();buildSlices();colorSlices(-config.protocol.amplitudeUa);
-    status.textContent=support.supported?`${nodes.filter(n=>n.areaUm2).length} membrane compartments supported. Full morphology retained. Preview shows the cathodic phase; press Run for membrane response.`:`Whole neuron excluded: ${support.issues[0].reason}. ${new Set(support.issues.map(v=>v.id)).size} affected compartments. Gold means unresolved, not inactive. Choose specimen 601927090 for the supported benchmark.`;run.disabled=!support.supported;
-  }catch(e){if(token===generation){status.textContent=e.message;if($('disk-evidence'))$('disk-evidence').textContent='Configuration unavailable: evidence cannot be assessed.';}}
+    status.textContent=support.supported?`${nodes.filter(n=>n.areaUm2).length} membrane compartments supported. Full morphology retained. Preview shows the cathodic phase; press Run for membrane response.`:`Whole neuron excluded: ${support.issues[0].reason}. ${new Set(support.issues.map(v=>v.id)).size} affected compartments. Gold means unresolved, not inactive. Choose specimen 601927090 for the supported benchmark.`;
+    if(restore && support.supported){
+      config=structuredClone(restore.run.config);
+      accept(restore.run,restore.frame);
+    }
+  }catch(e){if(token===generation){support=null;status.textContent=e.message;if($('disk-evidence'))$('disk-evidence').textContent='Configuration unavailable: evidence cannot be assessed.';}}
+  if(token===generation)publish();
 }
 function trace(frame){
   const canvas=$('disk-trace'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,n=nodes.length;
@@ -81,23 +117,58 @@ function updateFrame(){
   for(const m of meshes){const v=result.membraneMv[frame*n+m.userData.node];m.material.color.copy(blue).lerp(orange,Math.max(0,Math.min(1,(v+100)/140)));}colorSlices(current);trace(frame);
   const v=result.membraneMv[index],ve=result.unitAppliedMvPerUa[selectedNode]*current;
   $('disk-readout').textContent=`${result.timeMs[frame].toFixed(2)} ms · ${nodes[selectedNode].id} · Vm ${v.toFixed(3)} mV · applied Ve ${ve.toFixed(3)} mV · current ${current.toFixed(3)} µA · Na ${result.channels.sodiumNa[index].toPrecision(4)} nA · K ${result.channels.potassiumNa[index].toPrecision(4)} nA · Ca ${result.channels.calciumNa[index].toPrecision(4)} nA`;
+  publish();
 }
-listen(run,'click',()=>{
-  clearRun();run.disabled=true;const token=generation;
-  try{worker=new Worker(new URL('./finite-worker.js',import.meta.url),{type:'module'});}catch(e){status.textContent=`Worker unavailable: ${e.message}`;run.disabled=!support?.supported;return;}
-  worker.onerror=e=>{if(token===generation){status.textContent=`Worker error: ${e.message}`;run.disabled=false;worker?.terminate();}};
-  worker.onmessage=({data})=>{
-    if(token!==generation||data.id!==token)return;if(data.type==='progress'){status.textContent=`${data.stage??'Simulating'} · ${Math.round(data.progress*100)}%`;return;}
-    run.disabled=false;worker.terminate();worker=null;if(data.type==='error'){status.textContent=data.message;return;}
-    result=data.result;slider.max=String(result.timeMs.length-1);slider.value=String(Math.max(0,result.drive.findIndex(v=>v<0)));slider.disabled=false;$('disk-play').disabled=false;$('disk-export').disabled=false;
+function accept(data,frame){
+    result=data;slider.max=String(result.timeMs.length-1);slider.value=String(frame??Math.max(0,result.drive.findIndex(v=>v<0)));slider.disabled=false;$('disk-play').disabled=false;$('disk-export').disabled=false;
     status.textContent=`Complete. ${result.responseAnalysis.membraneThresholdCrossings.compartmentCount} compartments crossed −25 mV; ${result.responseAnalysis.soma.thresholdEventCount} soma threshold events; ${result.responseAnalysis.soma.waveformEvidenceCount} sampled overshoot-and-return waveforms. Propagation not established. Firing thresholds remain unvalidated.`;updateFrame();
-  };worker.postMessage({id:token,config});
-});
-listen($('disk-cancel'),'click',()=>{clearRun();run.disabled=!support?.supported;status.textContent='Stopped. Change a setting or run again.';});
+}
+function launch(){
+  if(disposed || worker || !support?.supported)return;
+  clearRun();
+  const token=generation;
+  const fail=message=>{
+    if(token!==generation)return;
+    status.textContent=message;
+    release(true);
+    publish();
+  };
+  try{
+    worker=getWorker?getWorker():new Worker(new URL('./finite-worker.js',import.meta.url),{type:'module'});
+    worker.onerror=e=>fail(`Worker error: ${e.message}`);
+    worker.onmessage=({data})=>{
+      if(token!==generation || data.id!==token)return;
+      if(data.type==='progress'){
+        status.textContent=`${data.stage??'Simulating'} · ${Math.round(data.progress*100)}%`;
+        return;
+      }
+      if(data.type==='error')return fail(data.message);
+      release(false);
+      accept(data.result);
+    };
+    worker.postMessage({type:'finite',id:token,config});
+    publish();
+  }catch(e){fail(`Worker unavailable: ${e.message}`);}
+}
+function stop(){
+  clearRun();
+  publish();
+  status.textContent='Stopped. Change a setting or run again.';
+}
+function togglePlay(){
+  if(!result)return;
+  playing=!playing;
+  $('disk-play').textContent=playing?'Pause':'Play';
+  publish();
+}
+// The standalone field benchmark has local controls. In the workspace
+// these commands belong to the same toolbar as the other electrodes.
+if(run)listen(run,'click',launch);
+if($('disk-cancel'))listen($('disk-cancel'),'click',stop);
 for(const id of ['disk-cell','disk-mesh','disk-current','disk-offset','disk-dt'])listen($(id),'change',prepare);
 listen(slider,'input',updateFrame);
 listen($('disk-compartment'),'change',()=>{selectedNode=Number($('disk-compartment').value);updateFrame();});
-listen($('disk-play'),'click',()=>{playing=!playing;$('disk-play').textContent=playing?'Pause':'Play';});
+listen($('disk-play'),'click',togglePlay);
 listen($('disk-export'),'click',()=>{
   if(!result)return;
   const {neuralUv,appliedUv,totalUv,differentialUv,recordingSiteIds,config:legacy,...response}=result;
@@ -106,10 +177,15 @@ listen($('disk-export'),'click',()=>{
   const blob=new Blob([JSON.stringify(output,(_,v)=>ArrayBuffer.isView(v)?Array.from(v):v)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cortex-finite-disk-result.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 initScene();prepare();let last=0;
-function animate(t){if(disposed)return;animation=requestAnimationFrame(animate);if(playing&&result&&t-last>33){last=t;slider.value=String((Number(slider.value)+1)%result.timeMs.length);updateFrame();}if(renderer)renderer.render(scene,camera);}
+function animate(t){if(disposed)return;animation=requestAnimationFrame(animate);
+  if(activeRef && !activeRef.current){
+    if(playing){playing=false;$('disk-play').textContent='Play';publish();}
+    return;
+  }
+  if(playing&&result&&t-last>33){last=t;slider.value=String((Number(slider.value)+1)%result.timeMs.length);updateFrame();}if(renderer)renderer.render(scene,camera);}
 animation=requestAnimationFrame(animate);
 return ()=>{
-  disposed=true;generation++;worker?.terminate();events.abort();cancelAnimationFrame(animation);observer?.disconnect();controls?.dispose();
+  disposed=true;generation++;release(true);events.abort();cancelAnimationFrame(animation);observer?.disconnect();controls?.dispose();
   scene?.traverse(object=>{object.geometry?.dispose();for(const material of Array.isArray(object.material)?object.material:[object.material])material?.dispose();});
   for(const slice of slices)slice.texture.dispose();renderer?.dispose();renderer?.domElement.remove();
 };

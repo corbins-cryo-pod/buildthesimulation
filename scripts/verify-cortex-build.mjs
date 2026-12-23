@@ -23,8 +23,9 @@ assert.match(html, /16 distinct human specimens/);
 assert.doesNotMatch(html, /id="cx-population"|Shuffle angles|Distance cloud · default/);
 assert.doesNotMatch(html, /Exploratory passive model|Synthetic passive arbor|Passive · small synaptic response/);
 assert.match(html, /<option selected value="active-intracellular-spike">/);
-assert.match(html, /aria-pressed="true"[^>]*>One cell/);
-assert.match(html, /aria-pressed="false"[^>]*>Population/);
+assert.match(html, /<option selected value="point">Point contacts/);
+assert.match(html, /Cells<select[^>]*><option selected value="1">1/);
+assert.match(html, /Compare one pulse across all three electrode models/);
 assert.doesNotMatch(html, /Neuron model<select/);
 assert.match(html, /independent experimental validation/);
 assert.match(html, /cortex\/methods/);
@@ -53,7 +54,7 @@ const component = html.match(
 )?.[1];
 assert.ok(component, "Missing hydrated component");
 assert.match(html, /Finite disk/);
-assert.match(html, /Experiment mode/);
+assert.match(html, /Electrode model/);
 // Vite can emit a thin re-export entry plus a shared implementation chunk.
 // Traverse only reachable module imports so stale output cannot satisfy this assertion.
 const reachable = new Map();
@@ -86,7 +87,7 @@ assert.match(html, /Neuralink N1 · one 16-site thread/);
 assert.match(html, /Neuropixels 1.0 · one shank/);
 assert.match(html, /Contact detail/);
 const populationHtml = readFileSync("dist/cortex/population/index.html", "utf8");
-assert.match(populationHtml, /aria-pressed="true"[^>]*>Population/);
+assert.match(populationHtml, /Cells<select[^>]*>[^<]*(?:<option[^>]*>\d+<\/option>)*<option selected value="16">16/);
 assert.match(populationHtml, /<option selected value="extracellular-soma-spike">/);
 assert.match(populationHtml, /id="cx-population"/);
 assert.match(populationHtml, /Real-model population/);
@@ -134,9 +135,13 @@ assert.ok(interfaceHtml.includes('href="/cortex/?mode=interface"'));
 assert.ok(interfaceMethods.includes('href="/cortex/?mode=interface"'));
 assert.match(interfaceMethods, /infinite insulating plane/);
 assert.ok(html.includes('href="/cortex/interface/methods/"'));
-assert.match(html, /aria-pressed="false"[^>]*>8-contact probe/);
+assert.match(html, /value="interface">8-contact shank/);
+assert.match(html, /value="disk">Finite disk/);
+assert.match(componentCode, /Run linked study/);
+assert.match(componentCode, /cortex-observations\/1/);
+assert.ok(readFileSync(`dist/_astro/${worker}`, "utf8").includes("linked-study"));
 assert.match(componentCode, /Run matched comparison/);
-assert.match(componentCode, /Compare in One cell/);
+assert.match(componentCode, /Compare point response/);
 assert.ok(readFileSync(`dist/_astro/${worker}`, "utf8").includes(INTERFACE_VERSION),
   "The shared workspace worker must include the probe contract");
 for (const name of ["default", "evoked"]) {
@@ -156,5 +161,6 @@ for (const name of ["geometry", "stimulation"]) {
 }
 assert.ok(entries.some(entry => entry.href === "/cortex/?mode=interface"));
 assert.ok(directory.includes('href="/cortex/?mode=interface"'));
+assert.ok(directory.includes('href="/cortex/?field=finite-disk"'));
 assert.ok(!directory.includes('href="/cortex/interface/"'));
 console.log(`Cortex static artifact checks passed for the unified workspace, legacy routes, search, ${component}, ${worker} and saved replays.`);

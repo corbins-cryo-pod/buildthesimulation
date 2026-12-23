@@ -1,0 +1,66 @@
+.cx-bench {background:var(--panelStrong);border:1px solid var(--rule)}
+.cx-bench :is(.cx-controls,.cx-study-inputs,.cx-transport,.cx-observations-header,.cx-run) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;
+}
+.cx-controls {padding:12px 16px}
+.cx-desk .cx-bench label {display:grid;gap:4px;color:var(--muted);font:600 12px/1.2 Arial,sans-serif;min-width:0}
+.cx-desk .cx-bench :is(select,input[type=number]) {min-height:35px;font-size:15px;color:var(--ink);max-width:100%;padding:5px 9px}
+.cx-bench input[type=number] {width:100px}
+.cx-identity {display:grid;line-height:1.4;flex:1 1 140px}
+.cx-identity small,.cx-observations small {font:12px/1.4 Arial,sans-serif}
+.cx-identity small {color:var(--muted)}
+.cx-desk .cx-controls .cx-run {margin:0;padding:0;position:static;gap:6px}
+.cx-desk .cx-series {padding:0 16px;border:0;border-top:1px solid var(--cx-line);background:var(--cx-wash);margin:0;}
+.cx-desk .cx-series summary {color:var(--cx-ink);cursor:pointer;font:600 14px/1.3 var(--font-body);padding:9px 0}
+.cx-desk .cx-series p {margin:0;padding:2px 0 12px;max-width:100ch;font-size:14px}
+.cx-study-inputs {padding-bottom:14px}
+.cx-study-inputs [role=status] {flex:1 1 180px}
+.cx-desk .cx-observations {background:#102c2b;color:#f6f0de;padding:10px 16px;font:13px/1.35 Arial,sans-serif}
+.cx-observations-header span {margin-right:auto;font:18px/1.2 var(--font-heading)}
+.cx-desk .cx-observations button {padding:5px 12px;background:#193e3b;color:#eef6ed;border:1px solid #527572;line-height:1.25}
+.cx-desk .cortex-lab .cx-observations button:not(:disabled):hover {color:#fff;background:#26514e;border-color:#79e5cb}
+.cx-curves {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}
+.cx-signal {min-width:0}
+.cx-signal strong {font-weight:500;color:#b1d7cf}
+.cx-signal svg {display:block;width:100%;cursor:crosshair;fill:#d0e4dd;font:12px monospace}
+.cx-signal p {font-size:13px;color:#cee5db}
+.cx-desk .cx-transport input {flex:1;min-width:70px;accent-color:#79e5cb}
+.cx-transport output {font:13px monospace}
+.cx-conditions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:6px;margin-top:8px}
+.cx-desk .cx-conditions button {display:grid;text-align:left;border:1px solid transparent;border-left:3px solid var(--curve);font-size:13px}
+.cx-desk .cx-conditions button[aria-pressed=true] {border-color:var(--curve)}
+.cx-desk .cx-conditions button:disabled {opacity:1;cursor:default}
+.cx-conditions b {color:var(--curve)}
+.cx-conditions .cx-instant {color:#fff9eb;font-size:13px;font-variant-numeric:tabular-nums;margin:2px 0}
+.cx-conditions span,.cx-observations small {color:#d1e2dc;font-size:12px}
+.cx-observations small {display:block;margin-top:7px}
+@media (max-width:760px) {
+  .cx-bench :is(.cx-controls,.cx-study-inputs,.cx-transport,.cx-observations-header) {gap:8px}
+  .cx-controls,.cx-desk .cx-observations {padding:10px}
+  .cx-identity {font-size:13px}
+  .cx-desk .cx-controls label:first-child {flex:1 1 60%}
+  .cx-curves {grid-template-columns:1fr;gap:5px}
+  .cx-signal {display:flex;align-items:center}
+  .cx-signal strong {flex:0 0 22%}
+  .cx-signal svg {width:78%}
+  .cx-conditions {grid-template-columns:1fr 1fr}
+  .cx-desk .cx-conditions button {padding:4px 6px;font-size:12px}
+  .cx-observations-header span {font-size:15px}
+}
+.cx-desk .cortex-lab .cx-finite {display:grid;grid-template-columns:clamp(235px,19vw,302px) minmax(0,1fr) clamp(240px,20vw,320px);padding:0;max-width:none;border:1px solid var(--rule);border-top:0}
+.cx-desk .cx-finite > * {min-width:0}
+.cx-desk .cx-finite .cx-rail-title {margin:0;position:static;font:17px/1.15 var(--font-heading)}
+.cx-desk .cx-finite-settings {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px;font-size:14px}
+.cx-desk .cx-finite-settings :is(p,.cx-evidence) {margin:0}
+.cx-desk .cx-finite-settings :is(input,select,label,#disk-cell) {min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.cx-desk .cx-finite-settings :is(input,select) {border-color:var(--rule)}
+.cx-disk-scene {border-inline:1px solid var(--rule)}
+.cx-disk-scene :is(p,.cx-finite-actions) {padding:0 14px}
+.cx-disk-scene #disk-status {color:var(--cx-ink)}
+.cx-disk-scene #disk-scene {overflow:hidden}
+@media(max-width:950px) {
+  .cx-desk .cortex-lab .cx-finite {display:block}
+  .cx-desk .cx-finite-settings {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cx-desk .cx-finite-settings :is(p,.cx-evidence,small) {grid-column:1/-1}
+  .cx-disk-scene {border-inline:0}
+}

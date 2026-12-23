@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import CortexWorkspace from '../../components/CortexWorkspace.jsx';
 ---
-<Layout pageTitle="Cortical Neural Interface Laboratory" description="Study one cortical neuron, a population or an eight-contact probe beside twelve human cells. Run a current clamp or electrode stimulus, replay membrane voltages, inspect recordings and check the model against reference calculations." wide={true} compactHeader={true}>
+<Layout pageTitle="Cortical Neural Interface Laboratory" description="Follow a stimulus from electrode to cortical membrane and recording. Compare point contacts, an eight-contact shank and a finite disk on one reconstructed human neuron, then inspect population responses." wide={true} compactHeader={true}>
   <CortexWorkspace client:load />
   <noscript><p>Enable JavaScript to run experiments. <a href="/cortex/methods/">Methods</a> · <a href="/cells/">Cell Model Atlas</a> · <a href="/cortex/validation/">Numerical checks</a></p></noscript>
 </Layout>

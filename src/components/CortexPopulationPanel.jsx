@@ -65,7 +65,7 @@ export function usePopulationExperiment({ enabled, config, onTarget, worker, get
     // Never attach an in-flight result to changed geometry.
     request.current++;
     if (running) { worker.current?.terminate(); worker.current = null; }
-    setResult(null); setRunning(false); setProgress(0); setError('');
+    setResult(prior => prior?.inputKey === inputKey ? prior : null); setRunning(false); setProgress(0); setError('');
     setStatus('Ready to calculate the supported cells.');
   }, [inputKey]);
   const [loadedKey,setLoadedKey] = useState('');
@@ -138,8 +138,14 @@ export function usePopulationExperiment({ enabled, config, onTarget, worker, get
     ...s, layout, center: layout === 'grid' ? 'target' : layout === 'shells' ? 'stimulus-midpoint' : 'stimulus-a',
     nearUm: layout === 'cloud' ? 1 : 100, farUm: layout === 'cloud' ? 960 : 600,
   }));
-  return { settings, setSettings, changeFilters, changeLayout, result, ready, scene, state, loadError,
-    setLoadAttempt, running, error, status, progress, elapsed, run, stop };
+  const restore = data => {
+    setSettings(data.population);
+    setResult({inputKey:encodeJson({config:data.config,settings:data.population}), data, linked:true});
+    setElapsed(0);
+    setError('');
+  };
+  return { settings, setSettings, changeFilters, changeLayout, result, ready, scene, state, loadError, restore,
+    setLoadAttempt, running, error, status:ready && result.linked ? 'Linked population response loaded.' : status, progress, elapsed, run, stop };
 }
 
 export function PopulationControls({ experiment, disabled }) {

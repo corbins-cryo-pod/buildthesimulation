@@ -55,10 +55,11 @@ export const simulationIndexGroups = [
       {
         title: "Cortical Neural Interface Laboratory",
         href: "/cortex/",
-        desc: "Stimulate one neuron or a population. Compare membrane voltage, spike timing and recordings from an eight-contact probe beside twelve human cells.",
+        desc: "Compare one pulse across point contacts, an eight-contact shank and a finite disk. Follow the response from a single human cell to a population.",
         sections: [
           { title: "Population", href: "/cortex/?mode=population" },
-          { title: "8-contact probe", href: "/cortex/?mode=interface" },
+          { title: "8-contact shank", href: "/cortex/?mode=interface" },
+          { title: "Finite disk", href: "/cortex/?field=finite-disk" },
           { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
           { title: "Methods & validation", href: "/cortex/#references" }
         ]

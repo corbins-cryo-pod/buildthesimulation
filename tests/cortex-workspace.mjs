@@ -58,7 +58,7 @@ test('Configuration round trip preserves population settings, including the seed
 test('The directory keeps the atlas and exposes the lab sections from one entry', () => {
   const tools = simulationIndexGroups.find(g=>g.id === 'neurons-populations').entries;
   assert.deepEqual(tools.map(t=>t.href),['/cortex/', '/cells/']);
-  assert.deepEqual(tools[0].sections.map(t=>t.href),['/cortex/?mode=population','/cortex/?mode=interface','/cortex/#electrophysiology','/cortex/#references']);
+  assert.deepEqual(tools[0].sections.map(t=>t.href),['/cortex/?mode=population','/cortex/?mode=interface','/cortex/?field=finite-disk','/cortex/#electrophysiology','/cortex/#references']);
   assert.ok(!simulationIndexGroups.flatMap(group => group.entries).some(entry => entry.href === '/cortex/interface/'));
   assert.equal(homeSimulationLinks.filter(t=>t.href==='/cortex/').length,1);
 });
