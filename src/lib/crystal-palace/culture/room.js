@@ -46,7 +46,7 @@ function stationTransform(root,source,delta){
   root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
 }
 
-export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule}){
+export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule,native}){
   let bench;
   try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
   bench??=makeBench();
@@ -76,7 +76,8 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   };
   let probeRoom,request=0,closed=false;
   const isProbe=r=>r?.id==='probes';
-  const workPlan=()=>isProbe(route)?foundryPlan:isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
+  let probePlan;
+  const workPlan=()=>isProbe(route)?probePlan:isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
   let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
@@ -86,7 +87,8 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     assemblyPlan=assemblyLayout(mapped,nav);
     mounts.clear();
     routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan,getPlan,getPlan);
-    if(probeRoom)routes.push(probeRoute(foundryPlan,nav,probeRoom.line));
+    probePlan=native?{...mapped,pilotBlocked:new Set()}:foundryPlan;
+    if(probeRoom)routes.push(probeRoute(probePlan,nav,probeRoom.line,!!native));
     if(route)route=routes.find(r=>r.id===route.id);
     stale=false;
   }
@@ -250,7 +252,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       const previous=probeRoom;
       if(previous===pilot)pilot=null;
       previous?.dispose();
-      probeRoom=kit.makeBench(T,createWorkbench,{root,nav,ambience,cover,view,command,tell,pointerRay},line);
+      probeRoom=kit.makeBench(T,createWorkbench,{root,nav,ambience,cover,view,command,tell,pointerRay,native},line);
       stale=true;
     }
     refreshPlan();
@@ -513,7 +515,11 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       noticeTime-=dt;resetTime-=dt;
       const msg=noticeTime>0?notice:'';
       const probing=isProbe(route);
-      if(probing&&(!active||displays.open||route.stops[index].blocked))probeRoom.pause();
+      if(probing){
+        const suspended=!active||displays.open||!!route.stops[index].blocked;
+        if(suspended)probeRoom.pause();
+        probeRoom.suspend?.(suspended);
+      }
       const line=pilot.update(dt,active,controllers,displays.open,title.textContent,msg,workPlan());
       if(probing){
         syncDrive();
@@ -600,6 +606,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       refreshPlan();visit(step,routes.find(r=>r.id===id)??routes[0]);},
     get active(){return !!route;},get mapOpen(){return displays.open;},
     get holding(){return holds.size>0||fingers.size>0||!!pilot?.holding;},
+    get nativeControls(){return isProbe(route)&&!!pilot?.active&&!displays.open&&!pilot.holding&&!!probeRoom?.nativeControls;},
     get pilotActive(){return !!pilot?.active;},
     blocks:key=>holds.has(key)||triggers.has(key)||!!(pilot?.active&&pilot.occupied(key)),
     grip:(key,ray)=>press(key,ray,true),select:(key,ray)=>press(key,ray),

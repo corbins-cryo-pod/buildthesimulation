@@ -126,7 +126,7 @@ function makeIndicator(scene, name, controller, tooltip, canvas) {
  * targets.begin(hit) reserves its station and returns {object, update, release, cancel}.
  * update takes an absolute pivot matrix and the new world-space contact point.
  */
-export function createEquipmentGrab({
+export function createEquipmentGrab({instrumentOnly,
   canvas, camera, scene, renderer, controllers, targets, announce = () => {},
   wholeStation = () => false, handBlocked = () => false, enabled = () => true, tooltip, patchMode = () => false, patchHover, instruments
 }) {
@@ -180,6 +180,7 @@ export function createEquipmentGrab({
   function pickTarget(ray,whole=false,preview=false,handIndex=0) {
     const stationOffer=!!instruments&&!whole;
     const instrumentHit=stationOffer?instruments.pick(ray,handIndex):null;
+    if(instrumentOnly?.())return instrumentHit;
     const hit=targets.pick(ray,{wholeStation:whole,preview,stationOffer,instrumentHit});
     if(stationOffer&&hit&&!hit.command&&instruments.occludes(ray,hit.distance))return null;
     if(stationOffer&&hit&&!hit.partId&&!hit.wholeStation&&!hit.command)return instruments.offer(hit,ray);

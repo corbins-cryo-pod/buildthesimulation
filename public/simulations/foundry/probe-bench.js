@@ -1,3 +1,5 @@
+import {stationDriver} from './probe-station.js';
+import {buildStation} from './probe-palace.js';
 import {automatic} from './probe-automatic.js';
 import {sweep,effects} from './physics.js';
 import {analyzer} from './physics-hardware.js';
@@ -45,12 +47,14 @@ function monitor(c,line,s,land,held,scan,auto){
   rect(0,0,1024,576,ivory);rect(0,0,1024,107,ink);
   write(line.label,30,43,'bold 36px Georgia',ivory,771);
   write(String(s.index+1).padStart(2,'0')+' / '+line.total,839,44,'bold 32px monospace',gold,154);
-  write(land.station+'   '+(x.fit.status==='incompatible'?'HOLD · FIXTURE MISMATCH':modes[x.mode].toUpperCase())+(land.relay?'   /   DESK RELAY':''),31,86,'bold 26px monospace',mint,700);
+  const handling=auto.native?(auto.kind==='record'?'RECORD ONLY':auto.kind==='native'?'NATIVE FIXTURE':
+    receipt(x)?'STAGED · REVIEW':'STAGED AT INSTRUMENT'):modes[x.mode].toUpperCase();
+  write(land.station+'   '+(x.fit.status==='incompatible'?'HOLD · FIXTURE MISMATCH':handling)+(land.relay?'   /   DESK RELAY':''),31,86,'bold 26px monospace',mint,700);
   write(['ORDER','SOURCE','LIMITS','ID TEST'][s.page]+'   '+(s.page+1)+'/4',763,86,'bold 24px monospace',ivory,230);
   rect(0,107,1024,8,'#cfbea2');rect(0,107,1024*(s.index+s.progress)/line.total,8,'#00856d');
   if(s.preview){
     rect(0,107,1024,469,ivory);
-    write('Finished example',32,180,'bold 52px Georgia');
+    write(auto.native?'Finished example · enlarged':'Finished example',32,180,'bold 52px Georgia');
     write(q.detail,32,237,'bold 33px Arial','#0c6657');
     paragraph(line.gap.missing,292,3,27);
     rect(0,420,1024,156,ink);
@@ -62,7 +66,7 @@ function monitor(c,line,s,land,held,scan,auto){
   if(s.page===0){
     write(x.machine,32,212,'bold 28px Arial','#9b4526');
     paragraph(done?x.after:x.fit.status==='incompatible'?x.fit.reason:x.operation,255,3,30);
-    if(receipt(x))write('RECORD ONLY     No process is performed here.',34,391,'bold 29px Arial','#91401f');
+    if(receipt(x)||auto.kind==='record')write(auto.native&&auto.kind==='staged'?'REVIEW     The probe remains on its rest.':'RECORD ONLY     No process is performed here.',34,391,'bold 29px Arial','#91401f');
     else{
       for(let i=-3;i<=3;i++){
         const a=253+86*i;
@@ -73,7 +77,7 @@ function monitor(c,line,s,land,held,scan,auto){
     }
   }else if(s.page===1){
     paragraph(x.settings.map(([a,b])=>a+' · '+b).join('    /    '),218,4,28);
-    write('Native reference only · no machine settings sent',32,393,'italic 28px Georgia','#95401e');
+    write(auto.native?'Probe model settings · separate from panel defaults':'Native reference only · no machine settings sent',32,393,'italic 28px Georgia','#95401e');
   }else if(s.page===2){
     paragraph('Fit '+x.fit.status+' · '+x.limit,218,4,28);
     write(x.tool?.[1]||'Local capability unconfirmed',32,393,'bold 27px monospace','#95401e');
@@ -250,26 +254,31 @@ function build(T,line,api,scan,driver){
 }
 export function makeBench(T,createWorkbench,context,line){
   const root=new T.Group();context.root.add(root);
-  const scan=scanner(line),driver=automatic(line);
-  const b=createWorkbench({...context,root},driver.model,api=>build(T,line,api,scan,driver),'Probes');
+  const scan=scanner(line),native=context.native;
+  const driver=native?stationDriver(line,native):automatic(line);
+  let accessory;
+  const b=createWorkbench({...context,root,cover:native?()=>{}:context.cover},driver.model,
+    (api,layer)=>native?(accessory=buildStation(T,line,api,layer,driver,scan,monitor)):build(T,line,api,scan,driver),'Probes');
   const playback=()=>driver.status(b.experiment());
-  return Object.assign(Object.create(b),{
+  return Object.create(b,Object.getOwnPropertyDescriptors({
     line,playback,
+    get nativeControls(){return !!native&&driver.manual(b.experiment());},
     control(key){
       const result=driver.control(b.experiment(),key,b.holding?['fixture']:[]);
       if(result.ok)b.save();
       context.tell(result.message,1.25);
     },
     pause:()=>driver.pause(b.experiment()),
-    end(){driver.pause(b.experiment());b.end();},
+    suspend:on=>driver.suspend?.(b.experiment(),on),
+    end(){driver.pause(b.experiment());b.end();driver.detach?.();},
     ready:()=>driver.ready(b.experiment()),
     travel:reason=>driver.travel(b.experiment(),reason),
-    issue:()=>nextIssue(line,b.experiment(),b.carrying),
-    advance:()=>advance(line,b.experiment(),b.carrying),
+    issue:()=>driver.idle?.(b.experiment())||nextIssue(line,b.experiment(),b.carrying),
+    advance:()=>!driver.idle?.(b.experiment())&&advance(line,b.experiment(),b.carrying),
     report:full=>({...passport(line,b.experiment(),full),automation:playback()}),
     panel(){return root.getObjectByName('Read the probe order')?.material.map;},
-    dispose(){scan.close();b.dispose();recycle(root);}
-  });
+    dispose(){scan.close();b.dispose();driver.detach?.();accessory?.dispose();recycle(root);}
+  }));
 }
 
 function historyPanel(c,line,s){

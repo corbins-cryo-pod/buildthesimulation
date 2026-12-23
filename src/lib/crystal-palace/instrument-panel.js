@@ -72,14 +72,14 @@ function isSelected(el){
     (el.type==='radio'||el.type==='checkbox')&&el.checked;
 }
 
-export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction) {
+export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction,transient=false,guide) {
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
   const mesh=new Mesh(new PlaneGeometry(.46,.46*height/width),new MeshBasicMaterial({map:texture,side:DoubleSide,toneMapped:false}));
   mesh.name=title+' · Operator panel';
   const station=/^(\d\d-\d\d)\s*·\s*(.+)$/.exec(title);
-  let page=0, last='',buttons=[],moving=false;
+  let page=0, last='',buttons=[],moving=false,previous;
   // Panel poses are local to this visit. They must never enter the station
   // placement registry, instrument clock or saved simulation event stream.
   function beginMove(){
@@ -115,12 +115,18 @@ export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction)
     m.needsUpdate=true;
   }
   function render() {
-    const items=controls(doc).filter(roomControl),pages=Math.max(1,Math.ceil(items.length/rowsPerPage));
+    const items=nativeControls(doc),pages=Math.max(1,Math.ceil(items.length/rowsPerPage));
+    const state=guide?.status(),required=state?.requested;
+    if(required!==previous&&required){
+      const i=items.findIndex(o=>o.key===required);
+      if(i>=0)page=Math.floor(i/rowsPerPage);
+    }
+    previous=required;
     page=Math.min(page,pages-1);
     const shown=items.slice(page*rowsPerPage,(page+1)*rowsPerPage);
     const status=normalize(doc.querySelector('[role=status],#message,#msg,#feedback,#notice,#status')?.textContent);
     const review=normalize(getSpecimenAction?.()?.label);
-    const signature=JSON.stringify([page,pages,status,review,fixture?.available(),fixture?.visible(),mesh.material.opacity,
+    const signature=JSON.stringify([page,pages,status,review,required,state?.byHand,fixture?.available(),fixture?.visible(),mesh.material.opacity,
       Math.round(mesh.scale.x*100),shown.map(x=>[x.caption,x.el.disabled,isSelected(x.el)])]);
     if(signature===last)return;
     last=signature;buttons=[];
@@ -132,7 +138,7 @@ export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction)
     text('OPERATOR PANEL'+(station?'    /    '+station[1]:''),86,31,18,483,'#d4b775');
     text(station?.[2]||title,86,66,32,483);
     function button(x,y,w,h,caption,act,disabled=false,key,selected=false,fill='#524633') {
-      ctx.fillStyle=disabled?'#30312e':key?(selected?'#475a4a':'#393c37'):fill;ctx.fillRect(x,y,w,h);
+      ctx.fillStyle=disabled?'#30312e':key&&key===required?'#12645c':key?(selected?'#475a4a':'#393c37'):fill;ctx.fillRect(x,y,w,h);
       if(key){
         ctx.fillStyle=disabled?'#575752':selected?'#a9d8b3':'#bfa16a';
         ctx.fillRect(x,y,6,h);
@@ -142,9 +148,9 @@ export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction)
       if(selected)text('ACTIVE',x+w-96,y+h*.64,20,80,'#ccecd1');
       if(!disabled)buttons.push({x,y,w,h,label:caption,act,key});
     }
-    button(590,14,226,52,'Pause & save',close);
+    button(590,14,226,52,transient?'Close panel':'Pause & save',close);
     shown.forEach(({caption,el,run,key},i)=>button(24,84+i*76,792,64,caption,run,el.disabled,key,isSelected(el)));
-    text(status,25,572,24,790,'#e5cf9b');
+    text(state?.byHand?(required?state.last.message:state.last&&!state.last.done?state.last.message:'By hand · follow the work order on the left'):status,25,572,24,790,'#e5cf9b');
     // Keep the page and fixture hit zones at their established positions.
     button(24,600,187,80,'Previous',()=>page--,page===0);
     text((page+1)+' / '+pages,250,review?613:650,review?20:29,130);
@@ -160,7 +166,10 @@ export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction)
     button(608,600,208,80,'Next',()=>page++,page+1>=pages);
     button(24,692,87,56,'−',()=>resize(-1),mesh.scale.x<=.751);
     button(124,692,87,56,'+',()=>resize(1),mesh.scale.x>=1.749);
-    if(fixture?.available()){
+    if(guide){
+      button(224,692,371,56,state.byHand?'Assist actions':'Operate by hand',()=>guide.hands(!state.byHand),
+        false,undefined,false,state.byHand?'#69512a':'#20554c');
+    }else if(fixture?.available()){
       const caption=fixture.visible()?'Hide training fixture':'Show training fixture';
       button(224,692,371,56,caption,fixture.toggle);
     }else text('Drag title to move',271,730,24,289,'#d4b775');
@@ -180,3 +189,6 @@ export function createInstrumentPanel(title,doc,close,fixture,getSpecimenAction)
   render();
   return {mesh,render,pick,get moving(){return moving;},dispose(){mesh.removeFromParent();texture.dispose();mesh.material.dispose();mesh.geometry.dispose();}};
 }
+
+// Probe automation uses exactly the controls available on the operator panel.
+export function nativeControls(doc){return controls(doc).filter(roomControl);}

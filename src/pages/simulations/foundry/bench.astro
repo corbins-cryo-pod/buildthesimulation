@@ -3,7 +3,7 @@ import '../../../lib/crystal-palace/probe-controls.css';
 import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 import Layout from '../../../layouts/Layout.astro';
 ---
-<Layout pageTitle="Probe workbench" compactHeader={true} wide={true} description="Operate the Crystal Palace fabrication bench directly in WebXR or on screen.">
+<Layout pageTitle="Probe workbench" compactHeader={true} wide={true} description="Operate original Palace instruments one at a time in WebXR or on screen.">
   <article id="probe-bay" data-probe-runtime={probeRuntime}>
     <header>
       <h1>Probe workbench</h1>
@@ -15,7 +15,8 @@ import Layout from '../../../layouts/Layout.astro';
       <button data-vr disabled>Enter VR</button>
     </header>
     <section aria-label="Fabrication fixture">
-      <canvas tabindex="0" aria-label="Interactive instrument. Choose Auto to run a route. For manual operation, click the left tray then the center nest. Close LOCK and press SCOPE."></canvas>
+      <canvas tabindex="0" aria-label="Interactive instrument. Choose Auto to run a route. For manual operation, click the left workpiece then the right rest. Close LOCK and press SCOPE."></canvas>
+      <div hidden data-instrument-hint></div>
     </section>
     <footer>
       <b role="status">Preparing the instrument…</b>
@@ -49,6 +50,7 @@ import Layout from '../../../layouts/Layout.astro';
   #probe-bay :is(button:hover,button:focus-visible,[data-vr]:enabled){background:#174443;color:#fff4df;}
   #probe-bay button:disabled { opacity:.65; cursor:default; }
   #probe-bay section { position:relative; display:flex; flex-direction:column; height:clamp(420px,75dvh,1150px); overflow:hidden; padding:0; margin:0; background:#173634; }
+  #probe-bay [data-instrument-hint]{position:absolute;pointer-events:none;white-space:pre-line;padding:.45rem .6rem;background:#102b29ec;color:#fff6dd;font:14px/1.4 Arial,sans-serif;max-width:min(23rem,90%);z-index:4}
   #probe-bay canvas { display:block; width:100%; flex:1; min-height:0; touch-action:none; outline-offset:-2px; }
   #probe-bay .culture-strip:not([hidden]) { display:flex; order:-1; align-items:stretch; width:100%; background:#122d2c; color:#fff9dc; border:1px solid #bb9d65; box-shadow:0 6px 13px #10202145; }
   #probe-bay .culture-strip div { flex:1; min-width:0; padding:.38rem .8rem; }

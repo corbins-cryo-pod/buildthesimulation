@@ -115,7 +115,7 @@ export function createLinkedControls(id){
         el=doc.getElementById(closing?'a-request-0-1':gratingTilted?'a-frame-0-1':button);
       }
       if(!el||el.disabled)return null;
-      return {point:hit.point,key:owner.uuid,directional:button.startsWith('step:')||button.startsWith('cycle:'),label:part+' · '+el.textContent.trim(),motion:motion==='hold'?null:motion,
+      return {point:hit.point,key:owner.uuid,commandId:el.id||Object.values(el.dataset).join(';'),directional:button.startsWith('step:')||button.startsWith('cycle:'),label:part+' · '+el.textContent.trim(),motion:motion==='hold'?null:motion,
         press(index){
           release(index,true);
           if(motion==='hold')held.set(index,pressButton(el,index));

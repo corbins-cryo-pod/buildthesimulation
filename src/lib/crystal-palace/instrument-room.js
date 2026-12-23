@@ -1,5 +1,6 @@
 import {Box3, Matrix4, Ray, Raycaster, Vector3} from 'three';
 import records from './instrument-packages.json' with {type:'json'};
+import {createProbeOperator} from './instrument-probe.js';
 import {hasFixtureShortcut} from './instrument-linked-controls.js';
 import {loadInstrumentDocument} from './instrument-package.js';
 import {createInstrumentHost,createInstrumentMirror} from './instrument-host.js';
@@ -17,6 +18,26 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   try{storage=globalThis.localStorage;}catch{}
   const pendingRestore=savedBenchIds(storage);
   let nextRestoreCheck=0;
+  // A probe visit must never replay over, modify or replace a saved bench.
+  // Park a resident host in memory, including any unsaved local work. The
+  // visit uses the same original document, model and clock in its own host.
+  const probe=createProbeOperator({open,acquire(id,title){
+    if(!records[id])throw Error('Missing instrument package '+id);
+    close();
+    waiting.clear();
+    const old=runs.get(id);
+    const restoreLater=pendingRestore.has(id)||!!old?.saved.events.length;
+    if(old?.ready){
+      for(const index of old.pressed.keys())releaseHand(old,index,true);
+      old.detail.reset();runs.delete(id);
+    }else if(old)remove(old);
+    const run=mount(id,title,true);
+    run.parked=old?.ready?old:null;run.restoreLater=restoreLater;
+    run.operating=true;
+    return run;
+  },release(run){
+    if(runs.get(run.id)===run)remove(run);
+  }});
   function record(run,...entry) {
     run.saved.events.push([run.clock.step,...entry]);
     run.saved.save(run.clock.step);
@@ -40,19 +61,27 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     for(const [index,press] of waiting)if(press.run===run)waiting.delete(index);
     if(run.ready)run.saved.save(run.clock.step);
     runs.delete(run.id);onRunningChange?.(run.id,false);run.abort.abort();
-    if(run.detail)run.detail.clearLive();else getDetail()?.release(run.id);
+    if(run.parked){
+      const old=run.parked;
+      old.detail.reset();old.lastTick=performance.now();old.mirroredStep=null;
+      runs.set(old.id,old);onRunningChange?.(old.id,old.operating);
+    }else{
+      if(run.detail)run.detail.clearLive();else getDetail()?.release(run.id);
+      if(run.restoreLater)pendingRestore.add(run.id);
+    }
     run.panel?.dispose();run.mirror.dispose();
     run.frame.remove();run.document?.dispose();
   }
   function failure(run,error) {
     if(runs.get(run.id)!==run)return;
+    probe.fail(run,error);
     retryAfter.set(run.id,performance.now()+10000);
     remove(run);console.warn('Instrument '+run.id,error);
     announce('Could not open '+run.title+'. '+error.message);
   }
   function open(hit) {
     const id=hit.stationId;
-    if(!records[id])return;
+    if(!records[id]||(probe.id&&probe.id!==id))return;
     if(active?.id===id){
       if(hit.recall)active.recall=true;
       return;
@@ -66,14 +95,14 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     }else announce('Loading '+run.title+'.');
     run.operating=true;
   }
-  function mount(id,title) {
+  function mount(id,title,transient=false) {
     pendingRestore.delete(id);
     const frame=document.createElement('iframe');
     frame.title='Instrument simulation';frame.dataset.instrument=id;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
     frame.style.cssText='position:absolute;width:960px;height:720px;left:-10000px;top:0;pointer-events:none;visibility:hidden;border:0';
     const clock=createInstrumentClock(),host=createInstrumentHost(frame,id,clock);
-    const saved=createBenchSave(id,records[id].sha256,storage,announce);
-    const run={id,title,abort:new AbortController(),frame,host,clock,saved,mirror:createInstrumentMirror(host),
+    const saved=transient?{events:[],end:0,save:()=>false}:createBenchSave(id,records[id].sha256,storage,announce);
+    const run={id,title,transient,abort:new AbortController(),frame,host,clock,saved,mirror:createInstrumentMirror(host),
       detail:null,pressed:new Map(),operating:false,ready:false,restoring:false,since:performance.now(),lastSave:0,lastTick:0};
     runs.set(id,run);frame.palaceBench=host;
     void load(run);
@@ -123,7 +152,8 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         if(run.clock.step===end) {
           // A tab can disappear while a grip or two-sided switch is held.
           for(const [hand,release] of held){release(true);record(run,'release',hand,true);}
-          run.host.setFixtureVisible(false);
+          run.fixtureVisible=!!(run.transient&&run.host.hasFixture);
+          run.host.setFixtureVisible(run.fixtureVisible);
           run.restoring=false;run.ready=true;
           if(run.operating)onRunningChange?.(run.id,true);
           run.lastTick=performance.now();run.lastSave=run.lastTick;
@@ -151,8 +181,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(!run.operating)return;
     // Each open bench advances even if its room LOD or operator panel is hidden.
     // A suspended tab resumes at its last step without running hours in one frame.
+    const speed=probe.tempo(run);
+    if(!speed){run.lastTick=time;return;}
+    const interval=stepMs/speed;
     run.lastTick=Math.max(run.lastTick,time-5*stepMs);
-    while(time-run.lastTick>=stepMs){tick(run);run.lastTick+=stepMs;}
+    while(time-run.lastTick>=interval){tick(run);run.lastTick+=interval;}
     if(run.host.error)throw Error(run.host.error);
     if(time-run.lastSave>=5000){run.saved.save(run.clock.step);run.lastSave=time;}
   }
@@ -177,9 +210,8 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     // A location jump can reach a resident bench between detail scans.
     if(!detail.anchor.visible)return;
     if(run.mirroredStep!==run.clock.step){
-      run.host.scene.updateMatrixWorld(true);
-      run.mirror.sync();
-      detail.setLive(run.mirror.group);
+      probe.withPose(run,run.mirror.sync);
+      detail.setLive(run.mirror.group,run.mirror.modelBounds);
       run.mirroredStep=run.clock.step;
     }
     if(active!==run)return;
@@ -190,6 +222,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         ? ()=>readyAt(run.id)?getSpecimenAction(run.id):null : null;
       run.panel=createInstrumentPanel(run.title,run.host.doc,()=>{
         close();
+        if(run.transient)return;
         const saved=run.saved.save(run.clock.step);
         run.operating=false;onRunningChange?.(run.id,false);
         announce(run.title+(saved?' paused and saved in this browser.':' paused in memory. Keep this tab open.'));
@@ -197,7 +230,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
         available:()=>run.host.hasFixture,
         visible:()=>!!run.fixtureVisible,
         toggle:()=>toggleTrainingFixture(run)
-      },review);
+      },run.transient?null:review,run.transient,run.transient?probe:null);
       scene.add(run.panel.mesh);
       if(review)run.panel.render();
       run.recall=true;
@@ -211,10 +244,17 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       const surface=new Ray(eye.clone(),anchor.clone().sub(eye).normalize()).intersectBox(extent,new Vector3())||anchor;
       run.panel.mesh.position.copy(surface).addScaledVector(toward,.18).addScaledVector(side,.34);
       run.panel.mesh.position.y=Math.max(.70,Math.min(eye.y-.10,surface.y+.25));
+      if(run.transient){
+        run.panel.mesh.position.copy(eye).addScaledVector(toward,-.625).addScaledVector(side,.185);
+        run.panel.mesh.position.y=Math.max(1.27,eye.y-.174);
+      }
       run.panel.mesh.lookAt(eye);run.panel.mesh.updateMatrixWorld(true);
       announce(run.title+' ready. Drag or grip the panel title to move it. Select the housing to bring it back.');
     }
-    if(performance.now()-(run.panelTime||0)>175){run.panel.render();run.panelTime=performance.now();}
+    const requested=run.transient&&probe.status().requested;
+    if(run.panelAction!==requested||performance.now()-(run.panelTime||0)>175){
+      run.panelAction=requested;run.panel.render();run.panelTime=performance.now();
+    }
   }
   function restoreNearby(time){
     if(!pendingRestore.size||time<nextRestoreCheck)return;
@@ -235,6 +275,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       if(run.preview&&!waitingHas(run)&&(time-run.lastAim>5000||!show)){remove(run);continue;}
       advance(run,time);
       if(!run.ready)continue;
+      probe.advance(run);
       for(const [index,press] of waiting){
         if(press.run!==run)continue;
         waiting.delete(index);
@@ -288,12 +329,12 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       const item=run.access.item;
       return {point,distance,stationId:run.id,id:run.id,command:true,physical:true,
         label:item.caption+' · '+label,press(hand){
-          if(run.access?.item!==item||item.el.disabled)return;
+          if(runs.get(run.id)!==run||run.access?.item!==item||item.el.disabled||!probe.accept(run,item.key))return;
           release(hand,true);
           const end=item.run(hand);
           record(run,'panel',hand,item.key);
           run.pressed.set(hand,cancelled=>{
-            end?.(cancelled);run.access=null;run.feedback=null;run.mirroredStep=null;
+            end?.(cancelled);probe.completePress(run,item.key,cancelled);run.access=null;run.feedback=null;run.mirroredStep=null;
           });
           pressOwners.set(hand,run);
         }};
@@ -302,6 +343,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     let used=false;
     return {point,distance,stationId:run.id,id:run.id,command:true,physical:true,label,motion,feedback,directional:selected.directional,press(hand,reverse=false){
       if(runs.get(run.id)!==run)return false;
+      if(!probe.accept(run,selected.commandId))return 'Use the highlighted operator control';
       if(used){
         const current=run.host.input(source,hand,true);
         if(!current||(selected.key?current.key!==selected.key:current.label!==label))return false;
@@ -310,7 +352,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       run.preview=false;
       if(!run.operating){run.operating=true;run.lastTick=performance.now();onRunningChange?.(run.id,true);}
       run.host.input(source,hand,false,reverse);
-      run.pressed.set(hand,cancelled=>run.host.release(hand,cancelled));pressOwners.set(hand,run);
+      run.pressed.set(hand,cancelled=>{run.host.release(hand,cancelled);probe.completePress(run,selected.commandId,cancelled);});pressOwners.set(hand,run);
       record(run,'part',hand,...source.origin.toArray(),...source.direction.toArray(),!!run.fixtureVisible,reverse);
       run.mirroredStep=null;
       const status=run.host.doc?.querySelector('#message,#msg,#feedback,#notice,[role=status],#status')?.textContent?.trim();
@@ -326,19 +368,29 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return {...hit,stationId:run.id,id:run.id,command:true,press(index){
       if(active!==run)return;
       release(index,true);
+      if(hit.controlKey&&!probe.accept(run,hit.controlKey))return;
       if(hit.controlKey)run.access=null;
       const end=hit.press(index);
       if(hit.controlKey)record(run,'panel',index,hit.controlKey);
-      if(end&&run===active){run.pressed.set(index,end);pressOwners.set(index,run);}
+      if(end&&run===active){
+        run.pressed.set(index,cancelled=>{end(cancelled);probe.completePress(run,hit.controlKey,cancelled);});
+        pressOwners.set(index,run);
+      }else if(hit.controlKey)probe.completePress(run,hit.controlKey);
     }};
   }
+  probe.panelDistance=ray=>{
+    if(!active?.transient||!active.panel)return Infinity;
+    active.panel.mesh.updateWorldMatrix(true,false);
+    return ray.intersectObject(active.panel.mesh,false)[0]?.distance??Infinity;
+  };
+  probe.dismiss=()=>{if(active?.transient)close();};
   function pick(ray,index=0) {
     const panel=panelHit(ray);
     const station=getDetail()?.pick(ray);
     if(panel&&(!station||panel.distance<=station.distance)){
       return blocked(ray.ray.origin,ray.ray.direction,panel.distance)?null:panel;
     }
-    if(!station||blocked(ray.ray.origin,ray.ray.direction,station.distance))return null;
+    if(!station||(probe.id&&station.stationId!==probe.id)||blocked(ray.ray.origin,ray.ray.direction,station.distance))return null;
     const run=runs.get(station.stationId);
     if(run?.ready){
       run.lastAim=performance.now();
@@ -351,7 +403,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return coldHit(station,ray);
   }
   function coldHit(hit,ray) {
-    if(!records[hit.stationId])return null;
+    if(!records[hit.stationId]||(probe.id&&hit.stationId!==probe.id))return null;
     const frozen=new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,ray.far);
     function queue(index,fixture=false){
       release(index,true);
@@ -378,7 +430,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(run)releaseHand(run,index,cancelled);
   }
   function offer(hit,ray) {
-    if(!records[hit.stationId])return null;
+    if(!records[hit.stationId]||(probe.id&&hit.stationId!==probe.id))return null;
     if(ray&&!runs.get(hit.stationId)?.ready)return coldHit(hit,ray);
     const run=runs.get(hit.stationId);
     const fixture=run?.ready&&hasFixtureShortcut(hit.stationId);
@@ -388,7 +440,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       fixtureAction:fixture?()=>toggleTrainingFixture(run):null,fixtureVisible:run?.fixtureVisible};
   }
   function checkpoint(){for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}
-  function dispose(){for(const run of runs.values())remove(run);}
+  function dispose(){probe.detach();for(const run of runs.values())remove(run);}
   function catalog() {
     return Object.keys(records).map(id=>({id:'instrument-'+id,instrument:id,
       label:id+' · '+(targets.portFrame(id)?.userData.equipmentLabel||id)}));
@@ -422,5 +474,5 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return null;
   }
   function isRunning(id){const run=runs.get(id);return !!run?.ready&&!!run.operating;}
-  return {offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
+  return {probe,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
 }

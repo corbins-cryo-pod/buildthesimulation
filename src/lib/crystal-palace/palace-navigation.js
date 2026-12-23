@@ -350,10 +350,19 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
     return false;
   }
 
-  function blocksWallControl(origin, direction, distance) {
+  function blocksWallControl(origin, direction, distance, targetId) {
     if (blocksGrab(origin, direction, distance)) return true;
     if (benches.some(box => rayIntersectsBox(origin, direction, distance, box))) return true;
+    // In the installed layout the 06-07 meter sits inside empty space
+    // in the broad 13-03 envelope. This one sightline is checked against
+    // the actual meshes in probe-clearance. Never exempt a moved pair.
+    const approved=(id,x,z,yaw)=>{
+      const b=stations.get(id)?.current;
+      return b&&Math.hypot(b.cx-x,b.cz-z,b.cos-Math.cos(yaw),b.sin-Math.sin(yaw))<1e-5;
+    };
+    const open=targetId==='06-07'&&approved('06-07',-10.1774,3.1543,1.87134)&&approved('13-03',-10.8485,3.5855,.27677);
     for (const station of stations.values()) {
+      if(open&&station===stations.get('13-03'))continue;
       if (station.current && rayIntersectsBox(origin, direction, distance, station.current)) return true;
     }
     return false;

@@ -232,6 +232,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(kind!=='card'&&nav.blocksGrab(from,dir,hit.distance))continue;
       bestScore=score;best={...target,point:hit.point,distance:hit.distance,uv:hit.uv};
     }
+    if(best&&!hand&&instruments.occluded?.(ray,best.distance))return null;
     return best;
   }
   function seating(id,t,commit){

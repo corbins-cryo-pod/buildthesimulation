@@ -94,7 +94,7 @@ const workViews = {
 
 // Stop the room occlusion query just before the target's oriented box.
 // Otherwise a ray to a recess would be blocked by the machine itself.
-function clearApproach(nav, row, eye, aim) {
+function clearApproach(nav, row, eye, aim, targetId) {
   const [x,z,w,d,a,top,base] = row;
   const c=Math.cos(a), s=Math.sin(a);
   const local=p=>[(p.x-x)*c-(p.z-z)*s,(p.x-x)*s+(p.z-z)*c,p.y];
@@ -107,7 +107,19 @@ function clearApproach(nav, row, eye, aim) {
   }
   const dx=aim.x-eye.x,dy=aim.y-eye.y,dz=aim.z-eye.z;
   const dist=Math.hypot(dx,dy,dz);
-  return !nav.blocksWallControl(eye,{x:dx/dist,y:dy/dist,z:dz/dist},dist*enter-.015);
+  return !nav.blocksWallControl(eye,{x:dx/dist,y:dy/dist,z:dz/dist},dist*enter-.015,targetId);
+}
+
+// Leave space for both transfer rests and the two articulated panels.
+// The aisle can be clear straight ahead but have a tall case at one elbow.
+function transferClear(nav,eye,yaw,targetId){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  for(const [x,y,z] of [[-.278,1.102,.472],[.261,1.102,.472],[-.49,1.349,.58],[.49,1.257,.58],
+      [-.36,1.349,.635],[.36,1.257,.635],[-.25,1.349,.685],[.25,1.257,.685]]){
+    const a=x*c-z*s,b=y-eye.y,d=-x*s-z*c,r=Math.hypot(a,b,d);
+    if(nav.blocksWallControl(eye,{x:a/r,y:b/r,z:d/r},r,targetId))return false;
+  }
+  return true;
 }
 
 function approach(station,row,nav,working=false,view) {
@@ -120,7 +132,8 @@ function approach(station,row,nav,working=false,view) {
   // in front or sit deep on curved tables, so also test oblique approaches.
   // Limit physical pilot interactions to the front forty degrees so
   // an obstruction cannot send the operator behind a shield or panel.
-  const spans=working?[[0,0],[1,3],[4,4]]:[[0,0],[1,3],[4,7],[8,11],[12,18]];
+  const targetId=working==='installed'?station:undefined;
+  const spans=working&&!targetId?[[0,0],[1,3],[4,4]]:[[0,0],[1,3],[4,7],[8,11],[12,18]];
   for(const [start,end] of spans){
     for(const gap of [0,.16,-.12,.33,.55,.8,1.15,1.55]){
       for(let i=start;i<=end;i++){
@@ -129,11 +142,13 @@ function approach(station,row,nav,working=false,view) {
           const dx=Math.sin(theta),dz=Math.cos(theta);
           const radius=Math.min(w/Math.abs(dx),d/Math.abs(dz))+eyeZ-d+gap;
           const eye=at(eyeX+dx*radius,1.64,dz*radius);
-          if(nav.floorAt(eye.x,eye.z,0)!==0||!clearApproach(nav,row,eye,aim))continue;
-          if(working&&!clearApproach(nav,row,{...eye,y:1.16},aim))continue;
+          if(nav.floorAt(eye.x,eye.z,0)!==0||!clearApproach(nav,row,eye,aim,targetId))continue;
+          if(working&&!clearApproach(nav,row,{...eye,y:1.16},aim,targetId))continue;
           const range=Math.hypot(eye.x-aim.x,eye.z-aim.z);
           if(range<.1||Math.hypot(range,eye.y-aim.y)>2.2)continue;
-          return {x:eye.x,z:eye.z,y:0,yaw:Math.atan2(eye.x-aim.x,eye.z-aim.z),
+          const yaw=Math.atan2(eye.x-aim.x,eye.z-aim.z);
+          if(targetId&&!transferClear(nav,eye,yaw,targetId))continue;
+          return {x:eye.x,z:eye.z,y:0,yaw,
             pitch:Math.atan2(aim.y-eye.y,range),aimHeight:aim.y,aimRange:range};
         }
       }
@@ -366,19 +381,32 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
 
 // The portable fixture needs a clear operator edge and a reachable tray in
 // both postures. Narrow cases stay in place and use the inspection desk.
-export function probeRoute(plan,nav,line){
+export function probeRoute(plan,nav,line,native=false){
   const views=new Map();
   function get(id){
     if(views.has(id))return views.get(id);
     const row=plan.revisedFootprints.stations[id];
-    if(!row||row[2]<.355||plan.pilotBlocked.has(id))return null;
+    if(!row||plan.pilotBlocked.has(id))return null;
+    if(native){
+      // The route follows installed equipment, including compact benchtop
+      // instruments. No teaching bench has to fit inside this footprint.
+      const d=row[3],y=Math.min(row[5]-.006,Math.max(1.03,Math.min(1.31,row[6]+(row[5]-row[6])*.59)));
+      const p=approach(id,row,nav,'installed',[0,d+.83,0,y-row[6],d*.55])??
+        approach(id,row,nav,'installed',[0,d+.83,0,row[5]-row[6]+.11,0]);
+      // Frame the hands and the device together, including the near
+      // foreground when a long table pushes the landing farther back.
+      const visit=p&&{...p,station:id,native:true,aimRange:.96,aimHeight:1.15};
+      views.set(id,visit);
+      return visit;
+    }
+    if(row[2]<.355)return null;
     const d=row[3],p=approach(id,row,nav,true,[0,d+.72,0,1.145-row[6],d-.154]);
     const view=p&&Math.abs(Math.sin(p.yaw-row[4]))<.27&&p.aimRange>.74&&p.aimRange<1.15?{...p,station:id}:null;
     views.set(id,view);return view;
   }
   const stops=line.steps.map((x,i)=>{
-    const visit=get(x.station)??get(x.kind==='test'?'05-07':'05-02')??get('01-01');
-    return {...(visit??{station:'01-01',blocked:true}),relay:visit?.station!==x.station,
+    const visit=native?get(x.station):get(x.station)??get(x.kind==='test'?'05-07':'05-02')??get('01-01');
+    return {...(visit??{station:native?x.station:'01-01',blocked:true}),relay:visit?.station!==x.station,
       label:x.title,id:'probes-'+(i+1)};
   });
   return {id:'probes',label:'Probe '+line.key,stops};

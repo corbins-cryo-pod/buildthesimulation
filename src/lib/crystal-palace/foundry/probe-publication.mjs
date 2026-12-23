@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 
 const root=join(process.cwd(),'public','simulations','foundry');
 const stems=[
+  'probe-palace','probe-station','probe-native-map','probe-transport','cleanroom-workpiece-3d',
   'probe-bench','probe-automatic','probe-state','probe-catalog','probe-checks',
   'probe-gaps','probe-register','probe-solids','probe-tools',
   'physics','physics-64d','physics-ac','physics-display','physics-films','physics-hardware',

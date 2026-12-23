@@ -117,7 +117,7 @@ export function createInstrumentHost(frame,id,clock) {
       const key=held?'hold':args[0];
       const hit=lastHit;
       // Standalone camera presets do not operate anything in the room.
-      if(hit&&!(typeof key==='string'&&key.startsWith('view_')))command={point:hit.point.clone(),label:commandLabel(doc,key,hit,held?args[0]:args[1])};
+      if(hit&&!(typeof key==='string'&&key.startsWith('view_')))command={point:hit.point.clone(),commandId:typeof key==='object'?key?.type??key?.id:key,label:commandLabel(doc,key,hit,held?args[0]:args[1])};
       throw probeComplete;
     },
     hits(list){

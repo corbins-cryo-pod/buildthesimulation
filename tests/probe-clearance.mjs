@@ -48,3 +48,40 @@ for(const [id,landing] of result){
 }
 console.log('Approach check',result.size,blocked.length,[...new Set(blocked.map(b=>b.split(' ')[0]+' '+b.split(' ').at(-1)))],blocked.slice(0,5));
 assert.equal(blocked.length,0);
+
+// Check the actual installed geometry with all machines visible. The small
+// meter is inside the empty corner of a neighboring bounding volume.
+const installed={...p,pilotBlocked:new Set()},visits=new Map(),actual=[];
+for(const line of kit.lines){
+ const route=probeRoute(installed,nav,line,true);
+ for(const [i,s] of route.stops.entries()){
+   assert.ok(!s.blocked&&!s.relay);
+   assert.equal(s.station,line.steps[i].station);
+   visits.set(s.station,s);
+ }
+}
+assert.equal(visits.size,36);
+scene.traverseVisible(o=>{if(o.isMesh&&(o.layers.mask&1))actual.push(o);});
+for(const [id,v] of visits){
+ for(const h of [1.16,1.62]){
+  const eye=new Vector3(v.x,h,v.z),c=Math.cos(v.yaw),s=Math.sin(v.yaw);
+  for(const [x,y,d] of [[-.278,1.106,.472],[.261,1.106,.472],[-.362,1.349,.598],[.357,1.257,.60]]){
+   const delta=new Vector3(x*c-d*s,y-h,-x*s-d*c);
+   const ray=new Raycaster(eye,delta.clone().normalize(),.01,delta.length()-.005);
+   const hit=ray.intersectObjects(actual,false)[0];
+   assert.ok(!hit,id+' · handoff hidden by '+hit?.object.name);
+  }
+ }
+}
+const meter=visits.get('06-07'),[mx,mz,mw,md,ma,mt]=installed.revisedFootprints.stations['06-07'];
+for(const h of [1.16,1.62,1.64]){
+ const eye=new Vector3(meter.x,h,meter.z);
+ for(const u of [-.65,0,.65])for(const v of [-.4,0,.4]){
+  const direction=new Vector3(mx+Math.cos(ma)*mw*u+Math.sin(ma)*md*v,mt-.025,
+    mz-Math.sin(ma)*mw*u+Math.cos(ma)*md*v).sub(eye).normalize();
+  const hit=new Raycaster(eye,direction,.01,1.5).intersectObjects(actual,false)[0];
+  let target=hit?.object;
+  while(target&&!target.userData.equipmentId)target=target.parent;
+  assert.equal(target?.userData.equipmentId,'06-07',hit?.object.name);
+ }
+}

@@ -587,7 +587,8 @@ export default function initPalaceVR(root) {
   // Travel between validated standing points without sweeping through walls.
   // Only the desktop view pans. Headsets retain tracked pitch and local offset.
   function routeStop(stop){
-    instruments.close();equipmentGrab?.cancelAll();
+    if(!stop.native)instruments.close();
+    equipmentGrab?.cancelAll();
     const from=freeYaw,fromPitch=pitch,origin=feet;
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     place('At '+stop.label,stop);
@@ -620,7 +621,7 @@ export default function initPalaceVR(root) {
         const {createCultureRoom}=await cultureLoad;
         if(closed||!ready||construction?.active)return;
         culture=createCultureRoom({scene,ambience,plan:installedPlan,nav,layout:roomLayout,stage,canvas,disposeModel,announce,
-          cover:(id,active)=>workingDetail?.replace(id,active),go:routeStop,
+          native:instruments.probe,cover:(id,active)=>workingDetail?.replace(id,active),go:routeStop,
           pointerRay(){consoleRay.setFromCamera(consolePointer,camera);return consoleRay;},
           view:()=>({feet,eye:avatarEye,direction:avatarForward,xr:renderer.xr.isPresenting,yaw:freeYaw}),
           onRoute(id,index){
@@ -1280,9 +1281,10 @@ export default function initPalaceVR(root) {
       return culture?.blocks(controller) || chairs.pushing(hand?.grip) || chairs.pushing(hand?.handSpace.joints.wrist) ||
         hologram.grip.holds(hand?.grip) || hologram.grip.holds(hand?.handSpace.joints.wrist);
     },
+    instrumentOnly: () => !!culture?.pilotActive,
     wholeStation: () => targetMenu.value === 'station',
     patchMode: () => targetMenu.value==='patch', patchHover: ray=>patch.hover(ray),
-    enabled: () => ready && !closed && !culture?.pilotActive && !shiftHand && !research?.visible && !validation?.visible && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
+    enabled: () => ready && !closed && (!culture?.pilotActive || culture.nativeControls) && !shiftHand && !research?.visible && !validation?.visible && !commandMenu?.isOpen && !construction?.active && !desk.isOpen && !atlasSqueezeConsumed && !atlas.isOpen && !environmentControls.isOpen && !referencePanel.isOpen && targetMenu.value!=='inspect',
   });
   const controlHelp = root.querySelector('.palace-controls');
   const operateHelp = controlHelp.innerHTML;

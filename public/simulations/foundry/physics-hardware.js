@@ -3,8 +3,9 @@ import {setup,setting,forecast} from './physics.js';
 // Ray, pinch and twist use the Palace workbench's existing object-space
 // gesture integrator. The stylus touches an indexed, multiplexed test strip
 // on the carrier rim. The strip is fixture hardware, not implant artwork.
-export function analyzer(T,line,frame,holder,api,box){
+export function analyzer(T,line,frame,holder,api,box,sideRail){
  const panel=new T.Group();frame.add(panel);panel.position.set(0,.196,-.106);
+ if(sideRail){sideRail.add(panel);panel.position.set(0,0,0);panel.scale.setScalar(.45);}
  const shell=0x163636,metal=0xd8ab5f,cream=0xffe4aa;
  box(panel,.704,.09,.045,0,0,-.023,shell);
  const face=document.createElement('canvas');face.width=1800;face.height=232;

@@ -10,7 +10,7 @@ import controls from '../../src/lib/crystal-palace/control-viewpoints.json' with
 
 // Keep the actual scene graph and ray intersections. Only DOM painting and
 // storage are stubbed. A projected ray must reach each movable part from its stop.
-export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey){
+export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey,native){
   const noop=()=>{};
   const ctx=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>({addColorStop:noop}):p==='measureText'?s=>({width:s.length*10}):noop});
   const element=()=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:noop});
@@ -28,7 +28,7 @@ export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey
   const scene=new Scene(),camera=new PerspectiveCamera(66,1.5,.04,80);
   const covered=new Set();
   let feet,note;const controllers=[];
-  const room=createCultureRoom({scene,plan,nav,layout,stage,canvas:element(),
+  const room=createCultureRoom({native,scene,plan,nav,layout,stage,canvas:element(),
     go(p){
       feet=p;camera.position.set(p.x,height,p.z);
       camera.rotation.set(Math.atan2(p.aimHeight-height,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();
