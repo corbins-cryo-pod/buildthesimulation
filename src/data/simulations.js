@@ -5,6 +5,21 @@ export const simulationIndexGroups = [
     title: "Stimulate and record neural activity",
     entries: [
       {
+        title: "Neural Interface Laboratory",
+        href: "/cortex/",
+        desc: "Record from a patch and an extracellular electrode, stimulate cells, optimize a pulse and test selectivity across placements and solver resolutions.",
+        sections: [
+          { title: "Population", href: "/cortex/?mode=population" },
+          { title: "Finite disk", href: "/cortex/?field=finite-disk" },
+          { title: "Passive stimulation", href: "/cortex/?mode=stim" },
+          { title: "Passive recording", href: "/cortex/?mode=record" },
+          { title: "Selectivity & optimization", href: "/cortex/?mode=selectivity" },
+          { title: "Verification", href: "/cortex/?mode=verification" },
+          { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
+          { title: "Methods & validation", href: "/cortex/#references" }
+        ]
+      },
+      {
         title: "Experimental Stimulation Methods",
         href: "/simulations/neuron-selectivity/methods/",
         desc: "Compare optogenetics, nanoparticles, nanowires and biohybrid relays. Score paired trials and explore the research archive."
@@ -13,17 +28,6 @@ export const simulationIndexGroups = [
         title: "Single-Neuron Control",
         href: "/simulations/neuron-selectivity/",
         desc: "Follow 17 animated chapters from a human axon to 10,000 connected neurons. Test commands, inspect electrode layouts and review the evidence."
-      },
-      {
-        title: "Neural Interface Laboratory",
-        href: "/simulations/crystal-palace/fields/",
-        desc: "Stimulate a neuron, inspect evoked recordings and optimize a pulse. Test selectivity across probe shifts and solver resolutions.",
-        sections: [
-          { title: "Stimulation", href: "/simulations/crystal-palace/fields/?mode=stim" },
-          { title: "Recording", href: "/simulations/crystal-palace/fields/?mode=record" },
-          { title: "Selectivity", href: "/simulations/crystal-palace/fields/?mode=selectivity" },
-          { title: "Verification", href: "/simulations/crystal-palace/fields/?mode=verification" }
-        ]
       },
       {
         title: "Cortical Stimulation and Recording Laboratory",
@@ -53,20 +57,9 @@ export const simulationIndexGroups = [
     title: "Model neurons and populations",
     entries: [
       {
-        title: "Cortical Neural Interface Laboratory",
-        href: "/cortex/",
-        desc: "Record from a somatic patch and a movable extracellular electrode. Watch voltage spread during current clamp, point stimulation or finite disk stimulation.",
-        sections: [
-          { title: "Population", href: "/cortex/?mode=population" },
-          { title: "Finite disk", href: "/cortex/?field=finite-disk" },
-          { title: "Electrophysiology", href: "/cortex/#electrophysiology" },
-          { title: "Methods & validation", href: "/cortex/#references" }
-        ]
-      },
-      {
         title: "Cell Model Atlas",
         href: "/cells/",
-        desc: "Browse measured neuron shapes and open cells with published electrical models in the Cortex Laboratory."
+        desc: "Browse measured neuron shapes and open cells with published electrical models in the Neural Interface Laboratory."
       }
     ]
   },

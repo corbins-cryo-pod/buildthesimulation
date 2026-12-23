@@ -53,10 +53,16 @@ test('Configuration round trip preserves population settings, including the seed
   await assert.rejects(readSetup(saveSetup(config,{...population,seed:-1}),true,asset), /seed/);
   await assert.rejects(readSetup(saveSetup(open('/cortex/').config),true,asset), /One cell/);
 });
-test('The directory keeps the atlas and exposes the lab sections from one entry', () => {
-  const tools = simulationIndexGroups.find(g=>g.id === 'neurons-populations').entries;
-  assert.deepEqual(tools.map(t=>t.href),['/cortex/', '/cells/']);
-  assert.deepEqual(tools[0].sections.map(t=>t.href),['/cortex/?mode=population','/cortex/?field=finite-disk','/cortex/#electrophysiology','/cortex/#references']);
-  assert.ok(!simulationIndexGroups.flatMap(group => group.entries).some(entry => entry.href === '/cortex/interface/'));
+test('one lab card links the active, passive, population and verification workflows alongside the atlas', () => {
+  const entries = simulationIndexGroups.flatMap(group => group.entries);
+  const labs = entries.filter(entry => entry.href === '/cortex/');
+  assert.equal(labs.length,1);
+  assert.equal(labs[0].title, 'Neural Interface Laboratory');
+  assert.ok(entries.some(entry => entry.href === '/cells/'));
+  assert.deepEqual(labs[0].sections.map(t=>t.href),[
+    '/cortex/?mode=population','/cortex/?field=finite-disk','/cortex/?mode=stim','/cortex/?mode=record',
+    '/cortex/?mode=selectivity','/cortex/?mode=verification','/cortex/#electrophysiology','/cortex/#references'
+  ]);
+  assert.ok(!entries.some(entry => entry.href === '/cortex/interface/'));
   assert.equal(homeSimulationLinks.filter(t=>t.href==='/cortex/').length,1);
 });

@@ -1,3 +1,5 @@
+import {runDetailedPadTrials} from '../../cortex/pad-replay.js';
+import {resultBuffers} from '../../cortex/buffers.js';
 import {runStudy} from './verification/run.js';
 import {createActiveResponse} from './active-response.js';
 import {runTrials,optimize} from './engine.js';
@@ -28,6 +30,11 @@ self.onmessage=async({data:{state,mode,inputs,goal}})=>{
     }
     const cells=await population(state);
     const emit=row=>postMessage({row});
+    if(mode==='single'){
+      const replay=runDetailedPadTrials(state,cells,condition(cells,state.dt),emit);
+      postMessage({done:true,replay},resultBuffers(replay));
+      return;
+    }
     if(mode==='optimize'){
       optimize(state,cells,condition(cells,state.dt),goal,emit,label=>postMessage({label}));
       postMessage({done:true});

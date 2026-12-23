@@ -14,13 +14,16 @@ export function backgroundCurrent(config) {
 
 export function createRecording(input, quiet = false) {
   const {config, neuron, contacts} = makeWorld(input);
-  const {nodes, somaIndex} = neuron;
+  const lead = leadField(neuron.nodes, config.recording.contactIds.map(id => contacts.find(c=>c.id===id)),
+    config.tissue.conductivitySPerM, config.recording.sourceModel, config.recording.exclusionUm);
+  return createMonitor(config, neuron, lead, quiet);
+}
+
+export function createMonitor(config, {nodes, somaIndex}, lead, quiet = false) {
   const {dtMs, settleMs} = config.solver;
   const stride = Math.max(1, Math.round(monitorSampleMs / dtMs));
   const model = getActiveModel(config.neuron.modelId);
   const cable = createActiveCable(nodes, model.fit, {kv2TauGuard:model.kv2TauGuard !== false});
-  const lead = leadField(nodes, config.recording.contactIds.map(id => contacts.find(c=>c.id===id)),
-    config.tissue.conductivitySPerM, config.recording.sourceModel, config.recording.exclusionUm);
   const injectionNa = new Float64Array(nodes.length);
   const drive = quiet ? 0 : backgroundCurrent(config);
   for (let i=0; i<Math.round(settleMs/dtMs); i++) stepActiveCable(cable, dtMs);

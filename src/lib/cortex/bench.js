@@ -19,6 +19,9 @@ export const geometries = {
   clamp:'Patch clamp · current clamp',
   point:'External · point contacts',
   disk:'External · finite disk',
+  selectivity:'External · sampled pads',
+  stim:'Passive · pad stimulation',
+  record:'Passive · prescribed current',
 };
 export function observeCortex(kind, run, cell = 0, contact = 0) {
   if (!run) return null;
@@ -61,7 +64,7 @@ export function extrema(values) {
 export function sampleObservation(row, time) {
   if (time < row.timeMs[0] - 1e-9 || time > row.timeMs.at(-1) + 1e-9) return null;
   const i = nearestFrame(row.timeMs, time);
-  return {timeMs:row.timeMs[i], somaMv:row.somaMv[i], neuralUv:row.neuralUv?.[i] ?? null};
+  return {timeMs:row.timeMs[i], somaMv:row.somaMv?.[i],...(row.deltaMv?{deltaMv:row.deltaMv[i]}:{}), neuralUv:row.neuralUv?.[i] ?? null};
 }
 
 export function seriesObservations(series) {

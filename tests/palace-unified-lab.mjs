@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import {simulationIndexGroups} from '../src/data/simulations.js';
 import {fromSearch,placement,probes,defaultPose} from '../src/lib/crystal-palace/fields/geometry.js';
 import {parseSetup,arrangePopulation} from '../src/lib/crystal-palace/fields/selectivity-model.js';
@@ -11,20 +12,46 @@ import {simulate} from '../src/lib/crystal-palace/fields/solve.js';
 import {preparePattern} from '../src/lib/crystal-palace/fields/patterns.js';
 import example from '../src/lib/crystal-palace/fields/selectivity-example.json' with {type:'json'};
 
-test('one directory entry and one scene, with old selectivity links forwarding their parameters',async()=>{
-  const lab='/simulations/crystal-palace/fields/';
-  const legacy='/simulations/crystal-palace/selectivity/';
-  const entries=simulationIndexGroups.flatMap(g=>g.entries).filter(e=>[lab,legacy].includes(e.href));
+test('one directory entry and one field editor serve the unified laboratory',async()=>{
+  const paths=['/cortex/','/simulations/crystal-palace/fields/','/simulations/crystal-palace/selectivity/'];
+  const entries=simulationIndexGroups.flatMap(g=>g.entries).filter(e=>paths.includes(e.href));
   assert.equal(entries.length,1);
-  assert.equal(entries[0].href,lab);
-  assert.deepEqual(entries[0].sections.map(s=>s.href),['stim','record','selectivity','verification'].map(m=>lab+'?mode='+m));
-  const page=await readFile('src/pages'+lab+'index.astro','utf8');
+  assert.equal(entries[0].href,'/cortex/');
+  const page=await readFile('src/components/CortexLaboratory.jsx','utf8')+
+    await readFile('src/components/InterfaceFields.astro','utf8');
   for(const key of ['data-scene','data-plot','name="cell"','name="device"','name="site"','name="ref"'])
     assert.equal(page.split(key).length,2,key);
-  const redirect=await readFile('src/pages'+legacy+'index.astro','utf8');
-  assert.ok(redirect.includes(lab));
-  assert.match(redirect,/url.searchParams.set\('mode','selectivity'\)/);
-  assert.doesNotMatch(redirect,/data-scene/);
+});
+
+test('old field, selectivity and verification URLs restore the original experiment and fragment',async()=>{
+  const fields='/simulations/crystal-palace/fields/';
+  const selectivity='/simulations/crystal-palace/selectivity/';
+  const verification='/simulations/neuron-selectivity/verification/';
+  const experimentKeys=[...Object.keys(readExperiment('')),'anatomy','drive'];
+  for (const [path,query,mode] of [
+    [fields,'','selectivity'],
+    [fields,'?utm_source=atlas','selectivity'],
+    [fields,'?anatomy=retina&frame=2#cell','stim'],
+    [fields,'?device=BTSD-0006&target=4&drive=3&phase=260','stim'],
+    [fields,'?mode=record&cell=nerve&input=2','record'],
+    [fields,'?mode=selectivity&pattern=switch&other=571654895','selectivity'],
+    [fields,'?mode=verification&stage=2#donors','verification'],
+    [selectivity,'?mode=stim&amp=55&pattern=split#experiment','selectivity'],
+    [verification,'?study=placement&sigma=0.35#protocol','verification'],
+    [verification+'phase-2/','?donor=3#confirmation','verification']
+  ]) {
+    const source=await readFile('src/pages'+path+'index.astro','utf8');
+    assert.doesNotMatch(source,/data-fields|data-scene|data-verification/);
+    const script=source.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
+    const original=new URL(path+query,'https://buildthesimulation.com');
+    const expected=new URL(original);
+    expected.pathname='/cortex/';
+    expected.searchParams.set('mode',mode);
+    if(path.endsWith('phase-2/')) expected.searchParams.set('stage','2');
+    let result;
+    runInNewContext(script,{URL,experimentKeys,location:{href:original.href,replace:href=>{result=href}}});
+    assert.equal(result,expected.href,path+query);
+  }
 });
 
 test('existing field and recording links still generate their original solver inputs',()=>{

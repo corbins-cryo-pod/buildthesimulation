@@ -9,7 +9,18 @@ import {
 import { INTERFACE_VERSION, INTERFACE_COMPARISON_VERSION } from "../src/lib/cortex/interface-contract.js";
 const html = readFileSync("dist/cortex/index.html", "utf8");
 const methods = readFileSync("dist/cortex/methods/index.html", "utf8");
-assert.match(html, /Cortical Neural Interface Laboratory/);
+assert.match(html, /Neural Interface Laboratory/);
+assert.doesNotMatch(html, /Cortical Neural Interface Laboratory/);
+for (const label of ['Observe', 'Experiment', 'Optimize', 'Verify']) assert.ok(html.includes(label), 'Missing lab action ' + label);
+for (const marker of ['data-fields', 'data-verification', 'data-scene', 'data-plot']) {
+  const occurrences = html.match(new RegExp('\\s' + marker + '(?=[\\s=>])', 'g')) ?? [];
+  assert.equal(occurrences.length, 1, 'One integrated ' + marker);
+}
+for (const path of ['crystal-palace/fields', 'crystal-palace/selectivity', 'neuron-selectivity/verification', 'neuron-selectivity/verification/phase-2']) {
+  const redirect = readFileSync(`dist/simulations/${path}/index.html`, 'utf8');
+  assert.ok(redirect.includes('/cortex/') && redirect.includes('location.replace'), 'Missing lab redirect ' + path);
+  assert.doesNotMatch(redirect, /data-fields|data-verification/);
+}
 assert.match(html, /Device registry/);
 assert.match(html, /Replay &amp; inspect/);
 assert.match(html, /Electrophysiology/);
@@ -116,10 +127,19 @@ const directory = readFileSync("dist/simulations/index.html", "utf8");
 assert.ok(directory.includes('href="/cortex/?mode=population"'));
 assert.ok(directory.includes('href="/cortex/#electrophysiology"'));
 assert.doesNotMatch(directory, /href="\/cortex\/population\/"/);
-assert.ok(
-  entries.some((entry) => entry.href === "/cortex/"),
-  "Cortex Laboratory missing from site search",
-);
+assert.equal(entries.filter(entry => entry.href === "/cortex/" && entry.title === "Neural Interface Laboratory").length, 1);
+assert.equal(directory.split('href="/cortex/"').length - 1, 1);
+for (const mode of ["stim", "record", "selectivity", "verification"]) {
+  assert.ok(directory.includes(`href="/cortex/?mode=${mode}"`));
+}
+for (const mode of ["selectivity", "verification"]) {
+  assert.ok(entries.some(entry => entry.href === `/cortex/?mode=${mode}`));
+}
+for (const legacy of ["/simulations/crystal-palace/fields/", "/simulations/crystal-palace/selectivity/", "/simulations/neuron-selectivity/verification/"]) {
+  assert.ok(!entries.some(entry => entry.href.startsWith(legacy)));
+  assert.ok(!directory.includes('href="' + legacy));
+}
+assert.ok(!directory.includes('mode=verification&amp;stage=2'));
 assert.match(
   readFileSync("dist/simulations/index.html", "utf8"),
   /href="\/cortex\/"/,

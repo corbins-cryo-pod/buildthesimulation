@@ -1,4 +1,6 @@
-# Controlled comparisons in the Neural Interface Laboratory
+# Archived eight-contact probe comparisons
+
+This record covers the retired probe. See the [laboratory guide](README.md) for the current point, disk and sampled-pad comparisons.
 
 This release implements the first controlled-comparison stage of the [platform review](../platform/REVIEW_2026-10-18.md). The conductor remains the joint finite-pad, infinite-insulating-plane model. It does not introduce a finite-body shank, electrode polarization, an acquisition chain, or an independently validated stimulation threshold.
 

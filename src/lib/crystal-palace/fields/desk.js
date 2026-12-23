@@ -1,5 +1,5 @@
 import {notebook} from './notebook.js';
-import {loadCell,specimens} from './cells.js';
+import {loadCell} from './cells.js';
 import {defaultPose,placement,probes,intersectsDevice} from './geometry.js';
 import {simulate,fieldAt,frames,dt} from './solve.js';
 import {createView} from './view.js';
@@ -17,7 +17,7 @@ import example from './selectivity-example.json' with {type:'json'};
 const clip=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 const cellOptions=list=>list.map(s=>[s.id,s.name]);
 
-export function mountFields(host){
+export function mountFields(host,session={}){
   const abort=new AbortController(),{signal}=abort;
   const $=sel=>host.querySelector(sel),all=sel=>[...host.querySelectorAll(sel)];
   const el=k=>$('[data-'+k+']'),input=k=>$('[name="'+k+'"]');
@@ -28,8 +28,24 @@ export function mountFields(host){
   const defaults=readExperiment('');
   const landing=![...new URLSearchParams(location.search).keys()].some(k=>
     Object.hasOwn(defaults,k)||k==='anatomy'||k==='drive');
-  let state=readExperiment(landing?'mode=selectivity':location.search),cell,neighbor,placed,view,active=false;
-  let passiveKey,run,other,frame,generation=0,task=0,saveTime=0;
+  let state=session.initial??readExperiment(landing?'mode=selectivity':location.search),cell,neighbor,placed,view,active=false;
+  let visible=true, observing=false, replay, index=0, tip=null;
+  function paint(){
+    if(!view||!visible||observing)return;
+    view.sample(replay?.cells,index,tip);
+    el('active-key').hidden=!replay;
+  }
+  const events={
+    onBusy:session.onBusy,onPlaying:session.onPlaying,
+    onResult(value,trial){
+      replay=value;
+      index=+el('cursor').value-1;
+      session.onResult?.(value,index,trial);
+    },
+    onFrame(value){replay=value;index=+el('cursor').value-1;paint();if(value)session.onFrame?.(index);},
+    onTime(t){index=Math.max(0,Math.round(t/.025)-1);paint();session.onFrame?.(index);}
+  };
+  let passiveKey,run,other,frame,animation,generation=0,task=0,saveTime=0;
   const createWorker=()=>new Worker(new URL('./selectivity-worker.js',import.meta.url),{type:'module'});
   const book=notebook({el,listen,put,
     restore:(setup,choice)=>{
@@ -41,7 +57,7 @@ export function mountFields(host){
     report:()=>({state,study,evidence:active?el('evidence').textContent:null,
       ...(active?trials.report():{trace:run.trace,neighbor:other?.trace,dtMs:dt})})
   });
-  const trials=createTrials({host,signal,el,put,all,listen,render,createWorker,book,
+  const trials=createTrials({host,signal,el,put,all,listen,render,createWorker,book,session:events,
     adopt:async patch=>{await change(patch);trials.start('single');}
   });
   const requested=new URLSearchParams(location.search).get('study');
@@ -69,6 +85,7 @@ export function mountFields(host){
   // Keep both panels mounted. Switching studies preserves the selected trial,
   // running solver, donor, comparison and locally loaded confirmation plan.
   function displayStudy(second,options){
+    session.onStage?.(second);
     human=second;
     for(const button of stages)button.setAttribute('aria-pressed',String((button.dataset.stage==='2')===human));
     humanPanel.hidden=!human;
@@ -121,7 +138,7 @@ export function mountFields(host){
   }
   try{
     view=createView(el('scene'),signal,{project,inspect:i=>trials.focus(i),
-      move:pose=>change(pose),pad:site=>change({site}),cell:target=>change({target}),
+      move:pose=>change(pose),pad:site=>change({site}),cell:target=>{if(!active||!session.pick?.(target))change({target});},
       preview:pose=>{
         for(const k of ['x','y','z'])input(k).value=pose[k];
         put('status','Release to update the field');
@@ -149,7 +166,6 @@ export function mountFields(host){
     if(view)put('status','');
   }
 
-  options('cell',cellOptions(specimens));
   options('other',[['copy','Copy target morphology'],...cellOptions(cortical)]);
   options('device',probes.map(p=>[p.id,p.name]));
   options('pattern',patterns.map(p=>[p.id,p.label]));
@@ -168,8 +184,6 @@ export function mountFields(host){
     for(const item of all('[data-active]'))item.hidden=!active;
     for(const item of all('[data-passive]'))item.hidden=active;
     host.classList.toggle('is-active',active);
-    el('source-model').value=active?'selectivity':state.mode;
-    el('source-model').options[0].disabled=!supported;
     el('unavailable').hidden=supported;
     evidence();
     if(input('site').dataset.id!==probe.id){
@@ -210,10 +224,12 @@ export function mountFields(host){
   }
 
   function save(scrubbing=false){
+    if(!visible)return;
     clearTimeout(saveTime);
     if(!active)el('room').href='/simulations/crystal-palace/?experiment=fields&'+new URLSearchParams(passiveSetup(state));
     if(location.protocol==='file:')return;
     const write=()=>{
+      if(!visible)return;
       const params=experimentQuery(state);
       if(study!=='full')params.set('study',study);
       if(state.mode==='verification'){
@@ -224,7 +240,7 @@ export function mountFields(host){
       let hash=location.hash;
       if(hash==='#protocol'&&(state.mode!=='verification'||human))hash='';
       if(['#donors','#numerical','#sodium','#confirmation'].includes(hash)&&!params.has('stage'))hash='';
-      history.replaceState(history.state,'','?'+params+hash);
+      history.replaceState(history.state,'','/cortex/?'+params+hash);
     };
     if(scrubbing)saveTime=setTimeout(write,160);
     else write();
@@ -240,6 +256,7 @@ export function mountFields(host){
     input('frame').value=frame;
     put('time',time(frame)+' ms');
     drawTrace(plot,run,other,frame);
+    session.onFrame?.(frame);
   }
   function passive(setup,reset){
     const stim=setup.mode==='stim';
@@ -259,11 +276,14 @@ export function mountFields(host){
     put('conflict',hits.length?'Possible overlap with '+hits.join(' and ')+'. Adjust placement before interpreting the trace.':'');
     put('caption',(stim?'Gold marks the driven pad. Mint marks the membrane sample.':'Mint marks the inward current source. Gold marks the sensing pad.')+
       (other?' Violet shows an independent trial on a translated copy.':'')+(state.layer==='membrane'?' Blue shows negative membrane changes and orange shows positive changes.':state.layer==='off'?'':' Arrows show the XY field direction.')+' Colors rescale at each time point. Passive model only.');
+    session.onPassive?.(run,setup,dt);
     showFrame(reset);
   }
 
   async function apply(next,reset=false,replay=false,options={}){
+    pause();
     const job=++generation;
+    session.loading?.(true);
     if(!options.imported)put('notice','');
     const isActive=next.mode==='selectivity'||next.mode==='verification';
     const otherId=isActive&&next.other!=='copy'?next.other:next.cell;
@@ -290,15 +310,20 @@ export function mountFields(host){
       const setup=active?activeSetup(state):passiveSetup(state);
       placed=placement(setup);
       controls(setup);
+      const group=active?arrangePopulation(setup,cell,neighbor):null;
+      session.onState?.({...state},group);
       if(active){
         run=other=null;
         put('trace','Somatic voltage · mV');
-        trials.show(setup,arrangePopulation(setup,cell,neighbor),reset,replay?example:null);
+        trials.show(setup,group,reset,replay?example:null);
+        if(observing)trials.observe();
         if(!studies.hidden){
           displayStudy(human,options.imported||options.reset?options:undefined);
           if(options.scroll)studies.scrollIntoView({block:'start'});
         }
       }else{
+        events.onResult(null);
+        el('active-key').hidden=true;
         el('overlay').hidden=true;
         passive(setup,reset);
         put('kind','Passive');
@@ -313,7 +338,8 @@ export function mountFields(host){
       console.warn('Neural laboratory',error);
       put('status','Could not open this setup. Choose another neuron or reload.');
       if(placed)controls(active?activeSetup(state):passiveSetup(state));
-    }
+      session.onError?.(error.message);
+    }finally{if(job===generation&&!signal.aborted)session.loading?.(false);}
   }
   function change(patch,reset=false){
     return apply(updateExperiment(state,patch),reset);
@@ -326,11 +352,9 @@ export function mountFields(host){
       return;
     }
     const value=f.type==='number'||f.name==='neighbor'?Number(f.value):f.value;
-    const fallback=f.name==='cell'&&active&&!supportsTrials(value)?{mode:'stim'}:{};
-    change({...fallback,[f.name]:value},['cell','device','spacing','angle','count','other'].includes(f.name));
+    change({[f.name]:value},['device','spacing','angle','other'].includes(f.name));
   });
   for(const b of all('[data-focus]'))listen(b,'click',()=>view?.focus(b.dataset.focus));
-  listen(el('source-model'),'change',e=>change({mode:e.target.value}));
   for(const b of all('[data-inspect]'))listen(b,'click',()=>inspect(b.dataset.inspect==='2'));
   listen(el('baseline'),'click',event=>{
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -341,6 +365,7 @@ export function mountFields(host){
     const saved={...example.state,mode:'selectivity',neighbor:example.state.spacing};
     apply(readExperiment(experimentQuery(saved)),true,true);
   });
+  listen(el('optimize-setup'),'click',()=>session.onOptimize?.());
   for(const b of all('[data-idea]'))listen(b,'click',()=>{
     const ideas={close:{count:2,spacing:80,other:'copy'},steer:{pattern:'steer',target:axon()},switch:{pattern:'switch'}};
     change(ideas[b.dataset.idea],true);
@@ -357,7 +382,29 @@ export function mountFields(host){
       .map(x=>clip(Math.round(x),-40000,40000));
     change({x,y,z,slice:Math.round(p[2])},true);
   });
+  function pause(){
+    if(!animation)return;
+    cancelAnimationFrame(animation);
+    animation=null;
+    session.onPlaying?.(false);
+    save(true);
+  }
+  function play(){
+    if(active)return el('play').click();
+    if(animation)return pause();
+    const from=frame===frames-1?0:frame;
+    const start=performance.now();
+    const tick=now=>{
+      const next=Math.min(frames-1,from+Math.floor((now-start)/20));
+      if(next!==frame){state.frame=next;showFrame();}
+      if(next===frames-1)pause();
+      else animation=requestAnimationFrame(tick);
+    };
+    session.onPlaying?.(true);
+    animation=requestAnimationFrame(tick);
+  }
   function scrub(i){
+    pause();
     if(active||!run)return;
     state.frame=i;
     if(!task)task=requestAnimationFrame(()=>{task=0;showFrame();save(true);});
@@ -370,10 +417,43 @@ export function mountFields(host){
     active?trials.draw():drawTrace(plot,run,other,frame);
   });
   observer.observe(plot);
-  listen(window,'pagehide',e=>{
-    if(!e.persisted){abort.abort();observer.disconnect();cancelAnimationFrame(task);clearTimeout(saveTime);}
-  });
+  function dispose(){
+    visible=false;pause();generation++;
+    abort.abort();observer.disconnect();cancelAnimationFrame(task);clearTimeout(saveTime);
+  }
+  listen(window,'pagehide',e=>{if(!e.persisted)dispose();});
   apply(state,true,false,{scroll:state.mode==='verification'&&!location.hash}).then(()=>{
-    if(active&&generation===1&&state.mode==='selectivity')trials.start('single');
+    if(visible&&active&&generation===1&&state.mode==='selectivity'&&session.autorun!==false)trials.start('single');
   });
+  return {
+    dispose,
+    change,
+    show(next){
+      visible=true;
+      return apply(next,true);
+    },
+    hide(){
+      visible=false;observing=false;pause();generation++;
+      clearTimeout(saveTime);cancelAnimationFrame(task);task=0;
+      trials.leave();verification.leave();placementStarted=false;
+    },
+    run(){if(active)trials.start('single');else scrub(-1);},
+    cancel:trials.stop,
+    seek(t){if(active)trials.seek(t);else scrub(clip(Math.round(t/dt),0,frames-1));},
+    play,
+    pause(){if(active)trials.pause();else pause();},
+    verify:inspect,
+    tip(position){tip=position;paint();},
+    monitor(enabled){
+      observing=enabled;
+      if(!active||!visible)return;
+      if(enabled){trials.observe();view?.sample(null,0,tip,true);el('active-key').hidden=true;}
+      else trials.resume();
+    },
+    setFrame(chunk,i,selected,opts){
+      if(!observing||!visible)return;
+      el('active-key').hidden=!chunk;
+      view?.sample(chunk?[chunk]:null,i,opts.electrode,true);
+    }
+  };
 }

@@ -1,3 +1,4 @@
+import {makeRecordingGuide} from '../../cortex/voltage-display.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {scaleBar} from '../anatomy/catalog.js';
@@ -18,6 +19,24 @@ export function createView(canvas,signal,callbacks){
   scene.add(key,fill,pad,target,reference);
   const ray=new T.Raycaster(),pointer=new T.Vector2();
   const neurons=[],somata=[];
+  const guides=[makeRecordingGuide(true),makeRecordingGuide(false)];
+  for(const guide of guides){
+    guide.group.scale.setScalar(1000);
+    scene.add(guide.group);
+  }
+  function sample(cells,index,tip,live=false){
+    if(!run?.population)return;
+    const [patch,sensor]=guides;
+    patch.group.visible=!!cells||!!tip;
+    sensor.group.visible=!!tip;
+    if(tip)sensor.group.position.fromArray(tip);
+    patch.group.position.copy(somata[0]).addScaledVector(patch.axis,cell.nodes[cell.focus].diameterUm/2);
+    neurons.forEach((n,i)=>{
+      n.root.visible=!live||i===0;
+      n.paint(cells?.[i],index);
+    });
+    redraw();
+  }
   let width=1,height=1,span=334,frameId,cell,probe,placed,state,field,run,frame,padCurrents;
   function resize(){
     width=canvas.clientWidth||1; height=canvas.clientHeight||1;
@@ -45,7 +64,7 @@ export function createView(canvas,signal,callbacks){
         return screen(obj.position);
       };
       const positions=[project(pad),project(target),padCurrents&&!reference.visible?[NaN,NaN]:project(reference)];
-      if(run.population) positions.push(...somata.map(screen));
+      if(run.population) positions.push(...somata.map((p,i)=>neurons[i].root.visible?screen(p):[NaN,NaN]));
       callbacks.project(positions,scaleBar(pitch,Math.min(123,width*.25)));
       renderer.render(scene,camera);
     });
@@ -87,6 +106,7 @@ export function createView(canvas,signal,callbacks){
   }
   function update(nextCell,nextState,nextPlacement,nextRun,nextFrame,reset=false){
     const newCell=nextCell!==cell;
+    for(const guide of guides)guide.group.visible=false;
     // The passive desk stores membrane current traces in a typed array.
     // Only the selectivity view supplies a map of physical pad currents.
     const hadCurrents=!!padCurrents;
@@ -105,6 +125,8 @@ export function createView(canvas,signal,callbacks){
         neurons[i]={cell:specimen,...makeNeuron(specimen,i>0)};
         scene.add(neurons[i].root);
       }
+      neurons[i].root.visible=true;
+      if(i)neurons[i].paint(null,0);
       const position=neurons[i].root.position.fromArray(offset);
       somata[i]=new T.Vector3(...specimen.nodes[specimen.focus].centerUm).add(position);
     });
@@ -209,7 +231,8 @@ export function createView(canvas,signal,callbacks){
     cancelAnimationFrame(frameId);
     [field,...neurons,probe,ghost].forEach(remove);
     for(const o of [target,pad,reference]){o.geometry.dispose();o.material.dispose();}
+    for(const guide of guides)guide.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
     renderer.dispose();
   });
-  return {update,focus};
+  return {update,focus,sample};
 }

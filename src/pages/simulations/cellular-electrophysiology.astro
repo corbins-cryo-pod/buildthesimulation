@@ -12,9 +12,9 @@ const soma=Object.fromEntries(fit.genome.filter(p=>p.section==='soma').map(p=>[p
 const sections=['soma','axon','apic','dend'];
 ---
 <Layout pageTitle="Cellular Electrophysiology Laboratory" description="Three complete electrophysiology explorers with their original controls, plots, fitted parameters, source references and numerical limitations." compactHeader={true}>
- <SimHero kicker="Cell models & electrophysiology / Specimen 571654895" title="Cellular Electrophysiology Laboratory" intro="Current clamp, membrane biophysics and passive cable spread in one laboratory." links={[{ href: '/cells/', label: 'Cell model atlas' }, { href: '/cortex/', label: 'Cortex laboratory' }]} />
+ <SimHero kicker="Cell models & electrophysiology / Specimen 571654895" title="Cellular Electrophysiology Laboratory" intro="Current clamp, membrane biophysics and passive cable spread in one laboratory." links={[{ href: '/cells/', label: 'Cell model atlas' }, { href: '/cortex/', label: 'Neural Interface Laboratory' }]} />
  <noscript><p>The Cellular Electrophysiology Laboratory requires JavaScript to solve the membrane equations and draw the traces.</p></noscript>
- <nav id="top" class="local" aria-label="Laboratory sections"><a href="#current-clamp">01 · Current Clamp</a><a href="#membrane">02 · Membrane Biophysics</a><a href="#cable">03 · Cable Explorer</a><a href="/cells/">Cell Model Atlas</a><a href="/cortex/">Cortex Laboratory</a></nav>
+ <nav id="top" class="local" aria-label="Laboratory sections"><a href="#current-clamp">01 · Current Clamp</a><a href="#membrane">02 · Membrane Biophysics</a><a href="#cable">03 · Cable Explorer</a><a href="/cells/">Cell Model Atlas</a><a href="/cortex/">Neural Interface Laboratory</a></nav>
  <section id="current-clamp" class="experiment" aria-labelledby="current-clamp-title">
   <header class="experiment-heading"><p class="experiment-number">Experiment 01</p><h2 id="current-clamp-title">Current Clamp</h2><p>Current steps through the pinned soma mechanisms of specimen 571654895: voltage traces, steady-state IV and f-I.</p></header>
 <CurrentClampExplorer client:visible fit={fit} />
@@ -30,7 +30,7 @@ const sections=['soma','axon','apic','dend'];
  <section class="panel"><h2>Scope & provenance</h2><table><tbody>
  <tr><th>Geometry</th><td>One isopotential compartment · soma membrane area summed from the pinned morphology, 10 µm variant · no dendritic or axonal load</td></tr>
  <tr><th>Not the full cell</th><td>Input resistance and excitability differ from the reconstructed neuron · quantitative agreement with the published model is not claimed</td></tr>
- <tr><th>Integration</th><td>Same fixed-step solver and channel code as Cortex Laboratory · dt 0.025 ms · NEURON state convention</td></tr>
+ <tr><th>Integration</th><td>Same fixed-step solver and channel code as Neural Interface Laboratory · dt 0.025 ms · NEURON state convention</td></tr>
  <tr><th>Calcium</th><td>CaDynamics active with fitted gamma and decay · SK reads updated intracellular calcium</td></tr>
  <tr><th>Sweeps</th><td>Fixed protocol · 200 ms baseline · 600 ms step · computed in the browser · spiking points excluded from the IV line</td></tr>
  <tr><th>Depolarization block</th><td>f-I rate falls above ~160 pA as NaV inactivates · a property of this single compartment, not a tissue prediction</td></tr>
@@ -45,7 +45,7 @@ const sections=['soma','axon','apic','dend'];
 <MembraneExplorer client:visible />
  <section class="panel"><h2>Fitted conductance density · S/cm²</h2><div class="scroll"><table><caption>Allen / Mosher · specimen 571654895 · 34 °C</caption><thead><tr><th>Mechanism</th>{sections.map(s=><th>{s}</th>)}</tr></thead><tbody>{CHANNELS.map(m=><tr><th>{m}</th>{sections.map(s=><td>{fit.genome.find(p=>p.section===s&&p.mechanism===m&&p.name.startsWith('gbar'))?.value ?? ''}</td>)}</tr>)}</tbody></table></div></section>
  <section class="panel"><h2>Scope & provenance</h2><table><tbody>
- <tr><th>Kinetics</th><td>Same 34 °C functions as Cortex Laboratory · mixed-species mechanism sources</td></tr>
+ <tr><th>Kinetics</th><td>Same 34 °C functions as Neural Interface Laboratory · mixed-species mechanism sources</td></tr>
  <tr><th>NaV</th><td>12-state stationary distribution · open state O · no single τ · stationary solve, not upstream seqinitial</td></tr>
  <tr><th>Voltage step</th><td>Ideal prescribed voltage · independent gates · fixed intracellular calcium · no membrane integration</td></tr>
  <tr><th>Model status</th><td>Published fitted model · no independent biological validation here</td></tr>
@@ -60,9 +60,9 @@ const sections=['soma','axon','apic','dend'];
  <section class="panel"><h2>Scope & provenance</h2><table><tbody>
  <tr><th>Model</th><td>Uniform passive cylinder · sealed ends · lateral membrane only · no branches, spines, taper or active channels</td></tr>
  <tr><th>Theory</th><td>Analytic steady state for a finite sealed cable with point current at one end, after Rall · transients are numeric only</td></tr>
- <tr><th>Integration</th><td>Same finite-volume backward-Euler solver as Cortex Laboratory · dt 0.025 ms · 128 compartments · injection held to 6τ</td></tr>
+ <tr><th>Integration</th><td>Same finite-volume backward-Euler solver as Neural Interface Laboratory · dt 0.025 ms · 128 compartments · injection held to 6τ</td></tr>
  <tr><th>Comparison</th><td>Numeric steady state shown against the analytic profile live · default parameters agree within 0.5% of V(0)</td></tr>
- <tr><th>Defaults</th><td>Cortex Laboratory passive membrane: Rm 20000 Ω·cm² · Ri 150 Ω·cm · Cm 1 µF/cm² · rest −65 mV</td></tr>
+ <tr><th>Defaults</th><td>Neural Interface Laboratory passive membrane: Rm 20000 Ω·cm² · Ri 150 Ω·cm · Cm 1 µF/cm² · rest −65 mV</td></tr>
  <tr><th>Interpretation</th><td>A teaching model of passive spread, not a reconstructed neuron · dendrites in the cell atlas carry active mechanisms and branches</td></tr>
  <tr><th>Equations & verification</th><td><a href="/cortex/methods/">Methods</a> · <a href="/cortex/validation/">Numerical verification</a></td></tr>
  </tbody></table></section>

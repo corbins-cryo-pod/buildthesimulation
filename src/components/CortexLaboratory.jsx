@@ -1,3 +1,8 @@
+import {useInterfacePads,PadInstruments} from './InterfacePads.jsx';
+import CortexTrials from './CortexTrials.jsx';
+import {clearContactPose,padModes,padSetup,cableSetup,rotateOffset,padRotation,targetChoices,specimenFor} from '../lib/cortex/interface-session.js';
+import {readExperiment,updateExperiment} from '../lib/crystal-palace/fields/experiment.js';
+import '../styles/neural-interface.css';
 import {nearCompartment, recordingElectrode, electrodeObservation} from '../lib/cortex/recording-electrode.js';
 import CortexRecording from './CortexRecording.jsx';
 import CortexBench from './CortexBench.jsx';
@@ -193,7 +198,14 @@ function Trace({ time, series, unit, title, frame = 0, spikes = [] }) {
     </figure>
   );
 }
-export default function CortexLaboratory({ initialPopulation = false } = {}) {
+export default function CortexLaboratory({ initialPopulation = false, children } = {}) {
+  const [operation,setOperation]=useState("experiment");
+  const [trialsBusy,setTrialsBusy]=useState(false);
+  const pad=useInterfacePads(operation,setOperation);
+  const pads=pad.state;
+  const diskTransfer=useRef(null);
+  const transferred=useRef(null);
+  const [poseAdjustment,setPoseAdjustment]=useState(null);
   const [populationEnabled, setPopulationEnabled] = useState(initialPopulation);
   const [geometry, setGeometry] = useState("point");
   const disk = geometry === "disk";
@@ -259,7 +271,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   );
   const population = usePopulationExperiment({
     worker, getWorker,
-    enabled: populationEnabled,
+    enabled: populationEnabled && !pads,
     config,
     onTarget: () => {
       setFrame(0);
@@ -271,7 +283,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   const populationRunning = population.running;
   const populationScene = population.scene;
   const result = populationEnabled ? population.ready?.targetResult : singleResult;
-  const busy = running || populationRunning || modelLoading || importing || !!studyStatus || (disk && !!diskView?.busy);
+  const busy = trialsBusy || pad.loading || pad.busy || running || populationRunning || modelLoading || importing || !!studyStatus || (disk && !!diskView?.busy);
   const mode = disk ? "disk" : populationEnabled ? "population" : "single";
   const reference = mode === "single" && diskReference?.id === config.neuron.modelId ? diskReference : null;
   const chosenExample = EXAMPLES.find((e) => e.id === exampleId);
@@ -341,6 +353,20 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     () => (world ? placementReport(world, selected) : null),
     [world, selected],
   );
+  function adjustPlacement(){
+    const next=clearContactPose(world);
+    if(!next)return setError('No supported nearby placement found. Adjust the implant position manually.');
+    setPoseAdjustment({original:config,next});
+    setConfig(next);
+    setError('');
+  }
+  useEffect(()=>{
+    if(!world||transferred.current!==config||pads||disk)return;
+    transferred.current=null;
+    // A newly chosen target may intersect the standard array. Preserve any
+    // custom placement and let the user decide whether to move that array.
+    if(!placement.supported&&[...config.implant.translationUm,...config.implant.rotationDeg].every(v=>v===0))adjustPlacement();
+  },[config,world,pads,disk,placement]);
   const summary = useMemo(() => resultSummary(ready), [ready]);
   const stepSummary = useMemo(() => currentStepSummary(ready), [ready]);
   const responseAnalysis = useMemo(
@@ -512,6 +538,14 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   useEffect(() => {
     mounted.current = true;
     const start = readWorkspace(new URL(window.location.href));
+    const query=new URLSearchParams(location.search);
+    if (padModes.includes(query.get('mode'))) {
+      const initial=readExperiment(query);
+      pad.enter(initial,null,true);
+      setOperation(initial.mode==='verification'?'verify':'experiment');
+      start.population=false;
+      start.disk=false;
+    }
     if (start.retired) history.replaceState(history.state, "", "/cortex/" + location.hash);
     setPopulationEnabled(start.population);
     setGeometry(start.disk ? "disk" : "point");
@@ -520,6 +554,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     setConfig(start.config);
     if (!start.population && !start.disk && (!location.search || start.retired) && !location.hash) {
       setRecordingConfig(start.config);
+      setOperation("observe");
       setElectrical(false);
       setImplantVisible(false);
     }
@@ -546,7 +581,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     };
   }, []);
   useEffect(() => {
-    if (disk) return;
+    if (disk || pads) return;
     let cancelled = false;
     import("../lib/cortex/scene.js")
       .then(async ({ createCortexView }) => {
@@ -581,7 +616,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       view.current?.dispose();
       view.current = null;
     };
-  }, [disk]);
+  }, [disk, !!pads]);
   useEffect(() => {
     setSelected(0);
     setPlaying(false);
@@ -741,7 +776,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
   };
   const external = disk ? diskView : null;
   const point = geometry === "point";
-  const recording = mode === "single" && recordingConfig === config && !!world && !running && !studyStatus;
+  const recording = !pads && operation==="observe" && mode === "single" && recordingConfig === config && !!world && !running && !studyStatus;
   const drive = config.protocol.mode === "extracellular-stimulation" ? "point" : config.protocol.mode === "intracellular-current" ? "clamp" : "legacy";
   const chooseInput = input => {
     if (busy) return;
@@ -763,6 +798,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     setElectrical(input==="point");
   };
   const startRecording = () => {
+    setOperation("observe");
     setPlaying(false);
     setFrame(0);
     setResult(null);
@@ -770,7 +806,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     setMobilePanel("scene");
     view.current?.setView("cell");
   };
-  const observedRun = point ? (populationEnabled ? population.ready : ready) : external?.result;
+  const observedRun = pads ? null : point ? (populationEnabled ? population.ready : ready) : external?.result;
   const selectedCell = populationEnabled && observedRun?.cells?.[focusCell]?.somaMv ? focusCell : 0;
   const leads = config.recording.contactIds;
   const observation = useMemo(() => {
@@ -883,6 +919,7 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     : running ? `Solving · ${Math.round(progress * 100)}%` : "Run experiment";
   const canRun = !busy && world && ["intracellular-current","extracellular-stimulation"].includes(config.protocol.mode) && placement?.supported && (!populationEnabled || (plan && !plan.cells[0].unsupportedReason));
   const startRun = () => {
+    setOperation("experiment");
     setRecordingConfig(null);
     setPlaying(false);
     setFrame(0);
@@ -895,11 +932,96 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
     if (populationEnabled) population.setSettings(freshPopulation());
     loadExample(populationEnabled ? populationExample : singleExample);
   };
+  const targetId=pads?.cell??String((disk?modelRegistry.find(m=>m.id===diskView?.modelId):model)?.specimenId??601927090);
+  const fitted=!!specimenFor(targetId);
+  const stage=operation==='observe' && !pads && !recording?'experiment':operation;
+  const chooseDrive=(input,nextTarget=targetId,task='experiment')=>{
+    if(busy)return;
+    setOperation(task);
+    setRecordingConfig(null);
+    setPlaying(false);
+    if(padModes.includes(input)){
+      if(pads){
+        pad.api.current?.change({mode:input,cell:nextTarget},true);
+        return;
+      }
+      if(disk)switchMode("single");
+      const setup=padSetup(diskView?.config&&disk?diskView.config:config,pad.last.current,input);
+      const offset=rotateOffset(electrode?.offsetUm??leadOffset,config.neuron.rotationDeg,padRotation);
+      pad.enter(updateExperiment(setup,{cell:nextTarget}),offset);
+      return;
+    }
+    if(input==='disk'){
+      const amp=pads?.mode==='record'?null:pads?.amp??(drive==='point'?config.protocol.amplitudeUa:null);
+      diskTransfer.current=[specimenFor(targetId).id,amp];
+    }
+    if(pads){
+      pad.exit();
+      history.replaceState(history.state,'','/cortex/');
+      if(input!=='disk'){
+        previousSingle.current=null;
+        transferred.current=cableSetup(config,pads,input);
+        setConfig(transferred.current);
+        setLeadOffset(rotateOffset(pad.offset,padRotation,config.neuron.rotationDeg));
+        setPopulationEnabled(false);
+        setImplantVisible(input==='point');
+        setElectrical(input==='point');
+        setResult(null);setSelected(0);setFrame(0);setError('');
+        inspect('replay');
+        setRunStage("Target transferred. Check the contact placement before running.");
+        return;
+      }
+    }
+    chooseInput(input);
+    if(disk&&input!=='disk'&&fitted)setConfig(c=>withSpecimen(c,specimenFor(targetId).id));
+  };
+  useEffect(()=>{
+    if(disk && diskView && diskTransfer.current){
+      const args=diskTransfer.current;
+      diskTransfer.current=null;
+      diskView.setTarget(...args);
+    }
+  },[disk,diskView]);
+  const changeTarget=id=>{
+    if(!specimenFor(id))return chooseDrive(pads?.mode==='record'?'record':'stim',id);
+    if(pads)return pad.api.current.change({cell:id,target:-1},true);
+    if(disk)return diskView.setTarget(specimenFor(id).id);
+    chooseModel(specimenFor(id).id);
+  };
+  const changeStage=next=>{
+    setOperation(next);
+    setRecordingConfig(null);
+    setPlaying(false);
+    if(!pads){
+      if(next==='observe')startRecording();
+      return;
+    }
+    pad.api.current.pause();
+    if(next==='verify')pad.api.current.verify(false);
+    else if(pads.mode==='verification')pad.api.current.change({mode:'selectivity'});
+  };
+  const supportsObserve=pads?pad.active:mode==='single'&&world&&placement?.supported;
+  const supportedAnalysis=pads?pad.active:drive!=='legacy'&&!disk;
+  const checks=stage==='verify'||stage==='optimize';
+  const actions={
+    observe:['Observe','Record a fitted target with an optional background current.'],
+    experiment:['Experiment','Configure a stimulus and record its response.'],
+    optimize:['Optimize','Search for an effective drive on this setup.'],
+    verify:['Verify','Check how robust the response is.']
+  };
+  const description=pads&&!pad.active?'Passive response only. Choose a fitted cell and an active input for spike experiments.':
+    stage==='observe'?'Record the target live. Run experiment switches off the background current.':
+    stage==='verify'&&pads?'Test the pulse across placements or inspect the human spike predictions.':
+    stage==='optimize'&&pads?'Compare patterns, find a current window or rank candidate placements.':
+    disk?'Finite disk · one cell with a computed field map. Compare against the point array below.':
+    populationEnabled&&plan&&plan.supportedCells<plan.cells.length?'Excluded cells cannot establish selectivity. Check the placement or adjust spacing in Population.':
+    populationEnabled?'Run the population from rest. Select a cell to compare its soma voltage with the combined recording.':
+    stage==='experiment'?'Run from rest, then move the recording electrode or pin a response to compare.':actions[stage][1];
   return (
     <>
-    <section class="cortex-lab" data-mobile={mobilePanel}>
+    <section class="cortex-lab" data-mobile={mobilePanel} data-operation={stage}>
       <header class="cx-titlebar">
-        <h1>Cortical Neural Interface Laboratory</h1>
+        <h1>Neural Interface Laboratory</h1>
         <nav aria-label="Experiment documentation">
           <a href="#methods">Methods</a>
           <a href="#validation">Neuron validation</a>
@@ -907,17 +1029,33 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
           <a href="#references">All references</a>
         </nav>
       </header>
-      <CortexBench kind={mode} drive={drive} change={chooseInput} canStimulate={implant.extracellular}
-        monitor={mode==="single" && !recording &&
-          <button disabled={busy||!world||!placement?.supported} onClick={startRecording}>Start recording</button>}
-        count={count} cohort={capacity} setCount={changeCount} busy={busy || (!point && !external)}
-        current={observation} frame={point ? frame : external?.frame ?? 0} dirty={external?.dirty}
-        seek={seek} play={play} playing={point ? playing : external?.playing}
-        series={series} onStudy={onStudy} compare={runStudy} progress={studyStatus}
+      <div class="ni-steps">
+        <nav aria-label="Experiment workflow">
+          {Object.entries(actions).map(([key,[name,hint]])=><button aria-pressed={stage===key} title={hint}
+            disabled={busy||key==='observe'&&!supportsObserve||key==='optimize'&&!supportedAnalysis||key==='verify'&&!supportedAnalysis&&!disk}
+            onClick={()=>changeStage(key)}>{name}</button>)}
+        </nav>
+        <span>{description}</span>
+        {checks&&!pads&&<button disabled={busy} onClick={()=>chooseDrive(stage==='verify'?'verification':'selectivity',targetId,stage)}>
+          {stage==='verify'?'Pad placement & human prediction':'Optimize sampled pads'}</button>}
+      </div>
+      <CortexBench kind={pads?.mode??mode} drive={drive} change={chooseDrive} canStimulate={implant.extracellular}
+        pads={pads?pad:null} fitted={fitted} verifyDisk={disk&&stage==='verify'}
+        target={<label>Target<select name="cell" disabled={busy||disk&&!diskView} value={targetId} onChange={e=>changeTarget(e.currentTarget.value)}>
+          {targetChoices.map(c=><option value={c.id}>{c.name}</option>)}
+        </select></label>}
+        count={count} cohort={capacity} setCount={n=>{setOperation('experiment');changeCount(n);}} busy={busy || (!point && !external)}
+        current={pads?pad.observation:observation} frame={pads?pad.frame:point?frame:external?.frame??0} dirty={external?.dirty}
+        seek={pads?time=>pad.api.current.seek(time):seek} play={pads?()=>pad.api.current.play():play}
+        playing={pads?pad.playing:point?playing:external?.playing}
+        series={series} onStudy={onStudy} compare={setup=>{setOperation('experiment');runStudy(setup);}} progress={studyStatus}
         cancel={()=>stopStudy()} inspect={openStudy} studyError={studyError}
-        identity={point ? <><b>{model.layer} · {model.cellType} · {model.specimenId}</b>
+        identity={pads?<small>{pad.loading?'Preparing setup…':pad.active?'Independent neighbors · 10 µm mesh':'Passive membrane · no spikes'}</small>:point ? <><b>{model.layer} · {model.cellType} · {model.specimenId}</b>
           <small>{plan ? `${plan.supportedCells} of ${plan.cells.length} supported · independent cells` : electrode ? "Somatic patch + recording tip" : implant.label}</small></> : null}
-        lead={!disk && <label>Extracellular recording<select disabled={busy} value={channel}
+        lead={pads?pad.active&&<label>Extracellular recording<select disabled={busy} value={pad.channel}
+          onChange={e=>pad.setChannel(+e.currentTarget.value)}>
+          <option value={0}>Differential pads</option><option value={2}>Movable electrode</option>
+        </select></label>:!disk && <label>Extracellular recording<select disabled={busy} value={channel}
           onChange={e=>{
             const next=+e.currentTarget.value;
             setPointChannel(next);
@@ -934,16 +1072,29 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
               {c.specimenId ?? c.modelId.split('/')[0].split('-').at(-1)}{!c.somaMv?' · excluded':''}
             </option>)}
           </select></label>}
-        action={<div class="cx-run" id="cx-run" aria-busy={!!solving}>
+        action={pads?<div class="cx-run" aria-busy={pad.busy}>
+          {pad.busy&&<button onClick={()=>pad.api.current.cancel()}>Cancel</button>}
+          <button class="cx-primary" disabled={busy||!pad.api.current} onClick={()=>{
+            if(stage==='observe')setOperation('experiment');
+            pad.api.current.run();
+          }}>{pad.busy?'Solving…':pad.active?'Run experiment':'Show peak'}</button>
+        </div>:<div class="cx-run" id="cx-run" aria-busy={!!solving}>
           {solving && <button onClick={point ? populationRunning ? population.stop : cancel : external.stop}>Cancel</button>}
           <button class="cx-primary" disabled={point ? !canRun : busy || !external || external.locked}
             onClick={point ? startRun : external?.run}>{point ? runLabel : solving ? "Solving…" : "Run experiment"}</button>
         </div>}/>
+      {pad.error&&<p role="alert" class="cx-error">{pad.error}</p>}
+      {checks&&!pads&&supportedAnalysis&&<CortexTrials operation={stage} config={config}
+        settings={populationEnabled?population.settings:null} busy={busy} onBusy={setTrialsBusy}
+        onAdopt={next=>{setOperation('experiment');setConfig(next);setResult(null);setFrame(0);setError('');
+          setRunStage('Tested current applied. Run to record the full response.');}}/>}
+      <div class="ni-fields" ref={pad.host} hidden={!pads}>{children}</div>
+      {pads&&<PadInstruments pad={pad} onEnd={()=>setOperation('experiment')}/>}
       {diskVisited.current && <div hidden={!disk} inert={studyStatus ? true : undefined}>
         <CortexFiniteLaboratory active={disk} onView={setDiskView} incoming={diskLoad}
           getWorker={getWorker} worker={worker} compare={compareDisk} canCompare={!!observation && !busy}/>
       </div>}
-      <div hidden={disk} inert={studyStatus ? true : undefined}>
+      <div hidden={disk||!!pads} inert={studyStatus ? true : undefined}>
       <nav class="cx-mobile" aria-label="Workspace panels">
         {Object.entries({setup:"Load & set up", scene:"Scene & traces", registry:"Registry"}).map(([key,label]) =>
           <button aria-pressed={mobilePanel === key} onClick={() => setMobilePanel(key)}>{label}</button>)}
@@ -958,7 +1109,11 @@ export default function CortexLaboratory({ initialPopulation = false } = {}) {
       {modeNote && previousSingle.current?.preset === config && <p class="cx-banner" role="status">{modeNote}</p>}
       {(error || state.error || population.error || (populationEnabled && population.state.error && !plan)) &&
         <p class="cx-error" role="status">{error || state.error || population.error || population.state.error}</p>}
-      {world && !placement?.supported && <p class="cx-error">A contact is too close to the target. Adjust implant placement or choose another specimen to restore {config.recording.exclusionUm} µm of clearance. <button disabled={busy} onClick={resetConfig}>Restore default setup</button></p>}
+      {poseAdjustment?.next===config&&<div role="status" class="cx-banner">
+        <span>The standard array was too close to this target. It moved to [{config.implant.translationUm.join(', ')}] µm to restore clearance.</span>
+        <button disabled={busy} onClick={()=>setConfig(poseAdjustment.original)}>Undo placement</button>
+      </div>}
+      {world && !placement?.supported && <p class="cx-error">A contact is too close to the target. Adjust implant placement or choose another specimen to restore {config.recording.exclusionUm} µm of clearance. <button disabled={busy} onClick={adjustPlacement}>Find nearby placement</button> <button disabled={busy} onClick={resetConfig}>Restore default setup</button></p>}
       <div class="cx-lab-grid">
         <aside class="cx-config cx-loader" aria-label="Load experiment">
           <div class="cx-rail-title">Experiment setup</div>

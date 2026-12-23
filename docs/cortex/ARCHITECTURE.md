@@ -1,5 +1,13 @@
 # Architecture and contracts
 
+## Shared experiment state
+
+`CortexLaboratory` owns the workflow and current cortical setup. `InterfacePads` connects the sampled-contact editor to the same target, lead, task and playback controls. The editor stays mounted so switching inputs can preserve its notebook. Leaving the editor stops its trials and prevents delayed URL writes. `CortexBench` keeps the pinned observation across all input changes.
+
+`interface-session.js` maps physical quantities across input types. `continuous.js` advances an independent recording cable for either point or pad leads. `point-trials.js` uses the cortical experiment solver for control, sweep, shift and refinement runs. `pad-replay.js` samples the active trial in the existing selectivity worker. Detailed captures and archived rows share a trace format. The first pad sample is the interval ending at 0.025 ms.
+
+The 3D views share `voltage-display.js` for absolute membrane colors. The passive field renderer has a separate scale for change from rest. The scene never supplies numerical values to the solver.
+
 ## Ownership
 
 | Module | Owns | Must not own |

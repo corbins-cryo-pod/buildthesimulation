@@ -1,3 +1,4 @@
+import {membraneVoltageColor,makeVoltageMarkers,updateVoltageMarkers} from '../../cortex/voltage-display.js';
 import * as T from 'three';
 import {buildDeviceMesh,disposeDeviceMesh} from '../../devices/geometry.js';
 import {fieldAt} from './solve.js';
@@ -71,8 +72,14 @@ export function makeNeuron(cell,neighbor=false){
     if(hit.object===lines) return segments[hit.index/2]?.i;
     return owners[hit.face.a];
   }
+  const markers=makeVoltageMarkers(cell.nodes);
+  markers.visible=false;
+  markers.raycast=()=>{};
+  root.add(markers);
+  const absolute=cell.nodes.map(()=>new T.Color());
   let colored=false;
   function paint(run,frame){
+    updateVoltageMarkers(markers,cell.nodes,run?.membraneMv?run:null,frame,1);
     if(!run&&!colored) return 0;
     const surface=tubes.attributes.color, stroke=geometry.attributes.color;
     if(!run){
@@ -83,11 +90,12 @@ export function makeNeuron(cell,neighbor=false){
       return 0;
     }
     colored=true;
-    const n=cell.nodes.length,row=run.polarization.subarray(frame*n,(frame+1)*n);
+    const n=cell.nodes.length,row=(run.membraneMv??run.polarization).subarray(frame*n,(frame+1)*n);
     let peak=0;
     row.forEach((v,i)=>{if(cell.nodes[i].areaUm2)peak=Math.max(peak,Math.abs(v));});
     const high=new T.Color(0xff6332),low=new T.Color(0x378fff);
-    const palette=Array.from(row,v=>new T.Color(0x98b7b0).lerp(v<0?low:high,peak?Math.sqrt(Math.min(1,Math.abs(v)/peak)):0));
+    if(run.membraneMv)row.forEach((v,i)=>membraneVoltageColor(v,absolute[i]));
+    const palette=run.membraneMv?absolute:Array.from(row,v=>new T.Color(0x98b7b0).lerp(v<0?low:high,peak?Math.sqrt(Math.min(1,Math.abs(v)/peak)):0));
     for(let j=0;j<owners.length;j++) palette[owners[j]].toArray(surface.array,j*3);
     for(let j=0;j<segments.length;j++){
       palette[segments[j].i].toArray(stroke.array,j*6);

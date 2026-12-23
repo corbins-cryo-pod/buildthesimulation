@@ -118,8 +118,8 @@ export default function CortexRecording({config,view,selected,displayOptions,cha
   const saveWindow=()=>{
     const history=samples.current;
     const {weights,...site}=electrode ?? {};
-    const data={schema:'cortex-recording/1',neuron:config.neuron,backgroundNa:current,
-      sourceModel:config.recording.sourceModel,conductivitySPerM:config.tissue.conductivitySPerM,
+    const data={schema:'cortex-recording/1',neuron:config.neuron,backgroundNa:current,solver:config.solver,padSetup:config.padSetup,
+      sourceModel:electrode?.sourceModel??config.recording.sourceModel,conductivitySPerM:config.tissue.conductivitySPerM,
       electrode:electrode?site:{id:config.recording.contactIds[channel],implant:config.implant},
       timeMs:history.map(s=>s.t),somaMv:history.map(s=>s.mv),neuralUv:history.map(s=>signal(s,channel))};
     const link=document.createElement('a');

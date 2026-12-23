@@ -116,8 +116,9 @@ export function createActiveResponse(cell, {dtMs = .005, settleMs = 100, onProgr
     let pending = null, reason = null, duringDrive = false;
     // Observers need every completed integration step, including the pre-pulse
     // interval. Never replay a voltage-only prefix for a current measurement.
-    const {onMembraneCurrent} = options;
-    if (!onMembraneCurrent && prefix && prefix.steps === prefixSteps && prefix.stride === stride) {
+    const {onMembraneCurrent, onMembraneSample} = options;
+    const observeCable = onMembraneCurrent || onMembraneSample;
+    if (!observeCable && prefix && prefix.steps === prefixSteps && prefix.stride === stride) {
       prefix.restore();
       done = prefix.steps;
       somaPeakMv = prefix.peak;
@@ -152,6 +153,8 @@ export function createActiveResponse(cell, {dtMs = .005, settleMs = 100, onProgr
       const somatic = v[soma];
       if (somatic > somaPeakMv) { somaPeakMv = somatic; somaPeakMs = now; }
       if (done % stride === 0 || done === steps) {
+        // The detailed replay borrows both buffers at the same completed step.
+        onMembraneSample?.(v, cable.membraneCurrentNa, done);
         timeMs[frame] = now;
         somaMv[frame++] = somatic;
       }
@@ -178,7 +181,7 @@ export function createActiveResponse(cell, {dtMs = .005, settleMs = 100, onProgr
         }
       }
       // Save a common pre-pulse interval only when there were no crossings.
-      if (!onMembraneCurrent && done === prefixSteps && done < steps && firstLocalMs === null)
+      if (!observeCable && done === prefixSteps && done < steps && firstLocalMs === null)
         prefix = {steps:done, stride, restore:checkpoint(cable), peak:somaPeakMv, peakTime:somaPeakMs,
           trace:somaMv.slice(0,frame), times:timeMs.slice(0,frame)};
     }

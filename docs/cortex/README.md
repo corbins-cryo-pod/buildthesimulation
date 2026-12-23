@@ -1,42 +1,33 @@
-# Cortical Neural Interface Laboratory
+# Neural Interface Laboratory
 
-The shared workspace opens at `/cortex/`. Its mode selector switches between One cell, Population, 8-contact probe and Finite disk. The probe opens directly at `/cortex/?mode=interface`. Existing `/cortex/interface/` links forward there with their query parameters and fragments.
+Open [the laboratory](https://buildthesimulation.com/cortex/). The target, input, recording lead, playback clock and pinned response belong to the same workspace. Old field, selectivity and verification links forward to this page with their setup and fragment.
 
-The active engine remains `cortex-active/0.2.0`. Single-cell setups use `cortex-experiment/2`, probe runs use `cortex-interface/1` and paired probe runs use `cortex-interface-comparison/1`.
+## Running an experiment
 
-## Current capabilities
+1. **Observe** opens on human specimen 571654895 with 0.3 nA of labeled somatic background current. Turn it off to observe an undriven cell. A patch reads the soma and a second trace reads an extracellular lead. The sampled-pad monitor observes only the target.
+2. **Experiment** starts a fresh conditioned solve with the background drive off. Choose the current source, check placement and run. A movable recording electrode can read retained membrane currents at another location without changing the response. Pin a trace before changing the input to compare two responses on their original time grids.
+3. **Optimize** sweeps injected patch current or external point current. For sampled pads, compare five return patterns, search for a current window or rank candidate contacts, currents and positions. Apply a candidate to record its full response.
+4. **Verify** checks current clamp at a finer time step and can also test point displacement with a fixed population. For sampled pads, [Phase 1](SELECTIVITY_VERIFICATION.md) tests placement and numerical refinement. [Phase 2](SELECTIVITY_PHASE_2.md) compares one fit against human current-clamp data from six donors. This evidence applies to the studied fit and protocol.
 
-| Surface | Implemented scope | Current record |
+## Model scope
+
+| Input | What it calculates | Related notes |
 | --- | --- | --- |
-| One cell | Sixteen distinct human source specimens, current clamp, synaptic input, extracellular stimulation, physical implant placement, ideal recordings and detailed membrane replay | [Cell library](CELL_LIBRARY.md), [architecture](ARCHITECTURE.md) |
-| Population | Distinct-specimen cloud/grid/shell placements within the available filtered pool and work/memory limits; unsupported placements are explicit | [Cell library](CELL_LIBRARY.md), [population history](POPULATIONS.md) |
-| Finite-disk laboratory mode | Active human-cell coupling to a pinned disk field with restricted coverage and exact-case evidence | [Finite integration](FINITE_CONTACT_INTEGRATION.md), [finite rigor](FINITE_RIGOR.md) |
-| 8-contact probe | Twelve distinct human active models, eight selectable finite rectangular pads on a hypothetical shank, complete compartment replay, ideal reciprocal recordings and soma-event rasters | [Integrated laboratory](INTERFACE_LABORATORY.md), [cell drive presets](INTERFACE_CELL_PRESETS.md) |
-| Field benchmarks | Standalone finite-disk package and surface-geometry gallery with scoped numerical checks | [Finite contact handoff](FINITE_CONTACT_HANDOFF.md), [field gallery](FIELD_GALLERY.md) |
+| Somatic current clamp | A fitted cortical cell, intracellular drive in nA, voltage replay and ideal extracellular recording | [Cell library](CELL_LIBRARY.md), [current steps](CURRENT_STEPS.md) |
+| External point contacts | A Utah stimulus in µA and local return. A single cell or distinct specimens placed in a cloud, grid or shell. Utah, N1 and Neuropixels offer recording sites. | [Architecture](ARCHITECTURE.md), [population history](POPULATIONS.md) |
+| External finite disk | A pinned disk field coupled to one active cell within its coverage. The linked study compares point and disk stimulation. The disk has no extracellular recording lead. | [Finite integration](FINITE_CONTACT_INTEGRATION.md), [finite rigor](FINITE_RIGOR.md) |
+| External sampled pads | A fitted target and one, two or four independent neighbors with a differential pad recording. Single trials retain compartment data for replay and movable recording. Search and verification rows retain sampled traces. | [Selectivity verification](SELECTIVITY_VERIFICATION.md) |
+| Passive stimulation and recording | A pad pulse or prescribed inward current on cortical, retinal, auditory or nerve morphologies. Local membrane change is relative to rest. The passive model cannot predict spikes. | [Methods](https://buildthesimulation.com/cortex/methods/#pad-model) |
 
-The 8-contact probe uses a joint contact solution with an **infinite
-insulating backing plane**, not a solved finite shank body. The shank tip,
-back and sides are visible geometry but do not yet shape its field. Repeated
-baseline firing comes from explicit calibrated somatic current; the cells are
-independent, without a synaptic network. Public methods are at
-`/cortex/interface/methods/` and `/cortex/methods/`.
+## Transferring a setup
 
-The source library includes fourteen human EAP fits and two explicitly described
-human epilepsy basket-cell adaptations. Specimen 571654895 remains the original
-human temporal layer-2 reference, not the only selectable model. Dendrites,
-source-fitted channels and source-prescribed short axons retain their original
-model identities. The former 64-copy population is historical; current selection
-does not repeat specimen identities. Passive mathematical kernels and fixtures
-remain offline regression references, not the interactive default.
+The cortical library has fourteen human EAP fits and two human epilepsy basket-cell adaptations. A target change keeps the membrane revision paired with its own morphology. Pad coordinates rotate the reconstruction 90° about X. The movable tip follows the cell through the change of coordinates. The electrode models retain their own poses and returns.
 
-Physical implant sites remain separate from hardware channels and unknown
-channel assignment. The original workbench offers two ideal contact signals,
-infinity/bipolar display references, separate neural/applied components,
-configuration import, pinned comparisons and exports. The integrated workbench
-records all eight pads and exports its protocol, signals and full replay.
-Workers handle active solves; cancellation does not manufacture results.
-Independent NEURON/LFPykit references and finite-field studies apply only to their
-specified configurations; they do not certify the new interface generally.
+On transfer from pads, the lab checks active point contacts for membrane clearance. If the standard unrotated array at the origin fails, the lab tries a nearby rigid translation, reports it and offers Undo. For a custom pose, choose **Find nearby placement** to request the same check. An excluded neighbor prevents a selectivity recommendation.
+
+Point and pad stimuli carry compatible current, phase width and conductivity settings. Pad phases use 10 µs increments. The active pad minimum is 0.01 µA and the passive maximum is 20 µA. Current-clamp injection stays in nA. The disk uses its fixed waveform. Exports preserve the drive units and the saved sample times. The comparison shows only compatible voltage baselines and never extrapolates a shorter recording.
+
+The active engine remains `cortex-active/0.2.0`. Single-cell setups use `cortex-experiment/2`. The retired [eight-contact probe](INTERFACE_LABORATORY.md) and [paired probe experiments](INTERFACE_COMPARISONS.md) remain documented for offline reproducibility.
 
 Historical handoff documents retain the state and limitations of their dated
 milestone. The retained offline disk package is at
@@ -47,7 +38,7 @@ features.
 
 ## Electrical workbench milestone
 
-The laboratory now follows Choose → Inspect → Run → Replay → Compare/export.
+The point-contact tools include detailed replay and comparison controls.
 A concise first-run guide, nine complete human-cell examples, separate physical-quantity
 legends, configurable applied-potential slices, labeled guide tips, shared
 near-contact diagnostics and explicit pial/apex-depth controls connect the
@@ -88,12 +79,15 @@ node --test tests/cortex-laboratory.mjs
 npm test
 npm run build
 node scripts/verify-cortex-build.mjs
+# Serve dist in a separate terminal with python3 -m http.server 8766 --directory dist
+# The browser check uses Python Playwright and Chromium.
+python3 scripts/test-neural-interface-browser.py --base http://127.0.0.1:8766
 node scripts/benchmark-cortex.mjs
 node scripts/benchmark-cortex-active.mjs
 npm run dev
 ```
 
-The existing `prebuild` runs all `tests/*.mjs`; CI already calls `npm run build`.
+Run `npm test` to exercise all `tests/*.mjs` files.
 Static artifact checks verify built routes, search integration and bundled worker
 wiring. The Node worker bridge checks the actual worker module's protocol and
 transferred output; neither substitutes for browser interaction QA.

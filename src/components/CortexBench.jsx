@@ -38,7 +38,7 @@ function Signal({rows, field, title, unit, time, seek, duration}) {
 }
 
 export default function CortexBench({kind, change, count, setCount, busy, action, current, frame,
-  seek, play, playing, series, compare, progress, cancel, inspect, dirty, cohort, focus, lead, identity, onStudy, studyError, drive, monitor, canStimulate}) {
+  seek, play, playing, series, compare, progress, cancel, inspect, dirty, cohort, focus, lead, identity, onStudy, studyError, drive, monitor, canStimulate, target, pads, fitted, verifyDisk}) {
   const [pin,setPin] = useState(null);
   const [amplitude,setAmplitude] = useState('10');
   const [overlay,setOverlay] = useState(true);
@@ -51,32 +51,38 @@ export default function CortexBench({kind, change, count, setCount, busy, action
       pin.id===current.id && pin.measured===current.measured;
     return pin && !same ? [current,pin] : [current];
   },[studying,linked,pin,current]);
-  const geometry=kind==='population'||kind==='single'?drive:kind;
+  const geometry=kind==='population'||kind==='single'?drive:kind==='verification'?'selectivity':kind;
+  const membrane=current?.deltaMv?'deltaMv':'somaMv';
+  const mixed=rows.some(row=>!row[membrane]);
   const end=Math.max(...rows.map(r=>r.timeMs.at(-1)),.001);
   const time=current?.timeMs[frame] ?? 0;
 
 
-  return <section class="cx-bench" aria-label="Cortical experiment">
+  return <section class="cx-bench" aria-label="Neural interface experiment">
     <div class="cx-controls">
       <label>Experiment input<select value={geometry} disabled={busy}
         onChange={e=>{
           const geometry=e.currentTarget.value;
-          if(studying && geometry!=='clamp') inspect(geometry==='point'?(count>1?'population':'single'):geometry,time);
+          if(studying && ['point','disk'].includes(geometry)) inspect(geometry==='point'?(count>1?'population':'single'):geometry,time);
           else change(geometry);
         }}>
         {geometry==='legacy' && <option disabled value="legacy">Choose an input</option>}
-        {Object.entries(geometries).map(([key,label])=><option value={key} disabled={key==='point'&&!canStimulate}>{label}</option>)}
+        {Object.entries(geometries).map(([key,label])=><option value={key} disabled={(key==='point'&&!canStimulate)||(!fitted&&!['stim','record'].includes(key))}>{label}</option>)}
       </select></label>
-      <label>Cells<select disabled={busy||kind==='disk'} value={count} onChange={e=>setCount(+e.currentTarget.value)}>
+      {target}
+      {pads ? pads.active&&<label>Cells<select disabled={busy} value={pads.state.count+1}
+        onChange={e=>pads.api.current.change({count:+e.currentTarget.value-1},true)}>
+        {[2,3,5].map(n=><option value={n}>{n}</option>)}
+      </select></label> : <label>Cells<select disabled={busy||kind==='disk'} value={count} onChange={e=>setCount(+e.currentTarget.value)}>
         {Array.from({length:Math.max(cohort,count)},(_,i)=><option value={i+1}>{i+1}</option>)}
-      </select></label>
+      </select></label>}
       {focus}{lead}
       <div class="cx-identity">{current ? <><b>Specimen {current.specimen}</b>
         <small>{current.count} simulated{current.measured ? '' : ' · Membrane only'}{dirty?' · previous run':''}</small></>
         : identity ?? <span>{kind==='disk'?'One complete morphology':count===1?'Single reconstruction':'Independent cortical cells'}</span>}</div>
       {monitor}{action}
     </div>
-    <details class="cx-series" open={!!progress || !!studyError}>
+    {!pads&&<details class="cx-series" open={verifyDisk || !!progress || !!studyError}>
       <summary>{series?'Linked study · '+series.disk.config.protocol.amplitudeUa+' µA · settings and results':'Compare point contacts and finite disk'}</summary>
       <p>Compare human specimen 601927090 alone and within a point-contact population. The point and disk share a source center and cell pose. Each uses a 40 µm mesh and one pulse at 5 ms with 200 µs phases and a 100 µs gap.</p>
       <p>Opening each result replaces that electrode’s setup. The full study may take several minutes.</p>
@@ -92,7 +98,7 @@ export default function CortexBench({kind, change, count, setCount, busy, action
       </div>
       {studyError && <p role="alert">{studyError}</p>}
       {series && <p>Completed at {series.disk.config.protocol.amplitudeUa} µA. The disk and point source share a center and cell pose. Their boundaries and returns differ. The point target is part of the population, so its voltage is identical. {series.population.cells.filter(c=>!c.somaMv).length} excluded point placements contribute no signal. The disk has no recording model.</p>}
-    </details>
+    </details>}
     {rows.length>0 && current && <div class="cx-observations" inert={progress ? true : undefined}>
       <div class="cx-observations-header"><span>{studying?'Linked study · stored results':'Experiment signals'}</span>
         {!studying && <button onClick={()=>setPin(pin?null:current)}>{pin?'Clear reference':'Pin response'}</button>}
@@ -100,7 +106,7 @@ export default function CortexBench({kind, change, count, setCount, busy, action
       </div>
       <div class="cx-curves">
         <Signal rows={rows} field="stimulus" title={studying?'Shared pulse':'Input'} unit={rows[0].inputUnit} time={time} seek={seek} duration={end}/>
-        <Signal rows={rows} field="somaMv" title={kind==='population'?'Soma':'Patch · soma'} unit="mV" time={time} seek={seek} duration={end}/>
+        <Signal rows={rows} field={membrane} title={current.deltaMv?'Local ΔV':kind==='population'?'Soma':'Patch · soma'} unit="mV" time={time} seek={seek} duration={end}/>
         <Signal rows={rows} field="neuralUv" title={!studying && !current.neuralUv && pin?.neuralUv?'Pinned recording':'Extracellular'} unit="µV" time={time} seek={seek} duration={end}/>
       </div>
       <div class="cx-transport"><button onClick={play}>{playing?'Pause':'Play'}</button>
@@ -114,16 +120,17 @@ export default function CortexBench({kind, change, count, setCount, busy, action
           onClick={()=>inspect(row.kind,time)}>
           <b>{!studying && i?'Pinned · ':''}{row.label} · {row.specimen}</b>
           <span class="cx-instant">{sample ?
-            <>{fmt(sample.somaMv)} mV{row.measured ? ' · '+fmt(sample.neuralUv)+' µV at '+row.measured : ''}
+            <>{sample.deltaMv!=null?'Δ '+fmt(sample.deltaMv):fmt(sample.somaMv)} mV{row.measured ? ' · '+fmt(sample.neuralUv)+' µV at '+row.measured : ''}
               {offset && ' · '+fmt(sample.timeMs)+' ms'}</> : 'Outside replay window'}</span>
-          <span>{row.count} {row.count===1?'cell':'cells'} · peak {fmt(row.peakSomaMv)} mV
+          <span>{row.count} {row.count===1?'cell':'cells'} · peak {row.deltaMv?'Δ '+fmt(row.peakDeltaMv):fmt(row.peakSomaMv)} mV
             {row.measured && ' · '+fmt(row.neuralPeakToPeakUv)+' µV p-p'}</span>
         </button>;
       })}</div>
       {pin&&!studying&&pin.timeMs.at(-1)!==current.timeMs.at(-1)&&<small>The plots span {fmt(end)} ms. Replay follows the current run’s time range.</small>}
+      {mixed&&<small>Only the current membrane trace is plotted. Passive changes from rest and absolute patch voltage have different baselines.</small>}
       {pin&&!studying&&pin.inputUnit!==current.inputUnit&&<small>Different input units. Only the current drive is plotted.</small>}
       {studying && <small>Select a result to inspect its scene at this time. Both point traces share the same target. {series.population.cells.filter(c=>!c.somaMv).length} unsupported placements are excluded. The disk has no recording lead.</small>}
-      {rows.some(row=>row.measured) && <small>Readouts show soma voltage and extracellular neural signal at the cursor. Peak-to-peak (p-p) values span each recording and exclude stimulus artifact.</small>}
+      {rows.some(row=>row.measured) && <small>Readouts show membrane voltage and extracellular neural signal at the cursor. Peak-to-peak (p-p) values span each recording and exclude stimulus artifact.</small>}
     </div>}
   </section>;
 }

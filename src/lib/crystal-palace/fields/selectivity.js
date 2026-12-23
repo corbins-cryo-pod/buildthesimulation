@@ -8,9 +8,9 @@ import {drawPlot,fmt,renderRows,summary,titles,detail,cellName,nameOf} from './s
 
 // Trial results belong to the nominal setup. A selected row can temporarily
 // display a different pattern, amplitude or placement without editing it.
-export function createTrials({host,signal,el,put,all,listen,render,createWorker,book,adopt}){
+export function createTrials({host,signal,el,put,all,listen,render,createWorker,book,adopt,session={}}){
   const plot=el('plot');
-  let state,group,worker,busy=false;
+  let state,group,worker,busy=false,replay,detailRow;
   let rows=[],selected,mode='compare',phase=0,exampleMode=false,finished=false;
   let review,record,goal,designCache;
   const scope=createScope(el('clock-panel').parentElement,signal,t=>{
@@ -18,7 +18,8 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
     let end=timing.onsetMs;
     const next=t<=end?-1:steps.findIndex(p=>t<=(end+=p.durationUs/1000)+1e-9);
     if(next!==phase){phase=next;preview();}
-  });
+    session.onTime?.(t);
+  },session.onPlaying);
   const current=()=>review?.row??selected;
   const setup=()=>current()?.plan?candidateSetup(state,current().plan):state;
   function displayDesign(){
@@ -40,6 +41,7 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
     const offset=row?.delta.some(Boolean)||row?.plan?.delta.some(Boolean);
     const run={target,population:group,currents,fieldSources:()=>sources,nominal:offset?placement(state):null};
     render(shown,placed,run,0,reset);
+    session.onFrame?.(row===detailRow?replay:null);
     put('design',amp?design.label:'Zero-current control');
     put('preview',fmt(amp)+' µA'+(phase<0?' · idle':'')+(row&&((mode==='jitter'&&amp)||mode==='check')?' · '+nameOf(row,mode):''));
     put('currents',design.contacts.map(c=>c.id+' '+(currents.get(c.index)>0?'+':'')+fmt(currents.get(c.index))+' µA').join('   /   '));
@@ -110,6 +112,11 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
       (exampleMode&&!review?' · Run for recording':' · ideal neural signal'));
     book.update(snapshot(state,row,record));
     trace();
+    const captured=row===detailRow?replay:null;
+    const trial=!captured&&row?.valid?{
+      row,group,setup:{...shifted(setup(),row.delta),amp:row.ampUa,sigma:row.sigmaSm,dt:row.dtMs,pattern:row.design.id}
+    }:null;
+    session.onResult?.(captured,trial);
     preview(reset);
   }
   function inspect(result,row,compare,label,scroll){
@@ -126,6 +133,7 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
     if(scroll)el('plot').scrollIntoView({block:'center'});
   }
   function buttons(){
+    session.onBusy?.(busy);
     for(const b of all('[data-run]'))b.disabled=busy||!state;
     el('cancel').hidden=!busy;
     el('export').disabled=busy||!rows.length;
@@ -137,6 +145,7 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
     if(rows.length&&!finished)put('summary','Incomplete run. Only completed trials are shown.');
   }
   function clearRows(){
+    detailRow=replay=null;session.onResult?.(null);
     selected=null;rows=[];exampleMode=false;finished=false;phase=0;
   }
   function resetRecord(){
@@ -173,6 +182,7 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
           report(follow);
         }else if(data.done){
           busy=false;finished=true;
+          if(data.replay){replay=data.replay;detailRow=rows[1];}
           if(mode==='optimize'){
             const ranked=rank(rows,goal);
             rows=[rows[0],...ranked,...rows.slice(1).filter(r=>!ranked.includes(r))];
@@ -211,6 +221,11 @@ export function createTrials({host,signal,el,put,all,listen,render,createWorker,
   return {
     reset:resetRecord,
     selectedPulse,inspect,start,
+    stop:()=>stop('Canceled · Partial trials retained.'),
+    pause:scope.pause,
+    seek(t){scope.setTime(t);scope.seek();},
+    observe(){scope.pause();phase=-1;preview();},
+    resume(){phase=0;report();},
     signals(){trace();preview();},
     focus:i=>scope.select(i),
     report:()=>({trials:payload(),verification:record}),

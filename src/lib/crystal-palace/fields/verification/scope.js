@@ -10,7 +10,7 @@ const cellNames=row=>row.cells.map((_,i)=>row.phases?(i?'Neighbor '+i:'Target'):
 
 // Average the piecewise constant drive over each saved interval. A switching
 // phase may be shorter than 25 µs or straddle a sample boundary.
-function sample(phases=baseline,k,values){
+export function sample(phases=baseline,k,values){
   const end=(k-onset)*sampleUs;
   if(end<=0)return 0;
   let start=0,sum=0;
@@ -39,7 +39,7 @@ export function csv(row){
   return lines.join('\n')+'\n';
 }
 
-export function createScope(root,signal,onTime){
+export function createScope(root,signal,onTime,onPlaying){
   const el=key=>root.querySelector('[data-'+key+']');
   const canvas=el('plot'), ctx=canvas.getContext('2d'), slider=el('cursor');
   let row,coarse,post=false,left,right,end,focus=0;
@@ -129,14 +129,14 @@ export function createScope(root,signal,onTime){
   function pause(){
     cancelAnimationFrame(animation);
     animation=null;
-    el('play').textContent='Play';
+    el('play').textContent='Play';onPlaying?.(false);
   }
   signal.addEventListener('abort',pause);
   el('play').onclick=()=>{
     if(animation)return pause();
     const from=+slider.value>=last?+slider.min:+slider.value;
     const start=performance.now();
-    el('play').textContent='Pause';
+    el('play').textContent='Pause';onPlaying?.(true);
     function tick(now){
       const next=Math.min(last,from+Math.floor((now-start)/16));
       if(next!==+slider.value){slider.value=next;seek();}
@@ -199,5 +199,5 @@ export function createScope(root,signal,onTime){
     slider.value=Math.max(1,Math.round(t/timing.sampleMs));
     draw();
   }
-  return {show,select,setTime};
+  return {show,select,setTime,seek,pause};
 }

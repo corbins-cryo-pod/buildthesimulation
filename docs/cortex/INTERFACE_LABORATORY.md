@@ -1,6 +1,6 @@
-# 8-contact probe in the Cortical Neural Interface Laboratory
+# Archived eight-contact probe model
 
-Open `/cortex/?mode=interface` or choose **8-contact probe** at `/cortex/`. The same workspace and worker handle the single-cell, population and probe experiments. The four saved examples can be opened with `&example=default`, `&example=evoked`, `&example=geometry` and `&example=stimulation`. Switching modes pauses the probe scene and retains its replay, selected condition and draft in memory. Export a full replay to keep it across reloads.
+The interactive probe has been retired. The [Neural Interface Laboratory](README.md) now opens on a single cell with patch and extracellular recording. The remainder of this document describes the former implementation for reproducing archived results.
 
 ## Comparing a cell across modes
 

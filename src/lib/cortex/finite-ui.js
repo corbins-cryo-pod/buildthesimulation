@@ -1,3 +1,4 @@
+import {membraneVoltageColor} from './voltage-display.js';
 import {nearestFrame} from './electrical.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,12 +15,18 @@ const listen=(element,type,handler)=>element.addEventListener(type,handler,{sign
 const select=$('disk-cell'),status=$('disk-status'),slider=$('disk-frame');
 let field,config,nodes=[],support,result,worker,generation=0,playing=false,selectedNode=0;
 let renderer,scene,camera,controls,cellGroup,meshes=[],slices=[];
-const blue=new THREE.Color('#658dff'),orange=new THREE.Color('#ff9c56');
 const position=p=>new THREE.Vector3(p[0],p[1],p[2]-1000);
 function publish(){
   if(disposed)return;
   const locked=!!worker || !support?.supported;
-  onView?.({result,frame:Number(slider.value),playing,locked,busy:!!worker,
+  onView?.({result,config,modelId:select.value,
+    setTarget(id,amp){
+      if(id===select.value && (amp==null || amp===Number($('disk-current').value)))return;
+      select.value=id;
+      if(amp!=null)$('disk-current').value=String(amp);
+      prepare();
+    },
+    frame:Number(slider.value),playing,locked,busy:!!worker,
     run:launch,stop,play:togglePlay,
     seek:t=>{if(!result)return;playing=false;$('disk-play').textContent='Play';
       slider.value=String(nearestFrame(result.timeMs,t));updateFrame();}});
@@ -113,7 +120,7 @@ function trace(frame){
 function updateFrame(){
   if(!result)return;const frame=Number(slider.value),n=nodes.length,index=frame*n+selectedNode,current=result.drive[frame];
   $('disk-compartment').value=String(selectedNode);
-  for(const m of meshes){const v=result.membraneMv[frame*n+m.userData.node];m.material.color.copy(blue).lerp(orange,Math.max(0,Math.min(1,(v+100)/140)));}colorSlices(current);trace(frame);
+  for(const m of meshes){const v=result.membraneMv[frame*n+m.userData.node];membraneVoltageColor(v,m.material.color);}colorSlices(current);trace(frame);
   const v=result.membraneMv[index],ve=result.unitAppliedMvPerUa[selectedNode]*current;
   $('disk-readout').textContent=`${result.timeMs[frame].toFixed(2)} ms · ${nodes[selectedNode].id} · Vm ${v.toFixed(3)} mV · applied Ve ${ve.toFixed(3)} mV · current ${current.toFixed(3)} µA · Na ${result.channels.sodiumNa[index].toPrecision(4)} nA · K ${result.channels.potassiumNa[index].toPrecision(4)} nA · Ca ${result.channels.calciumNa[index].toPrecision(4)} nA`;
   publish();

@@ -1,8 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import InterfaceFields from '../../components/InterfaceFields.astro';
 import CortexWorkspace from '../../components/CortexWorkspace.jsx';
 ---
-<Layout pageTitle="Cortical Neural Interface Laboratory" description="Watch a continuous recording from a reconstructed cortical neuron. Run an isolated current clamp or stimulate with point contacts or a finite disk, then inspect voltage spread and population recordings." wide={true} compactHeader={true}>
-  <CortexWorkspace client:load />
+<Layout pageTitle="Neural Interface Laboratory" description="Record a neuron with a patch and extracellular electrode, stimulate a population, optimize pulse selectivity and verify responses across placements and resolutions." wide={true} compactHeader={true}>
+  <CortexWorkspace client:load><InterfaceFields /></CortexWorkspace>
   <noscript><p>Enable JavaScript to run experiments. <a href="/cortex/methods/">Methods</a> · <a href="/cells/">Cell Model Atlas</a> · <a href="/cortex/validation/">Numerical checks</a></p></noscript>
 </Layout>

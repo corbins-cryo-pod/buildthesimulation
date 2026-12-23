@@ -1,6 +1,6 @@
 # Phase 2 · Can one model predict a human spike?
 
-[Open the interactive experiment](https://buildthesimulation.com/simulations/crystal-palace/fields/?mode=verification&stage=2) · [Study data](../../public/simulations/neuron-selectivity/verification/phase-2/) · [Phase 1](SELECTIVITY_VERIFICATION.md)
+[Open the interactive experiment](https://buildthesimulation.com/cortex/?mode=verification&stage=2) · [Study data](../../public/simulations/neuron-selectivity/verification/phase-2/) · [Phase 1](SELECTIVITY_VERIFICATION.md)
 
 **Decision — retain the published fit and keep the four reserved donors unopened.** In six development donors, changing the size of the injected step failed to remove any of 21 false positives. In the separate three-cell simulation, the two solvers agreed at matched settings, but some changes of resolution still changed the waveforms beyond the original limits. Neither result establishes selective extracellular activation.
 

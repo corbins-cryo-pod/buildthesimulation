@@ -1,7 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 ---
-<Layout pageTitle="Cortical Neural Interface Laboratory" compactHeader={true}>
-  <script is:inline>location.replace('/cortex/');</script>
-  <p><a href="/cortex/">Open the Cortical Neural Interface Laboratory</a></p>
+<Layout pageTitle="Neural Interface Laboratory" compactHeader={true}>
+  <script is:inline>location.replace('/cortex/' + location.search + location.hash);</script>
+  <p><a href="/cortex/">Open the Neural Interface Laboratory</a></p>
 </Layout>
