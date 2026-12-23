@@ -170,3 +170,12 @@ test('Hands-on panel waits for the matching release, then assistance finishes wi
   assert.deepEqual(probe.status().actions.map(a=>[a.command,a.input]),[['drc','hand'],['issue','assisted']]);
   assert.deepEqual(events,[['issue',0],['release',false]]);
 });
+
+test('An external workpiece drawer cannot start an independent cabinet exercise',()=>{
+  const {probe,events}=fixture(['permit','lid','observe','check']);
+  probe.attach('04-03','Etch drawer',{kind:'fixture'});
+  assert.equal(probe.status().state,'ready');
+  assert.equal(probe.step('run','dry').ok,false);
+  assert.equal(probe.panel(),false);
+  assert.deepEqual(events,[]);
+});

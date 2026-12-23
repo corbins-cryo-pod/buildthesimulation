@@ -306,7 +306,16 @@ export function design(api){
   box(root,dark,0,.954,.072,.889,.108,.116,.01);
   box(rail,enamel,0,0,-.02,.896,.129,.038,.009);
   box(rail,dark,0,0,-.004,.878,.116,.009,.004);
-  const controls=[
+  const controls=api.probe?[
+    ['channel','Path',s=>-.15*s.order.channel],
+    ['stride','Step',s=>.55*s.order.step],
+    ['param','Parameter',s=>-.43*s.order.knob],
+    ['trim','Trim',s=>.45*s.order.trim],
+    ['align','Align',s=>s.order.offset*.51],
+    ['frequency','Hz',s=>-.45*s.order.freq],
+    ['inputLoad','Load',s=>-.47*s.order.load],
+    ['select','Test ID',s=>-.18*s.order.fault]
+  ]:[
     ['revision','History',s=>-(s.revision||0)*Math.PI/6],
     ['width','Width',s=>(28-s.design.width)*.103],
     ['spacing','Pitch',s=>(180-s.design.spacing)*.026],
@@ -356,7 +365,13 @@ export function design(api){
   const keys=joint(root,'Mechanical key bank',.141,.967,.255);
   keys.rotation.x=-1.078;
   box(keys,enamel,0,0,-.021,.262,.197,.038,.008);
-  const row=[
+  const row=api.probe?[
+    ['lock','LOCK',green,badge.a,s=>s.order.locked],
+    ['scope','SCOPE',ochre,badge.b,s=>s.order.page],
+    ['review','1  REVIEW',green,badge.a,s=>s.order.checked],
+    ['issue','2  ISSUE',green,badge.a,s=>s.order.running||s.order.filed],
+    ['fault','FAULT',ochre,'#953a23',s=>s.order.fault]
+  ]:[
     ['lift','A   LIFT',green,badge.a,s=>s.route==='lift'],
     ['etch','B   ETCH',ochre,badge.b,s=>s.route==='etch'],
     ['review','1  REVIEW',green,badge.a,s=>s.revision],
@@ -397,6 +412,6 @@ export function design(api){
     const key=[s.route,s.revision,s.issue,s.mode,s.fault,s.confirm>0,...Object.values(s.design)].join('/');
     if(key===previous)return;
     previous=key;
-    drawConsole(screen,s,review(s.design));
+    if(!api.probe)drawConsole(screen,s,review(s.design));
   };
 }

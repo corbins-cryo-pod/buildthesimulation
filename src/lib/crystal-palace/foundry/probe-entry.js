@@ -97,7 +97,13 @@ export async function openBench(host){
     }
   }
   for(const l of kit.lines)choice.add(new Option(l.label,l.key));
-  room=createCultureRoom({native:instruments.probe,scene,stage,canvas,plan,layout,nav,cover(){},go,view,pointerRay,announce,onRoute,disposeModel,probeModule:kit});
+  room=createCultureRoom({native:instruments.probe,scene,stage,canvas,plan,layout,nav,cover(){},go,view,pointerRay,announce,onRoute,disposeModel,probeModule:kit,
+    onProbeTransfer(id,i,key){
+      const params=new URLSearchParams({route:id,stop:String(i+1),probe:key});
+      const enter=()=>location.assign('/simulations/crystal-palace/?'+params);
+      const session=renderer.xr.getSession();
+      if(session)session.end().then(enter);else enter();
+    }});
   room.openProbe(kit,new URL(location.href).searchParams.get('probe')||'03');
   choice.disabled=false;resize();
   const observer=new ResizeObserver(resize);observer.observe(canvas);

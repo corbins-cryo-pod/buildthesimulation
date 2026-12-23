@@ -1,5 +1,6 @@
 // All instruments observe the same immutable device frame. Widths and coordinates
 // are micrometres. +X to the right, +Y away from the operator, +Z above the die.
+import {probeSnapshot,probeDetector} from './probe-field.js';
 import {solids,cross} from '../foundry/pattern.js';
 import {wirePath} from '../assembly/wire-path.js';
 const reticle=[[0,0],[100,0],[0,100],[-100,-100]];
@@ -19,6 +20,7 @@ function snapshot(item,kind,serial,revision,props={}){
 const grid=snapshot('img-ref','grid','REF-100',1,{pitch:100,nm:800});
 const array=snapshot('rec-ref','array','REF',0,{marks:sites,nm:250});
 export function specimen(s,item){
+  if(item==='rec-probe')return probeSnapshot(s,snapshot);
   if(item==='img-ref')return grid;
   if(item==='rec-ref')return array;
   if(item==='img-film'){
@@ -227,7 +229,7 @@ function compile(spec){
 // function without persisting meshes, typed arrays or raster caches.
 export function detector(spec){
   let read=cache.get(spec);
-  if(!read){read=compile(spec);cache.set(spec,read);}
+  if(!read){read=spec.kind==='probe'?probeDetector(spec):compile(spec);cache.set(spec,read);}
   return read;
 }
 export function sample(spec,x,y,z){

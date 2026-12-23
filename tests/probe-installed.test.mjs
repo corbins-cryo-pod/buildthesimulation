@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Group} from 'three';
+import {restore as readLab,pilotKey} from '../src/lib/crystal-palace/foundry/model.js';
+import {phaseFixtures} from '../src/lib/crystal-palace/foundry/probe-fixtures.js';
+import {nativeStep} from '../public/simulations/foundry/probe-native-map.js';
 import * as kit from '../public/simulations/foundry/probe-bench.js';
 import {stationDriver} from '../public/simulations/foundry/probe-station.js';
 import {receipt} from '../public/simulations/foundry/probe-state.js';
@@ -12,7 +15,7 @@ function host(){
     attach(id,title,info,params){
       calls++;
       const group=new Group(),model=new Group();
-      for(const name of [...info.hideNodes,'transport','rotor','lid_pivot','Dry_holder_carriage','Dry_door_pivot']){
+      for(const name of [...info.hideNodes,'Stationary_platen_center_datum','Stationary_photo_platen_240mm_proxy','Dry_head_vertical_pivot_Y','Opaque_lifting_head_underface','Holder_plate_224mm','Holder_carriage','Holder_recess_lip','Hoist_lift','transport','rotor','lid_pivot','Dry_holder_carriage','Dry_door_pivot']){
         const g=new Group();g.name=name;model.add(g);
       }
       state={state:'ready',group,models:[model],mode:'fixture',id,actions:[],params};
@@ -36,7 +39,8 @@ for(const [xr,h] of [[false,1.62],[true,1.16],[true,1.62]])test('Installed 64D �
   room.openProbe(kit,line.key);step(2);
   assert.equal(scene.getObjectByName('Probe workstation'),undefined);
   assert.ok(scene.getObjectByName('Probe transfer stands'));
-  assert.equal(covered.size,0);
+  assert.deepEqual([...covered],['01-01']);
+  assert.ok(scene.getObjectByName('Shared fixture · 01-01'));
   const k=xr&&hand();
   function hit(id){
     const name='Control · '+id;
@@ -46,25 +50,54 @@ for(const [xr,h] of [[false,1.62],[true,1.16],[true,1.62]])test('Installed 64D �
     if(xr){assert.ok(k.grip('Grip · probe'));step(1);k.drop('Socket · '+slot);}
     else click('Grip · probe','Socket · '+slot);
   }
-  hit('panel');assert.ok(device.status().panel);
+
   const serial=state().serial;
   for(const x of line.steps){
     const check=(v,what)=>assert.ok(v,x.title+' · '+what+' · '+note());
     check(state().index===x.ordinal-1,'arrival');
-    check(covered.size===0,'machine must remain visible');
+    const shared=phaseFixtures.has(x.station)&&(nativeStep(x).kind==='fixture'||x.station==='01-01');
+    check(covered.size===Number(shared),'one active instrument');
+    if(shared)assert.ok(covered.has(x.station)&&scene.getObjectByName('Shared fixture · '+x.station));
+    if(x.ordinal===6){hit('panel');assert.ok(device.status().panel);}
     move('chuck');check(state().seat==='chuck','handoff');
-    hit('lock');step(9);check(state().locked,'lock');
+    hit('lock');step(16);check(state().locked,'lock');
     for(let i=0;i<7&&!state().ack&&(state().offset||receipt(x));i++)hit('align');
-    check(!state().offset,'zero');hit('run');step(14);
+    check(!state().offset,'zero');
+    if(x.station==='05-07'){
+      hit('tool/sweep');
+      check(!state().running,'interlock on lifted tips');
+      hit('tool/leftTip');step(9);
+      hit('tool/rightTip');step(9);
+      hit('tool/bias');hit('tool/sweep');
+    }else hit('run');
+    step(14);
     const r=state().history.at(-1);
     check(r?.ordinal===x.ordinal,'history');
     check(r.serial===serial&&r.instrument.station===x.station,'actual destination and serial');
-    if(!receipt(x))check(r.instrument.actions.some(a=>['run','test'].includes(a.phase)),'panel action');
+    if(nativeStep(x).kind!=='record')check(r.instrument.actions.some(a=>['run','test'].includes(a.phase)),'panel action');
+    if(x.station==='05-07')check(r.instrument.reading.dc.biasMv===50,'physical bias dial');
     if(x.ordinal===6)check(r.instrument.seated&&device.poses,'original aligner mount');
-    hit('lock');step(9);check(!state().locked,'release');
+    hit('lock');step(16);check(!state().locked,'release');
     move('shelf');check(state().seat==='shelf','return');
     if(x.ordinal<line.total)hit('next');
   }
+  hit('handoff');
+  assert.equal(room.probeReport(),null,note());
+  const saved=readLab(JSON.parse(localStorage.getItem(pilotKey)));
+  assert.equal(saved.lab.probe.serial,serial);
+  assert.equal(saved.route,'record');
+  hit('record:10-11:path');
+  room.openProbe(kit,line.key);step(2);
+  assert.equal(room.probeReport().serial,serial);
+  const returned=readLab(JSON.parse(localStorage.getItem(pilotKey)));
+  assert.equal(returned.locations['rec-probe'],'probe-stock');
+  assert.equal(returned.lab.probe,undefined);
+  assert.equal(returned.lab.stowed[0].serial,serial);
+  hit('handoff');
+  const again=readLab(JSON.parse(localStorage.getItem(pilotKey)));
+  assert.equal(again.lab.probe.serial,serial);
+  assert.equal(again.lab.probe.channel,saved.lab.probe.channel+1);
+  assert.equal(again.history.filter(e=>e.packet).length,1);
   room.command('exit');
   assert.equal(device.status().state,'idle');
 });
@@ -81,11 +114,22 @@ test('Installed fleet visits the specified stations for every configuration',t=>
     }
     const report=room.probeReport();
     assert.equal(report.completed,l.total,l.key+' · '+note());
-    assert.equal(covered.size,0);
+    assert.ok(covered.size<=1);
     for(const [i,{record:r}] of report.stages.entries()){
       assert.equal(r.recordedBy,'automatic');
       assert.equal(r.instrument.station,l.steps[i].station);
       if(r.instrument.kind==='record')assert.deepEqual(r.instrument.actions,[]);
+      assert.equal(r.instrument.seated,r.instrument.kind!=='record',l.key+' · '+i);
+      assert.equal(r.instrument.kind,nativeStep(l.steps[i]).kind);
+      if(r.instrument.seated)assert.equal(r.instrument.reading.serial,report.serial);
+      if(r.instrument.seated&&r.instrument.station==='09-03'){
+        const {dc,seriesOhm}=r.instrument.reading;
+        assert.equal(dc.biasMv,100);
+        assert.equal(dc.limitMa,10);
+        assert.equal(dc.currentMa,seriesOhm===null?0:Math.min(10,100/seriesOhm));
+      }
+      if(r.instrument.station==='05-01'&&r.instrument.seated)
+        assert.equal(r.instrument.reading.profile.tips.length,10);
       stations.add(r.instrument.station);stops++;
     }
   }
@@ -117,8 +161,8 @@ test('Loading, missing landmarks, interlock, retry, takeover and exit',()=>{
   const attach=device.attach;
   device.attach=(...args)=>{attach(...args);device.status().models=[];};
   d.control(s,'automatic');
-  advance();assert.equal(s.history[5].instrument.kind,'staged');assert.equal(s.history.length,6);
-  assert.ok(!s.history[5].instrument.seated);
+  advance();assert.equal(s.history.length,5);
+  assert.match(d.status(s).problem,/Missing receiver/);
   d.detach();assert.equal(device.status().state,'idle');
 });
 

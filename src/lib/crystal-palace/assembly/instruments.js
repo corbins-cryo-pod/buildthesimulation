@@ -459,7 +459,7 @@ function instrument(api,id){
       if(stamp&&meter.saved&&meter.saved!==lastRecord)stroke=1;
       stamp=next;lastRecord=meter.saved;
       channel=getChannel(s,id);
-      render(channel,readMeter(s,id,held));
+      render(channel,api.readPath?.()??readMeter(s,id,held));
     }
     // Tap controls fire on contact. Model the spring return on the next
     // frames, including repeated captures at identical readings.
@@ -473,10 +473,10 @@ function instrument(api,id){
 }
 
 export function instruments(api){
-  const meters=Object.keys(specs).filter(id=>id!=='09-01'&&id!=='09-12').map(id=>instrument(api,id));
+  const meters=Object.keys(specs).filter(id=>api.stations[id]&&id!=='09-01'&&id!=='09-12').map(id=>instrument(api,id));
   const update=(s,held,dt)=>{
     const {hi,lo,board,scopeProbe}=s.locations;
-    const signal=[s.assembly.serial,s.assembly.rev,hi,lo,board,scopeProbe,...held].join('/');
+    const signal=[s.assembly.serial,s.assembly.rev,s.locations['rec-probe'],s.lab?.probe?.serial,s.lab?.probe?.rev,s.lab?.probe?.channel,hi,lo,board,scopeProbe,...held].join('/');
     for(const meter of meters)meter(s,held,dt,signal);
   };
   update.ready=items=>meters.forEach(meter=>meter.ready(items));

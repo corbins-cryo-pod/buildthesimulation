@@ -77,10 +77,14 @@ export function panel(id,canvas){
       if(p.xy&&p.status!=='MASK'){
         rect(447,y-10,144,20,grid);
         const amplitude=p.amplitude*q.drive;
-        rect(447,y-10,144*amplitude/112,20,colors[i]);
+        rect(447,y-10,144*Math.min(1,amplitude/112),20,colors[i]);
         text(p.status==='BRIDGE'?'BRIDGE':short(amplitude)+' µV',737,y,26,neutral,131,'right');
       }else text(p.status,447,y,28,dim);
     });
+    if(q.probeChannel){
+      tail('N1 = path '+q.probeChannel+'   ·   1 kHz gain   ·   '+(q.locked?'LOCKED · patch at 10-09':'Turn PATH, then clamp'));
+      return;
+    }
     tail(q.aux?'Tip link  /  10-07   ·   '+Math.round(100*q.drive)+'% drive'+(q.locked?'  ·  LOCKED':'  ·  UNLOCKED'):q.serial==='EMPTY'?'Place dry REF or mounted PCB in dock':
       !q.locked?'Clamp to connect  /  map preview':q.serial==='REF'?'Locked  ·  4 test sites  /  patch at 10-09':'Locked  ·  2 tracks  /  4 terminal ends');
   }

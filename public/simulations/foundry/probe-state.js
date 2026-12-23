@@ -1,4 +1,5 @@
 import * as phys from './physics.js';
+import {specimen,processEvidence} from './probe-specimen.js';
 import {modes,counts} from './probe-catalog.js';
 import {paths,evaluate,registration} from './probe-checks.js';
 export const keyFor=line=>'palace.probe.1.'+line.key;
@@ -7,27 +8,27 @@ export function stage(line,s){return line.steps[s.index];}
 export function finished(line,s){return s.history.length===line.total;}
 export const complete=s=>s.history.length>s.index;
 export const speed=x=>receipt(x)?.65:1.8;
-export const receipt=x=>x.mode==='external'||x.mode==='review'||x.fit.status==='incompatible';
+export const receipt=x=>!x.equipmentId||x.mode==='external'||x.mode==='review'||x.fit.status==='incompatible';
 export const zero=x=>receipt(x)?0:1+((x.ordinal-1)%3);
 export function guidance(line,s,held=[]){
   const x=stage(line,s);
   if(s.preview)return 'Finished example · park on left and press BACK';
-  if(s.running)return 'Replay in motion · STOP cancels';
+  if(s.running)return 'Operation in progress · STOP cancels';
   if(s.physics?.down)return 'Raise TEST to save the reading and free the fixture';
   if(complete(s)){
     if(s.locked)return finished(line,s)?'TEST to measure again · FREE to unload':'Pull LOCK to release';
-    if(finished(line,s))return 'Study complete · review Log or take the model';
+    if(finished(line,s))return 'Complete · LINK transfers the parked probe to 10-11';
     return 'Carry the tray to NEXT or park it on the left first';
   }
-  if(held.length||s.seat==='shelf')return 'Move brass carrier from left to center';
+  if(held.length||s.seat==='shelf')return 'Move the carrier from the left rest to the right chuck';
   if(!s.locked)return 'Pull LOCK to secure the carrier';
-  if(x.fit.status==='incompatible'&&!s.ack)return 'Fixture mismatch · ACK a desk substitute';
-  if(receipt(x)&&!s.ack)return 'Read the record · ACK accepts a teaching substitute';
+  if(x.fit.status==='incompatible'&&!s.ack)return 'Part does not fit · ACK the recorded handoff';
+  if(receipt(x)&&!s.ack)return 'Check the record · ACK to accept the handoff';
   if(s.offset)return 'Turn ALIGN to zero · Shift or reverse for −';
   if(s.fault)return 'Missing ID '+s.fault+' · clear FAULT before committing';
   const issue=phys.hold(line,s);
   if(issue)return issue;
-  return receipt(x)?'Press FILE to record this handoff':'Press RUN to record the witness';
+  return receipt(x)?'Press FILE to record this handoff':'Press RUN to update this workpiece';
 }
 function stepRecord(line,s){
   const x=stage(line,s);
@@ -41,12 +42,18 @@ export function passport(line,s,full=false){
     label:line.label,profile:line.key,serial:s.serial,comparison:line.comparison,hypothetical:line.hypothetical,
     status:finished(line,s)?'REFERENCE MODEL COMPLETE':'IN PROGRESS',qualified:false,
     completed:s.history.length,required:line.total,types:counts(line),limits:line.gap,
+    ...(full?{specimen:specimen(line,s)}:{}),
     physics:phys.report(line,s,full),tests:s.tests,identity:quality,channelTable:paths(line,s.face),
     stages:line.steps.map((x,i)=>({title:x.title,station:x.machine,equipment:x.equipmentId||null,mode:modes[x.mode],
+      ...(full&&s.history[i]?{evidence:processEvidence(line,s,i+1)}:{}),
       record:s.history[i]||null,expectedInput:x.before,expectedOutput:x.after,source:x.evidence,gap:x.limit,fixtureFit:x.fit,settings:x.settings,operation:x.operation}))};
 }
+let lastSerial=0;
 function initial(line,index=0){
-  return {version:1,key:line.key,serial:'CP-'+line.key+'-'+Date.now().toString(36).toUpperCase(),index,
+  // A reset can follow a handoff within one clock tick. Don't let the new
+  // carrier accept a wear report addressed to the retired serial.
+  lastSerial=Math.max(Date.now(),lastSerial+1);
+  return {version:1,key:line.key,serial:'CP-'+line.key+'-'+lastSerial.toString(36).toUpperCase(),index,
     seat:'shelf',preview:false,locked:false,offset:zero(line.steps[index]),ack:false,running:false,progress:0,
     physics:phys.blank(line),history:[],tests:[],face:'top',fault:0,bank:0,page:0};
 }
@@ -88,11 +95,24 @@ export function workflow(line){
     }
     for(const [i,rec] of r.history.entries()){
       if(!rec||!validView(rec))return null;
+      if(rec.channel!==undefined&&(!Number.isInteger(rec.channel)||rec.channel<1||rec.channel>phys.setup(line).n))return null;
       const expected=stepRecord(line,{...r,index:i,bank:rec.bank,face:rec.face,offset:0});
+      // Older desk comparisons had a zeroed dummy alignment. Preserve
+      // their evidence but never require the reference operation again.
+      const x=line.steps[i];
+      if(!x.equipmentId&&x.mode==='reference'&&rec.reference===false&&rec.alignment===0){
+        expected.reference=false;expected.alignment=0;
+      }
+      // Early cuff records swapped the two polymer captions. Only accept
+      // the historical title at its exact ordinal on pre-channel saves.
+      const legacyTitle=line.id==='05'&&rec.channel===undefined&&({6:'Actuator film',9:'Interface film'})[i+1];
+      if(legacyTitle&&rec.title===legacyTitle)expected.title=legacyTitle;
       if(Object.keys(expected).some(key=>rec[key]!==expected[key]))return null;
     }
     if(r.locked&&r.seat!=='chuck'||complete(r)&&(r.offset||r.fault))return null;
     if(!phys.intact(line,r))return null;
+    if(!line.steps[r.index].equipmentId&&line.steps[r.index].mode==='reference'&&r.offset)
+      r={...r,offset:0};
     return {...initial(line),physics:r.physics??phys.blank(line),index:r.index,serial:r.serial,face:r.face,bank:r.bank,history:r.history,tests:r.tests.slice(-100),
       seat:r.seat,locked:!!r.locked,ack:!!r.ack&&!!r.locked,offset:r.offset,fault:r.fault,progress:complete(r)?1:0};
   }
@@ -131,7 +151,7 @@ export function workflow(line){
       if(key!=='run')return bad('Press STOP before changing the fixture');
       s.running=false;s.progress=0;return good('Stopped · no change recorded');
     }
-    if(held.length||s.seat!=='chuck')return bad('Place the carrier in the center nest');
+    if(held.length||s.seat!=='chuck')return bad('Place the carrier on the right chuck');
     if(key==='lock'){
       if(complete(s)&&!s.locked){
         if(!finished(line,s))return bad('Already recorded · unload this tray');
@@ -143,7 +163,7 @@ export function workflow(line){
     if(complete(s)&&!(finished(line,s)&&key==='face'))return bad('Recorded · unload this tray');
     if(!s.locked)return bad('Close LOCK before using the controls');
     if(key==='align'){
-      if(receipt(x)){s.ack=!s.ack;return good(s.ack?'Teaching substitute accepted · no tool run':'Receipt withdrawn');}
+      if(receipt(x)){s.ack=!s.ack;return good(s.ack?'Handoff acknowledged':'Receipt withdrawn');}
       s.offset=s.offset===3&&dir>0?-3:s.offset===-3&&dir<0?3:s.offset+Math.sign(dir);
       return good('Registration '+s.offset+' ticks');
     }
@@ -163,7 +183,7 @@ export function workflow(line){
       return good('Test omission · ID '+s.fault);
     }
     if(key!=='run')return bad('Unknown input');
-    if(receipt(x)&&!s.ack)return bad('Press ACK to record a substitute first');
+    if(receipt(x)&&!s.ack)return bad('Press ACK to confirm the handoff');
     const qc=evaluate(line,s);
     const measure=line.id==='03'&&s.index===5?registration(5*s.offset).filter(p=>p.site).length:null;
     const ok=qc.ok&&s.offset===0&&(measure===null||measure===64);
@@ -174,14 +194,14 @@ export function workflow(line){
     const issue=phys.hold(line,s);
     if(issue){s.physics.page=1;return bad(issue);}
     s.physics.page=0;s.running=true;s.progress=0;s.page=0;
-    return good(receipt(x)?'Filing record':'Replaying virtual step');
+    return good(receipt(x)?'Filing record':'Updating the workpiece');
   }
   function tick(s,dt){
     if(!s.running||!Number.isFinite(dt)||dt<=0)return;
     s.progress=Math.min(1,s.progress+dt/speed(stage(line,s)));
     if(s.progress>=1){
       s.running=false;
-      if(!complete(s)&&s.locked&&s.seat==='chuck'&&!s.fault&&!s.offset&&!s.physics.down&&!phys.hold(line,s))s.history.push({...stepRecord(line,s),fabrication:phys.committed(line,s)});
+      if(!complete(s)&&s.locked&&s.seat==='chuck'&&!s.fault&&!s.offset&&!s.physics.down&&!phys.hold(line,s))s.history.push({...stepRecord(line,s),channel:s.physics.channel,fabrication:phys.committed(line,s)});
     }
   }
   return {pilotKey:keyFor(line),stationIds:[...new Set([...line.steps.map(x=>x.station),'01-01','05-02','05-07'])],

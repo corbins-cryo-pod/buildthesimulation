@@ -68,7 +68,7 @@ const profileSlugs=['time-4h-foundry','stentrode-foundry','self-closing-cuff-fou
 const pvPhases=['soi','window','drie','fill','cmp','n-plus','p-plus','anneal','route','nitride','reopen','electrode','release'];
 // Reproduce the original seven-center field from the Foundry photovoltaic
 // engine's coupon(size). The nominal pixel width is measured across flats.
-function wangCoupon(size){
+export function wangCoupon(size){
   const pitch=size+5,r=size/Math.sqrt(3);
   const pixels=Array.from({length:7},(_,i)=>{
     const a=(i-1)*tau/6,x=i?pitch*Math.cos(a):0,y=i?pitch*Math.sin(a):0;
@@ -324,8 +324,11 @@ function ecog({box,disk,link},n,branch){
 
 // Instance one tile with a physical through-hole at the catalog diameter.
 // Offset each site from the tile center so the opening remains unobstructed.
+export function gridSpec(branch){
+  return ({small:[32,32,1024,.15],narrow:[16,64,1024,.20],wide:[46,45,2048,1.8]})[branch]??[32,32,1024,1];
+}
 function ptnr(T,root,{box,disk,link,mat},n,branch){
-  const [cols,rows,count,pitch]=({small:[32,32,1024,.15],narrow:[16,64,1024,.20],wide:[46,45,2048,1.8]})[branch]??[32,32,1024,1];
+  const [cols,rows,count,pitch]=gridSpec(branch);
   const w=rows,h=cols,holes=pitch===1||pitch===1.8;
   if(n<14)box('Glass panel excerpt','glass',0,-.42,0,w+7,.8,h+7);
   if(n>=3){
@@ -372,6 +375,11 @@ function ptnr(T,root,{box,disk,link,mat},n,branch){
 // Planar coordinates from the existing four-mask engine's buildRoutes. The
 // stem is long relative to its width. Open rails and pads remain distinct even
 // at high magnification. Only the joins and layer thickness are embellished.
+export function meshSite(i,pop){
+  const half=pop===16,j=half?i+8:i,rail=Math.floor(i/2),s=i%2?-1:1;
+  const z=((pop/2-1)*.5-rail)*(half?270:142);
+  return {j,s,x:500+(j*7%32)*2000/31,z,tip:z+s*24};
+}
 function meshElectronics({box,disk,link},n,{branch,sites}){
   const half=branch==='16'||branch==='half'||sites===16,pop=half?16:32;
   if(n<7)box('Si support','silicon',19200,-126,0,39300,220,3020);
@@ -392,9 +400,7 @@ function meshElectronics({box,disk,link},n,{branch,sites}){
     box('Pad field','pi',30250,12,370,16100,24,1390);
   }
   if(n>=4)for(let i=0;i<pop;i++){
-    const j=half?i+8:i,rail=Math.floor(i/2),s=i%2?-1:1;
-    const z=((pop/2-1)*.5-rail)*(half?270:142);
-    const x=500+(j*7%32)*2000/31,tip=z+s*24,trunk=-20-j*9.5,pad=22500+500*j;
+    const {j,s,x,z,tip}=meshSite(i,pop),trunk=-20-j*9.5,pad=22500+500*j;
     const path=[[x,tip],[x+10,z+s*3.85],[7100,z+s*3.85],[12600,trunk],[pad,trunk],[pad,46]];
     for(let k=1;k<path.length;k++){
       const [u,v]=path[k-1],[a,b]=path[k];

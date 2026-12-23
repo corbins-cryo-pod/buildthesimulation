@@ -1,6 +1,7 @@
 // Accelerated *virtual* fixture tests. The beam relation uses mm. Lifetimes,
 // exponents, seal factors and the seeded weak section are teaching parameters,
 // never measured material constants or service-life predictions.
+import {probeItem,selected,condition,wearPath,resistance} from '../foundry/device.js';
 import {terminalPair} from '../assembly/network.js';
 import {makePattern} from '../foundry/pattern.js';
 
@@ -26,15 +27,19 @@ export function initial(){
   }]))};
 }
 export function loaded(s,id,held=[]){
-  return ['board','dur-ref'].find(item=>s.locations[item]==='img-'+id&&!held.includes(item));
+  return ['board','dur-ref',probeItem].find(item=>s.locations[item]==='img-'+id&&!held.includes(item));
 }
-export const device=(s,item)=>item==='board'?s.assembly:item==='dur-ref'?s.lab.durability.reference:null;
+export const device=(s,item)=>item===probeItem?s.lab.probe:item==='board'?s.assembly:item==='dur-ref'?s.lab.durability.reference:null;
 export function access(s,item,slot,held=[],leaving=false){
   if(slot==='dur-home')return item==='dur-ref'?yes('Practice board parked'):no('Rack reserved for FLEX');
   const id=slot.slice(4),d=s.lab.durability;
   if(slot!=='img-'+id||!ids.includes(id))return no('Use a durability fixture');
   if(d.stations[id].locked||d.running[id])return no('Release the fixture at '+id);
-  if(!device(s,item)?.mounted)return no('Bring FLEX or a mounted board');
+  if(item===probeItem){
+    const p=s.lab.probe;
+    if(!p||selected(s).kind!=='electrode'||!(p.widthUm>0&&p.thicknessNm>0))
+      return no('Needs an electrode with known film thickness and trace width');
+  }else if(!device(s,item)?.mounted)return no('Bring FLEX or a mounted board');
   return yes(leaving?'Board released':'On supports · close LOCK');
 }
 export function withdraw(s,id,item){
@@ -60,8 +65,8 @@ export const strain=travel=>6*.4*travel/(40*40);
 // term. Integrating that term analytically preserves the thermal history if
 // the user interrupts a bath and resumes at a different temperature.
 export function exposure(p,id,level,count){
-  const thickness=p.pattern.nm/200;
-  const width=Math.max(1,p.pattern.design.width+p.pattern.bias)/20;
+  const thickness=(p.thicknessNm??p.pattern.nm)/200;
+  const width=(p.widthUm??Math.max(1,p.pattern.design.width+p.pattern.bias))/20;
   const strength=width**.75*thickness**.55;
   if(id==='14-10')return count/740*(strain(level)/.00135)**3.2/strength;
   if(id==='14-11'){
@@ -80,10 +85,12 @@ function pair(p,pad){
   const valid=a!==null&&b!==null&&a!==b;
   return {pair:terminals,ohms:valid?terminalPair(p,a,b).ohms:null};
 }
-export function continuity(p){
+export function continuity(p,s){
+  if(p.wear)return condition(s);
   return {revision:p.rev,...pair(p,0),other:pair(p,2)};
 }
-export function obstacle(p){
+export function obstacle(p,s){
+  if(p.wear)return resistance(selected(s))>0?null:'Need a continuous dry lead · use proof';
   if(p.durability?.failed)return 'P2 already open · inspect at 12-01';
   if(p.pattern.fault!=='none')return 'Existing defect · use PROOF';
   const {pair:[a,b],ohms}=continuity(p);
@@ -93,8 +100,9 @@ export function obstacle(p){
   return null;
 }
 function evidence(s,item,p,pair){
-  if(item!=='board')return {};
-  const matches=o=>o?.serial===p.serial&&o.revision===p.rev;
+  if(item!=='board'&&item!==probeItem)return {};
+  const matches=o=>o?.serial===p.serial&&o.revision===p.rev&&
+    (item!==probeItem||(o.probeChannel??o.channel)===p.channel);
   const meter=p.meters?.['09-03']?.saved;
   const film=s.lab.links?.film,clip=s.lab.record?.clip;
   const img=s.lab.imaging?.frames?.findLast(f=>f.item===item&&matches(f.sample));
@@ -110,10 +118,10 @@ function evidence(s,item,p,pair){
 function begin(s,id,t,item){
   const p=device(s,item);
   if(t.mode){
-    const reason=obstacle(p);
+    const reason=obstacle(p,s);
     if(reason)return no(reason);
   }
-  const before=continuity(p);
+  const before=continuity(p,s);
   const {level,count}=settings(id,t);
   const control=structuredClone(p.durability?.control??before);
   s.lab.durability.running[id]={...settings(id,t),progress:0,item,serial:p.serial,
@@ -138,15 +146,18 @@ function settle(s,id,stopped){
   if(delta>0){
     // Clone rather than modifying the source wafer or frozen Phase V image.
     // The established P2 gap is also used by the electrical and MEA solvers.
-    if(failed)p.pattern={...p.pattern,fault:'open'};
-    p.rev++;
+    if(item===probeItem)wearPath(s,damage);
+    else{
+      if(failed)p.pattern={...p.pattern,fault:'open'};
+      p.rev++;
+    }
   }
-  const after=continuity(p);
+  const after=continuity(p,s);
   const tip=failed&&!p.durability?.failed;
-  const value=tip?'P2 opened':stopped?'Stopped':seeded?'Exposed':'Proof only';
+  const value=tip?(item===probeItem?'Path '+p.channel+' opened':'P2 opened'):stopped?'Stopped':seeded?'Exposed':'Proof only';
   const reading={kind:'Device durability',id,item,serial,revision:p.rev,seeded,level,
     delivered,unit:id==='14-11'?'h':'cycles',requested:job.count,stopped,hours:job.hours,
-    before,after,control,evidence,start,damage,failed,value};
+    before,after,control,evidence,start,damage,failed,value,...(item===probeItem?{probeChannel:p.channel}:{})};
   if(delta>0){
     const prior=p.durability;
     p.durability={damage,failed,control,hours:(prior?.hours??0)+(id==='14-11'?delivered:0),
@@ -165,7 +176,7 @@ export function operate(s,control,dir=1,held=[]){
     if(op!=='run')return no('Busy · RUN stops and records partial exposure');
     const reading=settle(s,id,true);
     delete d.running[id];
-    return {...yes(reading?.failed?'Open · inspect P2':'Exposure stopped'),reading};
+    return {...yes(reading?.failed?(item===probeItem?'Open · retest 09-03':'Open · inspect P2'):'Exposure stopped'),reading};
   }
   if(op==='level'||op==='count'){
     const values=op==='level'?f.levels:f.counts;
@@ -180,11 +191,11 @@ export function operate(s,control,dir=1,held=[]){
   if(!t.locked)return no('Close LOCK first');
   if(op==='mode'){
     if(!t.mode){
-      const reason=obstacle(device(s,item));
+      const reason=obstacle(device(s,item),s);
       if(reason)return no(reason);
     }
     t.mode=!t.mode;
-    return yes(t.mode?'SEED armed · RUN can fracture P2':'Proof · no permanent change');
+    return yes(t.mode?(item===probeItem?'SEED armed · RUN can open path '+s.lab.probe.channel:'SEED armed · RUN can fracture P2'):'Proof · no permanent change');
   }
   if(op==='run')return begin(s,id,t,item);
   return no('Unrecognized control');
@@ -195,7 +206,7 @@ export function hint(s,id,held=[]){
   if(d.running[id])return 'RUN to stop · '+Math.floor(100*d.running[id].progress)+'%';
   const p=device(s,item);
   if(!t.locked)return 'Pull LOCK to seat the device';
-  if(p.durability?.failed)return 'Open P2 · release LOCK and retest at 09-03';
+  if(p.durability?.failed)return item===probeItem?'Path open · verify at 09-03':'Open P2 · release LOCK and retest at 09-03';
   if(t.mode)return 'SEED armed · RUN can damage this board';
   if(t.last?.serial===p.serial&&t.last.revision===p.rev)return 'Release LOCK or arm SEED for another test';
   return 'RUN for a proof · pull SEED for damage';

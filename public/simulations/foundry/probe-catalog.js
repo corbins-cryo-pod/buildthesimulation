@@ -9,7 +9,7 @@ const names={
  '02':'SOI field|Isolation print|Trench|Fill|Planarity|Gate image|Thermal model|Interconnects|Stress balance|Via overlay|Clear vias|TiN sites|Protection|Front trenches|Back grind|Release|Wafer sort|Die support|Select bank|AP / LFP',
  '03':'Reticle|Lower dielectric|Ti / Au / Ti|Pattern traces|Insulate|Align windows|Open sites|Shank outline|Flip & support|Handle clear|BOX clear|Release check|Board attach|Wire bonds|Encapsulation|Plate witness|Map 64 paths|Acquisition',
  '04':'Assign field|Back mask|Lower PI|Pad windows|Metal stack|Local plating|Isolate nets|Upper PI|Outer contour|Open pads|Island recess|Breakthrough|4 connectors|Protect bases|Fold reference|Path check',
- '05':'Plan buses|Parylene|Transfer metal|Insulate|Open contacts|Actuator film|Free strip|Join flex|Interface film|Check paths|Cylinder fit',
+ '05':'Plan buses|Parylene|Transfer metal|Insulate|Open contacts|PEDOT sites|Free strip|Join flex|Actuator film|Check paths|Cylinder fit',
  '06':'Receive lattice|Count discs|Wire welds|Mount discs|Route leads|Mandrel sweep|Trace leads|Review',
  '07':'Define leads|Carrier|Base PI|Conductors|PI cover|Etch windows|Interface film|Separate|Fold over|Ceramic link|Terminate|Strain relief|Dry mapping',
  '09':'Identify revision|Allocate|Select fault|Loopback|Review output',

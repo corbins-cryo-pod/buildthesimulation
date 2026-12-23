@@ -52,7 +52,8 @@ export function display(api,base,id){
     if(cache===k&&d===previous)return;
     cache=k;previous=d;
     const p=device(s,item),{level,count}=settings(id,t);
-    const last=t.last,report=p&&last?.serial===p.serial&&last.revision===p.rev&&last.level===level&&
+    const probe=item==='rec-probe';
+    const last=t.last,report=p&&last?.serial===p.serial&&(!probe||last.probeChannel===p.channel)&&last.revision===p.rev&&last.level===level&&
       last.requested===count&&!job&&!t.mode?last:null;
     const seeded=job?.seeded??report?.seeded??t.mode;
     const part=job?.progress??(report?report.delivered/report.requested:0);
@@ -73,7 +74,7 @@ export function display(api,base,id){
     text(param,235,244,25,paper,198);
     let footer;
     if(p){
-      const now=continuity(p);
+      const now=continuity(p,s);
       const control=job?.control??p.durability?.control??now;
       const start=job?.start??report?.start??p.durability?.damage??0;
       const total=report?report.damage:Math.min(1,start+(seeded?exposure(p,id,level,n):0));
@@ -82,10 +83,10 @@ export function display(api,base,id){
       box(18,311,416,16,sea);
       if(total>0)box(18,311,416*total,16,total>=1?red:accent);
       if(start>0)box(16+416*start,306,3,26,paper);
-      const width=p.pattern.design.width+p.pattern.bias;
-      text(width+' µm track    /    '+p.pattern.nm+' nm film',18,356,24,cyan,420);
+      const width=probe?+p.widthUm.toPrecision(4):p.pattern.design.width+p.pattern.bias;
+      text(width+' µm track    /    '+(probe?p.thicknessNm:p.pattern.nm)+' nm film',18,356,24,cyan,420);
       box(453,64,297,307,well);
-      text(terminals(now.pair)+'     ·     P1–P2',469,90,24,paper,268);
+      text(probe?'Path '+p.channel+'  /  N1–2':terminals(now.pair)+'     ·     P1–P2',469,90,24,paper,268);
       box(468,109,266,2,sea);
       const pair=(a,b,y,col=paper)=>{
         text(a,468,y,22,muted,111);text(b,585,y,24,col,155);
@@ -93,13 +94,13 @@ export function display(api,base,id){
       pair('Twin',ohms(control.ohms),139);
       pair('Before',ohms((job?.before??report?.before??now).ohms),180);
       pair(job?'Pred.':'Now',ohms(job&&total>=1?null:now.ohms),221,total>=1||now.ohms===null?red:mint);
-      pair('P3–P4',ohms(now.other.ohms),262);
+      pair(probe?'N3–4':'P3–P4',ohms(now.other.ohms),262);
       box(468,285,266,2,sea);
       text((report?'LAST   /   ':'')+(seeded?'SEED':'PROOF'),468,311,25,accent,267);
-      const row=p.durability?.failed?tracePoint(p):p.coated?'Coated package':p.seam>=0?'Seam defect':'Uncoated';
+      const row=probe?'Selected trace model':p.durability?.failed?tracePoint(p):p.coated?'Coated package':p.seam>=0?'Seam defect':'Uncoated';
       text(row,468,347,22,p.durability?.failed?red:cyan,267);
       footer=job?'RUN stops · partial exposure is recorded':!t.locked?'Close LOCK to engage the fixture':
-        p.durability?.failed?'P2 OPEN   /   Inspect 12-01 · verify 09-03':
+        p.durability?.failed?(probe?'OPEN · 09-03 N1–2':'P2 OPEN   /   Inspect 12-01 · verify 09-03'):
         t.mode?'SEED    /    RUN can break the device':
         report?'Release LOCK or pull SEED to expose again':'RUN for proof · pull SEED to allow damage';
     }else{

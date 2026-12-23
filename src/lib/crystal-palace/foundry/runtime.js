@@ -1,3 +1,5 @@
+import {probeItem} from './device.js';
+import {probeCarrier} from './carrier.js';
 import * as durability from '../reliability/durability-scene.js';
 import * as materials from '../reliability/materials-scene.js';
 import * as register from '../reliability/register-scene.js';
@@ -34,7 +36,7 @@ const scenes={record,stage,print,service,gallery,micro,optics,volume,archive,dur
 const tether={record:'10-09',print:'06-07',service:'16-14'};
 const interfaceIds=Object.values(lab.domains).flatMap(d=>d.ids);
 
-function instruments(api,layer,film){
+function instruments(api,layer,film,makeSolid){
   // Construct each group only on its first visit. In particular a direct
   // entry to the array reader needs neither the foundry nor the packaging line.
   const drawers=new Map(),pending=[];
@@ -67,6 +69,7 @@ function instruments(api,layer,film){
     },
     enabled:id=>selected.includes(id)||(group==='record'&&id==='09-03'),
     item(id){
+      if(id===probeItem)return probeCarrier(makeSolid);
       const name=lab.owner(id);
       if(name==='imaging')return imagingGroup(group)?carrier(id):null;
       // A saved part may be on an imaging stage on the first visit, before
@@ -137,5 +140,5 @@ export function createFoundry(context){
     isPlug:id=>model.isPlug(id)||assembly.isLead(id)||lab.isLead(id),
     isJack:id=>model.isJack(id)||assembly.isJack(id)||lab.isJack(id),
     stationIds:[...new Set([...foundryIds,...assemblyIds,...interfaceIds])]
-  },(api,layer)=>instruments(api,layer,context.film),'Phase II');
+  },(api,layer)=>instruments(api,layer,context.film,context.probeSolid),'Phase II');
 }

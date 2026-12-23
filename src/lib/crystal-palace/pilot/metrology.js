@@ -153,7 +153,7 @@ function dock(h,stage,y){
 
 // Dimensions and joint offsets from 05-01/build-model.py. The stage parks
 // forward for access, then returns under the fixed transducer for a scan.
-function profilometer(api){
+export function profilometer(api){
   const h=hardware(),{box,text,disc,dark,steel,enamel,green,blue,glass,amber}=h;
   const p=joint(api.stations['05-01'],'DektakXT',.2165);
   const shell=proxy(p),hood=joint(p,'hood_hinge',0,.425,-.161);
@@ -237,7 +237,7 @@ function profilometer(api){
     open=move(open,target,dt,3.2);
     hood.rotation.x=-1.11701*open;
     tab.visible=open>.70;
-    const x=coupon ? (.5-scanX(s))*.1 : 0;
+    const x=coupon ? (q.probeX??(.5-scanX(s))*.1) : 0;
     // Lift before translating the sample toward the user.
     const retracted=tower.position.y>=.341, z=q.running||!retracted ? .057 : .113;
     stage.position.z=move(stage.position.z,z,dt,.50);

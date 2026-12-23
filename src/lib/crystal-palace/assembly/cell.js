@@ -211,6 +211,7 @@ export function cell(api){
         if(last&&saved&&saved!==panel.saved)panel.stroke=1;
         panel.saved=saved;
         panel.channel=getChannel(s,panel.id);
+        if(api.probe)continue;
         const q=readMeter(s,panel.id,held);
         panel.draw(panel.channel,moving?{...q,status:'invalid',value:'—',detail:'Carriage moving',curve:[]}:q);
       }

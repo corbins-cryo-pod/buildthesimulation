@@ -72,7 +72,7 @@ export function monitor(api,p,id){
     ctx.textAlign='left';ctx.textBaseline='alphabetic';
     box(0,0,768,432,ink);box(0,0,768,46,'#173241');
     text(id+'   /   '+scope.name,14,32,29,paper,400);
-    text(spec?spec.serial+'   ·   R'+spec.revision:'EMPTY',440,31,26,ice,305);
+    text(spec?spec.serial+'   ·   R'+spec.revision+(spec.channel?'   /   '+spec.channel:''):'EMPTY',440,31,26,ice,305);
     box(10,54,w,h,'#142934');
     if(!spec||!m.locked){
       text(spec?'Close the stage lock':'Load a carrier',35,135,34,paper,430);
@@ -83,7 +83,7 @@ export function monitor(api,p,id){
       text('Lens   Field',515,226,27);
       text(scope.dial+'   Adjust',515,281,27);
       text('Scan   Record',515,336,27);
-      text(m.last?'Last capture   /   '+m.last.serial+'   ·   '+m.last.mode:'Synthetic optical reference',15,413,26,ice,737);
+      text(spec?.fidelity??(m.last?'Last capture   /   '+m.last.serial+'   ·   '+m.last.mode:'Synthetic optical reference'),15,413,26,ice,737);
       c.refresh();return;
     }
     const r=measure(spec,id,m,power),v=r.view;

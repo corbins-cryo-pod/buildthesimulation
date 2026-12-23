@@ -53,7 +53,7 @@ function fit(s,id,loc,held){
   if(loc===homes[id])return ok('Parked');
   if(id==='scopeProbe'&&loc==='scopeCH1')return ok('Channel 1');
   if((id==='hi'||id==='lo')&&ports.includes(loc)){
-    if(loc.startsWith('tp')&&!seated(s,'board','09-03',held))return no('Seat board in the test jig');
+    if(loc.startsWith('tp')&&!seated(s,'board','09-03',held)&&!seated(s,'rec-probe','09-03',held))return no('Seat board in the test jig');
     return ok('Contact');
   }
   if(['a','b','trainer'].includes(id)&&loc===saw)

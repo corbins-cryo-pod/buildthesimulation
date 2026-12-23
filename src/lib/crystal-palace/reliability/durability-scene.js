@@ -410,6 +410,9 @@ export function build(api){
     };
   });
   const update=(s,held=[],dt=.016)=>{for(const draw of updates)draw(s,held,dt);};
-  update.ready=items=>support(items.get('board'),'board');
+  update.ready=items=>{
+    support(items.get('board'),'board');
+    support(items.get('rec-probe'),'rec-probe');
+  };
   return update;
 }

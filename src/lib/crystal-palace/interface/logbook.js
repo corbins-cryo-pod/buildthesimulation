@@ -61,11 +61,12 @@ function locator(s){
   const items=[['img-ref','Reticle'],['img-film','Film witness'],['a','Wafer A'],['b','Wafer B'],
     ['trainer','Practice wafer'],['die','Cut die'],['pkg','Carrier'],['board','Board'],['pr-plate','Print'],
     ['rec-ref','Array tile'],['img-data','Cartridge']];
+  if(s.lab.probe)items.unshift(['rec-probe','Probe']);
   return items.filter(([k])=>!consumed(s,k)).map(([k,label])=>{
     const slot=s.locations[k],id=stations[slot]??stationAt(slot)??slot.replace(/^pr-/,'');
     const desc=({'img-ref':'REF-100','img-film':s.lab.links.film?.serial??'No film linked',
       'pr-plate':s.lab.print.part?'PL-'+s.lab.print.part.serial:'Blank plate',
-      'rec-ref':'REF','img-data':s.lab.archive.saved.length+' saved'})[k]
+      'rec-ref':'REF','rec-probe':s.lab.probe?.serial,'img-data':s.lab.archive.saved.length+' saved'})[k]
       ??s.wafers[k]?.serial??s.assembly.serial;
     return [label,desc,'Go to '+id,id,k==='b'?'etch':null];
   });

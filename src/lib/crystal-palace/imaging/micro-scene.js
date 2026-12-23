@@ -394,7 +394,7 @@ export function build(api){
   // batched separately so the lock, XY slide and nosepiece move on their axes.
   const finish=paint('Enamel and hardware',0xffffff,.24,.375,{vertexColors:true});
   let h;
-  const banks=ids.map((id,i)=>{
+  const banks=ids.filter(id=>api.stations[id]).map((id,i)=>{
     if(!(i%2))h=palette(0xe3e5de,scopes[id].color);
     else h.band=paint('Scope trim',scopes[id].color,.19,.38);
     const p=api.stations[id],screen=monitor(api,chassis(h,p,id),id);
@@ -409,7 +409,7 @@ export function build(api){
       panel(m,dt,s.history?.at(-1),!!task);
       carriage(m,dt,task,m.locked?loaded(s,id,held):null);
       optics(m,dt,task);
-      screen(s,held);
+      if(!api.probe)screen(s,held);
     };
   });
   return (s,held=[],dt=.016)=>{for(const update of banks)update(s,held,dt);};

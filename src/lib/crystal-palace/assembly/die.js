@@ -629,6 +629,6 @@ function attach(api,id){
   };
 }
 export function die(api){
-  const stages=[saw(api),attach(api,'08-04'),attach(api,'08-05')];
+  const stages=['04-07','08-04','08-05'].filter(id=>api.stations[id]).map(id=>id==='04-07'?saw(api):attach(api,id));
   return (s,held=[],dt=.016)=>{for(const draw of stages)draw(s,held,dt);};
 }

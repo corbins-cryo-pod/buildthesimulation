@@ -1,3 +1,4 @@
+import {probeItem,selected,visibleSite} from '../foundry/device.js';
 import * as durability from '../reliability/durability.js';
 import * as materials from '../reliability/materials.js';
 import * as register from '../reliability/register.js';
@@ -28,6 +29,7 @@ for(const [name,d] of entries){
   for(const id of d.leads)leads.add(id);
   for(const id of d.jacks)jacks.add(id);
 }
+parts.set(probeItem,{name:'record',label:'Foundry probe carrier',home:'probe-stock'});
 for(const [id,[label,home]] of Object.entries(session.shared))parts.set(id,{name:'imaging',label,home});
 export const names=Object.fromEntries(Array.from(parts,([id,{label}])=>[id,label]));
 export const owner=id=>parts.get(id)?.name;
@@ -77,7 +79,7 @@ export function resetLab(s){
   // Keep the imaging archive independent of the recording run.
   const film=s.lab.links.film;
   for(const [name,d] of entries)if(!session.imagingGroup(name)&&!reliabilityGroup(name))s.lab[name]=d.initial();
-  for(const [id,part] of parts)if(!imagingPart(part.name)&&!reliabilityGroup(part.name))s.locations[id]=part.home;
+  for(const [id,part] of parts)if(id!==probeItem&&!imagingPart(part.name)&&!reliabilityGroup(part.name))s.locations[id]=part.home;
   s.lab.run++;
   s.lab.links={source:0,shield:false,isolated:false,service:true,probe:0,pattern:0,film};
   // A docked PCB stays in its socket. Only the latch resets.
@@ -96,7 +98,7 @@ export function resetReliability(s){
   // Finish the delivered part of an active exposure just as a physical
   // STOP does. The control event pins fractional time for deterministic replay.
   for(const [id,task] of Object.entries(s.lab.durability.running)){
-    if(task.item==='board'&&task.seeded)operate(s,'durability:'+id+':run');
+    if((task.item==='board'||task.item===probeItem)&&task.seeded)operate(s,'durability:'+id+':run');
   }
   withdraw(s,['dur-ref']);
   const run=(s.lab.durability.run??1)+1;
@@ -133,7 +135,7 @@ export function importFilm(s,film){
 }
 export function consumed(s,id){
   const group=owner(id);
-  return !!(s.lab&&group&&domains[group]?.consumed?.(s,id));
+  return id===probeItem?!s.lab?.probe:!!(s.lab&&group&&domains[group]?.consumed?.(s,id));
 }
 export function lift(s,id,held=[]){
   if(held.includes(id)||consumed(s,id))return no('Part already in use');
@@ -147,6 +149,7 @@ export function lift(s,id,held=[]){
 // Ring previews run every frame, so a readiness check must not clone or
 // rasterize the whole substrate. Only the final acquisition takes a snapshot.
 function prepared(s,id){
+  if(id===probeItem)return !!s.lab.probe;
   if(id==='img-film')return !!s.lab.links.film;
   if(id==='dur-ref')return !!s.lab.durability.reference;
   if(id==='board')return s.assembly.mounted;
@@ -162,12 +165,16 @@ export function place(s,id,slot,held=[],commit=true){
   const d=park?{access:()=>ok('Returned to rack')}:domains[group];
   if(stage&&reliabilityGroup(group)){
     // Shared devices retain the locks of their upstream instruments.
-    const shared=(id==='board'&&(group==='durability'||group==='sensory'))||
+    const shared=(id===probeItem&&group==='durability')||(id==='board'&&(group==='durability'||group==='sensory'))||
       (group==='sensory'&&(id==='rec-ref'||id==='dur-ref'));
     if(!slot.startsWith('img-')||(!shared&&owner(id)!==group))return no('Use the matching fixture');
     if(shared&&!prepared(s,id))return no('Mount the board before testing');
   }else if(!d||typeof slot!=='string'||(stage&&!session.imagingGroup(group)))return no('Use a marked socket');
   if(stage&&!reliabilityGroup(group)){
+    if(id===probeItem&&s.lab.probe&&!visibleSite(selected(s)))
+      return no('No mapped contact geometry for this path');
+    if(id===probeItem&&group==='volume'&&!(s.lab.probe?.thicknessNm>0))
+      return no('No film-depth model for this projection');
     if(slot.startsWith('data-')?id!=='img-data':!session.isSpecimen(id))return no('Use a compatible carrier');
     if(id!=='img-data'&&!prepared(s,id))return no('Finish this part before imaging');
   }else if(!stage&&id==='board'&&(slot!==boardDock||!s.assembly.mounted))return no('Use the mounted PCB at the array dock');
@@ -262,6 +269,7 @@ export function hint(s,id,held){
 export function inventory(s,held){
   const name=key(s.route),items=Object.keys(domains[name].items);
   if(name==='record'||name==='durability'||name==='sensory')items.unshift('board');
+  if(s.lab.probe&&(name==='record'||name==='durability'))items.unshift(probeItem);
   if(name==='sensory')items.push('rec-ref','dur-ref');
   if(session.imagingGroup(name)){
     const list=[...held,...session.specimens.filter(k=>session.isStage(s.locations[k])),'img-data','img-ref'];

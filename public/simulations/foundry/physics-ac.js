@@ -66,7 +66,15 @@ export function network(rows){
   for(const {i,j,pf} of mutual.values()){
     branches[i-1].push([j,0,pf]);branches[j-1].push([i,0,pf]);
   }
-  return {rows,adj,edges:[...edges.values()],branches};
+  const net={rows,adj,edges:[...edges.values()],branches};
+  // Keep the fabricated network intact for terminal-by-terminal stress tests.
+  // A crack in the final lead does not remove the original on-die coupling.
+  if(rows.some(c=>c.terminalWear))net.fabricated={...net,rows:rows.map(c=>{
+    if(!c.terminalWear)return c;
+    const {terminalWear:w,...base}=c;
+    return {...base,seriesOhm:w.originalOhm,open:w.originalOpen};
+  })};
+  return net;
 }
 function closure(net,ch){
  const ids=[ch],byId=new Map([[ch,0]]),links=[];
@@ -123,7 +131,32 @@ function column(diag,off){
  }
  return rhs;
 }
+// The same one-port reduction is used by the Palace meter. Model fatigue
+// after the die in the selected lead. Other ports retain their calibration
+// terminations. The unloaded driving-point impedance and the original
+// loaded transfer determine the change in gain. Noise in the added contact
+// is independent of the on-die sources and includes the input divider.
+function wornSample(net,comp,f,load,loaded){
+ const wear=net.rows[comp.ids[0]-1].terminalWear;
+ if(!wear)return sample(net.fabricated,comp,f,load,loaded);
+ if(wear.open)return {z:ground,h:ground,gain:0,phaseDeg:0,thermalOhm:0,coupling:0,partner:null,
+   budget:{interface:0,series:0,return:0,leakage:0,bridge:0}};
+ const base=sample(net.fabricated,comp,f,load,false).z;
+ const z=add(base,[wear.addedOhm,0]);
+ if(!loaded)return {z};
+ const source=sample(net.fabricated,comp,f,load,true);
+ const input=[1e-6/load.inputMeg,TAU*f*load.inputPf*1e-12],one=[1,0];
+ const divider=inv(add(one,mul(z,input)));
+ const correction=mul(add(one,mul(base,input)),divider),scale=power(correction);
+ const h=mul(source.h,correction),budget=source.budget;
+ for(const k of Object.keys(budget))budget[k]*=scale;
+ budget.series+=wear.addedOhm*power(divider);
+ return {z:mul(z,divider),h,gain:mag(h),phaseDeg:Math.atan2(h[1],h[0])*D,
+   thermalOhm:Object.values(budget).reduce((a,b)=>a+b,0),budget,
+   coupling:source.coupling*mag(correction),partner:source.partner};
+}
 function sample(net,comp,f,load,loaded){
+ if(net.fabricated)return wornSample(net,comp,f,load,loaded);
  const {ids,links}=comp,src=[],gIn=loaded?1e-6/load.inputMeg:0;
  const omegaPf=TAU*f*1e-12;
  const diag=ids.map(id=>{

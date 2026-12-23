@@ -1,6 +1,7 @@
 // Electrical teaching rack. All coefficients below are declared, idealized
 // fixture values. They are not calibrations of the instruments in the Palace.
 // Frequencies are Hz, voltages mV, currents mA, impedances Ω and phases degrees.
+import {selected,resistance} from '../foundry/device.js';
 import {electrical} from '../foundry/pattern.js';
 
 const tau=2*Math.PI;
@@ -59,6 +60,12 @@ export function sourcePoint(ohms,command,limit){
   const limited=Math.abs(command)>limit*ohms;
   return {mv:limited?Math.sign(command)*limit*ohms:command,
     ma:limited?Math.sign(command)*limit:ohms===0?0:command/ohms,limited};
+}
+
+// The route and the linked PCB use these exact dial detents and source law.
+export function dryPath(meter,ohms){
+  const [command,limit]=selectors['09-03'].map((q,i)=>q.values[meter.indices[i]]);
+  return {...dc('09-03',ohms,command,limit),command,limit};
 }
 
 function dc(id,r,command,limit){
@@ -164,7 +171,7 @@ export function operateMeter(s,control,step=1,held=[]){
     const live=readMeter(s,id,held);
     if(live.status==='invalid')return error(live.detail);
     const {saved,curve,...record}=live;
-    m.saved={...record,revision:s.assembly.rev,serial:s.assembly.serial,indices:[...m.indices]};
+    m.saved={...record,revision:live.revision??s.assembly.rev,serial:live.serial??s.assembly.serial,indices:[...m.indices]};
     return {ok:true,message:'Stored · '+live.value};
   }
   if(!['0','1'].includes(key))return error('Unknown dial');
@@ -184,8 +191,17 @@ function fixture(s,id,held){
   if(!hi||!lo||hi[1]!==lo[1]||hi[2]===lo[2])return blank('Use two terminals of the same fixture');
   const kind=hi[1];
   if(kind==='tp'){
-    if(held.includes('board')||loc.board!=='09-03')return blank('Seat the board at 09-03');
     const a=Number(hi[2])-1,b=Number(lo[2])-1;
+    if(loc['rec-probe']==='09-03'&&!held.includes('rec-probe')){
+      // Two isolated dry terminal pairs on the carrier. No invented
+      // cross-contact impedance or electrode–electrolyte measurement.
+      if((a^1)!==b)return blank('Use N1–2 or N3–4 on the probe adapter');
+      const p=s.lab.probe,q=selected(s,a>>1),ohms=resistance(q);
+      if(!q||q.kind!=='electrode'||ohms==null&&!q.open)return blank('No dry series model on this path');
+      return {fixture:'CH '+q.id+' · series Ω',a,b,ohms,serial:p.serial,revision:p.rev,
+        probeChannel:q.id,status:q.open?'open':ohms===0?'short':'ok'};
+    }
+    if(held.includes('board')||loc.board!=='09-03')return blank('Seat the board at 09-03');
     return {...terminalPair(s.assembly,a,b),fixture:'N'+hi[2]+'–N'+lo[2],a,b};
   }
   if(hi[2]>'2'||lo[2]>'2')return blank('Unknown terminals');

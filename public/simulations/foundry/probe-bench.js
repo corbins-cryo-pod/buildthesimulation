@@ -1,12 +1,12 @@
 import {stationDriver} from './probe-station.js';
 import {buildStation} from './probe-palace.js';
-import {automatic} from './probe-automatic.js';
+import {specimen,applyWear} from './probe-specimen.js';
 import {sweep,effects} from './physics.js';
-import {analyzer} from './physics-hardware.js';
+
 import {renderScope} from './physics-display.js';
-import {makeTool} from './probe-tools.js';
-import {makeProbeSolid} from './probe-solids.js';
-import {lines,solidSpec,modes,resolve} from './probe-catalog.js';
+
+import {stageSolid} from './probe-transport.js';
+import {lines,modes,resolve} from './probe-catalog.js';
 import {workflow,stage,complete,finished,receipt,guidance,nextIssue,advance,passport} from './probe-state.js';
 import {evaluate,paths,registration} from './probe-checks.js';
 export {lines,resolve,passport,workflow};
@@ -48,7 +48,7 @@ function monitor(c,line,s,land,held,scan,auto){
   write(line.label,30,43,'bold 36px Georgia',ivory,771);
   write(String(s.index+1).padStart(2,'0')+' / '+line.total,839,44,'bold 32px monospace',gold,154);
   const handling=auto.native?(auto.kind==='record'?'RECORD ONLY':auto.kind==='native'?'NATIVE FIXTURE':
-    receipt(x)?'STAGED · REVIEW':'STAGED AT INSTRUMENT'):modes[x.mode].toUpperCase();
+    auto.mount||'WORKPIECE FIXTURE'):modes[x.mode].toUpperCase();
   write(land.station+'   '+(x.fit.status==='incompatible'?'HOLD · FIXTURE MISMATCH':handling)+(land.relay?'   /   DESK RELAY':''),31,86,'bold 26px monospace',mint,700);
   write(['ORDER','SOURCE','LIMITS','ID TEST'][s.page]+'   '+(s.page+1)+'/4',763,86,'bold 24px monospace',ivory,230);
   rect(0,107,1024,8,'#cfbea2');rect(0,107,1024*(s.index+s.progress)/line.total,8,'#00856d');
@@ -66,7 +66,7 @@ function monitor(c,line,s,land,held,scan,auto){
   if(s.page===0){
     write(x.machine,32,212,'bold 28px Arial','#9b4526');
     paragraph(done?x.after:x.fit.status==='incompatible'?x.fit.reason:x.operation,255,3,30);
-    if(receipt(x)||auto.kind==='record')write(auto.native&&auto.kind==='staged'?'REVIEW     The probe remains on its rest.':'RECORD ONLY     No process is performed here.',34,391,'bold 29px Arial','#91401f');
+    if(receipt(x)||auto.kind==='record')write('RECORD ONLY     No process is performed here.',34,391,'bold 29px Arial','#91401f');
     else{
       for(let i=-3;i<=3;i++){
         const a=253+86*i;
@@ -77,7 +77,7 @@ function monitor(c,line,s,land,held,scan,auto){
     }
   }else if(s.page===1){
     paragraph(x.settings.map(([a,b])=>a+' · '+b).join('    /    '),218,4,28);
-    write(auto.native?'Probe model settings · separate from panel defaults':'Native reference only · no machine settings sent',32,393,'italic 28px Georgia','#95401e');
+    write(auto.native?'Process model · educational settings':'Native reference only · no machine settings sent',32,393,'italic 28px Georgia','#95401e');
   }else if(s.page===2){
     paragraph('Fit '+x.fit.status+' · '+x.limit,218,4,28);
     write(x.tool?.[1]||'Local capability unconfirmed',32,393,'bold 27px monospace','#95401e');
@@ -107,7 +107,7 @@ function scanner(line){
       clearTimeout(timer);
       if(s.physics.page!==4||s.preview)return;
       const {values,targets,channel,freq,load,knob}=s.physics;
-      const state={face:s.face,bank:s.bank,physics:{values:{...values},targets:{...targets},channel,freq,load,knob}};
+      const state={face:s.face,bank:s.bank,physics:{values:{...values},targets:{...targets},wear:s.physics.wear,channel,freq,load,knob}};
       const {id:family,branch,sites,total}=line;
       const finish=data=>{if(!disposed&&data.id===rev){output=data.result;refresh();}};
       if(typeof Worker==='undefined'||location.protocol==='file:')return output=sweep(line,state);
@@ -123,145 +123,31 @@ function scanner(line){
     close(){disposed=true;clearTimeout(timer);worker?.terminate();}
   };
 }
-function build(T,line,api,scan,driver){
-  const frame=new T.Group();frame.name='Probe workstation';
-  function box(p,w,h,d,x,y,z,col,metalness=.15){
-    const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:col,metalness,roughness:.4}));
-    o.position.set(x,y,z);p.add(o);return o;
-  }
-  const enamel=0x225359,brass=0xc59b55;
-  const foot=box(frame,.62,.904,.32,0,-.472,-.012,enamel);
-  const base=box(frame,.724,.042,.399,0,-.021,.003,0x234b4b);
-  box(base,.718,.005,.39,0,.022,0,0x638586);
-  box(frame,.693,.398,.034,0,.432,-.156,0x142e31);
-  box(frame,.704,.405,.013,0,.432,-.174,brass);
-  box(frame,.174,.21,.035,0,.1,-.156,enamel);
-  const c=api.screen(frame,'Read the probe order',0,.433,-.137,.665,.374);
-  c.width=1024;c.height=576;
-  const dock=api.slot(frame,'shelf','Park carrier',-.236,.018,.019);
-  const chuck=api.slot(frame,'chuck','Center nest',0,.018,.019);
-  for(const x of [-.236,0]){
-    box(frame,.185,.012,.139,x,.011,.019,0x102a2c);
-    for(const side of [-1,1])box(frame,.006,.01,.123,x+.089*side,.02,.019,brass);
-  }
-  const holder=new T.Group();holder.name='Serialized probe tray';dock.add(holder);
-  box(holder,.16,.009,.11,0,.0045,0,0x254543);
-  for(const sign of [-1,1]){
-    box(holder,.004,.012,.11,.079*sign,.006,0,brass);
-    box(holder,.156,.012,.004,0,.006,.054*sign,brass);
-  }
-  box(holder,.022,.003,.007,-.057,.012,.053,0xf8c391);
-  const updateAnalyzer=analyzer(T,line,frame,holder,api,box);
-  const carriage=frame.getObjectByName('Multiplexed contact carriage');
-  const slide=box(frame,.016,.024,.052,.11,.04,.019,brass);
-  let current,land,tool,head,solid,lastArt=-1,lastDisplay='',lastKeys='';
-  const keys={},deck=new T.Group();
-  function button(p,id,label,x,y,w,h,type='button',color=ivory){
-    const housing=box(p,w,.017,h,x,.012,-y,0x1d3431);
-    const face=document.createElement('canvas');face.width=270;face.height=100;
-    const map=new T.CanvasTexture(face);map.colorSpace=T.SRGBColorSpace;
-    const tag=new T.Mesh(new T.PlaneGeometry(w-.005,h-.004),new T.MeshBasicMaterial({map,toneMapped:false}));
-    tag.rotation.x=-Math.PI/2;tag.position.y=.009;housing.add(tag);
-    const collision=api.control(p,id,label,x,.019,-y,w,.021,h,type);
-    keys[id]=(str,col=color)=>{
-      const k=face.getContext('2d');
-      k.fillStyle=col;k.fillRect(0,0,270,100);k.fillStyle=ink;
-      k.font='bold '+(p===deck?66:54)+'px Arial';k.textAlign='center';k.fillText(str,135,p===deck?75:69,248);map.needsUpdate=true;
-    };
-    keys[id](label);return collision;
-  }
-  const rail=new T.Group();frame.add(rail);rail.position.set(0,.012,.202);rail.rotation.x=.68;
-  box(rail,.718,.025,.07,0,-.003,0,enamel);
-  const labels=[['prevProbe','‹ KIT'],['nextProbe','KIT ›'],['page','PAGE'],['lock','LOCK','lever',gold],['align','ALIGN','dial',mint],['run','RUN','button',gold],['next','NEXT ›','button',mint]];
-  labels.forEach(([id,title,type,col],i)=>button(rail,id,title,(i-3)*.1,0,.094,.06,type,col));
-  frame.add(deck);deck.name='Automatic operator';
-  deck.position.set(-.229,.098,-.063);deck.rotation.x=.96;
-  box(deck,.255,.024,.063,0,-.004,0,enamel);
-  box(frame,.227,.082,.012,-.229,.056,-.083,enamel);
-  for(const [i,[id,label]] of [['automatic','AUTO'],['autoOnce','ONE'],['autoRate','1×'],['manual','MAN']].entries()){
-    button(deck,id,label,(i-1.5)*.063,0,.061,.055,'button',i===0?mint:ivory);
-  }
-  const wing=new T.Group();frame.add(wing);wing.position.set(.248,.067,.004);wing.rotation.x=.55;
-  box(wing,.196,.024,.184,0,-.007,0,enamel);
-  button(wing,'fault','FAULT',-.046,.05,.086,.056);
-  button(wing,'select','ID +',.046,.05,.086,.056,'dial');
-  if(['02','03','09'].includes(line.id))button(wing,'face',line.id==='03'?'FACE':'BANK',-.046,-.021,.086,.053);
-  button(wing,'model','MODEL',.046,-.021,.086,.053,'button',gold);
-  return {
-    remount:true,
-    visit(s,stop,mapped){
-      land=stop;const row=mapped.revisedFootprints.stations[stop.station];
-      api.stations[stop.station].add(frame);frame.position.set(0,.916-row[6],row[3]-.154);
-      foot.visible=row[6]<.3;
-      const x=stage(line,s);
-      if(current!==x){
-        recycle(tool?.group);tool=makeTool(T,x.fit.status==='incompatible'?{...x,mode:'review'}:x);chuck.add(tool.group);head=tool.group.getObjectByName('Tool head');current=x;
-      }
-      lastDisplay='';
-    },
-    enabled:id=>land?.station===id,
-    travel:id=>['prevProbe','nextProbe','next','log'].includes(id),
-    gate:()=>null,
-    item:()=>({group:holder,gripShape:new T.BoxGeometry(.158,.035,.109),update(s){
-      if(lastArt===(s.preview?line.total:s.history.length))return;
-      recycle(solid);lastArt=s.preview?line.total:s.history.length;
-      solid=makeProbeSolid(T,solidSpec(line,lastArt));solid.position.y+=.012;holder.add(solid);
-    }}),
-    update(s,held,dt){
-      const auto=driver.status(s),paused=auto.mode==='paused';
-      // The shared grip layer reparents at arrival. Until then interpolate
-      // from the occupied seat, keeping the carrier level above its guides.
-      const travel=auto.phase==='load'?1:auto.phase==='park'?-1:0;
-      const u=auto.portion,t=u*u*(3-2*u);
-      const ramp=x=>{const v=Math.max(0,Math.min(1,x));return v*v*(3-2*v);};
-      // Clear the registration jaws, pass in front of the rear posts and
-      // sight tubes, then drop vertically. Retract the pickup and tool first.
-      const edge=travel?Math.min(u,1-u):0;
-      const clearance=ramp(edge/.13);
-      if(!held.length){
-        const rise=.021*ramp((edge-.08)/.14),forward=.041*ramp((edge-.13)/.14);
-        holder.position.set(travel*.236*ramp((u-.26)/.48),rise,forward);
-      }
-      updateAnalyzer(s,paused?0:dt);
-      carriage.position.z=.068*clearance;
-      tool.update(s.progress,s.locked,s.running);
-      if(head)head.position.y+=19*clearance;
-      const lever=api.travel('lock')??0;
-      const latch=auto.phase==='lock'?t:auto.phase==='free'?1-t:lever?Math.abs(lever):Number(s.locked);
-      slide.position.x=.107-.02*latch;
-      slide.position.y=.041-.016*latch;
-      const a=s.physics;
-      const status=[auto.caption,a.page,a.down,a.knob,a.channel,a.step,a.freq,a.load,JSON.stringify(a.values),JSON.stringify(a.targets),s.preview,s.index,s.history.length,s.seat,s.locked,s.offset,s.ack,s.page,s.traceBack,s.face,s.fault,s.bank,Math.round(s.progress*50),s.running,held.length].join('/');
-      if(status!==lastDisplay){
-        const lot=scan.data(s,status,()=>{lastDisplay='';});
-        monitor(c,line,s,land,held,lot,auto);lastDisplay=status;
-      }
-      const flags=[s.page,a.page,s.history.length,auto.mode,auto.rate,s.preview,s.index,s.locked,s.running,s.ack,s.fault>0].join('/');
-      if(flags!==lastKeys){
-        keys.automatic(paused?'RESUME':auto.mode==='running'?'PAUSE':'AUTO',auto.mode==='running'?gold:mint);
-        keys.autoRate(auto.rate+'×');
-        keys.select(s.page===4&&!a.page?'EVENT':'ID +');
-        keys.manual('MAN',auto.mode==='manual'?gold:ivory);
-        keys.page(s.page===4&&!a.page?'SOURCE':s.history.length&&(finished(line,s)&&a.page||!a.page&&!s.page)?'CHANGES':'PAGE');
-        keys.model(s.preview?'BACK':'MODEL',s.preview?mint:gold);
-        keys.lock(s.locked?'FREE':finished(line,s)&&a.page===2?'RETEST':'LOCK',s.locked?mint:gold);
-        keys.run(s.running?auto.mode==='manual'?'STOP':'PAUSE':receipt(current)?'FILE':'RUN',s.running?'#f59b72':gold);
-        keys.align(receipt(current)?s.ack?'ACK ✓':'ACK':'ALIGN');
-        keys.fault(s.fault?'CLEAR':'FAULT',s.fault?'#f6a47a':ivory);lastKeys=flags;
-      }
-    }
-  };
+export function makeSolid(T,key,packet){
+  const line=resolve(key);
+  if(!line||line.key!==key)return null;
+  return stageSolid(T,line,line.total,packet?.fabrication,null,false).solid;
 }
+
 export function makeBench(T,createWorkbench,context,line){
   const root=new T.Group();context.root.add(root);
   const scan=scanner(line),native=context.native;
-  const driver=native?stationDriver(line,native):automatic(line);
+  const driver=stationDriver(line,native,context.phaseFixtures);
   let accessory;
-  const b=createWorkbench({...context,root,cover:native?()=>{}:context.cover},driver.model,
-    (api,layer)=>native?(accessory=buildStation(T,line,api,layer,driver,scan,monitor)):build(T,line,api,scan,driver),'Probes');
+  const b=createWorkbench({...context,root,cover:(id,visible)=>context.cover(id,!!visible&&driver.display().phase)},driver.model,
+    (api,layer)=>(accessory=buildStation(T,line,api,layer,driver,scan,monitor,context.phaseFixtures)),'Probes');
   const playback=()=>driver.status(b.experiment());
   return Object.create(b,Object.getOwnPropertyDescriptors({
     line,playback,
+    handoff(){
+      const s=b.experiment();
+      if(!finished(line,s)||s.locked||s.seat!=='shelf'||s.preview||s.physics.down||
+        b.holding||playback().mode!=='manual'||driver.idle(s))return null;
+      return {...specimen(line,s),fabrication:s.history.at(-1).fabrication};
+    },
+    applyWear(w){
+      if(w&&applyWear(line,b.experiment(),w))b.save();
+    },
     get nativeControls(){return !!native&&driver.manual(b.experiment());},
     control(key){
       const result=driver.control(b.experiment(),key,b.holding?['fixture']:[]);

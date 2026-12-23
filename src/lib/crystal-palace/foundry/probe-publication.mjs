@@ -8,7 +8,7 @@ const root=join(process.cwd(),'public','simulations','foundry');
 const stems=[
   'probe-palace','probe-station','probe-native-map','probe-transport','cleanroom-workpiece-3d',
   'probe-bench','probe-automatic','probe-state','probe-catalog','probe-checks',
-  'probe-gaps','probe-register','probe-solids','probe-tools',
+  'probe-gaps','probe-register','probe-solids','probe-specimen','probe-drawer','probe-adapter',
   'physics','physics-64d','physics-ac','physics-display','physics-films','physics-hardware',
   'physics-peripheral','physics-silicon','physics-worker',
   'cleanroom-64d-artwork','cleanroom-data','cleanroom-device-profiles-3d','cleanroom-flex',

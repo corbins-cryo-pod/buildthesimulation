@@ -181,6 +181,7 @@ function ecog(line,p,items){
        !branches?'Pad branches open':branches<3&&'Lost pad branch',leak.leakOhm&&'Lead leak',
        !area?'Covered site':area<.9999&&'Reduced aperture'),
      detail:{diameterUm:d,offsetUm:offset,branches,padOverlap,bank:connector,
+       ...(!ref?{xUm:x*1000,yUm:y*1000}:{}),widthUm:width,
        goldOhm:width?rLine:0,transitionOhm:branches&&width?rCross:0,accessOhm:rs,foldStrainPct:strain*100}};
  });
  const returns=channels.filter(x=>x.kind==='reference'), wires=count(returns,x=>!x.open);

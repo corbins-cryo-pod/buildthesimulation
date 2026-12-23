@@ -30,8 +30,7 @@ const visits={
     free:'holder offload take',park:'holder swing lift latch'},
   '03-03':{mode:'witness',load:'release door index cover holder load',lock:'gauge holder cover',
     run:'turn',free:'cover holder unload take',park:'holder cover door'},
-  '03-07':{mode:'witness',load:'proof left right head inspect',lock:'slide lower',run:'check',
-    free:'remove take',park:'slide left right head'},
+  '03-07':{mode:'witness',load:'proof left right head inspect',park:'left right head'},
   '03-08':{mode:'witness',load:'authorize lid observe',lock:'lid cover',run:'inspect',park:'cover'},
   '03-12':{mode:'witness',load:'inspect-window visor',lock:'visor',run:'check'},
   '04-01':{mode:'witness',load:'permit hoist observe',lock:'hoist jaws',run:'measure',free:'jaws'},
@@ -205,7 +204,9 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
     detach();id=station;
     if(!Object.hasOwn(visits,id))error='No verified instrument exercise for '+id;
     else try{
-      plan=commandsFor(id);
+      // An added holder uses the installed housing only. A legacy
+      // exercise on its own example must never run on behalf of this part.
+      plan=info?.kind==='fixture'&&!['09-02','10-13'].includes(id)?null:commandsFor(id);
       inputs=params;
       if(id==='03-03'&&info?.kind==='native'){
         const i=plan.findIndex(op=>op.command==='load');
@@ -227,7 +228,7 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
       ...geometry()};
   }
   function panel(){
-    if(!run||error)return false;
+    if(!run||error||!plan)return false;
     open({stationId:id,label:run.title,recall:true});
     return true;
   }
@@ -309,6 +310,7 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
     }catch(reason){fail(r,reason);}
   }
   function step(phase,key){
+    if(!plan)return {ok:false,done:false,message:'Use the installed workpiece fixture'};
     const target=phases.indexOf(phase==='test'?'run':phase);
     if(error||!run?.ready||target<0||key==null)return {ok:false,done:false,
       message:error||(!run?.ready?'Instrument is not ready':'Unknown instrument phase')};

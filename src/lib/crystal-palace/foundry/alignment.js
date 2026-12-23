@@ -390,9 +390,9 @@ function build(api,id,front,laser){
 }
 
 export function alignment(api){
-  const contact=build(api,'02-01',.5075,false),writer=build(api,'02-03',.6805,true);
+  const contact=api.stations['02-01']&&build(api,'02-01',.5075,false),writer=api.stations['02-03']&&build(api,'02-03',.6805,true);
   return (s,held,dt)=>{
-    contact(s,held,dt);
-    writer(s,held,dt);
+    contact?.(s,held,dt);
+    writer?.(s,held,dt);
   };
 }

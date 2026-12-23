@@ -1,12 +1,14 @@
 // The installed device and its live mirror remain owned by the Palace.
 // Only the traveller, two rests and the portable test strip move with us.
 import {createProbeTransport} from './probe-transport.js';
-import {nativePose,nativeTarget} from './probe-native-map.js';
+import {nativePose} from './probe-native-map.js';
+import {createDrawer,drawerName,supportsDrawer} from './probe-drawer.js';
+import {createAdapter,adapterName,paintProbe} from './probe-adapter.js';
 import {analyzer} from './physics-hardware.js';
 import {receipt} from './probe-state.js';
 
 const ink='#142f30',paper='#fff5de',brass='#ffd085',mint='#9ee7d5';
-export function buildStation(T,line,api,layer,driver,scan,monitor){
+export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
   const enamel=0x254848,metal=0xc49b59;
   const paints=new Map();
   function box(parent,w,h,d,x,y,z,color,metalness=.22){
@@ -73,13 +75,15 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
   ];
   const aux=[['fault','FAULT'],['select','ID +','dial'],['model','MODEL']];
   if(['02','03','09'].includes(line.id))aux.push(['face',line.id==='03'?'FACE':'BANK']);
+  let linkHit;
   function button(p,[id,label,mode='button'],x,y,w,h){
     const cap=box(p,w,h,.011,x,y,.005,0x111e1f);
     const face=document.createElement('canvas');face.width=288;face.height=116;
     const map=new T.CanvasTexture(face);map.colorSpace=T.SRGBColorSpace;
     const tag=new T.Mesh(new T.PlaneGeometry(w-.004,h-.003),new T.MeshBasicMaterial({map,toneMapped:false}));
     tag.position.z=.0057;cap.add(tag);
-    api.control(p,id,label,x,y,.009,w,h,.015,mode);
+    const hit=api.control(p,id,label,x,y,.009,w,h,.015,mode);
+    if(id==='handoff')linkHit=hit;
     labels[id]=(name,color=paper)=>{
       const c=face.getContext('2d');c.fillStyle=color;c.fillRect(0,0,288,116);
       c.fillStyle=ink;c.font='bold 73px Arial';c.textAlign='center';c.fillText(name,144,85,262);
@@ -91,34 +95,49 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
   const buttons=keys.map((key,i)=>button(deck,key,(i%4-1.5)*.081,-.05-.043*Math.floor(i/4),.078,.039));
   box(meter,.32,.05,.019,0,-.053,-.01,enamel);
   aux.forEach((key,i)=>button(meter,key,(i-(aux.length-1)*.5)*.078,-.053,.074,.037));
-  const marker=new T.Mesh(new T.TorusGeometry(.022,.002,6,32),new T.MeshBasicMaterial({color:0xffbd66,toneMapped:false}));
-  marker.name='Instrument landmark';frame.add(marker);
+  const link=button(deck,['handoff','LINK'],.122,.162,.078,.036);
+  const fixture=part(frame,'Active instrument');
+  const drawer=createDrawer(T,frame,api,box,part);
+  const adapter=createAdapter(T,frame,api,box,part);
+  const article=transport.item.group.getObjectByName('Current article');
+  const paint=(...args)=>paintProbe(line,...args);
+  let shared,owner;
   const world=new T.Matrix4(),inverse=new T.Matrix4(),local=new T.Matrix4();
   const q=new T.Quaternion(),v=new T.Vector3(),one=new T.Vector3(1,1,1),focus=new T.Vector3();
   const cart=new T.Matrix4(),approach=new T.Matrix4(),r=new T.Euler();
   let land,last='',lastKeys='',lastLabel='',spread=0;
-  function place(s,display,a){
+  function place(s,display,a,dt){
     const {info,root,group,step,insertion:u}=display;
-    marker.visible=false;
     frame.updateWorldMatrix(true,false);
     inverse.copy(frame.matrixWorld).invert();
     right.updateMatrix();cart.copy(right.matrix);
     cart.decompose(chuck.position,chuck.quaternion,chuck.scale);
-    chuck.userData.staged=true;
-    if(!group||!root)return;
+    chuck.userData.surface=true;
+    const socket=adapter(s,display,article);
+    const inDrawer=drawer(s,display,a,dt,chuck);
+    const moving=shared?.draw(s,display,dt,article)??false;
+    driver.motion(moving);
+    if(info.kind==='fixture'){
+      if(inDrawer)return;
+      const seat=shared?.seat||socket;
+      if(!seat)throw Error('No fixture for '+info.id);
+      seat.updateWorldMatrix(true,false);
+      local.multiplyMatrices(inverse,seat.matrixWorld).decompose(v,q,one);one.set(1,1,1);
+      const ease=x=>{const p=Math.max(0,Math.min(1,x));return p*p*(3-2*p);};
+      const p=ease((u-.12)/.77);
+      // Move in free space first. Approach along the socket normal after
+      // clearing the rim. A closed objective cannot be entered from above.
+      const y=chuck.position.y;
+      chuck.position.lerp(v,p);
+      chuck.position.y=y+(v.y-y)*ease(u/.65)+.051*ease(u/.17)*(1-ease((u-.29)/.6));
+      chuck.quaternion.slerp(q,p);
+      return;
+    }
+    if(info.kind!=='native'||!group||!root)return;
     group.updateWorldMatrix(true,false);root.updateWorldMatrix(true,false);
     world.multiplyMatrices(group.matrixWorld,root.matrixWorld);
     local.multiplyMatrices(inverse,world);
-    if(info.kind!=='native'){
-      if(info.target&&!receipt(step)&&!s.preview){
-        marker.position.fromArray(nativeTarget(info,root)??info.target).applyMatrix4(local);
-        marker.lookAt(frame.getWorldPosition(focus).setY(land.y+1.44));
-        marker.translateZ(.023);
-        marker.visible=true;
-      }
-      return;
-    }
-    if(!u){driver.pose();return;}
+    if(!u){driver.pose([],info.hideNodes);return;}
     // First lift clear of the right-hand guide. Follow the authored path
     // only after reaching its entry pose. Reverse the same path to unload.
     const pose=nativePose(step,Math.max(0,(u-.28)/.72),land.station,root);
@@ -127,23 +146,20 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
     local.multiply(approach).decompose(v,q,one);one.set(1,1,1);
     const t=Math.min(1,u/.28),p=t*t*(3-2*t);
     chuck.position.lerp(v,p);chuck.position.y+=.085*Math.sin(Math.PI*p);
-    chuck.quaternion.slerp(q,p);chuck.userData.staged=false;
+    chuck.quaternion.slerp(q,p);chuck.userData.surface=false;
   }
   function displayIndex(s,a,info,root){
     const title=s.preview?'MODEL   /   ENLARGED VIEW':
-      a.problem?'HOLD  /  PANEL TO RETRY':info.id+'   /   '+(info.kind==='record'?'RECORD ONLY':receipt(driver.display().step)?'STAGED  /  REVIEW':
-        info.kind==='native'?'NATIVE FIXTURE':'STAGED BESIDE INSTRUMENT');
+      a.problem?'HOLD  /  RETRY':info.id+'  /  '+a.mount.toUpperCase();
     const note=s.preview?'BACK restores your workpiece':a.problem||
-      (info.kind!=='record'&&info.id==='01-01'?'Console uses a two-contact sample':null)||
-      (info.kind!=='record'&&info.id==='05-07'?'The probe tips touch a reference resistor':null)||
-      (info.targetLabel&&root&&!receipt(driver.display().step)?'Ring · '+info.targetLabel:info.reason);
+      (info.kind==='fixture'?(shared?info.title:supportsDrawer(info.id)?drawerName(info.id):adapterName(info.id)):info.reason);
     const value=title+note+s.serial+a.commands;
     if(value===lastLabel)return;lastLabel=value;
     const c=index.getContext('2d');
     c.fillStyle=ink;c.fillRect(0,0,1024,216);
     c.font='bold 52px Arial';c.fillStyle=brass;c.fillText(title,24,62,976);
     c.font='41px Arial';c.fillStyle=paper;c.fillText(note,24,124,976);
-    c.fillStyle=mint;c.font='bold 38px monospace';c.fillText(s.serial+'   /   '+a.commands+' PANEL ACTIONS',24,186,976);
+    c.fillStyle=mint;c.font='bold 38px monospace';c.fillText(s.serial+'   /   '+a.commands+' ACTIONS',24,186,976);
     index.refresh();
   }
   return {
@@ -151,9 +167,14 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
     visit(s,stop){
       land=stop;frame.position.set(stop.x,stop.y,stop.z);frame.rotation.y=stop.yaw;
       driver.visit(s,stop);last=lastKeys=lastLabel='';
+      const display=driver.display(),id=display.phase?display.info.id:null;
+      if(owner!==id){
+        shared?.dispose();owner=id;
+        shared=id?fixtures.create(api,fixture,id,paint):null;
+      }
     },
     enabled:id=>land?.station===id,
-    travel:id=>['prevProbe','nextProbe','next','log'].includes(id),
+    travel:id=>['handoff','prevProbe','nextProbe','next','log'].includes(id),
     occluded:driver.occluded,gate:()=>null,item:()=>transport.item,
     update(s,held,dt){
       const display=driver.display(),{info,step,root}=display,a=driver.status(s);
@@ -162,13 +183,20 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
       // uninterrupted view of the machine and the workpiece in transit.
       const open=a.mode==='manual'?0:1;
       spread+=(open-spread)*(1-Math.exp(-8*elapsed));
-      deck.position.x=-.362-.128*spread;
-      meter.position.x=.357+.128*spread;
+      // Keep the Summit levers, source dial and sweep key in clear sight
+      // from both eye heights, even with the transfer stands in manual mode.
+      const wide=shared&&(info.id==='05-07'||info.id==='09-03');
+      const reachX=wide?.48:.362+.078*spread;
+      deck.position.x=-reachX;meter.position.x=reachX;
+      deck.position.z=meter.position.z=wide?-.669:-.60-.086*spread;
+      deck.scale.setScalar(wide?.87:1);meter.scale.copy(deck.scale);
       deck.rotation.y=.55+.14*spread;meter.rotation.y=-deck.rotation.y;
       reach(0,left,deck,-.118);reach(1,right,meter,-.055);
-      place(s,display,a);
+      link.visible=s.history.length===line.total;
+      linkHit.visible=link.visible;
+      place(s,display,a,elapsed*(a.mode==='running'?a.rate:1));
       transport.update(s,held,a,elapsed);
-      const closed=s.locked&&info.kind!=='native';
+      const closed=s.locked&&info.kind==='record';
       for(const jaw of jaws){
         const limit=Math.min(.109,Math.max(.033,(transport.item.group.getObjectByName('Current article')?.userData.width||.2)/2+.007));
         const x=closed?limit:.11;
@@ -180,7 +208,7 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
       displayIndex(s,a,info,root);
       const b=s.physics;
       const state=[a.caption,s.serial,s.page,s.index,s.history.length,s.seat,s.locked,s.ack,s.offset,s.preview,s.fault,s.face,
-        s.bank,s.traceBack,s.running,Math.round(s.progress*50),held.length,b.knob,b.channel,b.page,b.step,b.freq,b.load,b.down,JSON.stringify(b.values),JSON.stringify(b.targets)].join('/');
+        s.bank,s.traceBack,s.running,Math.round(s.progress*50),held.length,b.wear?.revision,b.knob,b.channel,b.page,b.step,b.freq,b.load,b.down,JSON.stringify(b.values),JSON.stringify(b.targets)].join('/');
       if(state!==last){
         const lot=scan.data(s,state,()=>{last='';});
         monitor(panel,line,s,land,held,lot,{...a,native:true,caption:a.mode==='manual'&&!a.problem?driver.model.hint(s,land.station,held):a.caption});
@@ -194,11 +222,11 @@ export function buildStation(T,line,api,layer,driver,scan,monitor){
         labels.align(receipt(step)?s.ack?'ACK ✓':'ACK':'ALIGN',mint);
         labels.run(s.running?a.mode==='manual'?'STOP':'PAUSE':receipt(step)?'FILE':'RUN',brass);
         labels.select(s.page===4&&!b.page?'EVENT':'ID +');labels.fault(s.fault?'CLEAR':'FAULT');
-        labels.model(s.preview?'BACK':'MODEL',brass);labels.panel('PANEL',mint);
+        labels.model(s.preview?'BACK':'MODEL',brass);labels.panel(info.kind==='native'||['09-02','10-13'].includes(info.id)?'PANEL':'READ',mint);
         labels.page(!s.page&&s.history.length&&!b.page?'CHANGES':'PAGE');
         lastKeys=flags;
       }
     },
-    dispose:transport.dispose
+    dispose(){shared?.dispose();transport.dispose();}
   };
 }

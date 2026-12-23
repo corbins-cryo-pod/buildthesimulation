@@ -25,7 +25,7 @@ const objectives=[5,10,20,40,80];
 const mod=(n,count)=>(n%count+count)%count;
 const round=n=>Math.round(n*10000)/10000;
 const yes=message=>({ok:true,message}),no=message=>({ok:false,message});
-const key=spec=>JSON.stringify([spec.item,spec.serial,spec.revision]);
+const key=spec=>JSON.stringify(spec.channel?[spec.item,spec.serial,spec.revision,spec.channel]:[spec.item,spec.serial,spec.revision]);
 export function initial(){
   return {running:{},register:{},scopes:Object.fromEntries(ids.map(id=>[id,{
     locked:false,fine:false,x:0,y:0,z:0,lens:0,mode:0,marks:[],source:null,last:null

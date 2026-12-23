@@ -40,12 +40,22 @@ export function inputs(line,s,standard=false){
  }
  return p;
 }
-function check(line,data,stage=line.total){
+// Prior cuff saves assigned the drive coating at 6 and site coating at 9.
+// Validate filed inputs in their original order. All new operations follow
+// the source sequence, without changing previously filed experiments.
+function filingStage(line,s,k){
+ if(line.id==='05'&&s?.history[5]?.title==='Actuator film'&&s.history[s.index]&&s.history[s.index].channel===undefined){
+   if(k.key==='drive')return 6;
+   if(k.key==='coverage')return 9;
+ }
+ return k.stage;
+}
+function check(line,data,stage=line.total,s){
  if(!data||typeof data.values!=='object'||!data.values||Array.isArray(data.values)||
    typeof data.targets!=='object'||!data.targets||Array.isArray(data.targets))return false;
  const {knobs,n}=setup(line);
  for(const [name,value] of Object.entries(data.values)){
-   const k=knobs.find(x=>x.key===name&&x.stage<=stage);
+   const k=knobs.find(x=>x.key===name&&filingStage(line,s,x)<=stage);
    if(!k||!Number.isFinite(value)||value<k.min||value>k.max||value===k.nominal||
      Math.abs((value-k.min)/k.step-Math.round((value-k.min)/k.step))>1e-6||
      (k.local&&!integer(data.targets[name],1,n)))return false;
@@ -63,23 +73,26 @@ export function intact(line,r){
  for(const rec of r.history){
    if(rec.fabrication===undefined){if(recorded)return false;continue;}
    recorded=true;
-   if(!check(line,rec.fabrication,rec.ordinal))return false;
    const at={history:r.history,index:rec.ordinal-1,physics:rec.fabrication};
+   if(!check(line,rec.fabrication,rec.ordinal,at))return false;
    if(JSON.stringify(committed(line,at))!==JSON.stringify(rec.fabrication))return false;
  }
  if(a===undefined)return !recorded;
+ if(a?.wear!==undefined&&(r.history.length!==line.total||!validWear(line,r.serial,a.wear)))return false;
  if(!check(line,a)||!validTest(line,a)||!inside(a.knob,knobs.length)||!inside(a.page,6)||!inside(a.step,steps.length)||
    typeof a.down!=='boolean'||a.down&&(!r.locked||r.running)||!Array.isArray(a.tests)||a.tests.length>20||
    !inside(a.recall??0,Math.max(1,a.tests.length)))return false;
  if(r.history.length>r.index&&recorded&&JSON.stringify(committed(line,r))!==JSON.stringify(r.history.at(-1).fabrication))return false;
  return a.tests.every(t=>validTest(line,t)&&check(line,t)&&integer(t.stage,1,r.index+1)&&
+   (t.wear===undefined||t.stage===line.total&&a.wear&&validWear(line,r.serial,t.wear)&&t.wear.revision<=a.wear.revision)&&
    (t.face==='top'||line.id==='03'&&t.face==='bottom')&&(t.bank===0||['02','09'].includes(line.id)&&t.bank===1));
 }
 export function forecast(line,s,standard=false){
- const p=inputs(line,s,standard),key=JSON.stringify(p);
+ const p=inputs(line,s,standard),wear=standard?null:s.physics.wear;
+ const key=JSON.stringify([p,wear]);
  const {models,layout}=setup(line);
  if(!models.has(key)){
-   const body=families[line.id].simulate(line,p,line.id==='03'?paths(line,s.face):layout);
+   const body=simulate(line,p,line.id==='03'?paths(line,s.face):layout,wear);
    const net=network(body.channels);
    const alerts=body.channels.filter(c=>c.open||c.flags.length||net.adj[c.channel-1].length).length;
    if(models.size>=3)models.delete(models.keys().next().value);
@@ -108,7 +121,8 @@ export function committed(line,s){
  // layer is a simulated revision. No previous operation is ever rewritten.
  const a=s.physics,values={},targets={},rework=[];
  const prior=s.history[s.index-1]?.fabrication;
- for(const {key,stage,local} of setup(line).knobs){
+ for(const k of setup(line).knobs){
+   const {key,local}=k,stage=filingStage(line,s,k);
    if(stage>s.index+1)continue;
    if(Object.hasOwn(a.values,key)){
      values[key]=a.values[key];
@@ -132,12 +146,12 @@ export function actuate(line,s,key,dir,held){
  }
  const {knobs,n}=setup(line),{k,val,amount}=setting(line,s);
  if(key==='contactTest'){
-   if(!s.locked)return result(false,'Center and lock the carrier first');
+   if(!s.locked)return result(false,'Lock the carrier on the right chuck first');
    a.down=!a.down;
    if(a.down){a.page=2;return result(true,'Fixture engaged · scan channels');}
    const {channel,freq,load,values,targets}=a;
    a.recall=0;
-   a.tests.push({stage:s.index+1,face:s.face,bank:s.bank,channel,freq,load,values:{...values},targets:{...targets}});
+   a.tests.push({stage:s.index+1,face:s.face,bank:s.bank,channel,freq,load,values:{...values},targets:{...targets},...(a.wear?{wear:a.wear}:{})});
    if(a.tests.length>20)a.tests.shift();
    return result(true,'Test captured · contact lifted');
  }
@@ -180,6 +194,7 @@ export function report(line,s,full=false){
  return {
   revision:2,captureBasis:'Saved settings are evaluated using the current solver revision.',scope:'Reduced-order endpoint sensitivity at the indicated settings. Earlier stops project unmade layers. No calibrated yield or clinical prediction.',
   basis:s.history.length===line.total&&s.history.at(-1)?.fabrication?'Final model':'Forecast including defaults and planned adjustments',
+  ...(s.physics.wear?{wear:s.physics.wear}:{}),
   controls:setup(line).knobs,inputs:model.p,metrics:model.metrics,assumptions:model.assumptions,holds:model.holds,
   fixture:{...loadDefaults,inputMeg,hz,sourceUvRms:100,noiseBandHz:[300,7000]},
   ...(full?{
@@ -205,7 +220,7 @@ export function sweep(line,s){
  if(k.local)input.targets[k.key]=at;
  const ids=line.id==='03'?paths(line,s.face):setup(line).layout;
  const points=[...values].sort((x,y)=>x-y).map(value=>{
-   const b=families[line.id].simulate(line,{...input,[k.key]:value},ids);
+   const b=simulate(line,{...input,[k.key]:value},ids,a.wear);
    const c=b.channels[a.channel-1],net=network(b.channels),pt=terminal(net,c.channel,hz,inputMeg);
    const flagged=b.channels.filter(r=>r.open||r.flags.length||net.adj[r.channel-1].length).length;
    const metrics={};
@@ -256,6 +271,7 @@ export function recalled(line,s){
  const latest=forecast(line,{physics:a,bank:t.bank,face:t.face});
  const delta=setup(line).knobs.filter(k=>recorded.p[k.key]!==latest.p[k.key]||
    k.local&&recorded.p.targets[k.key]!==latest.p.targets[k.key]).map(k=>k.label);
+ if((a.wear?.revision??0)!==(t.wear?.revision??0))delta.push('Durability');
  return {index:index+1,stage:t.stage,channel:t.channel,hz:freqs[t.freq],inputMeg:loads[t.load],
     face:t.face,bank:t.bank,prior:sample(recorded,t),current:sample(latest,t),delta};
 }
@@ -295,4 +311,48 @@ export function effects(line,s){
  }
  return {channel,face:s.face,bank:s.bank,hz:freqs[freq],inputMeg:loads[load],initial,events,unknown,
    scope:'Endpoint forecasts from filed edits at one common test setting. Unfiled layers and unknown legacy inputs use defaults. Simultaneous changes are grouped.'};
+}
+
+// Apply accumulated contact damage to newly evaluated source rows *before*
+// the AC solve. No change to permanent process settings, pre-wear snapshots,
+// or the unworn reference. The extra series element sits beyond all die-side shunts.
+function simulate(line,p,layout,wear){
+ const body=families[line.id].simulate(line,p,layout);
+ if(!wear?.contacts.length)return body;
+ const {channels,metrics}=body;
+ for(const {id,addedOhm,open} of wear.contacts){
+   const c=channels[id-1];
+   if(!electrical(c)||(!open&&!addedOhm))continue;
+   c.terminalWear={addedOhm,open,originalOpen:!!c.open,originalOhm:c.seriesOhm};
+   c.detail={...c.detail,wearOhm:addedOhm,fracture:+open};
+   c.seriesOhm+=addedOhm;
+   c.open=!!(c.open||open);
+   c.flags.push(open?'Fatigue fracture':'Contact wear');
+   delete c.noiseReference;
+ }
+ if(line.id==='03'){
+   const intact=channels.filter(c=>!c.open).map(c=>c.seriesOhm);
+   const range=intact.length?Math.round(Math.min(...intact))+'–'+Math.round(Math.max(...intact))+' Ω':'All paths open';
+   metrics.find(([label])=>label==='Trace + joint')[1]=range;
+   metrics.find(([label])=>label==='Dry opens')[1]=String(channels.length-intact.length);
+ }
+ body.assumptions.push('Durability changes the path series resistance and can interrupt continuity. Interface chemistry and parasitic branches retain the fabricated values.');
+ metrics.push(['Wear revision',String(wear.revision)]);
+ return body;
+}
+
+export function validWear(line,serial,w){
+  if(!w||w.serial!==serial||w.key!==line.key||!Number.isSafeInteger(w.revision)||w.revision<1||
+     !Array.isArray(w.contacts)||!w.contacts.length||w.contacts.length>setup(line).n)return false;
+  const ids=new Set();
+  const {layout}=setup(line);
+  // Only metal traces with a linked conductor cross-section can be stressed.
+  if(!['03','04','05','07','10','11'].includes(line.id)&&line.branch!=='passive')return false;
+  for(const x of w.contacts){
+    if(!x||!integer(x.id,1,setup(line).n)||ids.has(x.id)||!Number.isFinite(x.addedOhm)||
+       x.addedOhm<0||x.addedOhm>1e12||typeof x.open!=='boolean')return false;
+    if(['reference','actuator','grouped return'].includes(layout[x.id-1].net))return false;
+    ids.add(x.id);
+  }
+  return true;
 }

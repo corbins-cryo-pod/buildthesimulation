@@ -11,6 +11,19 @@ const TAU=2*Math.PI, clip=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
 const val=(x,d,l,h)=>x!==''&&x!=null&&Number.isFinite(+x)?clip(+x,l,h):d;
 const smooth=x=>(x=clip(x),x*x*(3-2*x));
 const mix=(a,b,t)=>a+(b-a)*t;
+// Shared teaching layouts in millimetres. The carrier, contact map and
+// downstream instruments project the same flat or developed coordinates.
+export function cuffSite(i,N,L=10.7){
+ const side=N===3?(i===1?-1:1):(i%2?-1:1),idx=N===3?i:Math.floor(i/2),m=N===3?3:14;
+ return {side,idx,m,x:side*.84,z:.45+idx*(L-.9)/(m-1)};
+}
+const leg=.83;
+export function timeSite(face,j,xMm){
+ return {x:(face?1:-1)*leg,z:j===7?-3.93:(xMm??(.75*j+.375*face))-2.43};
+}
+export function scaffoldSite(i,site={row:2+i,column:(2+i*3)%8},L=31.1,rows=12,az=8){
+ return {angle:site.column*TAU/az,z:L*(site.row/rows-.5)};
+}
 const selectors=Object.freeze({
   'self-closing-cuff-foundry':'cuff','time-4h-foundry':'time',
   'rolled-microchannels-foundry':'roll','stentrode-foundry':'stent',
@@ -125,8 +138,7 @@ function makeCuff(T,p,s,section){
   foil=add('Flexible permanent parylene-C base','pc',cuffSheet(-W/2,W/2,0,th,0,L));
  const v=[foil], gold=B(),tearLink=B(),bus=B(),sites=B(),coat=B(),pp=B(),ffc=B(),pad=B(),stripes=14,apertures=[];
  for(let i=0;i<N;i++){
-   const side=N===3?(i===1?-1:1):(i%2?-1:1),idx=N===3?i:Math.floor(i/2),m=N===3?3:14;
-   const z=.45+idx*(L-.9)/(m-1),x=side*.84,lane=side*(.56+.20*(idx+.5)/m),padX=(i/N-.5)*1.28;
+   const {side,idx,m,x,z}=cuffSite(i,N,L),lane=side*(.56+.20*(idx+.5)/m),padX=(i/N-.5)*1.28;
    // Radius 20µm and mask radius 16µm are native overlap assumptions, not recovered masks.
    gold.disc(x,th,z,.020,routeH);const brk=s.breakNet==='first'&&i===0||s.edge>=32+idx*8&&side>0;
    if(!brk)lineStrip(s.release==='tear'&&i===N-1?tearLink:gold,x,z,lane,z-.16,.008,routeH,th,3);
@@ -218,19 +230,19 @@ function cfgTime(s){return {thickness:val(s.thickness,12,4,40),blocked:Math.roun
 function hexGround(){const a=[];for(let q=-9;q<=9;q++)for(let r=-9;r<=9;r++)a.push({q,r,x:q+r/2,y:r*Math.sqrt(3)/2,d:q*q+q*r+r*r});return a.sort((i,j)=>i.d-j.d||i.r-j.r||i.q-j.q).slice(0,109)}
 function makeTime(T,p,s,section,eng){
  const k=kit(T,p),{add,node}=k, t=section?.055:s.thickness/1000,coverT=t*.48,metalT=section?.009:.0003,underT=t*.52;
- const groups=[],fields=[],probe=.64,leg=.83; // all arm outlines, MFI shape and cable routing are illustrative
+ const groups=[],fields=[],probe=.64; // all arm outlines, MFI shape and cable routing are illustrative
  const carrier=add('Temporary silicon support, bounded coupon witness','silicon',B().box(-3.35,1.72,-.26,0,-4.75,3.20));
  const f=eng?.positions?.(),spots=eng?.apertures??hexGround();
  for(let face=0;face<2;face++){
-   const group=node((face?'R':'L')+' movable flex face'),sgn=face?1:-1,dx=sgn*leg,sz=3.02;
-   const ext=.58,groundZ=-3.93,circles=[],holes=[],b=B(),m=B(),act=B(),ground=B(),paint=B();
+   const group=node((face?'R':'L')+' movable flex face'),sgn=face?1:-1,{x:dx,z:groundZ}=timeSite(face,7),sz=3.02;
+   const ext=.58,circles=[],holes=[],b=B(),m=B(),act=B(),ground=B(),paint=B();
    b.box(dx-probe/2,dx+probe/2,0,underT,-3.18,sz);
    b.box(dx-ext-.14,dx+ext+.14,0,underT,groundZ-ext,groundZ+ext);
    b.box(dx-.28,dx+.28,0,underT,groundZ+ext,-3.18);
    const base=add('Polyimide '+(face?'right':'left')+' arm with independent return tab','pi',b,group);
    const xyz=(f??[]).filter(q=>q.side===(face?'R':'L'));
    for(let j=0;j<7;j++){
-     const z=(xyz[j]?.xMm??(.75*j+.375*face))-2.43;
+     const z=timeSite(face,j,xyz[j]?.xMm).z;
      const r=.040; // source diameter 80 µm
      const land=.048; // nominal native overlap witness
      const lane=dx-.21+.065*j;
@@ -395,7 +407,7 @@ function makeRoll(T,p,s,section,eng){
 function cfgStent(s){return {diameter:val(s.diameter,3,1,3),fault:['open','frame','bridge','swap'].includes(s.fault)?s.fault:'none',site:Math.round(val(s.site,0,0,7)),cover:val(s.cover,0,0,100)}}
 function makeStent(T,p,s,section,eng){
  const k=kit(T,p),{add,node}=k,L=eng?.published?.length??31.1,d0=3,N=8,rows=12,az=8,discR=.375,discH=.050;
- const baseG=eng?.geom?.(3),nativeSites=baseG?eng.sites(baseG):Array.from({length:N},(_,i)=>({row:2+i,column:(2+i*3)%az}));
+ const baseG=eng?.geom?.(3),nativeSites=baseG?eng.sites(baseG):null;
  const dia=section?.11:.070; // Strut cross section NOT published: visible cylinder, not stent vendor CAD.
  const rail=B(),frame=node('Supplied nitinol research scaffold'),pole=(t,z,r)=>[Math.cos(t)*r,Math.sin(t)*r,z];
  for(let j=0;j<rows;j++)for(let c=0;c<az;c++)if(!((j+c)%2))for(const sign of [-1,1]){
@@ -411,7 +423,7 @@ function makeStent(T,p,s,section,eng){
  add('Symbolic connector envelope, not OEM housing','connector',body,padRoot);
  const flatQ=new T.Quaternion(),mountedQ=[];
  for(let j=0;j<N;j++){
-   const f=nativeSites[j],ang=f.column*TAU/az,grp=node('D'+(j+1)+' disc–wire subassembly'),z=L*(f.row/rows-.5);
+   const {angle:ang,z}=scaffoldSite(j,nativeSites?.[j],L,rows,az),grp=node('D'+(j+1)+' disc–wire subassembly');
    targets.push([ang,z]);mountedQ.push(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),ang-Math.PI/2));
    add('Platinum disc Ø0.75 × 0.05 mm','pt',B().disc(0,0,0,discR,discH,24),grp);
    // Wires bonded to backside, no phantom wire going through the platinum face.

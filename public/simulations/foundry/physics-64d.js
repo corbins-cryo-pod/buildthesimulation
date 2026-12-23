@@ -88,6 +88,12 @@ function shifted(i,b){
   return mask.metalPolysUm[i].map(([x,z],j)=>[x+miters[i][j][0]*b,z+miters[i][j][1]*b]);
 }
 
+// The microscope and current solver use the same etched trace boundaries.
+// Return independent rings so a downstream scene cannot edit the reticle.
+export function etched64(biasUm){
+  return mask.metalPolysUm.map((_,i)=>shifted(i,biasUm));
+}
+
 // Integrate sheet squares through the conductor from its pad edge to
 // the recording-face edge. Each source trace has exactly one interval at
 // every interior z. Split at each metal or shank vertex before quadrature.

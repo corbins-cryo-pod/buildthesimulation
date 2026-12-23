@@ -1,9 +1,10 @@
+import {receipt} from '../public/simulations/foundry/probe-state.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BoxGeometry,Group,Mesh} from 'three';
+import {Group} from 'three';
 import {lines,resolve} from '../public/simulations/foundry/probe-catalog.js';
-import {nativeModel,nativePose,nativeStep,nativeTarget} from '../public/simulations/foundry/probe-native-map.js';
+import {nativeModel,nativePose,nativeStep} from '../public/simulations/foundry/probe-native-map.js';
 
 const packages=JSON.parse(readFileSync(new URL('../src/lib/crystal-palace/instrument-packages.json',import.meta.url)));
 const steps=lines.flatMap(l=>l.steps);
@@ -13,33 +14,37 @@ const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 test('All Foundry branches resolve to registered instruments or explicit records',()=>{
   assert.equal(lines.length,29);
   assert.equal(steps.length,346);
-  const counts={native:0,staged:0,record:0},cues=new Set();
+  const counts={native:0,fixture:0,record:0},stations=new Set();
+  let adapters=0;
   for(const step of steps){
     const info=nativeStep(step);
     counts[info.kind]++;
+    assert.equal(receipt(step),info.kind==='record');
     assert.equal(info.id,step.station);
     assert.equal(info.requestedId,step.equipmentId||null);
     assert.ok(packages[info.id]?.entry,info.id);
     assert.ok(info.reason&&info.title&&info.role);
     if(!step.equipmentId||step.nonphysical||step.mode==='external')assert.equal(info.kind,'record');
     else assert.equal(info.id,step.equipmentId);
-    if(info.target){
-      assert.equal(info.kind,'staged');
-      assert.ok(vector(info.target)&&info.targetNode&&info.targetLabel);
-      const matching=root(info.targetNode);
-      assert.equal(nativeModel(step,[root('irrelevant'),matching]),matching);
-      assert.equal(nativeModel(step,[root('irrelevant')]),null);
-      cues.add(info.id);
-    }
+    stations.add(info.id);
+    assert.equal(info.target,undefined);
+    if(step.mode==='review'||step.fit.status==='incompatible')assert.equal(info.kind,'record');
+    assert.equal(nativeModel(step,[root('irrelevant')]),null);
     if(info.kind!=='native'){
       assert.equal(nativePose(step,.5),null);
       assert.deepEqual(info.hideNodes,[]);
       continue;
     }
-    assert.equal(step.fit.status,'match');
-    assert.equal(info.sizeMm,step.sizeMm);
-    assert.ok(info.thicknessMm>0);
-    assert.equal(info.shape,'round');
+    if(info.adapter){
+      adapters++;
+      assert.ok(info.adapter.diameterMm>=101.6&&info.adapter.thicknessMm>0);
+      assert.ok(['02-01','02-07','03-07'].includes(info.id));
+    }else{
+      if(!['03-02','03-07'].includes(info.id))assert.equal(step.fit.status,'match');
+      assert.equal(info.sizeMm,step.sizeMm);
+      assert.ok(info.thicknessMm>0);
+      assert.equal(info.shape,'round');
+    }
     for(let i=0;i<=40;i++){
       const pose=nativePose(step,i/40);
       assert.ok(vector(pose.position)&&vector(pose.rotation)&&pose.visible&&pose.phase);
@@ -51,8 +56,9 @@ test('All Foundry branches resolve to registered instruments or explicit records
     assert.deepEqual(nativePose(step,-1),nativePose(step,0));
     assert.deepEqual(nativePose(step,2),nativePose(step,1));
   }
-  assert.deepEqual(counts,{native:8,staged:273,record:65});
-  assert.equal(cues.size,36);
+  assert.deepEqual(counts,{native:49,fixture:174,record:123});
+  assert.equal(adapters,35);
+  assert.equal(stations.size,36);
 });
 
 test('A route diversion never borrows the destination instrument or its controls',()=>{
@@ -80,8 +86,8 @@ function near(actual,expected){
 
 test('64D follows the moving alignment drawer and leaves the sealed Cobra cabinet empty',()=>{
   const at=n=>resolve('03').steps[n-1];
-  assert.deepEqual(nativeStep(at(1)).target,[.229,.771,.272]);
-  assert.equal(nativeStep(at(2)).targetNode,'Raised_main_blue_shell');
+  assert.equal(nativeStep(at(1)).kind,'record');
+  assert.equal(nativeStep(at(2)).kind,'native');
   assert.match(nativeStep(at(3)).reason,/100 mm/);
   const align=at(6),etch=at(8);
   const model=new Group();
@@ -99,15 +105,14 @@ test('64D follows the moving alignment drawer and leaves the sealed Cobra cabine
   wafer.rotation.y=.012;
   near(nativePose(align,1,'02-01',model).rotation,[0,.012,0]);
   assert.equal(etch.fit.status,'match'); // The old register view had a seat.
-  assert.equal(nativeStep(etch).kind,'staged');
+  assert.equal(nativeStep(etch).kind,'fixture');
   assert.equal(nativePose(etch,1),null);
   const gauge=root('Independent_gauge_surface');
   const cabinet=root('Nonoperational_outer_lid_handhold');
-  assert.equal(nativeModel(etch,[gauge,cabinet]),cabinet);
-  assert.equal(nativeStep(at(10)).kind,'staged');
+  assert.equal(nativeModel(etch,[gauge,cabinet]),null);
+  assert.equal(nativeStep(at(10)).kind,'fixture');
   assert.equal(nativeStep(at(13)).kind,'record');
-  assert.deepEqual([14,15,16,17,18].map(i=>nativeStep(at(i)).targetNode),
-    ['tool_lifter_grip','Pedal_raised_rubber_ridge','port_WE','rollout_handle','RUN_KEY']);
+  for(const i of [14,15,16,17,18])assert.equal(nativeStep(at(i)).kind,'fixture');
 });
 
 test('A partial asset or invalid input cannot become a receiver',()=>{
@@ -120,23 +125,61 @@ test('A partial asset or invalid input cannot become a receiver',()=>{
   }
 });
 
-test('Inspection cues follow a hinged mesh relative to its own model root',()=>{
-  const info=nativeStep(resolve('03').steps[7]);
-  const cabinet=new Group();
-  cabinet.position.set(1,1,2);cabinet.rotation.y=.2;
-  const hinge=child(cabinet,'hinge',0,1,.1);
-  const handle=new Mesh(new BoxGeometry(.03,.03,.03).translate(0,0,.4));
-  handle.geometry.computeBoundingBox();
-  handle.name=info.targetNode;hinge.add(handle);
-  near(nativeTarget(info,cabinet),[0,1,.5]);
-  hinge.rotation.x=-Math.PI/2;
-  near(nativeTarget(info,cabinet),[0,1.4,.1]);
+test('Lift the aligner shield before crossing, then slide under the mask rim',()=>{
+  const machine=new Group(),guard=child(machine,'guard');
+  const drawer=child(machine,'transport',0,1.045,.27);
+  child(drawer,'wafer',0,.0388,0);
+  const step=resolve('03').steps[5];
+  for(let i=0;i<=150;i++){
+    const pose=nativePose(step,i/150,'02-01',machine);
+    const [,y,z]=pose.position,lift=pose.nodeOps.find(q=>q.name==='guard')?.position[1]||0;
+    if(z-.075<.406&&z+.075>.398)assert.ok(y+.004<1.045+lift,'clear of guard');
+    if(z-.075<.223)assert.ok(y+.004<1.098,'clear of mask');
+    if(i===0||i===150)assert.equal(lift,0);
+    near(guard.position.toArray(),[0,0,0]);
+  }
+});
+
+test('A 76.2 mm disk is centred on the moving holder independently of the reference offset',()=>{
+  const step=resolve('11-32').steps[1],machine=new Group();
+  const carriage=child(machine,'Holder_carriage',-.115,.957,.173);
+  child(carriage,'Inspection_witness',.012,.0053375,-.006);
+  child(carriage,'Holder_plate_224mm');
+  child(carriage,'Holder_recess_lip');
+  assert.equal(nativeModel(step,[machine]),null);
+  child(machine,'Hoist_lift');
+  assert.equal(nativeModel(step,[machine]),machine);
+  assert.deepEqual(nativeStep(step).hideNodes,['Inspection_witness']);
+  const a=nativePose(step,1,'03-02',machine);
+  near(a.position,[-.115,.9622625,.173]);
+  carriage.position.set(-.22,1.198,-.068);carriage.rotation.y=.2;
+  const b=nativePose(step,1,'03-02',machine);
+  near(b.position,[-.22,1.2032625,-.068]);
+  near(b.rotation,[0,.2,0]);
+  assert.equal(nativePose({...step,sizeMm:124},1),null);
+});
+
+test('The 64D sits on the revised platen, well below the withdrawn head',()=>{
+  const step=resolve('03').steps[1],machine=new Group();
+  child(machine,'Stationary_photo_platen_240mm_proxy');
+  child(machine,'Stationary_platen_center_datum',.034,1.1965,.059);
+  const head=child(machine,'Dry_head_vertical_pivot_Y',.034,.180,.059);
+  child(head,'Opaque_lifting_head_underface',0,1.205,0);
+  assert.equal(nativeModel(step,[root('External_dry_slide_Z'),machine]),machine);
+  assert.equal(nativePose({...step,sizeMm:200},1),null);
+  for(let i=0;i<=40;i++){
+    const [x,y,z]=nativePose(step,i/40,'03-07',machine).position;
+    assert.equal(x,.034);
+    assert.ok(y+.001<1.377);
+    assert.ok(y-.0003375>=1.1972-1e-8);
+    if(i===40)near([x,y,z],[.034,1.1975375,.059]);
+  }
 });
 
 test('The revised PVD holder carries the inverted face and excludes an oversized wafer',()=>{
   const part=key=>resolve(key).steps.find(s=>s.station==='03-03');
   const rigid=part('04-rigid');
-  assert.equal(nativeStep(part('02')).kind,'staged'); // 200 mm in a 112 mm pocket
+  assert.equal(nativeStep(part('02')).kind,'fixture'); // 200 mm in a 112 mm pocket
   assert.equal(nativeStep(rigid).thicknessMm,.38);
   assert.equal(nativeStep(part('04-poly')).thicknessMm,.38);
   assert.equal(nativeStep(part('17-delft')).thicknessMm,.525);

@@ -50,7 +50,8 @@ export function sameSample(a,b){
 }
 function signalAtSave(s,f){
   const clip=s.lab.record?.clip;
-  if(!clip||!['board','rec-ref'].includes(f.item)||
+  if(!clip||!['board','rec-ref','rec-probe'].includes(f.item)||
+     (f.item==='rec-probe'&&clip.probeChannel!==f.sample.channel)||
      clip.serial!==f.sample.serial||clip.revision!==f.sample.revision)return null;
   return {n:clip.n,gain:clip.gain,turn:clip.turn,source:clip.source,
     channels:clip.channels.map(c=>({status:c.status,live:c.live,terminal:c.terminal,

@@ -4,7 +4,7 @@ import * as T from 'three';
 import {lines,resolve} from '../public/simulations/foundry/probe-catalog.js';
 import {automatic} from '../public/simulations/foundry/probe-automatic.js';
 import {artwork64D} from '../public/simulations/foundry/cleanroom-64d-artwork.js';
-import {contact64} from '../public/simulations/foundry/physics-64d.js';
+import {contact64,etched64} from '../public/simulations/foundry/physics-64d.js';
 import {createProbeTransport} from '../public/simulations/foundry/probe-transport.js';
 
 function setup(line){
@@ -126,7 +126,7 @@ test('64D windows use the filed optical overlap and local residue with no leakag
 
 test('The 64D wafer clears its support through the face-down turn and leaves as a die after release only',()=>{
   const {s,article,chuck,group,update,dispose}=setup(resolve('03'));
-  chuck.add(group);chuck.userData.staged=true;
+  chuck.add(group);chuck.userData.surface=true;
   s.seat='chuck';s.history=Array.from({length:8},()=>({}));s.index=7;s.progress=1;
   const mount=article.getObjectByName('Specimen mount');
   update(s,[],{});
@@ -176,7 +176,7 @@ test('Automatic tongs close before lifting, clear both rim stops and open above 
   const {s,group,shelf,chuck,article,update,dispose}=setup(resolve('02'));
   shelf.position.set(-.278,1.102,-.472);shelf.rotation.y=.38;
   chuck.position.set(.261,1.102,-.472);chuck.rotation.y=-.38;
-  chuck.userData.staged=true;
+  chuck.userData.surface=true;
   const tongs=group.getObjectByName('Automatic edge tongs');
   const shoes=tongs.children.filter(x=>x.name==='Edge shoe');
   assert.equal(shoes.length,2);
@@ -213,4 +213,132 @@ test('The source ECoG wafer thickness persists across film-only records',()=>{
     }
     dispose();
   }
+});
+
+import {nativeStep} from '../public/simulations/foundry/probe-native-map.js';
+import {createDrawer,supportsDrawer} from '../public/simulations/foundry/probe-drawer.js';
+
+test('All keyed saddles contain the incoming and outgoing solids and stay with the receiver',()=>{
+  let count=0;
+  for(const line of lines){
+    const inserts=line.steps.filter(step=>nativeStep(step).adapter);
+    if(!inserts.length)continue;
+    const {chuck,article,group,s,update,dispose}=setup(line);
+    chuck.add(group);s.seat='chuck';
+    for(const step of inserts){
+      s.index=step.ordinal-1;count++;
+      const info=nativeStep(step),spec=info.adapter;
+      const r=spec.diameterMm/2000;
+      for(const n of [s.index,s.index+1]){
+        s.history=Array.from({length:n},()=>({}));
+        for(const surface of [true,false]){
+          chuck.userData.surface=surface;
+          update(s,[],info);
+          const saddle=chuck.getObjectByName('Keyed slide adapter');
+          const plate=bounds(saddle.getObjectByName('Machined saddle')),b=bounds(article);
+          assert.equal(saddle.visible,true);
+          assert.equal(article.userData.serial,s.serial);
+          assert.equal(article.parent,group);
+          assert.ok(Math.abs(plate.min.y-(surface?-.00035:spec.baseY))<1e-7);
+          assert.ok(Math.abs(b.min.y-plate.max.y)<1e-7);
+          assert.ok(Math.hypot(b.max.x,b.max.z)<r-.004);
+          if(step.station==='02-01')assert.ok(b.max.y<.007,'clear of the aligner mask');
+          if(step.station==='02-07')assert.ok(b.max.y<.008,'clear of the spin lid');
+        }
+      }
+      update(s,[],{kind:'record'});
+      assert.equal(chuck.getObjectByName('Keyed slide adapter').visible,false);
+    }
+    dispose();
+  }
+  assert.equal(count,35);
+});
+
+test('The drawer holds the same grip during insertion, work and withdrawal, independent of playback speed',()=>{
+  const frame=new T.Group(),targets=[];
+  const api={control(parent,id){targets.push(id);},travel(){return 0;}};
+  function part(parent,name,x=0,y=0,z=0){
+    const node=new T.Group();node.name=name;node.position.set(x,y,z);parent.add(node);return node;
+  }
+  function box(parent,w,h,d,x,y,z,color){
+    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
+    mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+  }
+  const drawer=createDrawer(T,frame,api,box,part);
+  const mount=frame.getObjectByName('Workpiece drawer'),sled=frame.getObjectByName('Linear sled');
+  const spindle=frame.getObjectByName('Workpiece spindle');
+  assert.deepEqual(targets,['tool/lock','tool/align','tool/start']);
+  const supported=new Set();
+  let count=0;
+  for(const line of lines){
+    const stops=line.steps.filter(step=>{const info=nativeStep(step);return info.kind==='fixture'&&supportsDrawer(info.id);});
+    if(!stops.length)continue;
+    const {chuck,article,group,s,update,dispose}=setup(line);
+    frame.add(chuck);chuck.add(group);s.seat='chuck';s.locked=true;s.offset=0;
+    for(const step of stops){
+      const info=nativeStep(step);
+      s.index=step.ordinal-1;
+      s.history=Array.from({length:s.index},()=>({}));
+      count++;supported.add(info.id);
+      function draw(insertion,p=0,dt=.016){
+        s.running=p>0;s.progress=p;
+        chuck.position.set(.261,1.102,-.472);chuck.rotation.set(0,-.38,0);chuck.userData.surface=true;
+        assert.equal(drawer(s,{info,step,insertion},{},dt,chuck),true);
+        update(s,[],info);
+        assert.ok(mount.visible);
+        assert.equal(group.parent,chuck);
+        assert.equal(article.userData.serial,s.serial);
+        if(insertion>=.34){
+          const center=point(spindle);
+          assert.ok(Math.abs(point(article).y-center.y)<1e-7);
+          assert.ok(Math.abs(point(article).x-center.x)<1e-7);
+          assert.ok(Math.abs(point(article).z-center.z)<1e-7);
+          assert.ok(orientation(article).angleTo(orientation(spindle))<1e-6);
+        }
+        return [point(article),orientation(article)];
+      }
+      const approach=[];
+      for(let i=0;i<=20;i++)approach.push(draw(i/20));
+      assert.ok(point(sled).z<-.6);
+      for(const progress of [.02,.19,.27,.48,.65,.85,.99]){
+        const [at,q]=draw(1,progress),[paused,r]=draw(1,progress,0);
+        assert.ok(at.distanceTo(paused)<1e-9&&q.angleTo(r)<1e-6);
+      }
+      s.history.push({});
+      for(let i=20;i>=0;i--){
+        const [v,q]=draw(i/20);
+        assert.ok(v.distanceTo(approach[i][0])<1e-8&&q.angleTo(approach[i][1])<1e-6);
+      }
+      assert.ok(point(sled).z>-.45);
+      assert.equal(drawer(s,{info:{...info,kind:'native'}},{},0,chuck),false);
+      assert.equal(mount.visible,false);
+    }
+    dispose();
+  }
+  assert.equal(count,48);
+  assert.equal(supported.size,8);
+});
+
+test('The physical 64D uses the solver’s etched metal and raises only a fully lifted wire',()=>{
+  const {article,s,update,dispose}=setup(resolve('03'));
+  const draw=values=>{
+    s.history=Array.from({length:14},()=>({fabrication:{values,targets:{liftPct:17}}}));
+    update(s,[],{});
+    const wires=article.getObjectByName('64 die-to-board wire loops');
+    return Array.from(wires.instanceMatrix.array);
+  };
+  const initial=draw({biasUm:0,liftPct:0});
+  assert.deepEqual(draw({liftPct:60}),initial);
+  const adjusted=draw({biasUm:.23,liftPct:100});
+  const traces=article.getObjectByName('64 independent metal polygons · source layout');
+  const field=traces.geometry.attributes.position;
+  const etched=etched64(.23);
+  const corners=new Set(etched.flat().map(([x,z])=>[Math.fround(z),Math.fround(-x)].join(',')));
+  for(let i=0;i<field.count;i++)assert.ok(corners.has([field.getX(i),field.getZ(i)].join(',')));
+  for(let k=0;k<64;k++){
+    const begin=k*160,end=begin+160;
+    if(k===16)assert.notDeepEqual(adjusted.slice(begin,end),initial.slice(begin,end));
+    else assert.deepEqual(adjusted.slice(begin,end),initial.slice(begin,end));
+  }
+  dispose();
 });

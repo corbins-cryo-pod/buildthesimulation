@@ -339,7 +339,8 @@ function station(api,id,tethers){
     dock(api,h,p,updates);
     key('probe','TIP LINK',0,r=>r.aux);
     knob('turn','INDEX',-.135,4,r=>r.turn);
-    knob('source','SOURCE',.139,4,(r,q)=>q.source);
+    knob('source','SOURCE',.126,4,(r,q)=>q.source);
+    knob('path','PATH',.218,16,(r,q)=>(q.probeChannel??1)-1);
   }
   if(id==='10-09')patch(api,h,p,updates,tethers);
   if(id==='10-10'){

@@ -125,7 +125,7 @@ for(const [xr,height] of [[false,1.62],[true,1.16],[true,1.62]])test('Operate pl
    step(1);
  }
  tap('automatic');step(2);
- const tray=scene.getObjectByName('Serialized probe tray');
+ const tray=scene.getObjectByName('Probe workpiece · grip');
  assert.ok(tray.position.x>0&&tray.position.y>0);
  tap('automatic');const pos=tray.position.clone();step(15);
  assert.equal(room.probeReport().automation.mode,'paused');

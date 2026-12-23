@@ -456,7 +456,7 @@ function probe(api){
     const stamp=[tag(w),q.leftPad,q.rightPad,q.leftTip,q.rightTip,q.bias,moving,w?.test?.mv,w?.test?.a,w?.test?.b].join('|');
     if(prev!==w?.pattern||lastPair!==stamp){
       prev=w?.pattern;lastPair=stamp;
-      const measured=w?.stage==='blank'?{ohms:null,status:'open',ma:0,mv:q.bias}:read&&observe(w,q);
+      const measured=api.probe?null:w?.stage==='blank'?{ohms:null,status:'open',ma:0,mv:q.bias}:read&&observe(w,q);
       main(++serial,w,q,read?measured:null,moving);
     }
     const {a,b}=s.wafers;
@@ -469,9 +469,9 @@ function probe(api){
 }
 
 export function inspect(api){
-  const image=optical(api),dc=probe(api);
+  const image=api.stations['05-02']&&optical(api),dc=api.stations['05-07']&&probe(api);
   return (s,held,dt)=>{
-    if(api.stations['05-02'].visible)image(s,held,dt);
-    if(api.stations['05-07'].visible)dc(s,held,dt);
+    if(api.stations['05-02']?.visible)image(s,held,dt);
+    if(api.stations['05-07']?.visible)dc(s,held,dt);
   };
 }

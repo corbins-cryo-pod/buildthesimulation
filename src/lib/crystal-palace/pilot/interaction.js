@@ -86,7 +86,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   bench??=createBench();
   function save(){
     elapsed=0;
-    try{localStorage.setItem(pilotKey,JSON.stringify(bench));}
+    try{localStorage.setItem(pilotKey,JSON.stringify(model.storageSnapshot?.(bench)??bench));return true;}
     catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
   }
   const layer=group(root,label+' · hands-on instruments');
@@ -116,7 +116,16 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const {mesh,canvas}=panel(parent,w,h,x,y,z,rx);
     mesh.name=label;targets.push({kind:'screen',label,mesh});return canvas;
   }
-  const api={stations,slot,control,screen,cancelled:()=>closed,
+  // A scoped station can be unmounted between visits. Unregister only
+  // its own ray targets so no hidden controls or textures accumulate.
+  function unmount(parent){
+    for(let i=targets.length-1;i>=0;i--){
+      let node=targets[i].mesh;
+      while(node&&node!==parent)node=node.parent;
+      if(node)targets.splice(i,1);
+    }
+  }
+  const api={stations,slot,control,screen,unmount,cancelled:()=>closed,
     travel(id){for(const o of controls.values())if(o.id===id)return o.travel;return null;}};
   const instruments=build(api,layer);
   const stored=group(layer,'Parts on inactive routes');

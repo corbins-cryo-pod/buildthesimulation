@@ -1,12 +1,15 @@
 // Bind a visit to one installed instrument. Only the shared probe workflow
 // can file a step. A completed panel exercise alone cannot change the part.
 import {automatic,autoKeys} from './probe-automatic.js';
-import {forecast} from './physics.js';
+import {forecast,view} from './physics.js';
 import {stage,complete,receipt,guidance} from './probe-state.js';
 import {nativeStep,nativeModel} from './probe-native-map.js';
 
 const wait=message=>({ok:false,message});
-export function stationDriver(line,host){
+export function stationDriver(line,host,fixtures){
+  let phase,meter,reverse=false,actions=[],moving=false,access=null,tip=[false,false],bias=10;
+  const immersive=!!host;
+  const coupled=()=>info.kind==='native'||info.kind==='fixture'&&['09-02','10-13'].includes(info.id);
   const driver=automatic(line),base=driver.model;
   let info,step,land,root,filed,attached=false,problem='',pending=null,sequence=0;
   let suspended=false,insertion=0,settling=false,checked=false,session=0,lockPending=false,loaded=false;
@@ -29,7 +32,12 @@ export function stationDriver(line,host){
     if(!complete(s)&&!s.physics.down){s.locked=false;s.ack=false;}
     detach();
     step=stage(line,s);land=stop;info=nativeStep(step,stop.station);
+    phase=fixtures?.has(info.id)&&info.kind!=='native'&&(info.kind==='fixture'||info.id==='01-01');
+    reverse=false;
+    meter=phase&&info.id==='09-03'?fixtures.makeMeter():null;
+    actions=[];moving=false;access=null;tip=[false,false];bias=10;
     insertion=0;settling=false;session++;
+    if(!host||phase)return;
     if(info.kind==='record')return;
     attached=true;
     host.attach(info.id,info.title||step.machine,info,inputs(s));
@@ -52,7 +60,7 @@ export function stationDriver(line,host){
       checked=true;
       root=nativeModel(step,h.models,land.station);
       if(info.kind==='native'&&(!root||!h.group)){
-        info={...info,kind:'staged',reason:'The installed model lacks the required landmarks. Use the staging support.'};
+        return failed(s,'Missing receiver on '+info.id+' · no operation filed');
       }
     }
     if(pending){
@@ -66,18 +74,60 @@ export function stationDriver(line,host){
   function log(s){
     const entry=s.history[s.index],h=attached?host.status():null;
     if(!entry||entry!==filed)return;
-    entry.instrument={visit:sessionId(s),station:info.id,kind:info.kind,reason:info.reason,
-      seated:info.kind==='native'&&(!entry.instrument?insertion===1:entry.instrument.seated),
-      exercise:h?.mode??null,actions:h?.actions.map(({phase,command,caption,input,step,feedback})=>
-        ({phase,command,caption,input,step,feedback}))??[]};
+    const current=entry.instrument;
+    const seated=current?current.seated:immersive&&insertion===1&&info.kind!=='record';
+    const commands=(h?.actions??[]).map(({phase,command,caption,input,step,feedback})=>
+      ({phase,command,caption,input,step,feedback}));
+    entry.instrument={visit:sessionId(s),station:info.id,kind:info.kind,reason:info.reason,seated,
+      exercise:mount(),actions:[...actions,...commands],reading:current?.reading??access};
+  }
+  function mount(){
+    return info.kind==='record'?'Record':phase?fixtures.label(info.id):
+      info.kind==='native'?'Original receiver':'Station adapter';
+  }
+  function record(s,action,command,caption){
+    actions.push({phase:action,command,caption,input:driver.status(s).mode==='manual'?'hand':'automatic',
+      step:actions.length+1,serial:s.serial});
+  }
+  function readPath(s){
+    const {c}=view(line,s);
+    if(!meter||(!c.open&&!Number.isFinite(c.seriesOhm)))return null;
+    const q=fixtures.dryPath(meter,c.open?null:c.seriesOhm);
+    return {...q,status:c.open?'open':'ok',fixture:s.serial+' · CH '+c.channel,saved:meter.saved};
+  }
+  function reading(s){
+    const {model,c,hz,ac}=view(line,s);
+    const electrical=Number.isFinite(c.seriesOhm)&&!['lumen','groove','logic','symbolic'].includes(c.kind);
+    const series=electrical&&!c.open?c.seriesOhm:null;
+    const source=meter?readPath(s):null;
+    const point=source??(info.id==='05-07'&&electrical?fixtures?.sourcePoint(series,bias,10):null);
+    if(source)meter.saved={value:source.value,channel:c.channel};
+    return {serial:s.serial,station:step.station,channel:c.channel,kind:c.kind,hz,
+      basis:'Probe model · endpoint projection at this operation',open:!!c.open,seriesOhm:series,
+      impedanceOhm:ac?.impedanceOhm??null,signalUv:ac?.signalUv??null,
+      ...(info.id==='05-01'?{profile:{row:c.detail.row,reverse,
+        tips:model.channels.filter(q=>q.detail.row===c.detail.row).map(q=>({
+          channel:q.channel,col:q.detail.col,heightUm:q.detail.heightUm,tipDiameterUm:q.detail.tipDiameterUm}))}}:{}),
+      flagged:model.alerts,paths:model.channels.length,bridges:model.net.edges.length,
+      ...(point?{dc:{biasMv:source?.command??bias,actualMv:point.mv,currentMa:point.ma,
+        limitMa:source?.limit??10,limited:point.limited}}:{})};
   }
   function sessionId(s){return s.serial+'/'+s.index+'/'+session;}
   function send(s,phase){
-    if(!attached||!phase||problem)return;
+    if(!phase||problem||info.kind==='record'||receipt(step))return;
     if(phase==='load')loaded=true;
-    // Never load an incompatible part or run an outside process. A reticle
-    // review can still exercise the design desk's own DRC and issue buttons.
-    if(receipt(step)&&!(info.id==='01-01'&&step.mode==='review'&&phase==='run'))return;
+    const measurement=phase==='run'||phase==='test';
+    if(measurement){
+      access=reading(s);
+      if(meter||info.id==='05-07')tip=[true,true];
+    }
+    if(phase==='free')tip=[false,false];
+    if(info.kind!=='native'||info.id==='03-07')record(s,phase,measurement?step.effect||step.kind:phase,
+      measurement?step.title:mount());
+    if(!attached||!coupled()){
+      if(complete(s))log(s);
+      return;
+    }
     const key=sessionId(s)+'/'+(++sequence);
     if(phase==='run'||phase==='test')host.input?.(inputs(s));
     const r=host.step(phase,key);
@@ -86,7 +136,7 @@ export function stationDriver(line,host){
     if(!pending&&complete(s))log(s);
   }
   function idle(s){
-    return sync(s)||(settling?'Wait for the transfer to finish':'');
+    return sync(s)||(moving?'Wait for the mechanism':settling?'Wait for the transfer to finish':'');
   }
   function transition(s,perform){
     const {seat,locked,offset,running}=s,count=s.history.length;
@@ -94,7 +144,7 @@ export function stationDriver(line,host){
     if(result?.ok===false)return result;
     if(s.seat!==seat)send(s,s.seat==='chuck'?'load':'park');
     else if(s.locked!==locked){
-      settling=info.kind==='native';
+      settling=immersive&&info.kind!=='record';
       lockPending=settling&&s.locked;
       if(lockPending&&!loaded)send(s,'load');
       else if(!lockPending)send(s,s.locked?'lock':'free');
@@ -114,7 +164,8 @@ export function stationDriver(line,host){
       if(key==='panel')return {ok:true,message:'Reloading '+info.id};
     }
     if(key==='panel'){
-      if(!attached)return wait('Outside handoff · no machine to open');
+      if(!attached||!coupled())return base.operate(s,'scope',1,held);
+
       if(driver.status(s).mode!=='manual')return wait('Choose MAN before operating the instrument');
       return host.panel()?{ok:true,message:'Original operator panel'}:wait('Wait for the instrument');
     }
@@ -135,9 +186,9 @@ export function stationDriver(line,host){
     const a=driver.status(s);
     if(a.mode==='paused')return;
     const busy=sync(s);
-    if(busy||!checked&&attached)return;
+    if(busy||moving||!checked&&attached)return;
     if(settling){
-      const end=s.locked&&info.kind==='native'?1:0;
+      const end=s.locked?1:0;
       const d=Math.min(.2,dt)*(a.mode==='manual'?1:a.rate)/1.55;
       insertion=end?Math.min(1,insertion+d):Math.max(0,insertion-d);
       settling=insertion!==end;
@@ -161,7 +212,7 @@ export function stationDriver(line,host){
     const a=driver.status(s);
     if(!info)return a;
     const h=attached?host.status():null;
-    const kind=info.kind==='native'?'Fixture':info.kind==='record'||receipt(step)?'Record':'Staged';
+    const kind=mount();
     const prefix=info.id+' · '+kind;
     const task=problem?'Hold · '+problem+' · Retry with AUTO or PANEL':
       a.mode==='paused'?'Paused · AUTO to resume':
@@ -169,11 +220,53 @@ export function stationDriver(line,host){
       pending?h?.last?.message:
       settling?(s.locked?'Seating on fixture':'Withdrawing from fixture'):
       a.phase==='load'?'Transferring workpiece':a.phase==='replay'&&!receipt(step)?'Updating probe model':a.caption;
-    return {...a,station:info.id,kind:info.kind,exercise:h?.mode,commands:h?.actions?.length||0,
+    return {...a,station:info.id,kind:info.kind,mount:kind,exercise:h?.mode,commands:(h?.actions?.length||0)+actions.length,
       reason:info.reason,problem,caption:prefix+' · '+task};
   }
   const model={...base,tick,
     operate(s,key,dir,held){
+      if(key.startsWith('tool/')){
+        if(driver.status(s).mode!=='manual'||held?.length||idle(s))return wait('Park the workpiece and select MAN');
+        const op=key.slice(5);
+        if(info.id==='05-01'&&(op==='reverse'||op==='position')){
+          if(s.running||s.preview)return wait('Wait for the stylus to retract');
+          if(op==='reverse'){
+            reverse=!reverse;
+            return {ok:true,message:reverse?'Scan from right':'Scan from left'};
+          }
+          const {model,c}=view(line,s),row=(c.detail.row+10+Math.sign(dir||1))%10;
+          const target=model.channels.find(x=>x.detail.row===row&&x.detail.col===c.detail.col);
+          if(!target)return wait('No registered row');
+          s.physics.channel=target.channel;
+          return {ok:true,message:'Profile row '+(row+1)};
+        }
+        if(op==='abort'&&!s.running)return wait('No active operation');
+        if(op==='start'&&s.running)return wait('Cycle already running');
+        if(meter&&(op==='source0'||op==='source1')){
+          if(s.running)return wait('Wait for the measurement');
+          const message=fixtures.turn(meter,op,dir);
+          record(s,'dial',op,message);return {ok:true,message};
+        }
+        if(op==='leftTip'||op==='rightTip'||op==='bias'){
+          if(!s.locked||s.running)return wait('Lock the carrier and wait for the slide');
+          if(op==='bias'){
+            const values=[-100,-50,-10,10,50,100];
+            bias=values[(values.indexOf(bias)+Math.sign(dir||1)+6)%6];
+          }else{
+            const i=Number(op==='rightTip');tip[i]=!tip[i];
+          }
+          record(s,'contact',op,op==='bias'?bias+' mV':tip.join('/'));
+          return {ok:true,message:op==='bias'?bias+' mV':'HI '+(tip[0]?'down':'up')+' · LO '+(tip[1]?'down':'up')};
+        }
+        if(op==='sweep'&&!tip.every(Boolean))return wait('Lower both arms before SWEEP');
+        if(op==='zero'){
+          if(!s.locked||s.running)return wait('Lock the carrier before aligning');
+          if(receipt(step))return model.operate(s,'align',1,held);
+          while(s.offset){const result=model.operate(s,'align',-Math.sign(s.offset),held);if(!result.ok)return result;}
+          return {ok:true,message:'Registered'};
+        }
+        key=['abort','start','sweep'].includes(op)?'run':op;
+      }
       if(autoKeys.includes(key)||key==='panel')return control(s,key,held);
       if(key==='run'&&driver.status(s).mode!=='manual'){pause(s);return {ok:true,message:'Paused'};}
       if(s.running&&key==='run'&&!held?.length){
@@ -198,9 +291,11 @@ export function stationDriver(line,host){
   return {...driver,model,control,visit,detach,pause,suspend,status,idle,
     ready:s=>driver.ready(s)&&!idle(s),
     travel:(s,why)=>!idle(s)&&driver.travel(s,why),
-    display:()=>({info,step,land,root,insertion,settling,group:root&&host.geometry()?.group}),
+    motion:busy=>{moving=immersive&&busy;},
+    display:()=>({info,step,land,root,insertion,settling,phase,moving,tip,bias,access,meter,readPath,reverse,
+      group:root&&host.geometry()?.group}),
     pose:(ops,hidden)=>host.pose(ops,hidden),
     occluded:(ray,distance)=>attached&&host.panelDistance?.(ray)<distance,
-    manual:s=>attached&&checked&&!problem&&driver.status(s).mode==='manual'&&
+    manual:s=>attached&&coupled()&&checked&&!problem&&driver.status(s).mode==='manual'&&
       ((!pending&&!s.running&&!settling)||!!host.status().byHand)};
 }

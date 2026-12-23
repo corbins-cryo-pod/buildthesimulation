@@ -1,6 +1,7 @@
 // The passive receiver is a dry, synthetic four-input test adapter. A reference
 // tile has four independent sites. An as-built Phase II die has *two* metal
 // traces brought out at four ends, so its inputs are not independent sites.
+import {probeItem,selected,located,choose} from '../foundry/device.js';
 import {terminalPair,wireOhms} from '../assembly/network.js';
 import {getContactGeometry,getDeviceModel} from '../../devices/catalog.js';
 import {electrical} from '../foundry/pattern.js';
@@ -26,9 +27,18 @@ export function initial(){
 const good=message=>({ok:true,message}),bad=message=>({ok:false,message});
 const cycle=(i,delta,n)=>(i+delta+n)%n;
 const at=(s,id,slot,held)=>s.locations[id]===slot&&!held.includes(id);
-const carrier=(s,held)=>['rec-ref','board'].find(k=>at(s,k,'rec-dock',held));
+const carrier=(s,held)=>['rec-ref','board',probeItem].find(k=>at(s,k,'rec-dock',held));
 export function access(s,id,slot,held=[],leaving=false){
   const r=s.lab.record;
+  if(id===probeItem){
+    if(!s.lab.probe)return bad('Transfer a finished probe first');
+    if(slot==='09-03'){
+      if([s.locations.hi,s.locations.lo].some(k=>k.startsWith('tp')))return bad('Park HI and LO before moving the probe');
+      return good('Dry path · HI / LO at N1–2 or N3–4');
+    }
+    if(slot!=='rec-dock')return bad('Use the recording dock, test fixture, optics or durability');
+    if(!r.locked)return good('Probe carrier · clamp to record');
+  }
   if(slot==='rec-dock'){
     if(r.locked)return bad('Release the clamp at 10-11');
     if(id==='rec-ref'||(id==='board'&&s.assembly?.mounted&&s.assembly.routed))return good('Seat on the indexing table');
@@ -54,6 +64,22 @@ export function projectSite([x,y],turn){
 }
 export function padMap(s,id){
   if(id==='rec-ref')return four.map(site=>({site,xy:sites[site],resistance:0,status:'OK'}));
+  if(id===probeItem){
+    // Four consecutive physical inputs, starting at the selected site.
+    // Use a local field centred at N1 without rescaling contact pitch.
+    const first=selected(s);
+    return four.map(i=>{
+      const path=selected(s,i);
+      if(!path)return {status:'NO SITE'};
+      if(path.kind!=='electrode')return {status:'NO INPUT'};
+      if(path.open)return {status:'OPEN'};
+      if(!located(path)||!located(first))return {status:'NO XY'};
+      if(!(path.areaUm2>0))return {status:'COVERED'};
+      if(!Number.isFinite(path.gain)||path.impedanceOhm==null)return {status:'NO AC'};
+      return {site:path.id-1,xy:[path.xUm-first.xUm,path.yUm-first.yUm],
+        resistance:path.seriesOhm,impedanceOhm:path.impedanceOhm,gain:path.gain,status:'OK'};
+    });
+  }
   if(!id)return four.map(()=>({status:'NO TILE'}));
   const p=s.assembly,w=p.pattern,d=w.design;
   const top=d.spacing/2+d.bend+d.offset+w.dy,bottom=d.bend-d.spacing/2+w.dy;
@@ -124,11 +150,13 @@ export const thresholds=[10,20,30,50,80,120,160],gains=[1,2,4,8];
 const cache=new WeakMap();
 export function sample(s,held=[]){
   const r=s.lab.record,links=s.lab.links,id=carrier(s,held),{source,pattern,isolated,shield}=links;
-  const serial=id==='board'?s.assembly.serial:id?'REF':'EMPTY';
+  const article=id===probeItem?s.lab.probe:null;
+  const serial=article?.serial??(id==='board'?s.assembly.serial:id?'REF':'EMPTY');
+  const revision=article?.rev??(id==='board'?s.assembly.rev:0);
   const {turn,locked,filter,aux}=r,gain=gains[r.gain];
   const drive=aux?links.probe:1;
   const routed=inputs.map(slot=>leads.findIndex(k=>at(s,k,slot,held)));
-  const key=[aux,drive,serial,id==='board'?s.assembly.rev:0,source,pattern,isolated,shield,turn,locked,gain,filter,...routed].join('|');
+  const key=[aux,drive,serial,revision,article?.channel,source,pattern,isolated,shield,turn,locked,gain,filter,...routed].join('|');
   const prev=cache.get(s);
   if(prev?.key===key&&prev.model===r&&prev.package===s.assembly)return prev.reading;
   const origin=sites[source];
@@ -137,10 +165,10 @@ export function sample(s,held=[]){
     const xy=projectSite(pad.xy,turn);
     // A dual-ended board has contacts A/B. The registration mask covers
     // independent site numbers, so both ends of a covered trace lose pickup.
-    const masked=pattern===pad.site+1;
+    const masked=pattern===(article?i:pad.site)+1;
     const weight=([x,y])=>112/Math.sqrt(1+((origin[0]-x)**2+(origin[1]-y)**2)/40**2);
     const pickup=pad.status==='BRIDGE'?weight(xy)/2:weight(xy);
-    return {...pad,xy,status:masked?'MASK':pad.status,amplitude:masked?0:pickup/(1+pad.resistance/1000)};
+    return {...pad,xy,status:masked?'MASK':pad.status,amplitude:masked?0:article?pickup*pad.gain:pickup/(1+pad.resistance/1000)};
   });
   if(id==='board'){
     const mixed=[0,1].map(site=>pads.find(p=>p.site===site&&p.status==='BRIDGE'));
@@ -157,7 +185,7 @@ export function sample(s,held=[]){
     const signal=live?frame(index,source,amplitude,links,gain,filter):{trace:[],clipped:0};
     return {index,terminal:terminal<0?null:terminal,site:pad?.site??null,live,status,amplitude,...signal,...features(signal.trace)};
   });
-  const reading={serial,revision:id==='board'?s.assembly.rev:0,source,origin,turn,locked,gain,filter,
+  const reading={serial,revision,...(article?{probeChannel:article.channel}:{}),source,origin,turn,locked,gain,filter,
     shield,isolated,pattern,pads,channels,aux,drive};
   cache.set(s,{key,reading,model:r,package:s.assembly});
   return reading;
@@ -180,6 +208,10 @@ export function operate(s,control,dir=1,held=[]){
   const r=s.lab.record,{links}=s.lab,here=carrier(s,held);
   const dial=(key,n)=>r[key]=cycle(r[key],dir<0?-1:1,n);
   switch(control){
+    case 'record:10-11:path':
+      if(here!==probeItem)return bad('Seat a Foundry probe to select a path');
+      if(r.locked)return bad('Release clamp before selecting the first path');
+      return choose(s,dir);
     case 'record:10-11:lock':
       if(!here&&!r.locked)return bad('Seat a tile or assembled board first');
       r.locked=!r.locked;return good(r.locked?'Clamp engaged':'Clamp released');
@@ -201,7 +233,7 @@ export function operate(s,control,dir=1,held=[]){
       r.clip={...structuredClone(q),n:++r.count};r.review=null;
       const {n,serial,turn,source,channels}=r.clip;
       return {...good('Frame '+n+' stored · take cartridge to 01-05'),
-        reading:{n,serial,turn,source,rms:channels.map(c=>c.live?c.rms:null)}};
+        reading:{n,serial,turn,source,...(q.probeChannel?{revision:q.revision,probeChannel:q.probeChannel}:{}),rms:channels.map(c=>c.live?c.rms:null)}};
     }
     case 'record:01-05:channel':return good('Read CH '+(dial('channel',4)+1));
     case 'record:01-05:threshold':return good('Threshold −'+thresholds[dial('threshold',thresholds.length)]+' µV');
@@ -236,6 +268,7 @@ export function operate(s,control,dir=1,held=[]){
 }
 export function hint(s,id,held=[]){
   const r=s.lab.record;
+  if(id==='10-11'&&carrier(s,held)===probeItem)return 'Path '+s.lab.probe.channel+' · '+(r.locked?'Patch N1 at 10-09':'Select PATH and clamp, or grip to carry');
   if(id==='10-11')return !carrier(s,held)?'Place REF or a mounted PCB in the dock':r.locked?'Next · patch the four inputs':'Index the carrier and clamp';
   if(id==='10-09'||id==='10-10'){
     const q=sample(s,held);

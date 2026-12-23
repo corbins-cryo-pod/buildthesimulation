@@ -40,10 +40,10 @@ export function controls(line){
   c(4,'trim','Edge incursion','µm',0,0,165,5,'When the edge reaches a route, dry continuity is lost.'),
   c(5,'shift','Window X','µm',0,-40,40,2,'Window displacement at strip center. Rotation varies displacement down the strip.'),
   c(5,'tilt','Mask rotation','°',0,-.4,.4,.025,'Rotation about the center of a 10.7 mm strip.'),
-  c(6,'drive','PPy coverage','%',100,0,100,5,'Drives actuator curvature only. No tissue pressure is inferred.'),
+  c(9,'drive','PPy coverage','%',100,0,100,5,'Drives actuator curvature only. No tissue pressure is inferred.'),
   lift(7),c(8,'ffc','FFC offset','µm',0,-120,120,5,'A 100 µm terminal pitch is assumed. Overlap with another terminal risks a short.'),
   c(8,'skew','End skew','µm',0,-45,45,5,'Opposite end offsets across the connector bank.'),
-  c(9,'coverage','PEDOT coverage','%',100,0,100,5,'Separate polymer access from the underlying bare gold contact.',true),
+  c(6,'coverage','PEDOT coverage','%',100,0,100,5,'Separate polymer access from the underlying bare gold contact.',true),
   c(11,'mandrel','Mandrel diameter','mm',1.4,.6,3,.1,'Geometric comparison with a rigid cylinder.')];
  if(line.id==='06')return [
   c(2,'cover','Covered disc','%',0,0,100,5,'A covered disc can still have an intact wire.',true),bond(3),

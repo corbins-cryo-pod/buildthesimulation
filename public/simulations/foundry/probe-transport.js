@@ -2,9 +2,10 @@
 // seat dimensions are metres. The same grip survives every change of form.
 import {makeWorkpiece} from './cleanroom-workpiece-3d.js';
 import {artwork64D} from './cleanroom-64d-artwork.js';
-import {contact64} from './physics-64d.js';
+import {contact64,etched64} from './physics-64d.js';
 import {solidSpec} from './probe-catalog.js';
 import {makeProbeSolid} from './probe-solids.js';
+import {nativeStep} from './probe-native-map.js';
 
 const mm=.001,um=1e-6;
 function release(group){
@@ -64,6 +65,16 @@ function reticle(T,article,n,record){
   const p={...record?.values,targets:record?.targets};
   const A=artwork64D;
   const byName=name=>article.getObjectByName(name);
+  function replace(mesh,shapes,y){
+    if(!shapes.length){mesh.visible=false;return;}
+    const g=new T.ShapeGeometry(shapes);
+    g.rotateX(-Math.PI/2);g.translate(0,y,0);
+    mesh.geometry.dispose();mesh.geometry=g;
+  }
+  if(n>=4&&p.biasUm){
+    const etched=etched64(p.biasUm).map(ring=>new T.Shape(ring.map(([x,z])=>new T.Vector2(z,x))));
+    replace(byName('64 independent metal polygons · source layout'),etched,4);
+  }
   if(n>=6){
     const open=[],areas=[],holes=[];
     for(const [i,[x,z]] of A.sitesUm.entries()){
@@ -75,12 +86,6 @@ function reticle(T,article,n,record){
         const shape=polygon(site.overlap);
         open.push(shape);holes.push(shape);
       }
-    }
-    function replace(mesh,shapes,y){
-      if(!shapes.length){mesh.visible=false;return;}
-      const g=new T.ShapeGeometry(shapes);
-      g.rotateX(-Math.PI/2);g.translate(0,y,0);
-      mesh.geometry.dispose();mesh.geometry=g;
     }
     if(n===6){
       for(const ring of A.bondOpeningPolysUm){
@@ -108,6 +113,24 @@ function reticle(T,article,n,record){
     board.computeBoundingBox();board.computeBoundingSphere();
     if(p.dieUm){
       for(const m of article.children)if(!/PCB|wire loops|encapsulant/.test(m.name))m.position.x+=p.dieUm;
+    }
+    // Draw a separation only when the selected joint has actually lifted
+    // off. The visible clearance is illustrative; partial adhesion has no
+    // known displacement. Keep all ten segments joined at their endpoints.
+    if(n>=14&&p.liftPct===100){
+      const i=(p.targets?.liftPct??32)-1;
+      const wires=byName('64 die-to-board wire loops');
+      const [bx,bz]=A.bondPadCentersUm[i],side=bx>0?-1:1;
+      const axis=new T.Vector3(0,1,0),link=new T.Object3D();
+      const sample=t=>new T.Vector3(bz,16-60*t+243*Math.sin(t*Math.PI)+65*(1-t)**3,-bx*(1-t)+side*1170*t);
+      for(let j=0;j<10;j++){
+        const start=sample(j/10),end=sample((j+1)/10);
+        link.position.lerpVectors(start,end,.5);
+        link.scale.set(16,start.distanceTo(end),16);
+        link.quaternion.setFromUnitVectors(axis,end.sub(start).normalize());
+        link.updateMatrix();wires.setMatrixAt(10*i+j,link.matrix);
+      }
+      wires.computeBoundingBox();wires.computeBoundingSphere();
     }
     const x=edge-length+2600;
     bars(T,article,'Connector housing',0x1e252d,[[x,860,0,3900,1850,8350]]);
@@ -142,7 +165,7 @@ function fieldGuide(T,solid,diameter){
 
 // A released sample with an actual dimensional reference stays at plan
 // scale. Fitted models are explicitly marked when a length is unspecified.
-function stageSolid(T,line,n,record,substrate,preview){
+export function stageSolid(T,line,n,record,substrate,preview){
   const {id}=line;
   const solid=makeProbeSolid(T,solidSpec(line,n)),article=solid.children[0];
   const design=solid.userData.fidelity==='design-only';
@@ -265,13 +288,14 @@ function workpiece(T,line,group){
         }
         mount.add(solid);
       }
+      const fieldWidth=width,fieldDepth=depth;
       if(width<=.038&&depth<=.024){
         if(!slide){slide=makeSlide(T);mount.add(slide);}
         slide.visible=true;
         (solid||wafer.group).position.y=.0025;
         width=.062;depth=.038;height+=.0025;
       }else if(base)wafer.group.position.y=0;
-      group.userData={serial:s.serial,index:n,shape,preview:!!s.preview,width,depth,height,magnified,scaleNote};
+      group.userData={serial:s.serial,index:n,shape,preview:!!s.preview,width,depth,height,fieldWidth,fieldDepth,magnified,scaleNote};
       lastN=n;lastRecord=record;
       turnOver(s,n);
     },
@@ -335,6 +359,37 @@ function edgeTongs(T,holder){
   return {pose,dispose:()=>release(tool)};
 }
 
+// The machined plate stays in the chuck slot. Only the workpiece itself
+// can be picked up and the same slot follows the real mechanism. A shallow
+// compliant stop on each edge closes to the slide width (not a dummy wafer).
+function slideAdapter(T,chuck){
+  const frame=new T.Group();frame.name='Keyed slide adapter';chuck.add(frame);
+  const plate=new T.Mesh(new T.CylinderGeometry(1,1,1,80),
+    new T.MeshStandardMaterial({color:0x596f76,metalness:.69,roughness:.36}));
+  plate.name='Machined saddle';frame.add(plate);
+  const feet=[];
+  for(const sign of [-1,1]){
+    const edge=bars(T,frame,'Register finger',0xd6af63,[[0,.0005,0,.003,.001,.011]],.63);
+    const side=bars(T,frame,'Side stop',0xd6af63,[[0,.0005,0,.011,.001,.003]],.63);
+    feet.push({sign,edge,side});
+  }
+  const key=bars(T,frame,'Clocking mark',0xf6e4b4,[[0,.00005,0,.003,.0001,.006]]);
+  function pose(spec,data){
+    frame.visible=!!spec;
+    if(!spec)return 0;
+    const r=spec.diameterMm*mm/2,t=spec.thicknessMm*mm;
+    plate.scale.set(r,t,r);plate.position.y=-t/2;
+    frame.position.y=(chuck.userData.surface?-.00035:spec.baseY)+t;
+    key.position.z=r-.004;
+    for(const {edge,side,sign} of feet){
+      edge.position.x=sign*(data.width/2+.0016);
+      side.position.z=sign*(data.depth/2+.0016);
+    }
+    return frame.position.y;
+  }
+  return {pose,dispose:()=>release(frame)};
+}
+
 export function createProbeTransport(T,line,api){
   const frame=new T.Group();
   const shelf=api.slot(frame,'shelf','Park workpiece',0,0,0);
@@ -343,6 +398,8 @@ export function createProbeTransport(T,line,api){
   holder.name='Probe workpiece · grip';article.name='Current article';
   holder.add(article);shelf.add(pad,holder);
   const work=workpiece(T,line,article),tongs=edgeTongs(T,holder);
+  const saddle=slideAdapter(T,chuck);
+  const inserts=line.steps.map(step=>nativeStep(step).adapter);
   let disposed=false;
   const gripShape=new T.BoxGeometry(.1,.032,.1);
   const item={group:holder,gripShape,update(s){
@@ -363,13 +420,15 @@ export function createProbeTransport(T,line,api){
     const seated=s.seat==='chuck';
     const portion=loading?auto.portion:parking?1-auto.portion:Number(seated);
     const u=Math.max(0,Math.min(1,(portion-.14)/.72));
+    const adapter=auto.kind==='native'&&!s.preview&&inserts[s.index];
+    const saddleTop=saddle.pose(adapter,article.userData);
     if(held.length){
       tongs.pose(0,article);
       return; // The shared interaction layer owns both pose and parent.
     }
     // Native waypoints use the wafer mid-plane. The external rack and
-    // separate staging plate instead reference their supporting surfaces.
-    const seatY=chuck.userData.staged?-.00035:-article.userData.height/2;
+    // fixture supporting plate instead reference their supporting surfaces.
+    const seatY=adapter?saddleTop:chuck.userData.surface?-.00035:-article.userData.height/2;
     article.position.y=seatY*ease(u);
     tongs.pose(Math.min(portion,1-portion),article);
     if(!loading&&!parking){
@@ -393,7 +452,7 @@ export function createProbeTransport(T,line,api){
   }
   function dispose(){
     if(disposed)return;
-    disposed=true;work.dispose();tongs.dispose();release(pad);gripShape.dispose();holder.removeFromParent();
+    disposed=true;work.dispose();tongs.dispose();saddle.dispose();release(pad);gripShape.dispose();holder.removeFromParent();
   }
   return {shelf,chuck,item,update,dispose};
 }
