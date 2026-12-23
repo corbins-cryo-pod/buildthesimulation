@@ -24,6 +24,7 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
     <nav class="eq-nav" aria-label="Register navigation"><a href={base}>← Equipment register</a><a href={base+'?zone='+zone.id}>Zone {zone.id} · {zone.name}</a><a href={base+'roadmap/'}>Ecosystem build plan</a><a href={`/simulations/foundry/atlas/#equipment=${r.id}`}>Mapped manufacturing workflows</a></nav>
     <header class="eq-mast"><span class="eq-meta">Equipment {r.id} &nbsp; / &nbsp; {r.priority}</span><h2>{r.model}</h2><p>{r.purpose}</p></header>
     <div class="rev-actions">
+      <a class="rev-button" href={base+'models/?id='+r.id}>Compare 3D models &amp; workflows</a>
       {update && <a class="rev-button primary" data-crystal-latest href={update.href}>Open latest preview →</a>}
       {launcher && <a class:list={['rev-button', {primary: !update}]} data-preview-launch href={launcher}>{update ? 'Earlier preview' : 'Open 3D preview'} →</a>}
       {r.simulator && <a href={r.simulator} class="rev-button">Open simulator →</a>}

@@ -152,7 +152,8 @@ function replaySite({channel}){
     apply:doc=>setNumber(doc,'channel',local)}];
 }
 
-function commandsFor(id){
+export function commandsFor(id){
+  if(!Object.hasOwn(visits,id))return [];
   const visit=visits[id];
   return phases.flatMap((phase,index)=>(visit[phase]?.split(' ')||[]).map(command=>({
     command,phase,index,steps:Math.ceil((id==='02-01'&&phase==='run'?5200:delays[id]?.[command]??520)/stepMs)

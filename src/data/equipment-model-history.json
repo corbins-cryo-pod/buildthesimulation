@@ -1,0 +1,3864 @@
+{
+  "schema": 1,
+  "through": "284538a29fc72627fbf7bf8a5ef192cc38fc5c26",
+  "assets": {
+    "01-01": {
+      "path": "public/equipment/01-01/mask-console.glb",
+      "original": [
+        {
+          "sha": "6223be7c4a907d29f6c3d2b584716e837be8a122",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "2758eba322be9c71c298ff7a9efdd7c0c90ef93a"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1b2a0a01743527710cbaadab998eeba2f08f0be2"
+        }
+      ]
+    },
+    "01-02": {
+      "path": "public/equipment/01-02/workstation.glb",
+      "original": [
+        {
+          "sha": "bf326296663d51ebae566640377960d67cc8efcf",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d67676a92d1ce7bb1a4d3151246b298eeb5d871d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "dce781f3e19ae2b8e931b065aa1892373bad9eb7"
+        }
+      ]
+    },
+    "01-03": {
+      "path": "public/equipment/01-03/p7-rtx6000.glb",
+      "original": [
+        {
+          "sha": "d9575de0832419e3c2910db2a09197787427523c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "678756217d9542675b498261d91f1c8a4c7cd2cf"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6fdbac6c30c8d3d55722c580900d9100e74cc0fc"
+        }
+      ]
+    },
+    "01-04": {
+      "path": "public/equipment/01-04/connectomics-console.glb",
+      "original": [
+        {
+          "sha": "a45e85b366f637365f62acef04ce553d6307efe2",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "12a219db63d23bd039ae2fc7c61b20441e808caa"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4e74bf9c4ed9e34ef666507bc7b1d214236bd545"
+        }
+      ]
+    },
+    "01-05": {
+      "path": "public/equipment/01-05/analysis-console.glb",
+      "original": [
+        {
+          "sha": "5cbd3edbc2db5a504a5ebc63a7c7e8b42ce61f6f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ff74535642c145fe3fc041dbd9ee3e952bf958f6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9293ad2a849be9776e1850bad42dc31a60b2fe91"
+        }
+      ]
+    },
+    "01-06": {
+      "path": "public/equipment/01-06/rack.glb",
+      "original": [
+        {
+          "sha": "7a667ec58576036c47458d1088756d8a1af094ca",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c35f695886c82c1326294dc2f2e66a8814ae95c4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3ad10162d2982c1f59f1d43f9434161575e34615"
+        }
+      ]
+    },
+    "01-07": {
+      "path": "public/equipment/01-07/drafting-table.glb",
+      "original": [
+        {
+          "sha": "d4fa6c59347bf156867b442a45359e88afa2b08d",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "787dbee1041ed2df54e663c8eac713fb2cf831ab"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "933a243929f27d93091eb459c760b7f0c186d4de"
+        }
+      ]
+    },
+    "02-01": {
+      "path": "public/equipment/02-01/ma6-gen4.glb",
+      "original": [
+        {
+          "sha": "a4d5d8f5a472a7ddaec74fe351ba5647b54d80c2",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "00bc053993ea1f999e0252fcc9e1f811cd4ae4f4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f362ca1c241710d7ceac2f0e0e17afd7781c6eec"
+        }
+      ]
+    },
+    "02-02": {
+      "path": "public/equipment/02-02/mjb3.glb",
+      "original": [
+        {
+          "sha": "a22c66c030a0ab1d69b0609240b3a4097042bb87",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "0e246eee85fe5350b39a2654163746697e098c3e"
+        },
+        {
+          "sha": "84d36140380d4dc2a3f5a2d05c001aec121d4ea0",
+          "date": "2026-11-26",
+          "msg": "Improve and verify MJB3 alignment, mechanics and GLB seating",
+          "blob": "8d929a8f8b2acf39d7d3ccab4e2fd55fc0847c87"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fca8f688d8630db223af6a24d13a7ce775a81704"
+        }
+      ]
+    },
+    "02-03": {
+      "path": "public/equipment/02-03/mla150.gltf",
+      "original": [
+        {
+          "sha": "c349f17ec4979a0cb165fe0acd5f17e7a0e6c961",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "b1ddb02cb7b55141d2fcb992d9c5a3f05b4515aa"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2bc60e47cc60facae55651b9c916f2cac42b0d72"
+        }
+      ]
+    },
+    "02-04": {
+      "path": "public/equipment/02-04/dwl2000.glb",
+      "original": [
+        {
+          "sha": "306ae19994ebd0b801ef65fa504545340424030f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5dcb8ba359f1182ce0dd5da803773bc1bfe32835"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a2c064e38661ba7393d13968bab208c5a4059a7c"
+        }
+      ]
+    },
+    "02-05": {
+      "path": "public/equipment/02-05/ebpg5200.gltf",
+      "original": [
+        {
+          "sha": "e6fd9520f33236a7c44dcc2b903d7c07d03bce4e",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "9c997221442f3dee780d65b5927f6efc661ca6ff"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "50760a79e2109d218c375afabd68918b53b2551a"
+        }
+      ]
+    },
+    "02-06": {
+      "path": "public/equipment/02-06/pas5500.glb",
+      "original": [
+        {
+          "sha": "7801a8712bf09696b43609b28f01e641a605040d",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "0671971fa78ecc727aaab15beff6934431e49a43"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bec81fe83cbf1d46f2dfd7c5a787ebb6c1b4c068"
+        }
+      ]
+    },
+    "02-07": {
+      "path": "public/equipment/02-07/laurell.glb",
+      "original": [
+        {
+          "sha": "205f181ae2a6ae3db7e26410e91b1cd448baa9be",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "227ba580fb0a1b84b10ea3035faf4a40bf821891"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "73bb91b2d8735c8d6536273d5551e4dc43c8be09"
+        }
+      ]
+    },
+    "02-08": {
+      "path": "public/equipment/02-08/cee-200cbx.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "460e4d992da862161f8a90b28206729f361f4d1c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5dba502c2f7ade5ec221679c530602319e8904ae"
+        }
+      ]
+    },
+    "02-09": {
+      "path": "public/equipment/02-09/yes310ta.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "60b778453176dc2b509f56998b68c22eb17802a4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "eb63af463a5f880e23b6b4447da8c7aeceebc58d"
+        }
+      ]
+    },
+    "02-10": {
+      "path": "public/equipment/02-10/delta12aq.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f63af9e36cd9e4443663dbd09592cd7bf0f5c0ec"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9e17525dd940c92b2e5f9d2ebc69e6adbbc27194"
+        }
+      ]
+    },
+    "02-11": {
+      "path": "public/equipment/02-11/acs200.glb",
+      "original": [
+        {
+          "sha": "96c448767705ec5d96a95c6bbb46ea10ccccbd2c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fffa0d2b8312124843bc636228006e2c0035b735"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b2245dbce285173b5f29cd05901ed2270c538e32"
+        }
+      ]
+    },
+    "02-12": {
+      "path": "public/equipment/02-12/lv100nd.glb",
+      "original": [
+        {
+          "sha": "bb14c73516e053f6431cfe10220aa1e6842a93ac",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c1725d3756a3fef6f71eed117775233d3a474ad7"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1206063e41b10c1731cf9319465233e498c6d662"
+        }
+      ]
+    },
+    "03-01": {
+      "path": "public/equipment/03-01/bjd-1800-witness.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6ac7573f55faebaad65b7fbc0b151c2212af0d6e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b67a18750bf3534b143e60bf3036ebe070dcd2e5"
+        }
+      ]
+    },
+    "03-02": {
+      "path": "public/equipment/03-02/auto-306-display.glb",
+      "original": [
+        {
+          "sha": "dd49b47ec5aa0004fed9bb81fa3cdef5605db78f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c9ea4f747604a57fa1a3de68e0325431bb444e22"
+        },
+        {
+          "sha": "5ee5c01a2621d69d081e2c21e6950d9ed58ec43b",
+          "date": "2026-11-26",
+          "msg": "Add 03-02 documentary model and immutable mirror-coupon check",
+          "blob": "c46a2ee9375c16bc398e25a3c69796c5d7b43a5f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "8f6959d2ebebd32ec340ae909012463750e093ac"
+        }
+      ]
+    },
+    "03-03": {
+      "path": "public/equipment/03-03/pvd75.gltf",
+      "original": [
+        {
+          "sha": "de002fba70587fdc1c7340726f40c470bcc61b6c",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "73b2546deda79d77bddb987cca6b15640e3699e9"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1004d03ae50266d08aab673cab2c6c16dd0666aa"
+        }
+      ]
+    },
+    "03-04": {
+      "path": "public/equipment/03-04/discovery635.glb",
+      "original": [
+        {
+          "sha": "abc8c973bba359018544844504612fd7a1d0e791",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "29cd2f8a5c94f4170f814e8fac1f91ae15b17d79"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "166e114b2c66f8a06edc5708c0daaf82b0502f5e"
+        }
+      ]
+    },
+    "03-05": {
+      "path": "public/equipment/03-05/savannah-s100.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c18c633eaa43d860b78f5757c92b4a10c3ddfd27"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9f9b829f6d47301f4bfc33ae3939ac9f9606a2de"
+        }
+      ]
+    },
+    "03-06": {
+      "path": "public/equipment/03-06/fiji-g2-static.glb",
+      "original": [
+        {
+          "sha": "683017244363301e427511b17e0629e095df68a3",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "59090393709bac2e35e92129555b589c204792ea"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b1e251e9872f83c92f4028522d75cf6c9064b550"
+        }
+      ]
+    },
+    "03-07": {
+      "path": "public/equipment/03-07/oxford80plus.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "4d9df15a232e6bd10da1ea7903d8aa1fe58e4216"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2fa4d4f19b1d0eb0267a9f23a6c451d6efa6b7c6"
+        }
+      ]
+    },
+    "03-08": {
+      "path": "public/equipment/03-08/labcoter2.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c6a033d541f3d5f7753d6b7514996dd8df24ce29"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fe2b718fcc0851772a2047b96a34ddb3d2cdfb37"
+        }
+      ]
+    },
+    "03-09": {
+      "path": "public/equipment/03-09/mini-mite-display.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5d935bc93d20d4f6aa9ac382709731f7cde704a7"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "08ca6ce49e73d03cb3759efd2ced5b1e4302eaa8"
+        },
+        {
+          "sha": "478f3939a6f02d2ed75f90eb0db93bc9ff08bd13",
+          "date": "2026-12-09",
+          "msg": "Separate overlapping cabinet faces on five laboratory instruments",
+          "blob": "f5fc7d3f1271d4a853b420e5b466577f46c0ceac"
+        }
+      ]
+    },
+    "03-10": {
+      "path": "public/equipment/03-10/vulcan-3-1750.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fc6451550104e2d1db17e5c5fa1a5420955141b0"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "93daeb30d228626af6c51aae31d638ce1249adf5"
+        }
+      ]
+    },
+    "03-11": {
+      "path": "public/equipment/03-11/rtp600xp.glb",
+      "original": [
+        {
+          "sha": "6e58dc4d838f8279398fe0b1fdef03446cf20025",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "32148aa1d4ba594bc4b227e570b04a2e919fdb1d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1c8c536e0b86a61b537ff270818953f56cadf59b"
+        }
+      ]
+    },
+    "03-12": {
+      "path": "public/equipment/03-12/pdc32g2-static.glb",
+      "original": [
+        {
+          "sha": "bf23c0f15629f3592902c2cd9426caec40425e7f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5602886831e2e91935982ea4312726c72b2d7fa6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "95ad8471d99d420e9c40d25295667a30e08b774e"
+        }
+      ]
+    },
+    "04-01": {
+      "path": "public/equipment-assets/04-01/instrument.gltf",
+      "original": [
+        {
+          "sha": "e57da4740430a18f61afac7cc94981076ba5ccef",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "5a47644936bdb087b8072dbeea57ccea97588434"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ff708266fb522e8780ca9f09496ef6bc89d88aa1"
+        },
+        {
+          "sha": "478f3939a6f02d2ed75f90eb0db93bc9ff08bd13",
+          "date": "2026-12-09",
+          "msg": "Separate overlapping cabinet faces on five laboratory instruments",
+          "blob": "8e7418ea3ff49174c174f917384030be7e67070b"
+        }
+      ]
+    },
+    "04-02": {
+      "path": "public/equipment/04-02/oxford-icp180.gltf",
+      "original": [
+        {
+          "sha": "7bce1eb1311a9408832b5647b75119bb19a3a452",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "5622509c63aabb435c2aad775a5e13752f278101"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "084fa2298772f74e096b305909bd71b16e9f6de5"
+        }
+      ]
+    },
+    "04-03": {
+      "path": "public/equipment/04-03/cobra.glb",
+      "original": [
+        {
+          "sha": "82009199f78ca61facdcb44a687b081af0f9cf2b",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "fd09abedf86091d9aa83dd8ccf3074c54907ecec"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bedcbf99dee407739f13b71f79b28295747ce4c5"
+        }
+      ]
+    },
+    "04-04": {
+      "path": "public/equipment/04-04/nanoquest.glb",
+      "original": [
+        {
+          "sha": "424c9f72d2c1b65a750b334ffbf9cd4903c3f0d0",
+          "date": "2026-11-25",
+          "msg": "Original simulator model",
+          "blob": "e5f4dc67e70e31ee97243025a1bf347120d92b81"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "94b8c224c34754a3d96c76fe5bf9c228d312503c"
+        }
+      ]
+    },
+    "04-05": {
+      "path": "public/equipment/04-05/diener-nano.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d4d07fbf72fa6b00719f4e11f436164b96108324"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "40d5e351503f336658b67d3825758955ee8644e3"
+        }
+      ]
+    },
+    "04-06": {
+      "path": "public/equipment/04-06/wet-bench.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c8c74b7965daa788e2270d3cb10f0a40ecccc649"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a0bf2c1415058d074d5ff10e62ec5878451ed5d5"
+        }
+      ]
+    },
+    "04-07": {
+      "path": "public/equipment/04-07/dad321-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d8ec46170b1d3b5be13e1841c59b5f0b0ec1c154"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "cf740e637dd21c8957e04dc8fd20d8edec6a2f51"
+        }
+      ]
+    },
+    "04-08": {
+      "path": "public/equipment/04-08/disco-dag810.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "17f7be1fef66d1b65b9f0995106344a712211680"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b5bf0a8622d1b7d2bb8a1828db9d1ae3024e25cb"
+        }
+      ]
+    },
+    "04-09": {
+      "path": "public/equipment/04-09/poli500.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ebe7a6cc413448944a03edc756ddc79869e5ff22"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a2e50d9a1ecba7fad6bffcd4c48a9a9274ea6092"
+        }
+      ]
+    },
+    "04-10": {
+      "path": "public/equipment/04-10/protolaser-r4.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "34eec8b8a1584dd8d4f4f7d94af7467e3b8702d4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fb06baeeed914a086a3c0a0e3aa31608f9664f69"
+        },
+        {
+          "sha": "478f3939a6f02d2ed75f90eb0db93bc9ff08bd13",
+          "date": "2026-12-09",
+          "msg": "Separate overlapping cabinet faces on five laboratory instruments",
+          "blob": "828e121ef36237b4a3f204262147bd20f3326eb5"
+        }
+      ]
+    },
+    "04-11": {
+      "path": "public/equipment/04-11/minimill-gx-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "db430766ad3731c272c0f98e95863028e8107aa1"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6fce0980a14c14aabd2db67094485a8f4736e366"
+        }
+      ]
+    },
+    "04-12": {
+      "path": "public/equipment/04-12/evg501.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "47a19860d849cb8e0abd57271cad8e822dea02b1"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "918faa9055a67541b1490118aa0741d28d613d48"
+        }
+      ]
+    },
+    "05-01": {
+      "path": "public/equipment/05-01/dektakxt.glb",
+      "original": [
+        {
+          "sha": "4d591980ee6485eb3038e55c82e894e2b1c94b34",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ea8422b417ce2b6a6eaf4eee9bf22d6ab1574cec"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "83db9b18d178175fcf3cbe8bc1ab3439c7c62d54"
+        }
+      ]
+    },
+    "05-02": {
+      "path": "public/equipment/05-02/contour-gt-k.glb",
+      "original": [
+        {
+          "sha": "408a825b6d1f05e908fcad80020b4eea63d4a3c4",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "dc6187cbb655209676c4da9c24fbf85ed33e3658"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "676f7b72ea7f5e2207c3b2489647a4a08f03471f"
+        }
+      ]
+    },
+    "05-03": {
+      "path": "public/equipment/05-03/dimension-icon.glb",
+      "original": [
+        {
+          "sha": "9f6d4c7d2e7afa01a1ba5d0287e723764cac3f3a",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f966610a711d30a020b156b361ffd2b96ac1c490"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fad7fb318c6ddddd4ed6180ece8279aeb0b37532"
+        }
+      ]
+    },
+    "05-04": {
+      "path": "public/equipment/05-04/alpha-se.glb",
+      "original": [
+        {
+          "sha": "302c2d89b2dc1ad5dfa5a66c77bbfe4f653df97a",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0c7f900cc28bc6b1bb10dc6d71484de857df3e59"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f62da164ee0d8d606eb33bbb33f7ab1053570e17"
+        }
+      ]
+    },
+    "05-05": {
+      "path": "public/equipment/05-05/f40.glb",
+      "original": [
+        {
+          "sha": "992ddde16a72a4a263e1d44aa51efbf947c5142d",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5a15d93c16d16a2a28a90be545638626a6bda70e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1ca7a51ec8e060d2c967693f2642e784dcdc703b"
+        }
+      ]
+    },
+    "05-06": {
+      "path": "public/equipment/05-06/resmap-178.glb",
+      "original": [
+        {
+          "sha": "2ad9b97d25f00574cb905b66bddc61352d3340ac",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "772104019dd704c335718fdc0d7e077d951e85cf"
+        },
+        {
+          "sha": "189951387cd417e062ea52d1943e173eb810a5e6",
+          "date": "2026-11-26",
+          "msg": "Correct closed shield envelope to 254 mm while preserving geometry tolerance",
+          "blob": "252243fde9bd1eaf7a147aec3d5c1e013446b14d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3a47f7e28f92af4e03f257b5a2b8bc8d4395b478"
+        }
+      ]
+    },
+    "05-07": {
+      "path": "public/equipment/05-07/summit-11000b.glb",
+      "original": [
+        {
+          "sha": "1e19a76b84c0d62c8ac31d649aeebdb70c90204e",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e288b27f4b1df563df4f2fd8347f1d54a62fddae"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "21f4d5d841952c0043e87ea62b87e986a9e97933"
+        }
+      ]
+    },
+    "05-08": {
+      "path": "public/equipment/05-08/dsa100b.glb",
+      "original": [
+        {
+          "sha": "08ebf94da6ba23e0f784c0a0659c739f1d6170ca",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "49251e386e419a50c1af2a649063a1c47041b578"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "eb910da549f960100c05ea78bc4e09bdef31f9ec"
+        }
+      ]
+    },
+    "05-09": {
+      "path": "public/equipment/05-09/versaprobe-ii.glb",
+      "original": [
+        {
+          "sha": "9a60ca370ffbfb16604b0291404ff7afe543459d",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "37bd50f4587f618317dcfeaba92e6b8ac24d4a3f"
+        },
+        {
+          "sha": "7a4fd1eb355c747e8c371ae38001fbb5b9af4ec5",
+          "date": "2026-11-26",
+          "msg": "Verify swing clear of intro chamber and align monitor hit volume with its measured panel",
+          "blob": "ef07e1b0765013800ee6c6402ead428400d426e3"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b5b122ecee138420007357de7a8e540270c9d907"
+        }
+      ]
+    },
+    "05-10": {
+      "path": "public/equipment/05-10/labram-hr-evolution.glb",
+      "original": [
+        {
+          "sha": "473c532357f3254f21bc63e2ea9db8c342977171",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "347ce0d488c6b73b4c02c05c51654821953a0249"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f09a945a56fc5cce4c775a238c1a6f9d3ba6821b"
+        }
+      ]
+    },
+    "05-11": {
+      "path": "public/equipment/05-11/nicolet-is50.glb",
+      "original": [
+        {
+          "sha": "8c4329b63fffa29afba477d65bf3516ab1dabbc9",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d25d0367ced8c155de3e156d52b876bb4671687c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e023f68e318ff34a8edf89c391556b6affebdb16"
+        }
+      ]
+    },
+    "05-12": {
+      "path": "public/equipment/05-12/dmax-b.glb",
+      "original": [
+        {
+          "sha": "3c5c3c4ecae139c9e391aaafe5b4ecdd097af6c9",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a45e6bc268977a48bcf15727fc8d07ecd5824e17"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c3c8387d654c008d2edfe4ffe926331d42c00da2"
+        }
+      ]
+    },
+    "06-01": {
+      "path": "public/equipment/06-01/gt2-documentary.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a1b6d4da27c1dd2cf00a9ed02ed1148a18452300"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "421d4649647cfaf9fbefcc66727ee7ed6c58f6bc"
+        }
+      ]
+    },
+    "06-02": {
+      "path": "public/equipment/06-02/bio-x6-gen3.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9ca0bde7275dbd9e4b8dfd85dc3c10ee1151d644"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a54ef6675cffce55bbf11161efee2d9889041c69"
+        }
+      ]
+    },
+    "06-03": {
+      "path": "public/equipment/06-03/cellink-lumen-x-gen3.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "acbdfea43f0d8334d143c908ca62fe0659401797"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4ceffce6988dbfafda34275f7a151c195d92f4b2"
+        }
+      ]
+    },
+    "06-04": {
+      "path": "public/equipment/06-04/form4-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0490f21b3a5cba3256eebae785376d981732efd9"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "02c29670296e7a8c5a263af8a9bc5c124548e867"
+        }
+      ]
+    },
+    "06-05": {
+      "path": "public/equipment/06-05/ne200.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5b6b215117db3ce90b0398abd1b95bfa2b4361fb"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b5322938f48d2f0a7f192a6bbb1615a000c82c39"
+        }
+      ]
+    },
+    "06-06": {
+      "path": "public/equipment/06-06/ns-lab.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "4199cc1720d3cab38246bf9b666d640ce6a21bca"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "cbfab91cb817614638461bc10549a89a8367b5a6"
+        }
+      ]
+    },
+    "06-07": {
+      "path": "public/equipment/06-07/mfcs-ez-dormant.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "8106afcf70129ea35906d4eda56fa34c13bbd288"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3dcf2d450880144f4aeaa57825e8e10ecc15781f"
+        }
+      ]
+    },
+    "06-08": {
+      "path": "public/equipment/06-08/fluigent-flow-ez.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "339d58ec2d9f56e127c508e8ec2d298521659f83"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "22afde848370dc3eaafb0ceb94684ce3e4b1e524"
+        }
+      ]
+    },
+    "06-09": {
+      "path": "public/equipment/06-09/ne1000-chassis.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "02bca043d7885163f29d153b4ab2116fc0814ad2"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bf715b7c18e48f77fd0c9f3152dc7b95797f212e"
+        }
+      ]
+    },
+    "06-10": {
+      "path": "public/equipment/06-10/dry-table.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f44d534d110e51548c343321a90df8c712294ee4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "395b4bdefdea79c9cd404b4c085bac25afd1c08a"
+        }
+      ]
+    },
+    "06-11": {
+      "path": "public/equipment/06-11/of-12g.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7ff633ae3f3884963b11aa3a54e7f73b8bd2b9e4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "74105f5aefca7f239f524b35236619500449bc03"
+        }
+      ]
+    },
+    "06-12": {
+      "path": "public/equipment/06-12/microtester-g2.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "99bedc1f2b57e2fa1179a9327ce8b950684dc0d7"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "54364b2667e334c6d4b010f86391f4038a95a044"
+        }
+      ]
+    },
+    "07-01": {
+      "path": "public/equipment/07-01/cabinet.glb",
+      "original": [
+        {
+          "sha": "9b56939009db1b0f4396bc218fe5428bc2357bcb",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9fe7ef721a868b781f6b50cb331abff312455898"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f3e1749d79745abc19b42a80c56f69e2c45124fc"
+        }
+      ]
+    },
+    "07-02": {
+      "path": "public/equipment/07-02/geometry/heracell-vios-160i.glb",
+      "original": [
+        {
+          "sha": "96b562a86cec38d7c78c659d3d19b92bb86ae451",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6487a2863c5ef0fb771982c2eceedffa2e4b633c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "75d668e19b33bf307308f625db8244574738b98f"
+        }
+      ]
+    },
+    "07-03": {
+      "path": "public/equipment/07-03/microscope.glb",
+      "original": [
+        {
+          "sha": "f083622c7d4d11cb9b91cf0ba440ecc2a5b4e038",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "76ad97d24861717020854992fddb5ed5f59e217d"
+        },
+        {
+          "sha": "fef6ab70b185b960b7e30372bb4149752b9d58e6",
+          "date": "2026-11-26",
+          "msg": "Verify Ts2-FL geometry, match the optical fixture, and couple fine focus and illumination",
+          "blob": "5600537ed359b728e00c077dc1aaf202b9947642"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a051a25c7a4e9b53a1eee4c2f4281f1c6808e535"
+        }
+      ]
+    },
+    "07-04": {
+      "path": "public/equipment/07-04/echo-cellcyte-gen2.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "612a1d24d75dd43cad8ec8465268e4b593ef6daf"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c82b04e5a34537b51e44f2fcfb1bdc71b6f736fc"
+        }
+      ]
+    },
+    "07-05": {
+      "path": "public/equipment/07-05/incucyte-s3.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "afe3c0035f2de69534124461e29b860340ef80ed"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "60c2a2c2de0327c8f8471886ada8ceef3630aa99"
+        }
+      ]
+    },
+    "07-06": {
+      "path": "public/equipment/07-06/eppendorf-5810r-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ff694c9637235531ba1c559e49d0fec6ecd29e32"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "d4c43dd9080c836702b828eac0fc76efaca37fae"
+        }
+      ]
+    },
+    "07-07": {
+      "path": "public/equipment/07-07/countess-3-fl.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7a6e0edd6673e63f159f024466916c6c85c26ef9"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5877e1b4eafc0e4f5722a07bd5764aa1959d6741"
+        }
+      ]
+    },
+    "07-08": {
+      "path": "public/equipment/07-08/octo-documentary.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e86b7893c26047c90c2f6d4947451f4c75ec7b7d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "7677d931ff32ca6ed2bff5dece393e2b67971835"
+        }
+      ]
+    },
+    "07-09": {
+      "path": "public/equipment/07-09/lonza-core-x.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ea6001c0035932570e1b453c99ac925bf44105f4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "89e9eebabab8745ff98483a1d37d0be4b59a397b"
+        }
+      ]
+    },
+    "07-10": {
+      "path": "public/equipment/07-10/bd-facsaria-ii.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "13c129b459e8c64a7d65be436b433916409e0797"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1a2bbe68894920b664a4e208db0a034647274b2e"
+        }
+      ]
+    },
+    "07-11": {
+      "path": "public/equipment/07-11/spectramax-i3x.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "bf42e978708f698babe5a685f6927c3ae4a42d4e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ffcc0d746da428f619aa84d0401254acaa790a3d"
+        }
+      ]
+    },
+    "07-12": {
+      "path": "public/equipment/07-12/quantstudio3.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f6a7fc67ca38180c37741ee53f74d2498236eba5"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "304f3a3cfa3f36a0d1127de82eb8aa32ba85c36a"
+        }
+      ]
+    },
+    "07-13": {
+      "path": "public/equipment/07-13/worthington-ls6000-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "b499987cba17f4db294982ec985aece4c45246cc"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ed5e2d7a396d9b576bba609e339f607f3e60cff8"
+        }
+      ]
+    },
+    "07-14": {
+      "path": "public/equipment/07-14/tsx60086a-documentary.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "cea73e00b36cbce18499286476e2569f568489e4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "57665fb3d91b88bb983d74da7fd29938819d1dfe"
+        }
+      ]
+    },
+    "07-15": {
+      "path": "public/equipment/07-15/synthecon-rccs4d.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "8129bb01c047fef0956e741788981400422c1f04"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "7b5fd3278f48d26c88c2842d8626f3c8add4c326"
+        }
+      ]
+    },
+    "08-01": {
+      "path": "public/equipment/08-01/west-bond-7700e.glb",
+      "original": [
+        {
+          "sha": "7823a4757c87a21cead681572d7ad8e5574d381a",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a6de90e3fa8d695a2a89b0de128be5e1b43c9cdd"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2daa25e08ec99acf5f7b17f602c6d5ada95caa05"
+        }
+      ]
+    },
+    "08-02": {
+      "path": "public/equipment/08-02/ks-4523d.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ecfb0c5c0b821a56966a58715a71e41fe49ff12f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "d08c63c7ae4760974d1ebcaab991e5401beed624"
+        }
+      ]
+    },
+    "08-03": {
+      "path": "public/equipment/08-03/bondtec-5630i.glb",
+      "original": [
+        {
+          "sha": "e259cf9363ecc975008dee832a3a9545aa200164",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a6d2faae92843ad2438a0eaa7c24e10db9f4e9c7"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a5d7ede1d87d779960b8666339fa478ac7cade74"
+        }
+      ]
+    },
+    "08-04": {
+      "path": "public/equipment/08-04/fineplacer-lambda.glb",
+      "original": [
+        {
+          "sha": "28f5da896ce3df89e9789867e36390b15b382597",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "2448f7dc94a97fe662798ea187c3b119cd9d6895"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3c97329c279a919f575af28f1fc6b9db31eae0be"
+        }
+      ]
+    },
+    "08-05": {
+      "path": "public/equipment/08-05/fl300.glb",
+      "original": [
+        {
+          "sha": "36098731d2dd4a89914c299383bf979e2fec6a57",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "78d00e5d2a15025fbf276ddde94b210ed8d7f285"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2f0af8b01a9493289103b318a3d86871ad1d2db1"
+        }
+      ]
+    },
+    "08-06": {
+      "path": "public/equipment/08-06/dage-4000.glb",
+      "original": [
+        {
+          "sha": "adf2c840697245fd01ca48ec47dcb75f323a491c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a7f81bf00d3f515096f8ee712e5fa866f50666b5"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5c19dc1c4fd09172876e97c435df0addd926d35f"
+        }
+      ]
+    },
+    "08-07": {
+      "path": "public/equipment/08-07/evg810.glb",
+      "original": [
+        {
+          "sha": "08b5bd26b6456720e7d0caeb97dfc19f74d86a22",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6d0e5a05c6c111a488772f438a1ad683551efaeb"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "622fb3b2189598cf59690dfd6506a6a355e9af40"
+        }
+      ]
+    },
+    "08-08": {
+      "path": "public/equipment/08-08/amada-wl-300a.glb",
+      "original": [
+        {
+          "sha": "fd5b7951725bab7f95db4f29c1e76d0bbedf4914",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5c4472b0e2465bcd74a3f092980315cd5e8f415e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "0c9161a37c27988193b0cf16e90f92eb0a30d899"
+        }
+      ]
+    },
+    "08-09": {
+      "path": "public/equipment/08-09/hlt160.glb",
+      "original": [
+        {
+          "sha": "dc89b600490ebe02dee305842d9d8ec8c0064823",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0ad40b09490aa9e2872e46d7f4004e1c10df2556"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4bca3e8f247013ad647106ec69c21431a6f7cfb2"
+        }
+      ]
+    },
+    "08-10": {
+      "path": "public/equipment/08-10/ultimus-v.glb",
+      "original": [
+        {
+          "sha": "a56e6c3c4cdea5ecfa390b4ee699747961fce01f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5950a9a2981346ff24b67cae4b4cd7a69bb6783b"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4b2464c5e35a33a44ef8212784b3db784a70c4a0"
+        }
+      ]
+    },
+    "08-11": {
+      "path": "public/equipment/08-11/protomat-s104.glb",
+      "original": [
+        {
+          "sha": "a3e2482819c2b6bb671eb46b1520fa19ca6b8bc3",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "029f85bfe0fac824eead89652aa7ee292384d689"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "36928ff7c25097ecdc3204ae78688a6763ee4240"
+        }
+      ]
+    },
+    "08-12": {
+      "path": "public/equipment/08-12/dde-bench.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ce77b6d216ae21d28914c3efa10c7504a0b4bc04"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bffdfab14cce93ded99d70ea06df39a75ab82a5a"
+        }
+      ]
+    },
+    "09-01": {
+      "path": "public/equipment/09-01/reference-600-plus.glb",
+      "original": [
+        {
+          "sha": "415fb75df1887a7c09629800a88555dd5ed5742a",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6990178d114b22ff7cf264b19283cdb585c47c42"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fac651f7f73ab855ab12c758be65b8e8da5bc3b0"
+        }
+      ]
+    },
+    "09-02": {
+      "path": "public/equipment/09-02/b1500a.glb",
+      "original": [
+        {
+          "sha": "5e29cff547f81318963330cb09a1024d66caac8c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3bbac874d3b0e8f676b8f4fa987e5cc8af963841"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "21c10572433feea3905c115a9d65ccee9ae22fce"
+        }
+      ]
+    },
+    "09-03": {
+      "path": "public/equipment/09-03/keithley-2450.glb",
+      "original": [
+        {
+          "sha": "143b8fc91982bbc4a04f55bacf330bdfcfb36eda",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "78af1738ad541ade97ddc21d869a059057f8ea25"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e7b00f1063b727479d1b5ae85b61069b76f97102"
+        }
+      ]
+    },
+    "09-04": {
+      "path": "public/equipment/09-04/mso64b.glb",
+      "original": [
+        {
+          "sha": "ec96d6548e394aba2bed6e28a0bfeeb14479518d",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3f9f8403ed8073dc1b1b91c788e290ef765512b6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c2697d7f2836d2ac7c46bc158c33e635446be185"
+        }
+      ]
+    },
+    "09-05": {
+      "path": "public/equipment/09-05/465b.glb",
+      "original": [
+        {
+          "sha": "8f6c53234ab14f0c33f2a770e77c997de2e16e90",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e18ad05259692f7f564dbfc6c043ace3fbd543fa"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3a0021f249e6bf43514e3881c31d7fffe5755238"
+        }
+      ]
+    },
+    "09-06": {
+      "path": "public/equipment/09-06/33622a.glb",
+      "original": [
+        {
+          "sha": "46a5bcc0f7867df8656062378e26ec1a7778113f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "01815c705f464a3a0f8d62fe273295a3581c91d3"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ac9fe29c8687bb7a058bac5371dfa15e5f49f293"
+        }
+      ]
+    },
+    "09-07": {
+      "path": "public/equipment/09-07/e4980a.glb",
+      "original": [
+        {
+          "sha": "dbfe5f1e222ce15efa1943413f4dde57f8f01072",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "442aca47f2d60c0d3b9cdb016ffac6c0d290bf87"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "85e535002196bbd8e4dd8ddf25b518477f4a9fa9"
+        }
+      ]
+    },
+    "09-08": {
+      "path": "public/equipment/09-08/n5247b.glb",
+      "original": [
+        {
+          "sha": "b5ae30f1a75d3d0a1591cba867fe367cfb461a85",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7349e3f626ba404a89ee00ff32964e5fec3c29a6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "65e2dddd7b0b1b08827edb1c737af10e7e878be2"
+        }
+      ]
+    },
+    "09-09": {
+      "path": "public/equipment/09-09/e36313a.glb",
+      "original": [
+        {
+          "sha": "cef94b2dea9261ea9300a070c3a4a8b0c32c7e18",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3e628b41dee313b2ff50d9b07ab92bab4ceecd75"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "aad62342df3033e0c4e6c3f4e505f63f121639be"
+        }
+      ]
+    },
+    "09-10": {
+      "path": "public/equipment/09-10/sr560.glb",
+      "original": [
+        {
+          "sha": "af191821fa68e375eb2edf73b4f49f42cb5995a9",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "29ede58aba4dd21daab11cffe3b92d3fdae29e84"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "536e5c422175365a281d7fc8ce44b5cf28c71dd2"
+        }
+      ]
+    },
+    "09-11": {
+      "path": "public/equipment/09-11/sr860.glb",
+      "original": [
+        {
+          "sha": "6a03e7fa19134c774ab1686297379768f3b79fe9",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e1d3eab465d6693578badd442a0d139a43219c60"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2c4b97fb5140c3d7c918f631331172f874960b8f"
+        }
+      ]
+    },
+    "09-12": {
+      "path": "public/equipment/09-12/cell-fixture.glb",
+      "original": [
+        {
+          "sha": "565df2833b18e7f9285926c0f0255e16d5109eeb",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7e014381b6e0229727f265ec602d924e2c4c46a7"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "eb6870548a1e97890f44a6218e29bcaec6a69ae3"
+        }
+      ]
+    },
+    "10-01": {
+      "path": "public/equipment/10-01/multiclamp.glb",
+      "original": [
+        {
+          "sha": "046699828e1fad97876dc2fe75582971390a4ffb",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ffa1727a4f8af6d2672da54676b2059f14507d08"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c621adddbddb5a992a028d1d1fd150f4b5f42bbf"
+        }
+      ]
+    },
+    "10-02": {
+      "path": "public/equipment/10-02/digidata-1550b.glb",
+      "original": [
+        {
+          "sha": "cc9fc6423be16f817730ba39cba47c5bb8e7361e",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ff0c67faf97360753eda22643b88ea8b8a569710"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "62e951b1b8fd1becc1b2eea4d6ba5b876d5e9267"
+        }
+      ]
+    },
+    "10-03": {
+      "path": "public/equipment/10-03/axopatch-200b.glb",
+      "original": [
+        {
+          "sha": "f7a61469402bb426bbc3333bc9bcf251b712aac6",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c44a5907ae1f83a7a923f8c62f3ab41eb687405f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a9528306455cd6ae7e351d8b9f02ed1b5b128815"
+        }
+      ]
+    },
+    "10-04": {
+      "path": "public/equipment/10-04/epc10.glb",
+      "original": [
+        {
+          "sha": "a2066e8a3daf3e46ea4cd30c7463a5e002c0493c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fb4c7bfaad38baa6ef5e9e5647805002d2f14b70"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c60441a07795a6946f1bdfe0ab2d3bee2e353c7a"
+        }
+      ]
+    },
+    "10-05": {
+      "path": "public/equipment/10-05/slicescope-optical.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "402d7fb7e11d86b01866b1cea26c855443016d12"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5300c1f43061899f816b7f10698cb9b6e1ab3945"
+        }
+      ]
+    },
+    "10-06": {
+      "path": "public/equipment/10-06/p1000.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5b60907b406ab1a74053ee73d029c7abebb5a9d2"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "082aa36786807716005d4d803242ec0bbd655c66"
+        }
+      ]
+    },
+    "10-07": {
+      "path": "public/equipment/10-07/sutter-mp285.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f0ca43269e29d7809db24299ed87ae5d18c37a6c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "69e9d76b46a6cb91f9ce4655c124dd7f5318fb1e"
+        }
+      ]
+    },
+    "10-08": {
+      "path": "public/equipment/10-08/bv10d-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "700770b9626621aaa8c50bb0ce4b363335139d6e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4f492f6418c390ccf6c5a5b262ecfc594dc15717"
+        }
+      ]
+    },
+    "10-09": {
+      "path": "public/equipment/10-09/intan-rhs-m4200.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0ce72c3a6cf14105d4ded332284a7bb95e0f33b4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9d2d5771295731a67538696038bdb1bb419844dd"
+        }
+      ]
+    },
+    "10-10": {
+      "path": "public/equipment/10-10/open-ephys-gen3-display.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "15f44c2c4a6f98217b404c783e051cab3e700eb4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "351bb7e6e9d56c0423f25377074eaebda47aa18d"
+        }
+      ]
+    },
+    "10-11": {
+      "path": "public/equipment/10-11/maxone.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d680db6dadcac4b9580cf65d6484831e2c94b186"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6efe6038f313ed54c29c3f5e4074d109d5b77f35"
+        }
+      ]
+    },
+    "10-12": {
+      "path": "public/equipment/10-12/maxtwo.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "59d38711d8e7ad5b0d5d5bc42f5c5d8bb49e0f43"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b2b789b2b1cd32e2d2d0b93abeb43577ab3fef99"
+        }
+      ]
+    },
+    "10-13": {
+      "path": "public/models/neuropixels-engineering/models/neuropixels-shank.glb",
+      "original": [
+        {
+          "sha": "b59adb6fe3f2c9f3d646528a3c9a5712eb6ef74a",
+          "date": "2026-10-25",
+          "msg": "Original simulator model",
+          "blob": "1dfd5e100eff35637237d595c52913ac8cd37d25"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "987ee021ae4cc2a28be954a1fe86d13f4d48109b"
+        }
+      ]
+    },
+    "10-14": {
+      "path": "public/equipment/10-14/dry-fixture.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "046b76fa38fd9ae0b3ebeaf90cd455437510dca3"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "a93fd162c5242e6e98d799d665025fd1f4e80629"
+        }
+      ]
+    },
+    "10-15": {
+      "path": "public/equipment/10-15/am2100.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "5b8e3801c93b2008f0c8997d53f0f558cd570895"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3b925e5dc12e2678338b2e2b04be48a88c177111"
+        }
+      ]
+    },
+    "10-16": {
+      "path": "public/equipment/10-16/vt1200s-reference.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "087092054f97d2ce746eb2a2320309a139f31dd1"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c1dfc5d2093caf848b7ab87d80ac2cc69810668a"
+        }
+      ]
+    },
+    "11-01": {
+      "path": "public/equipment/11-01/doric-ledd1.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c53497d5634d638497e9a40117eef9e49166dfbf"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "542fb07034fbdfa47c8ced49e26977462224b721"
+        }
+      ]
+    },
+    "11-02": {
+      "path": "public/equipment/11-02/doric-closed.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "47859650ac9410e51a103fad630cfa0ecc33d715"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "27dc7124eb9b06a29efef946c133d24ce7281525"
+        }
+      ]
+    },
+    "11-03": {
+      "path": "public/equipment/11-03/otpg4.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "613ce134270ef5b1c8484a4e93e734629e743bd8"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f6ee05476d67c14b05f9e5162ac491a0b7ed836d"
+        }
+      ]
+    },
+    "11-04": {
+      "path": "public/equipment/11-04/doric-nc500-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "52e4830a5e9a3163d59243df1ae6100edcaa8898"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fb38ea2d105be00932de4e172a1db9eabe11db28"
+        }
+      ]
+    },
+    "11-05": {
+      "path": "public/equipment/11-05/pm100d-console.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "43167a9b154cc32991b6f0764b5dc3c3b396e705"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "0ac30cd7bd00acf56f4ae380e92caff142f6ea66"
+        }
+      ]
+    },
+    "11-06": {
+      "path": "public/equipment/11-06/sciencedesk-sdpm7590.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "874e5f772426e18104b69c038f78150751e6a936"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "66da1439960a21080576da17e412cfea9cfe2532"
+        }
+      ]
+    },
+    "11-07": {
+      "path": "public/equipment/11-07/thorlabs-closed.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "b7676739b0f240fe48f4b1d7fc12282f6e6b7dbd"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c1e6a0b14278c0e7921ddef75925b0de5f6ea10b"
+        }
+      ]
+    },
+    "11-08": {
+      "path": "public/equipment/11-08/orca-v3.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f72001d5d28f9a46ff4b127152ce7b8171fd8ac9"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c028bc935b05e6c1221284e88962977796e6d495"
+        }
+      ]
+    },
+    "11-09": {
+      "path": "public/equipment/11-09/monaco-1035.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "b4c222261202d0ef57e431508112e9f02d7268fb"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "fac4be94e06c198bcd567525bda778eabe707b44"
+        }
+      ]
+    },
+    "11-10": {
+      "path": "public/equipment/11-10/fixture-concept-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "16988cdf299c0c3dfce0cbc8df0f98a0c5807c8e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9ec32e2be2ca7fb9c11830e58ddf000c52c6dafb"
+        }
+      ]
+    },
+    "12-01": {
+      "path": "public/equipment/12-01/zeiss-discovery-v12.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "2ccaa3afa730b08b404707765fcae9c31d04d23d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9a4fe6ea245b9baa3622066767973c4d2c9dc6f0"
+        }
+      ]
+    },
+    "12-02": {
+      "path": "public/equipment/12-02/nikon-ti2-optical.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d06af80a2a4d1d4905d02614a7dffd289883835e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b5a88f2fc1f5dceff85f20abec0369da4c4285f4"
+        }
+      ]
+    },
+    "12-03": {
+      "path": "public/equipment/12-03/lsm980-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3aff0357fe6ffe92b9a49fc7cecfb7915126346a"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e4563bb136cab0a2ffcaebd4b58b232ee5bdaa4a"
+        },
+        {
+          "sha": "478f3939a6f02d2ed75f90eb0db93bc9ff08bd13",
+          "date": "2026-12-09",
+          "msg": "Separate overlapping cabinet faces on five laboratory instruments",
+          "blob": "80e8606887be4297b37a3595858c14bcc62e8116"
+        }
+      ]
+    },
+    "12-04": {
+      "path": "public/equipment/12-04/stellaris8.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "da9c7c159cf9e5dee654572a1ea489af9f570b14"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "7c789f47d1c2ece8c31fff950505aa2a30dbab86"
+        }
+      ]
+    },
+    "12-05": {
+      "path": "public/equipment/12-05/csu-w1-tie.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "165287fd6933542a30b0f93b130430bc8fbafa22"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "166f2165f0b1fba4a09e1afd1717a6f9e501e486"
+        }
+      ]
+    },
+    "12-06": {
+      "path": "public/equipment/12-06/lsm980-nlo-display.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fce51f16a1f829c334fed694ed6a1aa487f4878e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "784bdfb5831c3d8a2393fff66dbbaa8b0ffa90d7"
+        }
+      ]
+    },
+    "12-07": {
+      "path": "public/equipment/12-07/lightsheet7.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9fe0da6128c4c83729250fa003a6dc7939b7b0a8"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "1e041a748f24c98c6f7a5a2a6fd4d975ae0ae5ce"
+        }
+      ]
+    },
+    "12-08": {
+      "path": "public/equipment/12-08/lattice-lightsheet-7.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fae33747aa5172edaf38f9e5a0033f73b42feb55"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "140c066d85457be1c0db71f756f9800e64d72a38"
+        }
+      ]
+    },
+    "12-09": {
+      "path": "public/equipment/12-09/elyra7-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "bfc9f79b53868fce2efc8e393b0da2f9b6b795ff"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "0467d4b275adc03fcbef6bfab6b4961f633823d0"
+        }
+      ]
+    },
+    "12-10": {
+      "path": "public/equipment/12-10/vs200.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f4bad4310d575158de3658ce85ce9237ad90052f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c7ee65e9d5043afdbdadc2a6d24d857efc0e5e87"
+        }
+      ]
+    },
+    "12-11": {
+      "path": "public/equipment/12-11/lmd7.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7c6363bb3447e847461522eda8630d8c51677a52"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "c8ae6729a12d2fe085658357561da8ce7215fd30"
+        }
+      ]
+    },
+    "13-01": {
+      "path": "public/equipment/13-01/zeiss-geminisem-560.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "df4b58730738678730f9e821da4cee761b42dac1"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e7602862d31b8eebc17c75d3c8571484213852fe"
+        }
+      ]
+    },
+    "13-02": {
+      "path": "public/equipment/13-02/crossbeam550.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9c6d6da65a57e2edc7291173e2cebc4ff88cb6bc"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6675eae1b0c2bf77babec6f58a0e8d6402aa965e"
+        }
+      ]
+    },
+    "13-03": {
+      "path": "public/equipment/13-03/hydra-cx-display.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "43a8e8c769cbc4a5a8bfa2137cbcdf7cb64adec4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e1bb1a649167762aeaf637a9d7f442d74da452ed"
+        }
+      ]
+    },
+    "13-04": {
+      "path": "public/equipment/13-04/volumescope2-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fd0f13e3227448055b8c217ba95046bc20e006e8"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "260c733813f712c57d77e384ba2274a93b8e9fa9"
+        }
+      ]
+    },
+    "13-05": {
+      "path": "public/equipment/13-05/jem1400plus.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "45977267ebc23532e97489d63c2f1a55c69d5b7c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "d5bdc76a7a372ed6abf536c41ec4631d89596f04"
+        }
+      ]
+    },
+    "13-06": {
+      "path": "public/equipment/13-06/glacios2.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6c01bbc4640138e31b3225e0fcac7987f3f5f78a"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "b55d76443994ed994d32a41d671ba4023a139c0a"
+        }
+      ]
+    },
+    "13-07": {
+      "path": "public/equipment/13-07/leica-uc7.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9e2ea8b525c236074374da97e72fa2139ef3fd02"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "8277a5022953520e13e5fe676d208e1ce7819b08"
+        }
+      ]
+    },
+    "13-08": {
+      "path": "public/equipment/13-08/leica-em-ice-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7cc29dc4c91e13458a009117ed9fad37c8c0368d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2746f99f8151ba3e6fcfda11aff70a857191669a"
+        }
+      ]
+    },
+    "13-09": {
+      "path": "public/equipment/13-09/leica-em-afs2.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "cc2a17935b12bc7556a0fcf4c3fa4ce0253b6ee3"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3c49b4b6e45a62a9b8f1aae87cb6a5d9b49ff6dd"
+        }
+      ]
+    },
+    "13-10": {
+      "path": "public/equipment/13-10/ace600-closed.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "296ecc4b33c952e2402688c7dcfcd77a60dcb5b6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "902d7af9e65dbfaa30fd17a80b4ad6295f4dda09"
+        }
+      ]
+    },
+    "13-11": {
+      "path": "public/equipment/13-11/cpd300.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9593b927ea09d5cbe692c477e3b520e5e03ec5a6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "7b7f4429c9d094f06a9e83f9921325b096706f75"
+        }
+      ]
+    },
+    "13-12": {
+      "path": "public/equipment/13-12/pelco-easiglow-91000.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "032d1c2b8f33a62798494d12bba7af897ac5b476"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "af1a6b703b408364aecebb24f1ef19a5574451e2"
+        }
+      ]
+    },
+    "13-13": {
+      "path": "public/equipment/13-13/cm3050s.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e894f180e393cbeb32c9397e3163878dc4dd9e76"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "99624ee7240573eaaf7eb57124db554c12f4dd05"
+        }
+      ]
+    },
+    "13-14": {
+      "path": "public/equipment/13-14/hm325a-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "8d8e800d8e76f336fee2afc325fcb3148d6ec56f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "d2ebe7fdc81f7fc3785b3e951093a9c65d435e3b"
+        }
+      ]
+    },
+    "13-15": {
+      "path": "public/equipment/13-15/skyscan1272.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3d01c491224dddc8291a3cd66899417712ea1737"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "611759330e8107976b58674d93c147eedd036e20"
+        }
+      ]
+    },
+    "14-01": {
+      "path": "public/equipment/14-01/instron-5944.glb",
+      "original": [
+        {
+          "sha": "856a9808306a5e58c53447f174c948bb86fc76e4",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fa5475d4a6b97e90d3ed4b3406b01a660ccf68aa"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9c21d6036b953a8d437391a62840c022ccb316d5"
+        }
+      ]
+    },
+    "14-02": {
+      "path": "public/equipment/14-02/instron-5969.glb",
+      "original": [
+        {
+          "sha": "7d4615d3df00625287e9ff224f31a6aa4b49ad67",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "2f9ccc613b308c92341395c5b40786aee5848c10"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e9d59b663a2d474bc11be144922fbdd99eb24971"
+        },
+        {
+          "sha": "478f3939a6f02d2ed75f90eb0db93bc9ff08bd13",
+          "date": "2026-12-09",
+          "msg": "Separate overlapping cabinet faces on five laboratory instruments",
+          "blob": "b18fe8bc05bdb99e2c0fe59ca8bce683d614876a"
+        }
+      ]
+    },
+    "14-03": {
+      "path": "public/equipment/14-03/dhr2.glb",
+      "original": [
+        {
+          "sha": "8c027228c8071ca19c9fed1639cf0916d5582ad7",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "736b44ab4cbaa130f6637dc221c62407090a91d0"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e3f158cd8daa35e832fb88f19077c2f13bea113a"
+        }
+      ]
+    },
+    "14-04": {
+      "path": "public/equipment/14-04/mcr302.glb",
+      "original": [
+        {
+          "sha": "194fcf95d4e5c29e2ca86d6524464695dbcd9e59",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7895d459299e988e3e851fb37d090e479eece37b"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ac0a7bed0b9b135c55029a6311e65093ea43ab66"
+        }
+      ]
+    },
+    "14-05": {
+      "path": "public/equipment/14-05/piuma.glb",
+      "original": [
+        {
+          "sha": "5c19a7abfc9be0db4411b86d212796369bada5f2",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "44039e4d71b8512f47bc2ea2e84c6c856037ee25"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e43f0b4ff6313ba99b77ffc8cfb2531a5b2325b0"
+        }
+      ]
+    },
+    "14-06": {
+      "path": "public/equipment/14-06/q800.glb",
+      "original": [
+        {
+          "sha": "11e73e1253e1b14e4bc48ce2e219b340d457d19c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "7671e6e4b2721fd358a552bcd02878d9b2394625"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "541c9299392bce7a21ef0bd795ae0b22bc022149"
+        }
+      ]
+    },
+    "14-07": {
+      "path": "public/equipment/14-07/q50.glb",
+      "original": [
+        {
+          "sha": "aae9b2e1029b36d7554d7a05473e867c73b49085",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0522a13458b31e51b4b14258ce786692f6ee6dee"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "022280859ef2cdd023c92919952040302699098b"
+        }
+      ]
+    },
+    "14-08": {
+      "path": "public/equipment/14-08/q20.glb",
+      "original": [
+        {
+          "sha": "0f3ed80389981788666db96465f7b5cd69e18595",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0a5261f88273c11fc950af5c4a12acfe77fe9999"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5f8559db9fbd8c159dedb62c2e932c0c74b20cdd"
+        }
+      ]
+    },
+    "14-09": {
+      "path": "public/equipment/14-09/e95.glb",
+      "original": [
+        {
+          "sha": "75324ed3ad95bbfb70ca4cb188c4759bda0e04fc",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a2647406e02c47e6664f50a4a60f04b49faf0a37"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3090f508a5dec9865a0743d8d12f709a998d62c8"
+        }
+      ]
+    },
+    "14-10": {
+      "path": "public/equipment/14-10/cyclic-bend.glb",
+      "original": [
+        {
+          "sha": "f517cb7e8bb34f372b1d724345bd389ca1a9aa76",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0cb47ac75f0b0563d0afb4d5a7b353ff5d662936"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "55a198946dfeb45768eea7b5d138bb01823b4acb"
+        }
+      ]
+    },
+    "14-11": {
+      "path": "public/equipment/14-11/soak-witness.glb",
+      "original": [
+        {
+          "sha": "d983e6ef83c54417ac18cc915362f7d91fb00bed",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "91b467a9785f046042789981f379d829cbdc0033"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "44aa81fc2b4bf8a12397cfdd43d0efbd77b19b03"
+        }
+      ]
+    },
+    "14-12": {
+      "path": "public/equipment/14-12/espec-sh-262.glb",
+      "original": [
+        {
+          "sha": "8fd061d45d3cc39384a3eb6fb3cf4de65593d92f",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "288bbeac2ca8e76a29e6ab2803f8b636df3b30e5"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "48b6459641efdffb94cf339ba4d73444fa6f15a4"
+        }
+      ]
+    },
+    "15-01": {
+      "path": "public/equipment/15-01/kopf940-outline.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "4f66015c15c388842d48ebadb09e076d92fc3018"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "8b25982502701fbad2797f0508d9b3b8b3617e6b"
+        }
+      ]
+    },
+    "15-02": {
+      "path": "public/equipment/15-02/smz25.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "65c6cb0ee4645b070b21ceeb4c8992daa6401b86"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9c97d194a92849fc9c47324c3ac7a794739ca687"
+        }
+      ]
+    },
+    "15-03": {
+      "path": "public/equipment/15-03/catwalk-xt-107-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "9713639b3ad547daf4ee5cd754752a1c40c1e782"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "dab367782efb74a5a143389405aacb9ae940deba"
+        }
+      ]
+    },
+    "15-04": {
+      "path": "public/equipment/15-04/waypoint-console.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a3c070a7abbf3ff1af18ddbe34fc071d3a8391e4"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e5ca408a3cfdc0bb71bd8ed764dc9327cd064c69"
+        }
+      ]
+    },
+    "15-05": {
+      "path": "public/equipment/15-05/biospec-closed.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "44511b71fef9d1ec749bf73b52be74185a93d7ae"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "e50e5622a49aec30205914e565fd9f049a35b6c6"
+        }
+      ]
+    },
+    "15-06": {
+      "path": "public/equipment/15-06/skyscan1276.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "3f22b678345313fa60508bb2bd5bf3af6fd6fff6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "551c1b3d11fb5b50377fd6e9191b15f44e4f2d6d"
+        }
+      ]
+    },
+    "15-07": {
+      "path": "public/equipment/15-07/vevo3100-console.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "0a8699830a0e926dc2df34161fc2754d25d8fa82"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3b87c3cf6ba8158e4fc33f4f3317b7c29e62b4b6"
+        }
+      ]
+    },
+    "15-08": {
+      "path": "public/equipment/15-08/iconeus-one-lower-cart.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "1498ef4df36607eccd2180e9c193a75c6ab5ed3e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "569fdf91197bf44863d540f14951c0706b045cf5"
+        }
+      ]
+    },
+    "15-09": {
+      "path": "public/equipment/15-09/ivis-spectrum-static.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "ff4ba59b10397fbb19dba4c41a156649bd0080d5"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4465739db12820647c9b618d529050588a335a82"
+        }
+      ]
+    },
+    "15-10": {
+      "path": "public/equipment/15-10/envisu-c2300.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fd3428d41612fe596256ac471dd96b5880eac77d"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ba203052d2ee32f1d7d29ec0790aee9df195199a"
+        }
+      ]
+    },
+    "15-11": {
+      "path": "public/equipment/15-11/e3-colordome.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "80f27e10c25f524df6fc0af00cc23eb08eac21d9"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6ea47373bff629ec9ca41cfb0606aa5d4b0edbe4"
+        }
+      ]
+    },
+    "15-12": {
+      "path": "public/equipment/15-12/rz6-ra4pa-exteriors.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "15c64ce6e9de80593109ed3420e20f4d052d368f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5fbe8ef68658fc08bb89787cdb4b942bc0f4308c"
+        }
+      ]
+    },
+    "15-13": {
+      "path": "public/equipment/15-13/detached-locator.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "f52c6f40f50d030c378a3eaea60f69b94a35e366"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5f7210a1f19f9927466ffec5d7a0206983c64b65"
+        }
+      ]
+    },
+    "15-14": {
+      "path": "public/equipment/15-14/concept-cabinet-dry-gauge.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "68b7af173cef359476644ef05e2f1236bdfbe99c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "6bb682ad74c9cc49eded36334c0448650bb030c1"
+        }
+      ]
+    },
+    "16-01": {
+      "path": "public/equipment/16-01/optical-table.glb",
+      "original": [
+        {
+          "sha": "94e00be1ce46b29fa118f94773744bc421788bc4",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "b3122554f69e1e07ea3dcbb443064dfedfbf21a6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "f542b9f031bd5a2b61260d7f26b7a614ceed13f8"
+        }
+      ]
+    },
+    "16-02": {
+      "path": "public/equipment/16-02/shielded-bench.glb",
+      "original": [
+        {
+          "sha": "84f8214204f52480fcac15b1dbd8fedd97032663",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "1a09a0dcead387049aeae5f79ff2dad72da5c480"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9d7a84ce0fc7236af78cdcc4a9884f47220a204f"
+        }
+      ]
+    },
+    "16-03": {
+      "path": "public/equipment/16-03/steel-bench.glb",
+      "original": [
+        {
+          "sha": "76c4004bce37bcef9cc6062848ca06b100babd80",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d423d348da682663db7cf601ccea43e35b9b4d6e"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "5239c15dc47a869f3050c43b4b0dd80c10acacee"
+        }
+      ]
+    },
+    "16-04": {
+      "path": "public/equipment/16-04/iq7000.glb",
+      "original": [
+        {
+          "sha": "681c716d7b386ee57dff75b2b2e2aca61371b79c",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "c5dec46a931f406ab6d498a959f25755ad199a86"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "41bc958eca1aa5b2cd8c0cbff7d074f95e5f4c3f"
+        }
+      ]
+    },
+    "16-05": {
+      "path": "public/equipment/16-05/3870ea-tray-gauge.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "fb54292c480f4fc70f0e1a76912d16ba25ff29c6"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "9ea7b44cd5e9f90224383559801d7cad02030942"
+        }
+      ]
+    },
+    "16-06": {
+      "path": "public/equipment/16-06/ae100.glb",
+      "original": [
+        {
+          "sha": "e47a7a3c3236e7ceebfaba504e0746918f370c65",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "b20a6f4b4cd776d7c1913e00efb10495cc53d5b0"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "ea374fdd774f86d05203fa87810e381160c6172b"
+        }
+      ]
+    },
+    "16-07": {
+      "path": "public/equipment/16-07/isotemp-gpd05.glb",
+      "original": [
+        {
+          "sha": "7a49cac03bdebdb27805e39b2366d514bd4df90e",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "d27e114646f5f8c034f43048a76b2e476ff6ec1f"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bfd1b3581127903dfc8bf72b9cc77d9ac90ed149"
+        }
+      ]
+    },
+    "16-08": {
+      "path": "public/equipment/16-08/research-plus.glb",
+      "original": [
+        {
+          "sha": "be00a3f2797fa3f2d595db1a0a7079162ed1a014",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "aa7b0b422c637fe07034d24bde57388515348109"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "82d3065254bc58222f6fa379a2853b085b0a7d90"
+        }
+      ]
+    },
+    "16-09": {
+      "path": "public/equipment/16-09/ika-hs7.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "a978dfd5e2026f39b9570a37f45a68a127ee1c5c"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "bba4e5a8456a1e637d8a879ea4dbe967ccfd13a5"
+        }
+      ]
+    },
+    "16-10": {
+      "path": "public/equipment/16-10/bransonic-1800.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "1d09a58cb2eeabfe7557e5af2edfb67314018e00"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4105753a0dc31de85c01a0cb4e56c6f338e53e94"
+        }
+      ]
+    },
+    "16-11": {
+      "path": "public/equipment/16-11/handling-station.glb",
+      "original": [
+        {
+          "sha": "c0a156ba6dc2997a27abee6fb05059e9bf83da29",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "977414e9c073d11e0c908f2cf03a9648523e5efd"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "3c16cf0d9bd529ab0b3fd68c11fecd6e2df6428e"
+        }
+      ]
+    },
+    "16-12": {
+      "path": "public/equipment/16-12/sample-ware.glb",
+      "original": [
+        {
+          "sha": "b66defeb40acd91bbd5aa519fff7d17acee282ef",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e5603114a17c0122b70af78ba7ce5d2f5a5ce0e5"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "574254da589fc0ba9a168e0c1c75341b610927d8"
+        }
+      ]
+    },
+    "16-13": {
+      "path": "public/equipment/16-13/connector-bench.glb",
+      "original": [
+        {
+          "sha": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "e7445f647394657a45652a3b0e59760e262ea552"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "cd58740865fec7d72c786b76fb27c45774494d32"
+        }
+      ]
+    },
+    "16-14": {
+      "path": "public/equipment/16-14/blind-fixture.glb",
+      "original": [
+        {
+          "sha": "a7759d8123f0cd97e50bf56a4782e5aa657af4c3",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "effd436c6bf4b5255d9fbc1bab93f7cb5c152023"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "2041a5a9961c6297ae7c7ea47f8c963e9bc85c89"
+        }
+      ]
+    },
+    "16-15": {
+      "path": "public/equipment/16-15/lab-support.glb",
+      "original": [
+        {
+          "sha": "193bcf85f7a367118434e2394f275b3904ca7e2e",
+          "date": "2026-11-26",
+          "msg": "Original simulator model",
+          "blob": "6fcd3f402c732b6c82ffb6a1699b4f8fd6bb8919"
+        }
+      ],
+      "installed": [
+        {
+          "sha": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+          "date": "2026-12-09",
+          "msg": "Stream native-scale working instruments throughout the shared laboratory",
+          "blob": "4d9240b081bb6896145d36821cebef845e91a000"
+        }
+      ]
+    }
+  },
+  "releases": {
+    "prototype": {
+      "sha": "fe52f97f28ba54ee27e61f549d03ee43a4435945",
+      "date": "2026-11-27",
+      "msg": "Publish 18 verified equipment teaching prototypes"
+    },
+    "update": {
+      "sha": "148fb007befd36adb0d46338c0b8b92a9e06acef",
+      "date": "2026-11-26",
+      "msg": "Publish Crystal Palace equipment updates and verified workflows"
+    },
+    "preview": {
+      "sha": "199d62365590975313f3fe487b55412a6d452612",
+      "date": "2026-11-26",
+      "msg": "Publish 199 revised laboratory equipment previews"
+    }
+  }
+}

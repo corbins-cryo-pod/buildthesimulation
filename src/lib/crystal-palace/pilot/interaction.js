@@ -79,12 +79,13 @@ export function createPilot(context){
 
 // All physical routes share grip ownership, near contact, wrist detents,
 // cancellation, per-eye placement, visibility and pointer arbitration.
-export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay},model,build,label){
+export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay,inspection},model,build,label){
   const {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint}=model;
   let bench,active=false,plan,elapsed=0,closed=false,failed=false;
-  try{bench=restore(JSON.parse(localStorage.getItem(pilotKey)));}catch{}
+  if(!inspection)try{bench=restore(JSON.parse(localStorage.getItem(pilotKey)));}catch{}
   bench??=createBench();
   function save(){
+    if(inspection)return false;
     elapsed=0;
     try{localStorage.setItem(pilotKey,JSON.stringify(model.storageSnapshot?.(bench)??bench));return true;}
     catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
@@ -514,6 +515,35 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
     if(card.mesh.visible)drawCard(label,text);
     return text;
+  }
+  // A catalogue request builds the same resting workbench without opening a
+  // session or exposing its operating methods. Keep the real target labels.
+  if(inspection){
+    const {id,route}=inspection;
+    const positions=Object.fromEntries(stationIds.map(key=>[key,[0,0,0,0,0,1,0]]));
+    const preview={pilotBlocked:new Set(),revisedFootprints:{stations:positions}};
+    visit({station:id,yaw:0},preview,{id:route});
+    if(inspection.index){
+      // Resolve each hit mesh to its actual parent station before registering
+      // the next route. Indexing needs no display refresh or simulation tick.
+      const owner=new Map(Object.entries(stations).map(([key,node])=>[node,key]));
+      const index=new Map();
+      for(const {mesh,kind,label,id:key} of targets){
+        let node=mesh;
+        while(node&&!owner.has(node))node=node.parent;
+        if(!node)continue;
+        const station=owner.get(node);
+        if(!index.has(station))index.set(station,[]);
+        index.get(station).push([kind,label,key]);
+      }
+      closed=true;
+      return index;
+    }
+    update(0,true,[],false,'','',preview);
+    const part=stations[id],members=new Set();
+    part.traverse(node=>members.add(node));
+    const entries=targets.filter(t=>members.has(t.mesh)).map(({mesh,kind,label,id})=>({mesh,kind,label,id}));
+    return {part,entries,dispose(){closed=true;}};
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
     inventory:()=>model.inventory?.(bench,busy()),

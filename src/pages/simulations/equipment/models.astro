@@ -1,0 +1,109 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import '../../../styles/instrument-archive.css';
+---
+<Layout pageTitle="Equipment model archive" compactHeader={true} wide={true}
+  description="Inspect the original and installed 3D models, changes and workflow history for each instrument in the Simulation Laboratory.">
+  <article id="instrument-archive">
+    <header class="ia-title">
+      <div>
+        <nav><a href="/simulations/crystal-palace/">Simulation Laboratory</a> / <a href="/simulations/equipment/">Equipment register</a></nav>
+        <h1>Model archive</h1>
+      </div>
+      <div class="ia-stats" id="ia-stats"></div>
+      <button type="button" id="ia-tracking">Track changes</button>
+    </header>
+    <div id="ia-loading" role="status">Opening the equipment register…</div>
+    <div hidden id="ia-app">
+      <aside aria-label="Instrument index">
+        <button id="ia-browse" aria-expanded="false">Find equipment</button>
+        <div class="ia-search">
+          <div class="ia-query">
+            <input id="ia-q" aria-label="Find by model, instrument, station ID or workflow" type="search" placeholder="ID, model, workflow…" autocomplete="off"/>
+            <button id="ia-reset">Clear</button>
+          </div>
+          <select id="ia-zone" aria-label="Research zone"><option value="">All research zones</option></select>
+          <select id="ia-route" aria-label="Workflow"><option value="">All workflows</option></select>
+          <select id="ia-show" aria-label="History or interaction">
+            <option value="">All instruments</option><option value="history">Earlier model files</option>
+            <option value="changed">Changed since snapshot</option><option value="activity">With local activity</option>
+            <option value="native">Original receiver</option><option value="fixture">Added or shared fixture</option>
+            <option value="record">Record-only steps</option><option value="phase">Phase routes</option>
+            <option value="unmapped">No phase or probe route</option><option value="tour">Camera tours</option>
+          </select>
+        </div>
+        <div class="ia-count">
+          <output id="ia-count"></output>
+          <select id="ia-sort" aria-label="Sort instruments"><option value="id">Station ID</option><option value="name">Name</option><option value="versions">Most versions</option><option value="visits">Most visits</option></select>
+        </div>
+        <div id="ia-list" aria-label="Matching instruments"></div>
+        <div class="ia-indexfoot"><span>Right column · versions</span><button id="ia-csv">Export CSV ↓</button></div>
+      </aside>
+      <section class="ia-detail" id="ia-detail">
+        <header>
+          <div><div class="ia-code" id="ia-code"></div><h2 id="ia-name"></h2><div id="ia-model"></div></div>
+          <div class="ia-arrows"><button aria-label="Previous instrument" id="ia-prev">←</button><button aria-label="Next instrument" id="ia-next">→</button></div>
+        </header>
+        <div class="ia-view" id="ia-view">
+          <div class="ia-viewbar">
+            <div class="ia-group" aria-label="Model view">
+              <button data-mode="original">Original</button><button data-mode="installed">Installed</button><button data-mode="compare">Compare</button><button data-mode="phase" hidden>Phase bench</button>
+            </div>
+            <div class="ia-group">
+              <button id="ia-wire" aria-pressed="false">Wireframe</button>
+              <button id="ia-expand" aria-pressed="false">Expand ↗</button>
+            </div>
+          </div>
+          <div id="ia-fixturebar" hidden>
+            <select id="ia-fixture" aria-label="Phase bench route"></select>
+            <label><input type="checkbox" id="ia-overlay"/> Alongside installed</label>
+            <a id="ia-operate">Visit in lab ↗</a>
+          </div>
+          <div class="ia-stage">
+            <canvas aria-label="Orbit the equipment model. Select a component to identify it."></canvas>
+            <div id="ia-plates"></div>
+            <output id="ia-pick"></output>
+            <div role="status" hidden id="ia-fallback">3D rendering is unavailable. You can still inspect versions, files and workflows below.</div>
+          </div>
+          <div class="ia-views">
+            <div class="ia-group">
+              <button data-pose="iso">Reset</button><button data-pose="front">Front</button>
+              <button data-pose="side">Side</button><button data-pose="top">Top</button>
+            </div>
+            <span>Drag to orbit · Scroll to zoom · Click a part</span>
+            <div class="ia-group"><button id="ia-minus" aria-label="Zoom out">−</button><button id="ia-plus" aria-label="Zoom in">+</button></div>
+          </div>
+        </div>
+        <div id="ia-targets" hidden></div>
+        <div id="ia-scale">Model bounds in width × height × depth. Views are fitted independently.</div>
+        <div class="ia-links" id="ia-links"></div>
+        <nav class="ia-tabs" aria-label="Instrument information">
+          <button data-tab="versions">Versions</button><button data-tab="workflows">Workflows</button>
+          <button data-tab="activity">Local activity</button><button data-tab="files">File details</button>
+        </nav>
+        <section id="ia-pane"></section>
+      </section>
+      <div id="ia-empty" hidden>No instruments match. <button id="ia-clear">Clear filters</button></div>
+    </div>
+    <dialog id="ia-dialog" aria-labelledby="ia-d-title">
+      <form method="dialog"><button aria-label="Close" autofocus>Close ×</button></form>
+      <h2 id="ia-d-title">Track changes</h2>
+      <p>Save a reference for the full register. On future visits the archive will flag changes to model files, previews, controls, workflow stops and catalogue details.</p>
+      <div id="ia-baseline"></div>
+      <div class="ia-tools">
+        <button id="ia-save">Save snapshot</button>
+        <button id="ia-export">Download JSON</button>
+        <button id="ia-import">Compare JSON…</button>
+        <input id="ia-file" type="file" accept=".json,application/json" hidden/>
+      </div>
+      <p class="ia-note">The saved reference stays in this browser. Download the current snapshot to compare on another device. Imported comparisons last until reload. No work orders or activity logs are included.</p>
+      <div id="ia-response" role="status"></div>
+      <div id="ia-diff"></div>
+    </dialog>
+    <noscript>Enable JavaScript for the 3D viewer. The equipment register above also lists all station records.</noscript>
+  </article>
+</Layout>
+<script>
+  import {start} from '../../../lib/crystal-palace/register/archive.js';
+  start(document.getElementById('instrument-archive'));
+</script>

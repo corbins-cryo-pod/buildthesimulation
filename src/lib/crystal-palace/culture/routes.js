@@ -10,7 +10,7 @@ import {workingControlViewpoints} from '../table-layout.js';
 // These are camera itineraries. They neither advance a sample nor run instruments.
 // Keys are the permanent IDs in the palace equipment register. Repeated visits
 // have unique stop IDs while referring to the same physical work surface.
-const itineraries = [
+export const itineraries = [
   ['culture', 'Neural culture', [
     ['07-13','Cryogenic storage'], ['07-01','Cabinet · warming block'],
     ['07-06','Centrifuge'], ['07-01','Cabinet · transfer deck'],
@@ -50,7 +50,7 @@ const film = [
 const signal = [
   ['16-13','Cable rack'], ['09-06','Waveform generator'], ['09-05','Oscilloscope']
 ];
-const pilotItineraries = [
+export const pilotItineraries = [
   ['pilot','Phase I · Seven stations',[...film,...signal]],
   ['film','Thin film',film], ['signal','Signal bench',signal]
 ];
