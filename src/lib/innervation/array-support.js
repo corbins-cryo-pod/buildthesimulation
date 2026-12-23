@@ -1,17 +1,19 @@
 // Lumped steady conservation equations. µm, pL, s, amol and µM.
 // Factor the banded matrix once. Each group then has its own daily sink vector.
+import {railSize,pitchY} from './array-geometry.js'
 function circuit(cfg,kind,flow,first){
- const A=cfg.out, stations=A?8:32, pitch=A?2:5, n=pitch*stations
+ const A=cfg.out, stations=A?railSize(cfg):32, pitch=A?2:5, n=pitch*stations
  const [D,inlet,uptake,film]=[[2690,180,50,.2],[840,5000,12.5,.2],[80,1,0,.04]][kind]
  const loss=kind===2?Math.LN2/3600:0
- const q=(A?1:4)*flow*1000/60
+ const q=(A?stations/8:4)*flow*1000/60
  const area=Math.PI*(cfg.port/2)**2
- const filmG=D*area/((A?15:25)+5/film)/1000
- const feedG=D*(A?140*25/60:48*34/80)/1000
+ const filmG=D*area/((A?cfg.compact?13:15:25)+5/film)/1000
+ const height=cfg.compact?16:25
+ const feedG=D*(A?140*height/pitchY(cfg):48*34/80)/1000
  const {w,t,h,r}=cfg
- const neck=A?0:D/1000/((w===t?12/t:12*Math.log(w/t)/(w-t))/h+13/(t*r))
+ const neck=A?0:D/1000/((w===t?12/t:12*Math.log(w/t)/(w-t))/h+(cfg.recess?16/(w*h):13/(t*r)))
  const volume=A?35.329+10*(area-225*Math.PI)/1000:
-  (Math.PI*(400*16+225*20)+6*(w+t)*h+8*t*r)/1000
+  (Math.PI*(400*16+225*20)+6*(w+t)*h+(cfg.recess?16*w*h:8*t*r))/1000
  const m=Array.from({length:n},()=>new Float64Array(n))
  const fixed=new Float64Array(n),b=new Float64Array(n)
  const link=(i,j,g)=>{m[i][i]+=g;m[j][j]+=g;m[i][j]-=g;m[j][i]-=g}
@@ -20,7 +22,7 @@ function circuit(cfg,kind,flow,first){
   for(let a=0;a<(A?1:2);a++){
    const i=k+a,j=i+(A?1:2)
    link(i,j,filmG)
-   m[i][i]+=q+loss*(A?210:130.56)
+   m[i][i]+=q+loss*(A?140*height*pitchY(cfg)/1000:130.56)
    m[j][j]+=loss*volume
    if(s){link(i,i-pitch,feedG);m[i][i-pitch]-=q}
    if(A){
@@ -68,7 +70,7 @@ function circuit(cfg,kind,flow,first){
  }
 }
 export function supply(cfg,flow=1,first=0){
- const n=cfg.out?8:64
+ const n=cfg.out?railSize(cfg):64
  const solvers=[0,1,2].map(k=>circuit(cfg,k,flow,first))
  const values=solvers.map(()=>new Float64Array(n))
  return (demand,glia,load)=>{

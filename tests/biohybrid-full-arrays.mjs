@@ -171,3 +171,83 @@ for(const key of ['D30','wall'])test(key+' uses the same routes for anatomy, gro
  }
 })
 
+
+import {presets} from '../src/lib/innervation/array-run.js'
+import {columns,layers,railSize,layerOf} from '../src/lib/innervation/array-geometry.js'
+import {exclusions,electrical} from '../src/lib/innervation/array-signal.js'
+import {collectorX,collectorDepth,endFace,blend} from '../src/lib/innervation/array-taper.js'
+
+test('Compact grid covers 10,000 distinct outlet routes with transverse clearance',()=>{
+ const a=fitLayout(layouts.D30,presets.compact)
+ assert.equal(layers(a)*columns(a),10000)
+ assert.equal(columns(a)%railSize(a),0)
+ assert.equal(layerOf(a,9999),99)
+ assert.equal(endFace(a)[0],578)
+ assert.equal(profileIds(a,nerve,0).filter(Boolean).length,10000)
+ const old=fitLayout(layouts.D30,baseline)
+ const endpoints=c=>new Set(Array.from({length:10000},(_,i)=>facePoint(c,i).join()))
+ assert.deepEqual(endpoints(a),endpoints(old))
+ assert.ok(Math.max(...a.lengths)<2210)
+ const sorted=a.lengths.slice().sort()
+ assert.ok(sorted[5000]<1150)
+ const x=[],y=[],u=[],v=[]
+ for(let i=0;i<10000;i++){
+  const [,p,q]=coord(a,i),[r,s]=facePoint(a,i)
+  for(let j=0;j<i;j++)if((p-x[j])*(r-u[j])+(q-y[j])*(s-v[j])<0)assert.fail('route overlap')
+  x.push(p);y.push(q);u.push(r);v.push(s)
+  assert.deepEqual(location(a,i,[a.lengths[i],0,1.5]),[578,r,s])
+ }
+ for(let j=1;j<=1000;j++){
+  const slope=1000*(blend(j/1000)-blend((j-1)/1000))
+  assert.ok(slope>0&&slope<1.143)
+ }
+})
+for(const key of ['D30','shelf'])test('Compact '+key+' keeps growth, exclusions and electrode readout separate',()=>{
+ const r=simulate(nerve,key,presets.compact),A=r.cfg.out
+ assert.equal(r.series[90].isolated,A?235:4)
+ assert.equal(r.profiles.filter(Boolean).length,A?10000:160)
+ for(const q of r.series){
+  const counts=Object.values(exclusions(r.n,A,q))
+  assert.ok(counts.every(x=>Number.isInteger(x)&&x>=0))
+  assert.equal(counts.reduce((s,v)=>s+v,0),r.n)
+  let passes=0;for(let i=0;i<r.n;i++)if(r.state[91*i+q.day]===6)passes++
+  assert.equal(q.isolated,passes)
+ }
+ if(!A){
+  const depth=collectorDepth(r.cfg)
+  assert.equal(depth,2000)
+  for(const p of r.host.admitted){
+   const expected=[-depth,r.host.values[2*p.j]+1200,r.host.values[2*p.j+1]+1250]
+   assert.ok(dist(collector(p.g,-depth,p.dy,p.dz,true,depth),expected)<1e-5)
+  }
+  for(const list of r.host.attempts)for(const t of list)if(t.fit){
+   const [x,y,z]=t.end
+   assert.ok(x===24&&Math.abs(y)<=31.5&&z>=.5&&z<=31.5)
+  }
+ }
+ for(const t of r.host.contacts)assert.ok(dist(t.a,t.b)<=8.00001)
+ for(let i=13;i<r.n;i+=167){
+  const c=reconstruct(r,i),b=c.processes[c.winner]
+  if(b)assert.ok(dist(location(r.cfg,i,[b.x,b.y,b.z]),tip(r,i,r.death[i]-1))<.09)
+ }
+ const old=r.series
+ r.series=[];r.cfg.centered=false;r.pulse.fill(0);electrical(r);graph(r)
+ for(let d=0;d<=90;d++)for(const k of ['alive','entry','near','linked','multiple','unique','uniqueCopy'])
+  assert.equal(r.series[d][k],old[d][k])
+ assert.ok(r.series[90].local<old[90].local)
+})
+
+test('Compact B stays below the older peak slope and preserves every transverse segment',()=>{
+ assert.equal(collectorX(2000,0),-2000)
+ assert.equal(collectorX(2000,segments),0)
+ for(let i=0;i<160;i++)for(let k=0;k<segments;k++){
+  const x=collectorX(2000,k),X=collectorX(2000,k+1)
+  const [,y,z]=collector(i,x,0,0,true,2000),[,Y,Z]=collector(i,X,0,0,true,2000)
+  assert.ok(X>x&&Math.hypot(Y-y,Z-z)/(X-x)<.5)
+  for(const f of [0,.5,1]){
+   const [,u,v]=collector(i,x+(X-x)*f,0,0,true,2000)
+   const [,a,b]=collector(i,-3000+125*(k+f),0,0,true)
+   assert.ok(Math.hypot(u-a,v-b)<1e-7)
+  }
+ }
+})

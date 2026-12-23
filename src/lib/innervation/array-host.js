@@ -1,4 +1,4 @@
-import {collector,mouth,bankLookup,location} from './array-taper.js'
+import {collectorX,collectorDepth,collector,mouth,bankLookup,location} from './array-taper.js'
 import {hash,stream,gaussian,route,guideCenter,inlet,inside,bounds,coord,world,localIn,unit,face} from './array-geometry.js'
 export const PROFILE_COUNT=26897, MOTOR_COUNT=1329
 export const bins=24
@@ -8,10 +8,10 @@ function onset(rng){
  while(u>cuts[k])k++
  return days[k-1]+(days[k]-days[k-1])*(u-cuts[k-1])/(cuts[k]-cuts[k-1])
 }
-export function collectorLength(g,fit=false){
- let len=0,p=collector(g,-3000,0,0,fit)
+export function collectorLength(g,fit=false,depth=3000){
+ let len=0,p=collector(g,-depth,0,0,fit,depth)
  for(let k=1;k<=bins;k++){
-  const next=collector(g,-3000+k*3000/bins,0,0,fit)
+  const next=collector(g,collectorX(depth,k),0,0,fit,depth)
   len+=Math.hypot(next[0]-p[0],next[1]-p[1],next[2]-p[2]);p=next
  }
  return len
@@ -40,7 +40,7 @@ export function hostModel(nerve,cfg,opt){
  const shafts=[],attempts=Array.from({length:cfg.out?0:10240},()=>[])
  const entry=Array.from({length:91},()=>0)
  const patent=Array.from({length:160},(_,k)=>stream(hash(opt.seed^k^58215))()<opt.patency)
- const lengths=Array.from({length:160},(_,g)=>collectorLength(g,cfg.taper))
+ const lengths=Array.from({length:160},(_,g)=>collectorLength(g,cfg.taper,collectorDepth(cfg)))
  const lookup=bankLookup(cfg.taper)
  const [xf,yf,zf]=face(cfg.out,offset)
  let openings=0,eligible=0
@@ -78,18 +78,21 @@ export function hostModel(nerve,cfg,opt){
    const y=80*(rng()-.5),z=100*rng()
    const sy=.32*gaussian(rng)+.12,sz=.2144*gaussian(rng)
    const split=s.entered+(station+y)/s.speed
-   const arrived=split-2*Math.log((1-rng())*(1-rng()))
+   const arrived=split-2*Math.log((1-rng())*(1-rng()))+(cfg.recess?16/s.speed:0)
    if(arrived>90||Math.abs(y)>cfg.w/2-.5||z<.5||z>cfg.h-.5)continue
    const at=t=>[40-t,y+sy*t,z+sz*t]
    let fit=true
-   if(!cfg.wall){
+   if(cfg.recess){
+    const [,u,v]=at(16)
+    fit=Math.abs(u)<=cfg.w/2-.5&&v>=.5&&v<=cfg.h-.5
+   }else if(!cfg.wall){
     for(const t of [12,28,32]){
      const [x,u,v]=at(t)
      if(v<.5||v>cfg.r-.5||(t===32?x*x+u*u>19.5**2:Math.abs(u)>cfg.t/2-.5))fit=false
     }
    }
    const trunk=localIn(i,route(s.g,station+y,s.dy,s.dz))
-   attempts[i].push({i,j:s.j,fit,split,arrived,trunk,mouth:at(0),end:at(!cfg.wall&&fit?32:0)})
+   attempts[i].push({i,j:s.j,fit,split,arrived,trunk,mouth:at(0),end:at(!cfg.wall&&fit?(cfg.recess?16:32):0)})
   }
  }
  for(let d=1;d<=90;d++)entry[d]+=entry[d-1]

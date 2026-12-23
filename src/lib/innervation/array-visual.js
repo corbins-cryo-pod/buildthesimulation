@@ -1,9 +1,9 @@
-import {endFace,location,emitterPoint,facePoint,collector,segments,outlet} from './array-taper.js'
+import {collectorX,collectorDepth,endFace,location,emitterPoint,facePoint,collector,segments,outlet} from './array-taper.js'
 import * as T from 'three'
-import {coord,face,world,layerOf,route,unit} from './array-geometry.js'
+import {columns,layers,pitchY,pitchZ,railSize,coord,world,layerOf,route,unit} from './array-geometry.js'
 import {through,mix,dist,plus} from './growth.js'
 import {reconstruct} from './array-cell.js'
-import {soma} from './array-signal.js'
+import {pads,soma} from './array-signal.js'
 import {MOTOR_COUNT} from './array-host.js'
 import {tip} from './array-run.js'
 
@@ -62,27 +62,27 @@ function scaffold(v,nerve,A,offset,tissue,cfg){
  }
  b.label([far,y,z+800],'Median nerve',A?38:28,-65,light)
  if(A){
-  b.label([0,-2050,3250],'80 wells per layer',-55,-24,ice)
+  b.label([0,-2050,cfg.compact?1810:3250],columns(cfg)+' wells per layer',-55,-24,ice)
   b.label(cfg.taper?[x,-830,-900]:[480,-2380,-2450],cfg.taper?'Matched outlets':'Axon outlets',45,25,mint)
  }else{
   b.label([1700,105,2350],'16 layers',-35,-74,ice)
-  b.label([-1540,410,320],'160 guides',-18,56,pale)
+  b.label([-collectorDepth(cfg)*.51,410,320],'160 guides',-18,56,pale)
  }
  if(!tissue)b.labels.shift()
  b.flush()
 }
-function position(A,layer){
- return A?[0,0,(layer-62)*65]:[1500,1200,layer*160]
+function position(cfg,layer){
+ return cfg.out?[0,0,(layer-(layers(cfg)-1)/2)*pitchZ(cfg)]:[1500,1200,layer*160]
 }
 function building(batch,A,layer,roof,cfg){
  batch.begin()
- const lines=A?125:16
+ const lines=A?layers(cfg):16,depth=collectorDepth(cfg),n=columns(cfg),dy=pitchY(cfg),rail=railSize(cfg)
  for(let l=0;l<lines;l++){
   if(layer>=0&&layer!==l)continue
   if(layer>=0){
-   const span=A?80:640
+   const span=A?n:640
    for(let i=span*l;i<span*(l+1);i++){
-    const p=(x,y,z)=>world(A,i,[x,y,z])
+    const p=(x,y,z)=>world(cfg,i,[x,y,z])
     const arc=Array.from({length:15},(_,j)=>p(20*Math.cos(j*Math.PI/7),20*Math.sin(j*Math.PI/7),0))
     polyline(batch,arc,'#72989e')
     if(A){
@@ -96,34 +96,34 @@ function building(batch,A,layer,roof,cfg){
     }else batch.line(p(19,0,0),p(40,0,0),ice)
    }
   }
-  const z=position(A,l)[2],c=layer>=0||l%5===0?'#b4e3ed':'#6e979e'
+  const z=position(cfg,l)[2],c=layer>=0||l%5===0?'#b4e3ed':'#6e979e'
   if(A){
    outline(batch,-105,cfg.taper?78:495,-2400,2400,z,c)
-   for(let u=0;u<80;u++){
-    const y=(u-39.5)*60
+   for(let u=0;u<n;u++){
+    const y=(u-(n-1)/2)*dy
     if(layer<0){
      if(cfg.taper){
-      const i=l*80+u
+      const i=l*n+u
       // Subsample only the background walls. Each terminal remains visible.
       if(i%7===0)polyline(batch,Array.from({length:13},(_,k)=>emitterPoint(cfg,i,k/12)),'#78a999')
       const q=emitterPoint(cfg,i,1)
       batch.line(plus(q,[0,-5,0]),plus(q,[0,5,0]),'#8ff1c8')
      }else batch.line([52,y,z],[495,y,z],'#789da4')
     }
-    if(roof&&u%8===0)outline(batch,-105,35,y-28,y+448,z+34,'#8abeff')
+    if(roof&&u%rail===0)outline(batch,-105,35,y-dy/2+2,y+(rail-.5)*dy-2,z+(cfg.compact?31:37.5),'#8abeff')
    }
   }else{
    outline(batch,0,3000,0,2400,z,c)
    for(let u=0;u<10;u++){
     const g=10*l+u
     for(const a of [-50,50])for(const b of [-50,50]){
-     const pts=Array.from({length:25},(_,k)=>collector(g,-3000+125*k,a,b,cfg.taper))
+     const pts=Array.from({length:25},(_,k)=>collector(g,collectorX(depth,k),a,b,cfg.taper,depth))
      polyline(batch,pts,c)
      batch.line(pts[24],route(g,3000,a,b),c)
     }
-    for(const x of [-3000,0,3000]){
+    for(const x of [-depth,0,3000]){
      const p=[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]
-     polyline(batch,p.map(([a,b])=>collector(g,x,a,b,cfg.taper)),c)
+     polyline(batch,p.map(([a,b])=>collector(g,x,a,b,cfg.taper,depth)),c)
     }
     if(roof)for(const y of [30,210])outline(batch,220,2780,u*240+y-24,u*240+y+24,z+55,'#8abeff')
    }
@@ -135,15 +135,16 @@ function hostRays(batch,r,t,layer){
  batch.begin()
  // Keep every motor shaft and every shaft in a selected layer. Subsample
  // other overview shafts only when the population exceeds the line budget.
+ const depth=collectorDepth(r.cfg)
  const stride=layer>=0?1:Math.max(1,Math.ceil(r.host.admitted.length/6000))
  let index=0
  for(const s of r.host.admitted){
   if(s.j>=MOTOR_COUNT&&index++%stride)continue
   if(t<s.start||layer>=0&&Math.floor(s.g/10)!==layer)continue
-  let p=collector(s.g,-3000,s.dy,s.dz,r.cfg.taper)
+  let p=collector(s.g,-depth,s.dy,s.dz,r.cfg.taper,depth)
   let left=(t-s.start)*s.speed
   for(let k=1;k<=segments;k++){
-   const q=collector(s.g,-3000+k*3000/segments,s.dy,s.dz,r.cfg.taper)
+   const q=collector(s.g,collectorX(depth,k),s.dy,s.dz,r.cfg.taper,depth)
    const length=dist(p,q)
    batch.line(p,left<length?mix(p,q,left/length):q,s.j<MOTOR_COUNT?light:hostColor)
    if(left<length)break
@@ -171,7 +172,7 @@ function chamber(f,r,i,roof){
  const box=(x,y,z,a,b,c,col,alpha)=>f.box(p(x,y,z),A?[a,b,c]:[b,a,c],col,alpha)
  const disk=(x,radius)=>f.rod(p(x,0,-.3),p(x,0,.06),radius,gold)
  const tall=A?10:16
- box(A?r.cfg.taper?26:235:10,0,-1,A?r.cfg.taper?104:520:62,A?59:78,1.5,'#42636b',.6)
+ box(A?r.cfg.taper?26:235:10,0,-1,A?r.cfg.taper?104:520:62,A?pitchY(r.cfg)-1:78,1.5,'#42636b',.6)
  f.rod(p(0,0,-.28),origin,20,'#467878',.68)
  const a=A?.28:Math.asin(t/40)
  for(const z of [0,tall]){
@@ -185,10 +186,12 @@ function chamber(f,r,i,roof){
   const q=a+(Math.PI-a)*2*j/18,x=20*Math.cos(q),y=20*Math.sin(q)
   f.rod(p(x,y,0),p(x,y,tall),.18,ice,.58)
  }
- disk(A?-6:-5,A?5:6)
+ const [source,ret]=pads(r.cfg)
+ disk(...source)
+ if(r.cfg.centered)disk(...ret)
  if(A){
-  box(13,0,-.1,4,6,.32,gold,1)
-  for(const m of [120,420])box(m,0,-.1,10,9,.32,gold,1)
+  if(!r.cfg.centered)box(13,0,-.1,4,6,.32,gold,1)
+  for(const m of [120,420])if(m<outlet(r.cfg,i)-5)box(m,0,-.1,10,9,.32,gold,1)
   for(const k of [-1,1]){
    for(const z of [0,2]){
     const tail=r.cfg.taper?Array.from({length:segments},(_,j)=>{
@@ -201,20 +204,21 @@ function chamber(f,r,i,roof){
    box(286.5,5.6*k,1.5,417,1.2,3,ice,.19)
   }
  }else{
-  disk(8,4)
+  if(!r.cfg.centered)disk(...ret)
   for(const k of [-1,1]){
-   for(const z of [0,1])f.path([p(12,k*t/2,z*H),p(28,k*t/2,z*H),p(40,k*w/2,z*h)],.36,ice,.72)
+   for(const z of [0,1])f.path([p(12,k*t/2,z*H),r.cfg.recess?p(24,k*w/2,z*h):p(28,k*t/2,z*H),p(40,k*w/2,z*h)],.36,ice,.72)
    f.rod(p(40,k*w/2,0),p(40,k*w/2,h),.34,ice)
   }
   for(const x of [40,140])for(const z of [0,100])f.rod(p(x,-1450,z),p(x,1450,z),.35,ice,.52)
  }
  if(roof){
-  const bottom=A?20:36
+  const bottom=A?r.cfg.compact?18:20:36
+  const rail=railSize(r.cfg),dy=pitchY(r.cfg),height=A?r.cfg.compact?16:25:34
   f.rod(p(0,0,tall),p(0,0,bottom),port/2,'#719dfd',.17)
   f.ring(p(0,0,bottom),port/2,.46,ice)
-  const u=A?210-(i%8)*60:1240-80*((i>>1)%32)
-  box(A?-35:0,u,bottom+2.5,A?140:48,A?480:2560,5,ice,.15)
-  box(A?-35:0,u,bottom+(A?17.5:22),A?140:48,A?480:2560,A?25:34,'#689cf4',.13)
+  const u=A?((rail-1)/2-i%rail)*dy:1240-80*((i>>1)%32)
+  box(A?-35:0,u,bottom+2.5,A?140:48,A?rail*dy:2560,5,ice,.15)
+  box(A?-35:0,u,bottom+5+height/2,A?140:48,A?rail*dy:2560,height,'#689cf4',.13)
   f.label(p(0,0,bottom),'Support membrane',46,-30,ice)
  }
 }
@@ -235,7 +239,7 @@ function detailedCell(f,r,i,t,c,focus,tissue){
    if(focus&&path.length>1&&!f.fallback&&!A&&path.length<120){for(let k=1;k<path.length-1;k++)f.ball(path[k],w,color,1,true)}
    f.ball(path.at(-1),w*1.48,color,1,true)
   }
- }else f.ring(coord(A,i),6,.48,'#7f9491')
+ }else f.ring(coord(r.cfg,i),6,.48,'#7f9491')
  if(!A&&focus&&tissue){
   for(const a of r.host.attempts[i]){
    const pts=rayPoints(a,t)
@@ -249,7 +253,7 @@ function detailedCell(f,r,i,t,c,focus,tissue){
 export function makeArrayView(s,onSelect){
  const {out:A,panel}=s,v=s.scene.viewport,{camera,control,base,hooks}=v
  const group=new T.Group(),N=A?10000:10240
- const nerve=field(group,53800,.055),guides=field(group,68000,.37)
+ const nerve=field(group,53800,.055),guides=field(group,86000,.37)
  // One physical cylindrical seat per address. Instance matrices are shared by
  // the device and layer views, without one scene object per cell.
  const shell=new T.CylinderGeometry(20,20,A?10:16,12,1,true)
@@ -258,18 +262,18 @@ export function makeArrayView(s,onSelect){
  sockets.frustumCulled=false
  group.add(sockets)
  function seats(layer){
-  const m=new T.Matrix4(),n=layer<0?N:A?80:640
+  const m=new T.Matrix4(),n=layer<0?N:A?columns(cfg):640
   sockets.count=n;sockets.material.opacity=layer<0?.092:.42
-  for(let j=0;j<n;j++)sockets.setMatrixAt(j,m.makeTranslation(...coord(A,j+(layer<0?0:layer*n))))
+  for(let j=0;j<n;j++)sockets.setMatrixAt(j,m.makeTranslation(...coord(cfg,j+(layer<0?0:layer*n))))
   sockets.instanceMatrix.needsUpdate=true
  }
  const growing=field(group,A?2:400000,.22),axons=field(group,N*24,.51)
  const lost=field(group,N,.62,true),cells=field(group,N,.95,true),tips=field(group,N,.94,true)
- const cache=new Map(),zs=A?80:640
+ const cache=new Map()
  const index=Array.from({length:N},(_,i)=>i)
  let run,cfg={out:A},active=false,time=0,mode='device',selected=0,status='state',changed=true
  let drawnLayer=-2,choice=null,stored='',cellsAt=[],edges=[],center=[],prevPointer
- const pointFor=i=>run?soma(run,i):coord(A,i)
+ const pointFor=i=>run?soma(run,i):coord(cfg,i)
  const getCell=i=>{
   if(cache.has(i))return cache.get(i)
   if(cache.size>=32)cache.delete(cache.keys().next().value)
@@ -298,9 +302,9 @@ export function makeArrayView(s,onSelect){
  function focus(m,animate=true){
   if(mode==='contact'&&m!=='contact')updateChoice()
   mode=m;control.enableRotate=m!=='face'
-  const l=layerOf(A,selected)
-  let dir=A?cfg.taper?[-.31,-1,.16]:[-.645,-1,.28]:[.26,-1,.63],p=A?[850,0,0]:[-1050,1200,1270]
-  const h=A?10100:5650,w=A?8600:10300
+  const l=layerOf(cfg,selected)
+  let dir=A?cfg.compact?[-.52,-1,.25]:cfg.taper?[-.31,-1,.16]:[-.645,-1,.28]:[.26,-1,.63],p=A?[850,0,0]:[-1050,1200,1270]
+  const h=A?cfg.compact?6450:10100:5650,w=A?cfg.compact?7100:8600:cfg.compact?9100:10300
   if(m==='device'){
    if(!animate||!base.clientWidth)v.frame(p,w,h,dir)
    else{
@@ -316,12 +320,12 @@ export function makeArrayView(s,onSelect){
     v.fly(c,span,[1,0,.0001])
    }else if(m==='layer'){
     const aspect=base.clientWidth/base.clientHeight||1
-    v.fly(A?[700,0,position(A,l)[2]]:[0,1200,position(A,l)[2]],Math.max(3050,(A?5750:7150)/Math.max(1,aspect)),A?[-.47,-.001,1]:[.001,-.39,1])
+    v.fly(A?[700,0,position(cfg,l)[2]]:[0,1200,position(cfg,l)[2]],Math.max(3050,(A?5750:7150)/Math.max(1,aspect)),A?[-.47,-.001,1]:[.001,-.39,1])
    }
    else if(m==='well')v.fly(a,A?100:122,A?[.15,-.58,1]:[.43,-.37,1])
    else if(m==='path'){
     const b=run?tip(run,selected,Math.min(time,run.death[selected]-1)):a
-    const q=A?location(cfg,selected,[outlet(cfg,selected)+10,0,1.5]):world(A,selected,[129,0,0])
+    const q=A?location(cfg,selected,[outlet(cfg,selected)+10,0,1.5]):world(cfg,selected,[129,0,0])
     const end=dist(a,b)>dist(a,q)?b:q
     v.fly(mix(a,end,.5),Math.max(A?370:230,dist(a,end)*(A&&cfg.taper?1.27:.90)),A&&cfg.taper?[.12,-1,.24]:A?[.05,-.5,1]:[.38,-.51,1])
    }else if(m==='contact'){
@@ -352,13 +356,13 @@ export function makeArrayView(s,onSelect){
   choice=list.find(e=>e.assigned&&e.ready<=d)||list.find(e=>e.assigned&&e.ready<run.death[selected]&&e.day<=d)||list[0]
  }
  function assign(r,i){
-  run=r;cfg=r?.cfg||{out:A,taper:s.arrayTaper,span:s.arraySpan};selected=i;cache.clear();edges=Array.from({length:N},()=>[])
+  run=r;cfg=r?.cfg||{out:A,taper:s.arrayTaper,span:s.arraySpan,compact:s.arrayCompact};selected=i;cache.clear();edges=Array.from({length:N},()=>[])
   if(r)for(const e of r.host.contacts)edges[e.i].push(e)
   center=index.map(pointFor);updateChoice()
   if(active){setStatic();focus('device',false)}
  }
  function paint(layer,close){
-  const D=Math.floor(time)
+  const D=Math.floor(time),zs=A?columns(cfg):640
   for(const b of [cells,axons,lost,tips])b.begin()
   cellsAt=layer<0?index:index.slice(layer*zs,(layer+1)*zs)
   for(const i of cellsAt){
@@ -391,15 +395,15 @@ export function makeArrayView(s,onSelect){
    detailedCell(f,run,i,time,c,true,s.tissue)
    if(unitPx>.8&&unitPx<10){
     for(const j of A?[i-2,i-1,i+1,i+2]:[i-2,i+2,i^1]){
-     if(j<0||j>=N||layerOf(A,j)!==layerOf(A,i)||!A&&j>>6!==i>>6)continue
+     if(j<0||j>=N||layerOf(cfg,j)!==layerOf(cfg,i)||!A&&j>>6!==i>>6)continue
      if(dist(center[j],center[i])>185)continue
      if(dist(control.target.toArray(),center[j])>420)continue
      chamber(f,run,j,false);detailedCell(f,run,j,time,getCell(j),false)
     }
    }
    if(alive)f.label(center[i],'#'+(i+1)+' · soma',-44,-46,mint)
-   if(unitPx>2)f.label(world(A,i,[A?-6:-5,0,0]),'Stimulus',-38,58,gold)
-   const point=world(A,i,[A?78:40,0,2])
+   if(unitPx>2)f.label(world(cfg,i,[pads(cfg)[0][0],0,0]),'Stimulus',-38,58,gold)
+   const point=world(cfg,i,[A?78:40,0,2])
    f.label(point,A?'10 µm channel':'Side window',30,-46,ice)
   }
   if(alive&&c.winner>=0&&time>c.polar-1){
@@ -449,7 +453,7 @@ export function makeArrayView(s,onSelect){
    v.fg.begin();v.fg.flush();return
   }
   const close=unitPx>.47||mode==='contact'||mode==='well'||mode==='path'
-  const layer=close||mode==='layer'?layerOf(A,selected):-1
+  const layer=close||mode==='layer'?layerOf(cfg,selected):-1
   const grade=unitPx>10?4:unitPx>2?3:unitPx>1.7?2:unitPx>.8?1:0
   const key=[close,grade,Math.floor(control.target.x/130),Math.floor(control.target.y/18),Math.floor(control.target.z/18)].join()
   if(layer!==drawnLayer){

@@ -1,25 +1,31 @@
-import {coord,world,hash,stream,unit} from './array-geometry.js'
+import {columns,layers,coord,world,hash,stream,unit} from './array-geometry.js'
 import {PROFILE_COUNT} from './array-host.js'
 export const currents=[.5,1,1.5,2,2.5,3,3.5,4]
 export function soma(run,i){
  const k=4*i,p=run.somas
- return world(run.cfg.out,i,[p[k],p[k+1],p[k+3]])
+ return world(run.cfg,i,[p[k],p[k+1],p[k+3]])
 }
 // Softened half-space point pair in a uniform medium (σ=1.5 S/m).
 // This is a voltage-contrast screen, not a solved membrane or conductor.
-function driveAt(out,index,target){
- const plus=world(out,index,[out?-6:-5,0,0]),minus=world(out,index,[out?13:8,0,0])
+export function pads(cfg){
+ if(cfg.centered)return [[0,4],[15,3.5]]
+ return cfg.out?[[-6,5],[13,3]]:[[-5,6],[8,4]]
+}
+function driveAt(cfg,index,target){
+ const [[x,r],[u,v]]=pads(cfg)
+ const plus=world(cfg,index,[x,0,0]),minus=world(cfg,index,[u,0,0])
  function response(p,r){
   return 1/Math.sqrt((target[0]-p[0])**2+(target[1]-p[1])**2+(target[2]-p[2])**2+r*r)
  }
- return 1000/(2*Math.PI*1.5)*Math.abs(response(plus,out?5:6)-response(minus,out?3:4))
+ return 1000/(2*Math.PI*1.5)*Math.abs(response(plus,r)-response(minus,v))
 }
-function nearby(A,i){
+function nearby(cfg,i){
+ const A=cfg.out
  const a=[]
  if(A){
-  const y=i%80,z=Math.floor(i/80)
+  const w=columns(cfg),y=i%w,z=Math.floor(i/w)
   for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
-   if((j||k)&&y+j>=0&&y+j<80&&z+k>=0&&z+k<125)a.push(i+j+80*k)
+   if((j||k)&&y+j>=0&&y+j<w&&z+k>=0&&z+k<layers(cfg))a.push(i+j+w*k)
   }
  }else{
   const g=i>>6,s=(i>>1)%32,col=g%10,layer=Math.floor(g/10)
@@ -41,8 +47,8 @@ function threshold(run,i,d){
 export function electrical(run){
  const {n,death,cfg}=run
  for(let i=0;i<n;i++){
-  const own=driveAt(cfg.out,i,soma(run,i)),ns=nearby(cfg.out,i)
-  const gains=ns.map(j=>driveAt(cfg.out,i,soma(run,j)))
+  const own=driveAt(cfg,i,soma(run,i)),ns=nearby(cfg,i)
+  const gains=ns.map(j=>driveAt(cfg,i,soma(run,j)))
   for(let d=1;d<death[i];d++){
    const low=threshold(run,i,d)/(.9*own)
    let high=Infinity
@@ -95,7 +101,7 @@ export function graph(run){
   if(!cfg.out&&e.assigned&&e.ready<death[e.i])e.copy=receiverProbe(run,e).pass
  }
  for(let d=0;d<=90;d++){
-  const row={day:d,alive:0,exit:0,entry:0,near:0,nearLocal:0,linked:0,unique:0,local:0,isolated:0,copied:0,contained:0}
+  const row={day:d,alive:0,exit:0,entry:0,near:0,nearLocal:0,linked:0,unique:0,local:0,isolated:0,copied:0,contained:0,multiple:0,uniqueCopy:0}
   m.fill(0);h.fill(0)
   for(const e of host.contacts){
    if(e.day>d)break
@@ -113,12 +119,14 @@ export function graph(run){
    if(li.length&&li[0].day<=d){row.near++;if(local)row.nearLocal++;state=3}
    if(m[i]){
     row.linked++;state=4
+    if(m[i]>1)row.multiple++
     let copy=false
     for(const e of li){
      if(!e.assigned||e.ready>d)continue
      if(e.copy)copy=true
      if(m[i]===1&&h[e.j]===1){
       row.unique++;state=5
+      if(e.copy)row.uniqueCopy++
       if(local&&(cfg.out||e.copy)){row.isolated++;if(!cfg.out&&run.exit[i]>d)row.contained++;state=6}
      }
     }
@@ -127,5 +135,15 @@ export function graph(run){
    run.state[k]=state
   }
   run.series.push(row)
+ }
+}
+
+// Sequential exclusions form a partition. A well with several failure
+// modes is counted once, at the earliest failed test in this ordering.
+export function exclusions(n,A,r){
+ return {
+  lost:n-r.alive,unreached:r.alive-r.entry,distant:r.entry-r.near,
+  unassigned:r.near-r.linked,multiple:r.multiple,shared:r.linked-r.multiple-r.unique,
+  transfer:A?0:r.unique-r.uniqueCopy,drive:(A?r.unique:r.uniqueCopy)-r.isolated,pass:r.isolated
  }
 }

@@ -26,9 +26,9 @@ function sites(pitch,deltaY,deltaZ){
 // Recursive spatial match followed by strict pair improvements to squared travel.
 // At convergence (s1-s2)·(t1-t2) >= 0 for every pair. All openings move
 // at the same smoothstep fraction, so their centers cannot exchange positions.
-function match(A,sites,n){
+function match(A,sites,n,compact=false){
  const src=Array.from({length:n},(_,i)=>{
-  const [y,z]=A?coord(true,i).slice(1):guideCenter(i)
+  const [y,z]=A?coord({out:true,compact},i).slice(1):guideCenter(i)
   return A?[y,z+1.5,i]:[y-1200,z-1250,i]
  })
  const dst=Array(n)
@@ -98,6 +98,7 @@ for(let k=1;k<knots;k++)for(let g=0;g<160;g++){
  edits.push([k,g,...p.map(a=>+a.toFixed(3))])
 }
 console.log('adjustments',edits.length)
-const wells=match(true,sites(16,0,0),10000)
-const pack=wells.map(([y,z])=>((y/16+128)*256+z/16+128).toString(36).padStart(4,'0')).join('')
-writeFileSync(new URL('../src/lib/innervation/taper-map.json',import.meta.url),JSON.stringify({guides,edits,pack})+'\n')
+const grid=sites(16,0,0)
+const wells=match(true,grid,10000)
+const encode=wells=>wells.map(([y,z])=>((y/16+128)*256+z/16+128).toString(36).padStart(4,'0')).join('')
+writeFileSync(new URL('../src/lib/innervation/taper-map.json',import.meta.url),JSON.stringify({guides,edits,pack:encode(wells),compact:encode(match(true,grid,10000,true))})+'\n')

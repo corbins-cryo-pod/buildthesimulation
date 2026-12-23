@@ -1,5 +1,7 @@
 // Distances in µm. A well is zero-based internally, one-based in every public table.
 export const layouts={
+ shelf:{out:false,port:30,w:64,h:32,t:30,r:16,recess:true},
+ shallow:{out:false,port:30,w:48,h:20,t:24,r:16,recess:true},
  D16:{out:true,port:16},D30:{out:true,port:30},D38:{out:true,port:38},basal:{out:true,port:30,basal:true},
  narrow:{out:false,port:30,w:12,h:8,t:12,r:8},
  slot:{out:false,port:30,w:24,h:16,t:24,r:16},
@@ -18,18 +20,27 @@ export function stream(seed){
 }
 export const gaussian=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())
 export const wellSeed=(seed,out,i)=>hash(seed^(out?0x35b87a6f:0xc2468a17)^i)
-export const coord=(out,i)=>out?
+// Historical geometry helpers also accept a full layout for compact arrays.
+export const columns=cfg=>cfg.compact?100:80
+export const layers=cfg=>cfg.compact?100:125
+export const pitchY=cfg=>cfg.compact?48:60
+export const pitchZ=cfg=>cfg.compact?46:65
+export const railSize=cfg=>cfg.compact?4:8
+const emitter=cfg=>cfg===true||cfg.out
+export const coord=(out,i)=>emitter(out)&&out.compact?
+ [0,(i%100-49.5)*48,(Math.floor(i/100)-49.5)*46]:
+ emitter(out)?
  [0,(i%80-39.5)*60,(Math.floor(i/80)-62)*65]:
  [260+80*((i>>1)%32),240*((i>>6)%10)+(i%2?210:30),160*Math.floor(i/640)]
 export const world=(out,i,[x,y,z])=>{
  const [a,b,c]=coord(out,i)
- return out?[x,y+b,z+c]:[a+y,b+(i%2?-x:x),c+z]
+ return emitter(out)?[x,y+b,z+c]:[a+y,b+(i%2?-x:x),c+z]
 }
 export const localIn=(i,[x,y,z])=>{
  const [a,b,c]=coord(false,i)
  return [(i%2?-1:1)*(y-b),x-a,z-c]
 }
-export const layerOf=(out,i)=>Math.floor(i/(out?80:640))
+export const layerOf=(out,i)=>Math.floor(i/(emitter(out)?columns(out):640))
 export const face=(out,offset=0)=>out?[495,offset,0]:[-3000,1200+offset,1250]
 export const guideCenter=g=>[120+240*(g%10),50+160*Math.floor(g/10)]
 export const inlet=g=>[660+120*(g%10),350+120*Math.floor(g/10)]
@@ -59,11 +70,11 @@ export function halfWidth(cfg,x,end=495){
  if(cfg.out&&x>=end)return Infinity
  let half=Math.abs(x)<19.5?Math.sqrt(19.5**2-x*x):0
  if(cfg.out&&x>=5)half=Math.max(half,4.5+14*unit((78-x)/73))
- if(!cfg.out&&x>=12)half=Math.max(half,(cfg.t+(cfg.w-cfg.t)*unit((x-28)/12))/2-.5)
+ if(!cfg.out&&x>=12)half=Math.max(half,(cfg.t+(cfg.w-cfg.t)*unit((x-(cfg.recess?12:28))/12))/2-.5)
  return half
 }
 export function ceiling(cfg,x,y){
  if(!cfg.out&&x>=40)return 99.5
  if(x*x+y*y<19.5**2)return cfg.out?9.5:15.5
- return cfg.out?(x<45?1.5:2.5):cfg.r+(cfg.h-cfg.r)*unit((x-28)/12)-.5
+ return cfg.out?(x<45?1.5:2.5):cfg.r+(cfg.h-cfg.r)*unit((x-(cfg.recess?12:28))/12)-.5
 }

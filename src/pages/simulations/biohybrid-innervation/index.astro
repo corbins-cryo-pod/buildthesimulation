@@ -5,6 +5,24 @@ import {modelRegistry} from '../../../lib/cortex/model-registry.js';
 import arrayMethods from '../../../lib/innervation/array-methods.html?raw';
 import methods from '../../../lib/innervation/methods.html?raw';
 import '../../../styles/biohybrid-innervation.css';
+import pairedCSV from '../../../lib/innervation/compact-trials.csv?raw';
+import pairedURL from '../../../lib/innervation/compact-trials.csv?url';
+// Numeric and enumerated fields only. Derived from the exact file served below.
+const [fields,...lines]=pairedCSV.trim().split(/\r?\n/).map(s=>s.split(','));
+const records=lines.map(parts=>Object.fromEntries(fields.map((k,i)=>[k,parts[i]])));
+function comparison(label,key,layout,depth,pad,cue=0){
+ const rows=records.filter(r=>r.key===key&&r.layout===layout&&+r.depth_um===depth&&r.pad===pad&&+r.alignment===cue&&+r.flow===1);
+ if(new Set(rows.map(r=>r.seed)).size!==10||rows.length!==10)throw Error('Missing paired trial for '+label);
+ const mean=k=>(rows.reduce((sum,r)=>sum+Number(r[k]),0)/rows.length).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+ return [label,...['alive','near','unique','isolated'].map(mean)]
+}
+const pairs=[
+ [comparison('Tall · offset','D30','prior',600,'offset'),comparison('Tall · centered','D30','prior',600,'centered'),
+  comparison('Compact · offset','D30','compact',500,'offset'),comparison('Compact · centered','D30','compact',500,'centered'),
+  comparison('Compact + cue¹','D30','compact',500,'centered',.12)],
+ [comparison('Wall · offset','wall','prior',3000,'offset'),comparison('Wall · centered','wall','prior',3000,'centered'),
+  comparison('Recess · offset','shelf','compact',2000,'offset'),comparison('Recess · centered','shelf','compact',2000,'centered')]
+];
 const sides = ['out','in'];
 const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interface'],['well','Single well'],['atlas','Atlas cell']];
 ---
@@ -42,12 +60,15 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    <div id="load" role="status">Loading both study records and the human nerve section…</div>
    <div class="ib-route" data-full>
     <div class="ib-tabs" aria-label="Nerve coupling">
-     <button data-routing="fit" aria-pressed="true">Matched taper</button>
-     <button data-routing="original" aria-pressed="false">Original layout</button>
+     <button data-routing="compact" aria-pressed="true">Compact</button>
+     <button data-routing="fit" aria-pressed="false">Tall taper</button>
+     <button data-routing="original" aria-pressed="false">Original</button>
     </div>
     <label>A · Taper depth <select id="arraySpan">
-     {[400,600,900,1200,1800].map(n=><option value={n} selected={n===600}>{n} µm</option>)}
+     {[400,500,600,900,1200,1800].map(n=><option value={n} selected={n===500}>{n} µm</option>)}
     </select></label>
+    <label>Electrode <select id="arrayPad"><option value="center">Centered</option><option value="offset">Offset</option></select></label>
+    <label>A · Axial cue <select id="arrayCue"><option value="0">Off</option><option value="0.12">Hypothesis</option></select></label>
     <button id="inspectFaces">Compare nerve faces</button>
    </div>
    <div class="ib-map" data-full>
@@ -71,8 +92,8 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
       {['Device','Face','Layer','Path','Well','Contact'].map((f,i)=><button data-focus={f.toLowerCase()} aria-pressed={!i}>{f}</button>)}
      </div>
      <div class="ib-layer-nav" hidden>
-      <button data-plane="-1" aria-label="Previous layer">−</button><label>Layer <input type="number" class="ib-layer-number" min="1" step="1" value="1" max={k?16:125}/> of {k?16:125}</label><button data-plane="1" aria-label="Next layer">+</button>
-      <span>{k?'640 receivers':'80 emitters'}</span>
+      <button data-plane="-1" aria-label="Previous layer">−</button><label>Layer <input type="number" class="ib-layer-number" min="1" step="1" value="1" max={k?16:100}/> of <b class="ib-plane-count">{k?16:100}</b></label><button data-plane="1" aria-label="Next layer">+</button>
+      <span class="ib-plane-size">{k?'640 receivers':'100 emitters'}</span>
      </div>
      <div class="ib-status"></div>
      <div class="ib-picker" data-full>
@@ -99,6 +120,8 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
   </section>
   <section id="arrayData" data-full>
    <div class="ib-section"><span>Full arrays / Live run</span><h2>From seeding to day 90</h2></div>
+   <p class="ib-lede">The day 90 breakdown counts each well once, at the first screen it fails. Change presets to compare complete designs. Adjust the electrode or depth separately to isolate its effect.</p>
+   <div class="ib-duo ib-cuts">{sides.map((side,k)=><article data-side={side}><h3>{k?'B   /   Receiver losses':'A   /   Emitter losses'}</h3><div class="ib-losses"></div></article>)}</div>
    <p class="ib-lede">A local pulse can pass even when the neuron never approaches a host fiber. Inspect the two outcomes separately.</p>
    <details id="arraySettings"><summary>Change support, nerve alignment and growth assumptions</summary>
     <form id="arrayForm">
@@ -124,6 +147,16 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
     </div>
    </article>)}</div>
    <p>The route CSV lists each opening, its path length and its corresponding profile. The cell paths file includes every growth step for the selected neuron. The other files cover the entire design. Timelines include the seeding day.</p>
+   <div class="ib-section"><span>Fixed comparison / 10 paired seeds</span><h2>Which changes helped?</h2></div>
+   <p>Mean living cells at day 90. Each pair uses the same starting neurons and host coordinates. The shaded rows show the compact defaults. These reference runs stay fixed as you change the live model.</p>
+   <div class="ib-duo">{pairs.map((table,k)=><article class="ib-table ib-paired">
+    <h3>{k?'B   /   Host to receiver':'A   /   Graft to nerve'}</h3>
+    <table><thead><tr>{['Layout · pad','Alive','≤ 8 µm','1 to 1','Pass'].map(h=><th>{h}</th>)}</tr></thead>
+    <tbody>{table.map((row,j)=><tr class={j===3?'active':''}>{row.map(v=><td>{v}</td>)}</tr>)}</tbody></table>
+   </article>)}</div>
+   <p>A’s shorter routes increase encounters. Multiple assumed partners still exclude many of the cells that reach tissue. In B the recessed window brings some tips closer to dendrites. No final B pass retained its axon across these ten compact runs.</p>
+   <p>¹ The optional cue is a growth hypothesis. Compare it with the centered compact design. The tall and compact A depths are 600 and 500 µm. B uses 3 and 2 mm collectors respectively. All comparisons above use reference flow and 25% assumed conversion. The download includes five initial seeds (621907–621911), five repeats (728010–728014) and extra variants on the initial seeds. Each growth run is scored twice, once for each electrode pair. The pass count excludes the extra retention check in B.</p>
+   <p><a href={pairedURL} download="Compact-90-Day-Trials.csv">Paired trials and sensitivity tests ↓</a> · <a href="https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/scripts/innervation-compare.mjs">Reproduce the comparison</a></p>
    <details><summary>How does the full-array model work?</summary>
     <Fragment set:html={arrayMethods}/>
    </details>

@@ -217,3 +217,24 @@
  #inn .ib-fit{font-size:13px;gap:6px}
 }
 
+#inn .ib-cuts{margin:20px 0 14px}
+#inn .ib-losses{margin-top:10px}
+#inn .ib-loss{display:grid;align-items:center;grid-template-columns:minmax(0,1.25fr) minmax(40px,1fr) 50px;gap:10px;padding:5px 0;font:16px/1.13 var(--font-heading);text-align:left}
+#inn .ib-loss strong{text-align:right;font-variant-numeric:tabular-nums;font-weight:400}
+#inn .ib-loss i{height:7px;background:var(--faint)}
+#inn .ib-loss i b{display:block;height:100%;background:var(--tone)}
+#inn .ib-loss.pass{border-top:var(--hair);margin-top:5px}
+#inn .ib-loss.pass strong{font-weight:700}
+#inn .ib-cuts article h3{color:var(--tone)}
+#inn .ib-losses p{font-size:15px}
+@media(max-width:700px){
+ #inn .ib-route{display:grid;grid-template-columns:auto auto}
+ #inn .ib-route .ib-tabs{grid-column:1/-1}
+ #inn .ib-route label select{margin-left:0}
+ #inn .ib-loss{font-size:14px;gap:7px}
+}
+#inn .ib-paired :is(th,td):not(:first-child){text-align:right}
+@media(max-width:520px){
+ #inn .ib-paired :is(th,td){padding:6px 2px;font-size:13px}
+ #inn .ib-paired :is(th,td):first-child{width:28%}
+}

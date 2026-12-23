@@ -1,10 +1,17 @@
 import {fitLayout,location,profileIds} from './array-taper.js'
-import {layouts,unit,stream,hash,world} from './array-geometry.js'
+import {railSize,layouts,unit,stream,hash,world} from './array-geometry.js'
 import {supply,metabolism} from './array-support.js'
 import {grow,createCell,primaries} from './array-cell.js'
 import {hostModel} from './array-host.js'
 import {electrical,graph} from './array-signal.js'
-export const baseline={taper:true,span:600,seed:621907,flow:1,glia:1,offset:0,regen:.70,patency:.9,conversion:.25,specimen:0}
+export const baseline={compact:false,centered:false,alignment:0,taper:true,span:600,seed:621907,flow:1,glia:1,offset:0,regen:.70,patency:.9,conversion:.25,specimen:0}
+// Preserve the first matched run for controlled comparisons. The viewer opens
+// on the compact pair. Each preset leaves the cohort and signal criteria intact.
+export const presets={
+ compact:{compact:true,taper:true,span:500,centered:true,alignment:0,receiver:'shelf'},
+ fit:{compact:false,taper:true,span:600,centered:false,alignment:0,receiver:'wall'},
+ original:{compact:false,taper:false,span:600,centered:false,alignment:0,receiver:'wall'}
+}
 function storage(cfg,opt,key){
  const n=cfg.out?10000:10240,l=n*91
  const event=()=>new Uint8Array(n).fill(91),history=()=>new Uint8Array(l)
@@ -40,14 +47,14 @@ export function tip(run,i,t){
 }
 export function simulate(nerve,key,settings={},progress=()=>{}){
  const opt={...baseline,...settings},base=layouts[key]
- if(!base||typeof opt.taper!=='boolean'||!Number.isFinite(opt.span)||opt.span<300||opt.span>3000||!Number.isInteger(opt.seed)||opt.seed<0||opt.seed>4294967295||
+ if(!base||typeof opt.compact!=='boolean'||typeof opt.centered!=='boolean'||!Number.isFinite(opt.alignment)||opt.alignment<0||opt.alignment>1||typeof opt.taper!=='boolean'||!Number.isFinite(opt.span)||opt.span<300||opt.span>3000||!Number.isInteger(opt.seed)||opt.seed<0||opt.seed>4294967295||
   !Number.isFinite(opt.offset)||Math.abs(opt.offset)>3000||!(opt.flow>=.25&&opt.flow<=2)||
   ![opt.glia,opt.conversion,opt.regen,opt.patency].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||
   (opt.specimen&&!primaries.some(a=>a.id===opt.specimen)))throw Error('Invalid array settings')
  const cfg=fitLayout(base,opt)
  const run=storage(cfg,opt,key),host=hostModel(nerve,cfg,opt)
  run.profiles=profileIds(cfg,nerve,opt.offset)
- const span=cfg.out?8:64,count=run.n/span,common=cfg.lengths?null:supply(cfg,opt.flow),demand=new Float64Array(span)
+ const span=cfg.out?railSize(cfg):64,count=run.n/span,common=cfg.lengths?null:supply(cfg,opt.flow),demand=new Float64Array(span)
  const visit=(c,b,d,ax,x,y,z)=>host.inspect(c,b,d,ax,x,y,z,run)
  // Every rail or paired rail is independent of other service lines.
  for(let j=0;j<count;j++){
@@ -65,7 +72,7 @@ export function simulate(nerve,key,settings={},progress=()=>{}){
    }
   }
   const parents=cfg.out?[]:host.admitted.filter(p=>p.g===j)
-  const rand=stream(hash(opt.seed^j^0x49cde)),capacity=.87+.13*rand()
+  const rand=stream(hash(opt.seed^(cfg.out?Math.floor(j*span/8):j)^0x49cde)),capacity=.87+.13*rand()
   let glia=cfg.basal?0:opt.glia*capacity
   for(let d=0;d<=90;d++){
    let arrived=0

@@ -10,7 +10,7 @@ export function createCell(opt,cfg,i,save=false){
  const u=6.283185*rng(),rho=4*Math.sqrt(rng()),sx=rho*Math.cos(u),sy=rho*Math.sin(u)
  const rz=Math.min(radius,cfg.out?4.8:6.5)
  const shared=gaussian(stream(wellSeed(opt.seed^0x748d42,cfg.out,i>>3)))
- const c={i,seed,rng,template,sx,sy,radius,rz,origin:coord(cfg.out,i),speed:31*Math.exp(.27*gaussian(rng)-.03645),
+ const c={i,seed,rng,template,sx,sy,radius,rz,origin:coord(cfg,i),speed:31*Math.exp(.27*gaussian(rng)-.03645),
   polar:2+Math.floor(2*rng()),end:cfg.out?outlet(cfg,i):40,winner:-1,atp:1.4,redox:0,damage:0,primed:0,hazard:0,length:0,energy:1,
   capacity:.95+.13*rng(),repair:Math.exp(.19*gaussian(rng)-.01805),threshold:-Math.log(1-rng()),
   injury:Math.exp(.22*shared+.32*gaussian(rng)-.0754),excitability:.81+.42*rng(),processes:[]}
@@ -35,7 +35,10 @@ function move(b,c,cfg,travel,day,isAxon,visitor){
   const outside=cfg.out&&px>=c.end
   const inSlit=cfg.out&&px>78&&!outside
   const steer=(rng()+rng()-1)*(outside?.29:inSlit?.23:.96)
-  const dir=b.a+steer
+  // Optional longitudinal contact guidance after crossing. No host coordinates,
+  // encounter outcomes or target selection enter the walk.
+  const guide=outside?cfg.alignment:0
+  const dir=b.a+steer-(guide?guide*Math.sin(b.a):0)
   const sign=rng()<.5?-1:1
   let accepted=false
   for(let k=0;k<8;k++){
@@ -52,6 +55,7 @@ function move(b,c,cfg,travel,day,isAxon,visitor){
    if(Math.abs((y+py)/2)>halfWidth(cfg,(x+px)/2,c.end))continue
    const height=ceiling(cfg,x,y)
    b.dz=.73*b.dz+(rng()-.5)*(outside?.43:.7)
+   if(guide)b.dz-=guide*Math.tanh((pz-1.5)/10)
    const z=outside?pz+b.dz*delta:Math.max(.52,Math.min(height,pz+delta*b.dz+.16*(1-pz)))
    const dl=Math.sqrt((x-px)**2+(y-py)**2+(z-pz)**2)
    actual+=dl;b.length+=dl

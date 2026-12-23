@@ -1,13 +1,21 @@
 import {facePoint,location as routePosition,outlet,endFace} from './array-taper.js'
-import {baseline} from './array-run.js'
+import {baseline,presets} from './array-run.js'
 import {makeArrayView,palette} from './array-visual.js'
-import {coord,guideCenter,layerOf} from './array-geometry.js'
+import {columns,layers,coord,guideCenter,layerOf} from './array-geometry.js'
 import {primaries,reconstruct} from './array-cell.js'
-import {currents} from './array-signal.js'
+import {exclusions,currents} from './array-signal.js'
 import {dist} from './growth.js'
-import {csv,names} from './results.js'
+import {csv,names as archived} from './results.js'
 const $=q=>document.querySelector('#inn '+q)
 const fmt=n=>Number(n).toLocaleString('en-US'),txt=(el,t)=>{if(el.textContent!==t)el.textContent=t}
+const names={...archived,shelf:'Recess · 64 × 32 µm',shallow:'Recess · 48 × 20 µm'}
+function showLosses(box,r){
+ const A=r.cfg.out,q=r.series[90],loss=exclusions(r.n,A,q)
+ const labels={lost:'Cell loss',unreached:A?'Did not enter tissue':'No host arrival',distant:A?'No nearby host shaft':'No nearby dendrite',unassigned:'No mature assumed link',multiple:'Multiple partners',shared:'Host shared with another cell',transfer:'Failed input tests',drive:'Failed local drive',pass:'Passed all screens'}
+ const row=([key,count])=>'<div class="ib-loss '+key+'"><span>'+labels[key]+'</span><i><b style="width:'+100*count/r.n+'%"></b></i><strong>'+fmt(count)+'</strong></div>'
+ box.innerHTML=Object.entries(loss).filter(([key])=>key!=='transfer'||!A).map(row).join('')+
+ '<p>'+fmt(r.n-r.series[21].alive)+' lost by day 21. '+fmt(r.series[21].alive-q.alive)+' more lost by day 90.'+(A?'':' Of the final passes, '+fmt(q.contained)+' retained their own axon.')+'</p>'
+}
 const states=['Lost','Alive','Entry','Within 8 µm','Assumed link','One-to-one','All screens']
 const ink={alive:'#237a6a',entry:'#548ac0',near:'#c86838',local:'#9162a1',isolated:'#833f31'}
 const at=(r,i,d)=>r.state[91*i+d]
@@ -50,7 +58,7 @@ function download(r,i,kind){
   rows.push([A?'well':'guide','device_x_um','device_y_um','device_z_um','face_x_um','face_y_um','face_z_um','center_profile','route_um','first_crossing_day',...params])
   for(let j=0;j<r.profiles.length;j++){
    const day=A?r.exit[j]:Math.ceil(r.host.admitted.reduce((d,p)=>p.g===j?Math.min(p.entered,d):d,91))
-   rows.push([j+1,...(A?coord(true,j):[0,...guideCenter(j)]),endFace(r.cfg)[0],...facePoint(r.cfg,j),r.profiles[j]||'',A?outlet(r.cfg,j):r.host.lengths[j],realDay(day),...values])
+   rows.push([j+1,...(A?coord(r.cfg,j):[0,...guideCenter(j)]),endFace(r.cfg)[0],...facePoint(r.cfg,j),r.profiles[j]||'',A?outlet(r.cfg,j):r.host.lengths[j],realDay(day),...values])
   }
  }else if(kind==='wells'){
   rows.push(['well','layer','x_um','y_um','z_um','seed','specimen','soma_radius_um','polarized_day','axon_primary','death_day','axon_exit_day',A?'tissue_entry_day':'host_arrival_day','fascicle_or_guide','first_encounter_day','day90_state','day90_selective_uA','day90_axon_um',...params])
@@ -58,7 +66,7 @@ function download(r,i,kind){
   for(const e of r.host.contacts)if(!first.has(e.i))first.set(e.i,e.day)
   for(let j=0;j<r.n;j++){
    const k=j*91+90
-   rows.push([j+1,layerOf(A,j)+1,...coord(A,j),r.seed[j],primaries[r.types[j]].id,r.somas[4*j+2],r.win[j]===255?'':r.polar[j],r.win[j]===255?'':r.win[j]+1,realDay(r.death[j]),realDay(r.exit[j]),realDay(r.entry[j]),A?r.bundle[j]||'':(j>>6)+1,first.get(j)??'',states[r.state[k]],currents[r.pulse[k]-1]??'',r.state[k]?r.axlen[k]/10:'',...values])
+   rows.push([j+1,layerOf(r.cfg,j)+1,...coord(r.cfg,j),r.seed[j],primaries[r.types[j]].id,r.somas[4*j+2],r.win[j]===255?'':r.polar[j],r.win[j]===255?'':r.win[j]+1,realDay(r.death[j]),realDay(r.exit[j]),realDay(r.entry[j]),A?r.bundle[j]||'':(j>>6)+1,first.get(j)??'',states[r.state[k]],currents[r.pulse[k]-1]??'',r.state[k]?r.axlen[k]/10:'',...values])
   }
  }else if(kind==='days'){
   rows.push([...Object.keys(r.series[0]),'parents_in_bank','selected_well','state','oxygen_uM','glucose_uM','support','ATP_index','damage','total_um','axon_um','selective_uA',...params])
@@ -78,7 +86,7 @@ function download(r,i,kind){
    rows.push([e.i+1,e.j+1,e.day,dist(e.a,e.b),...e.a,...e.b,e.assigned,e.ready,linked,linked&&r.death[e.i]>90,e.copy??'',...values])
   }
  }
- csv('array-'+(r.opt.taper?'fit-'+r.opt.span:'original')+'-'+r.key+'-'+r.opt.seed+'-'+kind+(['days','paths'].includes(kind)?'-'+(i+1):''),rows)
+ csv('array-'+(r.opt.taper?(r.opt.compact?'compact-':'fit-')+r.opt.span:'original')+'-'+r.key+'-'+r.opt.seed+'-'+kind+(['days','paths'].includes(kind)?'-'+(i+1):''),rows)
 }
 function details(box,r,i,t,e){
  const d=Math.floor(t),k=i*91+d,A=r.cfg.out,alive=!!r.state[k]
@@ -87,7 +95,7 @@ function details(box,r,i,t,e){
  ['Local pulse',r.pulse[k]?currents[r.pulse[k]-1]+' µA':d&&alive?'No pass':'—']]
  const route=A?i:i>>6
  pairs.push(['Center profile',r.profiles[route]||'Outside profiles'],[A?'Guide length':'Collector length',fmt(Math.round(A?outlet(r.cfg,i):r.host.lengths[route]))+' µm'])
- if(alive)pairs.push(['Axon length',fmt(r.axlen[k]/10)+' µm'],['All processes',fmt(r.length[k]/10)+' µm'],['Oxygen',r.oxygen[k]+' µM'],['Glucose',fmt(5000-r.glucose[k])+' µM'],['Astrocyte tracer',(r.ligand[k]/255).toFixed(3)],['ATP index',(1.4*r.energy[k]/255).toFixed(3)],['Injury index',(2*r.damage[k]/255).toFixed(3)],['Layer',layerOf(A,i)+1])
+ if(alive)pairs.push(['Axon length',fmt(r.axlen[k]/10)+' µm'],['All processes',fmt(r.length[k]/10)+' µm'],['Oxygen',r.oxygen[k]+' µM'],['Glucose',fmt(5000-r.glucose[k])+' µM'],['Astrocyte tracer',(r.ligand[k]/255).toFixed(3)],['ATP index',(1.4*r.energy[k]/255).toFixed(3)],['Injury index',(2*r.damage[k]/255).toFixed(3)],['Layer',layerOf(r.cfg,i)+1])
  if(A&&r.exit[i]<=d)pairs.push(['Outlet','Day '+r.exit[i]],['Traced profile',r.bundle[i]||'Outside profiles'])
  if(!A)pairs.push(['Guide',(i>>6)+1],['Host arrival',r.entry[i]<=d?'Day '+r.entry[i]:'—'])
  if(e&&e.day<=d){
@@ -113,13 +121,17 @@ export function fullArrays(panels,clock){
  const params=new URLSearchParams(window.location.search)
  const form=$('#arrayForm'),items=Object.values(panels),work=$('#arrayWork')
  const span=$('#arraySpan'),routeButtons=document.querySelectorAll('#inn [data-routing]')
- if([...span.options].some(o=>o.value===params.get('span')))span.value=params.get('span')
- let opt={...baseline,taper:params.get('routing')!=='original',span:+span.value}
+ const pad=$('#arrayPad'),cue=$('#arrayCue')
+ const preset=Object.hasOwn(presets,params.get('routing'))?params.get('routing'):'compact'
+ const configuration=id=>{const {receiver,...options}=presets[id];return options}
+ let opt={...baseline,...configuration(preset)}
+ if([...span.options].some(o=>o.value===params.get('span')))opt.span=+params.get('span')
  function routing(){
-  for(const b of routeButtons)b.setAttribute('aria-pressed',(b.dataset.routing==='fit')===opt.taper)
+  for(const b of routeButtons)b.setAttribute('aria-pressed',b.dataset.routing===(opt.compact?'compact':opt.taper?'fit':'original'))
   span.disabled=!opt.taper;span.value=opt.span
+  pad.value=opt.centered?'center':'offset';cue.value=String(opt.alignment)
   $('#inspectFaces').disabled=items.some(s=>!s.array.run)
-  $('#arrayInputs').textContent=(opt.taper?'Matched taper · A depth '+opt.span+' µm':'Original layout')+' · '+$('#arrayInputs').dataset.settings
+  $('#arrayInputs').textContent=(opt.taper?(opt.compact?'Compact · 100 layers · B 2 mm':'Tall · 125 layers · B 3 mm')+' · A '+opt.span+' µm':'Original layout')+' · '+(opt.centered?'Centered pair':'Offset pair')+(opt.alignment?' · Assumed axial cue':'')+' · '+names[items[1].array.ui.design.value]+' · '+$('#arrayInputs').dataset.settings
  }
  function progress(){
   const label=s=>s.array.error?'Run failed':s.array.run?fmt(s.array.run.n)+' wells':'Growing · '+s.array.pct+'%'
@@ -128,7 +140,7 @@ export function fullArrays(panels,clock){
  function runPanel(s,keep=false){
   const a=s.array,{visual,ui,plotBox,countBox,downloads}=a
   a.worker?.terminate();a.worker=null;a.run=null;a.pct=0;a.error='';a.last=-1
-  s.arrayOffset=opt.offset;s.arrayTaper=opt.taper;s.arraySpan=opt.span
+  s.arrayCompact=opt.compact;s.arrayOffset=opt.offset;s.arrayTaper=opt.taper;s.arraySpan=opt.span
   if(a.runMode==null&&a.hasRun)a.runMode=visual.mode
   ui.fit.textContent='Calculating route lengths and alignment…'
   $('#inspectFaces').disabled=true
@@ -136,7 +148,7 @@ export function fullArrays(panels,clock){
   ui.number.disabled=ui.next.disabled=ui.filter.disabled=true
   ui.layerNav.hidden=true
   ui.focus.forEach(b=>b.disabled=true)
-  plotBox.replaceChildren();countBox.replaceChildren()
+  plotBox.replaceChildren();countBox.replaceChildren();ui.loss.textContent='Calculating exclusions…'
   downloads.forEach(b=>b.disabled=true)
   ui.info.replaceChildren()
   const fail=e=>{
@@ -161,7 +173,12 @@ export function fullArrays(panels,clock){
      if(!keep)ui.filter.value='all'
      ui.focus.forEach(b=>b.disabled=false)
      downloads.forEach(b=>{b.disabled=false;b.onclick=()=>download(r,a.i,b.dataset.result)})
-     plot(plotBox,r)
+     plot(plotBox,r);showLosses(ui.loss,r)
+     if(s.out){
+      ui.plane.max=layers(r.cfg)
+      txt(ui.layerNav.querySelector('.ib-plane-count'),layers(r.cfg))
+      txt(ui.layerNav.querySelector('.ib-plane-size'),columns(r.cfg)+' emitters')
+     }
      const routes=r.profiles.filter(Boolean).length
      const lengths=s.out?(r.cfg.lengths||[495]):r.host.lengths
      ui.fit.innerHTML='<span><b>'+fmt(routes)+' / '+fmt(r.profiles.length)+'</b> '+(s.out?'outlets':'inlets')+' aligned</span><span>'+fmt(Math.round(Math.min(...lengths)))+(Math.max(...lengths)>Math.min(...lengths)?'–'+fmt(Math.round(Math.max(...lengths))):'')+' µm path</span>'
@@ -209,9 +226,10 @@ export function fullArrays(panels,clock){
   const ui={fit:find('.ib-fit'),design:find('.ib-geometry'),number:find('.ib-number'),filter:find('.ib-outcome'),next:find('.ib-next'),
    focus:s.panel.querySelectorAll('[data-focus]'),info:find('.ib-cellinfo div'),status:find('.ib-status'),
    edge:find('.ib-edge'),live:find('.ib-live'),tag:find('.ib-tag'),contact:find('[data-focus=contact]')}
+  ui.loss=$('.ib-cuts [data-side='+s.id+'] .ib-losses')
   ui.layerNav=find('.ib-layer-nav');ui.plane=find('.ib-layer-number')
   function moveLayer(l){
-   const span=s.out?80:640
+   const span=s.out?columns(a.run.cfg):640
    const dest=Math.max(1,Math.min(+ui.plane.max,Math.round(l)||1))
    ui.filter.value='all'
    select(s,(dest-1)*span+a.i%span,'layer')
@@ -223,7 +241,8 @@ export function fullArrays(panels,clock){
   })
   const visual=makeArrayView(s,(i,m)=>{ui.filter.value='all';select(s,i,m)})
   const a=s.array={i:0,ui,visual,plotBox:box.querySelector('.ib-plot'),countBox:box.querySelector('.ib-counts'),downloads:box.querySelectorAll('[data-result]')}
-  for(const key of s.out?['D30','D16','D38','basal']:['wall','flare','slot','narrow'])ui.design.add(new Option(names[key],key))
+  for(const key of s.out?['D30','D16','D38','basal']:['shelf','shallow','wall','flare','slot','narrow'])ui.design.add(new Option(names[key],key))
+  if(!s.out)ui.design.value=presets[preset].receiver
   ui.design.onchange=()=>{clock.stop();runPanel(s,true);clock.render()}
   ui.focus.forEach(b=>b.onclick=()=>dive(s,b.dataset.focus))
   ui.number.onchange=()=>{
@@ -246,10 +265,13 @@ export function fullArrays(panels,clock){
   }
  }
  for(const b of routeButtons)b.onclick=()=>{
-  const fit=b.dataset.routing==='fit'
-  if(opt.taper===fit)return
-  opt={...opt,taper:fit};start(true)
+  const id=b.dataset.routing
+  items[0].array.ui.design.value='D30'
+  items[1].array.ui.design.value=presets[id].receiver
+  opt={...opt,...configuration(id)};start(true)
  }
+ pad.onchange=()=>{opt={...opt,centered:pad.value==='center'};start(true)}
+ cue.onchange=()=>{opt={...opt,alignment:+cue.value};start(true)}
  span.onchange=()=>{
   clock.stop();opt={...opt,span:+span.value}
   runPanel(items[0],true);routing();clock.render()
@@ -263,7 +285,7 @@ export function fullArrays(panels,clock){
  }
  form.onreset=()=>{
   for(const s of items)s.array.ui.design.selectedIndex=0
-  opt={...baseline};start(false)
+  opt={...baseline,...configuration('compact')};start(false)
  }
  $('#backArrays').onclick=()=>$('#growth').scrollIntoView()
  $('#arrayMap').onchange=e=>{
@@ -278,7 +300,7 @@ export function arrayLegend(){
   [[palette[0],'Lost'],['#5fa29e','No local pass'],['#fff1a1','Selective pulse']]:
   [[palette[0],'Lost'],['#e7896d','ATP < 0.89'],['#e9c069','0.89–1.09'],['#65efbc','≥ 1.10']]
  $('#legend').innerHTML=items.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')
- $('#scope').textContent='Choose Face to inspect alignment, then Path to trace a selected route. Alignment counts opening centers in nerve profiles, independent of survival. Initial examples favor day 90 successes. A tests a graft axon against host shafts. B tests host tips against receiver dendrites. The 8 µm screen measures proximity. Links and signal transfer are assumptions. Full arrays uses a separate model from the archived studies.'
+ $('#scope').textContent='Presets reset ports, depth, cue and electrodes. Choose Face to inspect alignment, then Path to trace a route. The optional axial cue changes growth after exit and remains unvalidated. Alignment counts opening centers in nerve profiles, independent of survival. Initial examples favor day 90 successes. A tests a graft axon against host shafts. B tests host tips against receiver dendrites. The 8 µm screen measures proximity. Links and signal transfer are assumptions. Full arrays uses a separate model from the archived studies.'
 }
 export function presentArray(s,t){
  const a=s.array
@@ -293,11 +315,11 @@ export function presentArray(s,t){
  }
  if(d===a.last&&a.lastMode===visual.mode)return
  a.last=d;a.lastMode=visual.mode
- const e=visual.choice,layer=layerOf(A,i)+1
+ const e=visual.choice,layer=layerOf(r.cfg,i)+1
  ui.layerNav.hidden=visual.mode!=='layer'
  if(document.activeElement!==ui.plane)ui.plane.value=layer
  txt(ui.contact,e?'Contact':'Tip')
- txt(ui.tag,visual.mode==='device'?size+' · '+(A?'125 layers':'160 guides'):'Layer '+layer+' · #'+(i+1)+' · '+states[at(r,i,d)])
+ txt(ui.tag,visual.mode==='device'?size+' · '+(A?layers(r.cfg)+' layers':'160 guides'):'Layer '+layer+' · #'+(i+1)+' · '+states[at(r,i,d)])
  txt(ui.edge,visual.mode==='face'?(A?'Gold · reached outlet':'Gold · entered guide'):visual.mode==='contact'&&e&&e.day<=t&&r.death[i]>t?'Approach · '+dist(e.a,e.b).toFixed(2)+' µm':A?'Graft → nerve':'Nerve → receiver')
  txt(ui.status,visual.mode==='face'?(A?'Outlet #'+(i+1):'Guide #'+((i>>6)+1))+' · '+(r.profiles[A?i:i>>6]?'Profile '+r.profiles[A?i:i>>6]:'Outside profiles')+'. Mint marks aligned centers. Red marks misses.':explain(r,i,t,e))
  const row=r.series[d]
