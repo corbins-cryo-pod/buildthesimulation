@@ -1,5 +1,6 @@
 // Physical interfaces for instruments that have no built-in specimen chuck.
 // These are fixtures on the registered exhibit, never replacement machines.
+import {dryConductor} from './physics-ac.js';
 import {view} from './physics.js';
 import {artwork64D} from './cleanroom-64d-artwork.js';
 import {utahReference as utah} from './cleanroom-utah-3d.js';
@@ -19,6 +20,7 @@ const num=v=>Number.isFinite(v)?String(+v.toPrecision(4)):'—';
 export function paintProbe(line,canvas,panel,s,d,loaded){
   const {info,step,bias,tip,access}=d;
   const {c,model,k,val,ac,hz}=view(line,s);
+  const dc=dryConductor(c);
   const q=canvas.getContext('2d');
   const w=canvas.width||768,h=canvas.height||432;
   q.save();q.scale(w/768,h/432);
@@ -57,22 +59,22 @@ export function paintProbe(line,canvas,panel,s,d,loaded){
     label('CH '+c.channel+'    Height '+c.detail.heightUm+' µm    Crown Ø '+num(c.detail.tipDiameterUm)+' µm',24,329,24);
   }else if(info.id==='05-07'&&panel===0){
     const on=at&&tip.every(Boolean)&&!d.moving;
-    const r=on&&!c.open&&Number.isFinite(c.seriesOhm)?c.seriesOhm:null;
+    const r=on&&dc&&!c.open?c.seriesOhm:null;
     label('DC   /   switched contact pair   ·   '+bias+' mV',20,180,29);
-    label(!on?'Lifted':r==null?'Open':num(r)+' Ω',18,244,50,on?mint:amber,372);
-    const ma=v=>Math.sign(v)*Math.min(10,Math.abs(v)/Math.max(.000001,r));
-    label(!on?'Use HI and LO, then SWEEP':num(r==null?0:ma(bias))+' mA   ·   10 mA limit',22,311,25,cream,355);
+    label(!on?'Lifted':!dc?'No DC path':r==null?'Open':num(r)+' Ω',18,244,50,on?mint:amber,372);
+    const ma=v=>d.sourcePoint(r,v,10).ma;
+    label(!on?'Use HI and LO, then SWEEP':!dc?'No conductor model':num(r==null?0:ma(bias))+' mA   ·   10 mA limit',22,311,25,cream,355);
     rect(393,242,347,2,'#799a9d');rect(566,166,2,168,'#799a9d');
-    if(on)for(let i=-160;i<=160;i++)rect(565+i,241-(r==null?0:ma(i*.625)*70/Math.max(.001,ma(100))),4,4,amber);
+    if(on&&dc)for(let i=-160;i<=160;i++)rect(565+i,241-(r==null?0:ma(i*.625)*70/Math.max(.001,ma(100))),4,4,amber);
   }else if(panel||['01-05','09-01','09-02','09-03','09-12','10-13','06-07'].includes(info.id)){
     label('CH '+c.channel+'   /   '+model.channels.length+'    ·    '+hz+' Hz',22,180);
-    label(c.open?'OPEN':Number.isFinite(ac?.impedanceOhm)?num(ac.impedanceOhm)+' Ω':
+    label(c.open?'OPEN':Number.isFinite(ac?.point.impedanceOhm)?num(ac.point.impedanceOhm)+' Ω':
       c.kind||'Geometric path',22,237,45,c.open?red:mint,416);
-    label('Series   '+num(c.seriesOhm)+' Ω',22,299);
+    label(dc&&!c.open?'Series   '+num(c.seriesOhm)+' Ω':'Series   —',22,299);
     label('Flagged   '+model.alerts,460,173,26,model.alerts?amber:mint,276);
     label('Bridges   '+model.net.edges.length,460,219,26);
     label('Output   '+num(ac?.transferUv)+' µV',460,265,26,cream,270);
-    label(access?'Run saved on CH '+access.channel:'Endpoint projection',460,313,25,mint,284);
+    label(done&&access?'Run saved on CH '+access.channel:'Endpoint projection',460,313,25,mint,284);
   }else{
     const n=model.channels.length;
     if(line.id==='03'){

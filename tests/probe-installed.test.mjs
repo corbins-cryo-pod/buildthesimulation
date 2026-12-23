@@ -6,6 +6,8 @@ import {phaseFixtures} from '../src/lib/crystal-palace/foundry/probe-fixtures.js
 import {nativeStep} from '../public/simulations/foundry/probe-native-map.js';
 import * as kit from '../public/simulations/foundry/probe-bench.js';
 import {stationDriver} from '../public/simulations/foundry/probe-station.js';
+import {paintProbe} from '../public/simulations/foundry/probe-adapter.js';
+import {view} from '../public/simulations/foundry/physics.js';
 import {receipt} from '../public/simulations/foundry/probe-state.js';
 import {fixture} from './helpers/palace-workbench.mjs';
 
@@ -75,7 +77,13 @@ for(const [xr,h] of [[false,1.62],[true,1.16],[true,1.62]])test('Installed 64D �
     check(r?.ordinal===x.ordinal,'history');
     check(r.serial===serial&&r.instrument.station===x.station,'actual destination and serial');
     if(nativeStep(x).kind!=='record')check(r.instrument.actions.some(a=>['run','test'].includes(a.phase)),'panel action');
-    if(x.station==='05-07')check(r.instrument.reading.dc.biasMv===50,'physical bias dial');
+    if(x.station==='05-07'){
+      const {ac}=view(line,state()),read=r.instrument.reading;
+      check(read.dc.biasMv===50,'physical bias dial');
+      check(read.impedanceOhm>0&&read.impedanceOhm===ac.point.impedanceOhm,'terminal impedance');
+      check(read.signalUv>0&&read.signalUv===ac.transferUv,'loaded output');
+      check(read.phaseDeg===ac.point.phaseDeg&&read.noiseUv===ac.totalUv,'phase and noise');
+    }
     if(x.ordinal===6)check(r.instrument.seated&&device.poses,'original aligner mount');
     hit('lock');step(16);check(!state().locked,'release');
     move('shelf');check(state().seat==='shelf','return');
@@ -200,4 +208,24 @@ test('The portable contact and a suspended view cannot start a process',()=>{
   assert.ok(m.operate(s,'contactTest').ok);
   assert.equal(m.operate(s,'run').ok,false);
   assert.deepEqual(h.status().actions.map(a=>a.phase),['load','lock']);
+});
+
+test('Summit screens use the loaded AC response and distinguish a symbolic site from a short',()=>{
+  const words=[],ctx=new Proxy({fillText:v=>words.push(v)},{get:(o,k)=>o[k]??(()=>{})});
+  const canvas={getContext:()=>ctx,refresh(){}};
+  const show=(key,panel)=>{
+    const line=kit.resolve(key),s=kit.workflow(line).createBench();
+    s.locked=true;
+    const step=line.steps.find(x=>x.station==='05-07')??line.steps.at(-1);
+    words.length=0;
+    paintProbe(line,canvas,panel,s,{info:{id:'05-07'},tip:[true,true],bias:10,
+      sourcePoint:phaseFixtures.sourcePoint,step},true);
+    return view(line,s);
+  };
+  const {ac}=show('03',1);
+  assert.ok(words.includes(+ac.point.impedanceOhm.toPrecision(4)+' Ω'));
+  assert.ok(words.includes('Output   '+(+ac.transferUv.toPrecision(4))+' µV'));
+  show('16-flat',0);
+  assert.ok(words.includes('No DC path'));
+  assert.ok(!words.includes('0 Ω'));
 });

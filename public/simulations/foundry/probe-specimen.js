@@ -2,7 +2,7 @@
 // pending trim belongs to the scope forecast only. Never put an unmade film
 // on the microscope slide or copy a second mutable device into a save.
 import {forecast,validWear} from './physics.js';
-import {terminal,electrical} from './physics-ac.js';
+import {terminal,electrical,dryConductor} from './physics-ac.js';
 import {artwork64D} from './cleanroom-64d-artwork.js';
 import {etched64} from './physics-64d.js';
 import {paths} from './probe-checks.js';
@@ -149,7 +149,7 @@ function contact(line,model,path,c){
   const [xUm,yUm,areaUm2]=layout(line,path,c);
   const ac=terminal(model.net,c.channel),kind=line.id==='07'&&c.channel%8===0?'reference':c.kind||'electrode';
   const {widthUm,thicknessNm}=geometry(line,line.total,model.p,c,false);
-  const measurable=!['logic','symbolic','duct'].includes(kind);
+  const measurable=dryConductor(c);
   return {id:c.channel,widthUm,thicknessNm,xUm:finite(xUm),yUm:finite(yUm),areaUm2:finite(areaUm2),kind,
     seriesOhm:!measurable||c.open?null:finite(c.seriesOhm),impedanceOhm:finite(ac?.impedanceOhm),
     phaseDeg:finite(ac?.phaseDeg),open:!!c.open,flags:c.flags.slice(),exposure:finite(c.area),

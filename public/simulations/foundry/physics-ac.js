@@ -13,6 +13,10 @@ const inv=([x,y])=>{const d=x*x+y*y;return d?[x/d,-y/d]:[0,0];};
 const polar=(m,a)=>[Math.abs(a)===Math.PI/2?0:m*Math.cos(a),m*Math.sin(a)];
 const ground=[0,0];
 export const electrical=c=>!!c&&(!c.kind||c.kind==='electrode');
+// Some contacts support only a dry continuity measurement. Symbolic
+// addresses and empty channels must never be displayed as a zero-ohm short.
+export const dryConductor=c=>!!c&&!['logic','symbolic','duct','groove','lumen'].includes(c.kind)&&
+  (c.open||Number.isFinite(c.seriesOhm));
 export const loadDefaults={inputMeg:100,inputPf:8,temperatureK:298.15,ampRmsUv:3.2};
 export const sweepHz=Array.from({length:25},(_,i)=>10**(1+i/6));
 

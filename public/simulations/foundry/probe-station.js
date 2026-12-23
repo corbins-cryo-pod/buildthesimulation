@@ -1,6 +1,7 @@
 // Bind a visit to one installed instrument. Only the shared probe workflow
 // can file a step. A completed panel exercise alone cannot change the part.
 import {automatic,autoKeys} from './probe-automatic.js';
+import {dryConductor} from './physics-ac.js';
 import {forecast,view} from './physics.js';
 import {stage,complete,receipt,guidance} from './probe-state.js';
 import {nativeStep,nativeModel} from './probe-native-map.js';
@@ -91,20 +92,21 @@ export function stationDriver(line,host,fixtures){
   }
   function readPath(s){
     const {c}=view(line,s);
-    if(!meter||(!c.open&&!Number.isFinite(c.seriesOhm)))return null;
+    if(!meter||!dryConductor(c))return null;
     const q=fixtures.dryPath(meter,c.open?null:c.seriesOhm);
     return {...q,status:c.open?'open':'ok',fixture:s.serial+' · CH '+c.channel,saved:meter.saved};
   }
   function reading(s){
     const {model,c,hz,ac}=view(line,s);
-    const electrical=Number.isFinite(c.seriesOhm)&&!['lumen','groove','logic','symbolic'].includes(c.kind);
+    const electrical=dryConductor(c);
     const series=electrical&&!c.open?c.seriesOhm:null;
     const source=meter?readPath(s):null;
     const point=source??(info.id==='05-07'&&electrical?fixtures?.sourcePoint(series,bias,10):null);
     if(source)meter.saved={value:source.value,channel:c.channel};
-    return {serial:s.serial,station:step.station,channel:c.channel,kind:c.kind,hz,
+    return {serial:s.serial,station:step.station,channel:c.channel,kind:c.kind||'electrode',hz,
       basis:'Probe model · endpoint projection at this operation',open:!!c.open,seriesOhm:series,
-      impedanceOhm:ac?.impedanceOhm??null,signalUv:ac?.signalUv??null,
+      impedanceOhm:ac?.point.impedanceOhm??null,phaseDeg:ac?.point.phaseDeg??null,
+      signalUv:ac?.transferUv??null,noiseUv:ac?.totalUv??null,
       ...(info.id==='05-01'?{profile:{row:c.detail.row,reverse,
         tips:model.channels.filter(q=>q.detail.row===c.detail.row).map(q=>({
           channel:q.channel,col:q.detail.col,heightUm:q.detail.heightUm,tipDiameterUm:q.detail.tipDiameterUm}))}}:{}),
@@ -293,7 +295,7 @@ export function stationDriver(line,host,fixtures){
     travel:(s,why)=>!idle(s)&&driver.travel(s,why),
     motion:busy=>{moving=immersive&&busy;},
     display:()=>({info,step,land,root,insertion,settling,phase,moving,tip,bias,access,meter,readPath,reverse,
-      group:root&&host.geometry()?.group}),
+      sourcePoint:fixtures?.sourcePoint,group:root&&host.geometry()?.group}),
     pose:(ops,hidden)=>host.pose(ops,hidden),
     occluded:(ray,distance)=>attached&&host.panelDistance?.(ray)<distance,
     manual:s=>attached&&coupled()&&checked&&!problem&&driver.status(s).mode==='manual'&&
