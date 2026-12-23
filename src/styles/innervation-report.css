@@ -1,0 +1,87 @@
+#bh-report {
+ --a:#126358; --b:#933d1b; --hair:color-mix(in srgb,currentColor 32%,transparent);
+ --wash:color-mix(in srgb,currentColor 6%,transparent);
+ max-width:910px; margin:20px auto; font-size:19px; line-height:1.52;
+}
+html[data-theme="dark"] #bh-report {--a:#83e0ca;--b:#ffb48c}
+#bh-report .a {color:var(--a)}
+#bh-report .b {color:var(--b)}
+#bh-report section {margin-bottom:4em;scroll-margin-top:1em}
+#bh-report :is(p,li) {text-align:left;line-height:inherit;hyphens:none;margin:.72em 0}
+#bh-report :is(strong,b) {font-weight:bold;font-style:normal}
+#bh-report a {text-decoration:underline;text-decoration-thickness:1px}
+#bh-report a:hover {color:var(--a)}
+#bh-report .jump {display:flex;flex-wrap:wrap;align-items:center;gap:.55em 1em;margin:1em 0 2em;font:16px/1.35 var(--font-heading)}
+#bh-report :is(select,button) {font:inherit;cursor:pointer;border:1px solid currentColor;color:var(--text);background:var(--paper);padding:.35em .7em;max-width:100%;border-radius:0}
+#bh-report button {background:var(--text);color:var(--paper)}
+#bh-report :is(.folio,.stamp) {font: .72em/1.4 var(--font-heading); text-transform:uppercase;letter-spacing:.1em}
+#bh-report .folio {border-top:3px double currentColor;border-bottom:1px solid currentColor;display:flex;justify-content:space-between;gap:1em;padding:.5em 0;margin-bottom:1.2em}
+#bh-report .folio span:last-child {white-space:nowrap}
+#bh-report :is(.stamp,.deck) {text-align:center;text-align-last:center}
+#bh-report h1 {font-size:clamp(28px,4vw,56px);line-height:1.05;margin:.45em auto .25em}
+#bh-report h2 {font-size:2em;line-height:1.08;margin:.7em 0 .4em;letter-spacing:-.025em}
+#bh-report h3 {font-size:1.32em;line-height:1.2;margin:1em 0 .45em}
+#bh-report .deck {font-size:1.23em;font-style:italic;line-height:1.33;margin:.45em auto .95em}
+#bh-report section:not(:first-of-type) .deck {text-align:left;text-align-last:left}
+#bh-report .duo {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6em;margin:1.1em 0 .65em}
+#bh-report .duo>div {border-top:3px solid currentColor}
+#bh-report .duo p {color:var(--text);margin:.5em 0}
+#bh-report .duo h3 {margin-top:.55em}
+#bh-report .hero-num {display:inline-block;font:2.8em/1 var(--font-heading);margin:.25em .08em 0 0}
+#bh-report .call {background:var(--wash);padding:.8em 1em;border-left:.22em solid var(--a);margin:1.1em 0}
+#bh-report :is(.note,figcaption) {font-size:.85em;line-height:1.42;color:var(--muted)}
+#bh-report table {font:.94em/1.27 var(--font-heading);width:100%;border-collapse:collapse;margin:1.1em 0;font-variant-numeric:tabular-nums;border-block:1.5px solid currentColor}
+#bh-report :is(td,th) {padding:.5em .45em;vertical-align:top;text-align:right;border-bottom:1px solid var(--hair)}
+#bh-report :is(td,th):first-child,#bh-report .prose :is(th,td) {text-align:left}
+#bh-report .prose :is(th,td):first-child {width:20%}
+#bh-report .prose {line-height:1.4}
+#bh-report .emph {background:var(--wash);font-weight:bold}
+#bh-report figure {margin:1.2em 0}
+#bh-report svg {display:block;width:100%;height:auto}
+#bh-report svg text {font:15px var(--font-heading);fill:currentColor}
+#bh-report .stack {display:flex;height:1.5em}
+#bh-report .stack span:first-child {background:var(--a)}
+#bh-report .stack span:nth-child(2) {background:var(--muted);opacity:.55}
+#bh-report .stack span:last-child {background:var(--b)}
+#bh-report .explore {padding:1.1em;border:1px solid currentColor;margin:-2em 0 3em}
+#bh-report .explore h3 {margin-top:0}
+#bh-report label {font: .94em var(--font-heading)}
+#bh-report select {display:block;width:100%;margin-top:.4em}
+#bh-report ul {padding-left:1.1em;font-size:.92em}
+@media screen and (max-width:690px) {
+ #bh-report {font-size:17px}
+ #bh-report .duo {grid-template-columns:1fr;gap:.65em}
+ #bh-report h2 {font-size:1.64em}
+ #bh-report .folio {font-size:.61em;letter-spacing:.035em}
+ #bh-report .explore {padding:.6em}
+ #bh-report table {font-size:clamp(11px,3.35vw,16px)}
+ #bh-report :is(td,th) {padding:.5em .18em}
+ #bh-report .prose {font-size:.84em;overflow-wrap:anywhere}
+ #bh-report .prose :is(td,th) {padding:.45em .27em}
+ #bh-report .prose :is(td,th):first-child {width:26%}
+ #bh-report .jump {font-size:14px}
+ #bh-report .hero-num {font-size:2.35em}
+}
+@page {size:A4;margin:14mm 16mm}
+@media print {
+ body:has(#bh-report),body:has(#bh-report) main.wrap {display:block!important;max-width:none!important;width:auto!important;overflow:visible!important;padding:0!important;margin:0!important;box-shadow:none!important;background:white!important;border:0!important}
+ body:has(#bh-report) main.wrap>:not(#bh-report),#bh-report :is(.jump,.explore) {display:none!important}
+ body #bh-report {--text:#171b19;--muted:#484743;--a:#126358!important;--b:#933d1b!important;--font-body:"Times New Roman",serif;--font-heading:Arial,sans-serif;
+  color:var(--text)!important;font:15.6px/1.4 var(--font-body);margin:0;padding:0;print-color-adjust:exact}
+ #bh-report section {margin:0;break-before:page}
+ #bh-report section:first-of-type {break-before:auto}
+ #bh-report h1 {font:36px Arial,sans-serif!important}
+ #bh-report h2 {font-size:1.9em}
+ #bh-report :is(td,th) {padding:.4em .38em}
+ #bh-report .folio {font-size:.75em}
+ #bh-report .prose {font-size:.9em}
+ #bh-report :is(p,li) {orphans:1;widows:1}
+ #bh-report a {color:var(--a)}
+}
+#bh-report :is(p,li) {text-shadow:none}
+@media print {
+ html:has(#bh-report) {background:white!important;color-scheme:light!important}
+ body:has(#bh-report)::before {display:none!important}
+ #bh-report #findings .duo {margin:2em 0 1.5em}
+ #bh-report :is(#stability,#bench,#transfer,#statistics,#plan,#sources) {font-size:16.2px}
+}

@@ -1,0 +1,353 @@
+---
+import Layout from '../../../../layouts/Layout.astro'
+import '../../../../styles/innervation-report.css'
+import published from '../../../../lib/innervation/compact-trials.csv?raw'
+import {readFileSync} from 'node:fs'
+const repo = 'https://github.com/corbins-cryo-pod/buildthesimulation/blob/'
+const pin = repo+'284538a29fc72627fbf7bf8a5ef192cc38fc5c26/'
+const site = 'https://buildthesimulation.com'
+const lab = site+'/simulations/biohybrid-innervation/'
+const csv = (name) => site+'/innervation/'+name+'.csv'
+const source = (name) => repo+'ceb87154c9a27d0284df48f706396c3bb4c06a19/scripts/innervation-'+name+'.mjs'
+// The three study exports contain only identifiers and numeric fields.
+function parse(s,n) {
+  const [keys,...lines]=s.trim().split(/\r?\n/).map(line=>line.split(','))
+  if(lines.length!==n || lines.some(row=>row.length!==keys.length)) throw Error('Incomplete study export')
+  return lines.map(row=>Object.fromEntries(keys.map((k,i)=>[k,row[i]])))
+}
+const trials=parse(published,190)
+const sweep=parse(readFileSync('public/innervation/paired-sensitivity.csv','utf8'),300)
+const loss=parse(readFileSync('public/innervation/loss-audit.csv','utf8'),40)
+function group(list,filters,n=10){
+  const cells=list.filter(r=>Object.entries(filters).every(([k,v])=>r[k]===String(v)))
+  if(cells.length!==n||new Set(cells.map(r=>r.seed)).size!==n)throw Error('Unpaired report data')
+  return (k)=>{
+    if(cells.some(r=>!r[k]||!Number.isFinite(+r[k])))throw Error('Missing metric '+k)
+    return cells.reduce((s,r)=>s+Number(r[k]),0)/n
+  }
+}
+function arm(side,compact,p=.25,alignment=0){
+  return group(sweep,{side,layout:compact?'compact':'prior',p,alignment})
+}
+const A=arm('A',true), B=arm('B',true), priorA=arm('A',false),priorB=arm('B',false)
+const parents=group(loss,{key:'shelf',early:1,damage:1})
+const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})
+const grid=[0,.05,.1,.25,.5,1]
+const variations=grid.map(p=>[arm('A',true,p),arm('A',true,p,.12),arm('B',true,p)])
+const stages=[
+ ['Alive','alive'],['At boundary','entry'],['Within 8 µm','near'],['Assigned link','linked'],
+ ['One-to-one','unique'],['Copies input','uniqueCopy'],['Day 90 pass','isolated'],['Days 76–90','sustained76_90']
+]
+const arms=[priorA,A,priorB,B]
+const checks=[['D30','prior',600,'A · Tall'],['D30','compact',500,'A · Compact'],['wall','prior',3000,'B · Wall'],['shelf','compact',2000,'B · Recess']]
+const hazards=['D30','shelf'].flatMap(key=>[[1,1,'Reference'],[.75,1,'Early × 0.75'],[1,.75,'Damage × 0.75']].map(([early,damage,label])=>[
+  (key==='D30'?'A · ':'B · ')+label,group(loss.filter(r=>+r.seed<700000),{key,early,damage},5)
+]))
+const sections=['Findings','Device','Losses','Survival','Pairing','Stability','Priorities','Bench tests','Transfer','Statistics','Sources']
+const anchors=['findings','device','losses','survival','pairing','stability','plan','bench','transfer','statistics','sources']
+const line=(i)=>'<div class="folio"><span>Biohybrid interfaces &nbsp; / &nbsp; '+sections[i]+'</span><span>Report &nbsp; · &nbsp; '+String(i+1).padStart(2,'0')+' / 11</span></div>'
+---
+<Layout pageTitle="Biohybrid interfaces · 90-day report" description="A paired computational study of two biohybrid nerve interfaces, the limits of one-to-one stimulation and a plan to test sustained transfer." compactHeader={true} wide={true}>
+<article id="bh-report">
+<nav class="jump" aria-label="Report contents">
+  <a href="/simulations/biohybrid-innervation/">← Laboratory</a>
+  {sections.map((s,i)=><a href={'#'+anchors[i]}>{s}</a>)}
+  <a href="/innervation/Biohybrid-Innervation-Report.pdf" download>PDF ↓</a>
+  <button id="print-report" type="button">Print</button>
+</nav>
+<section id="findings">
+ <Fragment set:html={line(0)}/>
+ <h1>One well, one partner?</h1>
+ <p class="deck">Ninety days of simulated growth across two biohybrid nerve interfaces</p>
+ <p class="stamp">Build the Simulation &nbsp; / &nbsp; 23 December 2026 &nbsp; / &nbsp; Computational research report</p>
+ <div class="duo">
+  <div class="a">
+   <h3>A &nbsp; Graft toward nerve</h3>
+   <svg viewBox="0 0 300 114" role="img" aria-label="A graft neuron sends an axon through a taper toward parallel nerve fibers">
+    <g fill="none" stroke="currentColor" stroke-width="1.4">
+     <path d="M6 10H86L139 40H188V72H139L86 103H6Z" opacity=".5"/>
+     {[25,56,87].map(y=><circle cx="45" cy={y} r="13"/>)}
+     {[23,38,53,68,83,98].map(y=><path d={'M194 '+y+'h102'} opacity=".6"/>)}
+     <path d="M58 25C112 25 101 46 159 46H188Q207 46 228 37M58 56H202Q232 56 260 66M58 87C110 87 111 66 159 66H194L242 82" stroke-width="2.5"/>
+     <path d="M135 16H179l-7 -5m7 5-7 5"/>
+    </g>
+    {[25,56,87].map(y=><circle cx="45" cy={y} r="6" fill="currentColor"/>)}
+   </svg>
+   <b class="hero-num">{fmt(A('isolated'))}</b> of 10,000
+   <p>Mean day-90 passes. Only <strong>{fmt(A('sustained76_90'))}</strong> kept the same partner and passed daily across the final 15 days.</p>
+  </div>
+  <div class="b">
+   <h3>B &nbsp; Nerve toward receiver</h3>
+   <svg viewBox="0 0 300 114" role="img" aria-label="Regenerating fibers enter a collector and branch toward receiver cells on both sides">
+    <g fill="none" stroke="currentColor" stroke-width="1.4">
+     <path d="M4 38H185L244 10H296M4 76H185L244 104H296" opacity=".5"/>
+     {[42,112,169].map((x,k)=><circle cx={x} cy={k===1?96:18} r="13"/>)}
+     <path d="M296 31L188 49H12M296 57H20M296 85L185 65H10M42 31Q45 49 78 49M112 83Q112 65 147 65M169 31Q169 50 196 48" stroke-width="2.5"/>
+     <path d="M243 96H202l7 -5m-7 5 7 5"/>
+    </g>
+    {[42,112,169].map((x,k)=><circle cx={x} cy={k===1?96:18} r="6" fill="currentColor"/>)}
+   </svg>
+   <b class="hero-num">{fmt(B('isolated'))}</b> of 10,240
+   <p>Mean day-90 passes including an input-copy test. <strong>Zero</strong> also kept their own axon inside the well.</p>
+  </div>
+ </div>
+ <p class="note">Compact defaults · ten matched seeds · schematic paths, dimensions on page 2. A and B test different directions and have different pass criteria.</p>
+ <h2>What the original 83 meant</h2>
+ <p>The first five runs averaged 82.8 outbound wells through all screens. These screens require survival, a close encounter, an assumed exclusive partner and a modeled local pulse. In ten matched runs the earlier design averaged 81.4 and the compact design averaged 230.7. Most surviving compact A cells reached a fiber. Most assigned links involved competing partners.</p>
+ <p class="call"><strong>Next decision.</strong> Build small test structures before another full array. Test whether a graft can cause a specific response in its intended host partner, and whether a receiver can preserve a unique incoming signal. Neither direction has demonstrated functional independence here.</p>
+ <p class="note"><a href={lab}>Open the growth laboratory</a> · <a href="#plan">Experimental program</a> · <a href="#sources">Data and source code</a></p>
+</section>
+
+<section id="device">
+ <Fragment set:html={line(1)}/>
+ <h2>What changed in the taper?</h2>
+ <p class="deck">Shortening the path helped outbound growth. Moving the receiver closer mattered more than shortening the inbound collector.</p>
+ <table>
+ <thead><tr><th>Outbound A</th><th>Earlier</th><th>Compact</th></tr></thead>
+ <tbody>
+ <tr><td>Layers × wells</td><td>125 × 80</td><td>100 × 100</td></tr>
+ <tr><td>Bank face, mm</td><td>4.8 × 8.125</td><td>4.8 × 4.6</td></tr>
+ <tr><td>Pitch, µm</td><td>60 × 65</td><td>48 × 46</td></tr>
+ <tr><td>Axial taper, µm</td><td>600</td><td>500</td></tr>
+ <tr><td>Median / longest route, µm</td><td>1,803 / 3,510</td><td>1,140 / 2,207</td></tr>
+ <tr><td>Peak angle to axis</td><td>≈83°</td><td>≈78°</td></tr>
+ </tbody></table>
+ <p>A retains a 40 µm well, a funnel and a 10 × 3 µm slit. A shorter stack reduces lateral travel. The compact device also changes supply groups and neighbor positions. The comparison cannot isolate the effect of length alone.</p>
+ <p>B retains 160 guides in 16 layers, with 64 receivers per guide. Its collector shrinks from 3 to 2 mm ahead of a 3 mm bank. A 64 × 32 µm recess moves the test surface from 40 to 24 µm from the soma center. The branch must fit through the recess. Peak angle falls from about 29° to 26°.</p>
+ <h3>Separating layout from electrode geometry</h3>
+ <table><thead><tr><th>Passes per array</th><th>Offset pair</th><th>Centered pair</th><th>Gain</th></tr></thead>
+ <tbody>{checks.map(([key,layout,depth_um,label])=>{
+  const [off,on]=['offset','centered'].map(pad=>group(trials,{key,layout,depth_um,pad,flow:1,alignment:0})('isolated'))
+  return <tr><td>{label}</td><td>{fmt(off)}</td><td>{fmt(on)}</td><td>+{fmt(on-off)}</td></tr>
+ })}</tbody></table>
+ <p>Each pad pair scores identical growth. The centered design changes both radii and return position. In compact A it adds 119.1 passes. With the offset pair, the whole layout change adds 30.2. These effects depend on the order of comparison.</p>
+ <p class="call">In the first five seeds, cutting compact A to 400 µm increased close encounters from 2,262.2 to 2,301.4 but reduced passes from 234.4 to 226.8. B with a centered pair and wall averaged 1.2 at both collector lengths. Keep the 500 µm taper and 2 mm collector as references pending physical clearance tests.</p>
+</section>
+
+<section id="losses">
+ <Fragment set:html={line(2)}/>
+ <h2>Where the wells drop out</h2>
+ <p class="deck">Each row keeps only wells that meet the preceding requirements. Counts are means per array across the same ten seeds.</p>
+ <table class="numeric">
+ <thead><tr><th>Screen</th><th class="a">A prior</th><th class="a">A new</th><th class="b">B prior</th><th class="b">B new</th></tr></thead>
+ <tbody>
+ <tr><td>Starting wells</td><td>10,000</td><td>10,000</td><td>10,240</td><td>10,240</td></tr>
+ {stages.map(([label,key])=><tr><td>{label}</td>{arms.map((r,i)=><td class:list={{emph:i%2===1}}>{key==='uniqueCopy'&&i<2?'—':fmt(r(key))}</td>)}</tr>)}
+ </tbody></table>
+ <p class="note">Prior uses offset pads. New uses compact, centered pads without guidance. A counts crossing the outer nerve contour. B counts branch arrival at the wall or recess floor, so the boundary moves between designs. The last row adds continuity.</p>
+ <div class="duo">
+  <div class="a"><h3>A &nbsp; Too many partners</h3>
+   <p>Among 1,577.4 linked cells, 1,246.5 had several partners. Another 80.0 shared their sole partner with another living cell. Only 20.2 of the remaining 250.9 failed the local electrical screen.</p>
+   <p>Perfecting that last test alone could recover at most 20.2 in the same graph. About 84% of linked cells already fail exclusivity.</p>
+  </div>
+  <div class="b"><h3>B &nbsp; Too few encounters</h3>
+   <p>Of 2,505.1 survivors, 2,244.6 had no fitting arrival. A further 217.3 were too far from a dendrite. Only 43.2 came close, and 10.8 had an exclusive link.</p>
+   <p>Of those, 7.6 failed to copy the test inputs. All 3.2 remaining passed local drive. Every surviving B receiver crossed the model’s 40 µm axon exit threshold.</p>
+  </div>
+ </div>
+ <h3>Which bottleneck comes first?</h3>
+ <p>Cell loss is the largest absolute exclusion in both designs. Within survivors, A needs controlled partner selection and B needs more distinct parents reaching the right compartment. A different filter order would redistribute failure counts. This accounting assigns each well to its first failed screen and cannot identify causes by itself.</p>
+ <p class="call"><strong>Matched improvement.</strong> A gained 149.3 passes on average, with gains from 138 to 171 across all ten seeds. B gained 2.9, ranging from 0 to 5. These ranges describe simulation variability on one anatomy.</p>
+</section>
+
+<section id="survival">
+ <Fragment set:html={line(3)}/>
+ <h2>Survival sets the first ceiling</h2>
+ <p class="deck">By day 21 the two compact arrays have lost nearly half their starting cells. The decline continues throughout the study.</p>
+ <figure>
+ <svg viewBox="0 0 648 208" role="img" aria-label="At days 0, 7, 21, 45, 60, 76 and 90 the fraction alive declines in both compact arrays from 100 percent to 27.6 percent for A and 24.5 percent for B.">
+  {[0,25,50,75,100].map(v=><g><path d={'M59 '+(170-v*1.48)+'H632'} stroke="currentColor" opacity=".22"/><text x="49" y={175-v*1.48} text-anchor="end">{v}%</text></g>)}
+  {[0,7,21,45,60,76,90].map(d=><text x={59+d*6.32} y="196" text-anchor="middle">{d}</text>)}
+  {[A,B].map((r,j)=>{
+   const xy=[0,7,21,45,60,76,90].map(d=>[59+d*6.32,170-148*r(d===0?'seeded':d===90?'alive':'alive'+d)/r('seeded')])
+   return <g class={j?'b':'a'}><polyline points={xy.map(p=>p.join(',')).join(' ')} fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray={j?'6 4':'none'}/>{xy.map(([x,y])=><circle cx={x} cy={y} r="4" fill="currentColor"/>)}</g>
+  })}
+ </svg>
+ <figcaption>Percent alive by simulation day · <b class="a">A solid</b> &nbsp; <b class="b">B dashed</b> · lines connect sampled means</figcaption>
+ </figure>
+ <p>The daily calculation couples oxygen, glucose and a soluble support signal to shared supply. Energy demand grows with process length. Early injury, oxidative stress and repair influence a cumulative death threshold. The model does not measure specific causes of death or simulate blood vessels.</p>
+ <h3>If either hazard were 25% smaller</h3>
+ <table><thead><tr><th>First five seeds</th><th>Alive 21</th><th>Alive 90</th><th>Near</th><th>Pass</th></tr></thead>
+ <tbody>{hazards.map(([label,r])=><tr><td>{label}</td>{['alive21','alive','near','isolated'].map(k=><td>{fmt(r(k))}</td>)}</tr>)}</tbody></table>
+ <p>Changing one coefficient at a time gives similar lifetime gains in A, but early injury reduction acts sooner. Gains in B survival barely reach its final screen. Neither coefficient is an intervention or a measured effect size.</p>
+ <p class="call">Doubling modeled flow alone changed A survival from 2,744.8 to 2,795.4 and passes from 234.4 to 228.4. B rose from 2,511.6 to 2,533.6 survivors with 3.4 passes in both cases. Measure spatial supply and injury separately before redesigning life support.</p>
+</section>
+
+<section id="pairing">
+ <Fragment set:html={line(4)}/>
+ <h2>When more links mean fewer passes</h2>
+ <p class="deck">We replayed the same encounters at six assumed probabilities of becoming a link. The direction of the effect differs between designs.</p>
+ <table class="numeric">
+ <thead><tr><th>Chance</th><th>A linked</th><th>A pass</th><th>A + cue pass</th><th>B pass</th></tr></thead>
+ <tbody>{variations.map(([a,c,b],i)=><tr class:list={{emph:i===3}}><td>{grid[i]*100}%</td><td>{fmt(a('linked'))}</td><td>{fmt(a('isolated'))}</td><td>{fmt(c('isolated'))}</td><td>{fmt(b('isolated'))}</td></tr>)}</tbody>
+ </table>
+ <figure>
+ <svg viewBox="0 0 648 200" role="img" aria-label="At 5 percent assumed conversion unguided A passes exceed guided passes. At 10 percent and higher guided A has more passes.">
+ {[0,250,500].map(v=><g><path d={'M48 '+(163-v*.28)+'H622'} stroke="currentColor" opacity=".22"/><text x="40" y={168-v*.28} text-anchor="end">{v}</text></g>)}
+ {grid.map((p,i)=><g>
+ {[0,1].map(j=><rect class="a" x={70+i*96+24*j} width="21" y={163-variations[i][j]('isolated')*.28} height={variations[i][j]('isolated')*.28} fill="currentColor" opacity={j?.48:1}/>)}
+ <text x={92+i*96} y="187" text-anchor="middle">{p*100}%</text></g>)}
+ </svg>
+ <figcaption>A passes by assumed probability · left bar, default · right bar, optional axial cue · discrete scenarios</figcaption>
+ </figure>
+ <p>Each pair keeps the same random draw and 14–28 day delay. Raising the probability adds assignments without changing growth. At 100%, 1,748.0 compact A cells have several mature partners. At 5%, only 305.6 do. The exclusive score can reward missing links.</p>
+ <p>The optional cue biases post-exit headings along the nerve without specifying a destination. At the default 25%, it reduces competing partners and more than doubles passes. At 5% it loses to the unguided case. This reversal makes a strong case for measuring encounter-to-transfer probability before choosing guidance.</p>
+ <p class="call">Keep the cue off in the reference. Even assigning every eligible pair gives B only 12.7 passes and zero with retention. Simply raising conversion cannot repair its input supply or escape problem.</p>
+</section>
+
+<section id="stability">
+ <Fragment set:html={line(5)}/>
+ <h2>Who stayed connected?</h2>
+ <p class="deck">A stable count can conceal a changing population. Follow the identities of both partners across the last 15 days.</p>
+ <table><thead><tr><th>Compact</th><th>Day 76</th><th>Day 90</th><th>All 15 days</th><th>Same pulse*</th></tr></thead>
+ <tbody>{[['A',A],['A + cue',arm('A',true,.25,.12)],['B',B]].map(([label,r])=><tr><td>{label}</td>{['isolated76','isolated','sustained76_90','same_min_pulse76_90'].map(k=><td>{fmt(r(k))}</td>)}</tr>)}</tbody></table>
+ <p class="note">*Same lowest accepted current bin on every day. A change in that bin does not prove that no common current works. Each daily screen is a calculation without repeated pulse exposure.</p>
+ <h3>Of the 230.7 A wells passing on day 90</h3>
+ <div class="stack" role="img" aria-label="Of 230.7 passes, 46.4 persisted, 183 matured late and 1.3 had prior competition">
+  {['sustained76_90','late_link','prior_competition'].map(k=><span style={'width:'+100*A(k)/A('isolated')+'%'}></span>)}
+ </div>
+ <p><strong class="a">46.4 sustained</strong> · <strong>183.0 matured late</strong> · <strong class="b">1.3 faced competition</strong></p>
+ <p>For each passing pair we first ask whether its assigned delay ended after day 76. Among earlier pairs, we check for any competing link, then failure of local drive alone (0.0). In this model a mature link persists while its graft cell lives. No partner exchange can satisfy this test.</p>
+ <p>Only 16.5% of A’s day-76 passes retained their pairing and passed continuously through day 90. A late link has less follow-up. Extend observations to day 104 to give every day-90 entrant 15 days, and report time to first loss by link age alongside the fixed window.</p>
+ <h3>How many sources can B actually use?</h3>
+ <p>The model starts with 26,897 profiles. Only 1,329 are eligible motor sources, an absolute ceiling on unique input pairs even with perfect survival. At the compact face, an average of {fmt(parents('inlet_profiles'))} profiles overlap inlets. {fmt(parents('admitted_parents'))} pass admission, including {fmt(parents('eligible_motor'))} motor parents. Only {fmt(parents('parents_with_fit'))} parents have any fitting branch by day 90.</p>
+ <p class="call">Together their branches reach {fmt(parents('sites_with_fit'))} receiver sites on average before checking survival. Counting every site as a channel would count some parents repeatedly. A 10,000-input target requires an independently justified source population or a different objective.</p>
+</section>
+
+<aside class="explore" hidden>
+ <h3>Inspect the matched runs</h3>
+ <div class="duo">
+  <label>Scenario <select id="bh-arm"><option>A · Compact</option><option>A · Compact with cue</option><option>B · Compact</option><option>A · Prior</option><option>B · Prior</option></select></label>
+  <label>Link probability <select id="bh-chance">{grid.map(p=><option selected={p===.25} value={p}>{100*p}%</option>)}</select></label>
+ </div>
+ <p class="note">Each row shows one simulated array. Sustained counts require the same partner on days 76–90. The optional B retention requirement is separate.</p>
+ <div aria-live="polite" id="bh-summary"></div>
+ <table><thead><tr><th>Seed</th><th>Alive</th><th>Linked</th><th>Pass</th><th>Sustained</th></tr></thead><tbody id="bh-seeds"></tbody></table>
+</aside>
+<script type="application/json" is:inline id="bh-data" set:html={JSON.stringify(sweep.map(r=>[r.layout==='prior'?(r.side==='A'?3:4):r.side==='B'?2:+r.alignment?1:0,+r.p,+r.seed,+r.alive,+r.linked,+r.isolated,+r.sustained76_90]))}></script>
+<script>
+ const box=document.querySelector<HTMLElement>('#bh-report .explore')!
+ const data:number[][]=JSON.parse(document.getElementById('bh-data')!.textContent!)
+ const arm=box.querySelector<HTMLSelectElement>('#bh-arm')!
+ const chance=box.querySelector<HTMLSelectElement>('#bh-chance')!
+ function update(){
+   const rows=data.filter(r=>r[0]===arm.selectedIndex && r[1]===+chance.value)
+   const mean=(i:number)=>(rows.reduce((s,r)=>s+r[i],0)/rows.length).toFixed(1)
+   box.querySelector('#bh-summary')!.textContent='Mean day-90 passes '+mean(5)+'  ·  Sustained '+mean(6)
+   box.querySelector('#bh-seeds')!.replaceChildren(...rows.map(r=>{
+    const line=document.createElement('tr')
+    for(const v of r.slice(2)){const td=document.createElement('td');td.textContent=String(v);line.append(td)}
+    return line
+   }))
+ }
+ box.addEventListener('change',update)
+ update()
+ box.hidden=false
+</script>
+
+<section id="plan">
+ <Fragment set:html={line(6)}/>
+ <h2>Which experiment should come first?</h2>
+ <p class="deck">Start with the direction of information flow. A aims to send a signal to the nerve. B asks whether a receiver can identify an incoming signal. A positive B result cannot validate A.</p>
+ <h3>Proposed program &nbsp; / &nbsp; staged commitments</h3>
+ <table class="prose">
+ <thead><tr><th>Period &amp; lead</th><th>Question and deliverable</th><th>Decision</th></tr></thead>
+ <tbody>
+ <tr><td>Weeks 1–2<br/>Modeling</td><td>Can unique outputs survive realistic uncertainty? Lock code, endpoint definitions, held-out sections and test seeds.</td><td>Drop layouts with intersecting paths or impossible parent counts.</td></tr>
+ <tr><td>Weeks 2–6<br/>Microfabrication</td><td>Do short channels and isolated feeds survive bonding? Map tolerances on transparent coupons.</td><td>Release passing geometries for small arrays only.</td></tr>
+ <tr><td>Weeks 6–20<br/>Cell systems</td><td>Can single occupants survive shared support? Run a 90-day pilot with concurrent controls.</td><td>Separate early injury from spatial support failure.</td></tr>
+ <tr><td>Weeks 6–20<br/>Electrophysiology</td><td>Can one identified partner drive the other? Compare transfer against direct pickup and sham trials in parallel.</td><td>Stop any relay claim that fails direction or specificity.</td></tr>
+ <tr><td>Weeks 21–24<br/>Analysis</td><td>Recalibrate on pilot batches. Freeze thresholds and size an independent replication.</td><td>Start a second 90-day study only for qualifying arms.</td></tr>
+ </tbody></table>
+ <h3>Experiment 1 &nbsp; / &nbsp; Stress the model before fabrication</h3>
+ <p>Run paired blocks on at least five independently traced sections from the intended nerve level. Reserve two for testing. Use 30 new seeds per section and arm. Pair cell streams and anatomy draws. Screen A at 400, 500 and 700 µm with zero, moderate and strong directional bias. Cross B collector lengths of 2 and 3 mm with wall, narrow and broad recesses.</p>
+ <p>Test registration shifts of 0, ±50 and ±100 µm along both face axes, then perturb individual openings using measured overlay errors. Add 3D clearance, curvature, obstruction and axon tracking. Vary contact distance (4, 8, 12 µm), conversion and delay separately from geometry. Replace uniform conversion with observed partner-specific rates when available.</p>
+ <p class="call">Rank designs by sustained pairs per starting well. Flag any design whose advantage reverses on held-out sections or plausible conversion values. Treat the cue reversal on page 5 as a warning against selecting a single favorable setting.</p>
+</section>
+
+<section id="bench">
+ <Fragment set:html={line(7)}/>
+ <h2>Build the smallest informative test</h2>
+ <p class="deck">Proposed experiments 2–4 separate manufacturing errors, cell loss and electrical recruitment. A failed feed can otherwise look like failed biology.</p>
+ <h3>2 &nbsp; / &nbsp; Do the routes fit in three dimensions?</h3>
+ <p>Start with transparent test pieces containing straight controls and representative median, long and steep routes from each design. Include the nearest neighboring layer and supply manifold. Compare aligned and intentionally shifted layers. Draw full channel walls, feed clearances, electrode leads and seals around the centerlines.</p>
+ <p>Pattern electrodes and alignment marks on a transparent carrier. Replicate the relief in separate channel and well layers. Measure step heights and overlay before bonding, then section sacrificial copies. Map lumen continuity, leakage between circuits, flow distribution, electrode continuity and impedance before and after a soak. Include open, blocked and shorted controls.</p>
+ <p><strong>Provisional release.</strong> Across three independent builds, require ≥95% open routes in each build, no detected cross-feed above the blank limit and no wall intersections at the measured tolerance. Reject any shared failure that disables an entire guide. Report the smallest observed bend radius and flow variation by layer.</p>
+ <h3>3 &nbsp; / &nbsp; Can shared support preserve single occupancy?</h3>
+ <p>Use 64-well tiles. Cross shared astrocyte support across a barrier versus a matched cell-free compartment with standard versus increased exchange. Keep well geometry, total fluid volume and starting cell source paired. Include an unconfined reference and dye-only feed controls. Compare a central supply rail against edge rails.</p>
+ <p>Register each occupant at loading. Track viability, soma location, neurite identity, oxygen gradients, feed patency and cross-well migration on days 1, 3, 7, 14, 21, 30, 45, 60, 76 and 90. Score the final window daily. Early loss with uniform supply prioritizes loading injury. Later spatial loss coupled to supply deficits prioritizes feed geometry. Test these predictions on held-out devices.</p>
+ <h3>4 &nbsp; / &nbsp; Does a centered pad recruit only its target?</h3>
+ <p>Compare offset, centered and initial-segment-aligned contacts. Vary source position, radius and return spacing separately. Use measured pad geometry in a 3D conductor model with excitable axons. Compare predicted thresholds with identified-cell recordings, neighboring spike maps and direct axon pickup. Hold out entire devices from calibration.</p>
+ <p class="call">Pause scaling if the centered advantage vanishes after mapping axons, or if better survival comes with more uncontrolled connections. Retain raw traces and failed devices in the analysis.</p>
+</section>
+
+<section id="transfer">
+ <Fragment set:html={line(8)}/>
+ <h2>Test the signal in its intended direction</h2>
+ <p class="deck">Experiment 5 asks whether one identified input causes a response in one identified target. Proximity alone cannot answer this question.</p>
+ <div class="duo">
+  <div class="a">
+   <h3>A &nbsp; Outbound hypothesis</h3>
+   <p>Confining the final trajectory could reduce competing encounters. Compare an open exit, a straight continuation and a partitioned exit at matched route length. Measure heading dispersion, dwell time, distinct partners and actual transfer.</p>
+   <p>Record graft firing and a distal host response with independent sensors. Repeat with a disconnected path, an empty electrode well, and a matched direct field. Verify that selectively silencing the graft abolishes the response while direct host excitability remains.</p>
+   <p><strong>Stop rule.</strong> If parallel shaft encounters do not transmit beyond controls, retire that relay mechanism. Test a defined receptive target or direct electrical coupling as a separate architecture.</p>
+  </div>
+  <div class="b">
+   <h3>B &nbsp; Inbound hypothesis</h3>
+   <p>A wider landing site may improve access, while an isolated return path may limit receiver escape. Cross wall, 48 × 20 and 64 × 32 µm windows with open versus separately routed receiver axons. Track each host parent across every branch.</p>
+   <p>Drive identified host inputs while recording the receiver and neighbors. Include an empty recess, a disconnected input and a validated receptive comparator. Compare single events, paired events and unseen trains. Quantify false copies, latency jitter, collisions and escape.</p>
+   <p><strong>Stop rule.</strong> If responses reflect shared parents, report shared input. If receiver axons leave the permitted region, withhold any claim of containment even when copying passes.</p>
+  </div>
+ </div>
+ <h3>Experiment 6 &nbsp; / &nbsp; Challenge independence</h3>
+ <p>Randomize target-only, neighbor-only, both, neither and time-shuffled trials. Add sparsely simultaneous groups of 2, 4 and 8 with matched single-target controls. Fit the input–output response matrix on calibration trials. Test it on withheld patterns, sessions and devices. Compare with a direct electrode interface under the same observation coverage.</p>
+ <p>Measure target hit rate, probability of any unintended response per trial, latency, jitter, missed events and spontaneous coincidences. Record the fraction of candidate neighbors actually observed. Treat ambiguous identity, artifact windows and unobserved pathways as unresolved. Report local and downstream independence separately.</p>
+ <p class="call">A true relay needs direction, repeatability and loss of the response when the proposed pathway is interrupted. A field artifact can survive an apparently perfect one-to-one map.</p>
+</section>
+
+<section id="statistics">
+ <Fragment set:html={line(9)}/>
+ <h2>Decide before looking at the results</h2>
+ <p class="deck">These are proposed engineering gates for a pilot. They have no clinical interpretation. Freeze them before collecting confirmatory data.</p>
+ <h3>Primary endpoint</h3>
+ <p>Count starting wells with a continuously identifiable living occupant, the same exclusive partner and repeatable directional transfer on every day from 76 to 90. Require verified local selectivity for A and input discrimination plus confinement for B. Divide by all intended starting wells. Also report conditional rates per survivor and per distinct eligible parent.</p>
+ <table class="prose"><thead><tr><th>Decision</th><th>Proposed criterion and purpose</th></tr></thead>
+ <tbody>
+ <tr><td>Support</td><td>Target a ≥10 percentage point absolute survival gain versus concurrent control, with no decline in sustained yield. This screens for a gain materially larger than the modeled flow effect.</td></tr>
+ <tr><td>Transfer</td><td>For feasibility, require confirmed pairs on at least three independently built devices across three batches. A single exceptional device cannot advance an arm.</td></tr>
+ <tr><td>Selectivity</td><td>On held-out challenges, target a lower 95% bound above 90% for hits and an upper bound below 1% for any monitored off-target event. Require complete observation of the predefined local panel.</td></tr>
+ <tr><td>Scale</td><td>Advance from 64 to 256 wells only after replication with a positive lower 95% bound on the paired sustained-yield gain. Repeat the gate at 1,024 before a full array. Keep shared-failure maps.</td></tr>
+ </tbody></table>
+ <h3>Sampling, blinding and analysis</h3>
+ <p>For the four support conditions start with three independent cell batches and two separately fed devices per condition per batch, 24 devices total. Randomize positions and device assignments within batches. Mask identity tracking and response scoring. Treat a shared reservoir as one experimental unit. Use separate transfer pilots, since 64 wells may yield no B events.</p>
+ <p>Use pilot device variance and event rates to simulate replication size for 90% power at a two-sided 5% level. Account for batch, reservoir, device and repeated measurements. Prespecify one comparison per direction and adjust the two primary tests with Holm’s method. Use paired device differences, cluster-aware intervals and a hierarchical rare-event analysis. Show all batches separately.</p>
+ <p class="note">Even 299 independent challenges with zero false events only just put the one-sided exact 95% upper bound below 1%. Correlated repeats need more evidence. Count missing identity as failure in the primary endpoint. Report tracking loss separately with best and worst bounds. Archive exclusions before unmasking.</p>
+</section>
+
+<section id="sources">
+ <Fragment set:html={line(10)}/>
+ <h2>Methods, evidence and reproducibility</h2>
+ <p>Day 0 starts with one modeled cell per well. Sixteen human cortical reconstructions inform soma size and starting directions. Processes grow anew and compete for axonal identity. A follows unrolled channels and compares growth points with parallel shafts inside a traced fascicle. B tests persistent terminals against dendritic segments. Both use an 8 µm encounter radius and retain one encounter per pair.</p>
+ <p>Each eligible pair gets a random draw and a 14–28 day delay. Living, mature assigned pairs form a graph. An exclusive pair has degree one at both ends. The local test uses a uniform 1.5 S/m half-space, 0.5–4 µA in 0.5 µA steps, target threshold at 90% drive and at least one living neighbor, all tested neighbors below threshold at 110%. B also requires exactly one spike per input within 12 ms on single and paired tests 20 ms apart in an isolated integrate-and-fire model.</p>
+ <p class="note">These are model settings. The electrical test omits full tissue conduction, electrode kinetics and network recruitment. A never tests downstream signal transmission. A geometric encounter supplies no measured evidence of a synapse.</p>
+ <h3>Evidence used and its limits</h3>
+ <ul>
+  <li><a href="https://doi.org/10.3389/fnins.2016.00286">Delgado-Martínez et al., 2016, Fig. 9A</a> · Smoothed and scaled median nerve contours, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://doi.org/10.3171/2023.2.JNS23180">Tereshenko et al., 2023, Table 1</a> supplies ulnar MT4 means. Combining them produces a synthetic scenario, with no donor-specific fiber identities.</li>
+  <li><a href="https://doi.org/10.1523/JNEUROSCI.22-15-06631.2002">Brushart et al., 2002</a> informs staggered regeneration timing in rats. <a href="https://doi.org/10.1088/1741-2560/9/1/016010">FitzGerald et al., 2012</a> observed many fibers per regenerative channel. Neither establishes single-parent routing.</li>
+  <li><a href="https://doi.org/10.1126/sciadv.add8162">Rochford et al., 2023</a> used human-derived myocytes in rats over four weeks. This motivates a receptive comparator. <a href="https://doi.org/10.1016/j.bbrc.2013.12.142">Long-term neuron–astrocyte co-culture</a> supports measuring activity over months, without validating isolated-well survival.</li>
+  <li><a href="https://doi.org/10.1038/srep31332">Radivojevic et al., 2016</a> found compartment-dependent stimulation in cultured neurons. Test the axon initial segment before trusting a soma-only estimate.</li>
+ </ul>
+ <h3>Reproduce the study &nbsp; / &nbsp; Node 22+</h3>
+ <p class="note">Check out <a href={repo.replace('blob/','tree/')+'ceb87154c9a27d0284df48f706396c3bb4c06a19'}>ceb8715</a>, which includes the <a href={pin+'src/lib/innervation/array-run.js'}>284538a model</a> with the report scripts. From the repository root run each linked script with Node. Seeds 621907–621911 and 728010–728014 pair conditions. Only the first five cover extra design and hazard variants. No biological replicates were collected.</p>
+ <table class="prose"><tbody>
+ <tr><td><a href={pin+'scripts/innervation-compare.mjs'}>Original comparison</a></td><td>95 growth runs × two pad settings</td><td><a href={pin+'src/lib/innervation/compact-trials.csv'}>190 rows</a></td></tr>
+ <tr><td><a href={source('sensitivity')}>Pairing and stability</a></td><td>50 trajectories × six probabilities</td><td><a href={csv('paired-sensitivity')}>300 rows</a></td></tr>
+ <tr><td><a href={source('loss-audit')}>Loss and source audit</a></td><td>20 references + 20 perturbations</td><td><a href={csv('loss-audit')}>40 rows</a></td></tr>
+ </tbody></table>
+ <p class="note"><a href={lab+'report/'}>Online edition</a> · <a href={lab+'#methods'}>Detailed methods</a> · <a href={site+'/innervation/nerve.json'}>Traced anatomy</a> · <a href="#findings">Back to findings ↑</a></p>
+</section>
+</article>
+<script>
+ document.querySelector('#print-report')?.addEventListener('click',()=>window.print())
+</script>
+</Layout>
