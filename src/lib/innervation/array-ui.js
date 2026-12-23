@@ -1,4 +1,4 @@
-import {facePoint,location,outlet,endFace} from './array-taper.js'
+import {facePoint,location as routePosition,outlet,endFace} from './array-taper.js'
 import {baseline} from './array-run.js'
 import {makeArrayView,palette} from './array-visual.js'
 import {coord,guideCenter,layerOf} from './array-geometry.js'
@@ -70,7 +70,7 @@ function download(r,i,kind){
  }else if(kind==='paths'){
   const c=reconstruct(r,i)
   rows.push(['well','primary','eventual_role','time_day','x_um','y_um','z_um','death_day',...params])
-  c.processes.forEach((b,j)=>{for(const [d,...p] of b.points)if(d<r.death[i]&&d<=90)rows.push([i+1,j+1,c.winner<0?'unresolved':j===c.winner?'axon':'dendrite',d,...location(r.cfg,i,p),realDay(r.death[i]),...values])})
+  c.processes.forEach((b,j)=>{for(const [d,...p] of b.points)if(d<r.death[i]&&d<=90)rows.push([i+1,j+1,c.winner<0?'unresolved':j===c.winner?'axon':'dendrite',d,...routePosition(r.cfg,i,p),realDay(r.death[i]),...values])})
  }else{
   rows.push(['well','host','day','gap_um','graft_x','graft_y','graft_z','host_x','host_y','host_z','conversion_draw','ready_day','ever_linked','active_day90','copy_pass',...params])
   for(const e of r.host.contacts){
@@ -110,7 +110,7 @@ function explain(r,i,t,e){
 }
 
 export function fullArrays(panels,clock){
- const params=new URLSearchParams(location.search)
+ const params=new URLSearchParams(window.location.search)
  const form=$('#arrayForm'),items=Object.values(panels),work=$('#arrayWork')
  const span=$('#arraySpan'),routeButtons=document.querySelectorAll('#inn [data-routing]')
  if([...span.options].some(o=>o.value===params.get('span')))span.value=params.get('span')
