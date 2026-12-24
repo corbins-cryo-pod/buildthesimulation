@@ -31,12 +31,12 @@ const visits={
   '03-03':{mode:'witness',load:'release door index cover holder load',lock:'gauge holder cover',
     run:'turn',free:'cover holder unload take',park:'holder cover door'},
   '03-07':{mode:'witness',load:'proof left right head inspect',park:'left right head'},
-  '03-08':{mode:'witness',load:'authorize lid observe',lock:'lid cover',run:'inspect',park:'cover'},
-  '03-12':{mode:'witness',load:'inspect-window visor',lock:'visor',run:'check'},
+  '03-08':{mode:'witness',load:'authorize lid observe',lock:'lid cover',run:'inspect',free:'cover lid',park:'lid'},
+  '03-12':{mode:'witness',load:'inspect-window visor',lock:'visor',run:'check',free:'visor',park:'visor'},
   '04-01':{mode:'witness',load:'permit hoist observe',lock:'hoist jaws',run:'measure',free:'jaws'},
   '04-02':{mode:'witness',load:'permit lid observe',lock:'lid feeler',run:'check',free:'feeler'},
   '04-03':{mode:'witness',load:'permit lid observe',lock:'lid plate',run:'check',free:'plate'},
-  '04-06':{mode:'witness',load:'review',run:'try',free:'lift'},
+  '04-06':{mode:'witness',load:'review turn',run:'try',free:'lift',park:'zero'},
   '04-07':{mode:'witness',load:'review',run:'check'},
   '04-08':{mode:'witness',load:'review',run:'check'},
   '04-09':{mode:'witness',load:'review',run:'check'},
@@ -80,13 +80,16 @@ const delays={
   '02-03':{'act-window':1300,'act-loadPos':2000,'act-continue':2000,'act-start':8000,'act-unloadPos':2000},
   '02-06':{step:1800,park:1800},
   '02-07':{start:12000},
-  '03-01':{release:2900,transfer:2800},
+  '03-01':{release:2900,lid:1350,transfer:2800},
+  '03-08':{lid:1200,cover:1000},
+  '03-12':{visor:1100},
+  '04-06':{try:1100,lift:1100},
   '03-02':{release:2900,lift:1800,swing:2000,holder:2800},
   '03-03':{holder:1600,turn:2200},
   '04-01':{hoist:1500,jaws:1400},
   '05-01':{null:1600,scan:6000},
   '05-02':{measure:6000},
-  '05-07':{'a-drawer':1400,'a-xy':1400,'a-land':1400,'a-raise':1400,'a-run':1600},
+  '05-07':{'a-lever':1100,'a-shield':1200,'a-lock':900,'a-drawer':1400,'a-xy':1400,'a-land':1400,'a-raise':1400,'a-run':1600},
   '08-02':{'a-lifter-0-4':1200},
   '08-04':{'a-arm-1-1':1500,'a-optics-1-0':1500},
   '08-10':{'a-seat-0-0':1800,'a-center-0-1':1800,'a-dose-1-0':1600,'a-play-1-2':4000,'a-park-0-2':1800},
@@ -110,6 +113,42 @@ function setNumber(doc,key,value){
   for(const type of ['input','change'])el.dispatchEvent(new doc.defaultView.Event(type,{bubbles:true}));
   if(el.valueAsNumber!==value)throw Error('Instrument rejected '+key);
 }
+// Only the netlist is replaced. Both original tip contacts, drawer guards,
+// voltage sweep, current limit and numerical solver belong to the exhibit.
+export function summitPath({serial,channel,seriesOhm,open}){
+  if(!serial||!Number.isInteger(channel)||channel<1||typeof open!=='boolean'||
+      !open&&!(Number.isFinite(seriesOhm)&&seriesOhm>0))throw Error('Invalid dry path for Summit');
+  const sampleId=serial+'-CH'+channel;
+  return {sampleId,channel,ohm:open?null:seriesOhm,
+    resistors:open?[]:[{id:'R1',a:'a',b:'b',ohm:seriesOhm}],
+    provenance:{kind:'Selected series path on a two-pad adapter',serial,channel}};
+}
+
+// Acknowledging an original button is insufficient if travel was rejected.
+// Read the actuator itself at the end of each guarded phase, before allowing
+// insertion, filing or withdrawal. Coordinates are local to the pinned model.
+export function receiverReady(id,phase,models){
+  const get=name=>models.map(m=>m.getObjectByName(name)).find(Boolean);
+  const access=phase==='load'||phase==='free';
+  if(!access&&phase!=='lock'&&phase!=='run'&&phase!=='test')return true;
+  const near=(v,target)=>Math.abs(v-target)<.00015;
+  if(id==='03-01'){
+    const p=get('carrier')?.position;
+    return near(p?.x,access?.565:.34)&&near(p?.z,access?.153:-.07)&&near(p?.y,access?.936:.963);
+  }
+  if(id==='03-08')return near(get('Removable_empty_lid_pivot_Y')?.position.y,access?1.416:1.248);
+  if(id==='03-12')return near(get('Independent_ruler_visor_hinge_X')?.rotation.x,access?-102*Math.PI/180:0);
+  if(id==='04-06'){
+    const tile=get('Detached_proxy_metric_pose_XZ_Y');
+    return near(tile?.rotation.y,Math.PI/2)&&near(tile?.position.y,phase==='run'?.8195:.894);
+  }
+  if(id==='05-07'){
+    const drawer=get('drawer'),bridge=get('platen_lift');
+    return near(drawer?.position.z,access?.2715:.0215)&&near(bridge?.position.y,access?.008:0);
+  }
+  return true;
+}
+
 function dryDisc(info){
   const {sizeMm,thicknessMm}=info;
   if(info.shape!=='round'||sizeMm!==101.6||!(thicknessMm>0))throw Error('Unsupported dry holder dimensions');
@@ -251,7 +290,24 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
         const i=plan.findIndex(op=>op.command==='load');
         plan.splice(i,0,{...plan[i],...dryDisc(info)});
       }
+      // Split Summit alignment at the two landings so the HI and LO
+      // levers can advance it separately. RUN can assist both operations.
+      if(id==='05-07'&&info?.seat){
+        let index=2.25;
+        for(const op of plan.filter(x=>x.phase==='align')){
+          op.index=index;
+          if(op.command==='a-land')index=2.5;
+        }
+      }
+      if(id==='03-01'&&info?.seat){
+        const i=plan.findIndex(op=>op.command==='seat');
+        const {diameterMm,thicknessMm}=info.adapter;
+        plan.splice(i,0,{...plan[i],command:'insert',caption:'Pocket 1 · '+diameterMm+' mm insert',
+          apply(doc){setNumber(doc,'diameter',diameterMm);setNumber(doc,'thickness',thicknessMm);}});
+      }
       run=acquire(id,title||id);
+      run.guardedSeat=!!info?.seat;
+      if(id==='05-07'&&info?.seat)run.host.probePath=summitPath(params);
     }catch(reason){error=reason.message;}
     return status();
   }
@@ -262,7 +318,7 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
   }
   function status(){
     const state=error?'error':!run?'idle':run.ready?'ready':'loading';
-    return {id,state,mode:visits[id]?.mode||(run?'fixture':null),actions,last,paused,byHand,requested:requested?.key,
+    return {id,state,sweep:run?.host.probeSweep,mode:visits[id]?.mode||(run?'fixture':null),actions,last,paused,byHand,requested:requested?.key,
       message:error||last?.message||(run?.ready?feedback(run.host.doc):run?'Loading '+run.title:''),
       ...geometry()};
   }
@@ -317,6 +373,15 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
       if(!pending.settled||r.clock.step<until)return;
       const entry=pending.entry;
       entry.feedback=feedback(r.host.doc);
+      if(id==='05-07'&&entry.command==='a-run'&&r.host.probePath){
+        const {probePath:path,probeSweep:result}=r.host;
+        if(result?.sampleId!==path.sampleId||
+            (path.ohm===null?result.dutOhm!==null:!Number.isFinite(result.dutOhm)||Math.abs(result.dutOhm-path.ohm)>1e-9*Math.max(1,path.ohm))||
+            result.contacts?.length!==2||!result.contacts.every(c=>c.status==='contact')||
+            !result.rows?.length||!result.rows.every(q=>Number.isFinite(q.currentA)&&Number.isFinite(q.terminalV)))
+          return fail(r,'Summit sweep did not confirm both contacts on '+path.sampleId);
+        entry.feedback=path.sampleId+' · '+result.topology+' · '+result.rows.length+' voltage points';
+      }
       last.message=entry.caption+(entry.feedback?' · '+entry.feedback:'');
       if(/^Blocked:/i.test(entry.feedback)||id==='08-02'&&r.host.doc.getElementById('status')?.dataset?.error==='true')
         return fail(r,last.message);
@@ -324,6 +389,8 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
     }
     const next=plan[cursor];
     if(!next||next.index>last.target){
+      if(r.guardedSeat&&!receiverReady(id,last.phase,r.host.models))
+        return fail(r,id+' · receiver did not reach its '+last.phase+' position');
       last.done=true;
       if(last.skipped)last.message='No additional panel operation for '+last.phase;
       return;
@@ -353,7 +420,8 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
   }
   function step(phase,key){
     if(!plan)return {ok:false,done:false,message:'Use the installed workpiece fixture'};
-    const target=phases.indexOf(phase==='test'?'run':phase);
+    const target=id==='05-07'&&phase==='leftTip'?2.25:id==='05-07'&&phase==='rightTip'?2.5:
+      phases.indexOf(phase==='test'?'run':phase);
     if(error||!run?.ready||target<0||key==null)return {ok:false,done:false,
       message:error||(!run?.ready?'Instrument is not ready':'Unknown instrument phase')};
     if(last&&last.key===key)return last;
@@ -361,13 +429,25 @@ export function createProbeOperator({acquire,release,open,controls=nativeControl
     // A restored carrier may enter in the middle of this visit. Reconstruct
     // the necessary earlier button presses, once, on the fresh host.
     last={phase,key,target,ok:true,done:false,skipped:true,message:'Waiting for '+phase};
-    // Unclamping an unfinished workpiece is not a request to run an
-    // experiment. Keep the current native setup for a later re-clamp.
+    // On cancellation, reopen access before withdrawing the article. Do
+    // not perform a missing run, arm a source, or archive a dry result.
     if(target>3&&plan[cursor]?.index<=3){
-      last.message='Exercise not run';last.done=true;return last;
+      if(phase!=='free'||!['03-01','03-08','03-12','04-06','05-07'].includes(id)){
+        last.message='Exercise not run';last.done=true;return last;
+      }
+      const safe={
+        '03-01':['transfer','offload','take'],
+        '03-08':['cover','lid'],'03-12':['visor'],'04-06':[],
+        '05-07':['a-tipselect1','a-raise','a-tipselect0','a-raise','a-lever','a-shield','a-lock','a-drawer','a-vacuum','a-load']
+      };
+      const ops=safe[id].map(command=>({command,index:4,phase:'free',steps:Math.ceil((delays[id]?.[command]??520)/stepMs)}));
+      plan.splice(cursor,plan.length-cursor,...ops);
     }
     if(target===3&&!configured&&inputs){
       try{
+        if(id==='05-07'&&run.host.probePath){
+          run.host.probePath=summitPath(inputs);run.host.probeSweep=null;
+        }
         const extra=id==='09-02'?[resistor(inputs)]:id==='10-13'?replaySite(inputs):[];
         if(extra.length)plan.splice(plan.findIndex(op=>op.index===3),0,
           ...extra.map(op=>({phase:'run',index:3,steps:13,...op})));

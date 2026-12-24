@@ -34,6 +34,8 @@ export function workflowIndex() {
         group:'Foundry',key:line.key,title:line.label,task:step.title,
         stop:i+1,total:line.steps.length,kind,mount,
         detail:kind==='record'?undefined:step.operation,
+        ...(info.seat?{receiver:info.seat}:{}),
+        ...(step.allowModelMotion===false&&kind==='fixture'?{restricted:true}:{}),
         // Open the saved work order. Jumping to an unfiled step would break custody.
         href:stationUrl+'probes&probe='+encodeURIComponent(line.key)
       });

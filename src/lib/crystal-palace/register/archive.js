@@ -120,6 +120,17 @@ function renderAudit(r,pane,inspect,open){
   title.append(tag('h3',auditLabels[a.status],a.status==='error'?'ia-alert':''),
     tag('span',[r.priority,r.evidence&&'Evidence grade '+r.evidence].filter(Boolean).join(' · '),'ia-code'));
   pane.append(title);
+  const seats=r.visits.filter(v=>v.receiver);
+  if(seats.length){
+    const demo=seats.find(v=>v.key==='03')||seats.slice().sort((a,b)=>a.stop-b.stop)[0];
+    const card=tag('article',null,'ia-route');
+    card.append(tag('div','Phase IX · '+seats.length+' original receiver stops','ia-code'),
+      tag('h3',demo.receiver.support),tag('p',demo.receiver.scope),
+      link('Open workbench · '+demo.key+' / '+demo.task+' at stop '+demo.stop+' ↗',
+        '/simulations/foundry/bench/?probe='+encodeURIComponent(demo.key),'ia-under'),
+      tag('p','AUTO runs the route from your saved position. ONE advances a single stop. Local activity shows filed operations on this browser.','ia-note'));
+    pane.append(card);
+  }
   if(a.findings.length){
     const list=tag('ul',null,'ia-findings');
     for(const line of a.findings)list.append(tag('li',line));
@@ -200,6 +211,12 @@ function renderWorkflows(r,pane,route){
       const row=tag('div',null,'ia-stop'),info=tag('div');
       info.append(tag('b',s.task),tag('small',kinds[s.kind]+(s.mount?' · '+s.mount:' · '+descriptions[s.kind]),'ia-'+s.kind));
       if(s.detail)info.append(tag('p',s.detail));
+      if(s.receiver){
+        const seat=s.receiver;
+        info.append(tag('p',seat.envelopeMm.join(' × ')+' mm article envelope (width × depth × height) · '+
+          seat.clearanceMm+' mm minimum plan margin on support','ia-note'),
+          link('Open focused workbench ↗','/simulations/foundry/bench/?probe='+encodeURIComponent(s.key),'ia-under'));
+      }else if(s.restricted)info.append(tag('p','The route disables motion on the original model for this article.','ia-note'));
       row.append(tag('span',s.stop+' / '+s.total,'ia-mono'),info,link(s.group==='Foundry'?'Open route ↗':'Visit stop ↗',s.href));
       card.append(row);
     }
@@ -336,6 +353,13 @@ export async function start(root){
     for(const [key,[v]] of routes)if(v.group===group)g.append(new Option(v.title,key));
     el('route').append(g);
   }
+  el('priority').hidden=!items.some(r=>r.visits.some(v=>v.receiver));
+  el('priority').onclick=()=>{
+    el('ledger').open=false;
+    for(const key of filters)el(key).value=key==='show'?'phase-ix':key==='sort'?'id':'';
+    id='04-06';tab='audit';mode='installed';archive=null;
+    update(true);browse(true);
+  };
   el('reference').hidden=!audited;
   if(audited)auditLedger(el,items,params.get('audit')||params.get('route'),choice=>{
     el('ledger').open=false;
@@ -352,6 +376,7 @@ export async function start(root){
     field.addEventListener(k==='q'?'input':'change',()=>{
       if(k==='route'&&field.value){tab='workflows';benchKey=field.value;}
       if((k==='show'&&/^(audit|assembly)-/.test(field.value))||(k==='sort'&&field.value==='review'))tab='audit';
+      if(k==='show'&&field.value==='phase-ix')tab='audit';
       if(k==='show'&&field.value==='activity')tab='activity';
       if(k==='show'&&['native','fixture','record','phase','tour'].includes(field.value))tab='workflows';
       update(true);

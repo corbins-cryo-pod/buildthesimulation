@@ -3,6 +3,7 @@ import test from 'node:test';
 import {Group} from 'three';
 import {restore as readLab,pilotKey} from '../src/lib/crystal-palace/foundry/model.js';
 import {phaseFixtures} from '../src/lib/crystal-palace/foundry/probe-fixtures.js';
+import {receiversIX} from '../public/simulations/foundry/probe-receivers.js';
 import {nativeStep} from '../public/simulations/foundry/probe-native-map.js';
 import * as kit from '../public/simulations/foundry/probe-bench.js';
 import {stationDriver} from '../public/simulations/foundry/probe-station.js';
@@ -17,7 +18,8 @@ function host(){
     attach(id,title,info,params){
       calls++;
       const group=new Group(),model=new Group();
-      for(const name of [...info.hideNodes,
+      const seat=receiversIX[id];
+      for(const name of [...info.hideNodes,...(info.seat?[seat.node,...seat.required]:[]),
         'V12_ObjectPlate120','V12_ObjectStage','V12_FocusCarriage','V12_PlanApoFrontGlass',
         'holder_gold_plane','fine_table_xy','gross_workholder_slide','bond_head_pivot','wedge_inert_foot',
         'Stationary_platen_center_datum','Stationary_photo_platen_240mm_proxy','Dry_head_vertical_pivot_Y','Opaque_lifting_head_underface','Holder_plate_224mm','Holder_carriage','Holder_recess_lip','Hoist_lift','transport','rotor','lid_pivot','Dry_holder_carriage','Dry_door_pivot']){
@@ -120,7 +122,7 @@ for(const [xr,h] of [[false,1.62],[true,1.16],[true,1.62]])test('Installed 64D �
 test('Installed fleet visits the specified stations for every configuration',t=>{
   const device=host(),{room,step,covered,note}=fixture(t,true,1.16,'pilot',null,null,device);
   const stations=new Set();
-  let stops=0;
+  let stops=0,registered=0;
   for(const l of kit.lines){
     room.openProbe(kit,l.key);step(1);
     for(const key of ['autoRate','autoRate','automatic'])room.command(key);
@@ -131,6 +133,8 @@ test('Installed fleet visits the specified stations for every configuration',t=>
     const report=room.probeReport();
     assert.equal(report.completed,l.total,l.key+' · '+note());
     assert.ok(covered.size<=1);
+    const restored=kit.workflow(l).restore(JSON.parse(localStorage.getItem('palace.probe.1.'+l.key)));
+    assert.equal(restored?.serial,report.serial,l.key+' serial');
     for(const [i,{record:r}] of report.stages.entries()){
       assert.equal(r.recordedBy,'automatic');
       assert.equal(r.instrument.station,l.steps[i].station);
@@ -138,6 +142,19 @@ test('Installed fleet visits the specified stations for every configuration',t=>
       assert.equal(r.instrument.seated,r.instrument.kind!=='record',l.key+' · '+i);
       assert.equal(r.instrument.kind,nativeStep(l.steps[i]).kind);
       if(r.instrument.seated)assert.equal(r.instrument.reading.serial,report.serial);
+      if(r.instrument.receiver){
+        registered++;
+        const evidence=restored.history[i].instrument;
+        assert.deepEqual(evidence.receiver,nativeStep(l.steps[i]).seat);
+        assert.equal(evidence.process.operation,l.steps[i].title);
+        assert.equal(evidence.reading.serial,restored.serial);
+        assert.equal(evidence.process.channel,r.channel);
+        if(l.id==='12'&&r.instrument.station==='03-12'){
+          assert.ok(evidence.process.geometry.floorPrepared);
+          assert.equal(evidence.process.geometry.capPrepared,i===7);
+          assert.ok(!evidence.process.geometry.laminated);
+        }
+      }
       if(r.instrument.seated&&r.instrument.station==='09-03'){
         const {dc,seriesOhm}=r.instrument.reading;
         assert.equal(dc.biasMv,100);
@@ -149,7 +166,7 @@ test('Installed fleet visits the specified stations for every configuration',t=>
       stations.add(r.instrument.station);stops++;
     }
   }
-  assert.equal(stops,346);assert.equal(stations.size,36);
+  assert.equal(stops,346);assert.equal(stations.size,36);assert.equal(registered,48);
 });
 test('Loading, missing landmarks, interlock, retry, takeover and exit',()=>{
   const device=host(),line=kit.resolve('03'),d=stationDriver(line,device);

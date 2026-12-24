@@ -12,6 +12,7 @@ import '../../../styles/instrument-archive.css';
       </div>
       <div class="ia-stats" id="ia-stats"></div>
       <div class="ia-track-tools">
+        <button id="ia-priority" hidden>Phase IX instruments</button>
         <button id="ia-reference" hidden>Masmanidis 64D audit</button>
         <button type="button" id="ia-tracking">Track changes</button>
       </div>
@@ -52,6 +53,7 @@ import '../../../styles/instrument-archive.css';
           <select id="ia-route" aria-label="Workflow"><option value="">All workflows</option></select>
           <select id="ia-show" aria-label="History or interaction">
             <option value="">All instruments</option><option value="history">Earlier model files</option>
+            <option value="phase-ix">Phase IX · five working instruments</option>
             <option value="changed">Changed since snapshot</option><option value="activity">Current local saves</option>
             <option value="native">Original receiver</option><option value="fixture">Added or shared fixture</option>
             <option value="record">Record-only steps</option><option value="phase">Phase routes</option>

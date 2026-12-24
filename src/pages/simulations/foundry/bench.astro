@@ -11,6 +11,7 @@ import Layout from '../../../layouts/Layout.astro';
       <a href="/simulations/foundry/physics-guide/">Guide</a>
       <a href="/simulations/crystal-palace/?route=probes&amp;probe=03" data-palace>Full Palace</a>
       <button data-retry hidden>Retry loading</button>
+      <button data-follow aria-pressed="false">Follow workpiece</button>
       <button data-center>Recenter</button>
       <button data-vr disabled>Enter VR</button>
     </header>
@@ -47,7 +48,7 @@ import Layout from '../../../layouts/Layout.astro';
   #probe-bay header a { color:inherit; text-decoration:underline; }
   #probe-bay :is(button,select) { padding:.5em .7em; font:bold 15px Arial,sans-serif; border:1px solid #537469; background:#fff4d6; color:#153331; cursor:pointer; }
   #probe-bay select { margin-right:auto; max-width:min(30vw,350px); }
-  #probe-bay :is(button:hover,button:focus-visible,[data-vr]:enabled){background:#174443;color:#fff4df;}
+  #probe-bay :is(button:hover,button:focus-visible,[data-vr]:enabled,[aria-pressed=true]){background:#174443;color:#fff4df;}
   #probe-bay button:disabled { opacity:.65; cursor:default; }
   #probe-bay section { position:relative; display:flex; flex-direction:column; height:clamp(420px,75dvh,1150px); overflow:hidden; padding:0; margin:0; background:#173634; }
   #probe-bay [data-instrument-hint]{position:absolute;pointer-events:none;white-space:pre-line;padding:.45rem .6rem;background:#102b29ec;color:#fff6dd;font:14px/1.4 Arial,sans-serif;max-width:min(23rem,90%);z-index:4}

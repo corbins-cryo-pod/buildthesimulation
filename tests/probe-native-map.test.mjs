@@ -35,7 +35,12 @@ test('All Foundry branches resolve to registered instruments or explicit records
       assert.deepEqual(info.hideNodes,[]);
       continue;
     }
-    if(info.adapter){
+    if(info.seat){
+      assert.ok(info.seat.clearanceMm>=0);
+      assert.ok(info.seat.envelopeMm.every(n=>n>0));
+      assert.notEqual(step.allowModelMotion,false);
+      if(info.adapter){adapters++;assert.equal(info.id,'03-01');assert.equal(info.adapter.diameterMm,100);}
+    }else if(info.adapter){
       adapters++;
       assert.ok(info.adapter.diameterMm>=101.6&&info.adapter.thicknessMm>0);
       assert.ok(['02-01','02-07','03-07'].includes(info.id));
@@ -59,8 +64,8 @@ test('All Foundry branches resolve to registered instruments or explicit records
     assert.deepEqual(nativePose(step,-1),nativePose(step,0));
     assert.deepEqual(nativePose(step,2),nativePose(step,1));
   }
-  assert.deepEqual(counts,{native:72,fixture:159,record:115});
-  assert.equal(adapters,43);
+  assert.deepEqual(counts,{native:120,fixture:111,record:115});
+  assert.equal(adapters,49);
   assert.equal(stations.size,36);
 });
 
@@ -116,7 +121,8 @@ test('64D follows the moving alignment drawer and leaves the sealed Cobra cabine
   assert.equal(nativeStep(at(10)).kind,'fixture');
   assert.equal(nativeStep(at(13)).kind,'record');
   assert.equal(nativeStep(at(14)).kind,'native');
-  for(const i of [15,16,17,18])assert.equal(nativeStep(at(i)).kind,'fixture');
+  assert.equal(nativeStep(at(17)).kind,'native');
+  for(const i of [15,16,18])assert.equal(nativeStep(at(i)).kind,'fixture');
 });
 
 test('A partial asset or invalid input cannot become a receiver',()=>{

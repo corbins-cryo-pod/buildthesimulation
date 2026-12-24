@@ -53,7 +53,7 @@ test('original receivers, fixtures, reviews and camera links are independently a
   assert.equal(new Set(stops.filter(v=>v.kind==='phase').map(v=>v.key)).size,22);
   const probes=stops.filter(v=>v.group==='Foundry');
   assert.equal(new Set(probes.map(v=>v.key)).size,29);
-  assert.deepEqual(['native','fixture','record'].map(k=>probes.filter(v=>v.kind===k).length),[72,159,115]);
+  assert.deepEqual(['native','fixture','record'].map(k=>probes.filter(v=>v.kind===k).length),[120,111,115]);
   assert.equal(new Set(probes.map(v=>v.key+'/'+v.stop)).size,346);
   for(const s of stops){
     assert.ok(s.title&&s.task&&s.stop>=1&&s.stop<=s.total);
@@ -122,4 +122,13 @@ test('search includes controls registered by the working geometry and preserves 
   const bench=JSON.stringify({history:[{kind:'action',control:'revision',seq:10}]});
   const log=activity(items,{getItem:key=>key==='palace.foundry.1'?bench:null});
   assert.equal(log.indexed.get('01-01').length,1);
+});
+
+test('Phase IX filter shows only the five upgraded instruments and exposes handling limits',()=>{
+  const subset=items.filter(r=>matches({...r,terms:searchTerms(r)},{show:'phase-ix'}));
+  assert.deepEqual(subset.map(r=>r.id),['03-01','03-08','03-12','04-06','05-07']);
+  const visits=subset.flatMap(r=>r.visits.filter(v=>v.group==='Foundry'));
+  assert.equal(visits.filter(v=>v.receiver).length,48);
+  assert.equal(visits.filter(v=>v.restricted).length,18);
+  assert.ok(visits.every(v=>v.kind==='record'?!v.receiver&&!v.restricted:v.kind==='native'?!!v.receiver:v.restricted));
 });

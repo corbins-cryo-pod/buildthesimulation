@@ -3,6 +3,7 @@
 import {automatic,autoKeys} from './probe-automatic.js';
 import {dryConductor} from './physics-ac.js';
 import {forecast,view} from './physics.js';
+import {processEvidence} from './probe-specimen.js';
 import {stage,complete,receipt,guidance} from './probe-state.js';
 import {nativeStep,nativeModel,bondPair} from './probe-native-map.js';
 
@@ -17,7 +18,7 @@ export function stationDriver(line,host,fixtures){
   function inputs(s){
     const channel=s.physics.channel;
     const {seriesOhm,open}=forecast(line,s).channels[channel-1];
-    return {seriesOhm,open,channel,serial:s.serial,bank:s.bank,pair};
+    return {seriesOhm,open:!!open,channel,serial:s.serial,bank:s.bank,pair};
   }
   function detach(){
     if(attached)host.detach();
@@ -79,15 +80,25 @@ export function stationDriver(line,host,fixtures){
     const seated=current?current.seated:immersive&&insertion===1&&info.kind!=='record';
     const commands=(h?.actions??[]).map(({phase,command,caption,input,step,feedback})=>
       ({phase,command,caption,input,step,feedback}));
+    // Commit only the immutable delta of this operation. Layer identity and
+    // geometry stay with the workpiece, including on an interrupted return.
+    let process=current?.process;
+    if(info.seat&&!process){
+      const {added,removed,forecast,geometry}=processEvidence(line,s,s.index+1);
+      process={added,removed,geometry,channel:entry.channel,open:forecast.open,seriesOhm:forecast.seriesOhm,
+        flags:forecast.flags,operation:step.title};
+    }
     entry.instrument={visit:sessionId(s),station:info.id,kind:info.kind,reason:info.reason,seated,
       exercise:mount(),actions:[...actions,...commands],reading:current?.reading??access,
+      ...(info.seat?{receiver:info.seat,process}:{}),
+      ...(h?.sweep?{sweep:h.sweep}:{}),
       ...(info.slide?{slide:{...info.slide}}:{}),
       ...(info.adapter?{adapter:{...info.adapter}}:{}),
       ...(pair?{registration:{...pair,basis:'Dry alignment of one selected die pad and modeled board finger. The solver projects all 64 paths.'}}:{})};
   }
   function mount(){
     return info.kind==='record'?'Record':phase?fixtures.label(info.id):
-      info.kind==='native'?'Original receiver':'Station adapter';
+      info.seat?.support??(info.kind==='native'?'Original receiver':'Station adapter');
   }
   function record(s,action,command,caption){
     actions.push({phase:action,command,caption,input:driver.status(s).mode==='manual'?'hand':'automatic',
@@ -204,7 +215,7 @@ export function stationDriver(line,host,fixtures){
       }
       // An abandoned registration must not replay old captures for a
       // different channel when the carrier is clamped again.
-      if(!settling&&!end&&pair&&!complete(s)){visit(s,land);return;}
+      if(!settling&&!end&&(pair||info.seat)&&!complete(s)){visit(s,land);return;}
     }
     if(settling)return;
     transition(s,()=>base.tick(s,dt,held));
@@ -266,7 +277,15 @@ export function stationDriver(line,host,fixtures){
             const values=[-100,-50,-10,10,50,100];
             bias=values[(values.indexOf(bias)+Math.sign(dir||1)+6)%6];
           }else{
-            const i=Number(op==='rightTip');tip[i]=!tip[i];
+            const i=Number(op==='rightTip');
+            if(info.seat&&info.id==='05-07'){
+              if(s.offset)return wait('Align the slide before lowering a tip');
+              if(tip[i])return wait('Release LOCK to retract both tips');
+              if(i&&!tip[0])return wait('Lower HI first');
+              send(s,op);
+              if(problem)return wait(problem);
+            }
+            tip[i]=!tip[i];
           }
           record(s,'contact',op,op==='bias'?bias+' mV':tip.join('/'));
           return {ok:true,message:op==='bias'?bias+' mV':'HI '+(tip[0]?'down':'up')+' · LO '+(tip[1]?'down':'up')};

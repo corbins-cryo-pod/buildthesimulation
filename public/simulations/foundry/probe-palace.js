@@ -95,6 +95,25 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
   const buttons=keys.map((key,i)=>button(deck,key,(i%4-1.5)*.081,-.05-.043*Math.floor(i/4),.078,.039));
   box(meter,.32,.05,.019,0,-.053,-.01,enamel);
   aux.forEach((key,i)=>button(meter,key,(i-(aux.length-1)*.5)*.078,-.053,.074,.037));
+  // Manual requests operate the same tip sequence as the assisted panel.
+  // Keep these off the existing Phase II housing on fixture-only visits.
+  const contacts=part(meter,'Summit path controls',0,-.102,0);
+  box(contacts,.32,.05,.019,0,0,-.01,enamel);
+  const controls=[['tool/leftTip','HI','lever'],['tool/rightTip','LO','lever'],
+    ['tool/bias','10 mV','dial'],['tool/sweep','SWEEP']];
+  let contactLabel='';
+  function contactPanel(display){
+    const on=display.info.id==='05-07'&&!!display.info.seat;
+    contacts.visible=on;
+    if(!on)return;
+    if(!contactLabel)controls.forEach((key,i)=>button(contacts,key,(i-1.5)*.078,0,.074,.037));
+    const label=display.tip.join('/')+display.bias;
+    if(label===contactLabel)return;
+    contactLabel=label;
+    labels['tool/bias'](display.bias+' mV',brass);
+    for(const [i,name] of ['HI','LO'].entries())
+      labels[controls[i][0]](name+(display.tip[i]?' ↓':' ↑'),display.tip[i]?mint:paper);
+  }
   const link=button(deck,['handoff','LINK'],.122,.162,.078,.036);
   const fixture=part(frame,'Active instrument');
   const drawer=createDrawer(T,frame,api,box,part);
@@ -137,7 +156,7 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
     group.updateWorldMatrix(true,false);root.updateWorldMatrix(true,false);
     world.multiplyMatrices(group.matrixWorld,root.matrixWorld);
     local.multiplyMatrices(inverse,world);
-    if(!u){driver.pose([],info.hideNodes);return;}
+    if(!u){driver.pose([],info.id==='05-07'?['coupon']:info.hideNodes);return;}
     // First lift clear of the right-hand guide. Follow the authored path
     // only after reaching its entry pose. Reverse the same path to unload.
     const pose=nativePose(step,Math.max(0,(u-.28)/.72),land.station,root,
@@ -148,7 +167,7 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
     const t=Math.min(1,u/.28),p=t*t*(3-2*t);
     chuck.position.lerp(v,p);chuck.position.y+=.085*Math.sin(Math.PI*p);
     chuck.quaternion.slerp(q,p);chuck.userData.surface=false;
-    chuck.userData.slide=!!info.slide;
+    chuck.userData.slide=!!(info.slide||info.seat);
   }
   function displayIndex(s,a,info,root,pair){
     const title=s.preview?'MODEL   /   ENLARGED VIEW':
@@ -188,7 +207,8 @@ export function buildStation(T,line,api,layer,driver,scan,monitor,fixtures){
       spread+=(open-spread)*(1-Math.exp(-8*elapsed));
       // Keep the Summit levers, source dial and sweep key in clear sight
       // from both eye heights, even with the transfer stands in manual mode.
-      const wide=shared&&(info.id==='05-07'||info.id==='09-03');
+      contactPanel(display);
+      const wide=info.id==='05-07'||shared&&info.id==='09-03';
       const reachX=wide?.48:.362+.078*spread;
       deck.position.x=-reachX;meter.position.x=reachX;
       deck.position.z=meter.position.z=wide?-.669:-.60-.086*spread;

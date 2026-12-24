@@ -48,6 +48,36 @@ export async function openBench(host){
     targets:{portFrame:()=>null}});
   let feet,room,route,grab,zoom=1,yaw=0,pitch=0,lost=false,closed=false,last=0,drag=null;
   const xr=()=>renderer.xr.isPresenting;
+  // Inspect the travelling article with a separate camera. It never moves
+  // the operator, changes the seat, or takes over headset tracking.
+  const follow=host.querySelector('[data-follow]');
+  const closeup=new T.PerspectiveCamera(46,1,.003,8),target=new T.Vector3(),offset=new T.Vector3();
+  let article,following=false;
+  function followPart(on){
+    following=on&&!xr();
+    follow.setAttribute('aria-pressed',String(following));
+    follow.textContent=following?'Return to controls':'Follow workpiece';
+    if(following)grab?.cancelAll();
+  }
+  function renderCamera(){
+    if(!following||xr())return camera;
+    if(!article)article=scene.getObjectByName('Current article');
+    if(!article)return camera;
+    article.getWorldPosition(target);
+    const size=Math.max(.09,article.userData.width||0,article.userData.depth||0);
+    closeup.aspect=camera.aspect;
+    closeup.fov=T.MathUtils.clamp(46/zoom,16,75);
+    const distance=Math.max(.21,1.05*size/(Math.min(1,closeup.aspect)*Math.tan(closeup.fov*Math.PI/360)));
+    // Section the Labcoter housing in the inspection view only. Keep the
+    // entire tier article in front of the near plane, even on narrow screens.
+    closeup.near=feet.station==='03-08'?Math.max(.003,distance-size*.73):.003;
+    closeup.updateProjectionMatrix();
+    const angle=feet.yaw+yaw;
+    offset.set(Math.sin(angle),Math.tan(.74+pitch),Math.cos(angle)).setLength(distance);
+    closeup.position.copy(target).add(offset);closeup.lookAt(target);
+    return closeup;
+  }
+  on(follow,'click',()=>{if(!room.holding)followPart(!following);});
   function desktop(){
     if(!feet||xr())return;
     const y=1.53;
@@ -63,7 +93,7 @@ export async function openBench(host){
     renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);desktop();
   }
   function go(p){
-    feet=p;zoom=1;yaw=pitch=0;
+    article=null;feet=p;zoom=1;yaw=pitch=0;
     rig.position.set(p.x,p.y||0,p.z);rig.rotation.y=p.yaw;
     if(xr()){camera.position.set(0,0,0);camera.rotation.set(0,0,0);}
     else desktop();
@@ -118,6 +148,7 @@ export async function openBench(host){
   on(canvas,'pointerdown',e=>{
     if(xr()||!e.isPrimary)return;
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+    if(following){drag={x:e.clientX,y:e.clientY,yaw,pitch};e.stopImmediatePropagation();return;}
     if(room.pointer('down',e,point(e))){e.stopImmediatePropagation();return;}
     if(room.nativeControls&&instruments.pick(ray))return;
     drag={x:e.clientX,y:e.clientY,yaw,pitch};
@@ -129,20 +160,20 @@ export async function openBench(host){
       pitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.002,-.55,.55);
       desktop();return;
     }
-    room.pointer('move',e,point(e));
+    if(!following)room.pointer('move',e,point(e));
   });
   for(const event of ['pointerup','pointercancel'])on(canvas,event,e=>{
     if(!e.isPrimary)return;
-    if(!drag&&!grab.pointerHeld)room.pointer(event==='pointerup'?'up':'cancel',e,point(e));drag=null;
+    if(!following&&!drag&&!grab.pointerHeld)room.pointer(event==='pointerup'?'up':'cancel',e,point(e));drag=null;
   });
   on(canvas,'wheel',e=>{
     e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-.001*e.deltaY),.85,3);desktop();
   });
-  on(host.querySelector('[data-center]'),'click',()=>{if(!room.active)room.openProbe(kit,choice.value);else go(feet);});
+  on(host.querySelector('[data-center]'),'click',()=>{followPart(false);if(!room.active)room.openProbe(kit,choice.value);else go(feet);});
   on(canvas,'keydown',e=>{
     const action={KeyL:'log',KeyM:'map',BracketRight:'next',BracketLeft:'back'}[e.code];
     if(action)room.command(action);
-    if(e.code==='Escape')room.pointer('cancel',e,pointerRay());
+    if(e.code==='Escape'){followPart(false);room.pointer('cancel',e,pointerRay());}
   });
   for(let i=0;i<2;i++){
     const hand=renderer.xr.getController(i);
@@ -178,6 +209,7 @@ export async function openBench(host){
   on(vr,'click',async()=>{
     try{
       if(xr())return await renderer.xr.getSession().end();
+      followPart(false);
       const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
       session.addEventListener('visibilitychange',()=>{
         if(session.visibilityState!=='visible')room.pauseProbe();
@@ -202,7 +234,7 @@ export async function openBench(host){
     instruments.update(now,view().eye);
     grab.update(now);
     room.update(dt,true,xr()?controllers:[]);
-    renderer.render(scene,camera);
+    renderer.render(scene,renderCamera());
   });
   function dispose(){
     if(closed)return;

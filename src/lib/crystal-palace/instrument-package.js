@@ -19,6 +19,19 @@ export function adaptInstrument(source, record) {
   // The 08-01 bonder uses Vector3.length as a number when posing its lever.
   // A NaN scale otherwise prevents the working model from fitting its bench.
   app=app.replace('Hs.manipulator_lever_rod.scale.y*o.length/Od','Hs.manipulator_lever_rod.scale.y*o.length()/Od');
+  // Summit has no general DUT import. Scope the bridge to this verified
+  // release and the transient work order. A free exercise keeps its 1 kΩ
+  // coupon and normal save/replay, including its original voltage requests.
+  if(record.sha256==='a5e35ab9d9ea743242bdc68bcbaef62d9b041f3e57803230cb3b72b131719375'){
+    app=replaceOnce(app,/let c=Ud\(n\),l=n.revisions\+1/g,()=>
+      'let host=window.palaceBench,path=host.probePath,'+
+      'c=Ud(path?{...n,coupon:{...n.coupon,sampleId:path.sampleId,resistors:path.resistors,provenance:path.provenance}}:n),'+
+      'l=n.revisions+1');
+    app=replaceOnce(app,/return o\("sweep",\.76,/g,match=>
+      'if(path)host.probeSweep=structuredClone(h);'+match);
+    app=replaceOnce(app,/n\.coupon\?"Dry 1 [^"]+centered on the chuck\."/g,match=>
+      'n.coupon&&window.palaceBench.probePath?"Two-pad route adapter centered on the chuck.":'+match);
+  }
   for (const name of record.dispatch) {
     const pattern = new RegExp('(?:async )?function ' + name.replace(/\$/g,'\\$') + '\\(([^;]*?)\\)\\{','g');
     app = replaceOnce(app,pattern,(header)=>{

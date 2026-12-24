@@ -44,6 +44,7 @@ export function searchTerms(r){
 }
 
 export function matches(r,f) {
+  if(f.show==='phase-ix'&&!r.visits.some(v=>v.receiver))return false;
   if(f.zone&&!r.id.startsWith(f.zone+'-'))return false;
   if(f.route&&!r.visits.some(v=>v.group===f.route||v.key===f.route))return false;
   if(f.show?.startsWith('assembly-')&&r.definition?.assembly!==f.show.slice(9))return false;
@@ -94,8 +95,10 @@ export function probeStops(items){
     .sort((a,b)=>a.key.localeCompare(b.key)||a.stop-b.stop);
 }
 export function stopsCSV(stops){
-  return csv([['Route','Device','Stop','Total stops','Station','Instrument','Task','Interaction','Support or reason','Open route'],
-    ...stops.map(v=>[v.key,v.title,v.stop,v.total,v.id,v.name,v.task,kinds[v.kind],v.mount,'https://buildthesimulation.com'+v.href])]);
+  return csv([['Route','Device','Stop','Total stops','Station','Instrument','Task','Interaction','Support or reason','Open route','Model landmark','Article bounds (mm)','Edge margin (mm)','Handling limit'],
+    ...stops.map(v=>[v.key,v.title,v.stop,v.total,v.id,v.name,v.task,kinds[v.kind],v.mount,'https://buildthesimulation.com'+v.href,
+      v.receiver?.node,v.receiver?.envelopeMm.join(' × '),v.receiver?.clearanceMm,
+      v.restricted?'Original model motion disabled':v.receiver?.scope])]);
 }
 
 // Read existing logs without starting a renderer, replaying an event or writing
@@ -136,6 +139,13 @@ export function activity(items,storage){
       const cmds=list(inst?.actions);
       const lines=cmds.map(a=>[text(a?.phase),text(a?.caption)||text(a?.command),text(a?.input)].filter(Boolean).join(' · '));
       const result=inst?.reading;
+      if(inst?.receiver&&inst.seated)lines.push(text(inst.receiver.support)+' · '+text(inst.receiver.node));
+      const sweep=inst?.sweep;
+      if(sweep?.sampleId===order.serial+'-CH'+result?.channel&&list(sweep.rows).length)
+        lines.push('Two-pad adapter · '+text(sweep.topology)+' · '+sweep.rows.length+' voltage points · '+
+          sweep.rows.filter(p=>p.compliance).length+' limited');
+      for(const layer of list(inst?.process?.added))lines.push('Added · '+text(layer));
+      for(const layer of list(inst?.process?.removed))lines.push('Removed · '+text(layer));
       if(result?.station===id&&result.serial===order.serial&&Number.isFinite(result.channel)){
         const metric=(v,unit)=>Number.isFinite(v)?Number(v.toPrecision(5))+' '+unit:null;
         lines.push(['Model estimate','CH '+result.channel,result.open?'Open circuit':metric(result.seriesOhm,'Ω series'),

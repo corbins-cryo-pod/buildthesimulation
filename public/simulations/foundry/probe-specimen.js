@@ -97,6 +97,15 @@ function geometry(line,n,p,c,full){
     }[line.id];
     if(film&&n>=film[0]){g.thicknessNm=finite(film[1]);g.widthUm=finite(film[2]);}
   }
+  if(line.id==='12'){
+    // Keep the two surface records distinct. Preparation alone cannot
+    // change groove depth, close a lumen or promise an adhesive strength.
+    g.floorPrepared=n>=3;
+    g.capPrepared=line.branch!=='open50'&&n>=8;
+    g.laminated=g.capPrepared&&n>=9;
+    if(n>=4)g.wallHeightUm=p.height;
+    if(n>=6)g.clearHeightUm=c.detail.heightUm;
+  }
   if(line.id==='05'||line.id==='07')g.frame='Flat layout before bending';
   if(line.id==='06')g.frame='Developed surface of nominal 3 mm scaffold';
   return g;

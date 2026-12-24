@@ -254,7 +254,7 @@ test('All keyed saddles contain the incoming and outgoing solids and stay with t
     }
     dispose();
   }
-  assert.equal(count,43);
+  assert.equal(count,49);
 });
 
 test('The drawer holds the same grip during insertion, work and withdrawal, independent of playback speed',()=>{
@@ -318,8 +318,8 @@ test('The drawer holds the same grip during insertion, work and withdrawal, inde
     }
     dispose();
   }
-  assert.equal(count,48);
-  assert.equal(supported.size,8);
+  assert.equal(count,32);
+  assert.equal(supported.size,7);
 });
 
 test('The physical 64D uses the solver’s etched metal and raises only a fully lifted wire',()=>{

@@ -8,7 +8,9 @@ import {channelMapping64D} from './cleanroom-64d-artwork.js';
 // Names and local dimensions were checked in the digest-pinned full-detail
 // instruments. Require every landmark in a single model. A separate prop or
 // the legacy display animation can never stand in for a missing mechanism.
+import {receiversIX,registeredSeat,receiverPose} from './probe-receivers.js';
 const receivers={
+  ...receiversIX,
   '12-01':{node:'V12_TeachingCoupon',required:['V12_ObjectPlate120','V12_ObjectStage','V12_FocusCarriage','V12_PlanApoFrontGlass'],
     hide:['V12_TeachingCoupon'],title:'Stereo stage · 120 mm plate'},
   '08-02':{node:'holder_gold_plane',required:['fine_table_xy','gross_workholder_slide','bond_head_pivot','wedge_inert_foot'],
@@ -103,6 +105,11 @@ export function nativeStep(step,station=step.station){
   const id=station||null,relay=id!==step.station;
   const model=getCleanroomModel(id),part=specimen(step),receiver=receivers[id];
   const fit=checkCleanroomFit(model,part),adapter=saddle(step,id,part);
+  const line=receiversIX[id]&&lines.find(l=>l.slug===step.routeKey&&l.branch===step.profileBranch);
+  const source=line?.steps?.[step.ordinal-1];
+  const registration=source&&cataloguePart(step,id)&&
+    ['allowModelMotion','outgoingShape','thicknessMm','nativeHold'].every(k=>source[k]===step[k])&&
+    source.surfaceFeatures===step.surfaceFeatures&&registeredSeat(id,line,step);
   let kind='record',reason;
   if(relay)reason='Diverted from '+step.station+' · handoff only';
   else if(step.mode==='external'||!requestedId)reason=step.limit||'Outside handoff. No instrument is assigned.';
@@ -111,7 +118,9 @@ export function nativeStep(step,station=step.station){
   else if(step.nativeHold)reason=step.nativeHold;
   else if(receipt(step))reason=step.fit?.reason||'Handoff only · no machine cycle';
   else if(step.fit?.status==='adapted'&&!adapter)reason='Wafer does not match the registered locating plate.';
-  else if(slideSeat(step,id,part)){
+  else if(registration){
+    kind='native';reason=registration.support+(id==='03-01'?' · 100 mm insert':'');
+  }else if(slideSeat(step,id,part)){
     kind='native';reason=receiver.title+(id==='08-02'?' · 64D pair registration':' · indexed slide');
   }else if(adapter||matches(id,receiver,model,fit,part)){
     kind='native';
@@ -126,7 +135,9 @@ export function nativeStep(step,station=step.station){
     title:model?.title,sourceUrl:model?.sourceUrl,
     ...(slide?{slide:{widthMm:62,depthMm:38,maxHeightMm:5.6}}:{}),
     shape:slide?'slide':part.shape==='wafer'?'round':fit.shape??part.shape,sizeMm:part.sizeMm,thicknessMm:part.thicknessMm,
-    adapter:kind==='native'?adapter:null,hideNodes:kind==='native'?receiver.hide:[]};
+    ...(kind==='native'&&registration?{seat:registration}:{}),
+    adapter:kind!=='native'?null:registration&&id==='03-01'?{diameterMm:100,thicknessMm:2,baseY:0}:adapter,
+    hideNodes:kind==='native'?receiver.hide:[]};
 }
 
 export function nativeModel(step,models,station=step.station){
@@ -162,6 +173,10 @@ export function nativePose(step,t,station=step.station,root,placement){
   if(info.kind!=='native')return null;
   const live=seat(root,station),receiver=receivers[station];
   t=Number.isFinite(t)?Math.min(1,Math.max(0,t)):0;
+  if(info.seat){
+    const {position,rotation,phase,nodeOps}=receiverPose(info,t,live,root,placement);
+    return dryPose(info,t,position,rotation,phase,nodeOps);
+  }
   if(station==='12-01'){
     // The teaching coupon follows the XY controls. Its origin is 8 mm
     // above the plate face. Replace only its visible geometry. The lens

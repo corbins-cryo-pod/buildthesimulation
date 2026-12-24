@@ -62,7 +62,7 @@ test('all route decisions are attributable, including the Masmanidis aligner, wo
   const reference=stops.filter(v=>v.key==='03').sort((a,b)=>a.stop-b.stop);
   assert.equal(reference.length,18);
   assert.deepEqual(reference.filter(v=>v.kind==='native').map(v=>[v.stop,v.id]),
-    [[2,'03-07'],[5,'03-07'],[6,'02-01'],[14,'08-02']]);
+    [[2,'03-07'],[5,'03-07'],[6,'02-01'],[14,'08-02'],[17,'05-07']]);
   assert.deepEqual(reference.filter(v=>v.kind==='record').map(v=>v.stop),[1,3,9,13]);
   assert.equal(station('08-02').audit.receivers,1);
   assert.ok(station('03-01').audit.incompatible>0);
