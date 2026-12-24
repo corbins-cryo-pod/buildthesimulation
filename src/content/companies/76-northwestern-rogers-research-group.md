@@ -2,7 +2,7 @@
 title: "Northwestern University, Rogers Research Group"
 order: 76
 pubDate: 2026-10-13
-updatedDate: 2026-10-13
+updatedDate: 2026-12-24
 lastVerified: 2026-10-13
 description: "John A. Rogers' group at Northwestern University: flexible, injectable and bioresorbable electronics, with three cataloged neural-interface devices built with Illinois, Penn and Washington University collaborators."
 region: "American"
@@ -24,6 +24,10 @@ The group's own website is titled "Rogers Research Group - Northwestern Universi
 - [Bioresorbable silicon brain sensors](/devices/31-bioresorbable-silicon-brain-sensors/): Kang, Murphy, Hwang and co-authors, with Rogers as senior author, Nature 2016. Illinois, Washington University and Northwestern.
 
 The group's site also lists projects on bioresorbable electronic medicines for nerve regeneration, soft implantable optoelectronics for bladder control and 3D mesostructures for neural spheroids. None of these has a sheet in this catalog.
+
+## Light-powered bioresorbable stimulator
+
+Park and colleagues used bioresorbable silicon photovoltaic cells to power the implant and control pulse timing with external near-infrared light. The cuff delivers electrical stimulation to the phrenic nerve; the light powers the cuff rather than directly stimulating neurons. The team demonstrated diaphragm activation in rats. The paper also reports separate cardiac pacing experiments in rats and dogs. Neither demonstration establishes human use or clinical benefit. [Park et al., Nature Communications, Dec 23, 2026](https://www.nature.com/articles/s41467-026-81314-w).
 
 ## Program claims versus study evidence
 
