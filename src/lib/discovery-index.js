@@ -46,6 +46,12 @@ export async function buildDiscoveryIndex() {
       detail: entry.data.status ?? '', summary: entry.data.modality ?? '',
       keywords: [entry.data.description ?? '', ...(entry.data.tags ?? []), ...(entry.data.devices ?? []), ...(entry.data.orgs ?? [])],
     })),
+    {
+      type: 'Tools', title: 'Research Downloads', href: '/research-downloads/',
+      detail: 'Methods and reproducibility',
+      summary: 'Review lab methods, source code, datasets, tests and the Single-Neuron Control archive.',
+      keywords: ['download', 'reproducibility', 'methods', 'evidence', 'archive', 'ZIP', 'CSV', 'software', 'GitHub'],
+    },
     ...Object.values(deviceModels).map(model => ({
       type: '3D models', title: model.name, href: `/devices/${model.slug}/#model-3d`,
       detail: '3D reference', summary: 'Documented reconstruction',

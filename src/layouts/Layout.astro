@@ -24,7 +24,7 @@ const pathname = Astro.url?.pathname ?? "/";
 
 // Display title can be different from <title>
 const displayTitle = siteTitle.toUpperCase();
-const isDirectoryIndexPath = /^\/(companies|devices|designs|applications|simulations)\/?$/.test(pathname);
+const isDirectoryIndexPath = /^\/(companies|devices|designs|applications|simulations|research-downloads)\/?$/.test(pathname);
 const bodyClasses = [
   pathname === "/" ? "home" : undefined,
   isDirectoryIndexPath ? "dir-index" : undefined,
@@ -77,6 +77,7 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
           <a class={`pill ${pathname.startsWith("/devices/") ? "active" : ""}`} href="/devices/">Devices</a>
           <a class={`pill ${pathname.startsWith("/companies/") ? "active" : ""}`} href="/companies/">Companies &amp; Labs</a>
           <a class={`pill ${pathname.startsWith("/applications/") ? "active" : ""}`} href="/applications/">Applications</a>
+          <a class={`pill ${pathname.startsWith("/research-downloads") ? "active" : ""}`} href="/research-downloads/">Downloads</a>
           <button class="pill discovery-trigger" type="button" data-discovery-trigger aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Search</button>
           <button id="themeToggle" data-theme-toggle class="pill" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">Theme</button>
         </nav>
@@ -305,7 +306,7 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
 
   .pill {
     display: inline-flex;
-    padding: 10px 14px;
+    padding: 10px 11px;
     border-radius: 0;
     border: 1px solid var(--border);
     text-decoration: none;

@@ -1,0 +1,110 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { archive, reviews, sources, repo, revision, sourceZip, guide } from '../../lib/research/edition.mjs';
+import { formatSize } from '../../lib/research/files.mjs';
+import '../../styles/research-downloads.css';
+
+const volumes = ['Studies', 'Data', 'Replays'].map(name => ({
+  name, size: archive.filter(item => item.volume === name).reduce((n, item) => n + item.size, 0),
+}));
+const sourceCount = Object.keys(sources).length.toLocaleString('en-US');
+const collections = [
+  ['sets', 'Review sets', reviews.length], ['archive', 'Neuron archive', archive.length],
+  ['source', 'Source files', sourceCount],
+];
+---
+<Layout pageTitle="Research Downloads" subtitle="" description="Review simulation methods, datasets, code and tests by laboratory. Download study files from Single-Neuron Control or the complete public source snapshot.">
+  <div class="research" data-revision={revision} id="research">
+    <aside>
+      <nav aria-label="Download collections">
+        <h2>Collections</h2>
+        {collections.map(([id, title, count]) => (
+          <a href={'#' + id} aria-current={id === 'sets' ? 'location' : undefined}>{title} <span>{count}</span></a>
+        ))}
+      </nav>
+      <section class="edition">
+        <h2>Review edition</h2>
+        <p>24 December 2026 · <a href={repo + '/tree/' + revision}>{revision.slice(0, 8)}</a></p>
+        <a class="paper-link" href={sourceZip}>Site source ZIP <span>1.50 GB</span></a>
+        <a class="paper-link" href={guide} download="Research-Downloads.html">Offline guide <span>6.3 MB</span></a>
+        <p>The guide includes all {reviews.length} review sets. The archive and full source require a connection.</p>
+      </section>
+    </aside>
+    <div class="catalogue">
+      <div id="sets" data-view>
+        <h2>Review sets by laboratory</h2>
+        <p>Each ZIP contains a reading guide, selected project files and checksums. Use the full site source to run the code with its dependencies.</p>
+      </div>
+      <div id="archive" data-view hidden>
+        <h2>Single-Neuron Control archive</h2>
+        <p>Browse the 15 December 2026 collection. Download one file below or choose a volume. Your browser joins the parts and checks each file against its published SHA-256.</p>
+        <div class="volumes">
+          {volumes.map(v => <button data-volume={v.name}>{v.name} ZIP · {formatSize(v.size)}</button>)}
+        </div>
+        <p class="fine">Volume sizes are approximate. Large ZIPs need extra memory. To extract all 97 files locally, download the <a href={sourceZip}>site source ZIP</a> and the <a download href="/research-downloads/rebuild_archive.py">Python script</a>. Run <code>python rebuild_archive.py source.zip new-folder</code> with the downloaded ZIP’s filename.</p>
+        <details>
+          <summary>How does the two-cell test work?</summary>
+          <p>Keep the same two cells and the interface in place. An exact trial requires the requested pattern and no spikes from monitored bystanders. Here are the eight invented trials from the <a href="/simulations/neuron-selectivity/methods/#trials">scoring example</a>.</p>
+          <div class="requests">
+            {['Neither', 'A only', 'B only', 'Both'].map((label, i) => (
+              <div><span>{['00','10','01','11'][i]}</span>{label}<em>{i ? '1 of 2' : '2 of 2'} exact</em></div>
+            ))}
+          </div>
+          <p>When A alone was requested, A and B fired together once. That trial failed. The <a href="/simulations/neuron-selectivity/methods/relay/">optical relay example</a> shows why different errors can produce the same observation.</p>
+          <p>Compare the <a href="/simulations/neuron-selectivity/control/">control study</a> with the <a href="/simulations/neuron-selectivity/interference/">interference update</a>. A target-only check can miss a bystander spike. The <a href="/simulations/neuron-selectivity/verification/phase-2/">human spike study</a> uses single-cell recordings and cannot establish selectivity across neighboring cells.</p>
+        </details>
+      </div>
+      <div id="source" data-view hidden>
+        <h2>Repository files</h2>
+        <p>Search the {sourceCount} paths in <a href={repo + '/tree/' + revision}>revision {revision.slice(0, 8)}</a>. Some large studies are stored in parts. Choose the <a href="#archive">neuron archive</a> to get the joined files.</p>
+      </div>
+      <noscript>All review ZIPs are available below. JavaScript enables search, CSV export and individual downloads from the <a href="/simulations/neuron-selectivity/methods/#archive">neuron archive</a>.</noscript>
+      <div class="filters" hidden>
+        <input type="search" placeholder="Search labs, topics or files" aria-label="Search collection" />
+        <select aria-label="Filter collection"></select>
+        <button data-clear>Clear</button><button data-export>Index CSV</button>
+      </div>
+      <div class="progress" hidden>
+        <span role="status"></span><button data-cancel>Cancel</button>
+      </div>
+      <p class="fine count" role="status" data-count></p>
+      <ul role="list" class="records" data-reviews>
+        {reviews.map(item => (
+          <li>
+            <div>
+              <h3><a href={item.href}>{item.title}</a></h3>
+              <p>{item.desc}</p>
+              <div class="links"><a href={item.code}>Start reading</a>
+                <details>
+                  <summary>{item.paths.length} files &amp; checksum</summary>
+                  <div><code>SHA-256 · {item.hash}</code>
+                    {item.paths.map(path => <a href={repo + '/blob/' + revision + '/' + path}>{path}</a>)}
+                  </div>
+                </details>
+              </div>
+            </div>
+            <a class="paper-link" href={'/research-downloads/' + item.name} download={item.name} aria-label={'Download ' + item.title + ' review ZIP'}>Review ZIP <span>{formatSize(item.size)}</span></a>
+          </li>
+        ))}
+      </ul>
+      <ul role="list" class="records files" data-files hidden></ul>
+      <button data-more hidden>Show more</button>
+      <details class="notes">
+        <summary>How to reproduce and cite a result</summary>
+        <p>Record the <a href={repo + '/commit/' + revision}>revision</a>, file path, model settings, outcome and denominator. Identify the measured data and the simulated outputs. Include any discrepancies with later analyses.</p>
+        <p>Extract the full source ZIP, read the <a href={repo + '/blob/' + revision + '/README.md'}>README</a> and install dependencies. For a short check using Node.js 24, run the following from the project root.</p>
+        <code>npm ci --ignore-scripts</code>
+        <code>node --test tests/neuron-methods.mjs tests/optical-relay.mjs</code>
+        <p>Set <code>VERIFY_NEURON_ARCHIVE=1</code> in your environment to check the archive hashes too. These tests check software behavior. Biological claims require independent evidence.</p>
+      </details>
+      <details class="notes">
+        <summary>What does this edition cover?</summary>
+        <p>The snapshot includes tracked code, documentation, tests, datasets and media. The live site may change. External recordings, installed dependencies, private work and repository history are outside this snapshot. See individual licenses, attribution and source terms before reuse.</p>
+      </details>
+    </div>
+    <script is:inline type="application/json" id="review-index" set:html={JSON.stringify({reviews,archive}).replaceAll('<','\\u003c')}></script>
+  </div>
+</Layout>
+<script>
+  import '../../lib/research/directory.js';
+</script>
