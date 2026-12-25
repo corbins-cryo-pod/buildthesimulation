@@ -1,0 +1,30 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import '../../../styles/company-brief.css';
+import '../../../lib/tactile-nerve/lab.css';
+import body from '../../../lib/tactile-nerve/lab.html?raw';
+---
+<Layout pageTitle="Tactile Nerve Laboratory" description="Explore the human median nerve, individual tactile fibers and their simulated spike trains. Compare human microneurography recordings and test a readout model." wide compactHeader>
+  <div id="tactile-lab" set:html={body}></div>
+  <noscript>Enable JavaScript for axon playback and the single-unit recordings.</noscript>
+  <script>
+    import '../../../lib/tactile-nerve/physiology.js';
+    import '../../../lib/tactile-nerve/skin.js';
+    import '../../../lib/tactile-nerve/nerve.js';
+    import '../../../lib/tactile-nerve/human.js';
+    import '../../../lib/tactile-nerve/channels.js';
+    import '../../../lib/tactile-nerve/lab.js';
+    import fingertip from '../../../lib/tactile-nerve/fingertip.json';
+    import examples from '../../../lib/tactile-nerve/recordings.json';
+    fetch('/innervation/nerve.json')
+      .then(response => {
+        if (!response.ok) throw new Error('Missing traced section');
+        return response.json();
+      })
+      .then(section => window.startTactileLab(section, examples, fingertip))
+      .catch(error => {
+        console.error(error);
+        document.querySelector('#tn-load').textContent = 'Unable to open the specimen. Reload to retry.';
+      });
+  </script>
+</Layout>

@@ -1,0 +1,142 @@
+<article class="company-brief">
+  <div class="brief-edition"><a href="/simulations/">Simulation Laboratory <span>/</span> Sensory prostheses</a><span>Human median nerve &nbsp; / &nbsp; Aβ touch fibers</span></div>
+  <header class="brief-cover"><div class="brief-cover-grid">
+    <div class="brief-title-block">
+      <h1 class="brief-name">Tactile Nerve Laboratory</h1>
+      <p class="brief-deck">Follow a touch from the fingertip to a single axon. Compare the impulse trains that carry pressure, movement and vibration.</p>
+    </div>
+    <aside class="brief-company" aria-label="Specimen">
+      <dl class="brief-facts">
+        <div><dt>Section</dt><dd>Proximal median nerve</dd></div>
+        <div><dt>Traced</dt><dd id="tn-profiles">Fascicle outlines</dd></div>
+        <div><dt>Modeled</dt><dd id="tn-modeled">Tactile axons</dd></div>
+      </dl>
+      <a href="#human" class="brief-official">Human recordings <span aria-hidden="true">↓</span></a>
+    </aside>
+  </div></header>
+</article>
+<nav class="tn-index" aria-label="In this laboratory">
+  <a href="#pathway"><i>01</i> Nerve &amp; spikes</a><a href="#endings"><i>02</i> Sensory endings</a><a href="#human"><i>03</i> Human recordings</a><a href="#channels"><i>04</i> Channels</a><a href="#evidence"><i>05</i> Methods</a>
+</nav>
+<div id="tn-load" role="status">Preparing the median nerve…</div>
+<section id="pathway">
+  <div class="tn-heading"><h2>From touch to spikes</h2><div class="tn-tools"><button id="tn-reset">Reset</button><button id="tn-expand">Expand ↗</button><button id="tn-save">Export trial ↓</button></div></div>
+  <div class="tn-work">
+    <div class="tn-controls">
+      <label>Touch <select id="tn-stim" aria-label="Touch stimulus"></select></label>
+      <label>Strength <input type="range" id="tn-amp" min="0" max="1.5" step=".05" value="1"><output id="tn-av">1.00</output></label>
+      <label><span id="tn-speedlabel">Speed</span><input type="range" min=".5" max="1.5" id="tn-speed" step=".05" value="1"><output id="tn-sv">1×</output></label>
+      <label id="tn-dirbox" hidden>Direction <select id="tn-dir"><option>0°</option><option>45°</option><option>90°</option><option>135°</option><option>180°</option><option>225°</option><option>270°</option><option>315°</option></select></label>
+      <label>Axons <select id="tn-count"><option>128</option><option selected>512</option><option>2048</option></select></label>
+      <label>Path <select id="tn-dist"><option value="100">10 cm</option><option value="200" selected>20 cm</option><option value="400">40 cm</option><option value="600">60 cm</option></select></label>
+    </div>
+    <a class="tn-summary" href="#channels"><span id="tn-trialcount"></span><span id="tn-contactcount"></span><span>Inspect channels ↓</span></a>
+    <div class="tn-grid">
+      <div class="tn-view">
+        <div class="tn-bar"><div class="tn-options" id="tn-views"><button data-view="cut" aria-pressed="true">Cutaway</button><button data-view="face">Section</button><button data-view="bundle">Fascicle</button><button data-view="axon">Axon</button></div>
+          <div class="tn-options"><button id="tn-out" aria-label="Zoom out">−</button><button id="tn-in" aria-label="Zoom in">+</button><button id="tn-home" aria-label="Reset view" title="Fit view">⤢</button></div>
+        </div>
+        <div class="tn-scene">
+          <canvas id="tn-nerve" tabindex="0" data-bts-preserve-backdrop aria-label="Nerve section. Select a colored fiber or use left and right arrows to change axons."></canvas>
+          <div id="tn-hovertip" hidden></div>
+          <div class="tn-caption"><span id="tn-viewdesc"></span><span id="tn-now"></span></div>
+        </div>
+      </div>
+      <div class="tn-traces">
+        <div class="tn-bar"><span class="tn-kicker">Simulated traces</span><div id="tn-modes" class="tn-options"><button data-mode="units" aria-pressed="true">Units</button><button data-mode="raster">Raster</button><button data-mode="zoom">Detail</button></div></div>
+        <div class="tn-chart"><canvas id="tn-plot" tabindex="0" aria-label="Simulated recordings. Select a row or use arrow keys to change fiber."></canvas></div>
+        <div class="tn-row"><span id="tn-plotdesc"></span><button id="tn-pin">Pin fiber</button></div>
+      </div>
+    </div>
+    <div class="tn-clock">
+      <button class="tn-solid" id="tn-play">Play</button><button id="tn-rewind" aria-label="Rewind to start" title="Rewind">↺</button>
+      <output id="tn-t">0 ms</output><input id="tn-clock" aria-label="Time in milliseconds" type="range" min="0" max="1200" step=".1" value="150">
+      <select aria-label="Playback speed" id="tn-playrate"><option value=".005">1/200×</option><option value=".025">1/40×</option><option value=".1" selected>1/10×</option><option value=".5">1/2×</option><option value="1">1×</option></select>
+      <button id="tn-prev" aria-label="Previous spike">‹</button><button id="tn-next" aria-label="Next spike">Next<span> spike</span> ›</button>
+    </div>
+    <div class="tn-focus">
+      <div class="tn-focusid"><span class="tn-kicker">Selected fiber</span><div class="tn-tools"><label for="tn-id">#</label><input id="tn-id" type="number" value="1" min="1" max="512" aria-label="Axon number"><select id="tn-fasc" aria-label="Selected fascicle"></select></div></div>
+      <div><span class="tn-kicker">Ending</span><div id="tn-ending"></div></div>
+      <div><span class="tn-kicker">Diameter</span><div id="tn-diameter"></div></div>
+      <div><span class="tn-kicker">Speed</span><div id="tn-vel"></div></div>
+      <div><span class="tn-kicker">Delay</span><div id="tn-delay"></div></div>
+      <div><span class="tn-kicker">Spikes / trial</span><div id="tn-spikes"></div></div>
+      <div><span class="tn-kicker">Mean rate</span><div id="tn-rate"></div></div>
+    </div>
+    <div id="tn-legend"></div>
+  </div>
+  <div class="tn-foot"><span id="tn-help"></span><a href="#endings">Explore the selected ending ↓</a></div>
+</section>
+<section id="endings">
+  <div class="tn-heading"><h2>Where a signal begins</h2><a href="#pathway">Return to the nerve ↑</a></div>
+  <div class="tn-split">
+    <figure><div id="tn-skin"></div><figcaption>Glabrous skin, schematic. Select an ending to find its axon and compare the response under the same stimulus. Structures are enlarged independently.</figcaption></figure>
+    <div>
+      <div class="tn-picks" id="tn-types"></div>
+      <h3 id="tn-name"></h3><p id="tn-bio"></p>
+      <div class="tn-field">
+        <canvas tabindex="0" id="tn-pad" aria-label="Normalized fingertip patch. Tap to position the stimulus, or use the arrow keys."></canvas>
+        <div><span class="tn-kicker">Receptive field</span><p id="tn-fieldinfo"></p><div class="tn-tools"><button id="tn-target">Touch this field</button><button id="tn-center">Center</button></div></div>
+      </div>
+      <canvas id="tn-single" aria-label="Spike train for this fiber in the current trial"></canvas>
+      <div class="tn-row"><small id="tn-singleinfo"></small><button id="tn-demo">Try example</button></div>
+    </div>
+  </div>
+  <details id="tn-family"><summary>Compare other peripheral fiber types</summary>
+    <p>These sketches compare representative diameters, myelin and travel times along the selected path. Only cutaneous Aβ fibers enter the simulation above. The real median nerve also carries motor, proprioceptive and other signals.</p>
+    <div id="tn-familyrows"></div>
+    <small>Illustrative values within broad <a href="https://www.nysora.com/regional-anesthesia/topics/anatomy/histology-peripheral-nerves-light-microscopy/">published ranges</a>. The circles share a diameter scale. Dark rings indicate myelin. B fibers are included for classification, outside the modeled nerve sample.</small>
+  </details>
+</section>
+<section id="human">
+  <div class="tn-heading"><h2>Human recordings</h2><button id="tn-savehuman">Export CSV ↓</button></div>
+  <p class="tn-intro" id="tn-realintro"></p>
+  <div class="tn-work">
+    <div class="tn-controls">
+      <div class="tn-options" role="group" aria-label="Recording site"><button id="tn-tip">Fingertip</button><button id="tn-arm">Forearm</button></div>
+      <label id="tn-unitbox"><span id="tn-unitlabel">Unit</span><select id="tn-realunit"></select></label>
+      <label>Display <select id="tn-realview"><option value="raster">Spike times</option><option value="isi">Instantaneous rate</option></select></label>
+      <span id="tn-realn"></span>
+    </div>
+    <canvas id="tn-realplot" tabindex="0" aria-describedby="tn-realkeys"></canvas>
+    <div class="tn-clock tn-record">
+      <button id="tn-realplay" class="tn-solid">Play</button>
+      <output id="tn-realt">0.00 s</output>
+      <input id="tn-realseek" aria-label="Recording position in milliseconds" type="range" min="0" step=".1" max="8000" value="0">
+      <button id="tn-realprev" aria-label="Previous measured spike">‹</button><button id="tn-realnext" aria-label="Next measured spike">›</button>
+      <span id="tn-realisi"></span>
+    </div>
+  </div>
+  <div class="tn-foot" id="tn-realkeys"><span>Pick a row or spike. ↑ ↓ change rows. ← → step through spikes.</span><span id="tn-reallegend"></span></div>
+  <p id="tn-realnote"></p>
+  <small id="tn-credit"></small>
+</section>
+<section id="channels">
+  <div class="tn-heading"><h2>How many channels?</h2><a href="#pathway">Inspect the axons ↑</a></div>
+  <p class="tn-intro">Each colored fiber has its own identity. A recording contact can pick up several of them. Change the number of contacts to see which spike trains would mix in a simple readout.</p>
+  <div class="tn-work">
+    <div class="tn-controls"><label>Recording contacts <select id="tn-nchan"><option>8</option><option selected>32</option><option>128</option><option>512</option><option>2048</option><option value="ideal">One per axon</option></select></label><label>Inspect <select id="tn-ch"></select></label><button id="tn-findchan">Find selected fiber</button></div>
+    <div id="tn-nums" class="tn-focus"></div>
+    <canvas id="tn-mix" aria-label="An idealized mixed recording above individual source rasters. Select a fiber row to inspect it."></canvas>
+    <div class="tn-row"><span id="tn-mixlabel"></span><button id="tn-more">More fibers ›</button></div>
+  </div>
+  <p>Each simulated axon maps to the nearest contact on a square grid over the section. Ideal readout assigns a private contact to every axon. A single-source contact has exactly one assigned axon, even when other fibers are quiet. Mixed channels add the assigned spike templates with equal weight.</p>
+  <p>Independent stimulation is untested here. It would require selectively driving each target and combinations of targets while monitoring unwanted spikes. The count of active fibers alone cannot establish that capability.</p>
+</section>
+<section id="evidence">
+  <div class="tn-heading"><h2>Methods &amp; evidence</h2><a href="/simulations/biohybrid-innervation/#tissue">Original section ↗</a></div>
+  <div class="tn-split">
+    <div><h3>One nerve, two scales</h3><p>We use the site's hand-traced outlines of the proximal median nerve and twelve selected fascicular profiles. The outer connective tissue is the epineurium. Perineurium surrounds each fascicle, and endoneurium separates its fibers. Only the section geometry comes from this specimen. Fiber positions, class assignments, longitudinal shape and receptive fields are synthetic.</p>
+    <p>Colored markers are enlarged for selection. Each type has an equal share for comparison. The specimen is a mixed nerve, and these sampled fibers do not estimate its population. At axon scale the sheath gaps illustrate nodes of Ranvier. The drawing compresses path length and omits most nodes.</p>
+    <p>Section adapted from <a href="https://doi.org/10.3389/fnins.2016.00286">Delgado-Martínez et al., 2016, Fig. 9A</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Profiles were traced, smoothed, scaled from the 1 mm bar and extruded for display.</p>
+    <p>See also <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3811145/">Abraira &amp; Ginty on touch receptors</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/14730306/">Johansson &amp; Birznieks on first-spike timing</a>.</p></div>
+    <div><h3>How to read the traces</h3><p>The 1.2-second fingertip trials use a seeded response model. Contact begins at 120 ms. Pressure favors sustained SA1 activity. Rapid changes recruit FA1 and FA2. Stretch depends on orientation. A moving edge crosses the chosen point at 500 ms. Vibration uses probabilistic cycle skipping. Strength and patch coordinates are relative units.</p>
+    <p>Select a colored fiber or a trace row, then choose Axon and press Play to follow an impulse in slow motion. Pin a fiber in Units to keep its row visible while selecting others.</p>
+    <p>Arrival time equals the emission time plus path length divided by conduction speed. Each arrival adds a normalized biphasic template to the trace. A glow lingers for 20 ms so individual events stay visible. Use Detail to see the waveform around a spike.</p>
+    <p>The model illustrates response patterns. It has no fitted voltage amplitudes, electrode field solution, spontaneous activity, central processing or validated light-to-spike transfer. The human recordings are independent examples.</p>
+    <details><summary>Model parameters &amp; studies</summary><div id="tn-references"></div></details></div>
+  </div>
+  <nav class="tn-links" aria-label="Related laboratories">
+    <a href="/simulations/biohybrid-innervation/">90-day innervation ↗</a><a href="/simulations/biohybrid-interface/">Biohybrid interface ↗</a><a href="/sim/">Electrode sandbox ↗</a><a href="/simulations/nerve-regeneration/">Nerve regeneration ↗</a><a href="/simulations/retinal-implant/">Vision Laboratory ↗</a>
+  </nav>
+</section>

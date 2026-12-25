@@ -65,9 +65,19 @@ export const simulationIndexGroups = [
   },
   {
     id: "sensory-prostheses",
-    navLabel: "Vision & hearing",
-    title: "Simulate vision and hearing",
+    navLabel: "Vision, hearing & touch",
+    title: "Simulate vision, hearing and touch",
     entries: [
+      {
+        title: "Tactile Nerve Laboratory",
+        href: "/simulations/tactile-nerve/",
+        desc: "Select a fiber in a traced median nerve, follow its response to touch and compare human single-unit recordings.",
+        sections: [
+          { title: "Receptor anatomy", href: "/simulations/tactile-nerve/#endings" },
+          { title: "Human recordings", href: "/simulations/tactile-nerve/#human" },
+          { title: "Recording channels", href: "/simulations/tactile-nerve/#channels" }
+        ]
+      },
       {
         title: "Vision Laboratory",
         href: "/simulations/retinal-implant/",
