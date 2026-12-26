@@ -1,0 +1,123 @@
+<section id="instrument-plate" class="pd" aria-label="Science biohybrid implant model and timing experiment">
+  <header>
+    <span>Fig. 1 &nbsp; / &nbsp; Interactive reconstruction</span>
+    <h2>From light to dopamine</h2>
+    <p>Rotate the mesh, follow a single axon, then see which part of the putamen a group of grafted cells might reach.</p>
+  </header>
+  <div class="paper">
+    <div class="views" role="group" aria-label="Model scale">
+      <button data-view="mesh" aria-pressed="true">Implant</button>
+      <button data-view="cell" aria-pressed="false">Graft neuron</button>
+      <button data-view="map" aria-pressed="false">Putamen</button>
+    </div>
+    <div class="stage" tabindex="0" role="group" aria-label="Rotatable model. Drag or use arrow keys to rotate. Use plus and minus for zoom.">
+      <img data-poster src="/models/registry-plates/BTSD-IMBCI-00SCBH-03.webp" alt="Mesh segment with gold traces, projecting neurites and light emitters" width="720" height="460"/>
+      <canvas hidden data-gl aria-label="Three-dimensional reconstruction of a segment of cylindrical mesh"></canvas>
+      <canvas hidden data-art aria-label="Rotatable detail of the graft or its innervation fields"></canvas>
+      <span class="ruler" hidden></span>
+    </div>
+    <div class="toolbar">
+      <span data-tip>Drag to rotate</span>
+      <button data-run>Replay burst</button>
+      <button data-cut aria-pressed="false">Cutaway</button>
+      <button data-minus aria-label="Zoom out">−</button><button data-plus aria-label="Zoom in">+</button>
+      <button data-home>Reset view</button>
+      <button data-save>Save GLB</button>
+    </div>
+    <div data-spatial hidden>
+      <div class="views" role="group" aria-label="Target territory">
+        <button data-band="0" aria-pressed="false">Leg</button>
+        <button data-band="1" aria-pressed="true">Arm</button>
+        <button data-band="2" aria-pressed="false">Face</button>
+      </div>
+      <div class="ranges">
+        <label>Axonal field radius <output data-for="radius">2.5 mm</output><input name="radius" type="range" min="2" max="3" step=".1" value="2.5"/></label>
+        <label>Vertical spacing <output data-for="spacing">4 mm</output><input name="spacing" type="range" min="3" max="5" step=".1" value="4"/></label>
+      </div>
+      <p data-geometry></p>
+    </div>
+    <p data-caption aria-live="polite">Reconstruction of a 2.16 mm segment at a nominal 0.5 mm diameter. Turquoise dots mark microLEDs, violet dots mark electrodes and fine branches represent neurites. Lattice spacing and wiring are inferred.</p>
+  </div>
+  <section id="dopamine-timing">
+    <header>
+      <span>Fig. 2 &nbsp; / &nbsp; Timing experiment</span>
+      <h2>Which movement gets reinforced?</h2>
+      <p>Suppose a fast, accurate reach has just qualified for stimulation. Compare a timed burst with the same burst sent late, or leave the graft firing on its own.</p>
+    </header>
+    <div class="paper">
+      <div class="views" role="group" aria-label="Timing presets">
+        <button data-mode="timed" aria-pressed="true">Timed burst</button>
+        <button data-mode="late" aria-pressed="false">Late burst</button>
+        <button data-mode="passive" aria-pressed="false">Passive graft</button>
+      </div>
+      <div class="readouts" aria-live="polite">
+        <span>First rise <strong data-rise>—</strong></span>
+        <span>Window <strong data-window>—</strong></span>
+        <span>Area in window <strong data-fraction>—</strong></span>
+      </div>
+      <canvas data-graph role="img" aria-label="Extra dopamine above tonic baseline and its overlap with the assumed plasticity window"></canvas>
+      <div class="play">
+        <button data-replay>Replay</button>
+        <input name="cursor" aria-label="Time after movement onset in milliseconds" type="range" min="-250" max="3250" step="5" value="500"/>
+        <output data-clock>500 ms</output>
+      </div>
+      <div class="ranges">
+        <label>Command delay <output data-for="command"></output><input type="range" name="command" min="0" max="2450" step="25" value="200"/></label>
+        <label>Firing bout <output data-for="duration"></output><input type="range" name="duration" min="300" max="500" step="25" value="400"/></label>
+        <label>Clearance half-life <output data-for="halfLife"></output><input type="range" name="halfLife" min="100" max="200" step="10" value="150"/></label>
+        <label>Cortical input <output data-for="input"></output><input type="range" name="input" min="-200" max="200" step="25" value="0"/></label>
+      </div>
+      <p data-interpret></p>
+      <div class="toolbar">
+        <button data-reset>Restore defaults</button>
+        <button data-csv>Download trace CSV</button>
+        <a href="#model-assumptions">Equations and assumptions</a>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to rotate the mesh and run the timing experiment. The report and the model assumptions follow below.</noscript>
+  </section>
+</section>
+<script type="module" is:inline src="/models/science-parkinsons/viewer.mjs"></script>
+<style>
+  .pd {margin:22px 0 32px;scroll-margin-top:22px;min-width:0}
+  .pd [hidden]{display:none!important}
+  .pd header{margin:24px 0 15px}
+  .pd header>span{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  .pd h2{font:normal var(--title-section,34px)/1.08 var(--font-heading,Georgia);margin:7px 0}
+  .pd p{line-height:1.5;margin:6px 0}
+  .paper{color:#222e2c;background:#f8f6ee;border:1px solid #aea99c;font:15px/1.45 var(--font-body,Georgia);color-scheme:light}
+  .paper button,.paper input{color:inherit;cursor:pointer;font:inherit;accent-color:#17685f}
+  .paper button{background:transparent;border:1px solid #adae9f;min-height:35px;padding:5px 11px;border-radius:0}
+  .paper button:hover{background:#e5e6d9}
+  .paper button[aria-pressed=true],.paper button[data-replay]{color:#fff;background:#214942}
+  .paper :focus-visible{outline:3px solid #b3511b;outline-offset:-3px}
+  .views{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #b5b7aa}
+  .views button{border:0;padding:11px 3px;line-height:1.2}
+  .views button+button{border-left:1px solid #b5b7aa}
+  .stage{position:relative;height:clamp(345px,48vw,425px);cursor:grab;touch-action:none;overflow:hidden}
+  .stage:active{cursor:grabbing}
+  .stage canvas,.stage img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;user-select:none;pointer-events:none}
+  .ruler{position:absolute;bottom:10px;right:15px;border-bottom:2px solid #223633;padding-bottom:3px;text-align:center;font-size:12px;white-space:nowrap}
+  .toolbar,.play{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #c4c3b6;padding:10px 14px;font-size:14px}
+  .toolbar>span{margin-right:auto;font-style:italic}
+  .toolbar a{color:inherit;margin-left:auto;font-style:italic}
+  .toolbar button{min-width:34px}
+  .paper p{font-size:14px;line-height:1.5;margin:0;padding:12px 16px;border-top:1px solid #c4c3b6}
+  .readouts{display:grid;grid-template-columns:1fr 1.24fr 1fr;text-align:center;margin:15px 0 7px;font-size:13px}
+  .readouts span+span{border-left:1px solid #bbb9a9}
+  .readouts strong{display:block;font-weight:400;font-size:clamp(16px,2.4vw,23px);color:#174f48;font-variant-numeric:tabular-nums}
+  .paper canvas[data-graph]{display:block;width:100%;height:210px}
+  .play input{flex:1;min-width:50px}
+  .play output{min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+  .ranges{display:grid;grid-template-columns:1fr 1fr;gap:13px 28px;padding:12px 16px;border-top:1px solid #c4c3b6}
+  .ranges label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;gap:3px}
+  .ranges input{grid-column:span 2;width:100%;margin:0;height:24px}
+  .ranges output{color:#16584f;font-variant-numeric:tabular-nums}
+  @media(max-width:580px){
+    .paper{font-size:13px}.toolbar{padding:8px;gap:4px;font-size:12px}.toolbar button{padding:4px 7px}
+    .toolbar a{margin:4px auto}.toolbar>span{width:100%}.ranges{grid-template-columns:1fr;padding:10px 12px;gap:6px}
+    .readouts{font-size:11px}.readouts strong{font-size:15px}.paper p{padding:10px 12px;font-size:13px}
+    .play{padding:8px}.views button{font-size:13px}
+  }
+  @media print{.toolbar,.play,.ranges,.views{display:none}.pd header{break-after:avoid}.paper{break-inside:avoid}}
+</style>

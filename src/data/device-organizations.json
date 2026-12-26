@@ -1878,5 +1878,16 @@
   "source": "https://www.neuropixels.org/probe2-0",
   "note": "Production probe; distinct from the 2021 multi-laboratory alpha hardware.",
   "relatedOrganizations": []
+ },
+ "220-science-biohybrid-parkinsons": {
+  "primaryOrganization": "06-science-corporation-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Manufacturer | Science Corporation, Alameda, California |",
+   "| Origin | Science biohybrid program. Alan R. Mardinly authored the December 2026 white paper. |"
+  ],
+  "source": "https://science.xyz/news/biohybrid-parkinsons/",
+  "note": "Science identifies Parkinson’s as its first indication for an optically controlled dopamine graft.",
+  "relatedOrganizations": []
  }
 }

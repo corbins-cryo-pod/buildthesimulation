@@ -2,7 +2,7 @@
 title: "Science Corporation (company brief)"
 order: 6
 pubDate: 2026-02-02
-updatedDate: 2026-11-22
+updatedDate: 2026-12-26
 lastVerified: 2026-11-22
 description: "Science Corporation’s BCI work with an emphasis on its biohybrid neural interface concept (neurons-as-the-interface), plus its PRIMA retinal prosthesis program."
 region: "American"
@@ -30,6 +30,10 @@ They are best known publicly for two efforts:
   - <https://science.xyz/company/>
 - *Clinical posture:* Science describes itself as a clinical-stage medical technology company with “dozens of patients in six countries” enrolled in ongoing clinical studies.
   - <https://science.xyz/company/>
+
+### Parkinson’s disease and timed dopamine release
+
+On [December 15, 2026](https://science.xyz/news/biohybrid-parkinsons/), Science named Parkinson’s disease as the first indication for its biohybrid program. The proposed implant combines a mesh of microLEDs with dopamine-producing neurons in the putamen. The researchers want to find out whether a burst of dopamine timed to a successful movement improves later repetitions. The [device report and interactive model](/devices/220-science-biohybrid-parkinsons/) follow the path from light to a graft neuron’s axon terminals and compare early and late bursts.
 
 ### The big idea: biohybrid neural interfaces (neurons as the interface)
 
@@ -131,4 +135,7 @@ But the credibility hinge is the same as always: can they make it *reliable, saf
 
 ### Device entries
 
+- [Science biohybrid implant for Parkinson’s disease](/devices/220-science-biohybrid-parkinsons/)
+- [Science biohybrid cortical microwell implant](/devices/20-science-biohybrid-cortical-engraftment-microwell/)
+- [Science embedded-neuron architecture](/devices/21-science-biohybrid-neuronal-embedded-penetrating-probe/)
 - [Science PRIMA subretinal photovoltaic implant](/devices/177-science-prima-subretinal-photovoltaic-implant/)

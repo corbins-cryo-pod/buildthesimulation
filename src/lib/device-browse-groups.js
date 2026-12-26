@@ -18,7 +18,7 @@ const placements = {
   depth: [100],
   vascular: [120, 187],
   spinal: [28, 182], // Mixed cortical/spinal systems stay in one browse location.
-  biohybrid: [20, 21],
+  biohybrid: [20, 21, 220],
   other: [30, 31, 81, 132, 191, 196, 209],
 };
 const explicit = new Map(Object.entries(placements).flatMap(([id, orders]) => orders.map(order => [order, id])));

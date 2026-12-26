@@ -1,4 +1,5 @@
 ---
+import ScienceParkinsons from "../../components/ScienceParkinsons.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection, render } from "astro:content";
 import RecordingExplorer from "../../components/recordings/RecordingExplorer.jsx";
@@ -27,6 +28,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
+const isParkinsons = entry.data.device_id === "BTSD-IMBCI-00SCBH-03";
 const apps = (await getCollection("applications"))
   .filter((a) => !a.data.draft && a.data.devices.includes(entry.slug))
   .sort((a, b) => a.data.order - b.data.order);
@@ -55,12 +57,12 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 <Layout pageTitle="Devices" subtitle={subtitle} description={entry.data.description}>
   <article class="post">
     <header class="postHead">
-      <div class="kicker">Catalog specification sheet - {entry.data.modality}</div>
+      <div class="kicker">{isParkinsons ? <><a href="/companies/06-science-corporation-company-brief/">Science Corporation</a> · Biohybrid interfaces</> : `Catalog specification sheet - ${entry.data.modality}`}</div>
       <h2 class="title">{titleNoPrefix}</h2>
 
-      <p class="siteLink"><a class="siteBtn" href={`/simulations/foundry/atlas/#device=${encodeURIComponent(entry.slug)}`}>Manufacturing workflow →</a></p>
+      {isParkinsons ? <p class="pd-intro">A light-emitting mesh carries dopamine-producing neurons into the motor putamen. Science wants to test whether a burst timed to a successful movement can improve the next attempt. The program is preclinical.</p> : <p class="siteLink"><a class="siteBtn" href={`/simulations/foundry/atlas/#device=${encodeURIComponent(entry.slug)}`}>Manufacturing workflow →</a></p>}
 
-      {entry.data.website ? (
+      {isParkinsons ? <p class="siteLink"><a class="siteBtn" href="#the-next-reach">Read the report ↓</a><a class="siteBtn" href="#identity">Specifications ↓</a><a class="siteBtn" href="#dopamine-timing">Timing experiment ↓</a><a class="siteBtn" href="https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf">Science white paper ↗</a></p> : entry.data.website ? (
         <p class="siteLink">
           <a class="siteBtn" href={entry.data.website} target="_blank" rel="noopener noreferrer">Primary source →</a>
         </p>
@@ -68,6 +70,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     </header>
 
+    {isParkinsons && <ScienceParkinsons />}
     {photo && <DevicePhotoGallery photo={photo} title={titleNoPrefix} deviceId={entry.data.device_id} />}
     {photoReference && <aside class="photoReference" aria-label="Implant photograph reference">
       <p><a href={`/devices/${photoReference.slug}/#implant-photographs`}>See implant photographs: {photoReference.title} →</a></p>
@@ -81,7 +84,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
         <div><dt>Interface</dt><dd>{entry.data.interface_class}</dd></div>
         <div><dt>Evidence stage</dt><dd>{entry.data.status}</dd></div>
       </dl>
-      <p>Independent, source-linked catalog sheet. Not a manufacturer-issued datasheet, regulatory decision or instructions for clinical use. Human evidence does not establish approval. Source-specific restrictions, conflicts and missing specifications are retained below.</p>
+      {isParkinsons ? <p>Science announced the Parkinson’s program on December 15, 2026. <a href="https://science.xyz/news/biohybrid-parkinsons/">Program announcement ↗</a></p> : <p>Independent, source-linked catalog sheet. Not a manufacturer-issued datasheet, regulatory decision or instructions for clinical use. Human evidence does not establish approval. Source-specific restrictions, conflicts and missing specifications are retained below.</p>}
     </section>
 
     {family && <section class="familyPanel" aria-label="Device family and version history">
@@ -146,12 +149,14 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </section>
     ) : null}
 
-    <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />
+    {!isParkinsons && <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />}
 
   </article>
 </Layout>
 
 <style>
+  .pd-intro {font-size:1.07em;line-height:1.52;margin:14px 0;}
+  .kicker a,.sheetControl a {color:inherit;}
   .photoReference { margin: 20px 0; padding: 14px 18px; border-inline-start: 1px solid var(--border); }
   .photoReference p { margin: 0; font-size: 14px; line-height: 1.6; }
   .photoReference p + p { margin-top: 8px; color: var(--muted); }

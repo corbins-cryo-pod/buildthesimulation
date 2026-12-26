@@ -5,7 +5,7 @@ import { groupDeviceCardsForBrowsing } from "../lib/device-browse-groups.js";
 import { groupDeviceEntries } from "../lib/device-families.js";
 import { downloadCatalogCsv } from "../lib/catalog-csv.js";
 
-import { hasPlate } from "../lib/registry-plate/records.js";
+import { hasPlate, dedicatedPoster } from "../lib/registry-plate/records.js";
 import { getPicturedEntry } from "../lib/device-photos.js";
 
 type DevicePhoto = {
@@ -341,6 +341,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
           <div class="grid">
             {browseGroups.flatMap(group => group.cards).map(({family, entries, representative: e}: any) => {
               const pictured = getPicturedEntry(entries, e);
+              const poster = dedicatedPoster(e.device_id);
               return (
               <article key={family?.id ?? e.slug} class={`item familyCard ${pictured ? 'has-photo' : ''}`}>
                 {pictured ? <figure class="catalog-photo">
@@ -354,6 +355,12 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                   </figcaption>
                   <p class="catalog-photo-caption">{pictured.photo.caption}</p>
                   {pictured.slug !== e.slug && <p class="pictured-version">Pictured: <a href={`/devices/${pictured.slug}/`}>{pictured.title}</a>. Other family versions differ.</p>}
+                </figure> : poster ? <figure class="catalog-photo">
+                  <a class="catalog-photo-image" href={`/devices/${e.slug}/#instrument-plate`} aria-label={`Open the 3D model of ${e.title}`}>
+                    <img src={poster} width="720" height="460" loading="lazy" decoding="async" alt="Reconstructed mesh segment with microLEDs and grafted cells" />
+                    <span class="photo-hover" aria-hidden="true">Explore the model →</span>
+                  </a>
+                  <figcaption><span>3D reconstruction · mesh detail</span><span class="photo-record">{e.code}</span></figcaption>
                 </figure> : <figure class="catalog-photo catalog-photo-unavailable" aria-label="No verified device photograph available"><div class="catalog-photo-placeholder"><span>DEVICE IMAGE</span><strong>Photograph pending verification</strong><span>{e.code ?? 'REFERENCE RECORD'}</span></div><figcaption><span>Image unavailable · device record retained</span></figcaption></figure>}
                 {family && <div class="familyLabel">{family.title} - {family.kind}</div>}
                 <a class="primaryEntry" href={`/devices/${e.slug}/`}>

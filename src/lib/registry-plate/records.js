@@ -52,9 +52,20 @@ const extras = {
     parts:[['shell','Glass housing','Insulating package around the implanted receiver.'],['caps','End caps','Glass caps carry a tissue-facing interface and opposite return.'],['contacts','Cap electrodes','Ti/Pt/Ti/IrOx contacts on opposite ends.'],['film','ME laminate','Converts the alternating magnetic excitation to electrical energy.'],['magnet','Bias magnet','Sets a static magnetic operating point for the laminate.']],
   },
 };
+// The Parkinson’s viewer couples its own mesh to a time-dependent cell and territory view.
+const dedicated = {
+  'BTSD-IMBCI-00SCBH-03': {
+    id:'BTSD-IMBCI-00SCBH-03', kind:'biohybrid-mesh', name:'Science biohybrid implant for Parkinson’s disease',
+    scope:'Rotatable 0.5 mm mesh segment, graft neuron and proposed putamen territories. Includes a dopamine timing experiment and GLB export.',
+    sources:[primary('Science Corporation','https://science.xyz/news/biohybrid-parkinsons/'),primary('WIRED · dimensions','https://www.wired.com/story/science-corp-living-brain-implant/')],
+    poster:'/models/registry-plates/BTSD-IMBCI-00SCBH-03.webp',
+  },
+};
+export const dedicatedPoster = id => dedicated[id]?.poster;
 export const extraPlateRecords = extras;
-export const hasPlate = id => Boolean(extras[id] || getDeviceModel(id) || id === 'BTSD-ACAD-0015');
+export const hasPlate = id => Boolean(dedicated[id] || extras[id] || getDeviceModel(id) || id === 'BTSD-ACAD-0015');
 export function getPlateRecord(id) {
+  if (dedicated[id]) return dedicated[id];
   if (extras[id]) {const entry=extras[id];return {id,...entry,extra:true,parts:entry.parts.map(([k,n,d])=>[k,n.startsWith('*')||n.endsWith('*')?'*'+n.replace(/^\*+|\*+$/g,'')+'*':n,d])};}
   const np2 = id === 'BTSD-ACAD-0015';
   const m = getDeviceModel(np2 ? 'BTSD-ACAD-0058' : id); if (!m) return null;

@@ -2274,6 +2274,19 @@
    "notes": "Product page shows a participant-using-system photograph; manufacturer copyright retained, no republication license confirmed. No image acquired in this pass.",
    "imageReviewDate": "2026-11-10",
    "followUp": "Acquire a licensed or owner-approved image of the ARC-EX stimulator and electrodes in a later pass."
+  },
+  "BTSD-IMBCI-00SCBH-03": {
+   "title": "Science biohybrid implant for Parkinson’s disease",
+   "order": 220,
+   "url": "https://buildthesimulation.com/devices/220-science-biohybrid-parkinsons/",
+   "status": "pending",
+   "researchStatus": "completed_source_search",
+   "sourceUrl": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+   "candidateAssetUrl": null,
+   "license": null,
+   "notes": "Science supplied a diagram of its proposed mesh. The directory shows our own model rendering, kept distinct from verified hardware photographs.",
+   "imageReviewDate": "2026-12-26",
+   "followUp": "Check for a licensed photograph of the Parkinson’s implant when hardware results are published."
   }
  }
 }

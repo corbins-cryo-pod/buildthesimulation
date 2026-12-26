@@ -1,0 +1,184 @@
+{
+  "220-science-biohybrid-parkinsons": {
+    "configuration": "Investigational Science Parkinson’s mesh and optically responsive dopaminergic graft. Timing and deposit layout are design scenarios.",
+    "claims": [
+      {
+        "field": "physicalSites",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science illustration in MassDevice",
+            "url": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+            "locator": "Implant and magnified mesh"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Mardinly · dopamine control with a biohybrid graft",
+            "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+            "locator": "Box 2, Table 1 and sections 5.2–5.5"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": null,
+        "status": "not-applicable",
+        "sources": [
+          {
+            "title": "Science Corporation",
+            "url": "https://science.xyz/news/biohybrid-parkinsons/",
+            "locator": "Parkinson’s disease program announcement, December 15, 2026"
+          }
+        ],
+        "note": "Optical stimulation of the graft."
+      },
+      {
+        "field": "sitePitchUm",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science illustration in MassDevice",
+            "url": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+            "locator": "Implant and magnified mesh"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science illustration in MassDevice",
+            "url": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+            "locator": "Implant and magnified mesh"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Mullin · WIRED interview",
+            "url": "https://www.wired.com/story/science-corp-living-brain-implant/",
+            "locator": "Implant dimensions and anticipated coverage"
+          }
+        ],
+        "note": "The upper estimate for implant length does not establish a shank length."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Mardinly · dopamine control with a biohybrid graft",
+            "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+            "locator": "Box 2, Table 1 and sections 5.2–5.5"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": null,
+        "status": "not-reported",
+        "sources": [
+          {
+            "title": "Science illustration in MassDevice",
+            "url": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+            "locator": "Implant and magnified mesh"
+          }
+        ]
+      },
+      {
+        "field": "Target tissue",
+        "value": "Posterior motor putamen",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mardinly · dopamine control with a biohybrid graft",
+            "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+            "locator": "Box 2, Table 1 and sections 5.2–5.5"
+          }
+        ]
+      },
+      {
+        "field": "Implant envelope",
+        "value": "Approximately 0.5 mm diameter and up to 20 mm long",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mullin · WIRED interview",
+            "url": "https://www.wired.com/story/science-corp-living-brain-implant/",
+            "locator": "Implant dimensions and anticipated coverage"
+          }
+        ]
+      },
+      {
+        "field": "Proposed release command",
+        "value": "150–300 ms after movement onset",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mardinly · dopamine control with a biohybrid graft",
+            "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+            "locator": "Box 2, Table 1 and sections 5.2–5.5"
+          }
+        ]
+      },
+      {
+        "field": "Proposed firing bout",
+        "value": "300–500 ms",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Mardinly · dopamine control with a biohybrid graft",
+            "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+            "locator": "Box 2, Table 1 and sections 5.2–5.5"
+          }
+        ]
+      },
+      {
+        "field": "Cross-sectional envelope",
+        "value": "Approximately 0.196 mm²",
+        "status": "inferred",
+        "sources": [
+          {
+            "title": "Mullin · WIRED interview",
+            "url": "https://www.wired.com/story/science-corp-living-brain-implant/",
+            "locator": "Implant dimensions and anticipated coverage"
+          }
+        ],
+        "note": "Circular cross section with 0.25 mm radius. The scaffold is porous."
+      }
+    ],
+    "components": [
+      {
+        "name": "Scaffold and hydrogel",
+        "role": "Support the graft beside the emitters."
+      },
+      {
+        "name": "MicroLEDs",
+        "role": "Address light-sensitive graft cells."
+      },
+      {
+        "name": "Graft neurons",
+        "role": "Project axons into the striatum and release dopamine."
+      },
+      {
+        "name": "Electrodes",
+        "role": "Depicted by Science. Their channel count and function remain open."
+      }
+    ]
+  }
+}
