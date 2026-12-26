@@ -77,7 +77,6 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
           <a class={`pill ${pathname.startsWith("/devices/") ? "active" : ""}`} href="/devices/">Devices</a>
           <a class={`pill ${pathname.startsWith("/companies/") ? "active" : ""}`} href="/companies/">Companies &amp; Labs</a>
           <a class={`pill ${pathname.startsWith("/applications/") ? "active" : ""}`} href="/applications/">Applications</a>
-          <a class={`pill ${pathname.startsWith("/research-downloads") ? "active" : ""}`} href="/research-downloads/">Downloads</a>
           <button class="pill discovery-trigger" type="button" data-discovery-trigger aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Search</button>
           <button id="themeToggle" data-theme-toggle class="pill" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">Theme</button>
         </nav>
@@ -87,6 +86,7 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
       <slot />
 
       <footer class="foot">
+        {pathname === "/" && <div><a href="/research-downloads/">Research Downloads</a></div>}
         <span>© {new Date().getFullYear()} buildthesimulation.com</span>
       </footer>
     </main>
