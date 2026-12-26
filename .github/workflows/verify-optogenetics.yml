@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'workbench/optogenetics/**'
-      - 'public/downloads/optogenetics-laboratory.html'
+      - 'public/downloads/optogenetics-laboratory.html.txt'
       - '.github/workflows/verify-optogenetics.yml'
   workflow_dispatch:
 permissions:
@@ -24,4 +24,4 @@ jobs:
       - name: Verify offline HTML matches editable source
         run: |
           python3 workbench/optogenetics/tools/build.py
-          cmp workbench/optogenetics/optogenetics-laboratory.html public/downloads/optogenetics-laboratory.html
+          cmp workbench/optogenetics/optogenetics-laboratory.html public/downloads/optogenetics-laboratory.html.txt

@@ -10,7 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('origin', help='Site origin, e.g. http://localhost:4321')
 args = parser.parse_args()
 url = args.origin.rstrip('/') + '/simulations/optogenetics/'
-offline = Path(__file__).resolve().parents[3] / 'public/downloads/optogenetics-laboratory.html'
+offline = Path(__file__).resolve().parents[3] / 'public/downloads/optogenetics-laboratory.html.txt'
 
 
 def ready(page):
@@ -95,6 +95,7 @@ with sync_playwright() as p:
     calculated = run_short_trial(page)
     with page.expect_download() as download:
         page.click('a[download]')
+    assert download.value.suggested_filename == 'Optogenetics-Laboratory.html', download.value.suggested_filename
     assert download.value.path().read_bytes() == offline.read_bytes()
     standalone = context.new_page()
     standalone.on('pageerror', lambda error: errors.append(str(error)))

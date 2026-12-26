@@ -2,13 +2,13 @@
 
 The [Astro page](../../../src/pages/simulations/optogenetics/index.astro) owns `/simulations/optogenetics/`. It uses the [shared laboratory components](../../../docs/laboratory-ui.md), Vite workers and the same markup, sources, cell data, and verification records as the offline edition. Keep the LAB-PANELS markers in `src/page.html`. A static index at the same route would conflict with Astro.
 
-The standalone download lives outside the simulation viewer publishing pass so it can run without network resources. From the repository root, regenerate it whenever workbench content changes.
+The standalone download lives outside the simulation viewer publishing pass so it can run without network resources. The server delivers the HTML source as plain text to keep CDN scripts out of the offline file. The download link supplies its final .html filename. From the repository root, regenerate it whenever workbench content changes.
 
 ```sh
 node --test workbench/optogenetics/tests/*.test.mjs
 python3 workbench/optogenetics/tools/build-check.py
 python3 workbench/optogenetics/tools/build.py
-cp workbench/optogenetics/optogenetics-laboratory.html public/downloads/optogenetics-laboratory.html
+cp workbench/optogenetics/optogenetics-laboratory.html public/downloads/optogenetics-laboratory.html.txt
 npm run build
 npm run preview
 ```
