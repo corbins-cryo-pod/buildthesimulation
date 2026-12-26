@@ -93,19 +93,7 @@ export const simulationIndexGroups = [
       {
         title: "Biohybrid Interface Laboratory",
         href: "/simulations/biohybrid-innervation/",
-        desc: "Compare 90-day innervation, living neural bridges, axon-selective stimulation and Merkel cell control. Trace a question to the original run files.",
-        sections: [
-          { title: "90-day growth", href: "/simulations/biohybrid-innervation/#growth" },
-          { title: "Well map", href: "/simulations/biohybrid-innervation/#census" },
-          { title: "Paired trials", href: "/simulations/biohybrid-innervation/#trials" },
-          { title: "Living bridge", href: "/simulations/biohybrid-innervation/#bridge" },
-          { title: "Axon resolution", href: "/simulations/biohybrid-innervation/#axon" },
-          { title: "Stimulation modes", href: "/simulations/biohybrid-innervation/#modalities" },
-          { title: "Merkel cells", href: "/simulations/biohybrid-innervation/#merkel" },
-          { title: "Research & data", href: "/simulations/biohybrid-innervation/#resources" },
-          { title: "Bridge methods", href: "/simulations/biohybrid-interface/methods/" },
-          { title: "Axon methods", href: "/simulations/biohybrid-axon-interface/methods/" }
-        ]
+        desc: "Compare 90-day innervation, living neural bridges, axon-selective stimulation and Merkel cell control. Trace a question to the original run files."
       }
     ]
   },

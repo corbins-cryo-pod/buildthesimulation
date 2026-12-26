@@ -25,7 +25,10 @@ for(const question of BIOHYBRID_QUESTIONS){
  assert.ok(questions.includes(`id="${question.id}"`),`Question ${question.id} not emitted`);
  assert.ok(question.sources.every(source=>/^https:\/\//.test(source.url)||source.url==='/simulations/biohybrid-interface/methods/'),`Question ${question.id} has an unsupported source URL`);
 }
-assert.ok(directory.includes('/simulations/biohybrid-interface/'),'Laboratory missing from directory');
+const workspace=await read('simulations/biohybrid-innervation/index.html');
+assert.ok(directory.includes('href="/simulations/biohybrid-innervation/"'),'Biohybrid laboratory missing from directory');
+assert.ok(workspace.includes('href="#bridge"'),'Missing bridge chapter in the Biohybrid laboratory');
+assert.ok(workspace.includes('href="/simulations/biohybrid-interface/methods/"'),'Missing bridge methods link in the Biohybrid laboratory');
 assert.ok(search.includes('/simulations/biohybrid-interface/questions/'),'Questions missing from search index');
 const component=lab.match(/component-url="(\/_astro\/BiohybridLaboratory\.[^"\s]+\.js)"/)?.[1];
 assert.ok(component,'Built laboratory component URL not found');

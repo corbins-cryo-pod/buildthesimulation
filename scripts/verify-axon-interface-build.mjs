@@ -34,7 +34,10 @@ for(const [label,html] of [['laboratory',lab],['methods',methods],['questions',q
   assert.ok(/<html\b/i.test(html)&&/<title\b/i.test(html),`${label} route is not an emitted HTML document.`);
   assert.ok(plain(html).length>500,`${label} route has no substantive rendered content.`);
 }
-assert.ok(directory.includes(`/${route}/`),'The laboratory is absent from the simulations directory.');
+const workspace=await readArtifact('simulations/biohybrid-innervation/index.html');
+assert.ok(directory.includes('href="/simulations/biohybrid-innervation/"'),'Biohybrid laboratory missing from directory');
+assert.ok(workspace.includes('href="#axon"'),'Missing axon chapter in the Biohybrid laboratory');
+assert.ok(workspace.includes('href="/simulations/biohybrid-axon-interface/methods/"'),'Missing axon methods link in the Biohybrid laboratory');
 for(const suffix of ['methods/','questions/','validation.json'])assert.ok(lab.includes(`/${route}/${suffix}`),`The laboratory does not link to ${suffix}.`);
 assert.equal((questions.match(/class="ax-question"/g)||[]).length,scientificQuestions.length,'The built questions page omits registered questions.');
 assert.ok(/href="https:\/\//.test(questions),'The questions page lost its source links.');
