@@ -1,10 +1,10 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import InterfaceFigure from '../../../components/innervation/InterfaceFigure.astro';
 import ReadingRoom from '../../../components/innervation/ReadingRoom.astro';
 import StudyFrame from '../../../components/innervation/StudyFrame.astro';
 import {frames,groups,documents} from '../../../lib/innervation/sections.js';
 import {publishedStage2} from '../../../lib/axon-interface-stage2-publication.mjs';
+import '../../../styles/company-brief.css';
 import '../../../styles/biohybrid-workspace.css';
 const stage2 = publishedStage2();
 const qualified = stage2.completeStage2;
@@ -35,19 +35,17 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
 ---
 <Layout pageTitle="Biohybrid Interface Laboratory" description="Follow 90 days of nerve growth, test a living neural bridge and compare axon-selective stimulation with Merkel cell interfaces. Explore the complete research data." wide compactHeader>
  <div id="bi-lab" data-qualified={String(qualified)}>
-  <header class="bi-heading">
-   <div>
-    <div class="bi-label">Peripheral nerve laboratory &nbsp; / &nbsp; Computational studies</div>
-    <h1>Biohybrid Interface</h1>
-    <p>Can a living interface carry one independent signal per axon?</p>
-    <div class="bi-quick"><button data-guide>Experiment guide</button><a href="#merkel">Merkel well study</a><a href="#files">Research files ↓</a></div>
+  <header class="bi-heading company-brief">
+   <h1 class="brief-name">Biohybrid Interface</h1>
+   <div class="bi-reference">
+    <button type="button" data-guide aria-haspopup="dialog" aria-controls="bi-guide">Experiment guide</button>
+    <a href="#files">Research files</a>
    </div>
-   <figure><InterfaceFigure/><figcaption>Two parent axons, two receptor wells · schematic</figcaption></figure>
   </header>
   <dialog id="bi-guide" aria-labelledby="bi-guide-title">
    <div class="bi-guide-head"><span class="bi-label">Experiment guide</span><form method="dialog"><button>Close ×</button></form></div>
    <h2 id="bi-guide-title">What counts as a channel?</h2>
-   <p>Follow one question across the laboratory. These experiments use different cell populations and assumptions. A success in one cannot be multiplied by a success in another to predict an implant yield.</p>
+   <p>Can a living interface carry one independent signal per axon? Each model tests a different part of that question. The models use different populations and assumptions, so multiplying their success rates would give a misleading estimate of implant yield.</p>
    <ol>
     <li><a href="#census">Which wells reach a partner?</a> Filter the 90-day map to a failed screen, select a well and open its 3D view. Rewind to find when the path changed.</li>
     <li><a href="#bridge">Did the graft carry the signal?</a> Pin a functional bridge and block the synapses. Compare host spikes and the recorded waveform with the original run.</li>
@@ -59,7 +57,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
   </dialog>
   <nav class="bi-primary" aria-label="Biohybrid laboratory">
    {groups.map(([id,title],i)=><a href={'#'+id} data-group={id} aria-current={i===0?'page':undefined}>
-    <span>{i<5?'0'+(i+1):'+'}</span>{title}{id==='notebook'&&<output id="bi-count" aria-label="Results available">0</output>}
+    <i aria-hidden="true">{String(i+1).padStart(2,'0')}</i>{title}{id==='notebook'&&<output id="bi-count" aria-label="Results available"></output>}
    </a>)}
   </nav>
   {groups.filter(([, ,links])=>links.length).map(([id,title,links])=><nav class="bi-secondary" data-nav={id} hidden={id!=='growth'} aria-label={title+' sections'}>
@@ -157,7 +155,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    </details>
   </section>
   <section id="census" data-full>
-   <div class="ib-section"><span>Day 90 / All wells</span><h2>Where did each well stop?</h2></div>
+   <div class="ib-section"><span>All wells</span><h2>Well outcomes at day 90</h2></div>
    <p>Each mark is one starting well, colored by its first failed screen or final pass. Select a category to isolate it. Pick a mark or use the arrow keys, then inspect that well in the growth viewer.</p>
    <div class="ib-duo">
     {sides.map((side,i)=><article data-side={side}>
@@ -168,7 +166,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    <div class="bi-next"><a href="#trials">Compare paired trials</a><a href="#arraySettings">Change assumptions</a><a href="#bridge">Test a synaptic relay →</a><a href="#two-wells">Explore a shared parent →</a></div>
   </section>
   <section id="arrayData" data-full>
-   <div class="ib-section"><span>Full arrays / Live run</span><h2>From seeding to day 90</h2></div>
+   <div class="ib-section"><span>Full arrays</span><h2>Cell survival from seeding to day 90</h2></div>
    <p class="ib-lede">The day 90 breakdown counts each well once, at the first screen it fails. Change presets to compare complete designs. Adjust the electrode or depth separately to isolate its effect.</p>
    <div class="ib-duo ib-cuts">{sides.map((side,k)=><article data-side={side}><h3>{k?'B   /   Receiver losses':'A   /   Emitter losses'}</h3><div class="ib-losses"></div></article>)}</div>
    <p class="ib-lede">A local pulse can pass even when the neuron never approaches a host fiber. Inspect the two outcomes separately.</p>
@@ -196,7 +194,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
     </div>
    </article>)}</div>
    <p>The route CSV lists each opening, its path length and its corresponding profile. The cell paths file includes every growth step for the selected neuron. The other files cover the entire design. Timelines include the seeding day.</p>
-   <div class="ib-section"><span>Fixed comparison / 10 paired seeds</span><h2>Which changes helped?</h2></div>
+   <div class="ib-section"><span>10 paired seeds</span><h2>Array geometry and electrode position</h2></div>
    <p>Mean living cells at day 90. Each pair uses the same starting neurons and host coordinates. The shaded rows show the compact defaults. These reference runs stay fixed as you change the live model.</p>
    <div class="ib-duo">{pairs.map((table,k)=><article class="ib-table ib-paired">
     <h3>{k?'B   /   Host to receiver':'A   /   Graft to nerve'}</h3>
@@ -212,7 +210,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
    <button id="backArrays">Return to the devices ↑</button>
   </section>
   <section id="evidence">
-   <div class="ib-section"><span>01 / Original studies</span><h2>Where do the cells drop out?</h2></div>
+   <div class="ib-section"><span>01 / Original studies</span><h2>Cell loss by stage</h2></div>
    <p class="ib-lede">These archived results and signals use the original study models and their own well IDs. Changing the full arrays above leaves this record intact. Select Interface or Single well to replay the original examples. A tests whether one well can send a spike down a guide. B asks whether a host input could make a living receiver fire twice. Neither demonstrates a functional human nerve connection.</p>
    <div class="ib-duo">{sides.map((side,k)=><article class="ib-results" data-side={side}>
     <h3>{k?'B   /   Host input':'A   /   Selective output'}</h3>
@@ -224,7 +222,7 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
       <button class="ib-export">Export wells · CSV</button> <button class="ib-days">Export timeline · CSV</button>
     </details>
    </article>)}</div>
-   <div class="ib-section"><span>02 / Design changes</span><h2>Supply port or capture window?</h2></div>
+   <div class="ib-section"><span>02 / Design changes</span><h2>Supply ports and capture windows</h2></div>
    <div class="ib-duo">{sides.map((side,k)=><article class="ib-compare" data-side={side}>
     <h3>{k?'B   /   Open the side wall':'A   /   Feed each soma'}</h3>
     <p>{k?'One shared guide passes 32 pairs of wells. A widening entrance exposes more dendrites to host branches. It also lets receiver processes escape.':'Each eight-well row shares a support rail above a membrane. A shallow funnel leads into an isolated 10 µm guide. The supply port changes while the outlet stays fixed.'}</p>
@@ -241,12 +239,12 @@ const views = [['array','Full arrays'],['nerve','Study tile'],['bridge','Interfa
     <p>These are nominal geometry studies. Assembly tolerances, fluid seals, electrode routing and chronic function would need separate verification.</p>
    </details>
    <details><summary>Can more wells deliver 10,000 innervated cells?</summary><div id="density"></div><a href="/innervation/Array-D.svg">View the 122,880-well design with four parallel banks and three serial sections →</a></details>
-   <div class="ib-section"><span>03 / Signals</span><h2>From days to milliseconds</h2></div>
+   <div class="ib-section"><span>03 / Signals</span><h2>Spike propagation and timing</h2></div>
    <div class="ib-strip"><p>Day 90 electrical tests for the selected wells. The two plots have different time scales.</p><button id="pulse">Replay signals</button></div>
    <div class="ib-duo">{sides.map((side,k)=><article class="ib-signal" data-side={side}><h3>{k?'B   /   Input and receiver spikes':'A   /   Propagation along the guide'}</h3><div></div><p></p></article>)}</div>
   </section>
   <section id="tissue">
-   <div class="ib-section"><span>04 / Specimens</span><h2>Where the anatomy comes from</h2></div>
+   <div class="ib-section"><span>04 / Specimens</span><h2>Anatomical sources</h2></div>
    <div class="ib-duo"><figure><div id="sectionplot"></div>
     <figcaption>Human proximal median nerve · selected profiles traced from <a href="https://doi.org/10.3389/fnins.2016.00286">Delgado-Martínez et al. (2016), Fig. 9A</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Outlines smoothed and scaled from the 1 mm bar. Choose a profile to inspect its area.</figcaption></figure>
     <article><h3>Tissue section &amp; cell atlas</h3>

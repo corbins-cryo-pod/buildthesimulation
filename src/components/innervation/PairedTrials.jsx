@@ -151,7 +151,7 @@ export default function PairedTrials(){
   const data=mode==='loss'?lossRecords:mode==='geometry'?pairs:probability;
   return <section class="pt-lab">
     <header class="bi-shelf-head">
-      <div><span class="bi-label">Paired study · 90 days</span><h2>Which change made the difference?</h2></div>
+      <h2>Paired trials at day 90</h2>
       <p>Compare two conditions with the same random seed. Each line joins two simulations. Select one to inspect its counts. The design and link studies also support live replay.</p>
     </header>
     <div class="pt-tools">

@@ -79,7 +79,7 @@ export default function RunLog({results=[]}){
   }
   return <div class="bl-book">
     <div class="bi-shelf-head">
-      <div><span class="bi-label">Comparisons / This browser</span><h2>Run log</h2></div>
+      <h2>Run log</h2>
       <div><p>Pin a result before changing settings. Pins and your notes stay in this browser. Use the individual experiments for full traces and any additional exports.</p>
       <button class="bl-export" onClick={exportLog} disabled={!pins.length&&!results.length}>Export summaries · JSON ↓</button></div>
     </div>

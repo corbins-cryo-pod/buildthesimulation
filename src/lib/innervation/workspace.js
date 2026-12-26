@@ -78,7 +78,7 @@ window.addEventListener('biohybrid:result', e => {
   if (results.get(d.id)?.signature===raw) return;
   results.delete(d.id);
   results.set(d.id,{...d,signature:raw,recorded:new Date().toISOString()});
-  get('#bi-count').value=String(results.size);
+  get('#bi-count').value=results.size ? '('+results.size+')' : '';
   if(current==='notebook') mount('notebook');
 });
 

@@ -329,7 +329,7 @@ export default function MerkelExplorer({active=true}) {
     <div class="mx-intro">
       <div>
         <span class="mx-kicker">25 December 2026 · Four-hour study</span>
-        <h2>Can the receiver distinguish every command?</h2>
+        <h2>Command recognition in Merkel cell arrays</h2>
       </div>
       <div class="mx-actions">
         <button type="button" onClick={() => {setOptions(primary); setSelected(firstGain); setRestores(n => n + 1);}}>Restore primary test</button>

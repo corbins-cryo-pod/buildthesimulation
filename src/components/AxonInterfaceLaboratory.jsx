@@ -523,7 +523,7 @@ export default function AxonInterfaceLaboratory({ integrated = false, active = t
       <div class="ax-desk-head" id={anchor('design')}>
         <div>
           <span class="ax-kicker">Electrical model · {editingB3 ? 'B3 replacement' : 'MRG benchmark'}</span>
-          <h2>{integrated ? 'Can one channel drive a single output?' : 'Choose a test of electrical selectivity'}</h2>
+          <h2>{integrated ? 'Single-axon selectivity' : 'Choose a test of electrical selectivity'}</h2>
         </div>
         <details class="ax-scope">
           <summary>Model boundary · Conditional Stage 1</summary>
