@@ -3,6 +3,23 @@ import Layout from '../../../layouts/Layout.astro';
 import BiohybridLaboratory from '../../../components/BiohybridLaboratory.jsx';
 ---
 <Layout pageTitle="Biohybrid Neural Interface Laboratory" description="Investigate an engineered living neural bridge with active multicompartment neurons, axonal propagation, host–graft synapses and finite-contact extracellular recordings." wide compactHeader>
+
+  <Fragment slot="head">
+    <link rel="canonical" href="https://buildthesimulation.com/simulations/biohybrid-innervation/" />
+    <script is:inline>
+      // Keep legacy bookmarks and the dedicated, independently testable edition.
+      (() => {
+        const current = new URL(location.href);
+        if (current.searchParams.get('standalone') === '1') return;
+        const anchors = {"growth": "bridge-growth", "living-bridge": "living-bridge", "bridge-settings": "bridge-settings", "recording-sources": "recording-sources", "controlled-experiments": "controlled-experiments", "bridge-pathway": "bridge-pathway", "bridge-signals": "bridge-signals"};
+        const key = current.hash.slice(1);
+        current.pathname = '/simulations/biohybrid-innervation/';
+        current.hash = Object.hasOwn(anchors, key) ? anchors[key] : 'bridge';
+        location.replace(current.href);
+      })();
+    </script>
+  </Fragment>
+  <a href="/simulations/biohybrid-innervation/#bridge" style="display:block;margin:12px 0;font-size:16px">Open the complete Biohybrid Interface Laboratory →</a>
   <BiohybridLaboratory client:load />
   <noscript><p>This laboratory calculates neuronal activity in your browser and requires JavaScript. <a href="/simulations/biohybrid-interface/methods/">Read the equations, references and validation results.</a></p></noscript>
 </Layout>

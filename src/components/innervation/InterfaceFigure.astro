@@ -1,0 +1,81 @@
+---
+// Explanatory cutaway, drawn in cross-section at the nerve and in plan at
+// the wells. No coordinates, diameters or recordings are study observations.
+const bundles = [
+ [136,82,14],[143,49,11],[155,66,9],[151,102,12],[132,113,7],
+ [125,61,7],[158,88,6],[137,128,5],[143,29,5],[126,95,5]
+];
+const fibers = bundles.map(([x,y,r],index)=>{
+ const points=[];
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  const dx=(i+(j%2)/2)*4.2,dy=3.7*j;
+  if(Math.hypot(dx,dy)>r-1.7)continue;
+  points.push({cx:x+dx*.79,cy:y+dy, r:1.1+.36*Math.cos((i+index)*7+j)});
+ }
+ return points;
+});
+const cables = ['M139 48 C210 37 228 85 286 66 S366 40 408 45',
+'M151 101 C217 115 218 68 290 95 S363 126 408 119'];
+const tones = ['var(--bh-green)','var(--bh-red)'];
+---
+<svg class="bi-plate" viewBox="0 0 620 164" role="img" aria-labelledby="bi-plate-caption">
+ <title id="bi-plate-caption">Schematic of two parent axons reaching separate receptor wells. The signals are illustrative.</title>
+ <defs>
+  <pattern id="bi-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(37)">
+   <path d="M0 0V4" stroke="currentColor" stroke-width=".85" opacity=".4"/>
+  </pattern>
+  <linearGradient id="bi-sheath" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="currentColor" stop-opacity=".16"/><stop offset=".37" stop-color="currentColor" stop-opacity=".015"/>
+   <stop offset=".75" stop-color="currentColor" stop-opacity=".08"/><stop offset="1" stop-color="currentColor" stop-opacity=".25"/>
+  </linearGradient>
+  <linearGradient id="bi-fade"><stop stop-color="var(--paper)"/><stop offset="1" stop-color="var(--paper)" stop-opacity="0"/></linearGradient>
+ </defs>
+ <g stroke="currentColor" stroke-width=".9" fill="none">
+  <path d="M0 49Q70 44 138 22C179 11 178 127 140 139L0 138Z" fill="url(#bi-sheath)"/>
+  {Array.from({length:32},(_,i)=><path d={`M0 ${50+2.8*i} Q60 ${44+i*3.1} 135 ${23+3.7*i}`} opacity={.24+.12*Math.sin(i*8)} stroke-width={i%6===0?1.2:.55}/>)}
+  <path d="M0 121Q58 118 145 112L143 139H0Z" fill="url(#bi-hatch)" opacity=".7"/>
+  <path d="M0 60Q70 51 141 36M0 72Q70 67 141 54M0 95L134 91M0 124L140 120"/>
+  <path d="M30 47Q3 87 26 138M87 36Q58 82 82 138" opacity=".6"/>
+  <rect width="48" height="143" fill="url(#bi-fade)" stroke="none"/>
+  <ellipse cx="140" cy="81" rx="34.5" ry="59" fill="var(--paper)" transform="rotate(5 140 81)" stroke-width="1.6"/>
+  <ellipse cx="140" cy="81" rx="31.5" ry="56" fill="url(#bi-hatch)" transform="rotate(5 140 81)"/>
+  {bundles.map(([x,y,r],i)=><g>
+    <ellipse cx={x} cy={y} rx={.79*r} ry={r} fill="var(--paper)"/>
+    {fibers[i].map(p=><circle {...p} stroke-width=".6" fill="currentColor" fill-opacity=".14"/>)}
+  </g>)}
+  <path d="M195 82H620" stroke-dasharray="6 4" opacity=".28"/>
+  <path d="M278 32H367L379 19H478L482 23V141L478 145H379L367 132H278L273 127V37Z" fill="url(#bi-hatch)" stroke-width="1.25"/>
+  <path d="M280 39H370L382 26H475V138H382L370 125H280Z" fill="var(--paper)"/>
+  <path d="M279 78H476M279 86H476"/>
+  {[45,119].map((cy,i)=><g>
+    <path d={i?'M280 92Q310 91 355 115L404 117':'M280 72Q310 73 355 49L404 47'} stroke="var(--paper)" stroke-width="18"/>
+    <path d={i?'M280 92Q310 91 355 115L404 117':'M280 72Q310 73 355 49L404 47'} opacity=".15" stroke-width="16"/>
+    <circle cx="425" cy={cy} r="30" fill="var(--paper)" stroke-width="1.4"/>
+    <circle cx="425" cy={cy} r="27.3" fill="url(#bi-hatch)"/>
+    <circle cx="425" cy={cy} r="23" fill="var(--paper)"/>
+    <path d={`M452 ${cy}H486V${cy+(i?-7:7)}H505`} stroke-width="2" stroke="#ad8340"/>
+    <path d={`M452 ${cy+4}H483V${cy+(i?1:13)}H505`} stroke="#ad8340"/>
+    <path d={cables[i]} stroke="var(--paper)" stroke-width="6"/>
+    <path d={cables[i]} stroke={tones[i]} stroke-width="3"/>
+    <path d={cables[i]} class="bi-current" stroke-width="2.2" stroke="var(--paper)" stroke-dasharray="7 320"/>
+    {[[421,-13],[434,-7],[420,1],[435,9],[418,14]].map(([x,y])=><g>
+      <path d={`M405 ${cy}Q414 ${cy-y*.2} ${x} ${cy+y}`} stroke-width="1.3" stroke={tones[i]}/>
+      <circle cx={x} cy={cy+y} r="4.6" fill="#d3a351" stroke={tones[i]}/>
+      <circle cx={x+.3} cy={cy+y} r="1.65" fill={tones[i]} stroke="none"/>
+    </g>)}
+    <rect x="467" y={cy-3} width="6" height="10" fill="#d3a351"/>
+    <g transform={`translate(508 ${cy})`}>
+      {Array.from({length:11},(_,k)=><path d={`M${k*10} -16v40`} opacity=".18"/>)}
+      {[-14,-6,2,10,18].map(y=><path d={`M0 ${y}h103`} opacity=".18"/>)}
+      <path d={i?'M0 6H15L20 2L25 7L29 -14L32 19L36 4L40 7H69L73 3L76 7L79 -12L82 16L86 5L92 6H103':'M0 6H7L14 3L18 7L22 -12L25 17L29 5L32 7L39 2L42 8L45 -11L48 18L52 4L58 6H81L84 2L87 -15L90 15L95 5L101 6H103'} stroke={tones[i]} stroke-width="1.7" stroke-linejoin="round"/>
+    </g>
+  </g>)}
+  <path d="M25 29H81L104 47M316 20H242L218 55M365 154H304L288 128" opacity=".8"/>
+  <circle cx="104" cy="47" r="2" fill="currentColor"/><circle cx="218" cy="55" r="2" fill="currentColor"/><circle cx="288" cy="128" r="2" fill="currentColor"/>
+ </g>
+ <g fill="currentColor" font-size="11.5" font-family="var(--font-heading)">
+  <text x="25" y="24">Nerve</text><text x="242" y="15">Parent axons</text>
+  <text x="305" y="150">Guides</text><text x="425" y="10" text-anchor="middle">Receptor wells</text>
+  <text x="560" y="16" text-anchor="middle">Signals</text>
+ </g>
+</svg>

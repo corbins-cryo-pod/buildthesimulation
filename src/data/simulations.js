@@ -91,19 +91,21 @@ export const simulationIndexGroups = [
     title: "Test biohybrid interfaces",
     entries: [
       {
-        title: "Biohybrid Innervation Laboratory",
+        title: "Biohybrid Interface Laboratory",
         href: "/simulations/biohybrid-innervation/",
-        desc: "Follow graft and host axons in opposite directions over 90 days. Compare eight devices, trace a human nerve section and test reconstructed cells."
-      },
-      {
-        title: "Biohybrid Neural Interface Laboratory",
-        href: "/simulations/biohybrid-interface/",
-        desc: "Send activity through a living neural bridge and isolate the contributions of host and graft cells to a simulated recording."
-      },
-      {
-        title: "Biohybrid Axon-Resolution Laboratory",
-        href: "/simulations/biohybrid-axon-interface/",
-        desc: "Test whether an insulated electrode well activates its target cell and inspect recruitment in neighboring cells."
+        desc: "Compare 90-day innervation, living neural bridges, axon-selective stimulation and Merkel cell control. Trace a question to the original run files.",
+        sections: [
+          { title: "90-day growth", href: "/simulations/biohybrid-innervation/#growth" },
+          { title: "Well map", href: "/simulations/biohybrid-innervation/#census" },
+          { title: "Paired trials", href: "/simulations/biohybrid-innervation/#trials" },
+          { title: "Living bridge", href: "/simulations/biohybrid-innervation/#bridge" },
+          { title: "Axon resolution", href: "/simulations/biohybrid-innervation/#axon" },
+          { title: "Stimulation modes", href: "/simulations/biohybrid-innervation/#modalities" },
+          { title: "Merkel cells", href: "/simulations/biohybrid-innervation/#merkel" },
+          { title: "Research & data", href: "/simulations/biohybrid-innervation/#resources" },
+          { title: "Bridge methods", href: "/simulations/biohybrid-interface/methods/" },
+          { title: "Axon methods", href: "/simulations/biohybrid-axon-interface/methods/" }
+        ]
       }
     ]
   },
@@ -178,12 +180,10 @@ export const homeRankByHref = {
   "/simulations/neuron-selectivity/": 5,
   "/simulations/cortex-slab/": 7,
   "/simulations/retinal-implant/": 8,
-  "/simulations/biohybrid-axon-interface/": 9,
+  "/simulations/biohybrid-innervation/": 9,
   "/simulations/tissue-mechanics/": 10,
   "/simulations/interface-designer/": 11,
   "/simulations/cortical-stimulation/": 12,
-  "/simulations/biohybrid-innervation/": 13,
-  "/simulations/biohybrid-interface/": 14,
   "/simulations/optogenetics/": 18,
   "/cells/": 20,
   "/simulations/nerve-regeneration/": 24,

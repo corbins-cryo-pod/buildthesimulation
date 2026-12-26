@@ -1,3 +1,5 @@
+import {replayInputs,checkReplay} from './trial-pairs.js'
+import {updateCensus} from './census-ui.js'
 import {facePoint,location as routePosition,outlet,endFace} from './array-taper.js'
 import {baseline,presets} from './array-run.js'
 import {makeArrayView,palette} from './array-visual.js'
@@ -124,6 +126,7 @@ export function fullArrays(panels,clock){
  const pad=$('#arrayPad'),cue=$('#arrayCue')
  const preset=Object.hasOwn(presets,params.get('routing'))?params.get('routing'):'compact'
  const configuration=id=>{const {receiver,...options}=presets[id];return options}
+ const check=$('#ib-reproduced')
  let opt={...baseline,...configuration(preset)}
  if([...span.options].some(o=>o.value===params.get('span')))opt.span=+params.get('span')
  function routing(){
@@ -137,9 +140,19 @@ export function fullArrays(panels,clock){
   const label=s=>s.array.error?'Run failed':s.array.run?fmt(s.array.run.n)+' wells':'Growing · '+s.array.pct+'%'
   txt(work,'A   '+label(items[0])+'    /    B   '+label(items[1])+'    ·    '+(items.every(s=>s.array.run)?'90 days simulated':'Independent runs'))
  }
+ function inspect(s,i,mode){
+  const layout=$('#plates').dataset.layout
+  if(layout!=='both'&&layout!==s.id)$('button[data-layout=both]').click()
+  s.array.ui.filter.value='all'
+  select(s,i,null)
+  dive(s,mode)
+ }
  function runPanel(s,keep=false){
+  check.hidden=true
   const a=s.array,{visual,ui,plotBox,countBox,downloads}=a
+  a.verify=null
   a.worker?.terminate();a.worker=null;a.run=null;a.pct=0;a.error='';a.last=-1
+  updateCensus(s,items,clock,inspect)
   s.arrayCompact=opt.compact;s.arrayOffset=opt.offset;s.arrayTaper=opt.taper;s.arraySpan=opt.span
   if(a.runMode==null&&a.hasRun)a.runMode=visual.mode
   ui.fit.textContent='Calculating route lengths and alignment…'
@@ -190,6 +203,16 @@ export function fullArrays(panels,clock){
       visual.update(clock.day());visual.focus(focus)
      }
      w.terminate();a.worker=null
+     updateCensus(s,items,clock,inspect)
+     if(a.verify){
+      const row=a.verify,result=checkReplay(r,row)
+      const verdict=result.failed.length?'Mismatch in '+result.failed.join(', '):
+       'All '+result.checked+' day-90 counts match the saved trial.'
+      check.dataset.check=result.failed.length?'failed':'passed'
+      check.querySelector('span').textContent=row.side+' · Seed '+row.seed+' · '+result.actual+' passed. '+verdict
+      check.hidden=false
+      a.verify=null
+     }
     }else a.pct=data.progress
     progress();clock.render()
    }
@@ -209,6 +232,7 @@ export function fullArrays(panels,clock){
   if(!a.run)return
   a.i=i;a.last=-1;a.ui.number.value=i+1
   a.visual.select(i,m)
+  a.locate?.(i)
   clock.render()
  }
  function dive(s,m){
@@ -293,6 +317,23 @@ export function fullArrays(panels,clock){
   arrayLegend()
  }
  start(false)
+ return row=>{
+  const {options,emitter,receiver}=replayInputs(row)
+  opt={...baseline,...options}
+  for(const field of form.elements){
+   if(field.name&&Object.hasOwn(opt,field.name)){
+    field.value=String(opt[field.name]*(['glia','conversion','regen','patency'].includes(field.name)?100:1))
+   }
+  }
+  items[0].array.ui.design.value=emitter
+  items[1].array.ui.design.value=receiver
+  start(false)
+  const side=items[row.side==='A'?0:1]
+  side.array.verify=row
+  check.dataset.check='pending'
+  check.querySelector('span').textContent='Checking '+row.side+' against seed '+row.seed+'…'
+  check.hidden=false
+ }
 }
 export function arrayLegend(){
  const mode=$('#arrayMap').value

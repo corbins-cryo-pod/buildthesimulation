@@ -1,0 +1,24 @@
+---
+import {frames,studies} from '../../lib/innervation/sections.js';
+const {id}=Astro.props;
+const [title,url]=frames[id];
+const study=studies[id];
+---
+<div class="bi-frame-tools">
+ <div>
+ {study ? <p>{study.intro}</p> : <p>{title}</p>}
+ {study?.example && <button data-example={id}>Load example · {study.example}</button>}
+ {id==='assays' && <a href="#assay-methods">Component methods</a>}
+  {id==='assay-methods' && <><span>Archived component report · 0.1.0</span><a href="#assays">Open assays</a><a href="#modality-methods">Later coupled results →</a></>}
+ </div>
+ <div>
+ {study && <a href={url} download={study.file}>Offline HTML ↓</a>}
+ {study?.kit && <a href={'/innervation/merkel/'+study.kit} download>Study ZIP ↓</a>}
+ <a href={url} target="_blank" rel="noopener">Open separately →</a>
+ </div>
+</div>
+<div data-frame-container={id} aria-label={title}></div>
+{study && <div class="bi-next">
+  <a href="#notebook">Review run log</a>
+  <a href={'#'+study.next}>{study.nextTitle} →</a>
+</div>}

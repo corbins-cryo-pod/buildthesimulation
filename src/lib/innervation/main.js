@@ -206,6 +206,19 @@ function init(){
   const img=$('#histPhoto')
   if($('#histology').open&&!img.src){img.onerror=()=>img.hidden=true;img.src=data.nerve.source.image}
  }
+ window.addEventListener('biohybrid:section',event=>{
+  if(event.detail!=='growth')stop()
+  else if(document.querySelector('#inn').offsetWidth) {
+   for(const s of Object.values(panels))s.scene.resize()
+   render()
+  }
+ })
+ for(const id of ['arrayData','arraySettings','census']){
+  document.getElementById(id)?.addEventListener('biohybrid:reveal',()=>{
+   if(view!=='array')setView('array')
+   if(id==='arraySettings')$('#arraySettings').open=true
+  })
+ }
  $('#play').disabled=false;$('#play').onclick=play
  $('#restart').onclick=()=>{seek(0);play()}
  $('#clock').oninput=e=>seek(e.target.value)
@@ -230,12 +243,23 @@ function init(){
  $('#load').hidden=true
  $('#assayMethods').innerHTML='<p>In A, the original path is cut at 495 µm. From its first outlet day, a separate seeded walk advances 12 µm per day with correlated changes in direction. It has no homing signal, tissue barrier or synaptic rule. Death removes the path. B interpolates the host path from the collector to the sampled side opening. Background fibers illustrate local bundle density. Only the highlighted approach uses the selected host timing.</p><p>The atlas test leaves the mature soma and dendrites fixed. A new process starts between days 1 and 8. It follows a noisy axis at the chosen speed, without steering toward targets. We measure the smallest segment-to-segment separation reached so far. Test 32 paths varies both bundle positions and growth walks using matched seeds 1 through 32. These fractions describe sensitivity to those assumptions. The fiber bundle is placed at the centroid of traced profile 8. The source axon is omitted so it cannot be mistaken for new growth. Diameters of thin processes are enlarged for visibility. The 8 µm screen does not account for surface radii, cell identity, synaptogenesis or conduction. It does not change survival or electrical results. Neighboring cortical dendrites may already extend into the test bundle at small gaps.</p><p>One section is extended along the nerve axis for both assemblies. Centering its outline on B gives 105 of 160 inlet centers inside the selected profiles. This is an illustrative alignment, independent of simulated guide admission. The receiver model is local to a station. Its processes can continue beyond the modeled guide ends.</p>'
  const p=new URLSearchParams(location.search)
- fullArrays(panels,{seek,render,stop,day:()=>day})
+ const replay=fullArrays(panels,{seek,render,stop,day:()=>day})
  setView(p.get('view')==='tile'?'nerve':['atlas','well','bridge'].includes(p.get('view'))?p.get('view'):'array')
+ const section=document.getElementById(location.hash.slice(1))
+ if(section?.closest('#inn') && !document.getElementById('inn').hidden){
+  section.dispatchEvent(new Event('biohybrid:reveal'))
+  if(section.id!=='growth')section.scrollIntoView({block:'start'})
+ }
  if(p.has('day')&&Number.isFinite(+p.get('day')))seek(Math.min(90,Math.max(0,+p.get('day'))))
+ return row=>{
+  if(view!=='array')setView('array')
+  $('button[data-layout=both]').click()
+  replay(row)
+  seek(90)
+ }
 }
-Promise.all(['out','inbound','nerve','registration'].map(json)).then(([out,incoming,nerve,reg])=>{
- data={out,in:incoming,nerve,reg};init()
+export const ready=Promise.all(['out','inbound','nerve','registration'].map(json)).then(([out,incoming,nerve,reg])=>{
+ data={out,in:incoming,nerve,reg};return init()
 }).catch(e=>{
  console.error(e)
  $('#load').hidden=false

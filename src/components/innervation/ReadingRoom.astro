@@ -1,0 +1,46 @@
+---
+import {documents, studies} from '../../lib/innervation/sections.js';
+import paired from '../../lib/innervation/compact-trials.csv?url';
+import weighted from '../../lib/innervation/Day-90-Loss-Sensitivity.csv?url';
+const entries = [
+ ['90-day innervation','Follow the two directions of growth from seeding to the final well screen.',[
+   ['Growth model','#growth'],['Paired trials','#trials'],['Day-90 well map','#census'],['Original studies','#evidence'],['Anatomical sources','#tissue'],['Methods & model files','#methods'],['Research report','#report'],
+   ['Report · PDF','/innervation/Biohybrid-Innervation-Report.pdf',true],['190 paired trials · CSV',paired,'Compact-90-Day-Trials.csv'],['300 sensitivity trials · CSV','/innervation/paired-sensitivity.csv',true],['40 loss audits · CSV','/innervation/loss-audit.csv',true],
+   ['Weighted cell losses · CSV',weighted,'Day-90-Loss-Sensitivity.csv'],['Compact array comparison · PNG','/innervation/Compact-Array-Comparison.png',true]]],
+ ['Living bridge','Distinguish a synaptic relay from direct activation and recorded stimulus artifact.',[
+   ['Living bridge','#bridge'],['Signal sources','#recording-sources'],['Causal experiments','#controlled-experiments'],['Growth model','#bridge-growth'],
+   ['Methods & validation','#bridge-methods'],['34 questions','#bridge-questions']]],
+ ['Axon resolution','Check whether the intended axon responds without recruiting its neighbors.',[
+   ['Electrical model','#axon'],['Parameter studies','#axon-studies'],['Methods & validation','#axon-methods'],['15 questions','#axon-questions'],['Numerical record · JSON','/simulations/biohybrid-axon-interface/validation.json',true]]],
+ ['Stimulation modes','Compare electrodes, magnetic coils, optical sources and spectral families on the bipolar model.',[
+   ['Coupled sweep','#modalities'],['Component assays','#assays'],['Component methods','#assay-methods'],['Coupled methods','#modality-methods'],['Questions','#modality-questions'],
+   ['Numerical record · JSON','/simulations/biohybrid-axon-interface/stage2/validation.json',true]]],
+ ['Merkel cells','Test occupancy, parent identity and optical commands from two wells to a routed array.',[
+   ['Matched layouts','#merkel'],['Receptor drawing · PNG','/innervation/merkel/Merkel-Receptor-Well.png',true],
+   ['Two-well report · PDF','/innervation/merkel/Merkel-Two-Well-Study.pdf',true],
+   ['Four-hour study · PDF','/innervation/merkel/Merkel-Well-Study.pdf',true],
+   ['273 questions','#questions'],['61 source observations','#observations'],['Full study · 69.6 MB','#files']]]
+];
+---
+<div class="bi-shelf">
+  <header class="bi-shelf-head">
+    <div><span class="bi-label">Research library</span><h2>Models, methods &amp; data</h2></div>
+    <p>Each model asks a different question. Keep the original denominator with every result, from seeded wells to simulated layouts.</p>
+  </header>
+  {entries.map(([title,summary,links],i)=><section class="bi-resource">
+    <div><span class="bi-label">{'0'+(i+1)}</span><h3>{title}</h3><p>{summary}</p></div>
+    <div class="bi-resource-links">{Array.isArray(links)&&links.map(([label,url,download])=><a href={url} download={download||undefined}>{label}<span aria-hidden="true">{download?'↓':'→'}</span></a>)}</div>
+  </section>)}
+  <h2>Offline Merkel experiments</h2>
+  <p>Each HTML file includes its interactive model or study viewer. The research kits contain the original supporting code and tables.</p>
+  <section class="bi-editions">
+    {Object.entries(studies).map(([key,s])=><div>
+      <a href={'#'+key}>{s.title}</a>
+      <a href={'/innervation/merkel/'+s.file} download={s.file}>Offline HTML ↓</a>
+      {s.kit?<a href={'/innervation/merkel/'+s.kit} download>Study ZIP ↓</a>:<a href="#files">Complete ZIP →</a>}
+    </div>)}
+  </section>
+  <details class="bi-sources"><summary>Standalone methods and question pages</summary>
+   {Object.values(documents).map(([name,url])=><a href={url} target="_blank" rel="noopener">{name} →</a>)}
+  </details>
+</div>
