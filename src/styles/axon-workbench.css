@@ -1,0 +1,310 @@
+/* Axon workbench. Keep scientific plot colors separate from the paper theme. */
+.ax-lab.ax-work {
+  --ax-tech: var(--font-heading);
+  --ax-cool: #17685e;
+  --ax-warm: #974329;
+  --ax-ink: var(--text);
+  --ax-ground: #122123;
+  --ax-rule: color-mix(in srgb, var(--text) 28%, transparent);
+  --ax-soft: color-mix(in srgb, var(--text) 4%, var(--paper));
+  --ax-wash: color-mix(in srgb, var(--ax-cool) 7%, var(--paper));
+  width: 100%;
+  max-width: 100%;
+  font: 400 16px/1.45 var(--font-body);
+  color: var(--ax-ink);
+}
+html[data-theme="dark"] .ax-lab.ax-work {
+  --ax-cool: #98d9c2;
+  --ax-warm: #ffb18c;
+}
+.ax-work :is(.ax-desk-head,.ax-section,[id]) { scroll-margin-top: 108px; }
+.ax-work :is(article, section, aside, nav, label) { min-width: 0; }
+.ax-work :is(p,li,dd,dt,pre,summary) { text-align: left; text-shadow: none; font-weight: 400; letter-spacing: 0!important; }
+.ax-work :is(h2,h3) { letter-spacing: -.025em!important; text-align: left; font-weight: 400; }
+.ax-work h2 { font-size: clamp(24px,2.1vw,34px); }
+.ax-work h3 { font-size: clamp(20px,1.7vw,26px); }
+.ax-work p { max-width: none; hyphens: manual; }
+.ax-work :is(input,button,select,summary,option,output,th) {
+  font: 400 15px/1.25 var(--ax-tech);
+  letter-spacing: .01em!important;
+  max-width: 100%;
+  text-transform: none;
+}
+.ax-work :is(button,input,select) { min-height: 37px; padding: 6px 11px; }
+.ax-work select { min-width: 0; padding-right: 6px; }
+.ax-work input[type="range"] { padding: 0; margin: 0; border: 0; min-height: 24px; height: 24px; cursor: pointer; accent-color: var(--ax-cool); }
+.ax-work :is(button,select,summary) { cursor: pointer; }
+.ax-work :is(button,select):focus-visible { outline-color: var(--ax-cool); }
+.ax-work button:not(:disabled):hover { border-color: var(--ax-cool); box-shadow: inset 0 -2px var(--ax-cool); }
+.ax-work button:disabled { opacity: .55; }
+.ax-work .ax-kicker, .ax-work .ax-status-label {
+  color: var(--ax-cool);
+  font: 400 12px/1.4 var(--ax-tech);
+  text-transform: uppercase;
+  letter-spacing: .115em!important;
+}
+.ax-work .ax-fine { font: 400 14px/1.45 var(--font-body)!important; margin: 8px 0; color: var(--muted); }
+.ax-work .ax-callout-small { padding: 5px 0 5px 14px; border-left: 2px solid var(--ax-warm); font-size: 15px!important; }
+.ax-work .ax-error { background: var(--paper); color: var(--ax-warm); border: 0; border-left: 3px solid currentColor; padding: 7px 13px; margin: 12px 0; }
+.ax-work .ax-error p { margin: 0; font-size: 14px; }
+.ax-work .ax-error strong { font: 400 17px var(--ax-tech); }
+.ax-work .ax-desk-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
+.ax-desk-head h2 { margin: 4px 0 0; font-size: clamp(27px,2.8vw,42px); }
+.ax-scope[open] { flex: 1 1 100%; }
+.ax-scope>summary { width: fit-content; color: var(--muted); }
+.ax-scope>summary:hover { color: var(--ax-cool); }
+.ax-scope .ax-boundary { display: block; margin: 12px 0; border-top: 1px solid var(--ax-rule); }
+.ax-scope .ax-boundary :is(p,a), .ax-scope .ax-directionality { font-size: 15px; }
+.ax-scope .ax-boundary a { display: inline-block; margin-top: 10px; }
+.ax-source-links { display: flex; flex-wrap: wrap; gap: 10px 20px; font: 15px var(--ax-tech); }
+.ax-work .ax-presets { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); border: 1px solid var(--ax-rule); border-top: 2px solid var(--ax-ink); gap: 0; margin: 0; }
+.ax-work .ax-presets button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 10px 12px 12px; background: transparent; text-align: left; border: 0;
+  font-size: clamp(14px,1.14vw,18px);
+}
+.ax-work .ax-presets button+button { border-left: 1px solid var(--ax-rule); }
+.ax-work .ax-presets button span { font: 400 13px var(--font-body); letter-spacing: .06em!important; color: var(--ax-cool); }
+.ax-work .ax-presets button[aria-pressed=true],.ax-work .ax-presets button[aria-pressed=true]:hover {
+  background: var(--ax-ink); color: var(--paper);
+}
+.ax-work .ax-presets button[aria-pressed=true] span { color: inherit; }
+.ax-work .ax-presets label, .ax-work .ax-mobile-register { display: none; }
+.ax-work .ax-preset-description { display: block; margin: 0; padding: 10px 0; max-width: 110ch; font-size: 15px; }
+.ax-jump { display: flex; flex-wrap: wrap; gap: 4px 17px; align-items: center; border-block: 1px solid var(--ax-rule); margin: 2px 0 18px; padding: 2px 0; }
+.ax-work .ax-jump button { border: 0; background: transparent; min-height: 32px; padding: 5px 0; font-size: 15px; }
+.ax-work .ax-jump button:hover { color: var(--ax-cool); background: transparent; }
+.ax-work .ax-workbench { grid-template-columns: clamp(282px,23vw,350px) minmax(0,1fr); gap: 24px; }
+
+/* The experiment register follows the anatomy on compact displays. */
+.ax-work .ax-controls { border: 1px solid var(--ax-rule); border-top: 2px solid var(--ax-ink); background: var(--ax-soft); }
+.ax-work .ax-control-heading { align-items: center; padding: 10px 15px; }
+.ax-control-heading button { border: 0; text-decoration: underline; text-underline-offset: 3px; background: none; font-size: 14px; padding: 0; min-height: 24px; }
+.ax-work .ax-controls details { border-bottom: 1px solid var(--ax-rule); }
+.ax-work .ax-settings>details:last-child { border-bottom: 0; }
+.ax-work .ax-controls summary { display: flex; align-items: center; gap: 9px; padding: 13px 0; font-size: 16px; }
+.ax-work .ax-controls summary:hover { color: var(--ax-cool); }
+.ax-work .ax-controls summary b { color: var(--ax-cool); font: 400 13px var(--font-body); }
+.ax-work .ax-controls details>p, .ax-work .ax-controls details .ax-fine { font-size: 13px!important; }
+.ax-work .ax-field { grid-template-columns: minmax(0,1fr) 106px; margin: 12px 0; gap: 2px 9px; }
+.ax-work .ax-field>span:first-child { font-size: 15px; overflow-wrap: anywhere; }
+.ax-work .ax-field small { color: var(--muted); opacity: 1; font-size: 12px; }
+.ax-work .ax-field :is(select,input) { font: 400 15px var(--font-body); padding: 6px; font-variant-numeric: tabular-nums; }
+.ax-work .ax-field input[aria-invalid=true] { border-color: var(--ax-warm); }
+.ax-work .ax-field>.ax-evidence { font: 400 11px var(--ax-tech); color: var(--muted); opacity: 1; cursor: help; }
+.ax-work .ax-field>.ax-evidence.mathematical { color: var(--ax-cool); }
+.ax-work .ax-field>.ax-evidence.hypothetical { color: var(--ax-warm); }
+.ax-work .ax-run-controls { padding: 13px 15px; border-bottom: 1px solid var(--ax-rule); background: var(--paper); }
+.ax-work .ax-run-controls button { margin: 0 0 5px; }
+.ax-work .ax-run-controls p { opacity: 1; color: var(--muted); font: 14px var(--ax-tech); margin: 3px 0 0; }
+.ax-work .ax-run-controls .ax-error p { color: var(--ax-warm); }
+.ax-work .ax-run-controls progress { width: 100%; height: 6px; accent-color: var(--ax-cool); }
+.ax-work .ax-run-controls .ax-primary { padding: 11px 13px; font-size: 18px; background: var(--ax-cool); color: var(--paper); border-color: var(--ax-cool); }
+.ax-work .ax-pulse { background: var(--paper); }
+.ax-work .ax-pulse>div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 0 15px; font: 15px var(--ax-tech); }
+.ax-work .ax-pulse>div:first-child { padding-top: 9px; }
+.ax-work .ax-pulse b { font: 400 16px var(--font-body); }
+.ax-work .ax-pulse svg { display: block; width: calc(100% - 26px); max-height: 95px; margin: 4px auto; }
+.ax-work .ax-pulse svg text { fill: var(--muted); font: 13px var(--ax-tech); }
+.ax-work .ax-workload summary { font-size: 14px; color: var(--ax-cool); padding: 10px 0; }
+.ax-workload dl { margin: 0 0 10px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; font: 14px var(--ax-tech); }
+.ax-workload dd { margin: 0; text-align: right; }
+@media (min-width: 901px) and (min-height: 670px) {
+  .ax-work .ax-controls { position: sticky; top: 98px; max-height: calc(100vh - 120px); display: grid; grid-template-rows: auto minmax(0,1fr); }
+  .ax-work .ax-settings { overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: thin; scrollbar-color: var(--ax-rule) transparent; }
+}
+
+/* Physical views */
+.ax-work .ax-observation-header { align-items: center; margin: 0 0 12px; gap: 8px; }
+.ax-work .ax-observation-header h2 { margin-top: 2px; font-size: clamp(22px,2vw,31px); }
+.ax-work .ax-view-buttons { row-gap: 4px; }
+.ax-work .ax-view-buttons button { min-height: 36px; font-size: 14px; padding: 6px 11px; }
+.ax-work .ax-view-buttons button+button { margin-left: -1px; }
+.ax-work .ax-viewer { border: 0; background: var(--ax-ground); color: #eef2e8; }
+.ax-work :is(.ax-anatomy,.ax-anatomy-2d) { height: clamp(340px,34vw,520px); }
+.ax-work .ax-fallback-svg { background: var(--ax-ground); }
+.ax-work .ax-view-caption { top: 10px; left: 11px; right: 11px; color: #e1e6d8; font-size: 13px; }
+.ax-work .ax-view-caption span,.ax-work .ax-scale { background: #122123da; padding: 4px 7px; letter-spacing: .025em!important; }
+.ax-work .ax-scale { font-size: 12px; color: #d6e3dc; left: 9px; bottom: 10px; }
+.ax-work .ax-fallback { font-size: 13px; margin: 0; }
+.ax-work .ax-viewer-footer { padding: 9px 15px; align-items: center; border-block: 1px solid #b8d4d540; font-size: 14px; color: #d2e5df; }
+.ax-work .ax-viewer-footer button { color: #c7e7dd; min-height: 32px; background: transparent; font-size: 14px; border: 1px solid #bdede05c; }
+.ax-work .ax-viewer-footer button[aria-pressed=true],.ax-work .ax-viewer-footer button:hover:not(:disabled) { color: #122123; background: #c0e8d9; }
+.ax-work .ax-viewer-footer button+button { margin-left: -1px; }
+.ax-work .ax-dot { background: #90ebce; width: 7px; height: 7px; }
+.ax-pair-locator { border: 1px solid var(--ax-rule); border-top: 0; padding: 12px 15px; background: var(--paper); color: var(--ax-ink); }
+.ax-pair-controls,.ax-pair-facts,.ax-pair-controls label,.ax-pair-step { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 15px var(--ax-tech); }
+.ax-pair-step { gap: 0; flex-wrap: nowrap; }
+.ax-pair-step button { min-width: 36px; padding: 0 8px; font: 22px var(--font-body); }
+.ax-pair-step>select { margin-inline: -1px; }
+.ax-pair-facts { font-size: 14px; color: var(--muted); margin-top: 10px; gap: 6px 22px; }
+.ax-pair-facts span:first-child { color: var(--ax-cool); }
+.ax-work .ax-empty,.ax-work .ax-draft-change { padding: 14px 16px; border: 0; border-left: 3px solid var(--ax-cool); background: var(--ax-wash); margin: 14px 0 18px; }
+.ax-work .ax-empty p { font-size: 15px; margin: 6px 0; }
+.ax-work .ax-empty button { margin-top: 6px; }
+.ax-work .ax-draft-change { margin-top: 0; border-color: var(--ax-warm); }
+.ax-draft-change span { display: block; font: 15px var(--ax-tech); margin: 5px 0 10px; }
+.ax-work .ax-well-detail { padding: 16px 0; border: 0; margin: 0; }
+.ax-work .ax-well-scroll { margin-top: 10px; overflow-x: auto; }
+.ax-work .ax-well-detail svg { margin: 0; background: var(--ax-ground); min-width: 615px; }
+.ax-work .ax-well-detail svg text { fill: #e1ece7; font: 13px var(--ax-tech); }
+.ax-work .ax-well-detail dl { font: 15px var(--font-body); grid-template-columns: minmax(150px,32%) minmax(0,1fr); }
+.ax-work .ax-plot-header>span { font: 14px var(--ax-tech); color: var(--muted); }
+.ax-work .ax-plot-header select { min-height: 36px; font-size: 14px; padding: 6px; }
+
+/* Shared cursor for the raster, voltage plots and reciprocal recordings. */
+.ax-work .ax-replay-controls { padding: 15px; font-size: 15px; border-top: 0; margin-bottom: 14px; }
+.ax-work .ax-replay-controls :is(button,select) { font-size: 14px; }
+.ax-work .ax-replay-controls output { min-width: 72px; }
+.ax-work .ax-time-slider { min-width: 160px; }
+.ax-time-slider input { flex: 1; min-width: 70px; }
+.ax-work .ax-voltage-key,.ax-work .ax-voltage-key small { font-size: 13px; }
+.ax-work .ax-voltage-key i { flex: 1; max-width: 210px; min-width: 70px; }
+.ax-work .ax-event-inspector { border-top: 1px solid var(--ax-rule); padding: 14px 0 2px; width: 100%; }
+.ax-response-tools,.ax-chart-time,.ax-study-job { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; font: 15px var(--ax-tech); }
+.ax-response-tools output { color: var(--ax-cool); font: 18px var(--font-body); }
+.ax-response-tools select { max-width: 100%; }
+.ax-chart-time input { flex: 1; min-width: 100px; }
+.ax-chart-time output { min-width: 68px; }
+.ax-work .ax-raster-panel { display: grid; grid-template-columns: minmax(78px,11%) minmax(0,1fr); gap: 6px 10px; margin-top: 14px; }
+.ax-raster-labels { display: flex; flex-direction: column; justify-content: space-between; font: 13px var(--ax-tech); color: var(--muted); }
+.ax-raster { position: relative; cursor: crosshair; background: var(--ax-ground); }
+.ax-raster canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.ax-raster i { position: absolute; pointer-events: none; }
+.ax-raster-site { border: 1px solid #ffefcc; left: 0; right: 0; }
+.ax-raster-frame { top: 0; bottom: 0; border-left: 1px solid #fff; box-shadow: 0 0 2px #000; }
+.ax-raster-axis { grid-column: 2; display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.ax-raster-axis span:last-child { position: absolute; transform: translateX(-30px); }
+.ax-work .ax-trace svg text,.ax-work .ax-nodal-replay svg text { font-size: 14px; }
+.ax-work .ax-trace svg[data-interactive=yes] { cursor: crosshair; }
+.ax-work .ax-trace-legend,.ax-work .ax-matrix-legend { font: 14px var(--ax-tech); gap: 9px 18px; }
+.ax-work .ax-trace-legend b { font: 14px var(--font-body); }
+.ax-work .ax-trace-legend i { height: 3px; }
+.ax-work .ax-matrix-legend i { width: 11px; height: 11px; }
+.ax-work .ax-matrix-tools,.ax-work .ax-inspect-controls { font: 15px var(--ax-tech); }
+.ax-work .ax-matrix-tools :is(select,span),.ax-work .ax-inspect-controls :is(select,span) { font-size: 14px; }
+.ax-work :is(.ax-intervention-table,.ax-overlap,.ax-recording) { padding: 16px 0; border: 0; border-top: 1px solid var(--ax-rule); margin-top: 17px; }
+.ax-work .ax-intervention-table small { display: block; font: 14px var(--ax-tech); margin-top: 4px; }
+.ax-work .ax-intervention-table tr[data-current=yes] { background: var(--ax-wash); }
+.ax-work .ax-control-card h3 { font: 400 20px var(--ax-tech)!important; }
+.ax-work .ax-control-card p,.ax-work .ax-comparator p,.ax-work .ax-feasibility-grid :is(p,li) { font-size: 15px; }
+.ax-work .ax-control-card strong { font-size: 15px; }
+.ax-work .ax-chip { font: 13px var(--ax-tech); }
+.ax-work .ax-chip.passed { color: var(--ax-cool); border-color: currentColor; }
+.ax-work .ax-chip.failed,.ax-work .ax-study-failure { color: var(--ax-warm); }
+.ax-work .ax-section-heading span { font-size: 15px; color: var(--ax-cool); }
+.ax-work .ax-section-heading p,.ax-work .ax-metric p { font-size: 15px; }
+.ax-work .ax-section { margin-top: 12px; padding: 22px 0; border-top: 2px solid var(--ax-ink); }
+.ax-work .ax-metric>span,.ax-work .ax-metric strong small { font-size: 14px; }
+.ax-work .ax-metric strong { font-size: 29px; }
+.ax-work .ax-metric p { font-size: 13px; }
+.ax-work .ax-inspection,.ax-work table,.ax-work .ax-table-scroll>p,.ax-work .ax-evidence-footer :is(p,a) { font-size: 15px; }
+.ax-work .ax-inspection>summary { font-size: 16px; }
+.ax-work .ax-table-scroll :is(td,th) { overflow-wrap: break-word; }
+.ax-work .ax-table-scroll table { min-width: 560px; }
+.ax-work th { color: var(--ax-cool); }
+.ax-work .ax-cascade-row strong { font: 400 18px var(--ax-tech); }
+.ax-work .ax-cascade-row :is(small,.ax-cascade-number) { font-size: 14px; }
+.ax-work .ax-cascade-track { height: 7px; border: 0; background: var(--ax-rule); }
+.ax-work .ax-cascade-track i { background: var(--ax-cool); }
+.ax-work .ax-study-actions select { font-size: 15px; }
+.ax-work .ax-study-job progress { accent-color: var(--ax-cool); }
+.ax-work .ax-study-failure { font-size: 13px; }
+.ax-work .ax-evidence-footer h2 { font-size: 29px; }
+@media (max-width: 1130px) {
+  .ax-work .ax-observation-header { align-items: start; flex-direction: column; }
+  .ax-work .ax-summary-metrics { grid-template-columns: 1fr 1fr; }
+  .ax-work .ax-viewer-footer { gap: 8px 15px; }
+  .ax-work .ax-presets button { padding: 9px 7px; }
+  .ax-work .ax-workbench { gap: 18px; }
+}
+@media (max-width: 900px) {
+  .ax-work .ax-workbench { grid-template-columns: minmax(0,1fr); }
+  .ax-work .ax-presets button,.ax-settings[data-shown=no] { display: none; }
+  .ax-work .ax-presets { display: block; border: 0; }
+  .ax-work .ax-presets label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 16px var(--ax-tech); }
+  .ax-work .ax-presets select { flex: 1; min-width: min(235px,100%); min-height: 43px; font-size: 16px; }
+  .ax-work .ax-mobile-register { display: block; }
+  .ax-work .ax-run-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; }
+  .ax-work .ax-run-controls button { width: auto; margin: 0; min-height: 42px; }
+  .ax-work .ax-run-controls .ax-primary { flex: 1; padding: 8px; font-size: 16px; }
+  .ax-work .ax-run-controls :is(p,progress,.ax-error) { flex-basis: 100%; margin: 0; }
+  .ax-work .ax-pulse svg { margin: 2px auto; }
+  .ax-work .ax-field { grid-template-columns: minmax(0,1fr) 133px; }
+  .ax-work .ax-field :is(input,select) { font-size: 16px; min-height: 42px; }
+  .ax-work .ax-viewer-footer { padding: 9px 12px; }
+  .ax-work .ax-view-buttons button { min-height: 40px; }
+  .ax-work .ax-jump { gap: 0 15px; margin-bottom: 12px; }
+  .ax-work .ax-jump button { min-height: 36px; }
+  .ax-work .ax-observation-header { flex-direction: row; flex-wrap: wrap; }
+  .ax-work :is(.ax-anatomy,.ax-anatomy-2d) { height: clamp(315px,55vw,430px); }
+  .ax-work .ax-replay-controls,.ax-work .ax-pair-locator { padding: 12px; }
+  .ax-work .ax-view-caption { gap: 2px; }
+  .ax-work .ax-view-caption span { font-size: 12px; }
+}
+@media (max-width: 600px) {
+  .ax-work .ax-desk-head { gap: 8px; padding: 12px 0; }
+  .ax-work .ax-scope>summary { font-size: 14px; }
+  .ax-work .ax-preset-description { font-size: 14px; }
+  .ax-work .ax-jump { gap: 0 14px; }
+  .ax-work .ax-jump button { font-size: 14px; }
+  .ax-work .ax-view-buttons { width: 100%; }
+  .ax-work .ax-view-buttons button { padding-inline: 5px; flex: 1 1 auto; }
+  .ax-work .ax-view-caption { top: 4px; left: 5px; right: 5px; }
+  .ax-work .ax-view-caption span { padding: 3px 5px; }
+  .ax-work .ax-viewer-footer { justify-content: start; font-size: 13px; }
+  .ax-work .ax-viewer-footer button { min-height: 38px; }
+  .ax-work .ax-pair-locator { padding-inline: 10px; }
+  .ax-work .ax-pair-facts { font-size: 13px; }
+  .ax-work .ax-voltage-key small { margin-left: 0; }
+  .ax-work .ax-raster-panel { grid-template-columns: 60px minmax(0,1fr); gap: 5px; }
+  .ax-work .ax-raster-labels,.ax-work .ax-raster-axis { font-size: 12px; }
+  .ax-work .ax-well-detail dl { display: block; }
+  .ax-work .ax-well-detail dd { margin: 3px 0 10px; }
+  .ax-work .ax-summary-metrics { display: grid; gap: 0; }
+  .ax-work .ax-metric strong { font-size: 25px; }
+  .ax-work .ax-section { margin-top: 10px; padding: 17px 0; }
+  .ax-work .ax-section-heading { gap: 10px; }
+  .ax-work .ax-section-heading h2 { font-size: 24px; }
+  .ax-work .ax-cascade-row { grid-template-columns: 20px minmax(0,1fr) 59px; gap: 9px; }
+  .ax-work .ax-cascade-row strong { font-size: 16px; }
+  .ax-work .ax-cascade-row :is(small,.ax-cascade-number) { font-size: 12px; }
+  .ax-work .ax-control-card>div { flex-wrap: wrap; }
+  .ax-work .ax-actions button,.ax-work .ax-study-actions button { flex: 1 1 138px; min-height: 42px; }
+  .ax-work .ax-study-actions select { flex: 1 1 auto; min-height: 42px; }
+  .ax-work .ax-trace-columns article { padding: 11px; }
+  .ax-work :is(.ax-trace,.ax-nodal-replay) svg text { font-size: 18px; }
+  .ax-work .ax-inspection { padding: 10px; }
+}
+/* Reference marks track the camera in physical coordinates. */
+.ax-work .ax-anatomy-wrap { container-type: inline-size; }
+.ax-section-map { display: none; }
+@container (min-width: 780px) {
+  .ax-work .ax-section-map {
+    position: absolute; right: 16px; bottom: 15px; width: clamp(126px,16cqw,172px);
+    display: grid; gap: 4px; padding: 9px; border: 1px solid #a8bfbc45;
+    color: #bad5ce; background: #122123e8; font: 12px var(--ax-tech); text-align: center;
+  }
+  .ax-section-map span { letter-spacing: .055em!important; }
+  .ax-section-map svg { display: block; width: 100%; }
+  .ax-section-map circle[fill=transparent] { cursor: crosshair; }
+  .ax-section-map circle[fill=transparent]:hover { fill: #ffca8499; }
+}
+.ax-work .ax-fiber-flag {
+  position: absolute; pointer-events: none; background: #122123e8; color: #ffe3ad;
+  padding: 3px 7px; border: 1px solid #ffdb9a99; font: 13px var(--ax-tech);
+  letter-spacing: .04em!important; transform: translate(42px,-61px);
+}
+.ax-fiber-flag::before {
+  content: ''; position: absolute; right: 100%; top: 100%; height: 1px;
+  width: 42px; transform-origin: 100% 50%; transform: rotate(-42deg); background: #ffda98;
+}
+.ax-work .ax-fiber-flag[data-position=left-above] { transform: translate(calc(-100% - 42px),-61px); }
+.ax-work .ax-fiber-flag[data-position=left-below] { transform: translate(calc(-100% - 42px),38px); }
+.ax-work .ax-fiber-flag[data-position=right-below] { transform: translate(42px,38px); }
+.ax-fiber-flag[data-position^=left]::before { right: auto; left: 100%; transform-origin: 0 50%; transform: rotate(42deg); }
+.ax-fiber-flag[data-position$=below]::before { top: 0; transform: rotate(42deg); }
+.ax-fiber-flag[data-position=left-below]::before { transform: rotate(-42deg); }
+
+.ax-work .ax-result-tools { margin-top: 16px; }
+.ax-work .ax-analysis > .ax-section:focus,.ax-work .ax-desk-head:focus { outline: 0; }

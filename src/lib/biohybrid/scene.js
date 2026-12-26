@@ -91,9 +91,10 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
   }
   let data = null, lastVoltages = null, frameRequest = 0, disposed = false, contextLost = false;
   let visible = true, pointerStart = null, activeNeuronId = null, selectedIndex = -1;
-  let options = { theme: 'dark', scaffold: true, tissue: true, clip: null, diameterExaggeration: 2, labels: true };
+  let options = { theme: 'dark', scaffold: true, tissue: true, clip: null, diameterExaggeration: 2, labels: true, fitReturn: false };
   let neuronMeshes = [], children = [], labels = [], bounds = new THREE.Box3();
   let width = 1, height = 1;
+  let construct = new THREE.Box3(), landmarks = [];
   const events = new AbortController(), scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(33, 1, .5, 50000);
   camera.up.set(0, 0, 1);
@@ -156,18 +157,28 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     const element = document.createElement('span');
     element.textContent = text;
     element.style.cssText = `position:absolute;white-space:nowrap;transform:translate(-50%,-50%);font-size:${small ? 10 : 11}px;letter-spacing:${small ? '.02em' : '.08em'};${small ? '' : 'text-transform:uppercase;'}padding:3px 5px;`;
-    labelLayer.append(element); labels.push({ element, point: vec(point), kind });
+    labelLayer.append(element); labels.push({ element, point: vec(point), kind, half: 6 + text.length * (small ? 3.4 : 4.5) });
   }
   function updateOverlay() {
     if (!data) return;
     const theme = THEMES[options.theme];
     overlay.style.color = theme.text;
+    // Keep electrode callouts legible at oblique angles and on narrow screens.
+    // Suppress overlaps instead of obscuring the selected cable with text.
+    const occupied = [];
     for (const label of labels) {
       const projected = label.point.clone().project(camera);
-      const inView = projected.z > -1 && projected.z < 1 && Math.abs(projected.x) < .98 && Math.abs(projected.y) < .93;
-      label.element.style.display = options.labels && inView && (!activeNeuronId || label.kind === 'electrode') ? 'block' : 'none';
-      label.element.style.left = `${(projected.x * .5 + .5) * width}px`;
-      label.element.style.top = `${(-projected.y * .5 + .5) * height}px`;
+      const region = label.kind === 'region';
+      const x = (projected.x * .5 + .5) * width;
+      const y = (-projected.y * .5 + .5) * height + (region ? 22 : -6);
+      const visible = options.labels && (!region || (!activeNeuronId && width > 490)) &&
+        projected.z > -1 && projected.z < 1 && x > label.half && x < width - label.half &&
+        y > 10 && y < height - 45 && !occupied.some(p => Math.abs(y-p.y) < 19 && Math.abs(x-p.x) < p.half + label.half);
+      label.element.style.display = visible ? 'block' : 'none';
+      if (!visible) continue;
+      occupied.push({x, y, half:label.half});
+      label.element.style.left = x+'px';
+      label.element.style.top = y+'px';
       label.element.style.background = options.theme === 'dark' ? 'rgba(36,39,37,.82)' : 'rgba(239,237,228,.85)';
     }
     // The scale is at the orbit target's depth, measured along camera-right.
@@ -183,6 +194,7 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     scaleText.textContent = lengthUm >= 1000 ? `${lengthUm / 1000} mm` : `${lengthUm} µm`;
     scale.title = 'Length at the camera focus plane; perspective changes scale with depth.';
     note.textContent = contextLost ? '3D context interrupted — switch to 2D'
+      : width < 440 ? `Neurites ×${options.diameterExaggeration}`
       : `Neurite diameter ×${options.diameterExaggeration} · soma/contact size ×1${options.clip === null ? '' : ' · section enabled'}`;
   }
   function fit(box, direction = new THREE.Vector3(.12, -1, .66)) {
@@ -199,11 +211,31 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     camera.position.copy(center).addScaledVector(dir, distance);
     camera.lookAt(center); controls.update(); invalidate();
   }
-  function resetCamera() { activeNeuronId = null; updateFocus(); fit(bounds); }
+  function frameConstruct() {
+    if (options.fitReturn || !landmarks.length) { fit(bounds); return; }
+    // Fit the actual near anatomy, rather than the corners of a box spanning
+    // the remote return. The electrode remains in the scene and in the solver.
+    const center = construct.getCenter(new THREE.Vector3());
+    const dir = new THREE.Vector3(.095, -1, .59).normalize();
+    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
+    const up = new THREE.Vector3().crossVectors(right, dir);
+    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    let distance = 90;
+    const v = new THREE.Vector3();
+    for (const point of landmarks) {
+      v.subVectors(point, center);
+      const radial = Math.max(Math.abs(v.dot(right)) / camera.aspect, Math.abs(v.dot(up)));
+      distance = Math.max(distance, v.dot(dir) + 1.19 * radial / tangent);
+    }
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir, distance);
+    camera.lookAt(center); controls.update(); invalidate();
+  }
+  function resetCamera() { activeNeuronId = null; updateFocus(); frameConstruct(); }
   function focus(neuronId = null) {
     activeNeuronId = neuronId;
     updateFocus();
-    if (!neuronId || !data) { fit(bounds); return; }
+    if (!neuronId || !data) { frameConstruct(); return; }
     const selected = new THREE.Box3();
     for (const node of data.nodes) if (node.neuronId === neuronId) {
       selected.expandByPoint(vec(node.startUm)); selected.expandByPoint(vec(node.endUm));
@@ -260,8 +292,8 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
       edges.position.copy(center); tissue.add(edges);
       addLabel('Host tissue', [center.x, hostBounds.min.y - 38, hostBounds.max.z + 25]);
     }
-    addLabel('Engineered somata', [startUm[0] - 30, -175, 90]);
-    addLabel('Axonal bridge', [(startUm[0] + endUm[0]) / 2, -radiusUm - 30, radiusUm + 25]);
+    addLabel('Engineered somata', [startUm[0] - 30, -175, -62]);
+    addLabel('Axonal bridge', [(startUm[0] + endUm[0]) / 2, -radiusUm - 30, -radiusUm - 25]);
     for (const contact of data.contacts) {
       const normal = vec(contact.normal || [0, 0, 1]).normalize();
       const point = vec(contact.positionUm), thickness = 2;
@@ -285,6 +317,7 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
       junction.position.fromArray(position); junction.userData.synapseId = synapse.id;
       synapses.add(junction);
     }
+    labels.sort((a,b) => Number(a.kind==='region') - Number(b.kind==='region'));
     applyClipping(); updateFocus();
   }
   function buildAnatomy() {
@@ -321,7 +354,19 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     if (disposed) return;
     data = geometry; lastVoltages = null; selectedIndex = -1; activeNeuronId = null;
     bounds = new THREE.Box3();
+    construct = new THREE.Box3(); landmarks = [];
     if (data) {
+      for (const node of data.nodes) landmarks.push(vec(node.startUm), vec(node.endUm));
+      for (const contact of data.contacts) if (contact.kind !== 'return') {
+        const p = vec(contact.positionUm);
+        landmarks.push(p, p.clone().addScaledVector(vec(contact.normal || [0,0,1]), 165));
+      }
+      const tube = data.scaffold;
+      for (const edge of [tube.startUm,tube.endUm]) for (let i=0;i<12;i++) {
+        const a = i * Math.PI / 6;
+        landmarks.push(vec(edge).add(new THREE.Vector3(0, tube.radiusUm * Math.sin(a), tube.radiusUm * Math.cos(a))));
+      }
+      construct.setFromPoints(landmarks);
       bounds.set(vec(data.bounds.min), vec(data.bounds.max));
       // Remote return is intentionally included; it is part of the field model.
       for (const contact of data.contacts) {
@@ -378,10 +423,11 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     marker.material.color.set(options.theme === 'light' ? '#614b1f' : '#f0d49a');
     if (previous.diameterExaggeration !== options.diameterExaggeration) buildAnatomy();
     if (previous.theme !== options.theme) buildScaffold();
+    if (previous.fitReturn !== options.fitReturn && data && !activeNeuronId) frameConstruct();
     applyClipping(); updateFocus(); invalidate();
   }
   function resize() {
-    if (disposed) return;
+    if (disposed || !host.clientWidth || !host.clientHeight) return;
     width = Math.max(1, host.clientWidth); height = Math.max(1, host.clientHeight || 420);
     const previousAspect = camera.aspect;
     camera.aspect = width / height; camera.updateProjectionMatrix();
@@ -418,7 +464,7 @@ export function createBiohybridScene(host, { onSelect = () => {}, onUnavailable 
     }
   }, { signal: events.signal });
   canvas.addEventListener('keydown', event => {
-    if (event.key === 'Home') { event.preventDefault(); resetCamera(); }
+    if (event.key === 'Home') { event.preventDefault(); focus(activeNeuronId); }
     if (event.key === 'Escape') { selectNode(-1); onSelect({ index: -1, node: null }); }
   }, { signal: events.signal });
   setOptions(); resize();
