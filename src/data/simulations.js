@@ -43,11 +43,6 @@ export const simulationIndexGroups = [
         title: "Optogenetics Laboratory",
         href: "/simulations/optogenetics/",
         desc: "Vary light delivery and opsin expression to compare photocurrents and firing in reconstructed neurons."
-      },
-      {
-        title: "Peripheral nerve cross-section",
-        href: "/sim/",
-        desc: "Place electrodes inside a nerve fascicle and pulse them to see which axon sites cross a visual threshold."
       }
     ]
   },
@@ -177,7 +172,6 @@ export const homeRankByHref = {
   "/simulations/nerve-regeneration/": 24,
   "/simulations/unified-neuron/": 25,
   "/simulations/neuron-growth/": 26,
-  "/sim/": 27,
 };
 
 export const homeSimulationLinks = simulationIndexGroups

@@ -86,7 +86,17 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
       <slot />
 
       <footer class="foot">
-        {pathname === "/" && <div><a href="/research-downloads/">Research Downloads</a></div>}
+        {pathname === "/" && (
+          <div class="home-links">
+            <a href="/research-downloads/">Research Downloads</a>
+            <a class="original-sim" href="/sim/">
+              view the original simulation here
+              <svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 7 Q12 8 24 5 M17 1 Q20 4 24 5 Q20 7 18 11" />
+              </svg>
+            </a>
+          </div>
+        )}
         <span>© {new Date().getFullYear()} buildthesimulation.com</span>
       </footer>
     </main>
@@ -407,6 +417,27 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
     padding: 0 12px 12px;
     opacity: 0.9;
     line-height: 1.65;
+  }
+
+  .home-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 24px;
+    margin-bottom: 8px;
+  }
+
+  .original-sim {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-style: italic;
+    text-decoration: none;
+  }
+
+  .original-sim:hover, .original-sim:focus-visible {
+    text-decoration: underline;
   }
 
   .foot {
