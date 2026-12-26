@@ -1,0 +1,21 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/company-brief.css';
+import '../../styles/laboratory.css';
+
+interface Props {
+  title: string;
+  description: string;
+  documentTitle?: string;
+}
+const { title, description, documentTitle } = Astro.props;
+---
+<Layout pageTitle={title} documentTitle={documentTitle} description={description} wide compactHeader>
+  <div class="laboratory">
+    <header class="lab-title company-brief">
+      <h1 class="brief-name">{title}</h1>
+      {Astro.slots.has('references') && <div class="lab-references"><slot name="references" /></div>}
+    </header>
+    <slot />
+  </div>
+</Layout>

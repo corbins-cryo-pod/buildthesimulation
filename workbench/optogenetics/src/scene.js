@@ -188,7 +188,7 @@ const VOLTAGE_STOPS = [
     ctx.strokeStyle = pal.source; ctx.lineWidth = 2; stroke(near);
     const pt = project(g.position);
     const tx = clamp(pt[0] - 18, 12, state.width - 120), ty = clamp(pt[1] - radius * state.baseScale * state.zoom - 13, 44, state.height - 60);
-    ctx.fillStyle = pal.ink; ctx.font = '12px "URW Gothic", "Century Gothic", sans-serif';
+    ctx.fillStyle = pal.ink; ctx.font = '12px "Twentieth Century", "URW Gothic", "Century Gothic", sans-serif';
     ctx.fillText('Fiber tip · 100 µm', tx, ty);
   }
 
@@ -204,7 +204,7 @@ const VOLTAGE_STOPS = [
       for(let j=0;j<4;j++){path([corners[j],corners[(j+1)%4],back[(j+1)%4],back[j]]);ctx.fill();ctx.stroke();}
       path(corners);ctx.fillStyle=!e.enabled?'#747971':e.wavelengthNm>550?'#d7835b':'#63a7bd';ctx.globalAlpha=e.enabled?.55+.45*state.fieldDrive:.45;ctx.fill();ctx.globalAlpha=1;ctx.stroke();
       const q=project(p),tip=project(p.map((v,k)=>v+e.normal[k]*45));ctx.setLineDash([2,3]);ctx.strokeStyle=pal.brass;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();ctx.setLineDash([]);
-      ctx.font='10px Arial';ctx.fillStyle=pal.ink;ctx.fillText(e.id,q[0]+8,q[1]-10);
+      ctx.font='12px "Twentieth Century", Arial';ctx.fillStyle=pal.ink;ctx.fillText(e.id,q[0]+8,q[1]-10);
     }
     for(const c of state.device.contacts??[]){const q=project(c.positionUm);ctx.strokeStyle=pal.brass;ctx.lineWidth=1.4;ctx.strokeRect(q[0]-3,q[1]-3,6,6);}
   }
@@ -246,7 +246,7 @@ const VOLTAGE_STOPS = [
   }
 
   function drawChrome(pal) {
-    ctx.font = '12px "URW Gothic", "Century Gothic", sans-serif';
+    ctx.font = '12px "Twentieth Century", "URW Gothic", "Century Gothic", sans-serif';
     ctx.fillStyle = pal.muted;
     ctx.fillText(state.light.kind === 'uniform' ? 'Uniform illumination' : (state.field.length && state.fieldVisible ? 'Computed light · soma plane' : state.light.kind==='microled'?'Finite emitter array':'Fiber orientation guide'), 15, 24);
     if (state.light.kind !== 'uniform' && state.width > 390) {

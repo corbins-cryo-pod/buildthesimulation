@@ -43,6 +43,12 @@
 @media(max-width:1100px){.adv-grid{grid-template-columns:280px minmax(0,1fr)}.adv-main{padding:20px}.adv-top{padding:23px 20px}.adv-warning{margin:0 20px 20px}.adv-traces{grid-template-columns:1fr}.adv-readouts{grid-template-columns:1fr 1fr}.adv-scene{height:430px}.adv-controls{padding:18px}.adv-top h2{font-size:26px}}
 @media(max-width:760px){.adv-top{display:block;padding:22px 17px}.adv-top-actions{min-width:0;margin-top:20px}.adv-warning{margin:0 17px 20px}.adv-grid{display:flex;flex-direction:column}.adv-controls{border-right:0;border-bottom:1px solid var(--rule);padding:18px}.adv-main{padding:20px 17px}.adv-scene{height:390px}.adv-scene-toolbar>span{margin-left:0;width:100%}.adv-inspect{gap:8px}.adv-inspect select{max-width:195px}.adv-controls input[type=number],.adv-controls select{font-size:16px}.adv-controls details:not([open]){padding:17px 0}.adv-controls label{font-size:13px}.adv-readouts strong{font-size:25px}.adv-traces{gap:4px}.workspaces{justify-content:flex-start;gap:5px 18px}.workspaces button{font-size:9px}.adv-top h2{font-size:27px}}
 
+/* The offline preset is grouped with the solver controls. */
+.adv-controls .adv-top-actions{min-width:0;margin:0 0 12px}
+.adv-controls .adv-top-actions label{margin-top:0}
+.adv-controls .adv-top-actions select{font-size:12px}
+.adv-main .adv-warning{margin:8px 0}
+
 </style>
 </head>
 <body>
@@ -69,12 +75,11 @@
 <button aria-pressed="true" class="active" id="tab-neuron" type="button">01 <span>Neuron experiment</span></button>
 <button aria-pressed="false" id="tab-clamp" type="button">02 <span>Channel assay</span></button>
 <button aria-pressed="false" id="tab-sweep" type="button">03 <span>Response map</span></button><button aria-pressed="false" id="tab-evidence" type="button">04 <span>Model &amp; evidence</span></button>
-<button aria-pressed="false" id="tab-advanced" type="button">05 <span>Expanded laboratory</span></button></nav>
+<button aria-pressed="false" id="tab-advanced" type="button">05 <span>Chloride &amp; arrays</span></button></nav>
 <section id="advanced-panel" hidden aria-label="Advanced optogenetics laboratory">
-<div class="adv-top"><div><p class="eyebrow">Review edition 0.3 · expanded experiments</p><h2>Light, chloride &amp; collective response</h2><p>Independent reconstructed neurons. Explicit source physics. Traceable assumptions.</p></div><div class="adv-top-actions"><label for="adv-preset" class="tech">Experiment library</label><select id="adv-preset"><option value="chloride">01 · Chloride inhibition + dark control</option><option value="chloride-high">02 · Elevated chloride challenge</option><option value="chloride-fixed">03 · Fixed chloride reservoir</option><option value="microled">04 · Three-site microLED probe</option><option value="population">05 · Four-cell optical selectivity</option><option value="heat-control">06 · Opsin-negative heating control</option><option value="chronos">07 · Fast blue/green surrogate</option><option value="chrimsonr">08 · Red-sensitive surrogate</option></select></div></div>
-<div class="adv-warning" id="adv-model-note"></div>
-<div class="adv-grid"><aside class="adv-controls" aria-label="Advanced experiment controls">
-<div class="adv-runbox"><button id="adv-run" class="primary">Calculate experiment <span>→</span></button><button id="adv-cancel" hidden>Cancel calculation</button><progress id="adv-progress" value="0" max="1"></progress><p id="adv-status" role="status" aria-live="polite">Ready to calculate.</p><p id="adv-error" role="alert" hidden></p></div>
+<div class="adv-grid"><aside class="adv-controls" id="array-controls" aria-label="Advanced experiment controls">
+<div class="adv-top-actions"><label for="adv-preset" class="tech">Experiment preset</label><select id="adv-preset"><option value="chloride">01 · Chloride inhibition + dark control</option><option value="chloride-high">02 · Elevated chloride challenge</option><option value="chloride-fixed">03 · Fixed chloride reservoir</option><option value="microled">04 · Three-site microLED probe</option><option value="population">05 · Four-cell optical selectivity</option><option value="heat-control">06 · Opsin-negative heating control</option><option value="chronos">07 · Fast blue/green surrogate</option><option value="chrimsonr">08 · Red-sensitive surrogate</option></select></div>
+<div class="adv-runbox" id="array-run"><button id="adv-run" class="primary">Calculate experiment <span>→</span></button><button id="adv-cancel" hidden>Cancel calculation</button><progress id="adv-progress" value="0" max="1"></progress><p id="adv-status" role="status" aria-live="polite">Ready to calculate.</p><p id="adv-error" role="alert" hidden></p></div>
 <details open><summary>01 / Channel &amp; chloride</summary>
 <label for="adv-opsin">Optical mechanism</label><select id="adv-opsin"><option value="gtacr2">GtACR2-like chloride · reduced</option><option value="chr2">ChR2(H134R) · Williams</option><option value="chronos">Chronos-like · reduced</option><option value="chrimsonr">ChrimsonR-like · reduced</option></select>
 <label for="adv-mode">Preparation</label><select id="adv-mode"><option value="neuron">Active reconstructed neuron</option><option value="clamp">Ideal isopotential channel assay</option></select>
@@ -95,38 +100,40 @@
 <div id="adv-led-fields" hidden><label for="adv-emitter">Inspect emitter</label><select id="adv-emitter"></select><label class="adv-check"><input type="checkbox" id="adv-led-on"> Enable this emitter</label><div class="adv-cl-row"><label>Optical power · mW<input id="adv-led-power" type="number" min="0" max="1" step="0.005"></label><label>Wavelength · nm<input id="adv-led-wave" type="number" min="400" max="700" step="5"></label><label>Width · µm<input id="adv-led-width" type="number" min="2" max="500" step="1"></label><label>Height · µm<input id="adv-led-height" type="number" min="2" max="500" step="1"></label></div><label>Wall-plug efficiency · fraction<input id="adv-led-eff" type="number" min="0.005" max="1" step="0.005"></label><div class="adv-xyz"><label>X · µm<input id="adv-led-x" type="number" step="10"></label><label>Y · µm<input id="adv-led-y" type="number" step="10"></label><label>Z · µm<input id="adv-led-z" type="number" step="10"></label></div><button id="adv-aim-led">Aim selected LED at selected soma</button><div class="adv-xyz"><label>Normal X<input id="adv-nx" type="number" step="0.1" min="-1" max="1"></label><label>Normal Y<input id="adv-ny" type="number" step="0.1" min="-1" max="1"></label><label>Normal Z<input id="adv-nz" type="number" step="0.1" min="-1" max="1"></label></div><div class="adv-buttons"><button id="adv-add-led">Add emitter</button><button id="adv-remove-led">Remove</button></div><p class="adv-form-note" id="adv-power-note"></p></div>
 <div class="adv-cl-row"><label>Absorption · mm⁻¹<input id="adv-absorption" type="number" min="0" max="2" step="0.01"></label><label>Extra attenuation · mm⁻¹<input id="adv-loss" type="number" min="0" max="20" step="0.1"></label></div><p class="fine">LEDs: finite Lambertian scalar fluence with empirical attenuation. Scattered light is not recovered. The wavelength dependence of tissue coefficients must be supplied, not inferred.</p>
 </details>
-<details open><summary>03 / Timing &amp; background drive</summary><label>Protocol<select id="adv-protocol"><option value="step">Sustained illumination</option><option value="train">Pulse train</option><option value="single">Single pulse</option><option value="paired">Paired pulses</option></select></label><div class="adv-cl-row"><label>Duration · ms<input id="adv-duration" type="number" min="10" max="500" step="10"></label><label>Light onset · ms<input id="adv-onset" type="number" min="0" max="500" step="5"></label><label>Pulse width · ms<input id="adv-width" type="number" min="0.1" max="500" step="0.1"></label><label>Frequency · Hz<input id="adv-frequency" type="number" min="1" max="200" step="1"></label><label>Epoch · ms<input id="adv-epoch" type="number" min="0.1" max="500" step="5"></label><label>Pair gap · ms<input id="adv-gap" type="number" min="0.1" max="500" step="5"></label></div><label>Somatic current drive · nA<input id="adv-current" type="number" min="-0.5" max="3" step="0.05"></label><div class="adv-cl-row"><label>Drive starts · ms<input id="adv-drive-start" type="number" min="0" max="500" step="5"></label><label>Drive ends · ms<input id="adv-drive-end" type="number" min="0" max="500" step="5"></label></div><label class="adv-check"><input type="checkbox" id="adv-control"> Run matched light-off control</label></details>
+<details open><summary>03 / Timing &amp; drive</summary><label>Protocol<select id="adv-protocol"><option value="step">Sustained illumination</option><option value="train">Pulse train</option><option value="single">Single pulse</option><option value="paired">Paired pulses</option></select></label><div class="adv-cl-row"><label>Duration · ms<input id="adv-duration" type="number" min="10" max="500" step="10"></label><label>Light onset · ms<input id="adv-onset" type="number" min="0" max="500" step="5"></label><label>Pulse width · ms<input id="adv-width" type="number" min="0.1" max="500" step="0.1"></label><label>Frequency · Hz<input id="adv-frequency" type="number" min="1" max="200" step="1"></label><label>Epoch · ms<input id="adv-epoch" type="number" min="0.1" max="500" step="5"></label><label>Pair gap · ms<input id="adv-gap" type="number" min="0.1" max="500" step="5"></label></div><label>Somatic current drive · nA<input id="adv-current" type="number" min="-0.5" max="3" step="0.05"></label><div class="adv-cl-row"><label>Drive starts · ms<input id="adv-drive-start" type="number" min="0" max="500" step="5"></label><label>Drive ends · ms<input id="adv-drive-end" type="number" min="0" max="500" step="5"></label></div><label class="adv-check"><input type="checkbox" id="adv-control"> Run matched light-off control</label></details>
 <details><summary>04 / Independent population</summary><div class="adv-cl-row"><label>Cells · 1–8<input id="adv-count" type="number" min="1" max="8" step="1"></label><label>Spacing/radius · µm<input id="adv-spacing" type="number" min="20" max="1000" step="10"></label><label>Expression variation ±<input id="adv-variation" type="number" min="0" max="1" step="0.1"></label><label>Random seed<input id="adv-seed" type="number" min="0" max="4294967295" step="1"></label></div><label>Placement<select id="adv-layout"><option value="line">Line</option><option value="cloud">Seeded 3D cloud</option></select></label><button id="adv-generate">Regenerate population</button><p class="fine">Rigidly transformed copies of the same human reconstruction, solved independently. No synaptic network or collision model.</p><div id="adv-cell-editors"></div></details>
 <details><summary>05 / Thermal diagnostics</summary><label class="adv-check"><input type="checkbox" id="adv-heat"> Solve tissue heating</label><div class="adv-cl-row"><label>Grid size<select id="adv-grid"><option>17</option><option>25</option><option>33</option><option>41</option></select></label><label>Voxel width · µm<input id="adv-h" type="number" min="20" max="200" step="5"></label><label>k · W/(m·K)<input id="adv-k" type="number" min="0.1" max="2" step="0.05"></label><label>Perfusion sink · s⁻¹<input id="adv-perfusion" type="number" min="0" max="1" step="0.001"></label><label>ρ · kg/m³<input id="adv-rho" type="number" min="800" max="1500" step="10"></label><label>cₚ · J/(kg·K)<input id="adv-cp" type="number" min="1000" max="5000" step="100"></label><label>Thermal step · ms<input id="adv-heat-dt" type="number" min="0.05" max="2" step="0.05"></label><label>Loss heat into tissue<input id="adv-heat-fraction" type="number" min="0" max="1" step="0.1"></label></div><div class="adv-xyz"><label>Center X<input id="adv-heat-x" type="number" step="50"></label><label>Center Y<input id="adv-heat-y" type="number" step="50"></label><label>Center Z<input id="adv-heat-z" type="number" step="50"></label></div><p class="fine">Finite-difference homogeneous tissue with fixed-temperature boundaries. No device layer conduction or temperature feedback into neuronal firing. Not a safety model.</p></details>
 <details><summary>06 / Numerical settings</summary><div class="adv-cl-row"><label>Mesh · µm<select id="adv-mesh"><option>40</option><option>20</option></select></label><label>Electrical dt · ms<select id="adv-dt"><option>0.005</option><option>0.0025</option><option>0.01</option><option>0.02</option></select></label><label>Saved interval · ms<select id="adv-sample"><option>0.5</option><option>0.25</option><option>1</option><option>2</option></select></label></div><p class="fine">100 ms no-drive conditioning. Parent solver and inherited spatial sensitivity are preserved. Work/memory guards bound browser load.</p></details>
-</aside><div class="adv-main">
-<div class="panel-head"><div><p class="tech" id="adv-scene-kicker">One cell · reconstructed human morphology</p><h2 id="adv-scene-title">Inspect the mechanism</h2></div><div class="view-buttons"><button id="adv-fit">Fit</button><button id="adv-front">Front</button><button id="adv-oblique">3D</button></div></div>
+</aside><div class="adv-main" id="array-view">
+<div class="panel-head"><div><p class="tech" id="adv-scene-kicker">One cell · reconstructed human morphology</p><h2 id="adv-scene-title">Cell response</h2></div><div class="view-buttons"><button id="adv-oblique" aria-pressed="true">3D</button><button id="adv-front" aria-pressed="false">Front</button><button id="adv-fit">Fit</button></div></div>
 <div class="adv-scene-toolbar"><label>Color <select id="adv-overlay"><option value="voltage">Membrane voltage</option><option value="light">Physical light exposure</option><option value="conductance">Effective channel opening</option><option value="chloride">Intracellular chloride</option><option value="ecl">Chloride reversal</option><option value="heat">Temperature rise</option></select></label><label class="adv-check"><input type="checkbox" id="adv-field" checked> Light slice</label><span id="adv-scene-state" class="tech">Setup · not a recording</span></div>
-<div class="adv-scene"><canvas id="advanced-scene"></canvas></div><div class="adv-legend"><span id="adv-legend-min">−100</span><span class="adv-scale" id="adv-scale"></span><span id="adv-legend-max">+40 mV</span></div>
+<div class="adv-scene"><canvas id="advanced-scene" aria-label="Optical model. Drag to orbit, scroll to zoom or select a branch."></canvas></div><div class="adv-legend"><span id="adv-legend-min">−100</span><span class="adv-scale" id="adv-scale"></span><span id="adv-legend-max">+40 mV</span></div>
+<div class="adv-warning" id="adv-model-note"></div>
 <div class="replay"><button id="adv-play" disabled>Play</button><input type="range" id="adv-time" value="0" min="0" max="1" step="1" disabled aria-label="Replay time"><output id="adv-time-value">0.0 ms</output></div>
 <div class="adv-inspect"><label>Cell <select id="adv-cell"></select></label><label>Compartment <select id="adv-node"></select></label><span id="adv-inspect-value">Run for computed responses.</span></div>
-<div class="readouts adv-readouts"><div><span class="tech">Light-trial events</span><strong id="adv-events">—</strong><span id="adv-events-note">Selected cell / whole recording</span></div><div><span class="tech">In-light event reduction</span><strong id="adv-reduction">—</strong><span id="adv-reduction-note">Compared with matched dark trial</span></div><div><span class="tech">Selected compartment ECl</span><strong id="adv-ecl">—</strong><span id="adv-ecl-detail">Concentration-dependent reversal</span></div><div><span class="tech">Peak tissue ΔT</span><strong id="adv-temp">—</strong><span>Numerical grid maximum · not junction T</span></div></div>
-<div class="panel-head"><div><p class="tech">Synchronized experiment notebook</p><h2>Readouts &amp; controls</h2></div></div><p class="fine">Solid ink: soma/light trial. Blue: selected compartment. Dashed brass: identical-drive dark control. Shading: illumination. Click a trace to inspect time.</p>
-<div id="adv-raster" class="adv-plot"></div><div class="adv-traces"><div class="adv-plot" id="adv-vplot"></div><div class="adv-plot" id="adv-iplot"></div><div class="adv-plot" id="adv-lplot"></div><div class="adv-plot" id="adv-clplot"></div><div class="adv-plot" id="adv-eplot"></div><div class="adv-plot" id="adv-tplot"></div></div>
+<div class="readouts adv-readouts lab-metrics"><div><span class="tech">Light-trial events</span><strong id="adv-events">—</strong><span id="adv-events-note">Selected cell / whole recording</span></div><div><span class="tech">In-light event reduction</span><strong id="adv-reduction">—</strong><span id="adv-reduction-note">Compared with matched dark trial</span></div><div><span class="tech">Selected compartment ECl</span><strong id="adv-ecl">—</strong><span id="adv-ecl-detail">Concentration-dependent reversal</span></div><div><span class="tech">Peak tissue ΔT</span><strong id="adv-temp">—</strong><span>Numerical grid maximum · not junction T</span></div></div>
+<div class="panel-head" id="array-recordings"><div><h2>Recordings</h2></div></div><p class="fine">Solid ink: soma/light trial. Blue: selected compartment. Dashed brass: identical-drive dark control. Shading: illumination. Click a trace to inspect time.</p>
+<div id="adv-raster" class="adv-plot lab-plot"></div><div class="adv-traces"><div class="adv-plot lab-plot" id="adv-vplot"></div><div class="adv-plot lab-plot" id="adv-iplot"></div><div class="adv-plot lab-plot" id="adv-lplot"></div><div class="adv-plot lab-plot" id="adv-clplot"></div><div class="adv-plot lab-plot" id="adv-eplot"></div><div class="adv-plot lab-plot" id="adv-tplot"></div></div>
 <div class="table-scroll"><table id="adv-summary"><thead><tr><th>Cell</th><th>Opsin</th><th>Soma mW/mm²</th><th>Events / dark</th><th>In-light / dark</th><th>Reduction</th></tr></thead><tbody></tbody></table></div>
 <details id="adv-thermal-detail"><summary>Thermal field &amp; energy ledger · unresolved hotspots</summary><canvas id="adv-heatmap"></canvas><p id="adv-heat-ledger" class="fine">Enable heat to calculate a temperature field.</p></details>
-<details><summary>Numerical diagnostics &amp; interpretation limits</summary><div id="adv-diagnostics" class="adv-diagnostics"></div></details>
-<div class="export-bar"><span class="tech">Review &amp; reproduce</span><button id="adv-save">Save experiment</button><button id="adv-load">Load JSON</button><button id="adv-csv" disabled>Traces · CSV</button><button id="adv-json" disabled>Full result · JSON</button><button id="adv-device-export">Device · JSON</button></div>
-<section class="adv-imports"><div class="panel-head"><div><p class="tech">Designer / cleanroom bridge</p><h2>Bring a device into the laboratory</h2></div></div><p>Import a native optoelectrode file or a Neural Interface Designer layout. Electrode footprints are not LEDs until explicitly converted. Cleanroom recipes are retained as provenance only.</p><input id="adv-file" type="file" accept=".json,application/json" hidden><div class="adv-buttons"><button id="adv-import-device">Choose JSON file</button><button id="adv-example-device">Load sample optoelectrode</button><button id="adv-example-designer">Preview sample designer layout</button><button id="adv-export-designer-example">Save designer example</button></div><div id="adv-drop" tabindex="0" role="button" aria-label="Drop JSON or choose a file">Drop a JSON file here · maximum 1 MB</div><p id="adv-import-status" role="status" class="fine">No import pending.</p><div id="adv-import-preview" hidden><div class="table-scroll" id="adv-import-table"></div><div class="adv-buttons"><button id="adv-apply-import">Apply device geometry</button><button id="adv-convert">Convert selected footprints to assumed LEDs</button><button id="adv-reject-import">Discard preview</button></div><p class="fine">Conversion uses 470 nm, 0.02 mW/site, 6.5% efficiency, +Z normal and z=−75 µm. These explicit assumptions remain editable and are retained in the exported metadata.</p></div>
-<details id="adv-release-verification"><summary>Release verification · 100 tests / 65 browser assertions</summary><p>100 automated numerical/import tests passed, including all 46 retained core tests. Three real Chromium flows passed 65 assertions covering calculations, replay, cancellation, imports, exports, desktop and 390-pixel mobile layout. Physical iPhone and Safari have not been tested.</p><p>The reduced photocycle implementation matches 48 independent SciPy matrix-exponential cases to about 1 × 10⁻¹⁴ in state probability. Nine independent chloride integrations agree to about 6 × 10⁻¹⁴ mM. These checks verify the chosen equations, not biological calibration.</p><p>The included short inhibition refinement (0.01 → 0.005 ms) changed somatic voltage by at most 0.0024 mV. The inherited morphology-refinement limit remains. Thermal hotspots are unresolved: the microLED example peaks at 0.557 °C on 80 µm voxels and 1.012 °C on 48 µm voxels. No safety threshold is asserted.</p></details><details><summary>Portable contracts &amp; source evidence</summary><p class="fine">Accepted: <code>bts-opto-experiment/3</code>, <code>bts-opto-device/1</code>, <code>bts-neural-interface</code> version 1 with explicit µm units, and Microfabrication Laboratory recipe metadata. Maximum 16 emitters, 256 display contacts, 8 cells. No URLs, scripts, STL/GLB meshes, fabricated efficiency or electrical continuity are inferred from a layout.</p><p class="fine">Mechanistic context: <a href="https://doi.org/10.1038/s41467-018-06511-8" target="_blank" rel="noopener">Mahn 2018</a>; <a href="https://doi.org/10.7554/eLife.38506" target="_blank" rel="noopener">Messier 2018</a>; <a href="https://doi.org/10.1038/nmeth.2836" target="_blank" rel="noopener">Klapoetke 2014</a>; <a href="https://doi.org/10.3389/fnins.2019.00745" target="_blank" rel="noopener">Reddy 2019</a>; <a href="https://doi.org/10.1016/j.celrep.2015.06.036" target="_blank" rel="noopener">Stujenske 2015</a>. These papers motivate mechanisms; they do not validate this combined implementation.</p></details></section>
+<details id="array-diagnostics"><summary>Numerical diagnostics &amp; interpretation limits</summary><div id="adv-diagnostics" class="adv-diagnostics"></div></details>
+<div class="export-bar lab-exports" id="array-files"><span class="tech">Experiment files</span><button id="adv-save">Save experiment</button><button id="adv-load">Load JSON</button><button id="adv-csv" disabled>Traces · CSV</button><button id="adv-json" disabled>Full result · JSON</button><button id="adv-device-export">Device · JSON</button></div>
+<section class="adv-imports" id="device-import"><div class="panel-head"><div><h2>Device import</h2></div></div><p>Import a native optoelectrode file or a Neural Interface Designer layout. Electrode footprints are not LEDs until explicitly converted. Cleanroom recipes are retained as provenance only.</p><input id="adv-file" type="file" accept=".json,application/json" hidden><div class="adv-buttons"><button id="adv-import-device">Choose JSON file</button><button id="adv-example-device">Load sample optoelectrode</button><button id="adv-example-designer">Preview sample designer layout</button><button id="adv-export-designer-example">Save designer example</button></div><div id="adv-drop" tabindex="0" role="button" aria-label="Drop JSON or choose a file">Drop a JSON file here · maximum 1 MB</div><p id="adv-import-status" role="status" class="fine">No import pending.</p><div id="adv-import-preview" hidden><div class="table-scroll" id="adv-import-table"></div><div class="adv-buttons"><button id="adv-apply-import">Apply device geometry</button><button id="adv-convert">Convert selected footprints to assumed LEDs</button><button id="adv-reject-import">Discard preview</button></div><p class="fine">Conversion uses 470 nm, 0.02 mW/site, 6.5% efficiency, +Z normal and z=−75 µm. These explicit assumptions remain editable and are retained in the exported metadata.</p></div>
+<details id="adv-release-verification"><summary>Edition 0.3 verification · 100 tests / 65 browser assertions</summary><p>100 automated numerical/import tests passed, including all 46 retained core tests. Three real Chromium flows passed 65 assertions covering calculations, replay, cancellation, imports, exports, desktop and 390-pixel mobile layout. Physical iPhone and Safari have not been tested.</p><p>The reduced photocycle implementation matches 48 independent SciPy matrix-exponential cases to about 1 × 10⁻¹⁴ in state probability. Nine independent chloride integrations agree to about 6 × 10⁻¹⁴ mM. These checks verify the chosen equations, not biological calibration.</p><p>The included short inhibition refinement (0.01 → 0.005 ms) changed somatic voltage by at most 0.0024 mV. The inherited morphology-refinement limit remains. Thermal hotspots are unresolved: the microLED example peaks at 0.557 °C on 80 µm voxels and 1.012 °C on 48 µm voxels. No safety threshold is asserted.</p></details><details><summary>Portable contracts &amp; source evidence</summary><p class="fine">Accepted: <code>bts-opto-experiment/3</code>, <code>bts-opto-device/1</code>, <code>bts-neural-interface</code> version 1 with explicit µm units, and Microfabrication Laboratory recipe metadata. Maximum 16 emitters, 256 display contacts, 8 cells. No URLs, scripts, STL/GLB meshes, fabricated efficiency or electrical continuity are inferred from a layout.</p><p class="fine">Mechanistic context: <a href="https://doi.org/10.1038/s41467-018-06511-8" target="_blank" rel="noopener">Mahn 2018</a>; <a href="https://doi.org/10.7554/eLife.38506" target="_blank" rel="noopener">Messier 2018</a>; <a href="https://doi.org/10.1038/nmeth.2836" target="_blank" rel="noopener">Klapoetke 2014</a>; <a href="https://doi.org/10.3389/fnins.2019.00745" target="_blank" rel="noopener">Reddy 2019</a>; <a href="https://doi.org/10.1016/j.celrep.2015.06.036" target="_blank" rel="noopener">Stujenske 2015</a>. These papers motivate mechanisms; they do not validate this combined implementation.</p></details></section>
 </div></div></section>
 
+<!--LAB-PANELS-->
 <section aria-labelledby="evidence-title" hidden="" id="evidence-panel">
-<div class="evidence-heading"><p class="eyebrow">Equations, provenance &amp; numerical checks</p><h2 id="evidence-title">Core ChR2 evidence &amp; provenance</h2></div>
-<p class="scope-note"><strong>Scope:</strong> the following ledger describes the retained single-neuron ChR2/fiber core. New chloride, reduced opsin, microLED, population and thermal assumptions are documented in the Expanded Laboratory and its exported diagnostics.</p><div class="evidence-grid">
+<div class="evidence-heading"><h2 id="evidence-title">ChR2 model and evidence</h2></div>
+<p class="scope-note"><strong>Scope:</strong> the following ledger describes the retained single-neuron ChR2/fiber core. New chloride, reduced opsin, microLED, population and thermal assumptions are documented in Chloride &amp; arrays and its exported diagnostics.</p><div class="evidence-grid" id="models">
 <article><h3>A reconstructed human cell</h3><p>Allen specimen <strong>571654895</strong>, a human middle temporal gyrus layer-2 spiny cell, with published fitted active membrane parameters. The 40 µm mesh has 211 membrane compartments and 75 zero-area junctions. A 20 µm mesh is available for refinement.</p><p>Dendritic geometry comes from the source reconstruction. The active axon is the source-prescribed <strong>60 µm synthetic stub</strong>. The morphology does not establish a full biological axon or its initiation site.</p><a href="https://github.com/AllenInstitute/Human_all_active_models_EAP" rel="noopener" target="_blank">Allen / Mosher–Wei model source ↗</a></article>
 <article><h3>Light-sensitive membrane current</h3><p>ChR2(H134R) follows the Williams et al. four-state model with its activation variable, voltage dependence, temperature factors, and current–voltage fit. Each expressing membrane compartment has its own state. Conductance density is an <strong>assumed experimental input</strong>, not measured expression in this specimen.</p><p>The source fit was characterized at approximately −80 to −10 mV. This cell rests near −92 mV after conditioning and crosses positive voltages during a spike, so both regions use the mathematical extrapolation. All neuron experiments use 34 °C, matching the native channel model.</p><a href="https://doi.org/10.1371/journal.pcbi.1003220" rel="noopener" target="_blank">Williams et al., 2013 ↗</a></article>
 <article><h3>A computed optical field</h3><p>Uniform illumination provides a controlled local-exposure experiment. The fiber uses a seeded Monte Carlo field for a <strong>100 µm core, NA 0.22, 470 nm</strong> source in homogeneous bulk tissue. Power scales the field; its orientation and position determine compartment exposure.</p><p>There is no tissue surface, implant obstruction, blood-vessel geometry, or thermal solver. The displayed cone indicates source direction; the light overlay samples the computed field.</p><a href="https://doi.org/10.1364/BOE.6.004859" rel="noopener" target="_blank">OptogenSIM optical-property reference ↗</a></article>
 <article><h3>Computed traces and reproducibility</h3><p>Native membrane channels and opsin current enter the compartmental cable solve. The neuron conditions for 100 ms before the displayed experiment. Somatic events are detected at the solver timestep; the replay uses saved samples.</p><p>Each export includes the full experiment configuration. The CSV contains computed traces and local exposure; it is not an experimental recording. Channel assay is one ideal isopotential membrane patch, not a perfect voltage clamp of the branched cell.</p><a href="https://doi.org/10.1016/j.celrep.2020.02.027" rel="noopener" target="_blank">Human-cell model publication ↗</a></article>
 </div>
-<section class="verification"><h3>Verification ledger</h3><div id="validation-summary"></div></section><article class="scope-note"><h3>Optical quantity and calibration boundary</h3><p>The fiber kernel is <strong>scalar fluence rate</strong>, integrated over photon directions, in mW/mm² per mW emitted. It is not directional irradiance at a flat detector. Uniform light is a prescribed local exposure. Passing a diffuse fluence rate to an opsin model characterized with irradiance assumes a matching effective photon exposure; that calibration is not established for this human specimen.</p><p>The original 1.3 photon-loss factor in the Williams fit is retained even with tissue attenuation. Its transfer from channel characterization to tissue fluence is an explicit coupling assumption, not a measured tissue correction. Optical energy and integrated fluence are not tissue temperature or safety estimates.</p><p>The current fit is evaluated as ḡ(O₁ + 0.1 O₂)[10.6408 − 14.6408 exp(V / −42.7671)]. This removes the division by V in the published form. The fitted current is not forced to zero at V = 0; positive-voltage and resting-voltage use is extrapolation.</p></article>
-<p class="scope-note">This is a computational research and learning model. Numerical checks and source attribution are distinct from experimental validation of the combined optical–neuron prediction. The Expanded Laboratory adds exploratory chloride, opsin, microLED, independent-population and diagnostic heating models. Connected networks and experimental validation remain outside this review.</p>
-<details><summary>Attribution and bundled licenses</summary><p>Human neuron data and channel mechanisms: Allen Institute / Mosher, Wei et al.; source commit 750e7840cc1a9eb32492c924e79609a85a893b8a. Cable implementation recovered from the earlier BuildTheSimulation review snapshot (98ae75a826a536293158637360b173460f877602). Allen material has a noncommercial redistribution condition. ChR2 equations: Williams et al. (2013), independently implemented here. Installed C059 / Century Schoolbook and URW Gothic are used when available, with system fallbacks; no font binaries are included. The package contains source, notices and executable numerical tests.</p></details>
+<section class="verification" id="verification"><h3>Verification ledger</h3><div id="validation-summary"></div></section><article class="scope-note"><h3>Optical quantity and calibration boundary</h3><p>The fiber kernel is <strong>scalar fluence rate</strong>, integrated over photon directions, in mW/mm² per mW emitted. It is not directional irradiance at a flat detector. Uniform light is a prescribed local exposure. Passing a diffuse fluence rate to an opsin model characterized with irradiance assumes a matching effective photon exposure; that calibration is not established for this human specimen.</p><p>The original 1.3 photon-loss factor in the Williams fit is retained even with tissue attenuation. Its transfer from channel characterization to tissue fluence is an explicit coupling assumption, not a measured tissue correction. Optical energy and integrated fluence are not tissue temperature or safety estimates.</p><p>The current fit is evaluated as ḡ(O₁ + 0.1 O₂)[10.6408 − 14.6408 exp(V / −42.7671)]. This removes the division by V in the published form. The fitted current is not forced to zero at V = 0; positive-voltage and resting-voltage use is extrapolation.</p></article>
+<p class="scope-note">This is a computational research and learning model. Numerical checks and source attribution are distinct from experimental validation of the combined optical–neuron prediction. The Chloride &amp; arrays workspace adds exploratory chloride, opsin, microLED, independent-population and diagnostic heating models. Connected networks and experimental validation remain outside this review.</p>
+<details id="licenses"><summary>Attribution and bundled licenses</summary><p>Human neuron data and channel mechanisms: Allen Institute / Mosher, Wei et al.; source commit 750e7840cc1a9eb32492c924e79609a85a893b8a. Cable implementation recovered from the earlier BuildTheSimulation review snapshot (98ae75a826a536293158637360b173460f877602). Allen material has a noncommercial redistribution condition. ChR2 equations: Williams et al. (2013), independently implemented here. Installed C059 / Century Schoolbook and URW Gothic are used when available, with system fallbacks; no font binaries are included. The package contains source, notices and executable numerical tests.</p></details>
 <details><summary>Full Allen Institute license</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace">Allen Institute Software License - This software license is the 2-clause BSD
 license plus a third clause that prohibits redistribution for commercial
 purposes without further permission.
@@ -163,12 +170,12 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 </pre></details></section>
 <section aria-labelledby="sweep-title" hidden="" id="sweep-panel">
-<div class="evidence-heading"><p class="eyebrow">Single-neuron response surface</p><h2 id="sweep-title">When does a pulse produce one spike?</h2><p>Scan local light and pulse width. Select a completed cell to inspect its actual compartment recordings.</p></div>
+<div class="evidence-heading"><h2 id="sweep-title">Spike count by light level and pulse width</h2><p>Select a completed trial to inspect its compartment recordings.</p></div>
 <div class="sweep-controls"><div><label for="sweep-levels">Local light levels · mW/mm²</label><input autocomplete="off" id="sweep-levels" value="0.2, 1, 5"/></div><div><label for="sweep-widths">Pulse widths · ms</label><input autocomplete="off" id="sweep-widths" value="1, 5, 10"/></div><button class="primary" id="run-sweep" type="button">Calculate response map</button><button hidden="" id="cancel-sweep" type="button">Cancel map</button><button disabled="" id="export-sweep" type="button">Export map · CSV</button></div>
 <p class="fine" id="sweep-contract">Uses the current cell, expression, mesh and timestep. Each trial starts from the same dark-conditioned state. Uniform light, one pulse at 20 ms, at least 50 ms after pulse offset; no trial noise or spike-probability claim. Maximum 16 trials.</p>
 <p aria-live="polite" id="sweep-status" role="status">No response map yet. The main neuron setup supplies expression and numerical settings.</p><div class="table-scroll" id="response-map"></div>
 <p class="sweep-key"><span class="map-none">0 · no event</span><span class="map-one">1 · one event</span><span class="map-many">2+ · multiple events</span><span>Numbers count post-onset somatic threshold crossings in the recorded window.</span></p>
-</section><main id="experiment-panel">
+</section><section id="experiment-panel" aria-label="Cell and channel experiments">
 <div class="experiment-grid">
 <button aria-controls="experiment-controls" aria-expanded="false" class="mobile-controls-toggle" id="toggle-controls" type="button">Experiment controls +</button>
 <aside aria-label="Experiment parameters" class="controls" data-expanded="false" id="experiment-controls">
@@ -212,40 +219,41 @@ POSSIBILITY OF SUCH DAMAGE.
 <p class="fine">Only complete pulses fit into a train. Edges are resolved at the solver timestep; recorded samples may be coarser.</p></details>
 </section>
 <details class="numerics"><summary>Numerical resolution</summary><label for="mesh">Maximum segment length</label><select id="mesh"><option value="40">40 µm · 211 compartments</option><option value="20">20 µm · 369 compartments</option></select><label for="timestep">Integration timestep</label><select id="timestep"><option value="0.01">0.01 ms</option><option value="0.005">0.005 ms · finer</option></select><p class="field-note">Native neuron kinetics: 34 °C. Conditioning: 100 ms. Replay samples: 0.25 ms.</p></details>
-<div class="run-area"><button class="primary" id="run" type="button">Run experiment <span aria-hidden="true">→</span></button><button hidden="" id="cancel" type="button">Cancel calculation</button><div class="progress-track" hidden="" id="progress-track"><div id="progress-fill" style="width: 100%;"></div></div><p aria-live="polite" id="run-status" role="status">Preparing the laboratory…</p><p hidden="" id="error" role="alert"></p></div>
+<div class="run-area" id="cell-run"><button class="primary" id="run" type="button">Run experiment <span aria-hidden="true">→</span></button><button hidden="" id="cancel" type="button">Cancel calculation</button><div class="progress-track" hidden="" id="progress-track"><div id="progress-fill" style="width: 100%;"></div></div><p aria-live="polite" id="run-status" role="status">Preparing the laboratory…</p><p hidden="" id="error" role="alert"></p></div>
 </aside>
 <div class="workspace">
-<section aria-label="Three-dimensional neuron workspace" class="scene-panel">
+<section aria-label="Three-dimensional neuron workspace" class="scene-panel" id="cell-view">
 <div class="panel-head"><div><p class="tech" id="scene-kicker">Reconstructed human neuron</p><h2 id="scene-title">Light and membrane</h2></div><div aria-label="Camera view" class="view-buttons" role="group"><button aria-pressed="true" class="quiet" data-view="oblique" type="button">3D</button><button aria-pressed="false" class="quiet" data-view="front" type="button">Front</button><button aria-pressed="false" class="quiet" data-view="side" type="button">Side</button><button class="quiet" id="fit-view" type="button">Fit</button></div></div>
 <div class="scene-toolbar"><label for="overlay">Color by</label><select id="overlay"><option value="voltage">Membrane voltage</option><option value="light">Local light field</option><option value="conductance">Effective opsin opening</option><option value="expression">Opsin distribution</option></select><label class="field-choice"><input id="field-peak" type="checkbox"/> Show peak field</label><span class="state-label" id="scene-state">Setup · no recording</span></div>
 <div class="scene-wrap"><canvas aria-label="Interactive three-dimensional reconstructed human neuron. Drag to orbit; scroll to zoom; select a branch to inspect its computed recording." height="520" id="neuron-scene" style="touch-action: none; cursor: grab;" width="966">Three-dimensional view of the reconstructed human cell.</canvas><div class="scene-help">Drag to orbit · scroll to zoom · click a branch</div><div hidden="" id="scene-scale"></div></div>
 <div class="scene-legend"><div class="legend-gradient voltage" id="legend-gradient" style="background: linear-gradient(90deg, rgb(55, 93, 129), rgb(89, 132, 146), rgb(156, 155, 105), rgb(194, 140, 67), rgb(209, 95, 59), rgb(239, 64, 47));"></div><span id="legend-low">≤ −90</span><span id="legend-label">Membrane voltage · mV</span><span id="legend-high">≥ +40</span></div>
 <div class="geometry-note" id="geometry-note">Physical coordinates · fine branches enlarged · synthetic axon stub · light overlay shows peak exposure</div>
 <div class="replay"><button aria-label="Play computed recording" class="quiet" disabled="" id="play" type="button">Play</button><input aria-label="Recording time" disabled="" id="scrubber" max="1" min="0" step="1" type="range" value="0"/><output id="replay-time">0.00 ms</output><select aria-label="Replay speed" id="speed"><option value="0.05">0.05×</option><option selected="" value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="1">1×</option></select></div>
-<div class="inspection"><label class="tech" for="compartment">Inspect compartment</label><select id="compartment"></select><span id="compartment-value">Run to inspect voltage</span></div><div class="target-actions"><button id="aim-selected" type="button">Aim fiber at this compartment</button><button id="express-selected" type="button">Express this section</button><button id="match-exposure" type="button">Match selected exposure</button><span class="fine">Match uses the uniform-light value as the target at this compartment only.</span></div>
+<div class="inspection" id="compartment-inspection"><label class="tech" for="compartment">Inspect compartment</label><select id="compartment"></select><span id="compartment-value">Run to inspect voltage</span></div><div class="target-actions"><button id="aim-selected" type="button">Aim fiber at this compartment</button><button id="express-selected" type="button">Express this section</button><button id="match-exposure" type="button">Match selected exposure</button><span class="fine">Match uses the uniform-light value as the target at this compartment only.</span></div>
 <div aria-live="polite" class="local-grid" id="local-readouts"><div><span>Local light now</span><strong id="local-light">—</strong></div><div><span>Radiant exposure · full protocol</span><strong id="local-dose">—</strong></div><div><span>Effective opening now</span><strong id="local-open">—</strong></div><div><span>Emitted optical energy</span><strong id="source-energy">—</strong></div></div>
 </section>
-<section aria-label="Experiment results" class="readouts">
+<section aria-label="Experiment results" class="readouts lab-metrics">
 <div><span class="tech" id="metric-a-label">Soma spikes</span><strong id="metric-a">—</strong><span id="metric-a-detail">Upward −25 mV crossing · 2 ms refractory</span></div>
 <div><span class="tech" id="metric-b-label">Pulse association</span><strong id="metric-b">—</strong><span id="metric-b-detail">0 extra events · 20 ms windows</span></div>
 <div><span class="tech" id="metric-c-label">First pulse latency</span><strong id="metric-c">—</strong><span id="metric-c-detail">First associated event after pulse 1</span></div>
 <div><span class="tech" id="metric-d-label">Peak photocurrent</span><strong id="metric-d">—</strong><span id="metric-d-detail">Total inward magnitude · all compartments</span></div>
 </section>
-<section aria-label="Calculated recordings" class="recording-panel">
-<div class="panel-head"><div><p class="tech">Synchronized measurements</p><h2>Recordings</h2></div><button class="quiet" disabled="" id="pin" type="button">Pin baseline</button></div>
+<section aria-label="Calculated recordings" class="recording-panel" id="recordings">
+<div class="panel-head"><div><h2>Recordings</h2></div><button class="quiet" disabled="" id="pin" type="button">Pin baseline</button></div>
 <div class="trace-legend"><span><i class="line-swatch soma"></i>Soma / patch</span><span><i class="line-swatch selected"></i>Selected compartment</span><span hidden="" id="baseline-key"><i class="line-swatch baseline"></i>Pinned baseline <button aria-label="Clear pinned baseline" id="clear-baseline" type="button">×</button></span></div>
-<div aria-label="Programmed illumination trace" class="plot" id="plot-light"></div>
-<div aria-label="Computed photocurrent trace" class="plot" id="plot-photo"></div>
-<div aria-label="Computed membrane voltage trace" class="plot" id="plot-voltage"></div>
-<div aria-label="Somatic spike event raster" class="raster" id="plot-spikes"></div>
+<div aria-label="Programmed illumination trace" class="plot lab-plot" id="plot-light"></div>
+<div aria-label="Computed photocurrent trace" class="plot lab-plot" id="plot-photo"></div>
+<div aria-label="Computed membrane voltage trace" class="plot lab-plot" id="plot-voltage"></div>
+<div aria-label="Somatic spike event raster" class="raster lab-plot" id="plot-spikes"></div>
 <p class="trace-note" id="trace-note">Run an experiment to calculate membrane voltage and photocurrent.</p><section hidden="" id="channel-states"><h3>Channel-state occupancy</h3><p class="fine">C₁ / O₁ / O₂ / C₂ are probabilities; p is the separate activation variable. Current weights O₂ by 0.1.</p><div class="state-probabilities" id="state-probabilities"></div></section>
 <details class="event-details" id="events-panel"><summary>Pulse-by-pulse outcome</summary><div class="table-scroll"><table><thead><tr><th>Pulse</th><th>Onset · ms</th><th>Events in window</th><th>First latency · ms</th><th>Outcome</th></tr></thead><tbody id="pulse-table-body"></tbody></table></div><p class="fine" id="pulse-table-note"></p></details>
 <details class="diagnostics"><summary>Numerical diagnostics &amp; model warnings</summary><div id="diagnostic-detail"></div></details>
 </section>
-<section aria-label="Save experiment" class="export-bar"><span class="tech">Experiment notebook</span><button id="export-config" type="button">Save setup</button><button id="import-config" type="button">Load setup</button><input accept="application/json,.json" hidden="" id="import-file" type="file"/><button disabled="" id="export-csv" type="button">Export traces · CSV</button><button disabled="" id="export-result" type="button">Export result · JSON</button></section>
+<section aria-label="Save experiment" class="export-bar lab-exports" id="cell-files"><span class="tech">Experiment notebook</span><button id="export-config" type="button">Save setup</button><button id="import-config" type="button">Load setup</button><input accept="application/json,.json" hidden="" id="import-file" type="file"/><button disabled="" id="export-csv" type="button">Export traces · CSV</button><button disabled="" id="export-result" type="button">Export result · JSON</button></section>
 </div>
 </div>
-</main>
+</section>
+<!--END-LAB-PANELS-->
 <footer class="footer"><span class="tech">BuildTheSimulation · Optogenetics Laboratory</span><span>Source-linked biophysical model · offline review build</span></footer>
 </div>
 <!-- Code injected by live-server -->
@@ -3526,8 +3534,9 @@ function stopCalculation() {
 }
 function getWorker() {
   if (worker) return worker;
-  workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
-  worker = new Worker(workerUrl);
+  const hosted = $('lab').dataset.worker;
+  if (!hosted) workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
+  worker = new Worker(hosted || workerUrl, hosted ? {type: 'module'} : {});
   worker.onmessage = event => {
     const data = event.data;
     if (data.id !== jobId) return;
@@ -3636,7 +3645,7 @@ function switchWorkspace(mode) {
         config = { ...cloneDefault(), mode, protocol: mode === 'clamp' ? 'step' : 'train', trainDurationMs: mode === 'clamp' ? 100 : 150 };
         currentPreset = mode === 'clamp' ? 'step' : 'train';
       }
-      baseline = null; setText('pin', 'Pin baseline'); syncControls(); invalidate('Workspace ready. Run to calculate its response.', true); scene.fit();
+      baseline = null; setText('pin', 'Pin baseline'); syncControls(); invalidate('Ready to calculate.', true); scene.fit();
     }
     currentWorkspace = mode; $('sweep-panel').hidden=true; $('experiment-panel').hidden = false; $('evidence-panel').hidden = true;
     requestAnimationFrame(() => { refreshPlots(); refreshScene(); });
@@ -3644,6 +3653,7 @@ function switchWorkspace(mode) {
   for (const name of ['neuron', 'clamp', 'sweep', 'evidence','advanced']) {
     $('tab-' + name).classList.toggle('active', name === mode); $('tab-' + name).setAttribute('aria-pressed', String(name === mode));
   }
+  $('lab').dispatchEvent(new CustomEvent('opto:workspace', {detail:mode}));
 }
 
 function download(filename, content, mime) {
@@ -3676,7 +3686,7 @@ function renderEvidence() {
   const host=$('validation-summary'); const current=JSON.parse($('current-validation-data')?.textContent||'{}');
   const grid=document.createElement('div');grid.className='check-grid';
   const add=(title,detail)=>{const box=document.createElement('div'),h=document.createElement('strong'),p=document.createElement('p');h.textContent=title;p.textContent=detail;box.append(h,p);grid.append(box);};
-  add('Current software checks',current.softwareSummary||'Executable protocol, state, optical-unit and browser regression tests are included with the source. Consult validation/ for the checks executed on this edition.');
+  add('Edition 0.2 software checks',current.softwareSummary||'Executable protocol, state, optical-unit and browser regression tests are included with the source. Consult validation/ for the checks executed on this edition.');
   add('Channel reference',current.channelSummary||'Fresh SciPy reference integration checks the published differential equations independently of the JavaScript time integrator. No biological fit is implied.');
   add('Optical-field boundary', 'The recovered field is retained exactly. Its absorption integral and geometric sampling are checked. Original photon-seed raw tallies and original generator are not recovered; the archived two-seed report is not a new rerun or MCX validation.');
   const note=document.createElement('p');note.textContent=current.couplingSummary||'The human membrane solver is retained from the earlier build. KCL and refinement checks test numerical behavior. Independent validation of the combined human-cell + opsin + tissue-optics system remains pending.';
@@ -3854,20 +3864,30 @@ $('import-file').addEventListener('change', async event => {
   } catch (error) { showError('Could not load the setup: ' + error.message); }
   event.target.value = '';
 });
-let theme = 'light';
-try { theme = localStorage.getItem('bts-opto-theme') === 'dark' ? 'dark' : 'light'; } catch {}
-function applyTheme() {
-  document.documentElement.dataset.theme = theme; scene.setTheme(theme); setText('theme', theme === 'dark' ? 'Light' : 'Dark');
-  $('theme').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' appearance');
+// The website owns its appearance. Only the standalone edition has a local switch.
+if ($('theme')) {
+  let theme = 'light';
+  try { theme = localStorage.getItem('bts-opto-theme') === 'dark' ? 'dark' : 'light'; } catch {}
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    scene.setTheme(theme);
+    setText('theme', theme === 'dark' ? 'Light' : 'Dark');
+    $('theme').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' appearance');
+  }
+  $('theme').addEventListener('click', () => {
+    theme = theme === 'light' ? 'dark' : 'light'; applyTheme();
+    try { localStorage.setItem('bts-opto-theme', theme); } catch {}
+  });
+  applyTheme();
+} else {
+  const syncTheme = () => scene.setTheme(document.documentElement.dataset.theme);
+  window.addEventListener('bts:themechange', syncTheme);
+  syncTheme();
 }
-$('theme').addEventListener('click', () => {
-  theme = theme === 'light' ? 'dark' : 'light'; applyTheme();
-  try { localStorage.setItem('bts-opto-theme', theme); } catch {}
-});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('beforeunload', () => { worker?.terminate(); if (workerUrl) URL.revokeObjectURL(workerUrl); });
-applyTheme(); syncControls(); updateNodes(); scene.setLight(config.light); renderEvidence(); invalidate('Ready. Calculating the starting pulse train…');
-if(globalThis.OPTO_REVIEW_OPTIONS?.legacyAutoRun)setTimeout(run, 180);else setText('run-status','Ready. Run to calculate the first recording.');
+syncControls(); updateNodes(); scene.setLight(config.light); renderEvidence(); invalidate('Ready. Calculating the starting pulse train…');
+if(globalThis.OPTO_REVIEW_OPTIONS?.legacyAutoRun)setTimeout(run, 180);else setText('run-status','Ready to calculate.');
 // Documented inspection API for automated regression and embedding; all edits validate and invalidate old output.
 globalThis.OptoLab=Object.freeze({version:MODEL_VERSION, getConfig:()=>copy(config),getResult:()=>result,getSweep:()=>sweepResults.slice(),isBusy:()=>busy,run,cancel:stopCalculation,
 setConfig(input){if(busy)throw new Error('Cancel the active calculation first.');const next=validateConfig(input);if(next.mode!==config.mode)switchWorkspace(next.mode);config=next;currentPreset='custom';syncControls();invalidate('Setup loaded through the validated API. Run to calculate.',true);},
@@ -3946,7 +3966,7 @@ function initAdvanced(model,activate){
   text('adv-model-note',OPSINS[config.opsin].name+' — '+OPSINS[config.opsin].evidence+' Chloride concentrations and expression are user assumptions. Thermal results do not change membrane kinetics.');
   try{text('adv-ecl-note','Initial ECl: soma '+fmt(chlorideReversal(config.chloride.insideMm,config.chloride.outsideMm),1)+' mV · axon '+fmt(chlorideReversal(config.chloride.axonMm,config.chloride.outsideMm),1)+' mV.');}catch{text('adv-ecl-note','Enter positive chloride concentrations.');}
   $('adv-clamp-wrap').hidden=config.experiment.mode!=='clamp';$('adv-uniform-fields').hidden=config.source.kind!=='uniform';$('adv-led-fields').hidden=config.source.kind!=='microled';$('adv-fiber-fields').hidden=config.source.kind!=='fiber';
-  text('adv-scene-kicker',config.population.count+' independent '+(config.experiment.mode==='clamp'?'patch':'cell')+(config.population.count===1?'':'s')+' · source-prescribed human morphology');
+  text('adv-scene-kicker',config.population.count+(config.population.count===1?' ':' independent ')+(config.experiment.mode==='clamp'?(config.population.count===1?'patch':'patches')+' · ideal clamp':(config.population.count===1?'cell':'cells')+' · reconstructed human morphology'));
   const p=sourcePowers(config.source,config.device);text('adv-power-note','Array power: '+fmt(p.opticalMw,3)+' mW optical / '+fmt(p.electricalMw,3)+' mW electrical / '+fmt(p.deviceHeatMw,3)+' mW local device loss.');
  }
  function syncEmitter(){const e=config.device.emitters[emitterIndex];if(!e)return;$('adv-led-on').checked=e.enabled;
@@ -3988,7 +4008,13 @@ function initAdvanced(model,activate){
  for(const id of ['adv-count','adv-spacing','adv-variation','adv-seed','adv-layout'])$(id).addEventListener('change',regenerate);
  $('adv-cell').onchange=()=>{cellIndex=Number($('adv-cell').value);nodeIndex=0;syncInspection();drawPlots();refresh();};
  $('adv-node').onchange=()=>{nodeIndex=Number($('adv-node').value);selectedFlat=cellOffsets[cellIndex]+nodeIndex;scene.setSelected(selectedFlat);drawPlots();refresh();};
- $('adv-overlay').onchange=refresh;$('adv-field').onchange=refresh;$('adv-fit').onclick=()=>scene.fit();$('adv-front').onclick=()=>scene.setView('front');$('adv-oblique').onclick=()=>scene.setView('oblique');
+ $('adv-overlay').onchange=refresh;$('adv-field').onchange=refresh;$('adv-fit').onclick=()=>scene.fit();
+ for(const view of ['front','oblique']) {
+  $('adv-'+view).onclick=()=>{
+   scene.setView(view);
+   for(const name of ['front','oblique'])$('adv-'+name).setAttribute('aria-pressed',String(name===view));
+  };
+ }
  function setTime(ms){if(!result)return;const times=result.cells[0].timeMs;frame=Math.min(times.length-1,Math.max(0,Math.round(ms/config.experiment.sampleMs)));$('adv-time').value=frame;refresh();setCursors(root,times[frame]);}
  $('adv-time').oninput=()=>{stopPlay();setTime(Number($('adv-time').value)*config.experiment.sampleMs);};
  $('adv-play').onclick=()=>{if(!result)return;if(playing)return stopPlay();playing=true;text('adv-play','Pause');if(frame>=result.cells[0].frames-1)frame=0;last=performance.now();let accumulated=0;
@@ -4032,7 +4058,7 @@ function initAdvanced(model,activate){
   rasterPlot($('adv-raster'),result,scrub);if(r)setCursors(root,times[frame]);
  }
  function displayResult(r){result=r;setBusy(false);$('adv-progress').value=1;frame=0;rebuildNodes();$('adv-time').max=r.cells[0].frames-1;$('adv-time').disabled=false;$('adv-play').disabled=false;$('adv-csv').disabled=false;$('adv-json').disabled=false;
-  text('adv-status','Calculated '+r.cells.length+' cell(s)'+(r.control.length?' with matched dark controls':'')+'. All displayed traces are solver outputs.');
+  text('adv-status','Calculated '+r.cells.length+' cell'+(r.cells.length===1?'':'s')+(r.control.length?' with matched dark controls':'')+'. All displayed traces are solver outputs.');
   const tbody=$('adv-summary').querySelector('tbody');tbody.replaceChildren();for(const s of r.summaries){const row=document.createElement('tr');for(const v of [s.cellId,OPSINS[s.opsin].name,fmt(s.somaExposureMwMm2,3),s.spikes+' / '+(s.matchedDarkSpikes??'—'),s.illuminatedEvents+' / '+(s.baselineEpochEvents??'—'),s.eventReductionFraction===null?'—':fmt(s.eventReductionFraction*100,0)+'%']){const td=document.createElement('td');td.textContent=v;row.append(td);}tbody.append(row);}
   const detail=$('adv-diagnostics');detail.replaceChildren();const paragraphs=[`Engine ${ADVANCED_VERSION}. ${r.cells.length} independent cell(s). Numerical time: ${(r.diagnostics.computationMs/1000).toFixed(2)} s on this browser.`,...r.cells.map(c=>c.id+': sampled maximum KCL residual '+c.diagnostics.maximumKclResidualNa.toExponential(2)+' nA; final probability sum error '+c.diagnostics.maximumProbabilitySumError.toExponential(2)+'.'),...r.diagnostics.limitations,...(r.thermal?.diagnostics.limitations??[])];
   for(const msg of paragraphs){const p=document.createElement('p');p.textContent=msg;detail.append(p);}
@@ -4040,12 +4066,17 @@ function initAdvanced(model,activate){
   drawPlots();setTime(config.experiment.onsetMs+Math.min(5,config.experiment.pulseWidthMs));
  }
  function run(){err('');try{config=validateAdvanced(config);sync();rebuildNodes();invalidate('Starting numerical calculation…');setBusy(true);$('adv-progress').value=0;
-   worker?.terminate();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([$('advanced-worker-source').textContent],{type:'text/javascript'}));worker=new Worker(url);const id=++job;
+   worker?.terminate();
+   if(url)URL.revokeObjectURL(url);
+   const hosted=$('lab').dataset.advancedWorker;
+   if(!hosted)url=URL.createObjectURL(new Blob([$('advanced-worker-source').textContent],{type:'text/javascript'}));
+   worker=new Worker(hosted||url,hosted?{type:'module'}:{});
+   const id=++job;
    worker.onmessage=e=>{if(e.data.id!==job)return;const d=e.data;if(d.type==='progress'){$('adv-progress').value=Math.max(0,Math.min(1,d.progress));text('adv-status',d.stage);}if(d.type==='result')displayResult(d.result);if(d.type==='error'){setBusy(false);err(d.message);text('adv-status','Calculation stopped; no result retained.');}};
    worker.onerror=e=>{setBusy(false);err('Worker error: '+e.message);};worker.postMessage({type:'init',model});worker.postMessage({type:'run',id,config});
   }catch(e){setBusy(false);err(e.message);}}
  $('adv-run').onclick=run;$('adv-cancel').onclick=cancel;
- function loadPreset(id){if(busy)cancel();config=preset(id);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate('Preset loaded. Calculate to compare its numerical responses.');err('');}
+ function loadPreset(id){if(busy)cancel();config=preset(id);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate('Preset loaded.');err('');}
  $('adv-preset').onchange=()=>loadPreset($('adv-preset').value);
  $('adv-save').onclick=()=>{try{const c=validateAdvanced(config);download('opto-experiment-v3.json',encode({schema:ADVANCED_SCHEMA,config:c,modelId:model.id,sourceCommit:model.sourceCommit}));}catch(e){err(e.message);}};
  $('adv-device-export').onclick=()=>{try{download('opto-device-v1.json',encode(validateDevice(config.device)));}catch(e){err(e.message);}};
@@ -4082,9 +4113,9 @@ function initAdvanced(model,activate){
  new MutationObserver(()=>{scene.setTheme(document.documentElement.dataset.theme);drawPlots();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  let resizeId;new ResizeObserver(()=>{clearTimeout(resizeId);resizeId=setTimeout(drawPlots,100);}).observe($('adv-vplot'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});window.addEventListener('beforeunload',()=>{worker?.terminate();if(url)URL.revokeObjectURL(url);});
- scene.setTheme(document.documentElement.dataset.theme);sync();rebuildNodes();invalidate('Ready. Calculate the inhibition experiment or choose a microLED/population example.');activate();
+ scene.setTheme(document.documentElement.dataset.theme);sync();rebuildNodes();invalidate('Ready to calculate.');activate();
  // Mobile starts with fewer expanded controls; desktop retains the full instrument panel.
- if(innerWidth<760)for(const d of root.querySelectorAll('.adv-controls > details'))d.open=false;
+ if(innerWidth<=800)for(const d of root.querySelectorAll('.adv-controls > details'))d.open=false;
  globalThis.OptoAdvanced=Object.freeze({version:ADVANCED_VERSION,getConfig:()=>copy(config),getResult:()=>result,isBusy:()=>busy,run,cancel,setTime,
   setConfig(input){if(busy)throw Error('Cancel the active job first.');config=validateAdvanced(input);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate();},
   loadPreset,importObject(input){showImport(input);},getImportPreview:()=>preview?copy(preview):null});
@@ -5970,7 +6001,7 @@ const VOLTAGE_STOPS = [
     ctx.strokeStyle = pal.source; ctx.lineWidth = 2; stroke(near);
     const pt = project(g.position);
     const tx = clamp(pt[0] - 18, 12, state.width - 120), ty = clamp(pt[1] - radius * state.baseScale * state.zoom - 13, 44, state.height - 60);
-    ctx.fillStyle = pal.ink; ctx.font = '12px "URW Gothic", "Century Gothic", sans-serif';
+    ctx.fillStyle = pal.ink; ctx.font = '12px "Twentieth Century", "URW Gothic", "Century Gothic", sans-serif';
     ctx.fillText('Fiber tip · 100 µm', tx, ty);
   }
 
@@ -5986,7 +6017,7 @@ const VOLTAGE_STOPS = [
       for(let j=0;j<4;j++){path([corners[j],corners[(j+1)%4],back[(j+1)%4],back[j]]);ctx.fill();ctx.stroke();}
       path(corners);ctx.fillStyle=!e.enabled?'#747971':e.wavelengthNm>550?'#d7835b':'#63a7bd';ctx.globalAlpha=e.enabled?.55+.45*state.fieldDrive:.45;ctx.fill();ctx.globalAlpha=1;ctx.stroke();
       const q=project(p),tip=project(p.map((v,k)=>v+e.normal[k]*45));ctx.setLineDash([2,3]);ctx.strokeStyle=pal.brass;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();ctx.setLineDash([]);
-      ctx.font='10px Arial';ctx.fillStyle=pal.ink;ctx.fillText(e.id,q[0]+8,q[1]-10);
+      ctx.font='12px "Twentieth Century", Arial';ctx.fillStyle=pal.ink;ctx.fillText(e.id,q[0]+8,q[1]-10);
     }
     for(const c of state.device.contacts??[]){const q=project(c.positionUm);ctx.strokeStyle=pal.brass;ctx.lineWidth=1.4;ctx.strokeRect(q[0]-3,q[1]-3,6,6);}
   }
@@ -6028,7 +6059,7 @@ const VOLTAGE_STOPS = [
   }
 
   function drawChrome(pal) {
-    ctx.font = '12px "URW Gothic", "Century Gothic", sans-serif';
+    ctx.font = '12px "Twentieth Century", "URW Gothic", "Century Gothic", sans-serif';
     ctx.fillStyle = pal.muted;
     ctx.fillText(state.light.kind === 'uniform' ? 'Uniform illumination' : (state.field.length && state.fieldVisible ? 'Computed light · soma plane' : state.light.kind==='microled'?'Finite emitter array':'Fiber orientation guide'), 15, 24);
     if (state.light.kind !== 'uniform' && state.width > 390) {
@@ -6212,11 +6243,11 @@ function rasterPlot(container,result,onScrub){
 function setCursors(root,time){for(const line of root.querySelectorAll('.adv-cursor')){const x=Number(line.dataset.left)+time/Number(line.dataset.duration)*Number(line.dataset.span);line.setAttribute('x1',x);line.setAttribute('x2',x);}}
 function heatSlice(canvas,result){
  const ctx=canvas.getContext('2d'),W=600,H=330;canvas.width=W;canvas.height=H;ctx.clearRect(0,0,W,H);
- if(!result){ctx.fillStyle='#777';ctx.font='15px Georgia';ctx.fillText('Enable thermal diagnostics and run.',20,45);return;}
+ if(!result){ctx.fillStyle='#777';ctx.font='15px "TeX Gyre Schola", Georgia';ctx.fillText('Enable thermal diagnostics and run.',20,45);return;}
  const {n,finalRiseC,spacingUm,minUm}=result.grid,z=Math.floor(n/2),size=280,x0=130,y0=25;
  let peak=0;for(const v of finalRiseC)peak=Math.max(peak,v);const scale=peak||1;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const t=finalRiseC[z*n*n+j*n+i]/scale;ctx.fillStyle=`rgb(${Math.round(40+200*t)},${Math.round(48+100*Math.sqrt(t))},${Math.round(56+12*t)})`;ctx.fillRect(x0+i*size/n,y0+j*size/n,Math.ceil(size/n),Math.ceil(size/n));}
- ctx.fillStyle='#8b897f';ctx.font='12px Arial';ctx.fillText('Final ΔT · center-z plane',x0,15);ctx.fillText(`${((n-1)*spacingUm).toFixed(0)} µm wide · ${spacingUm} µm voxels`,x0,H-7);ctx.fillText('0 → '+peak.toFixed(3)+' °C',x0+size+12,45);ctx.fillText('Grid peak, not',x0+size+12,68);ctx.fillText('junction temperature',x0+size+12,85);
+ ctx.fillStyle='#8b897f';ctx.font='12px "Twentieth Century", Arial';ctx.fillText('Final ΔT · center-z plane',x0,15);ctx.fillText(`${((n-1)*spacingUm).toFixed(0)} µm wide · ${spacingUm} µm voxels`,x0,H-7);ctx.fillText('0 → '+peak.toFixed(3)+' °C',x0+size+12,45);ctx.fillText('Grid peak, not',x0+size+12,68);ctx.fillText('junction temperature',x0+size+12,85);
 }
 Object.defineProperty(__exports,"tracePlot",{enumerable:true,get:()=>tracePlot});
 Object.defineProperty(__exports,"rasterPlot",{enumerable:true,get:()=>rasterPlot});

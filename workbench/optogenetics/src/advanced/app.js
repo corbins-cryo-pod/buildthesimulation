@@ -67,7 +67,7 @@ function initAdvanced(model,activate){
   text('adv-model-note',OPSINS[config.opsin].name+' — '+OPSINS[config.opsin].evidence+' Chloride concentrations and expression are user assumptions. Thermal results do not change membrane kinetics.');
   try{text('adv-ecl-note','Initial ECl: soma '+fmt(chlorideReversal(config.chloride.insideMm,config.chloride.outsideMm),1)+' mV · axon '+fmt(chlorideReversal(config.chloride.axonMm,config.chloride.outsideMm),1)+' mV.');}catch{text('adv-ecl-note','Enter positive chloride concentrations.');}
   $('adv-clamp-wrap').hidden=config.experiment.mode!=='clamp';$('adv-uniform-fields').hidden=config.source.kind!=='uniform';$('adv-led-fields').hidden=config.source.kind!=='microled';$('adv-fiber-fields').hidden=config.source.kind!=='fiber';
-  text('adv-scene-kicker',config.population.count+' independent '+(config.experiment.mode==='clamp'?'patch':'cell')+(config.population.count===1?'':'s')+' · source-prescribed human morphology');
+  text('adv-scene-kicker',config.population.count+(config.population.count===1?' ':' independent ')+(config.experiment.mode==='clamp'?(config.population.count===1?'patch':'patches')+' · ideal clamp':(config.population.count===1?'cell':'cells')+' · reconstructed human morphology'));
   const p=sourcePowers(config.source,config.device);text('adv-power-note','Array power: '+fmt(p.opticalMw,3)+' mW optical / '+fmt(p.electricalMw,3)+' mW electrical / '+fmt(p.deviceHeatMw,3)+' mW local device loss.');
  }
  function syncEmitter(){const e=config.device.emitters[emitterIndex];if(!e)return;$('adv-led-on').checked=e.enabled;
@@ -109,7 +109,13 @@ function initAdvanced(model,activate){
  for(const id of ['adv-count','adv-spacing','adv-variation','adv-seed','adv-layout'])$(id).addEventListener('change',regenerate);
  $('adv-cell').onchange=()=>{cellIndex=Number($('adv-cell').value);nodeIndex=0;syncInspection();drawPlots();refresh();};
  $('adv-node').onchange=()=>{nodeIndex=Number($('adv-node').value);selectedFlat=cellOffsets[cellIndex]+nodeIndex;scene.setSelected(selectedFlat);drawPlots();refresh();};
- $('adv-overlay').onchange=refresh;$('adv-field').onchange=refresh;$('adv-fit').onclick=()=>scene.fit();$('adv-front').onclick=()=>scene.setView('front');$('adv-oblique').onclick=()=>scene.setView('oblique');
+ $('adv-overlay').onchange=refresh;$('adv-field').onchange=refresh;$('adv-fit').onclick=()=>scene.fit();
+ for(const view of ['front','oblique']) {
+  $('adv-'+view).onclick=()=>{
+   scene.setView(view);
+   for(const name of ['front','oblique'])$('adv-'+name).setAttribute('aria-pressed',String(name===view));
+  };
+ }
  function setTime(ms){if(!result)return;const times=result.cells[0].timeMs;frame=Math.min(times.length-1,Math.max(0,Math.round(ms/config.experiment.sampleMs)));$('adv-time').value=frame;refresh();setCursors(root,times[frame]);}
  $('adv-time').oninput=()=>{stopPlay();setTime(Number($('adv-time').value)*config.experiment.sampleMs);};
  $('adv-play').onclick=()=>{if(!result)return;if(playing)return stopPlay();playing=true;text('adv-play','Pause');if(frame>=result.cells[0].frames-1)frame=0;last=performance.now();let accumulated=0;
@@ -153,7 +159,7 @@ function initAdvanced(model,activate){
   rasterPlot($('adv-raster'),result,scrub);if(r)setCursors(root,times[frame]);
  }
  function displayResult(r){result=r;setBusy(false);$('adv-progress').value=1;frame=0;rebuildNodes();$('adv-time').max=r.cells[0].frames-1;$('adv-time').disabled=false;$('adv-play').disabled=false;$('adv-csv').disabled=false;$('adv-json').disabled=false;
-  text('adv-status','Calculated '+r.cells.length+' cell(s)'+(r.control.length?' with matched dark controls':'')+'. All displayed traces are solver outputs.');
+  text('adv-status','Calculated '+r.cells.length+' cell'+(r.cells.length===1?'':'s')+(r.control.length?' with matched dark controls':'')+'. All displayed traces are solver outputs.');
   const tbody=$('adv-summary').querySelector('tbody');tbody.replaceChildren();for(const s of r.summaries){const row=document.createElement('tr');for(const v of [s.cellId,OPSINS[s.opsin].name,fmt(s.somaExposureMwMm2,3),s.spikes+' / '+(s.matchedDarkSpikes??'—'),s.illuminatedEvents+' / '+(s.baselineEpochEvents??'—'),s.eventReductionFraction===null?'—':fmt(s.eventReductionFraction*100,0)+'%']){const td=document.createElement('td');td.textContent=v;row.append(td);}tbody.append(row);}
   const detail=$('adv-diagnostics');detail.replaceChildren();const paragraphs=[`Engine ${ADVANCED_VERSION}. ${r.cells.length} independent cell(s). Numerical time: ${(r.diagnostics.computationMs/1000).toFixed(2)} s on this browser.`,...r.cells.map(c=>c.id+': sampled maximum KCL residual '+c.diagnostics.maximumKclResidualNa.toExponential(2)+' nA; final probability sum error '+c.diagnostics.maximumProbabilitySumError.toExponential(2)+'.'),...r.diagnostics.limitations,...(r.thermal?.diagnostics.limitations??[])];
   for(const msg of paragraphs){const p=document.createElement('p');p.textContent=msg;detail.append(p);}
@@ -161,12 +167,17 @@ function initAdvanced(model,activate){
   drawPlots();setTime(config.experiment.onsetMs+Math.min(5,config.experiment.pulseWidthMs));
  }
  function run(){err('');try{config=validateAdvanced(config);sync();rebuildNodes();invalidate('Starting numerical calculation…');setBusy(true);$('adv-progress').value=0;
-   worker?.terminate();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([$('advanced-worker-source').textContent],{type:'text/javascript'}));worker=new Worker(url);const id=++job;
+   worker?.terminate();
+   if(url)URL.revokeObjectURL(url);
+   const hosted=$('lab').dataset.advancedWorker;
+   if(!hosted)url=URL.createObjectURL(new Blob([$('advanced-worker-source').textContent],{type:'text/javascript'}));
+   worker=new Worker(hosted||url,hosted?{type:'module'}:{});
+   const id=++job;
    worker.onmessage=e=>{if(e.data.id!==job)return;const d=e.data;if(d.type==='progress'){$('adv-progress').value=Math.max(0,Math.min(1,d.progress));text('adv-status',d.stage);}if(d.type==='result')displayResult(d.result);if(d.type==='error'){setBusy(false);err(d.message);text('adv-status','Calculation stopped; no result retained.');}};
    worker.onerror=e=>{setBusy(false);err('Worker error: '+e.message);};worker.postMessage({type:'init',model});worker.postMessage({type:'run',id,config});
   }catch(e){setBusy(false);err(e.message);}}
  $('adv-run').onclick=run;$('adv-cancel').onclick=cancel;
- function loadPreset(id){if(busy)cancel();config=preset(id);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate('Preset loaded. Calculate to compare its numerical responses.');err('');}
+ function loadPreset(id){if(busy)cancel();config=preset(id);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate('Preset loaded.');err('');}
  $('adv-preset').onchange=()=>loadPreset($('adv-preset').value);
  $('adv-save').onclick=()=>{try{const c=validateAdvanced(config);download('opto-experiment-v3.json',encode({schema:ADVANCED_SCHEMA,config:c,modelId:model.id,sourceCommit:model.sourceCommit}));}catch(e){err(e.message);}};
  $('adv-device-export').onclick=()=>{try{download('opto-device-v1.json',encode(validateDevice(config.device)));}catch(e){err(e.message);}};
@@ -203,9 +214,9 @@ function initAdvanced(model,activate){
  new MutationObserver(()=>{scene.setTheme(document.documentElement.dataset.theme);drawPlots();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  let resizeId;new ResizeObserver(()=>{clearTimeout(resizeId);resizeId=setTimeout(drawPlots,100);}).observe($('adv-vplot'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});window.addEventListener('beforeunload',()=>{worker?.terminate();if(url)URL.revokeObjectURL(url);});
- scene.setTheme(document.documentElement.dataset.theme);sync();rebuildNodes();invalidate('Ready. Calculate the inhibition experiment or choose a microLED/population example.');activate();
+ scene.setTheme(document.documentElement.dataset.theme);sync();rebuildNodes();invalidate('Ready to calculate.');activate();
  // Mobile starts with fewer expanded controls; desktop retains the full instrument panel.
- if(innerWidth<760)for(const d of root.querySelectorAll('.adv-controls > details'))d.open=false;
+ if(innerWidth<=800)for(const d of root.querySelectorAll('.adv-controls > details'))d.open=false;
  globalThis.OptoAdvanced=Object.freeze({version:ADVANCED_VERSION,getConfig:()=>copy(config),getResult:()=>result,isBusy:()=>busy,run,cancel,setTime,
   setConfig(input){if(busy)throw Error('Cancel the active job first.');config=validateAdvanced(input);cellIndex=0;nodeIndex=0;emitterIndex=0;sync();rebuildNodes();invalidate();},
   loadPreset,importObject(input){showImport(input);},getImportPreview:()=>preview?copy(preview):null});

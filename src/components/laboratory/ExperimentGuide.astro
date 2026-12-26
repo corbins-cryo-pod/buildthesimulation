@@ -1,0 +1,26 @@
+---
+interface Props {
+  id?: string;
+  title?: string;
+}
+const { id = 'experiment-guide', title = 'Experiment guide' } = Astro.props;
+---
+<button type="button" aria-haspopup="dialog" aria-controls={id} data-lab-guide>{title}</button>
+<dialog id={id} class="lab-guide" aria-labelledby={id+'-title'}>
+  <header>
+    <h2 id={id+'-title'}>{title}</h2>
+    <form method="dialog"><button type="submit">Close ×</button></form>
+  </header>
+  <slot />
+</dialog>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-lab-guide]')) {
+    const guide = document.getElementById(button.getAttribute('aria-controls')!);
+    if (guide instanceof HTMLDialogElement) {
+      button.addEventListener('click', () => guide.showModal());
+      guide.addEventListener('click', e => {
+        if (e.target instanceof Element && e.target.closest('a[href^="#"]')) guide.close();
+      });
+    }
+  }
+</script>

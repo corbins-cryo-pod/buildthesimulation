@@ -1,0 +1,154 @@
+/* Shared laboratory furniture. All tokens except the site colors and fonts live on this page only. */
+.laboratory {
+  --lab-line: color-mix(in srgb, var(--rule) 34%, transparent);
+  --lab-hair: 1px solid var(--lab-line);
+  --lab-wash: color-mix(in srgb, var(--text) 5%, var(--paper));
+  --lab-index-height: 46px;
+  --lab-blue: #1d6790;
+  --lab-warm: #815627;
+  --lab-alert: #973923;
+  color: var(--text);
+  font: 17px var(--font-body);
+  min-width: 0;
+}
+html[data-theme="dark"] .laboratory {
+  --lab-blue: #8ccdf0;
+  --lab-warm: #e7be83;
+  --lab-alert: #ffb198;
+}
+.laboratory [hidden] { display: none !important }
+.laboratory :where([id],a,summary,button,input,select,[tabindex]) {
+  scroll-margin-block-start: calc(var(--lab-index-height) + 14px);
+}
+.laboratory :focus-visible { outline: 2px solid var(--lab-blue); outline-offset: 3px }
+.laboratory :where(button,select,summary,input[type=range],input[type=checkbox]) { cursor: pointer }
+.laboratory :is(p,li,button,label,input,select,summary,td,th,a,output,small,span,text) {
+  line-height: 1.36 !important; letter-spacing: normal !important;
+}
+.laboratory :is(p,li) { text-align: left; text-shadow: none; hyphens: none; line-height: 1.46 !important }
+.laboratory :is(h2,h3,h4) {
+  margin: 0; text-align: left; font-family: var(--font-heading); font-weight: 400;
+  line-height: 1.12 !important; letter-spacing: -.02em !important;
+}
+.laboratory h2 { font-size: clamp(25px, 2.25vw, 34px) }
+.laboratory h3 { font-size: clamp(20px, 1.7vw, 26px) }
+.laboratory :where(a) { text-underline-offset: 4px }
+.laboratory :where(a:hover) { text-decoration-thickness: 2px }
+.lab-title, .lab-references, .lab-guide header, .lab-tools, .lab-heading, .lab-exports {
+  display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+}
+.lab-title { justify-content: space-between; align-items: baseline; padding: 22px 0 20px }
+.laboratory .lab-title h1.brief-name {
+  font-family: "Bodoni MT Compressed", serif !important; font-size: clamp(50px,7.5cqw,110px);
+  width: auto; max-width: 100%; line-height: .98 !important; hyphens: none;
+  letter-spacing: -.015em !important; text-transform: none; overflow-wrap: break-word;
+}
+.laboratory .lab-references > :is(button,a) {
+  border: 0; border-radius: 0; padding: 4px 0; background: none; color: inherit;
+  font: italic 17px var(--font-body); text-decoration: underline; text-underline-offset: 4px;
+}
+.laboratory .lab-references > :is(button,a):hover { text-decoration-thickness: 2px }
+.lab-index, .lab-sections-nav { display: flex; flex-wrap: wrap; margin: 0 }
+.lab-index {
+  background: var(--paper); border-block: 1px solid var(--rule); position: sticky;
+  top: 0; z-index: 35; gap: 0 clamp(16px,2.5vw,36px);
+}
+.lab-index > :is(a,button) {
+  display: inline-flex; align-items: baseline; gap: 8px; margin: 0; padding: 10px 0;
+  border: 0; border-radius: 0; text-decoration: none; font: 17px var(--font-body);
+  color: inherit; background: transparent;
+}
+.lab-index > :is(a,button):is([aria-current=page],[aria-pressed=true],:hover) {
+  box-shadow: inset 0 -3px var(--rule);
+}
+.lab-index i { color: var(--muted); font: italic 15px var(--font-body) }
+.lab-sections-nav { align-items: center; gap: 3px 24px; border-bottom: var(--lab-hair); padding: 7px 0 }
+.lab-sections-nav a {
+  display: inline-flex; align-items: center; min-height: 28px;
+  font: 15px var(--font-heading); color: var(--text); text-decoration: none;
+}
+.lab-sections-nav a:is(:hover,[aria-current=location]) { text-decoration: underline }
+.lab-guide {
+  background: var(--paper); color: var(--text); width: min(92vw,720px); max-height: 88dvh;
+  padding: clamp(16px,3vw,36px); border: 1px solid var(--rule); overscroll-behavior: contain;
+}
+.lab-guide::backdrop { background: #0b11149c }
+.lab-guide header, .lab-heading { justify-content: space-between; border-bottom: 1px solid var(--rule); padding-block: 10px }
+.lab-guide ol { padding-left: 1.4em; margin-bottom: 0 }
+.lab-guide li { padding: 10px 0; border-bottom: var(--lab-hair) }
+.lab-guide li::marker { color: var(--muted); font-style: italic }
+.lab-guide a { color: inherit; font-family: var(--font-heading) }
+.lab-tools, .lab-exports { padding-block: 10px; gap: 8px 12px }
+.lab-exports { border-block: 1px solid var(--rule); margin: 14px 0 }
+.lab-exports > :first-child { margin-right: auto }
+.laboratory :where(.lab-work,.lab-guide,.lab-tools,.lab-exports) :is(button,select,input:not([type]),input[type=number],input[type=text],textarea) {
+  background: var(--paper); color: var(--text); border: var(--lab-hair); border-radius: 0;
+  padding: 7px 10px; min-height: 36px; max-width: 100%; font: 15px var(--font-body);
+}
+.laboratory :where(.lab-work,.lab-guide,.lab-tools,.lab-exports) :is(select,button):enabled:hover {
+  border-color: var(--rule); background: var(--lab-wash);
+}
+.laboratory :where(.lab-work,.lab-tools) button[aria-pressed=true] {
+  box-shadow: inset 0 -3px var(--rule); background: var(--lab-wash);
+}
+.laboratory :where(.lab-work,.lab-guide,.lab-tools,.lab-exports) button:is(.primary,.lab-action) {
+  background: var(--text); color: var(--paper); border-color: var(--text); font: 17px var(--font-heading);
+}
+.laboratory :where(.lab-work,.lab-guide,.lab-tools,.lab-exports) button:is(.primary,.lab-action):enabled:hover {
+  background: var(--muted); color: var(--paper);
+}
+.laboratory :disabled { opacity: .55; cursor: default }
+.lab-work :is(label,output,select,input) { min-width: 0; font-size: 15px }
+.lab-work select { text-overflow: ellipsis }
+.lab-work input { accent-color: var(--text) }
+.lab-work input[type=range] { width: 100%; min-height: 25px; margin: 0 }
+.lab-work :is(details,summary) { min-width: 0 }
+.lab-work summary { padding: 12px 0; font: 17px var(--font-heading) }
+.lab-work table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums }
+.lab-work :is(th,td) { padding: 9px 10px; border-bottom: var(--lab-hair); text-align: left }
+.lab-work th { font-weight: 400; font-style: italic; border-bottom: 1px solid var(--rule) }
+.lab-work :is(.table-scroll,.lab-scroll) { overflow-x: auto; min-width: 0 }
+.lab-work .lab-plot svg { display: block; width: 100%; height: auto }
+.lab-work .lab-plot text { fill: var(--text); font: 13px var(--font-heading) }
+.lab-work .lab-metrics {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 12px 0; border-block: 1px solid var(--rule);
+}
+.lab-work .lab-metrics > div { padding: 13px; min-width: 0; border-right: var(--lab-hair) }
+.lab-work .lab-metrics > div:last-child { border: 0 }
+.lab-work .lab-metrics :is(strong,span) { display: block; overflow-wrap: anywhere }
+.lab-work .lab-metrics strong { font: clamp(22px,2.2vw,32px) var(--font-heading); margin: 4px 0 }
+.lab-work .lab-metrics span { font-size: 14px }
+.lab-work [role=alert] { color: var(--lab-alert) }
+@media(max-width:1100px) {
+  .lab-index { gap: 0 18px }
+  .lab-index > :is(a,button) { font-size: 16px; gap: 5px }
+  .lab-sections-nav { gap: 3px 17px }
+}
+@media(max-width:900px) {
+  .lab-index { justify-content: space-around; gap: 0 12px }
+  .lab-index > :is(a,button) { padding: 8px 0; font-size: 15px }
+}
+@media(max-width:800px) {
+  .lab-index i { display: none }
+}
+@media(max-width:700px) {
+  .lab-title { padding: 15px 0 11px; gap: 6px }
+  .laboratory .lab-title h1.brief-name { font-size: clamp(34px,13.8cqw,79px) }
+  .laboratory .lab-references > :is(a,button) { font-size: 15px }
+  .lab-index > :is(a,button) { font-size: 14px; min-height: 36px; align-items: center }
+  .lab-sections-nav { justify-content: space-evenly; gap: 3px 13px }
+  .lab-sections-nav a { font-size: 14px; min-height: 32px }
+}
+@media(max-width:380px) {
+  .lab-index { gap: 0 6px }
+  .lab-index > :is(a,button) { font-size: clamp(12px,3.58vw,14px) }
+}
+@media(max-width:1020px) {
+  .lab-work .lab-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .lab-work .lab-metrics > div:nth-child(-n+2) { border-bottom: var(--lab-hair) }
+  .lab-work .lab-metrics > div:nth-child(2) { border-right: none }
+}
+@media(max-height:440px) {
+  .lab-index { position: static }
+  .laboratory :where([id],a,summary,button,input,select,[tabindex]) { scroll-margin-top: 8px }
+}

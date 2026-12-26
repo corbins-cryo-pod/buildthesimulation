@@ -1,0 +1,173 @@
+/* Optical source, channel and trace colors are shared by the SVG renderers. */
+.opto {
+  --ink:var(--text); --blue:var(--lab-blue); --brass:var(--lab-warm); --red:var(--lab-alert);
+  --blue-soft:color-mix(in srgb,var(--blue) 15%,var(--paper));
+  --plot:var(--paper); --panel:var(--lab-wash); --rail:clamp(290px,24vw,355px);
+  min-width:0;
+}
+.opto :where(div,section,aside,article,label,output,details) { min-width:0 }
+.opto :is(.tech,.state-label,.section-label span,.spec-row>span:first-child) {
+  font:italic 15px var(--font-body); color:var(--muted);
+}
+.opto :is(.view-buttons,.panel-head,.scene-toolbar,.adv-scene-toolbar,
+  .target-actions,.adv-inspect,.inspection,.trace-legend,.adv-buttons,.adv-legend,
+  .sweep-key,.sweep-controls,.spec-row,.replay,.section-label),.opto-related {
+  display:flex; align-items:center; gap:8px 13px; flex-wrap:wrap;
+}
+.opto .panel-head { justify-content:space-between; padding:13px 0; border-bottom:1px solid var(--rule) }
+.opto .adv-top-actions { margin-top:14px }
+.opto .adv-top-actions .tech { display:block; font:21px var(--font-heading); color:var(--text) }
+.opto .adv-top-actions #adv-preset { font-size:clamp(13px,1vw,15px); margin-top:9px }
+.opto .adv-controls .adv-runbox { padding-top:9px }
+.opto .adv-runbox progress[value="0"] { display:none }
+.opto :is(.adv-grid,.experiment-grid) {
+  display:grid; grid-template-columns:var(--rail) minmax(0,1fr); gap:clamp(16px,2vw,30px); align-items:start;
+}
+.opto :is(.controls,.adv-controls) { border-right:var(--lab-hair); padding-right:clamp(14px,1.6vw,26px) }
+.opto :is(.adv-controls,.controls) :is(select,input[type=number]) { display:block; width:100%; margin:4px 0 0 }
+.opto :is(.adv-controls,.controls) select { padding-inline:7px 3px }
+.opto :is(.adv-controls,.controls) label { display:block; margin-top:12px }
+.opto :is(.adv-controls,.controls) label:first-child { margin-top:0 }
+.opto .adv-controls summary+label, .opto .section-label+label { margin-top:0 }
+.opto .controls output { font:15px var(--font-heading); float:right; margin-left:7px }
+.opto .controls label:has(output)::after { content:""; display:table; clear:both }
+.opto :is(.adv-check,.field-choice) { display:flex !important; align-items:center; gap:7px }
+.opto input[type=checkbox] { width:16px; height:16px; margin:0; flex:none }
+.opto :is(.adv-cl-row,.adv-xyz,.paired-fields) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px; margin-top:10px }
+.opto .adv-xyz { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+.opto :is(.adv-cl-row,.adv-xyz) label { margin:0 }
+.opto .adv-xyz input[type=number] { padding-inline:4px }
+.opto .adv-controls > details,.opto .control-section,.opto .numerics { border-bottom:var(--lab-hair) }
+.opto .adv-controls > details[open], .opto .control-section { padding-bottom:15px }
+.opto .adv-controls summary { font-size:18px }
+.opto :is(.adv-inner,.timing-edit) summary { font-size:15px; padding:12px 0 0 }
+.opto .adv-cell-editor { border-top:var(--lab-hair); margin-top:14px; padding-top:10px }
+.opto .section-label { padding:14px 0 11px; gap:10px }
+.opto .section-label h2 { font-size:21px }
+.opto :is(.adv-warning,.field-note,.adv-form-note,.geometry-note,.specimen,.trace-note,.fine,.spec-row) { font-size:14px; color:var(--muted); margin:8px 0 0 }
+.opto .adv-warning { line-height:1.45!important; padding:6px 0 12px; margin:0; text-align:left }
+.opto .spec-row { justify-content:space-between; gap:5px }
+.opto .specimen span { display:block; color:inherit }
+.opto :is(.adv-runbox,.run-area) { padding:14px 0 11px; background:var(--paper); border-bottom:1px solid var(--rule) }
+.opto :is(.adv-runbox,.run-area) button { width:100%; display:flex; align-items:center; justify-content:space-between; padding:10px 13px }
+.opto :is(.adv-runbox,.run-area) button+button { margin-top:7px }
+.opto :is(.adv-runbox,.run-area) p { font-size:14px; margin:6px 0 0 }
+.opto :is(.progress-track,progress) { background:var(--lab-wash); width:100%; display:block; height:4px; margin-top:8px; accent-color:var(--lab-blue); border:0 }
+.opto #progress-fill { height:100%; background:var(--lab-blue) }
+.opto .mobile-controls-toggle { display:none }
+.opto .controls { display:flex; flex-direction:column }
+.opto .run-area { order:-1 }
+.opto .panel-head p { margin:0 0 4px }
+.opto .panel-head h2 { font-size:clamp(22px,1.95vw,30px) }
+.opto .view-buttons { gap:0 }
+.opto .view-buttons button+button { margin-left:-1px }
+.opto .view-buttons button { min-width:46px }
+.opto .view-buttons button:focus-visible { z-index:1 }
+.opto :is(.adv-scene-toolbar,.scene-toolbar) { padding:9px 0 }
+.opto .adv-scene-toolbar label:first-child { display:flex; align-items:center; gap:10px }
+.opto :is(.adv-scene-toolbar,.scene-toolbar)>span { margin-left:auto; font-size:14px }
+.opto :is(.adv-scene,.scene-wrap) {
+  position:relative; height:clamp(375px,49vh,590px); width:100%;
+  border:var(--lab-hair); overflow:hidden;
+}
+.opto :is(#neuron-scene,#advanced-scene) { display:block; width:100%; height:100%; touch-action:none }
+.opto .scene-help { position:absolute; bottom:4px; left:5px; padding:4px; font-size:13px; color:var(--muted); pointer-events:none; background:var(--paper) }
+.opto :is(.adv-legend,.scene-legend) { margin:10px auto; max-width:440px; font:14px var(--font-heading) }
+.opto .adv-scale { flex:1; height:5px }
+.opto .scene-legend { display:grid; grid-template-columns:auto 1fr auto; gap:5px 12px }
+.opto .legend-gradient { grid-column:1/-1; height:5px }
+.opto #legend-label { text-align:center }
+.opto .geometry-note { margin-bottom:12px; text-align:center }
+.opto .replay { padding:10px 0; border-block:var(--lab-hair) }
+.opto .replay input[type=range] { flex:1; min-width:88px }
+.opto .replay button { min-width:75px }
+.opto .replay output { min-width:83px; text-align:right; font:16px var(--font-heading); font-variant-numeric:tabular-nums }
+.opto :is(.adv-inspect,.inspection,.target-actions,.adv-buttons,.trace-legend) { padding:10px 0 }
+.opto .adv-inspect label { display:flex; align-items:center; gap:6px }
+.opto :is(.adv-inspect,.inspection) select { max-width:min(100%,290px) }
+.opto :is(#adv-inspect-value,#compartment-value) { color:var(--muted); font-size:15px }
+.opto .target-actions .fine { margin:0 }
+.opto .readouts .tech { font:16px var(--font-heading); color:var(--text) }
+.opto .local-grid, .opto .state-probabilities { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:10px 0; gap:12px; font-size:14px }
+.opto .state-probabilities { grid-template-columns:repeat(5,minmax(0,1fr)) }
+.opto :is(.local-grid,.state-probabilities) strong { display:block; font:21px var(--font-heading); margin-top:5px }
+.opto .adv-traces { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 20px }
+.opto :is(.adv-plot,.plot,.raster) { width:100%; min-width:0; margin:7px 0; cursor:crosshair }
+.opto :is(.adv-plot,.plot,.raster) svg { overflow:visible }
+.opto .trace-legend span { display:flex; align-items:center; gap:7px; font-size:14px }
+.opto .line-swatch { display:inline-block; width:20px; border-top:2px solid var(--ink) }
+.opto .line-swatch.selected { border-color:var(--blue) }
+.opto .line-swatch.baseline { border-color:var(--brass); border-top-style:dashed }
+.opto #adv-summary { font-size:14px; margin:12px 0 }
+.opto :is(.adv-main,.recording-panel,#evidence-panel)>details { border-top:var(--lab-hair); padding-block:3px }
+.opto :is(.adv-diagnostics,#diagnostic-detail,#adv-import-status) { font-size:15px; overflow-wrap:anywhere; white-space:pre-wrap }
+.opto #adv-heatmap { width:100%; max-width:660px; margin:12px auto; display:block }
+
+.opto #adv-drop { padding:20px; border:1px dashed var(--muted); text-align:center; cursor:pointer; margin:14px 0 }
+.opto #adv-drop:is(:hover,.dragover) { background:var(--blue-soft) }
+.opto #adv-import-preview { overflow:auto }
+.opto :is(pre,code) { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px }
+.opto :is(#evidence-panel,#sweep-panel) { padding-block:22px }
+.opto .evidence-heading p { margin:10px 0 }
+.opto :is(.evidence-grid,.check-grid) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 32px; margin:18px 0 }
+.opto .check-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.opto :is(.evidence-grid article,.check-grid>div,.scope-note) { border-top:var(--lab-hair); padding:15px 0; margin:0 }
+.opto :is(.evidence-grid,.check-grid) p { margin:.55em 0 }
+.opto :is(#evidence-panel,#sweep-panel) p { max-width:92ch; overflow-wrap:anywhere }
+.opto :is(.verification,#channel-states) { border-top:1px solid var(--rule); padding:16px 0 }
+.opto .check-grid strong { font:19px var(--font-heading) }
+.opto .sweep-controls { align-items:end; border-block:1px solid var(--rule); padding-block:15px }
+.opto .sweep-controls label { display:block; margin:0 0 5px; font-style:italic }
+.opto .sweep-controls input { width:100% }
+.opto .sweep-key { font-size:15px }
+.opto .sweep-key span { padding:6px 10px }
+.opto #response-map { margin:20px 0 }
+.opto #response-map table { min-width:480px; table-layout:fixed }
+.opto #response-map td { padding:5px }
+.opto #response-map button { width:100%; padding:9px 5px; min-height:66px }
+.opto #response-map button:hover { outline:2px solid var(--rule) }
+.opto #response-map strong { font:24px var(--font-heading); display:block }
+.opto #response-map small { display:block; font-size:13px }
+.opto #response-map .map-none, .opto .map-none { background:#e5dfce; color:#27221a }
+.opto #response-map .map-one, .opto .map-one { background:#b9d3cc; color:#12372f }
+.opto #response-map .map-many, .opto .map-many { background:#e6b28f; color:#4e2417 }
+.opto-related { margin-top:26px; padding:18px 0; border-top:1px solid var(--rule); font:15px var(--font-heading); gap:12px 22px }
+@media(max-width:1040px) {
+  .opto { --rail:265px }
+  .opto :is(.adv-traces,.check-grid) { grid-template-columns:1fr }
+  .opto :is(.local-grid,.state-probabilities) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .opto :is(.adv-scene,.scene-wrap) { height:400px }
+
+}
+@media(max-width:800px) {
+  .opto :is(.adv-grid,.experiment-grid,.evidence-grid) { grid-template-columns:minmax(0,1fr); gap:12px }
+  .opto :is(.controls,.adv-controls) { border-right:0; padding-right:0 }
+  .opto .mobile-controls-toggle { display:flex; justify-content:center }
+  .opto #array-toggle { margin-top:8px }
+  .opto .controls[data-expanded=false] > :not(.run-area), .opto .adv-controls[data-expanded=false]>details { display:none }
+  .opto .adv-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 13px }
+  .opto .adv-controls > :is(div,button,details[open]) { grid-column:1/-1 }
+  .opto .adv-controls > details > summary { font-size:15px }
+  .opto .adv-controls details { align-self:start }
+  .opto .panel-head { padding:9px 0 }
+
+  .opto .adv-top-actions #adv-preset { font-size:16px }
+  .opto .adv-scene-toolbar select { max-width:195px }
+  .opto .adv-warning { font-size:13px }
+  .opto .scene-help { font-size:12px; max-width:65% }
+}
+@media(max-width:520px) {
+  .opto :is(.adv-scene,.scene-wrap) { height:365px }
+  .opto :is(.adv-inspect,.adv-inspect label,.inspection) { display:grid; grid-template-columns:minmax(0,1fr); width:100%; gap:6px }
+  .opto :is(.adv-inspect,.inspection) select { width:100%; max-width:100% }
+  .opto :is(.adv-scene-toolbar,.scene-toolbar) { gap:7px }
+  .opto :is(.adv-scene-toolbar,.scene-toolbar)>span { margin-left:0 }
+  .opto .export-bar>span { flex-basis:100% }
+  .opto .sweep-controls div { width:100% }
+  .opto .replay input[type=range] { order:4; flex:1 0 100% }
+  .opto .replay output { margin-left:auto }
+  .opto .adv-controls > details > summary { padding:9px 0 }
+  .opto .panel-head h2 { font-size:23px }
+  .opto .adv-top-actions #adv-preset { font-size:clamp(13px,3.85vw,16px) }
+  .opto :is(.adv-inspect,.inspection,.controls,.adv-controls) :is(select,input[type=number]) { font-size:16px }
+}

@@ -33,10 +33,10 @@ function rasterPlot(container,result,onScrub){
 function setCursors(root,time){for(const line of root.querySelectorAll('.adv-cursor')){const x=Number(line.dataset.left)+time/Number(line.dataset.duration)*Number(line.dataset.span);line.setAttribute('x1',x);line.setAttribute('x2',x);}}
 function heatSlice(canvas,result){
  const ctx=canvas.getContext('2d'),W=600,H=330;canvas.width=W;canvas.height=H;ctx.clearRect(0,0,W,H);
- if(!result){ctx.fillStyle='#777';ctx.font='15px Georgia';ctx.fillText('Enable thermal diagnostics and run.',20,45);return;}
+ if(!result){ctx.fillStyle='#777';ctx.font='15px "TeX Gyre Schola", Georgia';ctx.fillText('Enable thermal diagnostics and run.',20,45);return;}
  const {n,finalRiseC,spacingUm,minUm}=result.grid,z=Math.floor(n/2),size=280,x0=130,y0=25;
  let peak=0;for(const v of finalRiseC)peak=Math.max(peak,v);const scale=peak||1;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const t=finalRiseC[z*n*n+j*n+i]/scale;ctx.fillStyle=`rgb(${Math.round(40+200*t)},${Math.round(48+100*Math.sqrt(t))},${Math.round(56+12*t)})`;ctx.fillRect(x0+i*size/n,y0+j*size/n,Math.ceil(size/n),Math.ceil(size/n));}
- ctx.fillStyle='#8b897f';ctx.font='12px Arial';ctx.fillText('Final ΔT · center-z plane',x0,15);ctx.fillText(`${((n-1)*spacingUm).toFixed(0)} µm wide · ${spacingUm} µm voxels`,x0,H-7);ctx.fillText('0 → '+peak.toFixed(3)+' °C',x0+size+12,45);ctx.fillText('Grid peak, not',x0+size+12,68);ctx.fillText('junction temperature',x0+size+12,85);
+ ctx.fillStyle='#8b897f';ctx.font='12px "Twentieth Century", Arial';ctx.fillText('Final ΔT · center-z plane',x0,15);ctx.fillText(`${((n-1)*spacingUm).toFixed(0)} µm wide · ${spacingUm} µm voxels`,x0,H-7);ctx.fillText('0 → '+peak.toFixed(3)+' °C',x0+size+12,45);ctx.fillText('Grid peak, not',x0+size+12,68);ctx.fillText('junction temperature',x0+size+12,85);
 }
 export {tracePlot,rasterPlot,setCursors,heatSlice};

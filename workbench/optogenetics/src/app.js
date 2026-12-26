@@ -296,8 +296,9 @@ function stopCalculation() {
 }
 function getWorker() {
   if (worker) return worker;
-  workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
-  worker = new Worker(workerUrl);
+  const hosted = $('lab').dataset.worker;
+  if (!hosted) workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
+  worker = new Worker(hosted || workerUrl, hosted ? {type: 'module'} : {});
   worker.onmessage = event => {
     const data = event.data;
     if (data.id !== jobId) return;
@@ -406,7 +407,7 @@ function switchWorkspace(mode) {
         config = { ...cloneDefault(), mode, protocol: mode === 'clamp' ? 'step' : 'train', trainDurationMs: mode === 'clamp' ? 100 : 150 };
         currentPreset = mode === 'clamp' ? 'step' : 'train';
       }
-      baseline = null; setText('pin', 'Pin baseline'); syncControls(); invalidate('Workspace ready. Run to calculate its response.', true); scene.fit();
+      baseline = null; setText('pin', 'Pin baseline'); syncControls(); invalidate('Ready to calculate.', true); scene.fit();
     }
     currentWorkspace = mode; $('sweep-panel').hidden=true; $('experiment-panel').hidden = false; $('evidence-panel').hidden = true;
     requestAnimationFrame(() => { refreshPlots(); refreshScene(); });
@@ -414,6 +415,7 @@ function switchWorkspace(mode) {
   for (const name of ['neuron', 'clamp', 'sweep', 'evidence','advanced']) {
     $('tab-' + name).classList.toggle('active', name === mode); $('tab-' + name).setAttribute('aria-pressed', String(name === mode));
   }
+  $('lab').dispatchEvent(new CustomEvent('opto:workspace', {detail:mode}));
 }
 
 function download(filename, content, mime) {
@@ -446,7 +448,7 @@ function renderEvidence() {
   const host=$('validation-summary'); const current=JSON.parse($('current-validation-data')?.textContent||'{}');
   const grid=document.createElement('div');grid.className='check-grid';
   const add=(title,detail)=>{const box=document.createElement('div'),h=document.createElement('strong'),p=document.createElement('p');h.textContent=title;p.textContent=detail;box.append(h,p);grid.append(box);};
-  add('Current software checks',current.softwareSummary||'Executable protocol, state, optical-unit and browser regression tests are included with the source. Consult validation/ for the checks executed on this edition.');
+  add('Edition 0.2 software checks',current.softwareSummary||'Executable protocol, state, optical-unit and browser regression tests are included with the source. Consult validation/ for the checks executed on this edition.');
   add('Channel reference',current.channelSummary||'Fresh SciPy reference integration checks the published differential equations independently of the JavaScript time integrator. No biological fit is implied.');
   add('Optical-field boundary', 'The recovered field is retained exactly. Its absorption integral and geometric sampling are checked. Original photon-seed raw tallies and original generator are not recovered; the archived two-seed report is not a new rerun or MCX validation.');
   const note=document.createElement('p');note.textContent=current.couplingSummary||'The human membrane solver is retained from the earlier build. KCL and refinement checks test numerical behavior. Independent validation of the combined human-cell + opsin + tissue-optics system remains pending.';
@@ -624,20 +626,30 @@ $('import-file').addEventListener('change', async event => {
   } catch (error) { showError('Could not load the setup: ' + error.message); }
   event.target.value = '';
 });
-let theme = 'light';
-try { theme = localStorage.getItem('bts-opto-theme') === 'dark' ? 'dark' : 'light'; } catch {}
-function applyTheme() {
-  document.documentElement.dataset.theme = theme; scene.setTheme(theme); setText('theme', theme === 'dark' ? 'Light' : 'Dark');
-  $('theme').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' appearance');
+// The website owns its appearance. Only the standalone edition has a local switch.
+if ($('theme')) {
+  let theme = 'light';
+  try { theme = localStorage.getItem('bts-opto-theme') === 'dark' ? 'dark' : 'light'; } catch {}
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    scene.setTheme(theme);
+    setText('theme', theme === 'dark' ? 'Light' : 'Dark');
+    $('theme').setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' appearance');
+  }
+  $('theme').addEventListener('click', () => {
+    theme = theme === 'light' ? 'dark' : 'light'; applyTheme();
+    try { localStorage.setItem('bts-opto-theme', theme); } catch {}
+  });
+  applyTheme();
+} else {
+  const syncTheme = () => scene.setTheme(document.documentElement.dataset.theme);
+  window.addEventListener('bts:themechange', syncTheme);
+  syncTheme();
 }
-$('theme').addEventListener('click', () => {
-  theme = theme === 'light' ? 'dark' : 'light'; applyTheme();
-  try { localStorage.setItem('bts-opto-theme', theme); } catch {}
-});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('beforeunload', () => { worker?.terminate(); if (workerUrl) URL.revokeObjectURL(workerUrl); });
-applyTheme(); syncControls(); updateNodes(); scene.setLight(config.light); renderEvidence(); invalidate('Ready. Calculating the starting pulse train…');
-if(globalThis.OPTO_REVIEW_OPTIONS?.legacyAutoRun)setTimeout(run, 180);else setText('run-status','Ready. Run to calculate the first recording.');
+syncControls(); updateNodes(); scene.setLight(config.light); renderEvidence(); invalidate('Ready. Calculating the starting pulse train…');
+if(globalThis.OPTO_REVIEW_OPTIONS?.legacyAutoRun)setTimeout(run, 180);else setText('run-status','Ready to calculate.');
 // Documented inspection API for automated regression and embedding; all edits validate and invalidate old output.
 globalThis.OptoLab=Object.freeze({version:MODEL_VERSION, getConfig:()=>copy(config),getResult:()=>result,getSweep:()=>sweepResults.slice(),isBusy:()=>busy,run,cancel:stopCalculation,
 setConfig(input){if(busy)throw new Error('Cancel the active calculation first.');const next=validateConfig(input);if(next.mode!==config.mode)switchWorkspace(next.mode);config=next;currentPreset='custom';syncControls();invalidate('Setup loaded through the validated API. Run to calculate.',true);},

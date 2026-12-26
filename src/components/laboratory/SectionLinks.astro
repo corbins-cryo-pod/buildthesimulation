@@ -1,0 +1,12 @@
+---
+interface Props {
+  label: string;
+  links: { href: string; label: string }[];
+  chapter?: string;
+  hidden?: boolean;
+}
+const { label, links, chapter, hidden } = Astro.props;
+---
+<nav class="lab-sections-nav" aria-label={label} data-for-chapter={chapter} hidden={hidden}>
+  {links.map(link => <a href={link.href}>{link.label}</a>)}
+</nav>

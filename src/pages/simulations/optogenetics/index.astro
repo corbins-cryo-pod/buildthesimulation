@@ -1,0 +1,76 @@
+---
+import Laboratory from '../../../components/laboratory/Laboratory.astro';
+import ChapterIndex from '../../../components/laboratory/ChapterIndex.astro';
+import SectionLinks from '../../../components/laboratory/SectionLinks.astro';
+import ExperimentGuide from '../../../components/laboratory/ExperimentGuide.astro';
+import '../../../styles/optogenetics.css';
+import template from '../../../../workbench/optogenetics/src/page.html?raw';
+import advanced from '../../../../workbench/optogenetics/src/advanced/workspace.html?raw';
+import cell from '../../../../workbench/optogenetics/data/cell-data.json?raw';
+import checks from '../../../../workbench/optogenetics/validation/recovered-checks.json?raw';
+import audit from '../../../../workbench/optogenetics/validation/current-summary.json?raw';
+
+// Reuse the controls, model data and captions from the audited offline edition.
+const panels = template.match(/<!--LAB-PANELS-->([\s\S]+?)<!--END-LAB-PANELS-->/)?.[1];
+if (!panels) throw new Error('Missing Optogenetics workspace markup');
+const payloads = {'cell-data': cell, 'validation-data': checks, 'current-validation-data': audit};
+const chapters = [
+  { id: 'advanced', label: 'Chloride & arrays', controls: 'advanced-panel' },
+  { id: 'neuron', label: 'Neuron experiment', controls: 'experiment-panel' },
+  { id: 'clamp', label: 'Channel assay', controls: 'experiment-panel' },
+  { id: 'sweep', label: 'Response map', controls: 'sweep-panel' },
+  { id: 'evidence', label: 'Model & evidence', controls: 'evidence-panel' }
+];
+const cellSections = [
+  ['cell-view','Cell view'], ['experiment-controls','Settings'], ['compartment-inspection','Compartment'],
+  ['recordings','Recordings'], ['cell-files','Files']
+];
+const sections: Record<string, string[][]> = {
+  advanced: [
+    ['array-view','Cell view'], ['array-controls','Settings'], ['array-recordings','Recordings'],
+    ['adv-thermal-detail','Thermal field'], ['device-import','Device import'],
+    ['array-files','Files'], ['adv-release-verification','Verification']
+  ],
+  neuron: cellSections,
+  clamp: cellSections.filter(([id]) => id !== 'compartment-inspection'),
+  evidence: [['models','Membrane & optics'], ['verification','Verification'], ['licenses','Attribution & licenses']]
+};
+---
+<Laboratory title="Optogenetics Laboratory" description="Model optical stimulation in a reconstructed human neuron. Compare opsins, chloride dynamics, microLED arrays and pulse responses, and inspect calculated recordings.">
+  <Fragment slot="references">
+    <ExperimentGuide>
+      <ol>
+        <li><a href="#advanced">Chloride &amp; arrays</a> compares illumination with a matched dark trial. Calculate the starting experiment, then compare the event counts and chloride traces. The preset menu also includes microLEDs, independent cell populations and heating controls.</li>
+        <li><a href="#neuron">Neuron experiment</a> calculates a ChR2 response to a pulse train. Run the experiment, select a branch and drag the time slider to compare local current with somatic voltage. Pin the baseline before changing expression.</li>
+        <li><a href="#clamp">Channel assay</a> holds the voltage fixed. Compare a brief pulse with a sustained step or paired pulses to isolate the channel current.</li>
+        <li><a href="#sweep">Response map</a> uses the neuron settings. Choose light levels and pulse widths, then select a calculated trial to inspect its recording.</li>
+        <li><a href="#evidence">Model &amp; evidence</a> documents the reconstructed cell, optical field, verification results and assumptions. The <a href="#advanced/adv-release-verification">array verification</a> covers the additional models.</li>
+      </ol>
+      <p>Save setups as JSON to reopen them. CSV files contain the recorded traces. The offline edition includes the same models and runs without a network connection.</p>
+    </ExperimentGuide>
+    <a download="Optogenetics-Laboratory.html" href="/downloads/optogenetics-laboratory.html">Offline edition ↓</a>
+  </Fragment>
+  <ChapterIndex label="Optogenetics workspaces" chapters={chapters} current="advanced" />
+  {chapters.map(({ id, label }) => sections[id] &&
+    <SectionLinks chapter={id} label={label+' sections'} hidden={id !== 'advanced'}
+      links={sections[id].map(([target,text])=>({href:'#'+id+'/'+target,label:text}))} />
+  )}
+  <div id="lab" class="lab-work opto">
+    <noscript>This simulation needs JavaScript. Enable it or open the offline edition in a browser with scripting enabled.</noscript>
+    <p role="status" id="opto-start">Loading the reconstructed cell…</p>
+    <Fragment set:html={advanced} />
+    <Fragment set:html={panels} />
+    {Object.entries(payloads).map(([id, data]) =>
+      <script is:inline id={id} type="application/json" set:html={data.replaceAll('<','\\u003c')} />
+    )}
+  </div>
+  <nav class="opto-related" aria-label="Related laboratories">
+    <a href="/simulations/">All simulations</a>
+    <a href="/simulations/cellular-electrophysiology/">Cellular Electrophysiology</a>
+    <a href="/simulations/cortical-stimulation/">Cortical Stimulation</a>
+    <a href="/simulations/interface-designer/">Neural Interface Designer</a>
+  </nav>
+</Laboratory>
+<script>
+  import '../../../lib/optogenetics/workspace.js';
+</script>

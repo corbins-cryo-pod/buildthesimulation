@@ -1,0 +1,29 @@
+---
+interface Props {
+  label: string;
+  chapters: { id: string; label: string; href?: string; controls?: string }[];
+  current?: string;
+}
+const { label, chapters, current } = Astro.props;
+---
+<nav class="lab-index" aria-label={label}>
+  {chapters.map((chapter, i) => {
+    const number = String(i + 1).padStart(2, '0');
+    return chapter.href
+      ? <a href={chapter.href} aria-current={chapter.id === current ? 'page' : undefined}>
+          <i aria-hidden="true">{number}</i>{chapter.label}
+        </a>
+      : <button type="button" data-chapter={chapter.id} id={'tab-' + chapter.id}
+          aria-pressed={chapter.id === current ? 'true' : 'false'} aria-controls={chapter.controls}>
+          <i aria-hidden="true">{number}</i><span>{chapter.label}</span>
+        </button>;
+  })}
+</nav>
+<script>
+  for (const index of document.querySelectorAll<HTMLElement>('.lab-index')) {
+    const lab = index.closest<HTMLElement>('.laboratory');
+    if (lab) new ResizeObserver(() => {
+      lab.style.setProperty('--lab-index-height', index.offsetHeight + 'px');
+    }).observe(index);
+  }
+</script>
