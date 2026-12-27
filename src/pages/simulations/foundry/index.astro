@@ -3,6 +3,8 @@ import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/equipment.css';
 import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 import { deviceRoutes } from '../../../lib/device-routes.js';
+import { equipmentRoutes } from '../../../lib/equipment-routes.mjs';
+const {probes} = await equipmentRoutes();
 const labs = [
   {id:'01',name:'Utah Array',link:'/simulations/utah-array-fabrication/',kind:'Silicon geometry and isolation',desc:'Carry a 10 × 10 workpiece through modeled dicing, glass fill, shaping and inspection. The final routing is symbolic, not an electrical recording.'},
   {id:'02',name:'Neuropixels 1.0',link:'/simulations/neuropixels-foundry/',kind:'Active CMOS · Reference process',desc:'Use modeled lithography, deposition, polishing and etching, then see how a blocked via at a physical site changes synthetic AP and LFP recordings across bank selections.'},
@@ -36,7 +38,9 @@ const workshops = labs.filter(l => !tools.includes(l));
       <h2>Fabricate a device</h2>
       <p>Choose a configuration. Both views follow the same workpiece and share progress in this browser.</p>
       <div class="row">
-        <label hidden>Device and configuration<select data-config></select></label>
+        <label hidden>Device and configuration<select data-config>
+          {probes.map(p => <option value={p.key} data-family={p.family}>{p.label}</option>)}
+        </select></label>
         <a data-sheet hidden href="/devices/">Device specifications →</a>
       </div>
       <p data-status role="status">The links open the Masmanidis 64D. You can change devices in the workbench.</p>
@@ -93,14 +97,13 @@ const workshops = labs.filter(l => !tools.includes(l));
     </nav>
     <p class="eq-meta">Fixture checks describe the virtual instruments. They do not establish physical process compatibility or operating limits.</p>
   </article>
-</Layout>
-<script is:inline type="module">
+<script is:inline>
+(async () => {
   const panel = document.querySelector('#foundry-route');
   const field = name => panel.querySelector('[data-' + name + ']');
   const show = (name, text) => { field(name).textContent = text; };
   const config = field('config'), stage = field('stage');
-  const url = new URL(location.href);
-  const requested = url.searchParams.get('probe');
+  const requested = new URL(location.href).searchParams.get('probe');
   const sheets = JSON.parse(panel.dataset.devices);
   let inspect;
 
@@ -128,7 +131,7 @@ const workshops = labs.filter(l => !tools.includes(l));
     return info.kind === 'record' ? 'The next step records a handoff only.' : 'The next step uses a teaching fixture.';
   }
   function preview() {
-    const line = lines[config.selectedIndex];
+    const line = lines.get(config.value);
     const i = stage.selectedIndex;
     const step = line.steps[i], next = line.steps[i+1];
     const info = inspect(step);
@@ -165,32 +168,39 @@ const workshops = labs.filter(l => !tools.includes(l));
     saveSelection();
   }
   function chooseDevice(stepNumber = 1) {
-    const line = lines[config.selectedIndex];
-    const key = encodeURIComponent(line.key);
+    const key = encodeURIComponent(config.value);
     field('directory').href = '/simulations/equipment/?probe=' + key;
     field('bench').href = '/simulations/foundry/bench/?probe=' + key;
     field('palace').href = '/simulations/crystal-palace/?route=probes&probe=' + key;
-    const device = sheets.find(record => record.key === line.key);
+    const device = sheets.find(record => record.key === config.value);
     field('sheet').hidden = false;
     field('sheet').href = device ? '/devices/' + device.slug + '/' : '/devices/';
     show('sheet', device ? device.label + ' →' : 'Browse devices →');
+    const line = lines?.get(config.value);
+    if (!line) {
+      show('status', failed ? 'Process checks unavailable. You can still open the selected device.' : 'Loading process checks…');
+      return;
+    }
     show('status', line.total + ' steps · ' + line.steps[0].title + ' → ' + line.steps.at(-1).title);
     stage.replaceChildren(...line.steps.map(step => new Option(step.ordinal + ' · ' + step.title, step.ordinal)));
     if (Number.isInteger(stepNumber) && stepNumber > 0 && stepNumber <= line.total) stage.value = String(stepNumber);
     if (inspect) preview();
   }
 
-  let lines;
+  // Resolve shared links immediately, even on a slow connection.
+  let lines, failed = false;
+  const match = Array.from(config.options).find(o => o.value === requested || o.dataset.family === requested);
+  config.value = match?.value || '03';
+  chooseDevice();
+  config.addEventListener('change', () => { chooseDevice(); saveSelection(); });
+  config.closest('label').hidden = false;
   try {
-    ({lines} = await import(panel.dataset.probeRuntime + 'probe-catalog.js'));
-    for (const line of lines) config.add(new Option(line.label, line.key));
-    const match = lines.find(line => line.key === requested || line.id === requested);
-    config.value = match?.key || '03';
-    chooseDevice(match ? Number(url.searchParams.get('step')) : 1);
-    if (requested && !match) show('status', 'Unknown configuration. Showing Masmanidis 64D instead.');
-    config.addEventListener('change', () => { chooseDevice(); saveSelection(); });
-    config.closest('label').hidden = false;
-    // A failed receiver lookup must never disable the launch controls.
+    const catalog = await import(panel.dataset.probeRuntime + 'probe-catalog.js');
+    lines = new Map(catalog.lines.map(line => [line.key, line]));
+    const params = new URL(location.href).searchParams;
+    chooseDevice(match ? Number(params.get('step')) : 1);
+    if (requested && !match && params.get('probe') === requested)
+      show('status', 'Unknown configuration. Showing Masmanidis 64D instead.');
     ({nativeStep: inspect} = await import(panel.dataset.probeRuntime + 'probe-native-map.js'));
     preview();
     stage.addEventListener('change', () => chooseStep(stage.selectedIndex));
@@ -199,9 +209,13 @@ const workshops = labs.filter(l => !tools.includes(l));
     field('preview').hidden = false;
   } catch (error) {
     inspect = null;
+    failed = true;
+    if (!lines) chooseDevice();
     console.warn('Foundry route information unavailable', error);
   }
+})();
 </script>
+</Layout>
 <style>
   section, details { padding:1.1rem 0; border-bottom:1px solid var(--border); }
   h2, h3, summary { margin:0; font:400 1.6rem/1.1 var(--font-heading); }

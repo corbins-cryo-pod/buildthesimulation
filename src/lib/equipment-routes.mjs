@@ -13,9 +13,9 @@ async function buildIndex() {
   ]);
   const byStation = new Map();
   const probes = [];
-  for (const {key, label, steps} of lines) {
+  for (const {id: family, key, label, steps} of lines) {
     const device = deviceRoutes.find(route => route.key === key);
-    probes.push({key, label});
+    probes.push({key, label, family});
     for (const step of steps) {
       const {id, kind} = nativeStep(step);
       if (!byStation.has(id)) byStation.set(id, []);

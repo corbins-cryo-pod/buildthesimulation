@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
-import { deviceModels, getContactGeometry, exportGeometry } from '../src/lib/devices/catalog.js';
+import { deviceModels, getContactGeometry, exportGeometry, geometryLabel } from '../src/lib/devices/catalog.js';
 import { buildDeviceMesh, disposeDeviceMesh } from '../src/lib/devices/geometry.js';
 import { exportDeviceGlb } from '../src/lib/devices/export.js';
 // Texture-free GLTFExporter only needs FileReader's Blob -> ArrayBuffer operation.
@@ -180,7 +180,11 @@ for (const model of Object.values(deviceModels)) {
 console.log('Device geometry: counts, pitch, stagger, extents, area, JSON and binary GLB (meters, complete mesh) verified.');
 
 // Surface-grid is a rendering primitive, not an anatomical classification.
-assert((await import('node:fs')).readFileSync('src/pages/devices/models.astro','utf8').includes("model.id.startsWith('neuropixels-')"), 'Neuropixels recording windows must not be labeled cortical surface patches');
+for (const id of ['BTSD-ACAD-0068', 'BTSD-ACAD-0056']) {
+  assert.equal(geometryLabel(deviceModels[id]), 'Intracortical recording window', id);
+}
+assert.equal(geometryLabel(deviceModels['BTSD-0006']), 'Intrafascicular contact window');
+assert.equal(geometryLabel(deviceModels['BTSD-ACAD-0051']), 'Surface contact patch');
 
 for (const model of Object.values(deviceModels).filter(m=>m.kind === 'surface-grid')) {
   const exported = exportGeometry(model);

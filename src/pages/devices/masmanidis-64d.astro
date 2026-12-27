@@ -70,34 +70,37 @@ const stops = [...byStation].flatMap(([id,visits]) =>
     <h3>Design sources</h3>
     <p><a href={source64D.sourceURL}>UCLA silicon microprobe layouts and mapping files</a> · <a href="https://doi.org/10.1088/1741-2552/ab581a">Yang et al. (2020), sections 2.2–2.5</a></p>
   </article>
-</Layout>
-<script>
-  const region = document.getElementById('instrument-plate')!;
-  const channel = region.querySelector<HTMLSelectElement>('#trace-number')!;
-  const face = region.querySelector<HTMLSelectElement>('#face')!;
-  const sites = [...region.querySelectorAll<SVGGElement>('[data-site]')];
-  function showTrace() {
-    const node = sites[channel.selectedIndex];
-    const [pin,amp] = node.dataset[face.value]!.split(',');
-    region.querySelector('output')!.value = 'Pin '+pin+' · Amplifier '+amp;
-    const [x,z] = node.dataset.pad!.split(',');
-    const pad = region.querySelector('#pad')!;
-    pad.setAttribute('cx',z);
-    pad.setAttribute('cy',x);
-    region.querySelector('#metal')!.setAttribute('points', node.dataset.metal!);
-    const selected = region.querySelector('#selected')!;
-    selected.setAttribute('cx','0');
-    selected.setAttribute('cy','0');
-    selected.setAttribute('transform', node.getAttribute('transform')!);
-  }
-  channel.addEventListener('change',showTrace);
-  face.addEventListener('change',showTrace);
-  sites.forEach(node => node.addEventListener('click', () => {
-    channel.value = node.dataset.site!;
+<script is:inline>
+  // Bind before any deferred viewer modules load.
+  {
+    const region = document.getElementById('instrument-plate');
+    const channel = region.querySelector('#trace-number');
+    const face = region.querySelector('#face');
+    const sites = [...region.querySelectorAll('[data-site]')];
+    function showTrace() {
+      const node = sites[channel.selectedIndex];
+      const [pin,amp] = node.dataset[face.value].split(',');
+      region.querySelector('output').value = 'Pin '+pin+' · Amplifier '+amp;
+      const [x,z] = node.dataset.pad.split(',');
+      const pad = region.querySelector('#pad');
+      pad.setAttribute('cx',z);
+      pad.setAttribute('cy',x);
+      region.querySelector('#metal').setAttribute('points', node.dataset.metal);
+      const selected = region.querySelector('#selected');
+      selected.setAttribute('cx','0');
+      selected.setAttribute('cy','0');
+      selected.setAttribute('transform', node.getAttribute('transform'));
+    }
+    channel.addEventListener('change',showTrace);
+    face.addEventListener('change',showTrace);
+    sites.forEach(node => node.addEventListener('click', () => {
+      channel.value = node.dataset.site;
+      showTrace();
+    }));
     showTrace();
-  }));
-  showTrace();
+  }
 </script>
+</Layout>
 <style>
   .study{max-width:58rem;margin:2rem auto 4rem;--trace:#b3371d}
   :global([data-theme=dark]) .study{--trace:#ffa78d}

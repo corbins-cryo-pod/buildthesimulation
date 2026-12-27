@@ -6,7 +6,7 @@ import { groupDeviceEntries } from "../lib/device-families.js";
 import { downloadCatalogCsv } from "../lib/catalog-csv.js";
 
 import { hasPlate, dedicatedPoster, getPlateRecord } from "../lib/registry-plate/records.js";
-import { getDeviceModel } from "../lib/devices/catalog.js";
+import { getDeviceModel, geometryLabel } from "../lib/devices/catalog.js";
 import { deviceRoutes } from "../lib/device-routes.js";
 import { getPicturedEntry } from "../lib/device-photos.js";
 
@@ -99,26 +99,10 @@ function modelInfo(entry: DeviceEntry) {
   const plate = getPlateRecord(entry.device_id);
   if (!plate) return null;
   const model = getDeviceModel(entry.device_id);
-  const kinds: Record<string, string> = {
-    "planar-probe": "Penetrating probe",
-    "cylindrical-lead": "Implanted lead contact window",
-    "nerve-cuff": "Peripheral nerve cuff",
-    "flat-cuff": "Peripheral nerve cuff",
-    "exposed-wire": "Intrafascicular wire",
-    "carbon-row": "Intracortical fiber row",
-    "chip-envelope": "Wireless chip package envelope",
-    "surface-grid": model?.id.startsWith("neuropixels-") ? "Intracortical recording window"
-      : entry.device_id === "BTSD-0006" ? "Intrafascicular contact window" : "Surface contact patch",
-    stentrode: "Endovascular stent array",
-    connexus: "Cortical microwire module",
-    neuralink: "Flexible thread implant",
-    utah: "Penetrating array",
-    neuropixels: "CMOS recording shank",
-  };
   return {
     name: plate.name,
     scope: plate.scope,
-    kind: kinds[model?.kind] ?? entry.interface_class ?? "Reference geometry",
+    kind: geometryLabel(model) ?? entry.interface_class ?? "Reference geometry",
     measurement: model?.specs?.[1]?.join(" · ") ?? "",
     dimensions: model?.specs?.flat().join(" ") ?? plate.documented ?? "",
   };
