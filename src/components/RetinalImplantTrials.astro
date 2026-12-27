@@ -205,7 +205,7 @@ const ids=data.designs.map(d=>d.id);
   const near = new IntersectionObserver(entries => {
    if (!entries.some(entry => entry.isIntersecting)) return;
    near.disconnect();
-   import('/assets/retina-design/v1/main.mjs').then(m => m.start()).catch(e => {
+   import('/assets/retina-design/v1/main.mjs?v=trials-2').then(m => m.start()).catch(e => {
     const alert = document.getElementById('rd-fail');
     alert.hidden = false;
     alert.textContent = 'Unable to load the experiment. ' + String(e);

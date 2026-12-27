@@ -87,7 +87,7 @@ const base='/assets/vision-lab/v1/';
 <script is:inline type="module">
   const el = document.querySelector('#vision-lab');
   if (el) {
-    import(el.dataset.assets + 'main.js')
+    import(el.dataset.assets + 'main.js?v=trials-2')
       .then(m => m.init(el))
       .catch(err => {
         const msg = el.querySelector('#vl-process span');

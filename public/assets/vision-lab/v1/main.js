@@ -9,7 +9,7 @@ import {createPathways} from './pathways.js'
 import {monitors} from './monitors.js'
 import {mediaLibrary} from './media.js'
 import {compareRoutes} from './compare.js'
-import {interfaces} from './interfaces.js'
+import {interfaces} from './interfaces.js?v=trials-2'
 const P=globalThis.PathLab
 const url=name=>new URL(name,import.meta.url).href
 const views=[
@@ -64,13 +64,18 @@ export async function init(el) {
     if(!value)anchor('vision')
     else b.scrollTop=0
  }
- $('workbench').querySelector('a[href="#rd-lab"]').addEventListener('click',event=>{
+ $('workbench').querySelector('a[href="#rd-lab"]')?.addEventListener('click',event=>{
    if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&$('workbench').classList.contains('expanded'))expand(false)
  })
  const nav=el.querySelectorAll('.vl-index a')
  const updateIndex=()=>{
    let here='vision'
-   nav.forEach(a=>{const s=document.getElementById(a.hash.slice(1));if(s.getBoundingClientRect().top<window.innerHeight*.38)here=s.id})
+   // Implant trials sits outside the eye viewer. An unavailable chapter
+   // should never prevent the specimen from starting.
+   for(const link of nav){
+     const section=document.getElementById(link.hash.slice(1))
+     if(section && section.getBoundingClientRect().top<window.innerHeight*.38)here=section.id
+   }
    for(let a of nav)if(a.hash==='#'+here)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')
  }
  window.addEventListener('scroll',updateIndex,{passive:true});updateIndex()

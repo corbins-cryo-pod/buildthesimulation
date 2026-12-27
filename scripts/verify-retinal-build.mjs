@@ -5,6 +5,15 @@ const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root));
 const html=read('dist/simulations/retinal-implant/index.html').toString();
 const methods=read('dist/simulations/retinal-implant/methods/index.html').toString();
 assert.match(html,/Vision Laboratory/);
+// Clients may still have the pre-merge modules cached at their original URLs.
+for (const [lab, entry, dependency] of [
+  ['vision-lab','main.js','interfaces.js'],
+  ['retina-design','main.mjs','bench.mjs'],
+]) {
+  assert(html.includes(entry+'?v='), 'Version the '+lab+' entry script');
+  const script = read('dist/assets/'+lab+'/v1/'+entry).toString();
+  assert(script.includes(dependency+'?v='), 'Version the '+lab+' frame transfer module');
+}
 assert.doesNotMatch(html,/Whole arrays|data-retina-lab|id="arrays"/);
 const chapters = ['vision','fields','surgery','rd-lab','bench','rank','device','field','axon','decoder','fab','data'];
 let previous = -1;

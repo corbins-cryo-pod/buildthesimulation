@@ -1,4 +1,4 @@
-import {setup} from './bench.mjs'
+import {setup} from './bench.mjs?v=trials-2'
 import {ratings} from './rank.mjs'
 import {physics} from './field.mjs'
 import {audit} from './audit.mjs'
