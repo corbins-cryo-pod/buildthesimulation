@@ -28,6 +28,13 @@ def pointer_bond(p,key,search):
  p.mouse.move(pt['x'],pt['y']);p.mouse.down()
  ready(p,search);p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-.00009)<=.00002',timeout=30000)
  p.mouse.up();ready(p)
+def begin_physical_hold(p):
+ action(p,'aim-a','reset');p.locator('[data-view=front]').click()
+ p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("wedgeControlPoint('gesture')");assert pt
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,'search1')
+ p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-.00009)<=.00002',timeout=30000)
+ return pt
 def download(p,id):
  with p.expect_download() as packet:click(p,id)
  return json.loads(Path(packet.value.path()).read_text())
@@ -41,6 +48,7 @@ with sync_playwright() as w:
  page=watch(browser.new_page(viewport={'width':1300,'height':985},accept_downloads=True),errs)
  try:
   page.goto(URL);ready(page)
+  assert page.evaluate('wedgeAudit().leaseOwner'),page.locator('#status').inner_text()
   page.screenshot(path=OUT/'front.png')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
   page.locator('#compat-channel').select_option('64');page.locator('#compat-face').select_option('bottom')
@@ -64,6 +72,9 @@ with sync_playwright() as w:
   page.locator('[data-theme-toggle]').click()
   for view in ['rear','side','micro']:
    page.locator('[data-view='+view+']').click();page.screenshot(path=OUT/(view+'.png'))
+   if view=='rear':
+    for control in ['power','gesture','mouseDrag']:
+     assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
   page.locator('[data-view=front]').click()
   set_input(page,'apex',120);click(page,'trial');assert '-12.30' in page.locator('#result').inner_text()
   cycle(page);assert page.evaluate('wedgeAudit().revision===0&&wedgeAudit().accepted===0')
@@ -99,12 +110,36 @@ with sync_playwright() as w:
   click(p3,'power');click(p3,'mount');action(p3,'aim-a','reset');action(p3,'semi','search1');action(p3,'semi','loop')
   assert p3.evaluate('wedgeAudit().pending&&wedgeAudit().revision===0')
   p3.reload();ready(p3,'reset');assert p3.evaluate('!wedgeAudit().pending&&wedgeAudit().revision===0')
-  # Two tabs of the same storage origin must not silently overwrite.
+  # Trusted pointercapture loss after a real mouse press must cancel rather
+  # than treating the subsequent physical mouse-up as a bonding release.
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'); window.testPointer={captured:null,lost:false}; c.addEventListener('pointerdown',e=>{window.testPointer.captured=e.pointerId;},{capture:true}); c.addEventListener('lostpointercapture',e=>{window.testPointer.lost=e.isTrusted;});}""")
+  pt=begin_physical_hold(p3)
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'),id=window.testPointer.captured;if(!c.hasPointerCapture(id))throw Error('Physical press did not capture pointer');c.releasePointerCapture(id);}""")
+  p3.mouse.move(pt['x']+1,pt['y']+1);p3.wait_for_function('window.testPointer.lost')
+  ready(p3,'reset');p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # A second tab cannot take the station lease even before an actual write.
   p4=watch(p3.context.new_page(),errs);p4.goto(URL);ready(p4)
-  action(p4,'aim-b','reset');p3.wait_for_function("document.querySelector('#status').textContent.includes('Another browser tab')")
-  before=p3.evaluate('wedgeAudit().revision');click(p3,'semi');assert p3.evaluate('wedgeAudit().revision')==before
-  assert 'frozen' in p3.locator('#status').inner_text().lower()
-  checks.append('Stale same-profile tab is frozen and cannot overwrite the winning saved run')
+  assert p3.evaluate('wedgeAudit().leaseOwner') and not p4.evaluate('wedgeAudit().leaseOwner')
+  assert 'another editor' in p4.locator('#status').inner_text().lower()
+  original_locked=download(p4,'run-export');click(p4,'semi');assert download(p4,'run-export')==original_locked
+  assert 'inspection and export only' in p4.locator('#status').inner_text().lower()
+  # Actual focus transfer (not a synthetic event) while a physical search is
+  # held. Explicitly verify the browser's trusted blur signal before checking.
+  p3.bring_to_front();p3.wait_for_function('document.hasFocus()')
+  p3.evaluate("()=>{window.testBlur=false;window.addEventListener('blur',e=>{window.testBlur=e.isTrusted;},{once:true});}")
+  pt=begin_physical_hold(p3);p4.bring_to_front()
+  p3.wait_for_function('window.testBlur&&!document.hasFocus()');ready(p3,'reset')
+  p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # Real navigation releases the lifetime lease. The previous page, if
+  # restored from BFCache, remains frozen or acquires a fresh read-only lease.
+  page_before=download(p3,'run-export');p3.goto('about:blank')
+  p4.reload();ready(p4);assert p4.evaluate('wedgeAudit().leaseOwner')
+  assert download(p4,'run-export')==page_before
+  p3.go_back();ready(p3);assert not p3.evaluate('wedgeAudit().leaseOwner')
+  a=download(p3,'run-export');click(p3,'semi');assert download(p3,'run-export')==a
+  p4.close();p3.reload();ready(p3);assert p3.evaluate('wedgeAudit().leaseOwner')
+  checks.append('Trusted pointer capture loss and actual window blur prevent any tentative bond from committing')
+  checks.append('Exclusive same-origin editor lease rejects other writer, preserves inspect/export, releases on page navigation and permits handoff; cached/reloaded previous page cannot mutate')
   checks.append('Mid-cycle reload raises head and cancels pending contact')
   assert not errs,errs
  except Exception:

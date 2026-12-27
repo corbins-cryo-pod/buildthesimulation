@@ -46,6 +46,19 @@ function neededForParking(d,a){
   a.type==='mount'&&d.mounted&&d.phase==='reset' ||
   a.type==='power'&&d.mounted&&!d.power&&d.phase==='reset';
 }
+// Reject new events before invoking the reducer, and enforce the identical
+// allocation rule when replaying an imported run. Rejected parking attempts
+// cannot consume the emergency reserve.
+function capacityAvailable(n,d,a){
+ return n<MAX_EVENTS-1&&(n<MAX_EVENTS-RESERVE||neededForParking(d,a));
+}
+function lastFiniteClock(events,epoch){
+ for(let i=events.length-1;i>=0;i--){const e=events[i];
+  if(e.epoch<epoch)break;
+  if(e.epoch===epoch&&Number.isFinite(e.payload?.now))return e.payload.now;
+ }
+ return 0;
+}
 function assessment(r,a,d){
  return r.state.result&&r.state.result!==d.result&&['trial','release'].includes(a.type)?{assessment:{kind:'simulated',
    gapUm:r.state.result.gapUm,issues:r.state.result.issues.map(x=>x.code)}}:{};
@@ -67,12 +80,10 @@ function recoveryFor(d,epoch){
 export function advanceSession(session,action){
  const d=session.device;
  if(!action||!actions.has(action.type)||action.type==='recovery-cancel')return {session,ok:false,notice:'Use the instrument’s replace/import handoff for a new sample.'};
- const a=actionRecord(action),parking=neededForParking(d,a);
- const last=session.events.at(-1);
- if(a.now!==null&&last?.epoch===session.epoch&&last.payload?.now!=null&&a.now<last.payload.now)
+ const a=actionRecord(action);
+ if(a.now!==null&&a.now<lastFiniteClock(session.events,session.epoch))
   return {session,ok:false,notice:'Control clock moved backward. Reload to recover a stable run.'};
- if(session.events.length>=MAX_EVENTS-RESERVE&& !parking ||
-  session.events.length>=MAX_EVENTS-1)return {session,ok:false,notice:'Run log capacity reached. Cancel, remove the coupon and export/archive this run; no new operation was applied.'};
+ if(!capacityAvailable(session.events.length,d,a))return {session,ok:false,notice:'Run log capacity reached. Cancel, remove the coupon and export/archive this run; no new operation was applied.'};
  // Do not burn emergency capacity on repeated invalid or too-early park
  // commands. The previous saved stage remains unchanged and can settle.
  const r=run(d,a);
@@ -102,7 +113,7 @@ function readEvents(events,d,finalRevision){
     e.epoch>=epoch&&e.epoch<1_000_000,'Invalid run log event '+(i+1)+'.');
   let expected;
   if(e.action==='recovery-cancel'){
-   requireThat(e.epoch>epoch&&device.phase!=='reset'&&e.payload===null,'Invalid recovery boundary.');
+   requireThat(e.epoch>epoch&&i<MAX_EVENTS-1&&device.phase!=='reset'&&e.payload===null,'Invalid recovery boundary.');
    expected=recoveryFor(device,e.epoch);device=safeReset(device);
   }else{
    if(e.epoch>epoch){
@@ -115,7 +126,9 @@ function readEvents(events,d,finalRevision){
    // A real app session uses monotonic performance.now. Null clock or
    // rejected input may remain in history but never move the device.
    if(a.now!==null){requireThat(a.now>=lastNow,'Control time moved backward without recovery.');lastNow=a.now;}
+   requireThat(capacityAvailable(i,device,a),'Run log consumed the emergency parking reserve.');
    const r=run(device,a);
+   requireThat(i<MAX_EVENTS-RESERVE||r.ok,'Rejected parking action consumed reserved capacity.');
    expected=eventFor(device,r,a,e.epoch);device=r.state;
   }
   if(e.epoch>epoch&&e.action==='recovery-cancel')lastNow=0;
@@ -183,10 +196,34 @@ export function restoreSession(saved){
 }
 export function assemblyReceipt(session){return {...exportAssembly(session.device.assembly),orientationWitnesses:copy(session.device.witnesses)};}
 
-// Single writer per browser station. A failed archive or stale concurrent
-// editor must not clear the active sample. Other apps can consume snapshot
-// and receipt via their own persistent workpiece stores.
-export function createSessionStore(storage,key=STORAGE_KEY){
+// A logical station lease, held across the editor lifecycle, serializes all
+// cooperating same-origin writers. Keep browser localStorage updates inside
+// this lease; synchronous writes then finish before a scene accepts a bond.
+// If the browser does not offer Web Locks, inspection/export remain possible
+// but mutation is unavailable. Other origins/devices are not synchronized.
+export async function acquireEditorLease(locks,key=STORAGE_KEY){
+ const readonly=notice=>({held:()=>false,release:()=>{},notice});
+ if(!locks||typeof locks.request!=='function')return readonly('This browser has no editor-lock service. Inspection and export only.');
+ return new Promise(resolve=>{
+  let active=false,releaseHold=()=>{};
+  const release=()=>{active=false;releaseHold();};
+  try{
+   Promise.resolve(locks.request(key,{mode:'exclusive',ifAvailable:true},lock=>{
+    if(!lock){resolve(readonly('Another editor owns this station. Inspection and export only; close it and reload.'));return;}
+    active=true;
+    const held=new Promise(done=>{releaseHold=done;});
+    resolve({held:()=>active,release,notice:''});
+    return held.finally(()=>{active=false;});
+   })).catch(()=>{release();resolve(readonly('Editor-lock service failed. Inspection and export only.'));});
+  }catch{release();resolve(readonly('Editor-lock service unavailable. Inspection and export only.'));}
+ });
+}
+
+// The browser supplies the held-lease predicate; the dependency-free
+// session tests may inject their own storage. Check the saved raw value as
+// well to detect unexpected non-cooperating writes; neither archive failure
+// nor an observed stale editor may silently clear the active sample.
+export function createSessionStore(storage,key=STORAGE_KEY,canWrite=()=>true){
  let previous=null,blocked=false,initial=createSession(),notice='';
  try{
   requireThat(storage,'Browser storage unavailable.');
@@ -196,7 +233,7 @@ export function createSessionStore(storage,key=STORAGE_KEY){
  const stored=()=>storage?.getItem(key)??null;
  function write(next){
   try{
-   requireThat(!blocked&&storage,'Storage unavailable or saved run needs recovery.');
+   requireThat(canWrite()&&!blocked&&storage,'Editor lease or storage unavailable, or saved run needs recovery.');
    requireThat(stored()===previous,'Another tab changed this station. Reload or export before proceeding.');
    const raw=JSON.stringify(snapshotSession(next));
    storage.setItem(key,raw);previous=raw;
@@ -219,7 +256,7 @@ export function createSessionStore(storage,key=STORAGE_KEY){
     return {ok:false,notice:'Same sample ID is not a descendant of this saved run. Retain its current revision or choose an explicit new identity for a fork.'};
   }
   try{
-   requireThat(!blocked&&storage&&stored()===previous,'Browser storage unavailable or changed by another tab.');
+   requireThat(canWrite()&&!blocked&&storage&&stored()===previous,'Editor lease or browser storage unavailable or changed by another tab.');
    if(current.events.length||d.assembly.bonds.length){
     const archive=key+'.archive.'+Date.now()+'.'+d.assembly.input.sampleId+'.r'+d.assembly.revision;
     requireThat(storage.getItem(archive)===null,'Archive name already exists. Retry.');
@@ -248,7 +285,7 @@ export function createSessionStore(storage,key=STORAGE_KEY){
 // raise the head locally. No accepted revision is created during that abort.
 export function abortForStorage(session,now){
  if(session.device.phase==='reset')return session;
- const last=session.events.at(-1),clock=Math.max(0,Number.isFinite(now)?now:0,last?.epoch===session.epoch?(last.payload?.now??0):0);
+ const clock=Math.max(0,Number.isFinite(now)?now:0,lastFiniteClock(session.events,session.epoch));
  const r=advanceSession(session,{type:'cancel',now:clock});
  if(r.ok)return r.session;
  const epoch=session.epoch+1;

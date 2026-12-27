@@ -1,14 +1,17 @@
 import {createExample} from './engine.mjs';
 import {pad,projected,SEARCH_UM,feedError,FEED_TOL_DEG} from './device.mjs';
-import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,SESSION_SCHEMA} from './session.mjs';
+import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
-const journal=createSessionStore(storage);
-let session=journal.initial,s=session.device,g,notice='Power on, then seat the example coupon.',ok=true,optionKey='';
-let storageBlocked=!!journal.notice;
-let persistence=journal.notice||'Run state is retained in this browser after each operation.';
+// Acquire the station's lifetime exclusive lease before reading its current
+// saved sample. A second tab may inspect/export but cannot originate changes.
+const lease=await acquireEditorLease(navigator.locks);
+const journal=createSessionStore(storage,STORAGE_KEY,lease.held);
+let session=journal.initial,s=session.device,g,notice=journal.notice||lease.notice||'Power on, then seat the example coupon.',ok=!journal.notice&&!lease.notice,optionKey='';
+let storageBlocked=!!journal.notice||!lease.held();
+let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
 const profile=$('profile');
 function file(name,value){
  const href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
@@ -81,7 +84,7 @@ function paint(){
  paintProfile();g?.sync(s,$('phase').textContent);
 }
 function act(a){
- if(storageBlocked){notice='This editor is frozen because browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
+ if(storageBlocked||!lease.held()){notice=lease.notice||'This editor is frozen because its lease or browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
@@ -92,7 +95,7 @@ function act(a){
 const B=(id,f)=>{$(id).onclick=f;};
 for(const k of ['power','mount','cancel','trial'])B(k,()=>act({type:k}));
 function refreshArchive(){const e=$('archives'),rows=journal.archives();e.replaceChildren(...rows.map(r=>new Option(r.sampleId+' · r'+r.revision,r.id)));$('archive-export').disabled=!rows.length;}
-function replace(next){if(storageBlocked){notice='Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){session=next;s=session.device;persistence='Saved in this browser.';refreshArchive();}
  paint();return r.ok;
@@ -125,6 +128,19 @@ window.addEventListener('storage',e=>{
   notice='Another browser tab changed this station. Head parked; export or reload before operating.';ok=false;persistence='Current editor frozen; other tab retains its save.';paint();
  }
 });
+// Browser pagehide includes real navigation and a move to BFCache. Park any
+// tentative contact before voluntarily releasing the lease; an abrupt crash
+// remains covered by replay recovery. A cached document may not write again
+// until a fresh load acquires the lease against the latest durable snapshot.
+window.addEventListener('pagehide',()=>{
+ if(lease.held()&&!storageBlocked&&s.phase!=='reset'){
+  const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);
+  session=r.session;s=session.device;
+ }else if(s.phase!=='reset'){session=abortForStorage(session,performance.now());s=session.device;}
+ lease.release();storageBlocked=true;ok=false;
+ notice='Editor lease released during navigation. Inspect/export this snapshot, or reload to edit the current station.';
+ persistence='This page can no longer write the station journal.';paint();
+});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act({type:'cancel'});});
 window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
@@ -132,7 +148,7 @@ paint();
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  window.wedgeControlPoint=type=>g.controlPoint(type);
- window.wedgeAudit=()=>({phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

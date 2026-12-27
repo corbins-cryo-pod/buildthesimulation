@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {Group,Matrix4,Vector3} from '../public/vendor/three/three.module.js';
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
-import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably} from '../public/equipment-prototypes/08-02/current/session.mjs';
+import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
 import {run,state} from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
@@ -212,4 +212,62 @@ test('a safe epoch after reload continues action replay with reset local clock',
  assert.equal(resumed.current.device.phase,'loop');
  const r=restoreSession(snapshotSession(resumed.current));assert.equal(r.device.phase,'reset');
  assert.equal(r.device.assembly.revision,0);
+});
+
+test('a rejected null clock cannot conceal the last finite timestamp',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');
+ const a=advanceSession(q.current,{type:'height',value:200,now:NaN});
+ assert.equal(a.ok,false);assert.equal(a.session.events.at(-1).payload.now,null);
+ const b=advanceSession(a.session,{type:'height',value:200,now:100});
+ assert.equal(b.ok,false);assert.equal(b.session,a.session);
+ const c=advanceSession(a.session,{type:'height',value:200,now:3000});
+ assert.equal(c.ok,true);assert.doesNotThrow(()=>restoreSession(snapshotSession(c.session)));
+ // Safe abort after a rejected time retains the actual latest timestamp.
+ const u={current:createSession()},g=control(u);g('power');g('mount');g('aim',{index:0});g('press');
+ const bad=advanceSession(u.current,{type:'height',value:200,now:NaN});
+ const r=applyDurably(bad.session,{type:'release',now:6000},{write:()=>({ok:false,notice:'test write fault'})});
+ assert.equal(r.session.device.phase,'reset');
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(r.session)));
+});
+
+test('replay rejects fabricated events that would consume the parking reserve',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');
+ for(let i=0;i<MAX_EVENTS-6;i++)go('trial');
+ assert.equal(q.current.events.length,MAX_EVENTS-4);
+ const valid=snapshotSession(q.current);
+ assert.doesNotThrow(()=>restoreSession(valid));
+ const extra=JSON.parse(JSON.stringify(valid.events.at(-1)));
+ extra.index++;extra.payload.now+=1000;
+ const forged={...valid,events:[...valid.events,extra]};
+ assert.throws(()=>restoreSession(forged),/parking reserve/);
+ const beyond={...valid,events:[...valid.events,...Array.from({length:4},(_,i)=>({...extra,index:extra.index+i,payload:{...extra.payload,now:extra.payload.now+1000*i}}))]};
+ assert.throws(()=>restoreSession(beyond),/parking reserve/);
+ go('mount');assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+});
+
+test('station lease permits one cooperating writer, then explicit transfer',async()=>{
+ let held=false;
+ const locks={request(key,opts,fn){
+  assert.equal(key,STORAGE_KEY);assert.deepEqual(opts,{mode:'exclusive',ifAvailable:true});
+  if(held)return Promise.resolve(fn(null));
+  held=true;return Promise.resolve(fn({name:key})).finally(()=>{held=false;});
+ }};
+ const no=await acquireEditorLease(undefined);assert.equal(no.held(),false);assert.match(no.notice,/Inspection and export/);
+ const unavailable=await acquireEditorLease({request:()=>{throw Error('service not available');}});
+ assert.equal(unavailable.held(),false);
+ const owner=await acquireEditorLease(locks),other=await acquireEditorLease(locks);
+ assert.equal(owner.held(),true);assert.equal(other.held(),false);
+ const storage=mem(),s=completed();
+ const writer=createSessionStore(storage,STORAGE_KEY,owner.held),reader=createSessionStore(storage,STORAGE_KEY,other.held);
+ assert.equal(reader.write(s).ok,false);assert.equal(storage.getItem(STORAGE_KEY),null);
+ assert.equal(writer.write(s).ok,true);
+ const won=storage.getItem(STORAGE_KEY);
+ owner.release();assert.equal(owner.held(),false);await new Promise(r=>setTimeout(r,0));
+ assert.equal(writer.write(s).ok,false);
+ const successor=await acquireEditorLease(locks);assert.equal(successor.held(),true);
+ const journal=createSessionStore(storage,STORAGE_KEY,successor.held);
+ assert.equal(journal.initial.device.assembly.revision,1);
+ assert.equal(journal.write(journal.initial).ok,true);
+ assert.equal(storage.getItem(STORAGE_KEY),won);
+ successor.release();
 });

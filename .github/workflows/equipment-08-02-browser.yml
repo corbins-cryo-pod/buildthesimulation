@@ -50,10 +50,13 @@ jobs:
         run: node --test tests/equipment-08-02-current.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
       - name: Build production routes
         run: npm run build --ignore-scripts
-      - name: Install Chromium for browser verification
+      - name: Prepare Playwright and runner browser
         run: |
           python -m pip install playwright==1.57.0
-          python -m playwright install --with-deps chromium
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version
+          echo "WORKSHOP_CHROME=$chrome" >> "$GITHUB_ENV"
       - name: Verify station through its built entry point
         env:
           BTS_PUBLIC: ${{ github.workspace }}/dist
