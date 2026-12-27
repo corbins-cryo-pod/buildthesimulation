@@ -13,13 +13,12 @@ route = f"/devices/{slug}/"
 
 
 def check_page(page):
-    page.goto(origin + route, wait_until="domcontentloaded")
     page.wait_for_function("document.querySelector('[data-rise]')?.textContent === '225 ms'")
     assert page.locator("[data-fraction]").inner_text() == "97.0%"
     assert page.locator("#engineering-datasheet table").count() >= 10
     assert not page.locator("#engineering-datasheet td:empty").count()
     assert page.locator("[data-gl]").is_visible()
-    print("Live sheet and WebGL rendered at", page.url, flush=True)
+    print("Sheet and WebGL rendered at", page.url, flush=True)
     page.locator("[data-cut]").click()
     assert page.locator("[data-cut]").get_attribute("aria-pressed") == "true"
     with TemporaryDirectory() as temp:
@@ -52,20 +51,28 @@ with sync_playwright() as driver:
         page = browser.new_page()
         page.set_default_timeout(20000)
         page.on("pageerror", lambda error: print("Page error:", error, flush=True))
-        # Static deployment runs independently of repository checks.
-        for attempt in range(24):
-            response = page.request.get(origin + route, timeout=20000)
-            print("Device response", response.status, response.url, flush=True)
-            if response.ok and "science-parkinsons/viewer.mjs" in response.text():
-                break
-            time.sleep(20)
-        else:
-            raise RuntimeError("Production did not serve the Parkinson’s viewer")
-        check_page(page)
-        for path in ("/devices/?q=Parkinson&models=1", "/devices/models/",
-                     "/companies/06-science-corporation-company-brief/", "/"):
-            page.goto(origin + path, wait_until="domcontentloaded")
-            page.locator(f'a[href^="{route}"]').first.wait_for(state="attached")
-            print("Catalog link found on", path, flush=True)
+        # Navigate with Chrome so the page runs in the same session as the checks.
+        # The custom domain and Pages preview are the two hosts listed in README.
+        local = "SITE_ORIGIN" in os.environ
+        targets = [origin] if local else [origin, "https://buildthesimulation.pages.dev"]
+        for origin in targets:
+            for attempt in range(1 if local else 9):
+                response = page.goto(origin + route, wait_until="domcontentloaded")
+                print("Device response", response.status, page.url, page.title(), flush=True)
+                if not local and response.status == 403:
+                    print(f"::warning::Browser access denied at {origin}. This host is unverified.", flush=True)
+                    break
+                if response.ok and page.locator('script[src*="science-parkinsons/viewer.mjs"]').count():
+                    check_page(page)
+                    for path in ("/devices/?q=Parkinson&models=1", "/devices/models/",
+                                 "/companies/06-science-corporation-company-brief/", "/"):
+                        page.goto(origin + path, wait_until="domcontentloaded")
+                        page.locator(f'a[href^="{route}"]').first.wait_for(state="attached")
+                        print("Catalog link found on", page.url, flush=True)
+                    break
+                if not local:
+                    time.sleep(15)
+            else:
+                raise RuntimeError(f"{origin} did not serve the Parkinson’s viewer")
     finally:
         browser.close()

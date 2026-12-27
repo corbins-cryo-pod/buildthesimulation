@@ -15,15 +15,28 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: node --test tests/science-parkinsons.mjs
       - name: Install browser test driver
         run: |
           python3 -m venv "$RUNNER_TEMP/pd-test"
           "$RUNNER_TEMP/pd-test/bin/pip" install --quiet playwright==1.55.0
-      - name: Check published catalog, 3D views, exports and timing
+      - name: Check compiled page and catalog in Chrome
+        env:
+          SITE_ORIGIN: http://127.0.0.1:4321
+        run: |
+          npm ci
+          npm run build --ignore-scripts > "$RUNNER_TEMP/pd-build.log" || { tail -60 "$RUNNER_TEMP/pd-build.log"; exit 1; }
+          python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/pd-http.log" 2>&1 &
+          trap 'kill $!' EXIT
+          "$RUNNER_TEMP/pd-test/bin/python" scripts/verify-science-parkinsons.py
+      - name: Check published device and catalog in Chrome
         run: '"$RUNNER_TEMP/pd-test/bin/python" scripts/verify-science-parkinsons.py'
