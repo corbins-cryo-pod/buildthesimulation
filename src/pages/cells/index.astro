@@ -39,7 +39,7 @@ const entries=cellAtlasEntries(manifest,h01).map(entry=>{
  <section class="cells">{entries.map(e=><article data-kind={e.kind} data-dataset={e.datasetLabel} data-class={e.class} data-search={`${e.label} ${e.cellType} ${e.layer}`.toLowerCase()}>
  <span class="status">{e.kind} · {e.layer}</span><h2>{e.label}</h2>
  <svg viewBox="0 0 300 280" role="img" aria-label={`Source morphology projection for ${e.label}`}><path d={e.preview.d} fill="none" stroke="currentColor" stroke-width="0.65" /></svg>
- <small>XY extent: {e.preview.span} µm</small><h3>{e.cellType}</h3><p>{e.datasetLabel}<br />{e.region}</p><p>{e.scope}</p>
+ <small>XY extent: {e.preview.span} µm</small><h3>{e.cellType}</h3><p>{e.datasetLabel}<br />{e.region}</p>
  <p class="links">{e.launch&&<a href={e.launch}>Open electrical model →</a>}<a href={e.source}>Original source</a><a href={e.asset}>Morphology data</a></p>
  </article>)}</section>
 </Layout>
