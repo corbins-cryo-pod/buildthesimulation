@@ -9,20 +9,7 @@ const github='https://github.com/corbins-cryo-pod/buildthesimulation/tree/main/d
 const sections=[['bench','Video'],['rank','Results'],['device','Chip'],['field','Field'],['axon','Axons'],['decoder','Decoder'],['fab','Fabrication'],['data','Evidence']];
 const ids=data.designs.map(d=>d.id);
 ---
- <section id="rd-lab" aria-labelledby="rd-title">
-  <header class="rd-title">
-   <div><a href="#vision-lab">↑ Vision Laboratory</a><span>Device study &nbsp; / &nbsp; Subretinal photovoltaics</span></div>
-   <div class="rd-heading">
-    <div><h2 id="rd-title">Retinal Implant Trials</h2>
-     <p>How much detail can a two-millimeter implant preserve?</p>
-    </div>
-    <aside>
-     <a href="#rank">307 layouts screened <span>→</span></a>
-     <a href="#device">7 arrays simulated <span>→</span></a>
-     <a href="#axon">1,448 axons in the local test <span>→</span></a>
-    </aside>
-   </div>
-  </header>
+ <section id="rd-lab" aria-label="Retinal Implant Trials">
   <nav aria-label="Design study" class="rd-nav">
    <div>{sections.map(([id,title],i)=><a href={'#'+id}><i>{String(i+1).padStart(2,'0')}</i>{title}</a>)}</div>
    <div class="rd-controls"><label>Chip <select id="rd-design">{['S28',...ids.slice(0,6)].map(k=><option>{k}</option>)}</select></label>
