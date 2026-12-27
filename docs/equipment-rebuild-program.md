@@ -71,9 +71,23 @@ actual implementation, not placeholder pages or aliases.
 Add `sources` entries with title, HTTPS URL and bounded scope. For visual
 review the revision-specific `renderSet` records front, rear, side,
 three-quarter, operator, control, internal and representative-operation poses,
-using actual local rendered images under the station directory. Operator,
+using actual local rendered images under the station directory. Each uses a
+distinct asset path and SHA-256 digest, with explicit orthographic/perspective
+camera position, target and scale in metre or normalized model coordinates.
+A digest and camera record protect the evidence from silent replacement;
+independent reviewers must still inspect actual image content and framing. Operator,
 control, internal and operation views may be explicitly N/A only with an
 appropriate reason. The four exterior poses require actual captured files.
+
+The exact A–D membership cannot change silently and a later progressed or
+accepted station may not bypass its prerequisite. A regression in an earlier
+phase can explicitly suspend affected downstream records (reference station,
+exact failed candidate SHA, reason, inactive assignment). Held stations must
+be corrected or re-reviewed before restoring accepted state. The visual,
+dimensions, mechanics, controls, desktop, performance, documentation and
+regression categories require actual independent passes; a simple accessory
+can be reviewed for its bounded function rather than claiming fictitious
+mechanisms or marking these checks N/A.
 
 The review record separates 12 gates: visual, dimensions, mechanics, controls,
 science, workpiece, desktop, controllers, hands, performance, documentation
@@ -81,16 +95,21 @@ and regression. Independently passed and not-applicable gates require the
 exact candidate commit SHA, an independent reviewer distinct from the
 developer, evidence references, a bounded scope, and a reason for N/A.
 External experimental comparison and physical-headset evidence are separate;
-a passing headset check records hardware and date. A browser emulator does
+external evidence is revision-bound and independently reviewed. A passing
+headset check records hardware and date. A browser emulator does
 not populate the physical-headset gate. A scientific gate cannot claim
 hardware calibration from an analytic/synthetic unit test.
 
-A station becomes program accepted only with a public revision and all
-12 applicable categories independently reviewed. Partial gate passes remain
-visible. Never clear a failure or convert unknown to N/A merely to advance
-the queue. If a prerequisite is genuinely blocked on external evidence,
-report it rather than bypassing the sequence. Acceptance must be tied to the
-exact implementation revision, not just an open PR or current appearance.
+A station becomes engineering accepted only with a public revision and all
+12 applicable program engineering categories independently reviewed at their
+explicit scope. This milestone opens the next phase. Overall acceptance also
+requires the independent physical headset and experimental evidence states to
+be passed or specifically justified as not applicable. Engineering acceptance
+is useful even when external evidence is pending; external evidence is not
+borrowed from a software or emulated test and does not block the next phase.
+Partial gate passes remain visible. Never clear a failure or convert unknown
+to N/A merely to advance the queue. Acceptance must be tied to the exact
+implementation revision, not just an open PR or current appearance.
 
 ## Original 18 artifacts
 
@@ -128,7 +147,7 @@ stations. The initial Phase E order prioritizes named core fabrication and
 recording stations followed by register priorities. The coordinator can
 reprioritize unstarted Phase E records using current workflow counts,
 fixture gaps, instrument dependencies, visual differences and user direction.
-The phase gate prevents early assignment of the rest.
+The engineering phase gate prevents opening the remaining assignments early.
 
 The full workpiece/custody and detailed geometry runtime are owned by the
 reference station implementation and subsequent per-station engineering
