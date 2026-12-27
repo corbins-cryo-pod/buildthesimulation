@@ -44,6 +44,14 @@ export function bindMechanism(root){
   return Math.abs(actualH-SEARCH_UM*UM)<=HEAD_SETTLE_UM*UM&&
    Math.hypot(stage.position.x-stage0.x-s.offset[0]*UM,stage.position.z-stage0.z+s.offset[1]*UM)<=STAGE_SETTLE_UM*UM;
  }
- return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power},advance,motionReady,
+ // Release a host binding back to the exact canonical donor transforms so
+ // a subsequent rig on this same object cannot treat an already-raised
+ // head or moved stage as its new neutral origin.
+ function restoreNeutral(){
+  stage.position.copy(stage0);head.quaternion.copy(head0);semi.position.copy(semi0);mouse.position.copy(mouse0);
+  jaw.position.x=jaw0;spool.quaternion.copy(spool0);power.quaternion.copy(power0);
+  actualH=RESET_M;contactUntil=0;lastPhase='reset';previous=null;
+ }
+ return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power},advance,motionReady,restoreNeutral,
   get actualH(){return actualH;}};
 }

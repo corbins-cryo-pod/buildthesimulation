@@ -12,7 +12,7 @@ export const MAX_EVENTS=4096;
 // specimen, unmount and one crash-recovery cancellation. Ordinary commands
 // cannot consume this space.
 const RESERVE=4;
-const actions=new Set(['power','mount','ids','rotate','height','aim','jog','trial','press','release','cancel','recovery-cancel']);
+const actions=new Set(['power','mount','ids','rotate','height','loopDelta','aim','jog','trial','press','release','cancel','recovery-cancel']);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const finite=(x,lo,hi)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi;
 const requireThat=(yes,message)=>{if(!yes)throw Error(message);};
@@ -36,6 +36,7 @@ function actionRecord(a){
  const q={type:a.type,now:now!==null&&now>=0?now:null};
  if(a.type==='ids'){q.from=string(a.from);q.to=string(a.to);}
  if(['rotate','height'].includes(a.type))q.value=number(a.value);
+ if(a.type==='loopDelta')q.deltaUm=number(a.deltaUm);
  if(a.type==='aim')q.index=number(a.index);
  if(a.type==='jog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
  if(a.type==='release'&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;

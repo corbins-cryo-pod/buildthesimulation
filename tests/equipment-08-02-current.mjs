@@ -4,7 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import * as THost from '../public/vendor/three/three.module.js';
 const {Group,Matrix4,Vector3}=THost;
-import {createNativeRig} from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
+import {createNativeRig,validateMetricRoot} from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
+import {lcdRows,LCD_COLUMNS,LCD_ROWS} from '../public/equipment-prototypes/08-02/current/lcd.mjs';
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
 import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
@@ -292,6 +293,7 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  desk.position.set(4.1,.9,-5.6);desk.rotation.y=Math.PI/3;root.rotation.y=-Math.PI/9;
  world.updateMatrixWorld(true);
  const native=createNativeRig(THost,root);
+ assert.throws(()=>createNativeRig(THost,root),/already has an active/);
  assert.equal(native.root,root);
  assert.ok(native.payload instanceof THost.Group);
  const mm=native.parts.mouse;
@@ -322,6 +324,13 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  // the instrument source-node hierarchy without renderer/canvas.
  const c=completed().device;
  native.advance(c,20000);assert.equal(native.payload.parent,native.parts.origin);
+ assert.equal(native.lcd.rows().length,LCD_ROWS);assert.ok(native.lcd.rows().every(r=>r.length===LCD_COLUMNS));
+ assert.equal(native.lcd.mesh.parent.name,'Digital_Control');
+ assert.ok(native.lcd.rows()[2].includes('160'));
+ const key=native.physicalControl('loopPlus'),ky=key.position.y;
+ native.pulseSurface({type:'loopDelta',surface:key.name},20010);native.advance(c,20020);
+ assert.ok(Math.abs(key.position.y-(ky-.0013))<1e-10);
+ native.advance(c,20200);assert.equal(key.position.y,ky);
  assert.equal(native.payload.children.filter(n=>n.material?.metalness===.42).length,5);
  const bounds=new THost.Box3().setFromObject(native.payload);
  assert.ok(bounds.getSize(new Vector3()).length()<.008,'Never magnify physical payload to match old 50× teaching model');
@@ -335,7 +344,59 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  assert.equal(native.pick(rr)?.surface,'Power_Rocker');
  const block=new Mesh(new BoxGeometry(.06,.02,.06),new MeshBasicMaterial());block.position.copy(p0).add(new Vector3(0,.15,0));world.add(block);world.updateMatrixWorld(true);
  assert.equal(native.pick(rr,[block]),null);
+ // Capture a genuinely non-neutral posed rig before disposal. Rebind the
+ // exact same root, not a newly-loaded clone; head/stage/mouse must not
+ // accumulate neutral offsets or retain extra payloads/helpers/LCDs.
+ const moved={...c,offset:[-345,456],phase:'search1',lastContact:false};
+ const pose=rig=>{
+  root.updateWorldMatrix(true,true);
+  return ['origin','tip','mouse','semi','jaw','spool','power'].map(name=>({
+   p:root.worldToLocal(rig.parts[name].getWorldPosition(new Vector3())).toArray(),q:rig.parts[name].quaternion.toArray()}));
+ };
+ native.advance(moved,22000);native.advance(moved,24000);const wanted=pose(native);
  let disposed=false;donor.geometry.addEventListener('dispose',()=>disposed=true);
- native.dispose();assert.equal(disposed,false);assert.equal(native.payload.parent,null);
+ native.dispose();assert.equal(disposed,false);assert.equal(native.payload.parent,null);assert.equal(native.lcd.mesh.parent,null);
  assert.equal(native.pick(rr),null);native.dispose();
+ const next=createNativeRig(THost,root);next.advance(moved,0);next.advance(moved,2000);
+ const replay=pose(next);
+ for(let k=0;k<wanted.length;k++)for(const field of ['p','q'])for(let j=0;j<wanted[k][field].length;j++)
+  assert.ok(Math.abs(replay[k][field][j]-wanted[k][field][j])<1e-9,'rebind rig drift '+k+field+j);
+ assert.equal(root.getObjectsByProperty('name','08-02 · physical workpiece').length,1);
+ assert.equal(root.getObjectsByProperty('name','08-02 · Semi Auto hit tolerance').length,1);
+ assert.equal(root.getObjectsByProperty('name','20 × 4 virtual LCD active pixels').length,1);
+ assert.throws(()=>createNativeRig(THost,root),/already has an active/);
+ desk.scale.x=1.02;assert.throws(()=>validateMetricRoot(root),/unit-scale/);
+ assert.throws(()=>next.advance(moved,3000),/unit-scale/);
+ desk.scale.x=1;assert.equal(validateMetricRoot(root),true);next.dispose();
+ desk.scale.set(-1,1,1);assert.throws(()=>createNativeRig(THost,root),/unit-scale/);
+});
+
+test('physical loop keys use their own bounded replayable action, off and in-cycle refused',()=>{
+ const q={current:createSession()},go=control(q);
+ go('loopDelta',{deltaUm:10},false);assert.equal(q.current.device.apex,160);
+ go('power');go('loopDelta',{deltaUm:-10});assert.equal(q.current.device.apex,150);
+ go('loopDelta',{deltaUm:10});assert.equal(q.current.device.apex,160);
+ go('loopDelta',{deltaUm:100},false);assert.equal(q.current.device.apex,160);
+ go('height',{value:70});go('loopDelta',{deltaUm:-10},false);assert.equal(q.current.device.apex,70);
+ go('height',{value:400});go('loopDelta',{deltaUm:10},false);assert.equal(q.current.device.apex,400);
+ go('height',{value:160});go('mount');go('aim',{index:0});go('press');go('release');
+ assert.equal(q.current.device.phase,'loop');const pending=q.current.device.assembly.pending;
+ go('loopDelta',{deltaUm:10},false);
+ assert.equal(q.current.device.apex,160);assert.equal(q.current.device.assembly.pending,pending);
+ const old=go('height',{value:200},false);assert.equal(old.notice,'Finish or cancel the cycle before changing the loop.');
+ go('aim',{index:1});go('press');go('release');
+ const saved=snapshotSession(q.current),restored=restoreSession(saved);
+ assert.equal(assemblyReceipt(restored).bonds[0].loopHeightUm,160);
+ assert.deepEqual(assemblyReceipt(restored),assemblyReceipt(q.current));
+ assert.ok(saved.events.some(e=>e.action==='loopDelta'&&e.ok&&e.payload.deltaUm===10));
+ const bad=JSON.parse(JSON.stringify(saved));bad.events.find(e=>e.action==='loopDelta'&&e.ok).payload.deltaUm=100;
+ assert.throws(()=>restoreSession(bad));
+});
+test('LCD summary has exactly 20 × 4 characters and no invented power/time/force calibration',()=>{
+ const s=state();assert.deepEqual(lcdRows(s),Array.from({length:4},()=>Array(21).join(' ')));
+ const powered=run(s,{type:'power'}).state,rows=lcdRows(powered);
+ assert.equal(rows.length,4);assert.ok(rows.every(r=>r.length===20));assert.match(rows[0],/SIM/);
+ assert.match(rows[1],/90 UM/);assert.match(rows[2],/160 UM/);assert.match(rows[3],/RESET/);
+ assert.match(lcdRows({...powered,phase:'search2',apex:170})[0],/B2/);
+ assert.match(lcdRows({...powered,phase:'search2',apex:170})[2],/170 UM/);
 });

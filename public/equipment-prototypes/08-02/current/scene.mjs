@@ -50,7 +50,7 @@ export async function buildScene(host,get,act,profile){
  const [back]=plate('SEMI AUTO',.085,.024,bts,.28,.144,.32);machine.registerAction(back,{type:'gesture'});panelHandles.push(back);
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
- const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
+ const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
  function view(name){
   const [a,b]=resetPose[name];camera.position.set(...a);orbit.target.set(...b);orbit.update();camera.updateMatrixWorld(true);
  }
@@ -84,7 +84,7 @@ export async function buildScene(host,get,act,profile){
   for(let j=0;j<=12;j++)for(let i=0;i<=12;i++){
    const x=minX+(maxX-minX)*i/12,y=minY+(maxY-minY)*j/12;
    const action=getDesktopAction({clientX:x,clientY:y});
-   if(action?.type===type&&action.surface===physical.name)return {x,y};
+   if(action?.surface===physical.name)return {x,y};
   }
   return null;
  }
@@ -100,7 +100,7 @@ export async function buildScene(host,get,act,profile){
    // Translate the real Multi Mouse along its plane; 6:1 physical ratio.
    const start=machine.beginMouseDrag(ray,get().offset);
    if(start){drag={id:e.pointerId,start};orbit.enabled=false;}
-  }else act(a);
+  }else{machine.pulseSurface(a,performance.now());act(a);}
  },true);
  pointer.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
@@ -134,7 +134,7 @@ export async function buildScene(host,get,act,profile){
   session.addEventListener('selectstart',e=>{if(live(e)&&!xrHeld&&xrPick(e,ref)?.type==='gesture'&&act({type:'press'}))xrHeld=e.inputSource;});
   session.addEventListener('select',e=>{
    if(xrHeld===e.inputSource){if(live(e)){xrHeld=null;act({type:'release'});}else abortXR();return;}
-   if(!live(e))return;const a=xrPick(e,ref);if(a&&a.type!=='gesture'&&a.type!=='mouseDrag')act(a);
+   if(!live(e))return;const a=xrPick(e,ref);if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'){machine.pulseSurface(a,performance.now());act(a);}
   });
   session.addEventListener('selectend',e=>{if(xrHeld===e.inputSource)abortXR();});
   session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible')abortXR();});
@@ -147,6 +147,6 @@ export async function buildScene(host,get,act,profile){
   renderer.render(scene,camera);
  });
  const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;};
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lcdRows:machine.lcd.rows(),power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
  return {view,sync,enter,audit,controlPoint,motionReady:machine.motionReady};
 }

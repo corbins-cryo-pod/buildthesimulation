@@ -28,6 +28,11 @@ def pointer_bond(p,key,search):
  p.mouse.move(pt['x'],pt['y']);p.mouse.down()
  ready(p,search);p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-.00009)<=.00002',timeout=30000)
  p.mouse.up();ready(p)
+def physical_click(p,kind):
+ p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("kind=>wedgeControlPoint(kind)",kind);assert pt,'No visible physical '+kind+' surface'
+ assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt),pt
+ p.mouse.click(pt['x'],pt['y']);ready(p)
 def begin_physical_hold(p):
  action(p,'aim-a','reset');p.locator('[data-view=front]').click()
  p.locator('#scene canvas').scroll_into_view_if_needed()
@@ -58,6 +63,19 @@ with sync_playwright() as w:
   pt=page.evaluate("wedgeControlPoint('power')");assert pt,'No visible physical rocker hit'
   page.mouse.click(pt['x'],pt['y']);ready(page)
   assert page.locator('#power').get_attribute('aria-pressed')=='true','physical power rocker did not change state'
+  # The actual named LOOP keys operate the source-supported control, using
+  # bounded teaching increments and the physical 20x4 LCD as a readout.
+  page.locator('[data-view=controls]').click();physical_click(page,'loopMinus')
+  page.wait_for_function("wedgeAudit().apex===150&&wedgeAudit().scene.lcdRows[2].includes('150 UM')")
+  assert all(len(row)==20 for row in page.evaluate('wedgeAudit().scene.lcdRows'))
+  page.screenshot(path=OUT/'controls.png')
+  page.locator('[data-view=display]').click();page.screenshot(path=OUT/'lcd.png')
+  page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
+  page.wait_for_function("wedgeAudit().apex===160&&wedgeAudit().scene.lcdRows[2].includes('160 UM')")
+  page.locator('[data-view=front]').click()
+  prior=page.evaluate('wedgeAudit().events');physical_click(page,'stitch')
+  assert 'does not yet model stitch' in page.locator('#status').inner_text().lower()
+  assert page.evaluate('wedgeAudit().events')==prior
   click(page,'mount');ready(page)
   # Physical mouse translation under the actual cabinet occlusion checks.
   initial=page.evaluate('wedgeAudit().scene.stage')
@@ -81,12 +99,19 @@ with sync_playwright() as w:
   set_input(page,'apex',160);click(page,'trial');assert '26.10' in page.locator('#result').inner_text()
   page.locator('[data-view=front]').click()
   pointer_bond(page,'aim-a','search1');assert page.evaluate('wedgeAudit().pending')
+  page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
+  assert 'finish or cancel' in page.locator('#status').inner_text().lower()
+  assert page.evaluate('wedgeAudit().apex===160&&wedgeAudit().pending')
+  page.locator('[data-view=front]').click()
   pointer_bond(page,'aim-b','search2');assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
   original=download(page,'export');session=download(page,'run-export')
   assert original['revision']==1 and len(original['connectivity']['edges'])==1
   assert original['connectivity']['measuredElectricalContinuity'] is False
   assert any('COLLISION' in e.get('assessment',{}).get('issues',[]) for e in session['events'])
   page.locator('[data-view=work]').click();page.screenshot(path=OUT/'tool.png')
+  assert any(e['action']=='loopDelta' and e['ok'] and e['payload']['deltaUm']==-10 for e in session['events'])
+  assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
+  checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; identified Stitch does not accidentally move stage')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -108,7 +133,8 @@ with sync_playwright() as w:
   checks.append('Mobile 390px/dark imported portable workpiece with exact accepted assembly and no horizontal overflow')
   p2.close()
   # Separate browser profile: interrupted first contact never becomes a link.
-  p3=watch(browser.new_page(viewport={'width':1180,'height':900}),errs)
+  ctx3=browser.new_context(viewport={'width':1180,'height':900},accept_downloads=True)
+  p3=watch(ctx3.new_page(),errs)
   p3.add_init_script("window.testPageShowPersisted=null;window.addEventListener('pageshow',e=>{window.testPageShowPersisted=e.persisted;});")
   p3.goto(URL);ready(p3)
   click(p3,'power');click(p3,'mount');action(p3,'aim-a','reset');action(p3,'semi','search1');action(p3,'semi','loop')
@@ -122,7 +148,7 @@ with sync_playwright() as w:
   p3.mouse.move(pt['x']+1,pt['y']+1);p3.wait_for_function('window.testPointer.lost')
   ready(p3,'reset');p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
   # A second tab cannot take the station lease even before an actual write.
-  p4=watch(p3.context.new_page(),errs);p4.goto(URL);ready(p4)
+  p4=watch(ctx3.new_page(),errs);p4.goto(URL);ready(p4)
   assert p3.evaluate('wedgeAudit().leaseOwner') and not p4.evaluate('wedgeAudit().leaseOwner')
   assert 'another editor' in p4.locator('#status').inner_text().lower()
   original_locked=download(p4,'run-export');click(p4,'semi');assert download(p4,'run-export')==original_locked
@@ -147,7 +173,7 @@ with sync_playwright() as w:
   checks.append('Trusted pointer capture loss and actual window blur prevent any tentative bond from committing')
   checks.append('Exclusive same-origin editor lease rejects other writer, preserves inspect/export, releases on page navigation and permits handoff; previous page cannot mutate; pageshow.persisted='+str(back_cached))
   checks.append('Mid-cycle reload raises head and cancels pending contact')
-  p3.close()
+  ctx3.close()
   # API absence must fail closed without suppressing detailed model inspection
   # or the portable run export. A separate context does not share the lease.
   p5=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
@@ -167,4 +193,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','tool.png','mobile.png','dark.png','rear.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','tool.png','mobile.png','dark.png','rear.png','side.png','micro.png']]},indent=2))

@@ -3,6 +3,8 @@
 // this is the same rig in standalone, Palace, or a future Foundry adapter.
 // The caller owns anchor transforms and the donor's loaded geometry.
 import {bindMechanism} from './mechanism.mjs';
+import {lcdDisplay} from './lcd.mjs';
+const activeRoots=new WeakSet();
 const um=1e-6;
 const mk=(T,color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
 function box(T,w,h,d,c){return new T.Mesh(new T.BoxGeometry(w,h,d),c);}
@@ -25,8 +27,28 @@ function feet(T,q,s,c){
   m.position.set((p.xUm-s.ctr[0])*um,p.centerZUm*um,-(p.yUm-s.ctr[1])*um);m.rotation.y=angle;return m;});
 }
 
+// Unit metric basis; translations and rotations are supported, scaling,
+// reflection and sheared ancestors cannot be mistaken for actual equipment.
+export function validateMetricRoot(root){
+ root.updateWorldMatrix(true,false);
+ const e=root.matrixWorld.elements;
+ const cols=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]];
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const tol=1e-6;
+ if(e.some(v=>!Number.isFinite(v))||Math.abs(e[3])+Math.abs(e[7])+Math.abs(e[11])+Math.abs(e[15]-1)>tol||
+    cols.some(v=>Math.abs(dot(v,v)-1)>tol)||Math.abs(dot(cols[0],cols[1]))>tol||
+    Math.abs(dot(cols[0],cols[2]))>tol||Math.abs(dot(cols[1],cols[2]))>tol||
+    Math.abs(root.matrixWorld.determinant()-1)>tol)
+  throw Error('4523D requires a rigid, unit-scale metric installation. Do not fit or stretch the donor model.');
+ return true;
+}
 export function createNativeRig(T,root){
  if(!T?.Raycaster||!root?.isObject3D)throw Error('Supply the host Three engine and detailed 4523D root.');
+ if(activeRoots.has(root))throw Error('This detailed 4523D root already has an active instrument rig.');
+ validateMetricRoot(root);
+ const part=name=>{const o=root.getObjectByName(name);if(!o)throw Error('Missing physical control '+name);return o;};
+ const loopPlus=part('Key_LOOP_PLUS'),loopMinus=part('Key_LOOP_MINUS'),lcdParent=part('Digital_Control');
+ const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger');
  const mechanism=bindMechanism(root);
  const {origin,semi,mouse,power}=mechanism.parts;
  const own={
@@ -35,6 +57,7 @@ export function createNativeRig(T,root){
  };
  const {coupon,gold,guard,good,bad}=own;
  const payload=new T.Group();payload.name='08-02 · physical workpiece';origin.add(payload);
+ const lcd=lcdDisplay(T,lcdParent);
  let gen='',lastInput=null,disposed=false;
 
  // Actions are owned by this particular physical instrument. A host can
@@ -51,9 +74,32 @@ export function createNativeRig(T,root){
  registerAction(semi,{type:'gesture',surface:'Semi_Auto_Trigger'});
  registerAction(power,{type:'power',surface:'Power_Rocker'});
  registerAction(mouse,{type:'mouseDrag',surface:'Multi_Mouse'});
- const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse})[type]??null;
+ registerAction(loopPlus,{type:'loopDelta',deltaUm:10,surface:loopPlus.name});
+ registerAction(loopMinus,{type:'loopDelta',deltaUm:-10,surface:loopMinus.name});
+ // Identified but not yet modeled actions must not fall through to a
+ // function on an enclosing mesh (e.g. Stitch or Manual Z -> mouse drag).
+ const unsupported=(o,message)=>{if(o)registerAction(o,{type:'unsupported',surface:o.name,notice:message});};
+ unsupported(stitch,'STITCH programs extra bond channels and requires ENTER. This two-contact fixture does not yet model stitch schedules.');
+ unsupported(manual,'MANUAL Z is a progressive head control. This fixture currently models Semi Auto only.');
+ const loopKeys=new Set([loopPlus,loopMinus]);
+ root.traverse(o=>{
+  if(o.name.startsWith('Key_')&&!loopKeys.has(o)&&!o.name.includes(' • '))
+   unsupported(o,'This physical keypad key is identified but not yet modeled. LOOP ± are active between cycles.');
+ });
+ for(const [name,notice] of [['Tool_Lifter','Tool-lifter movement is identified but not yet modeled.'],['Focus_Knob_L','Physical optical focus is identified but not calibrated or modeled.'],['Focus_Knob_R','Physical optical focus is identified but not calibrated or modeled.'],['Gross_Workholder','The gross slide is identified but not yet modeled. Use supported fine movement.']])
+  unsupported(root.getObjectByName(name),notice);
+ // Artificially small visual key travel is not an OEM displacement spec.
+ // Each physical press has its own transient animation and never modifies
+ // the underlying saved operation. Both rejected and accepted presses move.
+ const keyPose=new Map([[loopPlus,{y:loopPlus.position.y,until:0}],[loopMinus,{y:loopMinus.position.y,until:0}]]);
+ function pulseSurface(action,now){
+  if(!Number.isFinite(now)||action?.type!=='loopDelta')return;
+  for(const [node,p] of keyPose)if(node.name===action.surface)p.until=now+160;
+ }
+ const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,stitch,manualZ:manual})[type]??null;
  function pick(ray,occluders=[]){
   if(disposed)return null;
+  validateMetricRoot(root);
   for(const hit of ray.intersectObjects([root,...occluders],true)){
    let o=hit.object,action=null,visible=true;
    while(o){visible=visible&&o.visible!==false;if(!action&&registered.has(o))action=registered.get(o);o=o.parent;}
@@ -70,7 +116,7 @@ export function createNativeRig(T,root){
  // under that transform; no world-X/Z or unscaled screen-pixel shortcuts.
  const inverse=new T.Matrix4(),mouseLocal=new T.Vector3();
  function localRay(ray){
-  root.updateWorldMatrix(true,false);
+  validateMetricRoot(root);
   inverse.copy(root.matrixWorld).invert();
   return ray.ray.clone().applyMatrix4(inverse);
  }
@@ -120,12 +166,17 @@ export function createNativeRig(T,root){
   if(q?.points?.length>1&&!same)payload.add(ribbon(T,q,s,q.ok?good:bad),...feet(T,q,s,q.ok?good:bad));
  }
 
- function advance(s,time){if(disposed)return;mechanism.advance(s,time);rebuild(s);}
+ function advance(s,time){if(disposed)return;validateMetricRoot(root);mechanism.advance(s,time);rebuild(s);lcd.paint(s);
+  for(const [node,p] of keyPose)node.position.y=p.y-(time<p.until?.0013:0);
+ }
  function dispose(){
   if(disposed)return;disposed=true;
-  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();
+  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();
   for(const mat of Object.values(own))mat.dispose();
+  for(const [node,p] of keyPose)node.position.y=p.y;
+  mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
   // Donor mesh/material or externally registered controls are host-owned.
  }
- return {root,mechanism,parts:mechanism.parts,payload,hitArea,physicalControl,registerAction,pick,beginMouseDrag,mouseDragStep,advance,motionReady:mechanism.motionReady,dispose};
+ activeRoots.add(root);
+ return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,advance,motionReady:mechanism.motionReady,dispose};
 }

@@ -66,10 +66,17 @@ export function run(s,a){
     const turn=(a.value%360+360)%360;
     return punch(s,{turnDeg:turn,offset:[0,0],result:null,stageReadyAt:now+230},'Coupon rotated. Reposition the first pad.');
    }
-   case 'height':
-    if(locked(s))return fail(s,'Finish or cancel the cycle before changing the loop.');
-    if(!Number.isFinite(a.value)||a.value<70||a.value>400)return fail(s,'Loop height must be between 70 and 400 µm for this virtual fixture.');
-    return punch(s,{apex:a.value,result:null},'Loop height set to '+a.value+' µm.');
+   case 'height':case 'loopDelta':{
+    // The OEM dedicated loop keys are also usable during operation; this
+    // two-contact teaching model holds the actual pending route fixed until
+    // its per-channel re-evaluation is implemented. Refuse rather than
+    // silently changing its displayed apex while committing an old receipt.
+    if(locked(s))return fail(s,a.type==='height'?'Finish or cancel the cycle before changing the loop.':'Finish or cancel the cycle before using Loop keys in this virtual fixture.');
+    if(a.type==='loopDelta'&&(!s.power||![10,-10].includes(a.deltaUm)))return fail(s,'Power on to use the physical Loop key (10 µm teaching increments).');
+    const value=a.type==='loopDelta'?s.apex+a.deltaUm:a.value;
+    if(!Number.isFinite(value)||value<70||value>400)return fail(s,'Loop height must be between 70 and 400 µm for this virtual fixture.');
+    return punch(s,{apex:value,result:null},'Loop height set to '+value+' µm.');
+   }
    case 'aim':case 'jog':{
     if(!ready(s))return fail(s,'Power on and seat the coupon before moving the stage.');
     if(now<s.headReadyAt)return fail(s,'Wait for the head to settle before moving the stage.');

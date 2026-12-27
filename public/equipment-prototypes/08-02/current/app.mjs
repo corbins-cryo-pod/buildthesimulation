@@ -86,6 +86,7 @@ function paint(){
 function act(a){
  if(storageBlocked||!lease.held()){notice=lease.notice||'This editor is frozen because its lease or browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
+ if(a.type==='unsupported'){notice=a.notice||'This physical control is identified but not yet modeled.';ok=false;paint();return false;}
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
  const r=applyDurably(session,{...a,now:performance.now(),poseReady:a.type==='release'?g.motionReady(s):undefined},journal);
@@ -148,7 +149,7 @@ paint();
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  window.wedgeControlPoint=type=>g.controlPoint(type);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,apex:s.apex,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));
