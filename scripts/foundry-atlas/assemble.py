@@ -14,7 +14,7 @@ STEP_STATUS = {'documented','reference','external'}
 VARIANT_STATUS = STEP_STATUS | {'incompatible'}
 # Combined display status chooses the strongest evidence applicable to at least one route.
 ORDER = ['documented','partial','reference','proprietary','out-of-scope','queued']
-FAMILIES = dict(intracortical='Intracortical',ecog='Cortical surface',pni='Peripheral nerve',scs='Spinal',dbs='Deep brain',cochlear='Cochlear',endovascular='Endovascular',retinal='Retinal',sensing='Sensing',brainstem='Brainstem',other='Other')
+FAMILIES = dict(intracortical='Intracortical',seeg='sEEG depth electrodes',ecog='Cortical surface',pni='Peripheral nerve',scs='Spinal',dbs='Deep brain',cochlear='Cochlear',endovascular='Endovascular',retinal='Retinal',sensing='Sensing',brainstem='Brainstem',other='Other')
 
 def read(p):
     return json.loads(p.read_text())
