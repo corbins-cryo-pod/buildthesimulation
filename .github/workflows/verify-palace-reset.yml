@@ -1,0 +1,55 @@
+name: Verify Palace reset durability
+on:
+  pull_request:
+    paths:
+      - 'src/lib/crystal-palace/pilot/**'
+      - 'src/lib/crystal-palace/instrument-history.js'
+      - 'src/lib/crystal-palace/culture/room.js'
+      - 'tests/palace-reset-transaction.test.mjs'
+      - 'tests/palace-station-unification.test.mjs'
+      - 'tests/palace-pilot-interaction.test.mjs'
+      - 'tests/helpers/palace-workbench.mjs'
+      - 'scripts/equipment/check-station-workflows.mjs'
+      - 'scripts/test-room-instrument-controls.py'
+      - '.github/workflows/verify-palace-reset.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/lib/crystal-palace/pilot/**'
+      - 'src/lib/crystal-palace/instrument-history.js'
+      - 'src/lib/crystal-palace/culture/room.js'
+      - 'tests/palace-reset-transaction.test.mjs'
+      - 'tests/palace-station-unification.test.mjs'
+      - 'tests/palace-pilot-interaction.test.mjs'
+      - 'tests/helpers/palace-workbench.mjs'
+      - 'scripts/equipment/check-station-workflows.mjs'
+      - 'scripts/test-room-instrument-controls.py'
+      - '.github/workflows/verify-palace-reset.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: palace-reset-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Verify reset transaction and real physical-route interactions
+        run: node --test --test-concurrency=2 tests/palace-reset-transaction.test.mjs tests/palace-station-unification.test.mjs tests/palace-pilot-interaction.test.mjs tests/palace-foundry-interaction.test.mjs tests/palace-assembly-interaction.test.mjs tests/palace-interface-handoff.test.mjs
+      - name: Install browser test harness
+        run: python -m pip install playwright
+      - name: Verify real Chromium IndexedDB, active storage, reset, reload and route controls
+        run: |
+          node scripts/unpack-equipment-revisions.mjs
+          python scripts/test-room-instrument-controls.py --assets public --workflows --browser "$(command -v google-chrome)"

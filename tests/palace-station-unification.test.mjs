@@ -75,3 +75,88 @@ test('a reset preserves one replayable workpiece snapshot indexed by the station
   assert.equal(other.route,'03');
   assert.deepEqual(other.stations,['08-02','02-01']);
 });
+
+test('failed archive freezes real station controls and preserves the old active run; retry only navigates after success',async t=>{
+  let resolveArchive,rejectArchive,captures=[];
+  const defer=()=>new Promise((yes,no)=>{resolveArchive=yes;rejectArchive=no;});
+  let archive=defer();
+  const {room,click,step,state,note,ray}=fixture(t,false,1.62,'signal',pilot.restore,pilot.pilotKey,undefined,
+    (raw,route,stations)=>{captures.push({raw,route,stations});return archive;});
+  room.start('signal',1);step();click('Control · output');assert.equal(state().signal.output,true);
+  const original=localStorage.getItem(pilot.pilotKey);
+  room.command('reset');const pending=room.command('reset');
+  assert.equal(captures.length,1);assert.equal(room.holding,true);
+  room.command('reset');room.command('back');room.start('lift');
+  const e={pointerId:9,clientX:100,clientY:100};
+  const output=ray('Control · output');
+  assert.equal(room.pointer('down',e,output),true);room.pointer('up',e,output);step(20);
+  assert.equal(localStorage.getItem(pilot.pilotKey),original);
+  assert.equal(captures.length,1);
+  rejectArchive(Error('injected archive failure'));
+  assert.equal(await pending,false);
+  assert.match(note(),/current run retained/);
+  assert.equal(localStorage.getItem(pilot.pilotKey),original);
+  assert.equal(state().signal.output,true);
+  archive=defer();
+  room.command('reset');const retry=room.command('reset');
+  assert.equal(captures.length,2);
+  assert.ok(pilot.restore(JSON.parse(captures[1].raw)).signal.output);
+  assert.ok(captures[1].stations.includes('09-06'));
+  resolveArchive(101);
+  assert.equal(await retry,true);assert.equal(state().signal.output,false);
+});
+
+test('leaving a pending physical workbench cancels installation without dropping its old state',async t=>{
+  let complete;
+  const archive=new Promise(yes=>{complete=yes;});
+  const {room,click,step,state,covered}=fixture(t,false,1.62,'signal',pilot.restore,pilot.pilotKey,undefined,()=>archive);
+  room.start('signal',1);step();click('Control · output');
+  room.command('reset');const pending=room.command('reset');
+  room.end();assert.equal(room.active,false);assert.equal(covered.size,0);
+  complete(42);assert.equal(await pending,false);
+  assert.ok(pilot.restore(JSON.parse(localStorage.getItem(pilot.pilotKey))).signal.output);
+  room.start('signal',1);step();assert.equal(state().signal.output,true);
+});
+
+test('archive success cannot publish an unsaved replacement signal to the shared rack',()=>{
+  const rack=sharedRack(()=>null),film=pilot.createBench(),wafer=device.createBench();
+  film.signal.hz=5000;rack.enter(pilot.pilotKey,film,0,pilot.connectSignal);
+  const candidate=pilot.createBench(),pending=rack.stage(candidate);
+  assert.equal(pending.revision,2);
+  // A storage error discards the staged write; the still-live signal is unchanged.
+  assert.equal(rack.enter(device.pilotKey,wafer,0,device.connectSignal),1);
+  assert.equal(wafer.signal.hz,5000);
+  pending.commit();rack.enter(device.pilotKey,wafer,0,device.connectSignal);
+  assert.equal(wafer.signal.hz,candidate.signal.hz);
+});
+
+test('a storage change by another tab during retention cannot be overwritten by reset',async t=>{
+  let complete;
+  const archive=new Promise(yes=>{complete=yes;});
+  const {room,click,step,state,note}=fixture(t,false,1.62,'signal',pilot.restore,pilot.pilotKey,undefined,()=>archive);
+  room.start('signal',1);step();click('Control · output');
+  assert.equal(state().signal.output,true);
+  room.command('reset');const pending=room.command('reset');
+  const newer=pilot.createBench();newer.signal.hz=5000;
+  const raw=JSON.stringify(newer);localStorage.setItem(pilot.pilotKey,raw);
+  complete(11);assert.equal(await pending,false);
+  assert.match(note(),/Another tab changed/);
+  assert.equal(room.save(),false);assert.equal(localStorage.getItem(pilot.pilotKey),raw);
+});
+
+test('an in-place Phase IV reset operates on a detached state and preserves earlier fabrication',async t=>{
+  let fail=true,archived;
+  const {room,state,note}=fixture(t,false,1.62,'record',device.restore,device.pilotKey,undefined,
+    async raw=>{archived=JSON.parse(raw);if(fail)throw Error('archive rejected');return 1;});
+  const before=state(),raw=localStorage.getItem(device.pilotKey);
+  room.command('reset');assert.equal(await room.command('reset'),false);
+  assert.match(note(),/current run retained/);
+  assert.equal(localStorage.getItem(device.pilotKey),raw);
+  assert.equal(state().lab.run,before.lab.run);
+  fail=false;
+  room.command('reset');assert.equal(await room.command('reset'),true);
+  const after=state(),previous=device.restore(archived);
+  assert.ok(previous);assert.equal(previous.lab.run,before.lab.run);
+  assert.equal(after.lab.run,before.lab.run+1);
+  assert.deepEqual(after.wafers,before.wafers);
+});

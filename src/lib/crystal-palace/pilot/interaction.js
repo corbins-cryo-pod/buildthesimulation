@@ -2,6 +2,7 @@
 // sockets and displays. One mechanism services mouse, hand rays and controllers.
 import * as T from 'three';
 import {retainRun} from '../instrument-history.js';
+import {resetTransaction} from './reset-transaction.js';
 import {instrumentDefinition} from '../instrument-definitions.js';
 import {witnessLoad} from './film.js';
 import {fabrication,coupon} from './fabrication.js';
@@ -81,7 +82,7 @@ export function createPilot(context){
 
 // All physical routes share grip ownership, near contact, wrist detents,
 // cancellation, per-eye placement, visibility and pointer arbitration.
-export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay,inspection,rack},model,build,label){
+export function createWorkbench({root,nav,ambience,cover,view,command,tell,pointerRay,inspection,rack,archiveRun=retainRun},model,build,label){
   const {pilotKey,stationIds,names,isPlug,isJack,createBench,restore,stateFor,home,lift,place,tick,operate,hint}=model;
   let bench,active=false,plan,elapsed=0,closed=false,failed=false;
   // Avoid overwriting a newer serial or action from another tab. Preserve
@@ -100,21 +101,24 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
   }catch{}
   bench??=createBench();
+  function snapshotRaw(state=bench,stations=visited,revision=rackRevision){
+    return JSON.stringify({...(model.storageSnapshot?.(state)??state),...(rack?{rackRevision:revision}:{}),visited:[...stations]});
+  }
   function save(){
-    if(inspection)return false;
+    if(inspection||resetGate.pending)return false;
     elapsed=0;
     try{
       if((localStorage.getItem(pilotKey)??null)!==previous){
         if(!failed)tell('Another tab changed this experiment · keeping this run in memory');
         failed=true;return false;
       }
-      const state=model.storageSnapshot?.(bench)??bench;
-      if(rack&&active)rackRevision=rack.publish(bench);
-      const raw=JSON.stringify({...state,...(rack?{rackRevision}:{}),visited:[...visited]});
+      const staged=rack&&active?rack.stage(bench):null;
+      const raw=snapshotRaw(bench,visited,staged?.revision??rackRevision);
       if(raw!==previous)localStorage.setItem(pilotKey,raw);
+      if(staged)rackRevision=staged.commit();
       previous=raw;failed=false;return true;
     }
-    catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;}
+    catch{if(!failed)tell('This experiment is temporary · browser storage unavailable');failed=true;return false;}
   }
   const layer=group(root,label+' · hands-on instruments');
   const stations=Object.fromEntries(stationIds.map(id=>[id,group(layer,label+' · '+id)]));
@@ -199,8 +203,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(k===lastCard)return;lastCard=k;
     const c=card.canvas.getContext('2d');
     c.fillStyle='#142d2d';c.fillRect(0,0,1024,168);
-    c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,824);
-    c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('LOG  >',875,42);
+    c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,668);
+    c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('SAVE ↓',698,42);c.fillText('LOG  >',875,42);
     c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,984);
     ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
       c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
@@ -301,6 +305,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     hand.latched=latch;
   }
   function activate(key,t,value){
+    if(resetGate.pending)return;
     if(instruments.travel?.(t.id)){command(t.id);return;}
     const gate=instruments.gate(bench,t.id);
     if(gate&&slots.get(gate).anchor.userData.busy){tell('Wait for the mechanism to stop');return;}
@@ -309,6 +314,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     feedback(key,result);
   }
   function turn(key,ray){
+    if(resetGate.pending)return;
     const data=controls.get(key);if(!data||!ray)return;
     const {distance,start,pose,mode}=data;
     if(key==='mouse')ray.ray.at(distance,scratch);else scratch.copy(ray.ray.origin);
@@ -335,6 +341,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
   }
   function release(key,ray,lost=false){
+    if(resetGate.pending&&!lost)return true;
     blocked.delete(key);
     const gesture=controls.get(key);
     if(gesture){
@@ -353,6 +360,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     return true;
   }
   function press(key,ray,grip=false,step=1){
+    if(resetGate.pending)return true;
     if(controls.has(key))return true;
     // Two-handed transfer only at the carried object itself. A remote ray
     // crossing another controller cannot take ownership or duplicate a part.
@@ -379,6 +387,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       else if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
       else if(y>170)command(tracks[(y>=236?6:0)+Math.min(5,Math.floor(t.uv.x*6))][1]);
       else if(t.uv.x>.83&&y<66)command('log');
+      else if(t.uv.x>.67&&y<66)command('runExport');
       else command(y<108?'map':['back','map','next'][Math.min(2,Math.floor(t.uv.x*3))]);
       return true;
     }
@@ -406,6 +415,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     follow(key,ray,null);pulse(key);tell(names[id]+' in hand',.65);return true;
   }
   function pointer(type,e,ray){
+    if(resetGate.pending&&type!=='cancel')return true;
     mouseRay??=new T.Raycaster();
     mouseRay.ray.copy(ray.ray);
     if(type==='cancel'){pending=null;return release('mouse',null,true);}
@@ -441,6 +451,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
   }
   function visit(stop,mapped,route){
+    if(resetGate.pending)return false;
     routeKey=route?.id;
     if(route&&instruments.travel?.(route.id))bench.route=route.id;
     const previous=bench.history?.length;
@@ -461,24 +472,62 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
   }
   function end(){
+    resetGate.invalidate();
     if(!active)return;
     showingHousing=false;
     cancel();save();active=layer.visible=false;
     for(const id of stationIds)cover(id,false);
     pads.clear();mouseRay=null;
   }
-  function reset(){
-    const route=bench.route;
-    cancel();
-    if(!inspection&&typeof window!=='undefined'){
-      const raw=JSON.stringify(model.storageSnapshot?.(bench)??bench);
-      retainRun(raw,routeKey,visited).catch(()=>tell('Previous run could not be archived in this browser',5));
+  // A reset is a two-stage operation: the original is immutable while
+  // IndexedDB commits, then the replacement's normal save must succeed before
+  // the actual workpiece changes. An external exit cancels installation, not
+  // retention; a completed archive from a failed replacement can be reused.
+  const currentRaw=()=>snapshotRaw(bench,visited,rack&&active?rack.stage(bench).revision:rackRevision);
+  const resetGate=resetTransaction({
+    capture(){
+      if(inspection||closed||!active)throw Error('No active experiment');
+      cancel(); // return grips without applying a control or seating an item
+      const original=bench,raw=currentRaw();
+      return {original,raw,previous,route:bench.route,routeKey,stations:[...visited]};
+    },
+    async archive(frozen){
+      try{await archiveRun(frozen.raw,frozen.routeKey,frozen.stations);}
+      catch(error){throw Error('Previous run could not be archived',{cause:error});}
+    },
+    commit(frozen){
+      if(closed||!active||bench!==frozen.original||currentRaw()!==frozen.raw)
+        throw Error('Active experiment changed during archiving');
+      // Preserve the existing optimistic cross-tab check. localStorage does
+      // not offer a true cross-tab compare-and-swap; do not overwrite a
+      // detected newer save or publish an unsaved shared rack.
+      if(previous!==frozen.previous||(localStorage.getItem(pilotKey)??null)!==frozen.previous)
+        throw Error('Another tab changed this experiment');
+      // Phase III–VI reset methods deliberately mutate their input. Only
+      // operate on a detached live-state copy; retain runtime caches/state
+      // not represented in some compact replay storage snapshots.
+      const fresh=instruments.reset?.(structuredClone(bench))??createBench();
+      if(frozen.route)fresh.route=frozen.route;
+      const staged=rack&&active?rack.stage(fresh):null;
+      const raw=snapshotRaw(fresh,[],staged?.revision??rackRevision);
+      if((localStorage.getItem(pilotKey)??null)!==frozen.previous)
+        throw Error('Another tab changed this experiment');
+      try{localStorage.setItem(pilotKey,raw);}
+      catch(error){throw Error('The replacement could not be saved',{cause:error});}
+      if(staged)rackRevision=staged.commit();
+      bench=fresh;previous=raw;visited.clear();failed=false;elapsed=0;
+      try{for(const id of items.keys())returnToSeat(id);}
+      catch(error){console.warn('New run saved; view may require re-entry',error);}
+      return true;
+    },
+    onFailure(error){
+      tell(error.message+' · current run retained. Save run JSON or retry.',8);
     }
-    visited.clear();
-    bench=instruments.reset?.(bench)??createBench();
-    if(route)bench.route=route;
-    for(const id of items.keys())returnToSeat(id);
-    save();
+  });
+  function reset(){
+    if(inspection||closed||!active)return Promise.resolve(false);
+    if(!resetGate.pending)tell('Archiving previous run · please wait',4);
+    return resetGate.run();
   }
   const handRay=new T.Raycaster();
   function cast(key){
@@ -491,7 +540,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   let showingHousing=false;
   function stationPanel(task,showHousing){
     const id=station,route=routeKey,root=stations[id];
-    const current=()=>active&&station===id&&routeKey===route&&root&&!plan.pilotBlocked.has(id);
+    const current=()=>!resetGate.pending&&active&&station===id&&routeKey===route&&root&&!plan.pilotBlocked.has(id);
     function member(target){
       let node=target.mesh;
       while(node&&node!==root){
@@ -529,6 +578,11 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(plan!==mapped)mount(mapped);
     layer.visible=visibleNow;
     for(const m of markers)m.visible=false;
+    if(resetGate.pending){
+      const text='Archiving previous run · please wait';
+      if(visibleNow&&card.mesh.visible)drawCard(label,text);
+      return text;
+    }
     if(!visibleNow){if(holds.size||controls.size||blocked.size)cancel();reframe=true;return '';}
     const {eye,xr}=view();
     let hover=null;
@@ -628,17 +682,18 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     return {part,entries,dispose(){closed=true;}};
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
+    cancelReset:()=>resetGate.invalidate(),recoverySnapshot:()=>currentRaw(),
     stationPanel,inventory:()=>model.inventory?.(bench,busy()),
     experiment:()=>bench,
     scopeAction({scope,op,dir}){
-      if(!active||routeKey!=='micro'||!stations[scope]?.visible)return;
+      if(resetGate.pending||!active||routeKey!=='micro'||!stations[scope]?.visible)return;
       const id='micro:'+scope+':'+op;
       const result=operate(bench,id,dir,busy());
       if(result.ok)sound('detent',stations[scope]);
       feedback('screen',result);
     },
-    get active(){return active;},get holding(){return !!(holds.size||controls.size);},
+    get active(){return active;},get resetting(){return resetGate.pending;},get holding(){return !!(holds.size||controls.size);},
     get carrying(){return holds.size>0;},
-    rotate(angle){const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},
-    dispose(){closed=true;end();}};
+    rotate(angle){if(resetGate.pending)return true;const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},
+    dispose(){closed=true;resetGate.invalidate();end();}};
 }
