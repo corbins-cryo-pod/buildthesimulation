@@ -5,8 +5,12 @@ import { groupDeviceCardsForBrowsing } from "../lib/device-browse-groups.js";
 import { groupDeviceEntries } from "../lib/device-families.js";
 import { downloadCatalogCsv } from "../lib/catalog-csv.js";
 
-import { hasPlate, dedicatedPoster } from "../lib/registry-plate/records.js";
+import { hasPlate, dedicatedPoster, getPlateRecord } from "../lib/registry-plate/records.js";
+import { getDeviceModel } from "../lib/devices/catalog.js";
+import { deviceRoutes } from "../lib/device-routes.js";
 import { getPicturedEntry } from "../lib/device-photos.js";
+
+const workbenchDevices = new Set(deviceRoutes.map(route => route.slug));
 
 type DevicePhoto = {
   src: string;
@@ -43,6 +47,7 @@ type DeviceEntry = {
   tags: string[];
   facets?: { axis: string[]; function: string[]; form: string[]; regulatory: string; origin: string };
   hasRecordings: boolean;
+  modelPreview?: string | null;
   photo?: DevicePhoto | null;
 };
 
@@ -89,8 +94,41 @@ const FACETS = {
   regulatory: [{ label: "Any", value: "" }, ...REGULATORY.map(([value, label]) => ({ label, value }))],
 };
 
-export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
+// Use the same identity and reconstruction scope as the viewer on each device sheet.
+function modelInfo(entry: DeviceEntry) {
+  const plate = getPlateRecord(entry.device_id);
+  if (!plate) return null;
+  const model = getDeviceModel(entry.device_id);
+  const kinds: Record<string, string> = {
+    "planar-probe": "Penetrating probe",
+    "cylindrical-lead": "Implanted lead contact window",
+    "nerve-cuff": "Peripheral nerve cuff",
+    "flat-cuff": "Peripheral nerve cuff",
+    "exposed-wire": "Intrafascicular wire",
+    "carbon-row": "Intracortical fiber row",
+    "chip-envelope": "Wireless chip package envelope",
+    "surface-grid": model?.id.startsWith("neuropixels-") ? "Intracortical recording window"
+      : entry.device_id === "BTSD-0006" ? "Intrafascicular contact window" : "Surface contact patch",
+    stentrode: "Endovascular stent array",
+    connexus: "Cortical microwire module",
+    neuralink: "Flexible thread implant",
+    utah: "Penetrating array",
+    neuropixels: "CMOS recording shank",
+  };
+  return {
+    name: plate.name,
+    scope: plate.scope,
+    kind: kinds[model?.kind] ?? entry.interface_class ?? "Reference geometry",
+    measurement: model?.specs?.[1]?.join(" · ") ?? "",
+    dimensions: model?.specs?.flat().join(" ") ?? plate.documented ?? "",
+  };
+}
+
+export default function DevicesDirectory(props: { entries: DeviceEntry[]; gallery?: boolean }) {
+  const { gallery = false } = props;
+  const [filterSearch, setFilterSearch] = useState("");
   const [stage, setStage] = useState("");
+  const [fabricationOnly, setFabricationOnly] = useState(false);
   const [modelsOnly, setModelsOnly] = useState(false);
   const [recordingsOnly, setRecordingsOnly] = useState(false);
   const [photosOnly, setPhotosOnly] = useState(false);
@@ -115,6 +153,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     const dir0 = splitCsv(url.searchParams.get("dir"));
 
     setStage(norm(url.searchParams.get("stage") ?? ""));
+    setFabricationOnly(url.searchParams.get("fabrication") === "1");
     setModelsOnly(url.searchParams.get("models") === "1");
     setRecordingsOnly(url.searchParams.get("recordings") === "1");
     setPhotosOnly(url.searchParams.get("photos") === "1");
@@ -132,6 +171,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     const url = new URL(window.location.href);
 
     if (stage) url.searchParams.set("stage", stage); else url.searchParams.delete("stage");
+    if (fabricationOnly) url.searchParams.set("fabrication","1"); else url.searchParams.delete("fabrication");
     if (modelsOnly) url.searchParams.set("models", "1"); else url.searchParams.delete("models");
     if (recordingsOnly) url.searchParams.set("recordings", "1"); else url.searchParams.delete("recordings");
     if (photosOnly) url.searchParams.set("photos", "1"); else url.searchParams.delete("photos");
@@ -155,11 +195,13 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     if (dirList.length) url.searchParams.set("dir", dirList.join(","));
     else url.searchParams.delete("dir");
 
-    window.history.replaceState({}, "", url);
-  }, [query, axis, iface, form, reg, origin, dir, initialized, stage, modelsOnly, photosOnly, recordingsOnly]);
+    window.history.replaceState(window.history.state, "", url);
+    setFilterSearch(url.search);
+  }, [query, axis, iface, form, reg, origin, dir, initialized, stage, modelsOnly, photosOnly, recordingsOnly, fabricationOnly]);
 
   const normalizedEntries = useMemo(() => {
     return props.entries.map((e) => {
+      const model = modelInfo(e);
       const tags = (e.tags ?? []).map(norm).filter(Boolean);
       const tagSet = new Set(tags);
 
@@ -167,6 +209,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
       const haystack = norm(
         [
           e.title,
+          model?.name, model?.scope, model?.kind, model?.dimensions, model?.measurement,
           e.description,
           e.code,
           e.interface_class,
@@ -181,10 +224,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
       const ifaceHit =
         FACETS.interfaceType.map((x) => x.value).find((v) => v && tagSet.has(v)) ?? norm(e.interface_class ?? "");
       const dirHits: string[] = fx.function.map(norm);
-      const searchExtra = [...fx.axis, ...fx.form, fx.regulatory, fx.origin].join(" ").replace(/-/g, " ");
 
       return {
         ...e,
+        model,
         _tags: tagSet,
         _haystack: haystack,
         _axisSet: new Set(fx.axis),
@@ -201,7 +244,8 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
     const q = norm(query);
     return normalizedEntries.filter((e: any) => {
       if (stage && norm(e.status ?? "") !== stage) return false;
-      if (modelsOnly && !hasPlate(e.device_id)) return false;
+      if ((gallery || modelsOnly) && !e.model) return false;
+      if (fabricationOnly && !workbenchDevices.has(e.slug)) return false;
       if (recordingsOnly && !e.hasRecordings) return false;
       if (photosOnly && !e.photo) return false;
       if (axis && !e._axisSet.has(axis)) return false;
@@ -220,7 +264,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
       if (q && !e._haystack.includes(q)) return false;
       return true;
     });
-  }, [normalizedEntries, query, axis, iface, form, reg, origin, dir, stage, modelsOnly, photosOnly, recordingsOnly]);
+  }, [normalizedEntries, gallery, query, axis, iface, form, reg, origin, dir, stage, modelsOnly, photosOnly, recordingsOnly, fabricationOnly]);
 
   const originOptions = useMemo(() => {
     const set = new Map<string, string>();
@@ -233,9 +277,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
   const browseGroups = useMemo(() => groupDeviceCardsForBrowsing(grouped), [grouped]);
 
-  const hasFilters = query.trim() || axis || iface || form || reg || origin || dir.size || stage || modelsOnly || photosOnly || recordingsOnly;
+  const hasFilters = query.trim() || axis || iface || form || reg || origin || dir.size || stage || modelsOnly || photosOnly || recordingsOnly || fabricationOnly;
 
   function clearAll() {
+    setFabricationOnly(false);
     setRecordingsOnly(false);
     setStage(""); setModelsOnly(false); setPhotosOnly(false);
     setQuery("");
@@ -259,24 +304,33 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
 
   return (
     <section class="card device-directory">
+      <nav class="catalog-heading" aria-label="Device catalog">
+        <a aria-current={!gallery ? "page" : undefined} href={`/devices/${filterSearch}`}>Device families</a>
+        <a aria-current={gallery ? "page" : undefined} href={`/devices/models/${filterSearch}`}>3D models</a>
+        <a href="/devices/compare/">Compare specifications</a>
+        <a href="/simulations/foundry/">Device Foundry →</a>
+      </nav>
+      {(fabricationOnly || (query.trim() && norm("Masmanidis 64D UCLA reticle").includes(norm(query)))) &&
+        <p class="study">Simulation reference · <a href="/devices/masmanidis-64d/">Trace the Masmanidis 64D reticle →</a></p>}
       <div class="top">
         <label class="search">
-          <span class="srOnly">Search devices</span>
+          <span class="srOnly">{gallery ? "Search 3D models" : "Search devices"}</span>
           <input
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="Search devices, interfaces, or descriptions…"
+            placeholder={gallery ? "Search models or dimensions…" : "Search devices or interfaces…"}
             spellcheck={false}
           />
         </label>
 
         <div class="topRight">
-          <label class="model-filter"><input type="checkbox" checked={modelsOnly} onChange={(e) => setModelsOnly((e.target as HTMLInputElement).checked)} /> Has a 3D reference model</label>
+          {!gallery && <label class="model-filter"><input type="checkbox" checked={modelsOnly} onChange={(e) => setModelsOnly((e.target as HTMLInputElement).checked)} /> Has a 3D model</label>}
 
           <label class="model-filter"><input type="checkbox" checked={recordingsOnly} onChange={(e) => setRecordingsOnly((e.target as HTMLInputElement).checked)} /> Has measured recordings</label>
 
+          <label class="model-filter"><input type="checkbox" checked={fabricationOnly} onChange={(e) => setFabricationOnly((e.target as HTMLInputElement).checked)} /> Fabrication study</label>
           <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.status,e.interface_class,e.modality,hasPlate(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
-          <div class="srOnly" role="status" aria-live="polite">{visibleEntries.length} records / {grouped.length} cards</div>
+          <output class="count" aria-live="polite">{gallery ? `${filtered.length} model${filtered.length === 1 ? "" : "s"}` : `${visibleEntries.length} records`}</output>
           {hasFilters ? (
             <button type="button" class="clear" onClick={clearAll}>
               Clear
@@ -338,7 +392,32 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
         </aside>
 
         <div class="results">
-          <div class="grid">
+          {gallery ? <>
+            <p class="gallery-note">Each model shows a single configuration. Open it for dimensions, reconstruction limits and available downloads. <a href="/devices/04-neuropixels-probe/#engineering-model">Neuropixels 1.0 drawings, STEP and GLB →</a></p>
+            <div class="grid model-grid">
+              {filtered.map(e => {
+                if (!e.model) return null;
+                const viewer = `/devices/${e.slug}/#instrument-plate`;
+                return (
+                  <article key={e.slug} class="item model-card">
+                    <a class="primaryEntry" href={viewer}>
+                      {e.modelPreview ? <div class="model-preview"><img src={e.modelPreview} loading="lazy" decoding="async" width="720" height="460" alt={`Reference geometry for ${e.model.name}`} /></div>
+                        : <div class="model-textplate">Interactive geometry</div>}
+                      <div class="familyLabel">{e.model.kind}</div>
+                      <h3 class="itemTitle">{e.model.name}</h3>
+                    </a>
+                    <p class="desc">{e.model.scope}</p>
+                    {e.model.measurement && <p class="model-measurement">{e.model.measurement}</p>}
+                    <div class="badges">
+                      <a class="badge" href={viewer}>Open 3D model →</a>
+                      <a class="badge" href={`/devices/${e.slug}/`}>Device sheet</a>
+                    </div>
+                  </article>
+                );
+              })}
+              {!filtered.length && <p class="muted">No matching models. Try a device name or clear the filters.</p>}
+            </div>
+          </> : <div class="grid">
             {browseGroups.flatMap(group => group.cards).map(({family, entries, representative: e}: any) => {
               const pictured = getPicturedEntry(entries, e);
               const poster = dedicatedPoster(e.device_id);
@@ -370,6 +449,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
                 {family && <p class="familyNote">{family.summary}</p>}
                 <div class="badges">
                   {hasPlate(e.device_id) && <a class="badge" href={`/devices/${e.slug}/#instrument-plate`}>Open 3D model →</a>}
+                  {workbenchDevices.has(e.slug) && <a class="badge" href={`/devices/${e.slug}/#device-simulations`}>Fabrication studies →</a>}
                   {e.hasRecordings && <a class="badge" href={`/devices/${e.slug}/#measured-recordings`}>Measured recordings</a>}
                   {e._iface && <span class="badge">{toTitleCase(e._iface)}</span>}
                   {e.status && <span class="badge">{toTitleCase(e.status)} evidence</span>}
@@ -390,12 +470,21 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[] }) {
             ); })}
 
             {!grouped.length ? <p class="muted">No matching devices.</p> : null}
-          </div>
+          </div>}
         </div>
       </div>
 
       <style>{`
         .device-directory{margin-top:14px;padding:22px 22px;border-radius:0;border:1px solid var(--border);background:transparent}
+        .device-directory .catalog-heading{display:flex;align-items:baseline;gap:.85rem 1.6rem;flex-wrap:wrap;padding:0 0 1rem;margin:0 0 1.2rem;border-bottom:1px solid var(--border);font:italic var(--title-card) var(--font-heading)}
+        .device-directory .catalog-heading a{text-underline-offset:.24em;text-decoration-thickness:1px}
+        .device-directory .catalog-heading a[aria-current]{text-decoration:none;font-style:normal;font-weight:700}
+        .device-directory .study{font:italic 1rem var(--font-body)}
+        @media(max-width:900px){
+          .device-directory .catalog-heading{font-size:1.3rem;gap:.65rem 1.1rem}
+          .device-directory{padding:14px}
+        }
+        .device-directory .gallery-note{margin:0 0 1.2rem;line-height:1.5;max-width:76ch}
         .device-directory .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
         .device-directory .search{flex:1;min-width:min(260px,100%)}
         .device-directory .search input{width:100%;padding:10px 12px;border-radius:0;border:1px solid var(--border);background:var(--panelStrong);color:inherit;font-size:16px}

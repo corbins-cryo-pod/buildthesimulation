@@ -1,0 +1,38 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import {base} from '../../../data/equipment';
+import {updates, updatePath, workflows} from '../../../data/crystal-update.js';
+import prototypes from '../../../data/equipment-prototypes-2026-11-27.json';
+import '../../../styles/equipment.css';
+---
+<Layout pageTitle="Equipment development" subtitle="" description="Compare laboratory instrument models, review earlier prototypes and trace changes to the simulation.">
+  <article class="equipment eq-sheet">
+    <nav class="eq-nav" aria-label="Equipment resources">
+      <a href={base}>← Equipment</a>
+      <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
+      <a href="/simulations/foundry/">Device Foundry</a>
+    </nav>
+    <p class="eq-lede">Each instrument keeps its station number across revisions. Use that number to compare the original model with the one installed in the laboratory.</p>
+    <section>
+      <h2><a href={base+'models/'}>Equipment model archive →</a></h2>
+      <p>Compare the two models side by side. Inspect moving parts, review workpiece transfers and check which changes affect the simulation.</p>
+    </section>
+    <section>
+      <h2><a href={updatePath}>Laboratory updates →</a></h2>
+      <p>Review {updates.length} instrument previews and see which controls, measurements or recorded examples each one includes.</p>
+      <a href={updatePath+'#connected-workflows'}>View {workflows.length} linked exercises →</a>
+    </section>
+    <section>
+      <h2><a href={base+'prototypes/'}>Interactive prototypes →</a></h2>
+      <p>Try {prototypes.devices.length} earlier exercises. Each links back to the instrument record so you can compare the tasks and controls.</p>
+    </section>
+    <section>
+      <h2><a href={base+'roadmap/'}>Equipment roadmap →</a></h2>
+      <p>Review proposed instrument behavior and development priorities. For available simulations, start in the <a href={base}>equipment directory</a>.</p>
+    </section>
+  </article>
+</Layout>
+<style>
+  :global(body .hero .pageTitle) { overflow-wrap:anywhere; }
+  @media(max-width:480px){ :global(body .hero .pageTitle) { font-size:7.8vw; } }
+</style>

@@ -1936,8 +1936,11 @@
       str +
       '<div class="padtop">' +
       ext(
+        host + p.url + "#device-manufacturing",
+        "Manufacturing on the device sheet",
+      ) + " · " + ext(
         host + "/simulations/foundry/atlas/#device=" + p.url.split("/")[2],
-        "Open in the Foundry",
+        "Compare in the manufacturing atlas",
       ) +
       "</div></section>"
     );

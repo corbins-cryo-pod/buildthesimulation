@@ -4,33 +4,37 @@ import {updateById, updatePath} from '../../../data/crystal-update.js';
 import {previewHref, revisionById, revisionKinds} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, base, report, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
+import {equipmentRoutes} from '../../../lib/equipment-routes.mjs';
+
+const {byStation, probes} = await equipmentRoutes();
 
 const geometryStages = [...new Set(equipment.map(row => row.geometryStatus))].sort();
-const ready = equipment.filter(row => previewHref(revisionById[row.id])).length;
+
 const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 ---
-<Layout pageTitle="Laboratory equipment register" subtitle="" description="Search the laboratory equipment register. Find models, simulators, manuals and photos together.">
+<Layout pageTitle="Equipment" subtitle="" description="Find laboratory instruments by name, research zone or device. Read the manuals, open a simulator or follow a device through fabrication.">
   <div class="equipment unified-register">
     <nav class="eq-nav register-resources" aria-label="Equipment resources">
-      <a href="/simulations/equipment/models/">Model archive · 3D comparison and history</a>
-      <a href="/simulations/shared-virtual-lab/">Shared Virtual Lab</a>
-      <a href={updatePath}>Simulation Laboratory updates</a>
-      <a href="/simulations/equipment/prototypes/">Interactive prototypes</a>
-      <a href="/simulations/foundry/">Device foundry</a>
-      <a href={base+'roadmap/'}>Equipment roadmap</a>
-      <a href={report}>Reference volume (PDF)</a>
-      <a href={base+'catalogue.json'} download>Download register (JSON)</a>
+      <a href="/simulations/foundry/">Device Foundry</a>
+      <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
+      <a href={base+'development/'}>Equipment development</a>
     </nav>
-    <dl class="eq-totals">{[[equipment.length,'equipment records'],[ready,'revised previews ready'],[zones.length,'research zones'],[Object.keys(sources).length,'source references']].map(([value,label])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <p class="eq-lede">Browse {equipment.length} instruments and tools across {zones.length} zones. Choose a device configuration to see every station on its route.</p>
     <form id="equipment-filter" class="register-filters" aria-label="Filter the equipment register" hidden>
-      <label class="register-search">Find equipment<input type="search" name="q" placeholder="Instrument, model, function or record ID" /></label>
+      <label class="register-search">Find equipment<input type="search" name="q" placeholder="Instrument, device, function or ID" /></label>
       <label>Research zone<select name="zone"><option value="">All zones</option>{zones.map(z=><option value={z.id}>{z.id} · {z.name}</option>)}</select></label>
+      <label>Foundry configuration<select name="probe"><option value="">All equipment</option><option value="all">All Foundry stations ({byStation.size})</option>{probes.map(p=><option value={p.key}>{p.label}</option>)}</select></label>
       <label>Preview scope<select name="kind"><option value="">All scopes</option>{Object.entries(revisionKinds).map(([key, item])=><option value={key}>{item.label}</option>)}</select></label>
-      <label>Preview availability<select name="status"><option value="">All records</option><option value="ready">Ready to open</option><option value="unavailable">Not yet available</option><option value="none">No revised preview</option></select></label>
-      <label>Priority<select name="priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select></label>
-      <label>Evidence<select name="evidence"><option value="">All grades</option>{Object.keys(evidence).map(k=><option>{k}</option>)}</select></label>
-      <label>Geometry<select name="geometry"><option value="">All stages</option>{geometryStages.map(s=><option>{s}</option>)}</select></label>
       <button type="reset">Clear filters</button>
+      <details class="more-filters">
+        <summary>More filters</summary>
+        <div>
+          <label>Preview availability<select name="status"><option value="">All records</option><option value="ready">Ready to open</option><option value="unavailable">Not yet available</option><option value="none">No revised preview</option></select></label>
+          <label>Priority<select name="priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select></label>
+          <label>Evidence<select name="evidence"><option value="">All grades</option>{Object.keys(evidence).map(k=><option>{k}</option>)}</select></label>
+          <label>Geometry<select name="geometry"><option value="">All stages</option>{geometryStages.map(s=><option>{s}</option>)}</select></label>
+        </div>
+      </details>
     </form>
     <div class="register-summary">
       <p id="equipment-count" class="eq-meta" role="status" aria-live="polite">{equipment.length} of {equipment.length} records</p>
@@ -46,24 +50,28 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
         const launch = rev && previewHref(rev);
         const latest = updateById[r.id];
         const recordPath = base+r.id+'/';
+        const routes = byStation.get(r.id) ?? [];
         const kind = rev ? revisionKinds[rev.kind].label : '';
         return <li class="eq-row register-row" id={'equipment-'+r.id} data-id={r.id} data-zone={zone.id}
+          data-probe={routes.length ? ['all', ...routes.map(route=>route.key)].join(' ') : ''}
           data-priority={r.priority} data-evidence={r.evidence} data-geometry={r.geometryStatus}
           data-kind={rev?.kind ?? ''} data-status={launch?'ready':rev?'unavailable':'none'}
-          data-terms={normalized([r.id,r.name,r.model,r.purpose,zone.name,kind,rev?.scope,latest?.scope].join(' '))}>
+          data-terms={normalized([r.id,r.name,r.model,r.purpose,zone.name,kind,rev?.scope,latest?.scope,...routes.flatMap(route=>[route.label, route.device?.label])].join(' '))}>
           <span class="eq-meta register-id">{r.id}</span>
           <div class="register-record">
             <h3><a href={recordPath}>{r.name}</a></h3>
             <span class="eq-model">{r.model}</span>
             <div class="register-actions">
-              {launch && <a class="register-open" href={launch}>Open revised preview</a>}
-              {r.simulator && <a href={r.simulator}>Simulator</a>}
-              {latest && <a href={latest.href}>Latest lab update</a>}
+              {r.simulator && <a href={r.simulator}>Open simulator →</a>}
+              <a href={'/simulations/crystal-palace/?location=instrument-'+r.id}>Find in the lab →</a>
+              {routes.length > 0 && <a class="station-route" href={recordPath+'#fabrication'}>Foundry routes ({routes.length}) →</a>}
             </div>
             {rev && <details class="register-revision">
               <summary>{kind}{!launch && ' · Not yet available'}</summary>
               <p>{rev.scope}</p>
               <a href={recordPath+'#revised-scope'}>Revision details and evidence</a>
+              {launch && <a href={launch}>Open 3D preview</a>}
+              {latest && <a href={latest.href}>Latest lab preview</a>}
             </details>}
           </div>
           <span class="eq-grade register-grade" aria-label={r.priority+', evidence Grade '+r.evidence}>{r.priority} · Grade {r.evidence}</span>
@@ -71,11 +79,21 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
       })}</ul>
     </section>)}
     <p id="no-equipment" hidden>No records match these filters. Clear a filter or try an equipment ID.</p>
+    <footer class="register-footer">
+      <div><h2>Reference files · {Object.keys(sources).length} sources</h2>
+        <a href={report}>Equipment reference (PDF)</a>
+        <a href={base+'catalogue.json'} download>Download register (JSON)</a>
+      </div>
+      <div><h2><a href={base+'development/'}>Equipment development →</a></h2>
+        <a href={updatePath}>Laboratory updates</a>
+        <a href="/simulations/shared-virtual-lab/">Shared Virtual Lab</a>
+      </div>
+    </footer>
   </div>
 </Layout>
 <script>
   const form = document.querySelector<HTMLFormElement>('#equipment-filter')!;
-  const fields = ['q', 'zone', 'kind', 'status', 'priority', 'evidence', 'geometry'];
+  const fields = ['q', 'zone', 'probe', 'kind', 'status', 'priority', 'evidence', 'geometry'];
   const control = (field: string) => form.elements.namedItem(field) as HTMLInputElement | HTMLSelectElement;
   const sections = [...document.querySelectorAll<HTMLElement>('.unified-register .eq-zone')];
   const rows = [...document.querySelectorAll<HTMLElement>('.register-row')];
@@ -88,8 +106,14 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
     for (const row of rows) {
       row.hidden = !(tokens.every(token => /^\d{2}-\d{2}$/.test(token)
         ? row.dataset.id === token : row.dataset.terms!.includes(token)) &&
-        fields.slice(1).every(key => !values[key] || row.dataset[key] === values[key]));
-      if (!row.hidden) count++;
+        fields.slice(1).every(key => !values[key] || (key === 'probe'
+          ? row.dataset.probe?.split(' ').includes(values.probe)
+          : row.dataset[key] === values[key])));
+      if (!row.hidden) {
+        count++;
+        const link = row.querySelector<HTMLAnchorElement>('.station-route');
+        if (link) link.hash = values.probe && values.probe !== 'all' ? 'route-' + values.probe : 'fabrication';
+      }
     }
     for (const section of sections) section.hidden = !section.querySelector('.register-row:not([hidden])');
     status.textContent = count + ' of ' + rows.length + ' records';
@@ -106,6 +130,9 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
   function restore() {
     const url = new URL(location.href);
     for (const field of fields) control(field).value = url.searchParams.get(field) || '';
+    if (['kind', 'status', 'priority', 'evidence', 'geometry'].some(field => control(field).value)) {
+      form.querySelector('details')!.open = true;
+    }
     filter(false);
   }
   restore();
@@ -117,11 +144,13 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
   window.addEventListener('popstate', restore);
 </script>
 <style>
+.eq-lede { max-width:none; text-align:left; }
+.unified-register .eq-zone { margin-top:1rem; }
 .register-resources { font-size: .92rem; }
 .unified-register #equipment-filter { grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; padding: .85rem; border: 1px solid var(--border); background: var(--panel); }
 .register-filters .register-search { grid-column: span 2; }
 .unified-register #equipment-filter :is(select,input,button) { background: var(--bg); }
-.register-filters button { cursor: pointer; }
+.register-filters button { grid-column:4; grid-row:2; cursor:pointer; }
 .register-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1.25rem; padding-top: .35rem; }
 .register-summary #equipment-count { font-variant-numeric: tabular-nums; }
 .register-summary .eq-key { padding: .4rem 0; font-size: .88rem; }
@@ -134,12 +163,20 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
 .register-actions { display: flex; flex-wrap: wrap; gap: .4rem .85rem; align-items: baseline; margin-top: .5rem; font-size: .9rem; }
 .register-actions:empty { display: none; }
 .register-row :is(.register-actions a,.register-revision a) { font-weight: 400; }
-.register-open { display: inline-block; border: 1px solid var(--border); background: var(--panelStrong); padding: .25rem .52rem; text-decoration: none; }
-.register-open:hover { background: var(--panelHover); }
+.more-filters { grid-column:1 / -1; }
+.more-filters:not([open]) { grid-row:2; grid-column:2 / 4; padding-bottom:.6rem; }
+.more-filters summary { cursor: pointer; width: fit-content; font-size: .96rem; }
+.more-filters div, .register-footer { display: grid; gap: .8rem; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: .75rem; }
+.register-footer { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); margin-top: 2rem; padding: 1rem 0; }
+.register-footer h2 { font-size: 1.25rem; margin: 0 0 .4rem; }
+.register-footer a, .register-revision a { display: inline-block; margin-right: 1rem; text-underline-offset: .2em; }
 .register-revision { margin-top: .42rem; color: var(--muted); font-size: .86rem; }
 .register-revision summary { cursor: pointer; width: fit-content; max-width: 100%; }
 .register-revision p { max-width: 72ch; margin: .42rem 0 .23rem; }
 @media(max-width: 760px) {
+  .register-filters button { grid-column:2; grid-row:3; }
+  .more-filters:not([open]) { grid-row:auto; grid-column:1 / -1; padding-bottom:0; }
+  .more-filters div, .register-footer { grid-template-columns: 1fr; }
   .unified-register #equipment-filter { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
 }
 @media(max-width: 570px) {

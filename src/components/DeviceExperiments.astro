@@ -1,0 +1,35 @@
+---
+import {deviceRoutes} from '../lib/device-routes.js';
+import {instruments} from '../lib/crystal-palace/fields/instruments.js';
+const {slug, deviceId} = Astro.props;
+const routes = deviceRoutes.filter(row => row.slug === slug);
+const fields = instruments.some(([id])=>id===deviceId);
+---
+<section id="device-simulations" aria-label="Device simulations">
+  <h2>Simulations</h2>
+  {routes.length > 0 && <>
+    <p>Choose a modeled configuration. The workbench and Crystal Palace share progress in this browser.</p>
+    <ul>{routes.map(r =>
+      <li>
+        <a class="config" href={'/simulations/foundry/?probe='+r.key}>{r.configuration} →</a>
+        <span>
+          <a href={'/simulations/foundry/bench/?probe='+r.key}>Workbench</a>
+          <a href={'/simulations/crystal-palace/?route=probes&probe='+r.key}>Crystal Palace</a>
+          <a href={'/simulations/equipment/?probe='+r.key}>Equipment</a>
+        </span>
+      </li>
+    )}</ul>
+  </>}
+  {fields && <p><a href={'/cortex/?mode=stim&device='+deviceId}>Place this device beside a neuron in the Neural Interface Laboratory →</a></p>}
+  {deviceId === 'BTSD-IMBCI-00SCBH-03' && <p><a href="#dopamine-timing">Dopamine timing experiment ↑</a></p>}
+  {!routes.length && <p>No dedicated fabrication simulation for this configuration. <a href="/simulations/foundry/">Browse other devices in the Foundry →</a></p>}
+</section>
+<style>
+  section {margin:2rem 0; border-top:2px solid currentColor; line-height:1.5}
+  h2 {font-size:var(--title-section);font-weight:400;margin:1rem 0}
+  ul {list-style:none;margin:0;padding:0}
+  li,span {display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;align-items:baseline}
+  li {border-top:1px solid var(--border);padding:.75rem 0;justify-content:space-between}
+  .config {font-style:italic;font-size:1.1rem}
+  span {font-size:.94rem}
+</style>

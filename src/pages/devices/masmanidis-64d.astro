@@ -1,0 +1,121 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DeviceExperiments from '../../components/DeviceExperiments.astro';
+import { equipmentRoutes } from '../../lib/equipment-routes.mjs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const file = pathToFileURL(resolve('public/simulations/foundry/cleanroom-64d-artwork.js')).href;
+const { artwork64D: die, channelMapping64D, source64D } = await import(/* @vite-ignore */ file);
+const paths = die.sitesUm.map((point, i) => ({
+  ...channelMapping64D(i+1), bottom:channelMapping64D(i+1,'bottom'),
+  metal:die.metalPolysUm[i], bond:die.bondOpeningPolysUm[i]
+}));
+const points = ring => ring.map(([x,z]) => z+','+x).join(' ');
+const {byStation} = await equipmentRoutes();
+const stops = [...byStation].flatMap(([id,visits]) =>
+  (visits.find(v=>v.key==='03')?.stops ?? []).map(step=>({...step,id}))).sort((a,b)=>a.number-b.number);
+---
+<Layout pageTitle="Devices" documentTitle="Masmanidis 64D" subtitle="" description="Trace the 64 metal paths in a UCLA silicon probe layout and compare the pin assignments on both faces of the connector.">
+  <article class="study">
+    <nav><a href="/devices/">Devices</a> / <a href="/simulations/foundry/?probe=03">Fabrication studies</a> / UCLA</nav>
+    <h2>Masmanidis 64D</h2>
+    <p class="lead">Follow a single electrode to its bond pad, then turn the connector over. The pin assignment changes while the metal on the probe stays in place.</p>
+    <p>Simulation reference · Passive silicon probe · 2017 reticle</p>
+    <section id="instrument-plate" aria-label="Reticle and connector map">
+      <div class="controls">
+        <label>Channel
+          <select id="trace-number">{paths.map(p=><option value={p.channel}>{p.channel}</option>)}</select>
+        </label>
+        <label>Connector face
+          <select id="face"><option value="top">Top</option><option value="bottom">Bottom</option></select>
+        </label>
+        <output aria-live="polite">Pin {paths[0].connectorPin} · Amplifier {paths[0].amplifierZero}</output>
+      </div>
+      <figure>
+        <figcaption>01 &nbsp; Die outline and metal paths</figcaption>
+        <svg viewBox="-5940 -410 7170 860" role="img" aria-label="Bond pads on the left and a narrow silicon shank pointing right">
+          <polygon points={points(die.outlineUm)} fill="none" stroke="currentColor" stroke-width="9"/>
+          {paths.map(p => <polygon points={points(p.metal)} fill="currentColor" opacity=".35"/>)}
+          <polygon id="metal" points={points(paths[0].metal)} />
+          <circle id="pad" cx={paths[0].bondUm[1]} cy={paths[0].bondUm[0]} r="52" stroke-width="14" fill="none"/>
+        </svg>
+        <figcaption>02 &nbsp; Recording sites, enlarged</figcaption>
+        <svg viewBox="-50 -40 1160 120" aria-label="Detail of the recording sites. Select a contact to trace its path.">
+          {paths.map(p=><g data-site={p.channel} data-metal={points(p.metal)} data-pad={p.bondUm.join(',')}
+              data-top={p.connectorPin+','+p.amplifierZero} data-bottom={p.bottom.connectorPin+','+p.bottom.amplifierZero}
+              transform={'translate('+p.siteUm[1]+' '+p.siteUm[0]+')'}>
+            <title>Channel {p.channel}</title>
+            <rect x="-5" y="-5" width="10" height="10" fill="currentColor"/>
+            <rect x="-20" y="-10" width="40" height="20" fill="transparent"/>
+          </g>)}
+          <circle id="selected" cx={paths[0].siteUm[1]} cy={paths[0].siteUm[0]} r="11" stroke-width="3" fill="none"/>
+        </svg>
+      </figure>
+      <p class="note">The highlighted trace is widened for visibility. Each square opening measures 10 × 10 µm. Amplifier indices start at zero. The short-shank layout was inferred from the match to all 64 site coordinates.</p>
+      <details><summary>Connector assignments</summary>
+        <table>
+          <thead><tr><th>Channel</th><th>Top pin</th><th>Top amp</th><th>Bottom pin</th><th>Bottom amp</th></tr></thead>
+          <tbody>{paths.map(p=><tr><th>{p.channel}</th><td>{p.connectorPin}</td><td>{p.amplifierZero}</td><td>{p.bottom.connectorPin}</td><td>{p.bottom.amplifierZero}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </section>
+    <section id="device-manufacturing">
+      <h2>Manufacturing</h2>
+      <p>The simulation follows the patterned silicon die through release, board assembly, wire bonding and a continuity test. The final recording is synthetic. The layout establishes the conductor geometry, while the simulated process uses a teaching model.</p>
+      <details><summary>{stops.length} workbench steps and instruments</summary>
+        <ol>{stops.map(s=><li><a href={'/simulations/foundry/?probe=03&step='+s.number+'#checks'}>{s.title}</a> · <a href={'/simulations/equipment/'+s.id+'/'}>Instrument {s.id}</a></li>)}</ol>
+      </details>
+    </section>
+    <DeviceExperiments slug="masmanidis-64d" />
+    <h3>Design sources</h3>
+    <p><a href={source64D.sourceURL}>UCLA silicon microprobe layouts and mapping files</a> · <a href="https://doi.org/10.1088/1741-2552/ab581a">Yang et al. (2020), sections 2.2–2.5</a></p>
+  </article>
+</Layout>
+<script>
+  const region = document.getElementById('instrument-plate')!;
+  const channel = region.querySelector<HTMLSelectElement>('#trace-number')!;
+  const face = region.querySelector<HTMLSelectElement>('#face')!;
+  const sites = [...region.querySelectorAll<SVGGElement>('[data-site]')];
+  function showTrace() {
+    const node = sites[channel.selectedIndex];
+    const [pin,amp] = node.dataset[face.value]!.split(',');
+    region.querySelector('output')!.value = 'Pin '+pin+' · Amplifier '+amp;
+    const [x,z] = node.dataset.pad!.split(',');
+    const pad = region.querySelector('#pad')!;
+    pad.setAttribute('cx',z);
+    pad.setAttribute('cy',x);
+    region.querySelector('#metal')!.setAttribute('points', node.dataset.metal!);
+    const selected = region.querySelector('#selected')!;
+    selected.setAttribute('cx','0');
+    selected.setAttribute('cy','0');
+    selected.setAttribute('transform', node.getAttribute('transform')!);
+  }
+  channel.addEventListener('change',showTrace);
+  face.addEventListener('change',showTrace);
+  sites.forEach(node => node.addEventListener('click', () => {
+    channel.value = node.dataset.site!;
+    showTrace();
+  }));
+  showTrace();
+</script>
+<style>
+  .study{max-width:58rem;margin:2rem auto 4rem;--trace:#b3371d}
+  :global([data-theme=dark]) .study{--trace:#ffa78d}
+  h2{font-size:var(--title-section);font-weight:400;margin:1.25rem 0 .7rem}
+  .study>h2{font-size:var(--title-post)}
+  .lead{font-size:1.25rem;max-width:62ch}
+  .controls,figure,details {border-top:1px solid var(--borderStrong);padding:.8rem 0;margin:0}
+  .controls{display:flex;align-items:center;flex-wrap:wrap;gap:1rem 2rem}
+  select{font-size:inherit;color:inherit;background:var(--panel);border:1px solid var(--borderStrong);padding:.4rem}
+  output{margin-left:auto;font-weight:bold;font-variant-numeric:tabular-nums}
+  svg{display:block;width:100%;margin:1rem 0}
+  #metal,#selected,#pad{stroke:var(--trace);pointer-events:none}
+  #metal{fill:var(--trace);stroke-width:2;vector-effect:non-scaling-stroke}
+  [data-site],summary{cursor:pointer}
+  [data-site]:hover{color:var(--trace)}
+  .note,nav,table{font-size:.92rem}
+  figcaption,summary{font-style:italic}
+  table{width:100%;border-collapse:collapse;text-align:center;margin-top:1rem}
+  td,th,li{padding:.4rem 0;border-bottom:1px solid var(--border)}
+  @media(max-width:540px){output{margin-left:0}.controls{gap:.75rem}table{font-size:.8rem}}
+</style>

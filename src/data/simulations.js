@@ -137,12 +137,12 @@ export const simulationIndexGroups = [
     title: "Operate laboratory equipment",
     entries: [
       {
-        title: "Simulation Laboratory VR",
+        title: "Simulation Laboratory · Crystal Palace",
         href: "/simulations/crystal-palace/",
         desc: "Walk through the Crystal Palace on screen or in VR and inspect instruments at their stations."
       },
       {
-        title: "Laboratory Equipment Register",
+        title: "Equipment and instrument simulators",
         href: "/simulations/equipment/",
         desc: "Find an instrument by research zone, review its specifications and open its simulator or 3D model."
       },
@@ -154,7 +154,7 @@ export const simulationIndexGroups = [
 export const homeRankByHref = {
   "/cortex/": 1,
   "/simulations/cochlear-implant/": 3,
-  "/simulations/equipment/": 4,
+  "/simulations/foundry/": 4,
   "/simulations/neuron-selectivity/": 5,
   "/simulations/cortex-slab/": 7,
   "/simulations/retinal-implant/": 8,

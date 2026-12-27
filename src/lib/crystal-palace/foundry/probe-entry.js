@@ -122,6 +122,8 @@ export async function openBench(host){
     if(id==='probes'){
       const key=new URL(location.href).searchParams.get('probe')||'03';
       choice.value=key;
+      const checks=host.querySelector('[data-checks]');
+      if(checks)checks.href='/simulations/foundry/?probe='+encodeURIComponent(key)+'#checks';
       host.querySelector('[data-palace]').href='/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(key);
       announce('Auto runs the route. For manual work, follow the instrument display.');
     }

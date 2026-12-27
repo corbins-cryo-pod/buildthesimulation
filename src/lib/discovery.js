@@ -39,9 +39,11 @@ export function searchDiscovery(entries, query, limit = 24) {
     const all = normalizeDiscoveryText([entry.title, entry.summary, entry.detail, ...(entry.keywords ?? [])].join(' '));
     const primary = matched(all, q);
     if (!primary && !alternatives.slice(1).some(alias => matched(all, alias))) return null;
+    // A legacy workshop remains searchable, but should not outrank its current device.
+    const penalty = entry.detail === 'Earlier workshop' ? 60 : 0;
     const score = (title === q ? 100 : title.startsWith(q) ? 70 : title.includes(q) ? 50 : 0)
       + (primary ? 20 : 4)
-      + (normalizeDiscoveryText(entry.detail).includes(q) ? 5 : 0);
+      + (normalizeDiscoveryText(entry.detail).includes(q) ? 5 : 0) - penalty;
     return {...entry, score};
   }).filter(Boolean).sort((a,b) =>
     b.score - a.score ||

@@ -21,7 +21,7 @@ const categories = [...new Set(entries.map(e => e.category))].sort();
 ---
 <Layout pageTitle="Devices" subtitle="Engineering comparison" description="Compare sourced neural interface specifications without mixing physical contacts, acquisition channels, or unstated configurations.">
   <section class="registry-compare" id="registry-compare">
-    <header><p>DEVICE REGISTRY / COMPARISON PLATE</p><h2>Compare devices</h2>
+    <header><nav aria-label="Device views"><a href="/devices/">Devices</a> · <a href="/devices/models/">3D models</a> · <a href="/simulations/foundry/">Device Foundry</a></nav><h2>Compare devices</h2>
       <p>Compare against the named configuration. Values that are not yet verified, not applicable or in different units stay visible but are never plotted as zero. Literal asterisks mark an inference. A longer bar is not a measure of effectiveness.</p>
       <p><a href="/devices/specifications.json" download>Download the source-linked comparison data (JSON) ↓</a></p>
     </header>

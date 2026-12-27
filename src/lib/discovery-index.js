@@ -1,3 +1,5 @@
+import { deviceRoutes } from './device-routes.js';
+import { profilesFor } from './device-manufacturing.js';
 import { getCollection } from 'astro:content';
 import { buildDeviceCodes } from './device-code.js';
 import { compareDeviceEntries } from './device-order.js';
@@ -40,6 +42,18 @@ export async function buildDiscoveryIndex() {
         keywords: [deviceCodes[entry.slug] ?? '', entry.data.interface_class ?? '', ...(entry.data.tags ?? []), ...(facets.axis ?? []), ...(facets.form ?? []), ...(facets.function ?? []), facets.regulatory ?? ''],
       };
     }),
+    ...devices.filter(entry => profilesFor(entry.slug).length).map(entry => ({
+      type: 'Tools', title: cleanDiscoveryTitle(entry.data.title) + ' · Manufacturing',
+      href: `/devices/${entry.slug}/#device-manufacturing`, detail: 'Device sheet',
+      summary: profilesFor(entry.slug).map(profile => profile.title).join(' · '),
+      keywords: ['fabrication', 'process', 'manufacturing', 'workflow'],
+    })),
+    ...deviceRoutes.map(({ key, label, configuration }) => ({
+      type: 'Tools', title: label === configuration ? label : label + ' · ' + configuration,
+      href: '/simulations/foundry/?probe=' + key, detail: 'Device Foundry',
+      summary: 'Inspect the process, choose instruments or open the workbench.',
+      keywords: ['fabrication', 'workbench', 'Crystal Palace', 'foundry'],
+    })),
     ...applications.map(entry => ({
       type: 'Applications', title: cleanDiscoveryTitle(entry.data.title),
       href: `/applications/${entry.slug}/`,
@@ -53,7 +67,7 @@ export async function buildDiscoveryIndex() {
       keywords: ['download', 'reproducibility', 'methods', 'evidence', 'archive', 'ZIP', 'CSV', 'software', 'GitHub'],
     },
     ...Object.values(deviceModels).map(model => ({
-      type: '3D models', title: model.name, href: `/devices/${model.slug}/#model-3d`,
+      type: '3D models', title: model.name, href: `/devices/${model.slug}/#instrument-plate`,
       detail: '3D reference', summary: 'Documented reconstruction',
       keywords: [model.deviceId, model.slug ?? '', ...(model.specs ?? []).flatMap(spec => spec)],
     })),
@@ -86,7 +100,7 @@ export async function buildDiscoveryIndex() {
       ['Foundry 16 · Utah and Slant geometry', '/simulations/utah-slant-compare/', 'Flat array versus measured slant envelope and modeled length gradients; dicing, isolation and continuity as separate checks.', 'utah and slant geometry bulk silicon, cut geometry foundry fabrication virtual'],
       ['Foundry 17 · Transparent graphene stacks', '/simulations/graphene-stack-compare/', 'Compare distinct published transparent graphene routes and how layer identity changes optical and electrical checks.', 'transparent graphene stacks transfer and direct-growth references foundry fabrication virtual'],
       ];
-      return foundryLabs.map(([title, href, summary, keywords]) => ({type: 'Tools', title, href, detail: 'Interactive lab', summary, keywords: keywords.split(' ')}));
+      return foundryLabs.map(([title, href, summary, keywords]) => ({type: 'Tools', title: title.replace(/^Foundry [0-9]+ · /, ''), href, detail: href.startsWith('/simulations/foundry/') ? 'Process check' : 'Earlier workshop', summary, keywords: keywords.split(' ')}));
     })(),
     ...prototypesRelease.devices.map(device => ({
       type: 'Tools', title: `Prototype ${device.id} · ${device.title}`,
@@ -122,11 +136,15 @@ export async function buildDiscoveryIndex() {
       ['Nerve Regeneration Model and Evidence', '/simulations/nerve-regeneration/methods/', 'Equations, primary studies, assumptions and numerical verification', 'nerve regeneration methods evidence sources validation equations'],
       ['Peripheral nerve sandbox', '/sim/', 'Nerve cross-sections and pulses', 'peripheral nerve cuff simulation'],
       ['Neural interface designer', '/simulations/interface-designer/', 'Electrode geometry and routing', 'design electrode layout exports'],
-      ['3D model finder', '/devices/models/', 'Reference hardware geometry', 'models inspect implants'],
-      ['Laboratory Equipment Register', '/simulations/equipment/', 'Find models, manuals and photos by instrument and research zone', 'equipment register instruments laboratory zone patch clamp microscope aligner revised previews simulation laboratory library'],
+      ['Masmanidis 64D reticle study', '/devices/masmanidis-64d/', 'Inspect each electrode, metal path and connector pin.', 'UCLA engineering reference silicon'],
+      ['Equipment development', '/simulations/equipment/development/', 'Compare model revisions, prototypes and development history.', 'archive updates roadmap'],
+      ['Simulation Laboratory', '/simulations/crystal-palace/', 'Operate instruments in Crystal Palace on screen or in VR.', 'VR WebXR'],
+      ['Device comparison', '/devices/compare/', 'Compare specifications by interface and metric.', 'specifications compare'],
+      ['3D models · Devices', '/devices/models/', 'Reference hardware geometry', 'models inspect implants'],
+      ['Equipment', '/simulations/equipment/', 'Find models, manuals and photos by instrument and research zone', 'equipment register instruments laboratory zone patch clamp microscope aligner revised previews simulation laboratory library'],
       ['Simulation Laboratory shared virtual lab', '/simulations/shared-virtual-lab/', 'One virtual lab plan, three connected experiment routes', 'simulation laboratory shared lab station experiment route handoff'],
       ['Lab updates', '/simulations/equipment/updates/', 'Simulation Laboratory equipment updates and verified workflows', 'lab updates equipment workflows verified'],
-      ['Device foundry', '/simulations/foundry/', 'Virtual fabrication workflows for silicon probes, flexible arrays and peripheral cuffs', 'foundry fabrication virtual labs devices manufacturing'],
+      ['Device Foundry', '/simulations/foundry/', 'Virtual fabrication workflows for silicon probes, flexible arrays and peripheral cuffs', 'foundry fabrication virtual labs devices manufacturing'],
       ['Manufacturing workflow atlas', '/simulations/foundry/atlas/', 'Catalog devices, fabrication configurations, register matches and outside-facility steps', 'foundry atlas manufacturing workflow process route catalog'],
       ['Interactive equipment prototypes', '/simulations/equipment/prototypes/', 'Browser-tested interactive 3D teaching prototypes from the equipment register', 'prototypes interactive 3d equipment teaching'],
     ].map(([title, href, summary, keywords]) => ({

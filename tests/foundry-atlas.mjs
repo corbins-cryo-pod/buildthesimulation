@@ -43,6 +43,8 @@ test("atlas cross-references, unique IDs and evidence counts are consistent",()=
   }
  }
 });
-test("public surfaces link to the atlas",()=>{
- for(const f of ["src/pages/simulations/foundry/index.astro","src/pages/devices/index.astro","src/pages/devices/[slug].astro","src/pages/simulations/equipment/[id].astro"]) assert.match(read(f),/\/simulations\/foundry\/atlas\//);
+test("devices expose manufacturing on the sheet, with the atlas for comparison",()=>{
+ assert.match(read("src/pages/devices/[slug].astro"),/<DeviceManufacturing slug=\{entry.slug\}/);
+ assert.match(read("src/components/DevicesDirectory.tsx"),/\/simulations\/foundry\//);
+ for(const f of ["src/pages/simulations/foundry/index.astro","src/components/DeviceManufacturing.astro","src/pages/simulations/equipment/[id].astro"]) assert.match(read(f),/\/simulations\/foundry\/atlas\//);
 });

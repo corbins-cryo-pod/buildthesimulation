@@ -1,4 +1,6 @@
 ---
+import {getCollection} from 'astro:content';
+import {profilesFor} from '../../../lib/device-manufacturing.js';
 import {records} from '../../../data/equipment/dossiers.js';
 import {DOCUMENT_KINDS} from '../../../lib/crystal-palace/document-kinds.js';
 import prototypes from '../../../data/equipment-prototypes-2026-11-27.json';
@@ -6,10 +8,33 @@ import Layout from '../../../layouts/Layout.astro';
 import {updateById,scopes,updatePath} from '../../../data/crystal-update.js';
 import {revisionById,revisionKinds,previewHref} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, dossiers, base, report, zoneId} from '../../../data/equipment';
+import {equipmentRoutes} from '../../../lib/equipment-routes.mjs';
 import '../../../styles/equipment.css';
 import '../../../styles/equipment-revisions.css';
-export function getStaticPaths() { return equipment.map(record => ({params:{id: record.id},props:{record}})); }
-const {record:r} = Astro.props;
+export async function getStaticPaths() {
+  const candidates = new Map();
+  for (const device of await getCollection('designs')) {
+    if (device.data.draft) continue;
+    for (const profile of profilesFor(device.slug)) {
+      const stationIds = new Set(profile.steps.flatMap(step => step.tools));
+      for (const id of stationIds) {
+        if (!candidates.has(id)) candidates.set(id, []);
+        candidates.get(id).push({
+          name:device.data.title.replace(/^\d+\s*[-—]\s*/,''),
+          href:'/devices/'+device.slug+'/#manufacturing-'+profile.id,
+          process:profile.title,
+        });
+      }
+    }
+  }
+  return equipment.map(record => ({
+    params:{id:record.id}, props:{record, references:(candidates.get(record.id) ?? []).sort((a,b)=>a.name.localeCompare(b.name))}
+  }));
+}
+const {record:r,references} = Astro.props;
+const {byStation} = await equipmentRoutes();
+const routes = byStation.get(r.id) ?? [];
+const roles = {native:'instrument', fixture:'fixture', record:'record only'};
 const rev=revisionById[r.id];
 const launcher = rev && previewHref(rev);
 const prototype = prototypes.devices.find(item => item.id === r.id);
@@ -21,20 +46,58 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
 ---
 <Layout pageTitle={r.name} subtitle="" description={r.purpose}>
   <article class="equipment eq-sheet">
-    <nav class="eq-nav" aria-label="Register navigation"><a href={base}>← Equipment register</a><a href={base+'?zone='+zone.id}>Zone {zone.id} · {zone.name}</a><a href={base+'roadmap/'}>Equipment roadmap</a><a href={`/simulations/foundry/atlas/#equipment=${r.id}`}>Mapped manufacturing workflows</a></nav>
-    <header class="eq-mast"><span class="eq-meta">Equipment {r.id} &nbsp; / &nbsp; {r.priority}</span><h2>{r.model}</h2><p>{r.purpose}</p></header>
+    <nav class="eq-nav" aria-label="Equipment navigation">
+      <a href={base}>← Equipment</a>
+      <a href={base+'?zone='+zone.id}>Zone {zone.id} · {zone.name}</a>
+      {routes.length > 0 && <a href="#fabrication">Foundry routes ({routes.length})</a>}
+      <a href="#references">References</a>
+      <a href="#development">Development</a>
+    </nav>
+    <header class="eq-mast">
+      <span class="eq-meta">Equipment {r.id} · Evidence grade {r.evidence}</span>
+      <h2>{r.model}</h2><p>{r.purpose}</p>
+    </header>
     <div class="rev-actions">
-      <a class="rev-button" href={base+'models/?id='+r.id}>Compare 3D models &amp; workflows</a>
-      {update && <a class="rev-button primary" data-crystal-latest href={update.href}>Open latest preview →</a>}
-      {launcher && <a class:list={['rev-button', {primary: !update}]} data-preview-launch href={launcher}>{update ? 'Earlier preview' : 'Open 3D preview'} →</a>}
-      {r.simulator && <a href={r.simulator} class="rev-button">Open simulator →</a>}
-      {prototype && <a class="rev-button" href={prototype.href}>Open prototype →</a>}
+      {r.simulator && <a href={r.simulator} class="rev-button primary">Open simulator →</a>}
+      <a class="rev-button" href={'/simulations/crystal-palace/?location=instrument-'+r.id}>Find in the lab →</a>
+      {(update || launcher) && <a class="rev-button" href="#revised-scope">3D previews ↓</a>}
     </div>
-    {update && <p><strong>{scopes[update.fidelity].label}.</strong> {update.scope} <a href={updatePath}>All lab updates</a></p>}
-    {prototype && <p><strong>Prototype.</strong> {prototype.summary}</p>}
+    <section aria-labelledby="fabrication">
+      <h2 id="fabrication">Manufacturing</h2>
+      {routes.length > 0 ? <>
+        <p>Select a step to check tool fit and the next handoff. A fixture holds the part separately. Record-only stops document a step without running the instrument.</p>
+        <ul class="route-list">
+          {routes.map(route => <li id={'route-'+route.key}>
+            <h3>{route.label}</h3>
+            <ul>{route.stops.map(stop => <li>
+              <a href={'/simulations/foundry/?probe='+route.key+'&step='+stop.number+'#checks'}>Step {stop.number} · {stop.title}</a>
+              <span class="eq-meta"> ({stop.outside ? 'outside process · record only' : roles[stop.kind]})</span>
+            </li>)}</ul>
+            <div class="eq-stations">
+              {route.device && <a href={'/devices/'+route.device.slug+'/'}>{route.device.label} specifications</a>}
+              <a href={'/simulations/foundry/bench/?probe='+route.key}>Open workbench →</a>
+              <a href={base+'?probe='+route.key}>All stations on this route →</a>
+            </div>
+          </li>)}
+        </ul>
+      </> : <p>No current Foundry work order stops at this station. The atlas also covers processes outside the simulation.</p>}
+      {references.length > 0 && <details class="mentions">
+        <summary>Device sheets listing this instrument as a candidate ({references.length})</summary>
+        <p>These process descriptions suggest a possible use. A candidate listing does not imply a simulated station assignment.</p>
+        <ul>{references.map(ref => <li><a href={ref.href}>{ref.name}</a> · {ref.process}</li>)}</ul>
+      </details>}
+      <a href={`/simulations/foundry/atlas/#equipment=${r.id}`}>Look up this instrument in the manufacturing atlas →</a>
+    </section>
     {rev && <section aria-labelledby="revised-scope">
-      <h2 id="revised-scope">{update && 'Earlier preview · '}{revisionKinds[rev.kind].label}</h2>
+      <h2 id="revised-scope">3D {update ? 'previews' : 'preview'} · {revisionKinds[rev.kind].label}</h2>
+      {update && <>
+        <h3>{scopes[update.fidelity].label}</h3>
+        <p>{update.scope}</p>
+        <a data-crystal-latest href={update.href}>Open latest preview →</a>
+        <h3>Earlier preview · {revisionKinds[rev.kind].label}</h3>
+      </>}
       <p>{rev.scope}</p>
+      {launcher && <p><a data-preview-launch href={launcher}>{update ? 'Open earlier preview' : 'Open 3D preview'} →</a></p>}
       {!launcher && <p>The browser preview is not yet available.</p>}
       <details>
         <summary id="revised-evidence">Model scope and evidence</summary>
@@ -43,7 +106,7 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
         <ul>{rev.evidence.map(item => <li>{item}</li>)}</ul>
       </details>
     </section>}
-    {(media.length + photos.length + handbooks.length + notes.length > 0) && <section aria-labelledby="references">
+    <section aria-labelledby="references">
       <h2 id="references">Instrument references</h2>
       {media.map(item => <figure>
         {item.kind === 'photo' && <img loading="lazy" src={item.assetUrl} alt={item.title} />}
@@ -61,23 +124,46 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
           <small>{[item.scope, item.credit, item.imageOrigin, item.rights, item.provenanceNote].filter(Boolean).join(' ')}</small>
         </li>)}</ul>
       </>)}
-    </section>}
-    <dl class="eq-progress">{[['Geometry',r.geometryStatus],['Simulation',r.simulationStatus],['Integration',r.integrationStatus]].map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <section><h2>Model and behavior plan</h2><dl class="eq-fields">
-      <dt>Reference acquisition</dt><dd>{evidence[r.evidence]} (grade {r.evidence}). {r.evidence === 'C' ? 'Scale requires a known dimension or a dimensioned design. Mark any assumed measurements.' : 'Enclosure references require the exact variant, accessories, one known dimension and orthogonal views.'}</dd>
-      <dt>3D build</dt><dd>{r.geometryBrief}</dd>
-      <dt>Operating behavior</dt><dd>{r.behaviorBrief}</dd>
-      <dt>Proposed inputs</dt><dd>{r.inputs}</dd><dt>Proposed outputs</dt><dd>{r.outputs}</dd>
-      <dt>Acceptance test</dt><dd>{r.acceptance}</dd>
-    </dl></section>
-    {(r.related?.length > 0 || associated.length > 0) && <section><h2>Related work</h2><ul>{r.related?.map(([title,url])=><li><a href={url}>{title}</a></li>)}{associated.map(d=><li><a href={report+'#page='+d[1]}>{d[0]} · production dossier, p. {d[1]}</a></li>)}</ul></section>}
-    <section><h2>Evidence and maintenance</h2><p><a href={report+'#page='+r.page}>Equipment reference, p. {r.page}</a></p>
+      <p><a href={report+'#page='+r.page}>Equipment reference, p. {r.page}</a></p>
       {r.sources.length ? <ul>{r.sources.map(k=><li>{k} · <a href={sources[k].url}>{sources[k].title}</a></li>)}</ul> : <p>No external source listed.</p>}
+    </section>
+    {(r.related?.length > 0 || associated.length > 0) && <section><h2>Related work</h2><ul>{r.related?.map(([title,url])=><li><a href={url}>{title}</a></li>)}{associated.map(d=><li><a href={report+'#page='+d[1]}>{d[0]} · production dossier, p. {d[1]}</a></li>)}</ul></section>}
+    <section aria-labelledby="development">
+      <h2 id="development">Development</h2>
+      <div class="eq-stations">
+        <a href={base+'models/?id='+r.id}>Compare model revisions</a>
+        {prototype && <a href={prototype.href}>Open prototype →</a>}
+        {update && <a href={updatePath}>Laboratory updates</a>}
+        <a href={base+'development/'}>All equipment development</a>
+      </div>
+      {prototype && <p><strong>Prototype.</strong> {prototype.summary}</p>}
+      <dl class="eq-progress">{[['Geometry',r.geometryStatus],['Simulation',r.simulationStatus],['Integration',r.integrationStatus]].map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <details><summary>Model and behavior plan · {r.priority}</summary><dl class="eq-fields">
+        <dt>Reference acquisition</dt><dd>{evidence[r.evidence]} (grade {r.evidence}). {r.evidence === 'C' ? 'Scale requires a known dimension or a dimensioned design. Mark any assumed measurements.' : 'Enclosure references require the exact variant, accessories, one known dimension and orthogonal views.'}</dd>
+        <dt>3D build</dt><dd>{r.geometryBrief}</dd>
+        <dt>Operating behavior</dt><dd>{r.behaviorBrief}</dd>
+        <dt>Proposed inputs</dt><dd>{r.inputs}</dd><dt>Proposed outputs</dt><dd>{r.outputs}</dd>
+        <dt>Acceptance test</dt><dd>{r.acceptance}</dd>
+      </dl></details>
       <p><a href={'https://github.com/corbins-cryo-pod/buildthesimulation/blob/main/src/data/equipment/zones/'+zone.id+'.json'}>Maintain zone {zone.id} records on GitHub</a></p>
     </section>
   </article>
 </Layout>
 <style>
+  .mentions {margin:1rem 0;overflow-wrap:anywhere}
+  .mentions summary {cursor:pointer;font-style:italic}
+  .mentions ul {font-size:1rem;max-height:24rem;overflow:auto;padding-inline-start:1.5rem}
+  .mentions li {margin:.6rem 0;text-align:left}
+  .route-list, .route-list ul { padding:0; list-style:none; }
+  :global(body .hero .pageTitle) { overflow-wrap:anywhere; }
+  @media(max-width:480px){ :global(body .hero .pageTitle) { font-size:7.8vw; } }
+  .route-list > li:target { border-top:2px solid var(--text); border-bottom-color:var(--text); }
+  .route-list > li { scroll-margin-top:2rem; padding:.9rem 0; border-bottom:1px solid var(--border); }
+  .route-list li h3 { font-size:1.15rem; margin:0 0 .4rem; }
+  .route-list li ul li { margin:.1rem 0; }
+  .route-list .eq-stations { margin-top:.6rem; font-size:.96rem; }
+  .eq-sheet :is(h2, h3, dd, a) { overflow-wrap:anywhere; }
+  .eq-sheet :is(section, h2) { scroll-margin-top:5rem; }
   figure { margin: 1rem 0; }
   figure img { display: block; max-width: 100%; max-height: 24rem; margin-bottom: .5rem; }
   section li { margin-bottom: .75rem; overflow-wrap: anywhere; }

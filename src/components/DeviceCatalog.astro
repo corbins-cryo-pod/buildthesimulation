@@ -1,0 +1,67 @@
+---
+import "../styles/device-registry.css";
+import Layout from "../layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { compareDeviceEntries } from "../lib/device-order.js";
+import DevicesDirectory from "./DevicesDirectory";
+import { resolveFacets } from "../lib/device-facets.js";
+import { buildDeviceCodes } from "../lib/device-code.js";
+import { recordingsForDevice } from "../data/recordings.js";
+import { getDeviceCardPhoto } from "../lib/device-photos.js";
+
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { getDeviceModel } from "../lib/devices/catalog.js";
+import { getPlateRecord } from "../lib/registry-plate/records.js";
+
+const { gallery = false } = Astro.props;
+
+function preview(id) {
+  const plate = getPlateRecord(id);
+  if (!plate) return null;
+  const model = getDeviceModel(id);
+  if (plate.poster) return plate.poster;
+  if (existsSync(resolve("public", "models", "registry-plates", id + ".webp"))) {
+    return `/models/registry-plates/${id}.webp?matte=1`;
+  }
+  return model ? `/models/devices/${model.id}.webp` : null;
+}
+
+function stripPrefix(title) {
+  return title.replace(/^\d+\s*[-—]\s*/, "");
+}
+
+const entries = (await getCollection("designs"))
+  .filter((p) => !p.data.draft)
+  .sort(compareDeviceEntries);
+
+const deviceCodes = buildDeviceCodes(await getCollection("companies"), await getCollection("designs"), await getCollection("applications"));
+const normalized = entries.map((p) => ({
+  title: stripPrefix(p.data.title),
+  slug: p.slug,
+  description: p.data.description ?? "",
+  order: p.data.order,
+  device_id: p.data.device_id ?? "",
+  code: deviceCodes[p.slug],
+  interface_class: p.data.interface_class,
+  status: p.data.status,
+  modality: p.data.modality,
+  website: p.data.website ?? "",
+  last_updated: p.data.last_updated?.toISOString().slice(0,10) ?? "",
+  tags: p.data.tags ?? [],
+  facets: resolveFacets(p.data),
+  modelPreview: gallery ? preview(p.data.device_id) : null,
+  hasRecordings: recordingsForDevice(p.data.device_id).length > 0,
+  photo: getDeviceCardPhoto(p.data.device_id),
+}));
+---
+
+<Layout
+  pageTitle="Devices"
+  subtitle={gallery ? "3D models of neural interfaces" : ""}
+  description="Browse neural interfaces by device family or 3D model. Compare specifications, inspect contact geometry and trace manufacturing steps."
+>
+  <div class="device-registry-surface">
+    <DevicesDirectory client:load entries={normalized} gallery={gallery} />
+  </div>
+</Layout>

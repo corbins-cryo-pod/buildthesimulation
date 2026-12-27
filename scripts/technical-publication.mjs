@@ -87,7 +87,7 @@ export function restyleCSS(css,{file='virtual.css',theme=true}={}) {
 function chrome(kind){
   const area=kind==='atlas'||kind==='foundry'?'Foundry':'Equipment register';
   const href=area==='Foundry'?'/simulations/foundry/':'/simulations/equipment/';
-  return `<div id="bts-technical-mast"><a class="bts-technical-brand" href="/">Build the Simulation</a><nav aria-label="Build the Simulation"><a href="/simulations/">Simulations</a><a href="/devices/">Devices</a><a href="/companies/">Companies &amp; Labs</a><a href="/applications/">Applications</a><a href="${href}">${area}</a><button type="button" data-theme-toggle aria-pressed="false">Theme</button></nav></div>`;
+  return `<div id="bts-technical-mast"><a class="bts-technical-brand" href="/">Build the Simulation</a><nav aria-label="Build the Simulation"><a href="/devices/">Devices</a><a href="/simulations/equipment/">Equipment</a><a href="/simulations/">Simulations</a><a href="/companies/">Companies &amp; Labs</a><a href="/applications/">Applications</a>${area==='Foundry' ? `<a href="${href}">Foundry</a>` : ''}<button type="button" data-theme-toggle aria-pressed="false">Theme</button></nav></div>`;
 }
 export function restyleHTML(html,kind,themeScript,file='virtual.html'){
   if (html.includes(`<html ${Mark}=`) || !/<html(?:\s|>)/i.test(html)) throw new Error(`Unexpected technical document: ${file}`);

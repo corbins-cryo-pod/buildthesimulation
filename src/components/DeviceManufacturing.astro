@@ -1,0 +1,104 @@
+---
+import { profilesFor } from '../lib/device-manufacturing.js';
+import { equipment, base } from '../data/equipment/index.js';
+const { slug } = Astro.props;
+const profiles = profilesFor(slug);
+const names = new Map(equipment.map(tool => [tool.id, tool.name]));
+const state = {
+  documented:'Documented', partial:'Partly documented', reference:'Reconstruction',
+  proprietary:'Proprietary process', 'out-of-scope':'Outside the model',
+  external:'External or unverified', incompatible:'Comparison only'
+};
+---
+<section id="device-manufacturing" aria-labelledby="manufacturing-heading">
+  <h2 id="manufacturing-heading">Manufacturing</h2>
+  {!profiles.length && <p>No manufacturing profile has been mapped to this configuration. Other versions may have different processes.</p>}
+  {profiles.map(p => (
+    <article id={'manufacturing-'+p.id} data-profile={p.id}>
+      <p class="status">{state[p.evidence]} · {p.family}</p>
+      <h3>{p.title}</h3>
+      <p>{p.summary}</p>
+      {p.devices.length > 1 && <p class="scope">This profile covers several devices. Check the configuration before applying a step to this model.</p>}
+      {p.variants.length > 0 &&
+        <details class="variants"><summary>Configurations ({p.variants.length})</summary>
+          <dl>{p.variants.map(v => <div><dt>{v.label} · {state[v.status]}</dt><dd>{v.description}</dd></div>)}</dl>
+        </details>}
+      {p.steps.length > 0 &&
+        <details class="sequence"><summary>Process steps and equipment ({p.steps.length})</summary>
+          <p class="scope">The register lists candidate instruments. A link does not establish that the manufacturer used that machine.</p>
+          {p.variants.length > 0 && <label hidden>Show steps for
+            <select><option value="">All configurations · combined index</option>
+              {p.variants.map(v => <option value={v.id} data-excluded={v.status === 'incompatible' ? 'yes' : 'no'}>{v.label}</option>)}
+            </select>
+          </label>}
+          <p role="status"></p>
+          <ol>{p.steps.map(step => (
+            <li data-only={step.only?.join(' ') ?? ''}>
+              <details>
+                <summary>{step.title} <small>{state[step.status]}</small></summary>
+                {['only','varies'].map(k => step[k]?.length > 0 &&
+                  <p class="annotation"><i>{k === 'only' ? 'Applies only to' : 'Changes for'}</i> {p.variants.filter(v=>step[k].includes(v.id)).map(v=>v.label).join(' · ')}</p>)}
+                <p>{step.detail}</p>
+                <p><i>Check</i> — {step.check}</p>
+                {step.tools.length > 0 && <ul class="tools">{step.tools.map(id=><li><a href={base+id+'/'}>{id} · {names.get(id)}</a></li>)}</ul>}
+                {step.sourceIds?.length > 0 && <p class="annotation">Sources {step.sourceIds.map(id => {
+                  const n = p.sources.findIndex(s => s.id === id);
+                  return <a href={p.sources[n].url} title={p.sources[n].title} aria-label={p.sources[n].title}>[{n+1}]</a>
+                })}</p>}
+              </details>
+            </li>
+          ))}</ol>
+        </details>}
+      <details><summary>Limits and sources ({p.sources.length})</summary>
+        <ul>{p.gaps.map(gap => <li>{gap}</li>)}</ul>
+        <ol class="sources">{p.sources.map(s => <li><a href={s.url}>{s.title}</a><br/>{s.note}</li>)}</ol>
+      </details>
+    </article>
+  ))}
+  {profiles.length > 0 && <a class="atlas" href={'/simulations/foundry/atlas/#device='+encodeURIComponent(slug)}>Compare routes in the manufacturing atlas →</a>}
+</section>
+<script>
+  for (const block of document.querySelectorAll<HTMLElement>('#device-manufacturing .sequence')) {
+    const menu = block.querySelector('select');
+    if (!menu) continue;
+    const status = block.querySelector<HTMLElement>('[role=status]')!;
+    const steps = [...block.querySelectorAll<HTMLElement>('[data-only]')];
+    function filter(select: HTMLSelectElement) {
+      const excluded = select.selectedOptions[0]?.dataset.excluded === 'yes';
+      let n = 0;
+      for (const item of steps) {
+        const only = item.dataset.only;
+        item.hidden = excluded || Boolean(select.value && only && !only.split(' ').includes(select.value));
+        if (!item.hidden) n++;
+      }
+      status.textContent = excluded ? 'Comparison only. No compatible process sequence.' :
+        select.value ? n + ' of ' + steps.length + ' steps apply to this configuration.' : '';
+    }
+    menu.closest('label')!.hidden = false;
+    menu.addEventListener('change', () => filter(menu));
+    filter(menu);
+  }
+</script>
+<style>
+  section {margin:2.5rem 0 1.5rem; border-top:2px solid currentColor; overflow-wrap:anywhere; line-height:1.5}
+  h2 {font-size:var(--title-section);font-weight:400;margin:1rem 0}
+  h3 {font-size:1.55rem;font-weight:400;margin:.3rem 0;line-height:1.15}
+  article + article {margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--borderStrong)}
+  p {margin:.55rem 0 1rem}
+  .scope, .annotation, .sources, .tools, dd, [role=status] {font-size:.92rem}
+  .status, small {font-family:var(--font-heading);font-size:.82rem;color:var(--muted)}
+  .status {letter-spacing:.05em;text-transform:uppercase;margin:0}
+  small {margin-inline-start:.5rem}
+  summary {cursor:pointer;padding:.6rem 0}
+  details {border-top:1px solid var(--border)}
+  article > details > summary {font-style:italic; font-size:1.14rem}
+  dt {font-weight:bold}
+  dd {margin:0 0 .8rem}
+  ol,ul {padding-inline-start:1.5rem}
+  .sources li,.tools li {margin-bottom:.55rem}
+  li {text-align:left}
+  .annotation a {padding:0 .28rem}
+  select {display:block;width:100%;margin:.4rem 0;background:var(--panel);color:inherit;border:1px solid var(--borderStrong);padding:.5rem;font-size:1rem}
+  .atlas {display:inline-block;margin-top:1rem}
+  [hidden] {display:none!important}
+</style>

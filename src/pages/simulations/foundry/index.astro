@@ -2,6 +2,7 @@
 import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/equipment.css';
 import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
+import { deviceRoutes } from '../../../lib/device-routes.js';
 const labs = [
   {id:'01',name:'Utah Array',link:'/simulations/utah-array-fabrication/',kind:'Silicon geometry and isolation',desc:'Carry a 10 × 10 workpiece through modeled dicing, glass fill, shaping and inspection. The final routing is symbolic, not an electrical recording.'},
   {id:'02',name:'Neuropixels 1.0',link:'/simulations/neuropixels-foundry/',kind:'Active CMOS · Reference process',desc:'Use modeled lithography, deposition, polishing and etching, then see how a blocked via at a physical site changes synthetic AP and LFP recordings across bank selections.'},
@@ -24,78 +25,206 @@ const labs = [
 const tools = labs.filter(l => l.link.startsWith('/simulations/foundry/'));
 const workshops = labs.filter(l => !tools.includes(l));
 ---
-<Layout pageTitle="Device Foundry" subtitle="" description="Choose a neural interface to fabricate in the workbench or Crystal Palace. Look up manufacturing evidence, instruments and earlier workshops.">
-  <article class="equipment eq-sheet foundry">
+<Layout pageTitle="Device Foundry" subtitle="" description="Choose a neural interface, check how each instrument handles it and open the same fabrication model on the workbench or in Crystal Palace.">
+  <article class="equipment foundry" id="foundry-route" data-probe-runtime={probeRuntime} data-devices={JSON.stringify(deviceRoutes)}>
     <nav class="eq-nav" aria-label="Foundry resources">
+      <a href="/simulations/interface-designer/">Interface designer</a>
       <a href="/simulations/foundry/physics-guide/">Instrument manual</a>
-      <a href="/simulations/foundry/specimen/">Specimen review</a>
-      <a href="/simulations/microfabrication/">Four-contact array simulator</a>
-      <a href="/simulations/">All simulations</a>
+      <a href="/simulations/foundry/atlas/">Manufacturing workflow atlas</a>
     </nav>
-    <section data-probe-runtime={probeRuntime} id="foundry-route">
-      <h2>Fabricate a device</h2>
-      <p>Follow one workpiece from station to station. Change a process setting, inspect the result and check which channels still conduct.</p>
-      <div class="choices">
-        <label hidden>Device and configuration<select></select></label>
-        <a data-bench href="/simulations/foundry/bench/?probe=03">Open workbench →</a>
-        <a data-palace href="/simulations/crystal-palace/?route=probes&amp;probe=03">Enter Crystal Palace →</a>
-      </div>
-      <p data-status aria-live="polite">The links open the Masmanidis 64D. You can change devices in the workbench.</p>
-    </section>
-    <div class="references">
-      <section>
-        <h2><a href="/simulations/foundry/atlas/">Manufacturing workflow atlas →</a></h2>
-        <p>Look up a device to see which steps have published sources, which are reconstructed and where the manufacturing record ends.</p>
-      </section>
-      <section>
-        <h2><a href="/simulations/equipment/">Equipment register →</a></h2>
-        <p>Find a machine by room or process. Check its specifications, manuals, 3D models and revision history.</p>
-      </section>
-    </div>
     <section>
+      <h2>Fabricate a device</h2>
+      <p>Choose a configuration. Both views follow the same workpiece and share progress in this browser.</p>
+      <div class="row">
+        <label hidden>Device and configuration<select data-config></select></label>
+        <a data-sheet hidden href="/devices/">Device specifications →</a>
+      </div>
+      <p data-status role="status">The links open the Masmanidis 64D. You can change devices in the workbench.</p>
+      <div class="columns">
+        <div>
+          <h3><a data-bench href="/simulations/foundry/bench/?probe=03">Open workbench →</a></h3>
+          <p>Operate one instrument at a time. Change a setting, inspect the result and follow the workpiece to the next station.</p>
+        </div>
+        <div>
+          <h3><a data-palace href="/simulations/crystal-palace/?route=probes&amp;probe=03">Enter Crystal Palace →</a></h3>
+          <p>Move through the full Simulation Laboratory on screen or in VR. Visit the same instruments in their rooms.</p>
+        </div>
+      </div>
+    </section>
+    <section id="checks">
       <h2>Process checks</h2>
-      {tools.map(l => <p><a href={l.link}>{l.name} →</a> {l.id === '08' ? 'Check whether a machine can accept the workpiece.' : 'Check whether the output of one step meets the requirements of the next.'}</p>)}
+      <div data-preview hidden>
+        <p>Preview a step without changing your saved workpiece.</p>
+        <div class="row">
+          <label>Fabrication step<select data-stage></select></label>
+          <div class="step-buttons">
+            <button type="button" data-back>← Previous</button>
+            <button type="button" data-next>Next →</button>
+          </div>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <p data-operation></p>
+          <div class="columns">
+            <div>
+              <h3>Tool fit</h3>
+              <p><a data-equipment></a><span data-outside hidden></span></p>
+              <p><strong data-kind></strong> <span data-fit></span></p>
+              <p data-limit></p>
+            </div>
+            <div>
+              <h3 data-transfer>Handoff</h3>
+              <p data-output></p>
+              <p data-input></p>
+              <p data-result></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="references">For additional examples, <a href={tools[0].link}>compare equipment limits</a> or <a href={tools[1].link}>test handoff records</a>.</p>
     </section>
     <details id="workshops">
       <summary>Earlier virtual workshops ({workshops.length})</summary>
-      <p>These standalone simulations have their own controls and examples. Work on a specimen in the workbench or Crystal Palace to carry it between instruments.</p>
+      <p>These standalone experiments have their own controls and examples. They do not update your workbench.</p>
       <ul>{workshops.map(l => <li><a href={l.link}>{l.name} →</a><span>{l.desc}</span></li>)}</ul>
     </details>
-    <p class="eq-meta">These teaching models use simulated measurements and inspection limits. They are not operating instructions.</p>
+    <nav class="references" aria-label="Further reading">
+      <a data-directory href="/simulations/equipment/">Equipment for this configuration →</a>
+      <a href="/simulations/microfabrication/">Four-contact array simulator →</a>
+    </nav>
+    <p class="eq-meta">Fixture checks describe the virtual instruments. They do not establish physical process compatibility or operating limits.</p>
   </article>
 </Layout>
 <script is:inline type="module">
   const panel = document.querySelector('#foundry-route');
-  try {
-    const {lines} = await import(panel.dataset.probeRuntime + 'probe-catalog.js');
-    const select = panel.querySelector('select');
-    for (const line of lines) select.add(new Option(line.label, line.key));
-    select.value = '03';
-    function update() {
-      const line = lines[select.selectedIndex];
-      const key = encodeURIComponent(line.key);
-      panel.querySelector('[data-bench]').href = '/simulations/foundry/bench/?probe=' + key;
-      panel.querySelector('[data-palace]').href = '/simulations/crystal-palace/?route=probes&probe=' + key;
-      panel.querySelector('[data-status]').textContent = line.total + ' steps · ' + line.steps[0].title + ' → ' + line.steps.at(-1).title;
+  const field = name => panel.querySelector('[data-' + name + ']');
+  const show = (name, text) => { field(name).textContent = text; };
+  const config = field('config'), stage = field('stage');
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('probe');
+  const sheets = JSON.parse(panel.dataset.devices);
+  let inspect;
+
+  // A carrier size is meaningful downstream only if the operation kept its form.
+  function handoff(step, next) {
+    if (!next) return 'This is the final step.';
+    const shape = step.outgoingShape;
+    if (step.independent || next.independent || step.nonphysical || next.nonphysical || shape === 'none')
+      return 'Review the records above. This transfer includes a digital or independent step.';
+    if (!shape || !next.workpieceShape)
+      return 'The workpiece shape is missing at one or both stations. Fit is unverified.';
+    if (shape !== next.workpieceShape)
+      return 'Shape mismatch. A ' + shape + ' leaves this step and the next expects a ' + next.workpieceShape + '.';
+    if (shape === step.workpieceShape && Number.isFinite(step.sizeMm) && Number.isFinite(next.sizeMm)) {
+      if (step.sizeMm !== next.sizeMm)
+        return 'Size mismatch. The next station expects ' + next.sizeMm + ' mm after a ' + step.sizeMm + ' mm step.';
+      return 'Both steps specify the same ' + step.sizeMm + ' mm ' + shape + '. ' + receiving(next);
     }
-    update();
-    select.addEventListener('change', update);
-    select.closest('label').hidden = false;
+    return 'Both steps specify the same form (' + shape + '). Size continuity is unverified. ' + receiving(next);
+  }
+  function receiving(step) {
+    const info = inspect(step);
+    if (step.fit.status === 'incompatible') return step.fit.reason;
+    if (info.kind === 'native') return 'Next support · ' + info.reason + '.';
+    return info.kind === 'record' ? 'The next step records a handoff only.' : 'The next step uses a teaching fixture.';
+  }
+  function preview() {
+    const line = lines[config.selectedIndex];
+    const i = stage.selectedIndex;
+    const step = line.steps[i], next = line.steps[i+1];
+    const info = inspect(step);
+    field('back').disabled = i === 0;
+    field('next').disabled = !next;
+    show('operation', step.operation);
+    const registered = !!step.tool && !!step.equipmentId;
+    field('equipment').hidden = !registered;
+    field('outside').hidden = registered;
+    if (registered) {
+      field('equipment').href = '/simulations/equipment/' + step.equipmentId + '/';
+      show('equipment', (step.mode === 'external' ? 'Reference · ' : '') + step.equipmentId + ' · ' + step.tool[0] + ' →');
+    } else show('outside', step.machine);
+    show('kind', step.mode === 'external' ? 'Outside process' : info.kind === 'native' ? 'Instrument support' : info.kind === 'fixture' ? 'Teaching fixture' : 'Record only');
+    const reason = info.kind === 'native' ? info.reason : step.fit.status === 'incompatible' ? step.fit.reason : info.kind === 'record' ? info.reason : 'The model uses a separate fixture. Instrument fit is unverified.';
+    show('fit', '· ' + reason);
+    show('limit', reason === step.limit ? '' : step.limit);
+    show('transfer', next ? 'Handoff to ' + next.title : 'Final result');
+    const compare = next && next.before !== step.after;
+    show('output', compare ? 'Output · ' + step.after : step.after);
+    show('input', compare ? 'Next input · ' + next.before : '');
+    show('result', handoff(step, next));
+  }
+  function saveSelection() {
+    const current = new URL(location.href);
+    current.searchParams.set('probe', config.value);
+    if (stage.selectedIndex > 0) current.searchParams.set('step', stage.value);
+    else current.searchParams.delete('step');
+    history.replaceState(history.state, '', current);
+  }
+  function chooseStep(index) {
+    stage.selectedIndex = index;
+    preview();
+    saveSelection();
+  }
+  function chooseDevice(stepNumber = 1) {
+    const line = lines[config.selectedIndex];
+    const key = encodeURIComponent(line.key);
+    field('directory').href = '/simulations/equipment/?probe=' + key;
+    field('bench').href = '/simulations/foundry/bench/?probe=' + key;
+    field('palace').href = '/simulations/crystal-palace/?route=probes&probe=' + key;
+    const device = sheets.find(record => record.key === line.key);
+    field('sheet').hidden = false;
+    field('sheet').href = device ? '/devices/' + device.slug + '/' : '/devices/';
+    show('sheet', device ? device.label + ' →' : 'Browse devices →');
+    show('status', line.total + ' steps · ' + line.steps[0].title + ' → ' + line.steps.at(-1).title);
+    stage.replaceChildren(...line.steps.map(step => new Option(step.ordinal + ' · ' + step.title, step.ordinal)));
+    if (Number.isInteger(stepNumber) && stepNumber > 0 && stepNumber <= line.total) stage.value = String(stepNumber);
+    if (inspect) preview();
+  }
+
+  let lines;
+  try {
+    ({lines} = await import(panel.dataset.probeRuntime + 'probe-catalog.js'));
+    for (const line of lines) config.add(new Option(line.label, line.key));
+    const match = lines.find(line => line.key === requested || line.id === requested);
+    config.value = match?.key || '03';
+    chooseDevice(match ? Number(url.searchParams.get('step')) : 1);
+    if (requested && !match) show('status', 'Unknown configuration. Showing Masmanidis 64D instead.');
+    config.addEventListener('change', () => { chooseDevice(); saveSelection(); });
+    config.closest('label').hidden = false;
+    // A failed receiver lookup must never disable the launch controls.
+    ({nativeStep: inspect} = await import(panel.dataset.probeRuntime + 'probe-native-map.js'));
+    preview();
+    stage.addEventListener('change', () => chooseStep(stage.selectedIndex));
+    field('back').addEventListener('click', () => chooseStep(stage.selectedIndex - 1));
+    field('next').addEventListener('click', () => chooseStep(stage.selectedIndex + 1));
+    field('preview').hidden = false;
   } catch (error) {
-    console.warn('Foundry configuration list unavailable', error);
+    inspect = null;
+    console.warn('Foundry route information unavailable', error);
   }
 </script>
 <style>
-  section, details { padding:1.25rem 0; border-bottom:1px solid var(--border); }
-  h2, summary { margin:0; font-size:1.45rem; font-weight:bold; }
-  summary { cursor:pointer; }
-  p { margin:.55rem 0; max-width:72ch; }
-  a { color:inherit; text-underline-offset:.2em; }
-  .choices { display:flex; align-items:baseline; flex-wrap:wrap; gap:1rem 2rem; margin:1.25rem 0 .7rem; }
-  label { min-width:0; max-width:100%; }
-  select { display:block; margin-top:.4rem; font:1.05rem var(--font-body,serif); color:inherit; background:transparent; padding:.55rem; max-width:100%; border:1px solid currentColor; }
-  .references, li { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem; }
+  section, details { padding:1.1rem 0; border-bottom:1px solid var(--border); }
+  h2, h3, summary { margin:0; font:400 1.6rem/1.1 var(--font-heading); }
+  h3, summary { font-size:1.25rem; }
+  summary, button { cursor:pointer; }
+  .foundry p { margin:.5rem 0; max-width:72ch; text-align:left; line-height:1.4; }
+  p:empty { display:none; }
+  a { color:inherit; text-underline-offset:.18em; }
+  .row, .references { display:flex; align-items:end; flex-wrap:wrap; gap:.65rem 1.45rem; margin:1rem 0; }
+  .row a { padding-bottom:.3rem; }
+  label, .columns > div { min-width:0; max-width:100%; }
+  select, button { font:1rem var(--font-body); color:inherit; background:var(--panel); padding:.4rem .6rem; border:1px solid currentColor; min-height:44px; }
+  select { display:block; margin-top:.25rem; width:min(25rem,100%); max-width:100%; }
+  button:hover:enabled { background:var(--panelHover); }
+  button:disabled { opacity:.48; cursor:default; }
+  .step-buttons { display:flex; gap:.5rem; }
+  .columns, li { display:grid; grid-template-columns:1fr 1fr; gap:1rem 2rem; }
+  .columns { margin-top:1rem; }
+  .columns > div { border-top:1px solid var(--border); padding-top:.75rem; overflow-wrap:anywhere; }
   ul { list-style:none; padding:0; }
   li { grid-template-columns:1fr 2fr; border-top:1px solid var(--border); padding:.8rem 0; }
-  @media(max-width:760px){.references,li{grid-template-columns:1fr;row-gap:.4rem}.choices{align-items:start;flex-direction:column}}
+  #checks p, li, .references { font-size:1.1rem; }
+  #checks .references { display:block; margin-bottom:0; }
+  [data-limit], [data-status], [data-result] { color:var(--muted); font-style:italic; }
+  @media(max-width:760px){.step-buttons{width:100%}.step-buttons button{flex:auto}.columns,li{grid-template-columns:1fr;row-gap:.5rem}.row{align-items:start;flex-direction:column}}
 </style>

@@ -3,6 +3,7 @@ import { DISCOVERY_TYPES, searchDiscovery } from '../lib/discovery.js';
 
 const STARTS = [
   {label: 'Device catalog', href: '/devices/', detail: 'Specifications and hardware'},
+  {label: 'Equipment', href: '/simulations/equipment/', detail: 'Instruments, manuals and models'},
   {label: 'Companies & labs', href: '/companies/', detail: 'Explore the BCI Atlas'},
   {label: 'Applications', href: '/applications/', detail: 'Human studies and research'},
   {label: 'Simulations', href: '/simulations/', detail: 'Experiments and design tools'},

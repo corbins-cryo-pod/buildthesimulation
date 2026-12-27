@@ -25,6 +25,7 @@ const pathname = Astro.url?.pathname ?? "/";
 // Display title can be different from <title>
 const displayTitle = siteTitle.toUpperCase();
 const isDirectoryIndexPath = /^\/(companies|devices|designs|applications|simulations|research-downloads)\/?$/.test(pathname);
+const isEquipment = /^\/simulations\/equipment(?:\/|$)/.test(pathname);
 const bodyClasses = [
   pathname === "/" ? "home" : undefined,
   isDirectoryIndexPath ? "dir-index" : undefined,
@@ -73,8 +74,9 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
 
         <nav class="nav" aria-label="Primary">
           <a class={`pill ${pathname === "/" ? "active" : ""}`} href="/">Home</a>
-          <a class={`pill ${pathname.startsWith("/sim") || pathname.startsWith("/cortex/") || pathname.startsWith("/cells/") ? "active" : ""}`} href="/simulations/">Simulations</a>
           <a class={`pill ${pathname.startsWith("/devices/") ? "active" : ""}`} href="/devices/">Devices</a>
+          <a class={`pill ${isEquipment ? "active" : ""}`} href="/simulations/equipment/">Equipment</a>
+          <a class={`pill ${(!isEquipment && pathname.startsWith("/sim")) || pathname.startsWith("/cortex/") || pathname.startsWith("/cells/") ? "active" : ""}`} href="/simulations/">Simulations</a>
           <a class={`pill ${pathname.startsWith("/companies/") ? "active" : ""}`} href="/companies/">Companies &amp; Labs</a>
           <a class={`pill ${pathname.startsWith("/applications/") ? "active" : ""}`} href="/applications/">Applications</a>
           <button class="pill discovery-trigger" type="button" data-discovery-trigger aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Search</button>
@@ -326,6 +328,11 @@ const bodyClass = bodyClasses.length ? bodyClasses.join(" ") : undefined;
     user-select: none;
   }
 
+  @media(max-width:780px) {
+    .hero .nav {gap:4px}
+    .hero .nav .pill {font-size:clamp(14px,3.9vw,17px);padding:7px clamp(3px,calc(6vw - 19px),9px);min-height:38px;align-items:center;justify-content:center}
+    .hero {gap:14px;padding-bottom:16px}
+  }
   .pill:hover {
     border-color: var(--borderStrong);
     transform: translateY(-1px);

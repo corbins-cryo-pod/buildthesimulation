@@ -11,7 +11,9 @@ import HandwritingDecoder from "../../components/HandwritingDecoder";
 import NeuropixelsExplorer from "../../components/NeuropixelsExplorer";
 import DeviceModelViewer from "../../components/DeviceModelViewer";
 import { getDeviceFamily } from "../../lib/device-families.js";
-import {instruments} from "../../lib/crystal-palace/fields/instruments.js";
+import DeviceManufacturing from "../../components/DeviceManufacturing.astro";
+import DeviceExperiments from "../../components/DeviceExperiments.astro";
+import {deviceRoutes} from "../../lib/device-routes.js";
 import { getDeviceModel } from "../../lib/devices/catalog.js";
 import { getDevicePhoto, getDevicePhotoReference } from "../../lib/device-photos.js";
 import { buildDeviceCodes } from "../../lib/device-code.js";
@@ -28,6 +30,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
+const routes = deviceRoutes.filter(route => route.slug === entry.slug);
 const isParkinsons = entry.data.device_id === "BTSD-IMBCI-00SCBH-03";
 const apps = (await getCollection("applications"))
   .filter((a) => !a.data.draft && a.data.devices.includes(entry.slug))
@@ -54,20 +57,32 @@ const photo = getDevicePhoto(entry.data.device_id);
 const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
-<Layout pageTitle="Devices" subtitle={subtitle} description={entry.data.description}>
+<Layout pageTitle="Devices" documentTitle={titleNoPrefix} subtitle={subtitle} description={entry.data.description}>
   <article class="post">
     <header class="postHead">
       <div class="kicker">{isParkinsons ? <><a href="/companies/06-science-corporation-company-brief/">Science Corporation</a> · Biohybrid interfaces</> : `Catalog specification sheet - ${entry.data.modality}`}</div>
       <h2 class="title">{titleNoPrefix}</h2>
 
-      {isParkinsons ? <p class="pd-intro">A light-emitting mesh carries dopamine-producing neurons into the motor putamen. Science wants to test whether a burst timed to a successful movement can improve the next attempt. The program is preclinical.</p> : <p class="siteLink"><a class="siteBtn" href={`/simulations/foundry/atlas/#device=${encodeURIComponent(entry.slug)}`}>Manufacturing workflow →</a></p>}
-
-      {isParkinsons ? <p class="siteLink"><a class="siteBtn" href="#the-next-reach">Read the report ↓</a><a class="siteBtn" href="#identity">Specifications ↓</a><a class="siteBtn" href="#dopamine-timing">Timing experiment ↓</a><a class="siteBtn" href="https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf">Science white paper ↗</a><a class="siteBtn" href={`/simulations/foundry/atlas/#device=${entry.slug}`}>Manufacturing workflow →</a></p> : entry.data.website ? (
-        <p class="siteLink">
-          <a class="siteBtn" href={entry.data.website} target="_blank" rel="noopener noreferrer">Primary source →</a>
-        </p>
-      ) : null}
-
+      {isParkinsons && <p class="pd-intro">A light-emitting mesh carries dopamine-producing neurons into the motor putamen. Science wants to test whether a burst timed to a successful movement can improve the next attempt. The program is preclinical.</p>}
+      <nav class="sheetLinks" aria-label="Device reference">
+        <a href="/devices/">All devices</a>
+        <a href="#engineering-datasheet">Specifications</a>
+        <a href="#instrument-plate">{isParkinsons || hasPlate(entry.data.device_id) ? "3D model" : "Structure"}</a>
+        <a href="#device-manufacturing">Manufacturing</a>
+        {measuredRecordings.length > 0 && <a href="#measured-recordings">Recordings</a>}
+        <a href="#device-simulations">Simulations</a>
+        <a href={'/devices/compare/?device='+encodeURIComponent(entry.slug)}>Compare →</a>
+      </nav>
+      <p class="siteLink">
+        {routes.length === 1 && <a class="siteBtn" href={'/simulations/foundry/?probe='+routes[0].key}>Fabrication study · {routes[0].configuration} →</a>}
+        {routes.length > 1 && <a class="siteBtn" href="#device-simulations">Fabrication studies ({routes.length}) ↓</a>}
+        {isParkinsons ? <>
+          <a class="siteBtn" href="#the-next-reach">Read the report ↓</a>
+          <a class="siteBtn" href="#dopamine-timing">Timing experiment ↓</a>
+          <a class="siteBtn" href="https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf">Science white paper ↗</a>
+        </> : entry.data.website && <a class="siteBtn" href={entry.data.website} target="_blank" rel="noopener noreferrer">Primary source →</a>}
+        {entry.slug === "04-neuropixels-probe" && <a class="siteBtn" href="#engineering-model">Engineering drawings and downloads ↓</a>}
+      </p>
     </header>
 
     {isParkinsons && <ScienceParkinsons />}
@@ -84,7 +99,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
         <div><dt>Interface</dt><dd>{isParkinsons ? "Optical graft" : entry.data.interface_class}</dd></div>
         <div><dt>Evidence stage</dt><dd>{entry.data.status}</dd></div>
       </dl>
-      {isParkinsons ? <p>Science announced the Parkinson’s program on December 15, 2026. <a href="https://science.xyz/news/biohybrid-parkinsons/">Program announcement ↗</a></p> : <p>Independent technical summary. Consult the manufacturer for specifications and clinical instructions. Human studies alone do not establish regulatory approval.</p>}
+      {isParkinsons ? <p>Science announced the Parkinson’s program on December 15, 2026. <a href="https://science.xyz/news/biohybrid-parkinsons/">Program announcement ↗</a></p> : <p>Independent technical summary. Not a manufacturer-issued datasheet. Human evidence does not establish approval. Consult the manufacturer for specifications and clinical instructions.</p>}
     </section>
 
     {family && <section class="familyPanel" aria-label="Device family and version history">
@@ -101,15 +116,19 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </details>
     </section>}
 
-    <nav class="sheetOutline" aria-label="Specification sheet sections">
-      {measuredRecordings.length > 0 && <a href="#measured-recordings">Measured recordings</a>}
-      {outline.map(h => <a href={`#${h.slug}`}>{h.text.replaceAll("—", "-")}</a>)}
-      <a href="#instrument-plate">{hasPlate(entry.data.device_id) ? "Interactive 3D model" : "Component diagram"}</a>
-    </nav>
+    {outline.length > 0 && <details class="chapters">
+      <summary>Technical sections ({outline.length})</summary>
+      <nav class="sheetOutline" aria-label="Specification sheet sections">
+        {outline.map(h => <a href={`#${h.slug}`}>{h.text.replaceAll("—", "-")}</a>)}
+      </nav>
+    </details>}
 
     {entry.slug === "04-neuropixels-probe" && <NeuropixelsEngineering />}
 
     <section class="content" id="engineering-datasheet"><Content /></section>
+
+    <DeviceManufacturing slug={entry.slug} />
+    <DeviceExperiments slug={entry.slug} deviceId={entry.data.device_id} />
 
     {measuredRecordings.length > 0 && <section id="measured-recordings" aria-labelledby="measured-recordings-title">
       <h2 id="measured-recordings-title">Measured recordings</h2>
@@ -135,8 +154,6 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     {getDeviceModel(entry.data.device_id) && <details class="supplement">
       <summary>Models and reference visualizations</summary>
-      {instruments.some(([id])=>id===entry.data.device_id) &&
-        <p><a href={'/cortex/?mode=stim&device='+entry.data.device_id}>Place this device beside a neuron in the Neural Interface Laboratory</a></p>}
       <DeviceModelViewer deviceId={entry.data.device_id} client:visible />
     </details>}
 
@@ -155,6 +172,8 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 </Layout>
 
 <style>
+  .sheetLinks {display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;border-block:1px solid var(--border);padding:.85rem 0;margin:1rem 0;font-style:italic}
+  .chapters {margin:1rem 0;padding:.75rem 0;border-bottom:1px solid var(--border)}
   .pd-intro {font-size:1.07em;line-height:1.52;margin:14px 0;}
   .kicker a,.sheetControl a {color:inherit;}
   .photoReference { margin: 20px 0; padding: 14px 18px; border-inline-start: 1px solid var(--border); }
