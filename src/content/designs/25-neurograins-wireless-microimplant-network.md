@@ -118,7 +118,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Indications | Preclinical distributed neural recording/stimulation platform |
 | Trials and registries | Human registry not applicable to reported study |
 | Primary outcomes | Individually addressed wireless ECoG, separate electrical microstimulation, RF powering/network scalability |
-| Key limitations | Main body access-restricted in this audit; figures and full supplement reviewed. 425/588/770 are timing-budget estimates, not implanted animal counts; primate closed-tissue model is not primate recording |
+| Key limitations | Evidence limited to the figures and full supplement because the main text was restricted. 425/588/770 are timing-budget estimates, not implanted animal counts; primate closed-tissue model is not primate recording |
 
 ## Engineering tradeoffs
 

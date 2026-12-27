@@ -1,4 +1,4 @@
-import SimHero from './SimHero.jsx';
+import LabHeading from './laboratory/LabHeading.jsx';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { DEFAULT_CONFIG, STAGES, SCENARIOS, normalizeConfig, createExperiment } from '../lib/microfabrication/model.js';
 import '../styles/microfabrication.css';
@@ -258,7 +258,7 @@ export default function MicrofabricationLaboratory() {
   const passes = experiment.channels.filter(c => c.connected && !c.shortedWith?.length && c.exposedAreaUm2 > 0).length;
 
   return <section class="mf" aria-label="Microfabrication Laboratory">
-    <SimHero kicker="Fabrication series 01 / Flexible neural interfaces" title="Microfabrication Laboratory" intro="Build a neural electrode, one material layer at a time." links={[{ href: '/simulations/crystal-palace/validation/?test=array', label: 'Neuron validation' }]} />
+    <LabHeading title="Microfabrication Laboratory" links={[{ href: '/simulations/crystal-palace/validation/?test=array', label: 'Neuron validation' }]} />
     <div class="mf-runbar"><div class="mf-run-select"><span class="mf-label">Experiment</span><select aria-label="Experiment scenario" value={scenario} onChange={e => chooseScenario(e.currentTarget.value)}>
       {scenario === 'custom' && <option value="custom">Custom process</option>}
       {SCENARIOS.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}

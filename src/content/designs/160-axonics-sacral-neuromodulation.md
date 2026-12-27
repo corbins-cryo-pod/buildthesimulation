@@ -31,7 +31,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Device | Axonics Sacral Neuromodulation System: IPG Model 1101, Tined Lead Models 1201 and 2201, Surgical Tool Kit 1801, PNE lead Model 1901, external trial stimulator, remote control, charger and clinician programmer [1] |
 | Manufacturer | Axonics Modulation Technologies, Inc., Irvine, California [1] |
 | Interface class | Rechargeable sacral neuromodulation stimulator with a four-contact tined lead [1] |
-| Origin | Commercial FDA-approved device; this sheet reads PMA P190006 (fecal incontinence). The same family's other PMA, P180046 (urinary indications), supplies the hardware and animal-study rows marked [2]; its clinical sections were not read [1][2] |
+| Origin | Commercial FDA-approved device; this sheet reads PMA P190006 (fecal incontinence). The same family's other PMA, P180046 (urinary indications), supplies the hardware and animal-study rows marked [2]; clinical sections of P180046 excluded [1][2] |
 | First demonstrated |  |
 | First human implant |  |
 | Species studied | Hound dog (30 and 60 day GLP study, local tissue safety) and porcine (30 day, S2 stimulation and recharging) [2] |
@@ -93,7 +93,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Power | Rechargeable battery, 50 mAh at 3.6 V nominal; device life 15 years at moderate energy [1] |
 | Thermal management |  |
 | Packaging and hermeticity | SSED design verification requires the IPG enclosure to be hermetically sealed, with a helium leak rate below 1e-9 atm-cc/s after environmental testing; this is an acceptance criterion, not a reported measurement [1] |
-| MRI compatibility | The P180046 SSED lists MRI testing for 1.5T and 3T head coil and 1.5T full body coil, with conditions in the labeling; the specific conditions were not read [2] |
+| MRI compatibility | The P180046 SSED lists MRI testing for 1.5T and 3T head coil and 1.5T full body coil, with conditions in the labeling; specific conditions unverified [2] |
 | Surgical complexity | Trial phase with a temporary or percutaneous lead, then a permanent lead and an IPG pocket in the upper buttock [1] |
 | Output connectors |  |
 

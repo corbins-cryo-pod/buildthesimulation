@@ -33,7 +33,7 @@ Fudan's own news page lists a whole-brain amplifying microelectrode array from S
 
 ## Not public or not verified
 
-Group size, funding and any clinical program beyond the brain-spine study are not stated in the sources used here.
+Group size, funding and any clinical program beyond the brain-spine study are not stated in the cited sources.
 
 ## Primary sources
 

@@ -20,11 +20,11 @@ BlueWind Medical makes the Revi System, a tibial neuromodulation implant for urg
 
 ## Funding and ownership
 
-- Parent and investors: the company names Rainbow Medical as founder; funding rounds were not read from a primary source here.
+- Parent and investors: the company names Rainbow Medical as founder; funding rounds were unverified in primary sources.
 
 ## Not public or not verified
 
-- Revenue, headcount, funding totals and any acquisition status: not stated in the sources read.
+- Revenue, headcount, funding totals and any acquisition status: not stated in the cited sources.
 
 ## Primary sources
 
@@ -34,7 +34,3 @@ BlueWind Medical makes the Revi System, a tibial neuromodulation implant for urg
 ### Device entries
 
 - [BlueWind Revi tibial neuromodulation](/devices/163-bluewind-revi-tibial-neuromodulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

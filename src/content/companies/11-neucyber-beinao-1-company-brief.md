@@ -27,11 +27,11 @@ Wired reports that:
 
 - Wired: <https://www.wired.com/story/china-is-getting-serious-about-brain-computer-interfaces/>
 
-### Why this matters
+### Institute and industry
 
-This is one of the more concrete “state-supported” examples: an institute-linked spinoff implant used in multiple people, in parallel with a national industrial policy push.
+The institute-linked company reported implants in several people as China expanded its national BCI program.
 
-### What to watch
+### Open questions
 
 1) *Hard technical details*
 Electrodes, implantation, channels, telemetry, power.

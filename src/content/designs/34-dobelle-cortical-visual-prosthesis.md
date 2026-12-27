@@ -153,7 +153,7 @@ An early human cortical visual prosthesis that turned camera images into phosphe
 
 #### Evidence and limits
 - *Shown:* artificial vision in blind volunteers; one array in place for 14 years
-- *Not covered here:* array channel counts and later fate of the program; this entry does not claim either
+- *Not covered here:* array channel counts and later fate of the program
 
 ## References
 

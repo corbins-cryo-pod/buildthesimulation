@@ -28,7 +28,7 @@ Results are from one participant and are quoted on the application sheet with th
 
 ## Not public or not verified
 
-Lab size, funding beyond the grants named in the paper, and other ongoing participants are not stated in the sources used here.
+Lab size, funding beyond the grants named in the paper, and other ongoing participants are not stated in the cited sources.
 
 ## Primary sources
 

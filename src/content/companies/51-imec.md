@@ -16,7 +16,7 @@ draft: false
 
 # IMEC
 
-The 2026 paper lists IMEC in Leuven among its affiliations, and the electrical backend derives from Neuropixels 1.0 with separately integrated photonics. The fetched sources do not name an IMEC lab or assign particular circuits or photonic components to IMEC, so none is inferred here. See the [Allen Institute](/companies/46-allen-ucl-neuropixels-opto-collaboration/) and [University College London, Carandini lab](/companies/50-ucl-carandini-lab/) entries for the supervising team.
+The 2026 paper lists IMEC in Leuven among its affiliations, and the electrical backend derives from Neuropixels 1.0 with separately integrated photonics. The cited sources do not name an IMEC lab or assign particular circuits or photonic components to IMEC, so none is inferred here. See the [Allen Institute](/companies/46-allen-ucl-neuropixels-opto-collaboration/) and [University College London, Carandini lab](/companies/50-ucl-carandini-lab/) entries for the supervising team.
 
 ## Prototype status
 

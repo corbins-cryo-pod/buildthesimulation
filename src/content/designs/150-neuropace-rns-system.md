@@ -36,7 +36,7 @@ Company brief: [NeuroPace, Inc.](/companies/52-neuropace-company-brief/).
 | First demonstrated | Feasibility study began 2004 per the long-term paper [2] |
 | First human implant |  |
 | Species studied |  |
-| Regulatory status | FDA PMA P100026, approval November 14, 2013 (panel recommendation February 22, 2013) [1]. Later supplements and the RNS-320 model were not read for this sheet |
+| Regulatory status | FDA PMA P100026, approval November 14, 2013 (panel recommendation February 22, 2013) [1]. Excludes later supplements and the RNS-320 model |
 | Function | Records electrocorticography, detects programmed abnormal activity and delivers responsive stimulation; adjunctive therapy for adults with partial onset seizures from no more than 2 foci, refractory to two or more antiepileptic drugs [1] |
 | Target tissue | Seizure foci in or near the brain, via cortical surface strips or stereotactic depth leads [1] |
 

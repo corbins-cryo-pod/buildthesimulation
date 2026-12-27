@@ -33,7 +33,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Interface class | Intracortical neurite-ingrowth electrode |
 | Origin | Kennedy and collaborators; historical human recording program |
 | First demonstrated |  |
-| First human implant | A human restoration report was published in 1998; earliest implantation date not established by this audit |
+| First human implant | A human restoration report was published in 1998; earliest implantation date uncertain |
 | Species studied | Human in reviewed 2008 and 2020 reports |
 | Regulatory status | 2020 study reports FDA IDE G960032; not general commercial approval |
 | Function | Recording for communication research |

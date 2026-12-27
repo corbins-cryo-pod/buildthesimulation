@@ -24,57 +24,6 @@ body:has(.nd) .hero .pill {
   padding: 5px 9px;
   font-size: 14px;
 }
-body:has(.nd) .sim-hero {
-  align-items: center;
-  gap: 18px;
-  padding: 14px 0 16px;
-  border-bottom: 3px double var(--ink);
-}
-body:has(.nd) .sim-hero-title {
-  font-size: clamp(28px, 3vw, 44px) !important;
-  letter-spacing: 0.065em !important;
-}
-body:has(.nd) .sim-hero-kicker {
-  margin: 0 0 6px;
-  letter-spacing: 0.22em !important;
-  font-size: 10px;
-}
-body:has(.nd) .sim-hero-intro {
-  font-size: 15px;
-  margin: 5px 0 0;
-  max-width: none;
-}
-body:has(.nd) .sim-hero-links {
-  min-width: 164px;
-  margin: 0;
-  padding: 0;
-}
-body:has(.nd) .sim-hero-links a {
-  padding: 9px 10px;
-  border: 1px solid var(--rule);
-}
-body:has(.nd) .sim-hero-links a span {
-  font-size: 0;
-  width: 9px;
-  height: 9px;
-  border-top: 1px solid;
-  border-right: 1px solid;
-  position: relative;
-}
-body:has(.nd) .sim-hero-links a span::before {
-  content: '';
-  position: absolute;
-  height: 1px;
-  background: currentColor;
-  top: 0;
-  right: 0;
-  width: 12px;
-  transform-origin: right;
-  transform: rotate(-45deg);
-}
-body:has(.nd) .sim-hero-links a:hover {
-  background: var(--panelStrong);
-}
 
 .nd {
   --nd-paper: var(--paper);
@@ -1214,9 +1163,6 @@ html[data-theme='dark'] .nd .nd-families button[aria-pressed='true'] .nd-glyph {
   .nd .nd-doc-actions button {
     font-size: 13px;
   }
-  body:has(.nd) .sim-hero {
-    display: flex;
-  }
 }
 @media (max-width: 690px) {
   body:has(.nd) .wrap-wide {
@@ -1232,31 +1178,6 @@ html[data-theme='dark'] .nd .nd-families button[aria-pressed='true'] .nd-glyph {
   }
   body:has(.nd) .hero-compact {
     padding-bottom: 9px;
-  }
-  body:has(.nd) .sim-hero {
-    padding: 10px 0;
-    gap: 8px;
-  }
-  body:has(.nd) .sim-hero-title {
-    font-size: clamp(19px, 4.8vw, 28px) !important;
-    letter-spacing: 0.04em !important;
-  }
-  body:has(.nd) .sim-hero-intro,
-  body:has(.nd) .sim-hero-kicker {
-    display: none;
-  }
-  body:has(.nd) .sim-hero-links {
-    min-width: 0;
-  }
-  body:has(.nd) .sim-hero-links a {
-    display: block;
-    text-align: center;
-    font-size: 10px;
-    padding: 6px 8px;
-    letter-spacing: 0.08em !important;
-  }
-  body:has(.nd) .sim-hero-links span {
-    display: none;
   }
   .nd .nd-docbar {
     display: grid;

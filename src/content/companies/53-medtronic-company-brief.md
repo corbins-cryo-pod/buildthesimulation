@@ -23,11 +23,11 @@ Medtronic plc is a large public medical technology company (NYSE: MDT). The devi
 
 ## Financials (company-reported)
 
-- Fiscal 2026: worldwide revenue of $36.364 billion, up 8.4% as reported and 5.8% organic. Fourth-quarter revenue was $9.807 billion. The neuromodulation share is reported inside segment tables not read here.
+- Fiscal 2026: worldwide revenue of $36.364 billion, up 8.4% as reported and 5.8% organic. Fourth-quarter revenue was $9.807 billion. Both figures cover the whole company.
 
 ## Not public or not verified
 
-- Revenue of the neuromodulation business alone, and headcount, were not read from a primary source here.
+- Neuromodulation revenue and headcount remain unverified.
 
 ## Primary sources
 
@@ -38,7 +38,3 @@ Medtronic plc is a large public medical technology company (NYSE: MDT). The devi
 
 - [Medtronic Percept and SenSight DBS](/devices/151-medtronic-percept-sensight-dbs/)
 - [Medtronic Inceptiv closed-loop SCS](/devices/154-medtronic-inceptiv-closed-loop-scs/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

@@ -68,7 +68,7 @@ The [Clinatec exoskeleton trial (NCT02550522)](/applications/174-wimagine-clinat
 | Sampling rate | 976 Hz, 12-bit ADC in 2019 sheep protocol; contacts recorded in successive 16-contact phases |
 | Stimulation capability | Recording device; no therapeutic stimulation capability established |
 | Charge injection limit | Not applicable to the reviewed recording use |
-| Reference and ground | Reference electrodes shown in 2019 Figure 9; electrical topology not reported in this audit |
+| Reference and ground | Reference electrodes shown in 2019 Figure 9; electrical topology unverified |
 
 ## Tissue interface and bioresponse
 

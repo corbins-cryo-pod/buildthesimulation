@@ -119,7 +119,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Bidirectional optical interface; reach-speed decoding in macaque [1] |
-| Key limitations | Published main text not accessible; blue imaging light can activate ChRmine; low-contrast scenes and scattering amplify noise; clinical gene delivery and long-term safety unestablished [1, 3] |
+| Key limitations | Published sources limited to the abstract and supplement; blue imaging light can activate ChRmine; low-contrast scenes and scattering amplify noise; clinical gene delivery and long-term safety unestablished [1, 3] |
 
 ## Engineering tradeoffs
 
@@ -166,6 +166,6 @@ No complete 3D model is added. Die dimensions alone do not specify the flex outl
 
 ## References
 
-1. [2024 published abstract](https://www.nature.com/articles/s41928-024-01209-w): bidirectional optical interface, thickness below 200 µm, mouse testing and NHP reach-speed decoding. The published main text was not accessible; its PDF fetch timed out.
+1. [2024 published abstract](https://www.nature.com/articles/s41928-024-01209-w): bidirectional optical interface, thickness below 200 µm, mouse testing and NHP reach-speed decoding. The full article was unavailable for verification.
 2. [2023 full primary preprint](https://www.biorxiv.org/content/10.1101/2023.02.07.527500v1.full): detailed hardware and animal methods. Preprint-specific values are not treated as verified final-publication values.
 3. [2024 published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41928-024-01209-w/MediaObjects/41928_2024_1209_MOESM1_ESM.pdf): circuit, packaging, optical limits, decoder and Tables S1-S6. This supplement is accessible separately from the published main text.

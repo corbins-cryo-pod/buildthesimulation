@@ -18,7 +18,7 @@ draft: false
 
 Rice's current faculty profile identifies Kaiyuan Yang as Associate Professor of Electrical and Computer Engineering. He leads the Secure and Intelligent Micro-Systems (SIMS) Lab. The SIMS project page describes low-power implant electronics and magnetoelectric or optical power and data transfer, and lists the 2022 endovascular ME-BIT paper.
 
-The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectronics-labs/) is a separate group. Other magnetoelectric hardware in the catalog is grouped on that entry because the sources fetched here name Robinson, not Yang, for it.
+The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectronics-labs/) is a separate group. Other magnetoelectric hardware in the catalog is grouped on that entry because the cited sources name Robinson, not Yang, for it.
 
 ## Cataloged work
 

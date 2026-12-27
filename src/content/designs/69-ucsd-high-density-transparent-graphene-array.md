@@ -139,7 +139,7 @@ Unlike the [2014 CLEAR device](/devices/68-clear-transparent-graphene-microecog/
 | Contact treatment | Platinum nanoparticles |
 | Trace conductor | Interlayer-doped double-layer graphene |
 | Substrate | Thin, transparent flexible polymer strip, described by UC San Diego |
-| Complete geometry | Not reconstructed here; film thickness, contact map and full outline are not grounded in the sources used for this entry |
+| Complete geometry | Not reconstructed here; film thickness, contact map and full outline are unspecified in the cited sources |
 
 ## What was measured and predicted
 

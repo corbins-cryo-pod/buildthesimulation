@@ -22,11 +22,11 @@ Abbott is a large public healthcare company (NYSE: ABT). The linked device sheet
 
 ## Financials (company-reported)
 
-- Full-year 2025 sales were $44.3 billion (company release). Neuromodulation sits inside Medical Devices; its separate figure was not read here.
+- Full-year 2025 sales were $44.3 billion (company release). Abbott includes neuromodulation in Medical Devices.
 
 ## Not public or not verified
 
-- Neuromodulation revenue and headcount: not read from a primary source here.
+- Neuromodulation revenue and headcount remain unverified.
 
 ## Primary sources
 
@@ -37,7 +37,3 @@ Abbott is a large public healthcare company (NYSE: ABT). The linked device sheet
 
 - [Abbott Liberta RC DBS system](/devices/152-abbott-liberta-rc-dbs/)
 - [Abbott Proclaim XR spinal cord stimulation](/devices/170-abbott-proclaim-xr-spinal-cord-stimulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

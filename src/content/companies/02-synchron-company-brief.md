@@ -4,7 +4,7 @@ order: 2
 pubDate: 2026-02-02
 updatedDate: 2026-11-15
 lastVerified: 2026-11-15
-description: "Synchron’s endovascular BCI (Stentrode): what it is, how it works, what human data exists, and what to watch next."
+description: "Synchron’s Stentrode endovascular brain–computer interface, implant design and human studies."
 region: "American"
 kind: "Company"
 sizeRank: 3
@@ -29,7 +29,7 @@ This brief leans hard on *peer‑reviewed clinical data* and other primary sourc
 
 > Private-company note: revenue and profit figures for private neurotech startups are often unavailable or unverified. Funding figures are not revenue.
 
-### The technology (what makes Synchron different)
+### Endovascular recording
 
 ### 1) Stentrode = stent‑electrode array in a blood vessel
 A Stentrode is a *stent-mounted electrode array* permanently implanted into a blood vessel near cortex, enabling recording without penetrating brain tissue.
@@ -87,7 +87,7 @@ Synchron positions its BCI as an at‑home system aimed at autonomy and social c
 
 - Company framing (Synchron homepage): <https://synchron.com/>
 
-### What to watch next (technical + translational)
+### Technical and clinical questions
 
 1) *Signal quality and bandwidth vs invasiveness*
 - Endovascular placement trades surgical invasiveness for potentially lower signal amplitude / spatial specificity compared with penetrating arrays.
@@ -109,7 +109,7 @@ Synchron positions its BCI as an at‑home system aimed at autonomy and social c
 - *Funding:* Synchron announced a *$200M Series D* (reported as closed in Nov 2025) to accelerate commercialization of its first-generation Stentrode and a next-generation system. Source: <https://www.neurofounders.co/press-releases/synchron-raises-200-million-series-d-to-advance-brain-computer-interface-technology>
 - *Trials:* a next-generation Stentrode study (FOCUS-AU) was scheduled to begin in Melbourne in April 2026. Source (Inside BCI, secondary): <https://insidebci.com/news/2026-03-25-synchron-returns-to-melbourne-for-first-trial-of-next-generation-stentrode/>
   - Superseded: the Melbourne study (FOCUS-AUS, NCT07533903) began May 22, 2026 and is now listed active, not recruiting. See the November 2026 update below.
-- *Not verified here:* a reported later Series E; wait for a primary Synchron announcement.
+- *Not verified here:* a reported later Series E; no company announcement is cited.
 
 ### November 2026 update (reviewed Nov 15, 2026)
 

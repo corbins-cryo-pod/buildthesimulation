@@ -45,7 +45,3 @@ Boston Scientific is a large public medical technology company (NYSE: BSX) and m
 - [Boston Scientific Vercise Genus DBS](/devices/153-boston-scientific-vercise-genus-dbs/)
 - [Boston Scientific WaveWriter spinal cord stimulation](/devices/171-boston-scientific-wavewriter-spinal-cord-stimulation/)
 - [Axonics sacral neuromodulation](/devices/160-axonics-sacral-neuromodulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

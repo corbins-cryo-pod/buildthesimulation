@@ -25,7 +25,7 @@ Methods describes eight pigs and ten implants in four two-pig cohorts. The first
 
 In cohort three, one animal was a sham and one received stimulation. In cohort four, each animal received one active implant over left motor cortex and one sham over right motor cortex. Thus eight animals or ten implants must not be reported as eight or ten chronic stimulation successes.
 
-The paper's supplementary Table S1 was not accessible in this catalog pass. Exact per-animal durations and any additional table-only outcomes are not reconstructed from the summary.
+Supplementary Table S1 was unavailable for verification. Individual animal follow-up times and outcomes reported only in that table are omitted.
 
 ## Motor response and impedance
 

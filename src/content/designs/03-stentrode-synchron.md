@@ -34,7 +34,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Origin | SWITCH study at Royal Melbourne Hospital, Australia; not a claim about invention priority |
 | First demonstrated |  |
 | First human implant | SWITCH study began May 2019; exact first implantation date is not pinned here |
-| Species studied | Human in SWITCH 2023 and Kacker 2025; this audit does not enumerate earlier animal cohorts |
+| Species studied | Human in SWITCH 2023 and Kacker 2025; earlier animal cohorts excluded |
 | Regulatory status | Investigational feasibility study; commercial authorization not established by these papers |
 | Function | Motor-intent recording for computer control |
 | Target tissue | Superior sagittal sinus adjacent to motor cortex |
@@ -117,7 +117,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Preclinical cohort |  |
 | Follow-up duration |  |
 | Indications | Severe upper-limb paralysis; ALS or primary lateral sclerosis in SWITCH |
-| Trials and registries | SWITCH prospective first-in-human study; registry ID not reported in this audit. Second-generation studies (registry, verified Nov 15, 2026): INTENT NCT07543367 and FOCUS-AUS NCT07533903 active but not recruiting; FOCUS-CAN NCT07446114 terminated September 2026 for insufficient recruitment, one enrolled. Enrollment in the second-generation trials paused November 2026 after a company-reported lead performance issue; Synchron states no device-related safety issue was identified and the pause was not FDA-directed |
+| Trials and registries | SWITCH prospective first-in-human study; registry ID unverified. Second-generation studies (registry, verified Nov 15, 2026): INTENT NCT07543367 and FOCUS-AUS NCT07533903 active but not recruiting; FOCUS-CAN NCT07446114 terminated September 2026 for insufficient recruitment, one enrolled. Enrollment in the second-generation trials paused November 2026 after a company-reported lead performance issue; Synchron states no device-related safety issue was identified and the pause was not FDA-directed |
 | Primary outcomes | Safety, venous patency and computer-control feasibility |
 | Key limitations | Small selected cohorts, variable decoding strategies, limited follow-up, source-specific geometry and reference descriptions |
 

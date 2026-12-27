@@ -69,7 +69,7 @@ Nankai University holds a granted Dutch patent, NL2038311B1, "Interventional ele
 
 ## Limits
 
-University press pages and an abstract only; the TNSRE full text and the patent text were not read. Electrode geometry, materials, impedance and the human result details are blank until a paper is found. Nankai's 2026 project page lists carbon-based electrode materials and flexible encapsulation as research goals, not a finished design [8].
+The evidence here comes from university press releases and an abstract. Electrode geometry, materials, impedance and details of the human results remain unverified against the full TNSRE paper and patent. Nankai's 2026 project page lists carbon-based electrode materials and flexible encapsulation as research goals, not a finished design [8].
 
 ## References
 

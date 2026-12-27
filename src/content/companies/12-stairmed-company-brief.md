@@ -41,7 +41,7 @@ StairMed is part of a broader Chinese push to build an invasive BCI pipeline (ha
 - safety and migration
 - how much “bandwidth” is achievable with very small electrode counts
 
-### What to watch
+### Open questions
 
 1) *Peer-reviewed data / registry details*
 2) *Indication focus* (assistive control vs rehab vs communication)

@@ -17,7 +17,7 @@ draft: false
 ---
 CorTec (Germany) is developing the *Brain Interchange System*, a platform positioned for *implantable, wireless, closed-loop* neurotechnology research and (eventually) therapies.
 
-### What they’re building
+### Device design
 
 CorTec describes Brain Interchange as a system for pre-clinical and clinical research to develop therapies for neurological diseases.
 
@@ -29,15 +29,15 @@ BioWorld reported that CorTec implanted its Brain Interchange BCI system into a 
 
 - BioWorld (Jul 30, 2025): <https://www.bioworld.com/articles/722553-cortec-performs-first-in-human-brain-interchange-implant?v=preview>
 
-### Why it matters
+### Closed-loop stimulation
 
-A lot of BCI discourse is dominated by “assistive” use cases (cursor control, typing). CorTec sits closer to the *therapeutic / closed-loop* lane, where the key engineering questions are:
+Closed-loop therapy depends on four engineering requirements.
 - stable long-term recording
 - safe stimulation
 - telemetry / power
 - clinical reliability and workflow
 
-### What to watch
+### Open questions
 
 1) *Indications and trial design*
 What is the first target (stroke rehab, epilepsy, movement disorders, etc.) and what are the endpoints?

@@ -134,7 +134,7 @@ The paper that moved extracellular electrodes from hand-made wires to photolitho
 
 *How the recording sites are defined:* The electrodes are covered with a thin (0.4 µm) layer of silicon dioxide. The oxide is removed at the tips with high-resolution photoengraving, which sets the recording area precisely.
 
-*Why it matters:* The authors present it as a way around the problems of conventional hand-made microelectrodes. Controlled geometry and batch fabrication are what later probes, including the Neuropixels shank, rely on.
+*Batch fabrication:* The authors present it as a way around the problems of conventional hand-made microelectrodes. Controlled geometry and batch fabrication are what later probes, including the Neuropixels shank, rely on.
 
 *Lineage:* Kensall Wise later started silicon neural probe work at the University of Michigan (Michigan's EECS profile of Wise describes him joining in 1974 to expand his doctoral research on silicon micromachining for neural probes).
 

@@ -17,7 +17,7 @@ draft: false
 ---
 CereGate GmbH (Munich) is a clinical-stage neurotechnology company whose approach is *software, not new hardware*: its therapy software runs on existing *Boston Scientific deep brain stimulation (DBS) systems* and is currently in clinical investigation.
 
-### What they're building
+### Device design
 
 Per the company's own statements:
 - the software's first clinical indication is *freezing of gait (FoG)*, a sudden interruption of walking that persists in some Parkinson's patients despite optimized medication and responds poorly to established DBS
@@ -36,7 +36,7 @@ CereGate announced an *oversubscribed Series C* on Oct 14, 2026, led by an unnam
 - CEO: Matthias Puls (per the release).
 - The strategic lead investor is not named in the company release; trade coverage described it the same way.
 
-### What to watch
+### Open questions
 
 1) Whether the unnamed medtech lead is identified (Boston Scientific itself would be notable given the platform dependency).
 2) Clinical readouts for freezing of gait, an indication where standard DBS often fails.

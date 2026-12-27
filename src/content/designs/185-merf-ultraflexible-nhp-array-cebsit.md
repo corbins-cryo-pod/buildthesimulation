@@ -74,7 +74,7 @@ MERF ("mechanically robust ultraflexible") is a research electrode array built f
 
 ## Limits
 
-Beyond eight months and any clinical use are stated by the authors as open questions [1]. Per-device impedance spread, yield tables and supplementary figures were not read. The paper's full text was read through PubMed Central; the Wiley page and supplementary files were not opened.
+Beyond eight months and any clinical use are stated by the authors as open questions [1]. The source is the full text in PubMed Central. Per-device impedance spread, yield tables and supplementary figures remain unverified.
 
 ## References
 

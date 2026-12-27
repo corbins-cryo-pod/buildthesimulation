@@ -27,7 +27,7 @@ One patient, with results reported as in the paper: 1.08 characters per minute, 
 
 ## Not public or not verified
 
-Group size, current participants and funding are not stated in the source used here.
+Group size, current participants and funding are not stated in the cited source.
 
 ## Primary sources
 

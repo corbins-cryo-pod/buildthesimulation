@@ -59,7 +59,7 @@
     "sourceUploadName": "Synchron_Stentrode_image.jpg",
     "rightsStatus": "user_supplied",
     "license": "User-supplied image; source copyright retained",
-    "changes": "Supplied image copied intact, byte for byte. All labels, panels, scale bars and embedded metadata retained.",
+    "changes": "Original file with labels, scale bars and metadata intact.",
     "additionalViews": [
       {
         "src": "/images/devices/btsd-0003-closeup.jpg",
@@ -91,7 +91,7 @@
         "sourceUploadName": "Stentrode_closeup.jpg",
         "rightsStatus": "user_supplied",
         "license": "User-supplied image; source copyright retained",
-        "changes": "Supplied image copied intact, byte for byte. All labels, panels, scale bars and embedded metadata retained."
+        "changes": "Original file with labels, scale bars and metadata intact."
       }
     ]
   },
@@ -1003,7 +1003,7 @@
     "sourceUploadName": "297527ac96a31138.png",
     "rightsStatus": "user_supplied",
     "license": "User-supplied image; source copyright retained",
-    "changes": "Supplied image copied intact, byte for byte. All labels, panels, scale bars and embedded metadata retained.",
+    "changes": "Original file with labels, scale bars and metadata intact.",
     "additionalViews": [
       {
         "src": "/images/devices/btsd-0004-v1-detail.png",
@@ -1035,7 +1035,7 @@
         "sourceUploadName": "v2-da6d20eaf8294c1df2eef9497fd6e9a3_1440w.png",
         "rightsStatus": "user_supplied",
         "license": "User-supplied image; source copyright retained",
-        "changes": "Supplied image copied intact, byte for byte. All labels, panels, scale bars and embedded metadata retained."
+        "changes": "Original file with labels, scale bars and metadata intact."
       },
       {
         "src": "/images/devices/btsd-0004-v1-v2.jpg",
@@ -1067,7 +1067,7 @@
         "sourceUploadName": "w700d1q75cms.jpg",
         "rightsStatus": "user_supplied",
         "license": "User-supplied image; source copyright retained",
-        "changes": "Supplied image copied intact, byte for byte. All labels, panels, scale bars and embedded metadata retained."
+        "changes": "Original file with labels, scale bars and metadata intact."
       }
     ],
     "cardViewSrc": "/images/devices/btsd-0004-v1-detail.png"
@@ -1122,7 +1122,7 @@
     "sourceLabel": "JoVE · complete Figure 3",
     "license": "CC BY-NC-ND 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Specimens from the 2018 fabrication protocol for the mesh-electronics platform; not claimed to be the exact specimens of the original 2015 paper."
   },
   "BTSD-ACAD-0003": {
@@ -1244,7 +1244,7 @@
     "sourceLabel": "JNS Case Lessons · Figure 2",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "1024-electrode array documented in the 2026 illustrative case. The conventional strip is shown for comparison, not as part of Layer 7."
   },
   "BTSD-ACAD-0051": {
@@ -1273,7 +1273,7 @@
     "licenseUrl": "https://www.eurekalert.org/multimedia/877989",
     "reusePolicyUrl": "https://www.eurekalert.org/releaseguidelines",
     "licenseEvidence": "Official multimedia page identifies Original content and the sole restriction: credit David Baillot / UC San Diego Jacobs School of Engineering. EurekAlert requires uploaded media to be cleared for third-party use.",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Specimen from the 2022 multithousand-channel PtNRGrid announcement. The image does not identify the exact channel-count variant; this is not the later integrated iEEG microdisplay."
   },
   "BTSD-ACAD-0052": {
@@ -1302,7 +1302,7 @@
     "licenseUrl": "https://www.eurekalert.org/multimedia/1024315",
     "reusePolicyUrl": "https://www.eurekalert.org/releaseguidelines",
     "licenseEvidence": "UC San Diego multimedia page: Original content; Usage Restrictions: Please credit. EurekAlert requires third-party reuse clearance.",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Small-format specimen from the 2024 press release; the larger recording/display grid is a different size configuration.",
     "additionalViews": [
       {
@@ -1329,7 +1329,7 @@
         "sourceLabel": "bioRxiv · complete Figure 1",
         "license": "CC BY-NC-ND 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-        "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+        "changes": "Original image, unmodified.",
         "versionNote": "2023 preprint views include both the larger and smaller experimental grids. The full figure is retained to preserve its no-derivatives license."
       }
     ]
@@ -1358,7 +1358,7 @@
     "sourceLabel": "bioRxiv · complete Figure 2",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "2020 Argo research prototype, as shown in the original preprint. This is not Paradromics’ later Connexus cortical module."
   },
   "BTSD-ACAD-0081": {
@@ -1387,7 +1387,7 @@
     "licenseUrl": "https://www.eurekalert.org/multimedia/1103818",
     "reusePolicyUrl": "https://www.eurekalert.org/releaseguidelines",
     "licenseEvidence": "KAIST multimedia page explicitly identifies Licensed content with Usage Restrictions: NO. EurekAlert requires uploaded multimedia to be cleared for third-party use.",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "MOTE from the 2025 Nature Electronics study (10.1038/s41928-025-01484-1), not the older 2018 or 2020 MOTE designs."
   },
   "BTSD-ACAD-0087": {
@@ -1682,7 +1682,7 @@
     "sourceLabel": "Microsystems & Nanoengineering · complete Figure 1",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Research prototype from the 2025 paper, 10 x 10 silicon array; panels a to h are process schematics, only i and j are photographs."
   },
   "BTSD-ACAD-0100": {
@@ -1709,7 +1709,7 @@
     "sourceLabel": "Advanced Science · complete Figure 4 (CC BY 4.0)",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Active silicon-transistor array tested in rats; the paper's device, not a clinical product."
   },
   "BTSD-ACAD-0099": {
@@ -1736,7 +1736,7 @@
     "sourceLabel": "Advanced Science · complete Figure 3 (CC BY 4.0)",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Complete source image retained byte-for-byte as served by PubMed Central (546 px wide rendition). No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Unmodified PubMed Central image, 546 px wide.",
     "versionNote": "aGel micro-ECoG tested in rats; the paper's device, not a clinical product."
   },
   "BTSD-ACAD-0109": {
@@ -1763,7 +1763,7 @@
     "sourceLabel": "National Science Review · complete Figure 1 (CC BY 4.0)",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Complete source image retained byte-for-byte as served by PubMed Central (661 px wide rendition). No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Unmodified PubMed Central image, 661 px wide.",
     "versionNote": "PEDOT:PSS fibre electrode tested in rats at 7 T to 11.7 T; the paper's device, not a clinical product."
   },
   "BTSD-ACAD-0097": {
@@ -1790,7 +1790,7 @@
     "sourceLabel": "Nature Communications · complete Figure 1",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Research probe tested in mice; the paper device, not a clinical product."
   },
   "BTSD-ACAD-0095": {
@@ -1817,7 +1817,7 @@
     "sourceLabel": "PNAS · complete Figure 4",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Research CHIP hydrogel ECoG array tested in rats; the paper device, not a clinical product."
   },
   "BTSD-0002": {
@@ -2032,7 +2032,7 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "rightsStatus": "licensed",
-    "changes": "Complete published photograph copied intact, byte for byte, including its original scale bar."
+    "changes": "Original photograph, unmodified with scale bar intact."
   },
   "BTSD-PNI-0009-01": {
     "src": "/images/devices/btsd-pni-0009-01-mixed-porosity-fig3.jpg",
@@ -2063,7 +2063,7 @@
     "rightsStatus": "user_requested_reference",
     "sourceRequestedBy": "site owner",
     "sourceSelectionUrl": "https://pubmed.ncbi.nlm.nih.gov/34147716/#&gid=article-figures&pid=figure-3-uid-2",
-    "changes": "Complete PMC source figure copied intact, byte for byte. All panels, annotations and scale bars retained; no cropping, re-encoding, upscaling or synthetic enhancement.",
+    "changes": "Unmodified PubMed Central figure with original annotations and scale bars.",
     "sourceAssetNote": "Figure explicitly selected by the site owner for this noncommercial scholarly device reference. Publisher copyright is retained; no Creative Commons license or publisher republication grant is claimed.",
     "additionalViews": [
       {
@@ -2095,7 +2095,7 @@
         "rightsStatus": "user_requested_reference",
         "sourceRequestedBy": "site owner",
         "sourceSelectionUrl": "https://pubmed.ncbi.nlm.nih.gov/34147716/#&gid=article-figures&pid=figure-1-uid-0",
-        "changes": "Complete PMC source figure copied intact, byte for byte. All panels, annotations and scale bars retained; no cropping, re-encoding, upscaling or synthetic enhancement.",
+        "changes": "Unmodified PubMed Central figure with original annotations and scale bars.",
         "sourceAssetNote": "Figure explicitly selected by the site owner for this noncommercial scholarly device reference. Publisher copyright is retained; no Creative Commons license or publisher republication grant is claimed."
       }
     ]
@@ -2129,7 +2129,7 @@
     "rightsStatus": "user_requested_reference",
     "sourceRequestedBy": "site owner",
     "sourceSelectionUrl": "https://pubmed.ncbi.nlm.nih.gov/25522974/#&gid=article-figures&pid=fig-3-uid-2",
-    "changes": "Complete PMC source figure copied intact, byte for byte. All panels, annotations and scale bars retained; no cropping, re-encoding, upscaling or synthetic enhancement.",
+    "changes": "Unmodified PubMed Central figure with original annotations and scale bars.",
     "sourceAssetNote": "Figure explicitly selected by the site owner for this noncommercial scholarly device reference. Publisher copyright is retained; no Creative Commons license or publisher republication grant is claimed.",
     "additionalViews": [
       {
@@ -2161,7 +2161,7 @@
         "rightsStatus": "user_requested_reference",
         "sourceRequestedBy": "site owner",
         "sourceSelectionUrl": "https://pubmed.ncbi.nlm.nih.gov/25522974/#&gid=article-figures&pid=fig-9-uid-8",
-        "changes": "Complete PMC source figure copied intact, byte for byte. All panels, annotations and scale bars retained; no cropping, re-encoding, upscaling or synthetic enhancement.",
+        "changes": "Unmodified PubMed Central figure with original annotations and scale bars.",
         "sourceAssetNote": "Figure explicitly selected by the site owner for this noncommercial scholarly device reference. Publisher copyright is retained; no Creative Commons license or publisher republication grant is claimed."
       }
     ],
@@ -2191,7 +2191,7 @@
     "sourceLabel": "Ophthalmology · complete Figure 1",
     "license": "CC BY-NC-ND 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Complete source image retained byte-for-byte, including every panel and annotation. No cropping, re-encoding, recoloring or synthetic enhancement.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Argus II hardware illustrated in the 2016 five-year clinical-trial report; not a new-generation Cortigent implant."
   },
   "BTSD-ACAD-0001": {
@@ -2990,7 +2990,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://cibr.ac.cn/detail/researchAchievementpaper/1fbe986ad2f942dd8b7adccd5a05ffde",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "120-channel rodent ki-MEA; distinct from the 256-channel primate revision.",
     "scaleDescription": "Original scale bars retained in the figure.",
     "geometryNote": "Planar spiral wires transform into 3D helices after insertion. Contact dimensions require panel-level reading of the source scale.",
@@ -3021,7 +3021,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://cibr.ac.cn/detail/researchAchievementpaper/1fbe986ad2f942dd8b7adccd5a05ffde",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Rodent implantation and recording experiment, not a clinical implant.",
         "scaleDescription": "Original scale bars retained.",
         "geometryNote": "The implantation views show the conversion from planar wires to penetrating helical geometry."
@@ -3054,7 +3054,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "MX and MPP material research fibres; not a packaged clinical device.",
     "scaleDescription": "Source microscopy scale bars retained.",
     "geometryNote": "Micrographs document fibre shape and layered structure; fabrication diagrams are schematic.",
@@ -3085,7 +3085,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://bcbdi.siat.ac.cn/siat/2025-04/01/article_2025040107071517469.html",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Mouse cortical recording and rat stimulation experiments.",
         "scaleDescription": "Source scale bars retained where provided.",
         "geometryNote": "The implant placement drawings are schematic and do not establish the full fabricated probe dimensions."
@@ -3118,7 +3118,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://www.neuroxess.com/news/naohukejisanquannaojijiekouxitongzhengshiqidonggcpzhucelinchuangshiyan/",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Triple-F fully implanted battery-powered system; not the earlier 256-channel external-connector study.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "Rendered system layout; dimensions and contact pitch cannot be measured from this view.",
@@ -3149,7 +3149,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://www.neuroxess.com/news/guoneishoukuannaohukejiziyanyingmoxiazhirushirouxingnaojijiekoujinrulusetongdao/",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Triple-F fully implanted system.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "Anatomical placement and wiring are diagrammatic."
@@ -3182,7 +3182,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://www.mindtrix.cn/technology",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Manufacturer platform illustration; exact clinical hardware revision and contact count not specified.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "Exploded component separation is illustrative, not a dimensioned assembly drawing.",
@@ -3213,7 +3213,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://www.mindtrix.cn/technology",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Manufacturer electrode technology illustration; exact clinical implant revision unspecified.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "Fine traces are visible, but site size and pitch lack a calibrated scale."
@@ -3665,7 +3665,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/8244810/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2021 alpha research hardware. The device panel is a source illustration, not a photograph; standard commercial 2.0, Quad Base and NXT are distinct versions.",
     "scaleDescription": "Panel A retains 1 cm overall scale, 70 µm shank-width bar and 15 µm pitch label for 2.0.",
     "geometryNote": "Only panel A depicts implant geometry; panels B–F present recordings and anatomical context."
@@ -3696,7 +3696,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "CC BY-NC-ND 4.0; reproduced complete and unmodified",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2023 stimulation-specific polyimide/SIROF StimNET; not the original 2017 SU-8 recording NET.",
     "scaleDescription": "Panel D: 200 µm scale bar and a 24 µm contact diameter annotation.",
     "geometryNote": "The thread photograph and contact inset provide geometry; simulated tissue-response panels are not hardware photographs."
@@ -3727,7 +3727,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.neuropixels.org/probe2-0-qb-multi-shank",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Manufacturer explicitly identifies this as Neuropixels 2.0 QB multishank bare die. Only the shanks enter neural tissue.",
     "scaleDescription": "No printed measurement scale; fingertip is contextual, not a calibration.",
     "geometryNote": "Base and shanks are shown obliquely; use manufacturer dimensions to calibrate a reconstruction.",
@@ -3758,7 +3758,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://www.neuropixels.org/probe2-0-qb-multi-shank",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "The manufacturer labels this shared shank image Neuropixels 2.0; it supports QB shank geometry and does not depict QB base electronics.",
         "scaleDescription": "20 µm scale bar visible in the original SEM.",
         "geometryNote": "Oblique SEM view shows the taper and contact surfaces; it does not directly measure depth."
@@ -3789,7 +3789,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://www.neuropixels.org/probe2-0-qb-multi-shank",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Metal-cap QB package; silicon-cap packaging is a separate offered alternative.",
         "scaleDescription": "No printed scale bar.",
         "geometryNote": "Useful for package orientation and how four tissue-facing shanks emerge from the protected base."
@@ -3822,7 +3822,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.neuropixelscentral.org/neuropixels-nxt",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Official project schematic, not a photograph of the delivered 2026 NP3.0 prototype. The enlarged base image and full packaged probe at right are the labeled Neuropixels 1.0 comparator.",
     "scaleDescription": "100 µm near enlarged site region; 1 mm and 1 cm bars apply to the labeled Neuropixels 1.0 comparison at right.",
     "geometryNote": "NXT is the left-hand design. This program schematic is not a finalized fabrication blueprint."
@@ -3853,7 +3853,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/s41551-020-0518-9",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2020 StimDust nerve stimulator from the cited paper, not the earlier 2018 conference prototype.",
     "scaleDescription": "Primary Figure 1 caption: panels A–C 1 mm; surgical-site D and external-transceiver E 1 cm.",
     "geometryNote": "Panel B is actual implanted hardware; panel A is a labeled construction schematic, useful for hidden electrodes and cuff."
@@ -3884,7 +3884,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/s41551-024-01281-9",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2024 endocisternal catheter system. The nervous-system-facing part is the catheter electrode; the ME-BIT power receiver is a separate connected subsystem.",
     "scaleDescription": "Figure 1 caption: human cisternogram B top 50 mm, B bottom 25 mm; sheep D left/right 50 mm; two-channel catheter photograph D middle 4.5 mm.",
     "geometryNote": "The lower center inset shows actual catheter electrode geometry; anatomical drawings and fluoroscopy should not be treated as fabrication outlines.",
@@ -3915,7 +3915,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://www.nature.com/articles/s41551-024-01281-9",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "System context for the same 2024 catheter interface; not a substitute photograph of a stand-alone ME-BIT implant.",
         "scaleDescription": "Original CT, fluoroscopy and receiver scale bars retained.",
         "geometryNote": "Receiver photo depicts electronics packaging; catheter position images identify the tissue-facing interface."
@@ -3948,7 +3948,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/s41563-023-01680-4",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2023 nonlinear self-rectifying metamaterial; not the separate ME-BIT or MagNI ASIC implant.",
     "scaleDescription": "Panel D: 2 mm bars under both MNM and conventional ME-laminate photographs, verified in the primary publisher caption.",
     "geometryNote": "The left photograph is the MNM device. The right photograph is the conventional ME-laminate comparator, not a second MNM version."
@@ -3979,7 +3979,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2021–2022 PUF-addressed coordinated multisite stimulator, 6.2 mm³ platform; not the 8.2 mm³ MagNI design.",
     "scaleDescription": "2 mm scale bar printed in the fingertip photograph.",
     "geometryNote": "Top and bottom views reveal the flex board outline, ME film and two exposed contact pads."
@@ -4010,7 +4010,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Original 2020 8.2 mm³ MagNI current-controlled platform; distinct from later 6.2 mm³ PUF devices.",
     "scaleDescription": "The lower-left photographs retain 9.1 mm overall length and 5 mm width dimension arrows.",
     "geometryNote": "The lower-left underside identifies two exposed electrodes. Upper views are exploded construction illustrations.",
@@ -4041,7 +4041,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Internal MagNI die only; the tissue-facing contacts are on the separate flex-board assembly.",
         "scaleDescription": "Original die outline dimensions: 1.5 mm × 1 mm.",
         "geometryNote": "A die photograph documents electronics construction; it is not a contact-location blueprint."
@@ -4074,7 +4074,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Demo 1: PVDF/Metglas headstage outside the skull, wired to an implanted STN array. It is not the separate fully implanted PZT/MFB version.",
     "scaleDescription": "Coin-inset device photograph has a 5 mm scale bar according to the source DBS caption.",
     "geometryNote": "The source image labels the implanted electrode array separately from the ME headstage; fine array-tip details are not resolved."
@@ -4105,7 +4105,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Demo 2: fully implanted PZT/Metglas version used for MFB place preference; distinct from the external PVDF/STN headstage.",
     "scaleDescription": "Panel B coin photograph has a 5 mm bar according to the source MFB caption.",
     "geometryNote": "The internal film/circuit assembly is photographed; the fine stereotrode contact shape is not resolved."
@@ -4136,7 +4136,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/s41928-024-01209-w",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Original 2024 SCOPe subdural optical probe; sensor face interfaces with cortex through optical components rather than penetrating recording electrodes.",
     "scaleDescription": "Panel B chip 7.8 × 6.4 mm; 100, 30 and 10 µm micrograph bars; panel C probe photograph 5 mm bar.",
     "geometryNote": "Photographed sensor and probe outline support reconstruction; section diagrams show layers schematically.",
@@ -4167,7 +4167,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://www.nature.com/articles/s41928-024-01209-w",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Optical components of the same SCOPe device, with characterization and schematic panels.",
         "scaleDescription": "Panel D LED micrographs retain 100 µm bars.",
         "geometryNote": "LED/filter photographs add surface detail; optical field plots and exploded layers are not photographs."
@@ -4200,7 +4200,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/nbt.3093",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "All-polymer/CPE architectures from Figure 1. The separate tin/PEI fibers appear in Figure 3 and are not represented by these cross-sections.",
     "scaleDescription": "Panel B: 5 mm. Cross-sections C/E: 100 µm. Optical fields D/F: 50 µm.",
     "geometryNote": "Cross-section images show different all-polymer designs; retain their panel identity when measuring. A schematic or cross-section alone does not specify the exposed axial tip length."
@@ -4231,7 +4231,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/nbt.3093",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Tin-based 2015 family. Top panels A–D describe the basic multielectrode architecture; bottom panels O–Q are different scaled/combined variants, not one interchangeable geometry.",
     "scaleDescription": "A: 100 µm; B: 50 µm; C: 20 µm; D: 100 µm; O: 2 mm; P: 50 µm (2 µm inset); Q: 200 µm (100 µm inset).",
     "geometryNote": "Use the panel-specific scale. Top cross-section C gives the exposed tin-electrode pattern; bottom variants should not be blended into the same blueprint."
@@ -4262,7 +4262,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Source copyright retained; educational reference reproduced at site owner request",
     "licenseUrl": "https://www.nature.com/articles/nn.4510",
-    "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2017 graphite-doped CPE design with six electrodes and two fluidic channels; not the 2015 tin or original CPE devices.",
     "scaleDescription": "Panel F cross-section: 100 µm. Panel E preform: 1 cm. Panel D fiber bundle: 10 cm.",
     "geometryNote": "Only the final fiber cross-section F is microscale contact geometry; the preform E is a larger manufacturing precursor.",
@@ -4293,7 +4293,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Source copyright retained; educational reference reproduced at site owner request",
         "licenseUrl": "https://www.nature.com/articles/nn.4510",
-        "changes": "Original source image preserved intact, byte for byte; all panels, scale bars and annotations retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Complete assembly for the same 2017 graphite-polymer fiber, not a fully wireless implant.",
         "scaleDescription": "Panel B complete probe: 10 mm scale bar in the primary caption.",
         "geometryNote": "The long fiber enters neural tissue; the ferrule, tube and electrical connector are external support hardware."
@@ -4869,7 +4869,7 @@
     "sourceLabel": "Zhenan Bao laboratory / Stanford University",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "2022 NeuroString research material, not a wireless clinical implant.",
     "rightsStatus": "owner_requested_reference",
@@ -4899,7 +4899,7 @@
         "sourceLabel": "Li et al., Nature (2022), Figure 1",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original panel-specific scale bars retained. They apply only to the corresponding panels.",
         "geometryNote": "Whole mixed figure: schematics, sensor photographs, CT and materials data are distinguished in the original caption.",
         "rightsStatus": "owner_requested_reference"
@@ -4929,7 +4929,7 @@
         "sourceLabel": "Zhenan Bao laboratory / Stanford University",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://neuroscience.stanford.edu/news/stretchable-probe-measures-brain-chemicals-central-parkinson-s-depression-and-gut-disease",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image.",
         "rightsStatus": "owner_requested_reference"
@@ -4961,7 +4961,7 @@
     "sourceLabel": "Columbia Engineering; Jane Nisselson",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://www.engineering.columbia.edu/about/news/silicon-chips-brain-researchers-announce-new-generation-brain-computer-interface",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "BISC research chip pictured in Columbia’s December 2025 release; external relay is not implanted.",
     "rightsStatus": "owner_requested_reference",
@@ -4991,7 +4991,7 @@
         "sourceLabel": "Jung et al., Nature Electronics (2025), Figure 1",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13327737/",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original scale bars and layout annotations retained; each applies only to its own panel.",
         "geometryNote": "Implant geometry is in panels c–e; other panels depict system operation and the external relay.",
         "rightsStatus": "owner_requested_reference"
@@ -5023,7 +5023,7 @@
     "sourceLabel": "Zhao et al., Nature Biomedical Engineering (2022), Figure 1",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "Original panel-specific micrometre and millimetre scales retained.",
     "geometryNote": "2022 modular NET designs, not the earlier 2017 individual NET probe.",
     "rightsStatus": "owner_requested_reference",
@@ -5053,7 +5053,7 @@
         "sourceLabel": "Zhao et al., Nature Biomedical Engineering (2022), Figure 3",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original axes and scale bars retained; plots are physiological data, not fabrication drawings.",
         "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image.",
         "rightsStatus": "owner_requested_reference"
@@ -5085,7 +5085,7 @@
     "sourceLabel": "David Baillot / UC San Diego Jacobs School of Engineering",
     "license": "Institutional press image; attribution required; source copyright retained",
     "licenseUrl": "https://www.eurekalert.org/multimedia/1010976",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image.",
     "additionalViews": [
@@ -5114,7 +5114,7 @@
         "sourceLabel": "David Baillot / UC San Diego Jacobs School of Engineering",
         "license": "Institutional press image; attribution required; source copyright retained",
         "licenseUrl": "https://www.eurekalert.org/multimedia/1010976",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image."
       },
@@ -5143,7 +5143,7 @@
         "sourceLabel": "Ramezani et al., Nature Nanotechnology (2024), Figure 1",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742260/",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original 100 µm and other panel-specific scale bars retained; do not scale the whole figure uniformly.",
         "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image.",
         "rightsStatus": "owner_requested_reference"
@@ -5175,7 +5175,7 @@
     "sourceLabel": "Chung et al., Neuron (2019), Figure 1",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "Original geometrical annotations and scale bars retained.",
     "geometryNote": "32/64-channel UCSF/LLNL research arrays; individual shanks carry 16 circular recording contacts.",
     "rightsStatus": "owner_requested_reference"
@@ -5205,7 +5205,7 @@
     "sourceLabel": "Bioness / StimRouter",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://stimrouter.com/en/physicians/",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Manufacturer lead photograph; no embedded ruler or confirmed hardware revision.",
     "rightsStatus": "owner_requested_reference",
@@ -5269,7 +5269,7 @@
     "sourceLabel": "Hatheway et al., Regional Anesthesia and Pain Medicine, Figure 4",
     "license": "CC BY-NC 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No embedded scale bar. The therapy disc is external; electrode leads and micro-IPGs are implanted.",
     "geometryNote": "Study-era PNS system, not a device-specific dimensional drawing or proof of interchangeability with every clearance revision."
   },
@@ -5298,7 +5298,7 @@
     "sourceLabel": "Boston Scientific",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://www.bostonscientific.com/en-US/medical-specialties/pain-management/wavewriter-alpha-scs.html",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "WaveWriter Alpha portfolio as pictured by the manufacturer; mixed system image, not all components are implanted.",
     "rightsStatus": "owner_requested_reference",
@@ -5328,7 +5328,7 @@
         "sourceLabel": "Boston Scientific, CoverEdge surgical lead product image",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://www.bostonscientific.com/gb/en/products/all-products/pain-medicine/spinal-cord-stimulation/surgical-spares/coveredge-/p/FP00000222",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "A compatible paddle lead option; not a claim that every WaveWriter system includes this paddle. No scale bar.",
         "rightsStatus": "owner_requested_reference"
@@ -5360,7 +5360,7 @@
     "sourceLabel": "Abbott",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://www.neuromodulation.abbott/int/en/healthcare-professionals/hcp-chronic-pain/recharge-free-scs.html",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Manufacturer Proclaim XR image; the lead is shown separately in the next view.",
     "rightsStatus": "owner_requested_reference",
@@ -5390,7 +5390,7 @@
         "sourceLabel": "Abbott, SCS Octrode Lead",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://www.neuromodulation.abbott/us/en/chronic-pain/how-neurostimulation-treats.html",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "Generic manufacturer Octrode contact illustration; exact pictured length and revision unspecified. Proclaim XR/Octrode compatibility is separately documented by Abbott.",
         "rightsStatus": "owner_requested_reference"
@@ -5422,7 +5422,7 @@
     "sourceLabel": "© Sonova AG / Advanced Bionics, HiRes-Ultra-3D-2",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://www.advancedbionics.com/com/en/home/about-ab/f/newsroom",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Manufacturer product visualization; not labelled as a photograph. Electrode variant and dimensions are not established by this media image.",
     "rightsStatus": "owner_requested_reference",
@@ -5452,7 +5452,7 @@
         "sourceLabel": "© Sonova AG / Advanced Bionics, HiRes-Ultra-3D-1",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://www.advancedbionics.com/com/en/home/about-ab/f/newsroom",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "Alternative view from the same official media archive; exact electrode variant is not specified.",
         "rightsStatus": "owner_requested_reference"
@@ -5562,7 +5562,7 @@
     "sourceLabel": "Liu Jingquan group / Shanghai Jiao Tong University (2024)",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://news.sjtu.edu.cn/jdzh/20240909/201670.html",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "2024 ACS Nano opto-electrophysiology nanotube probe with TIR layer; architecture schematic, not a device photograph.",
     "rightsStatus": "owner_requested_reference",
@@ -5592,7 +5592,7 @@
         "sourceLabel": "Liu Jingquan group / Shanghai Jiao Tong University (2024)",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://news.sjtu.edu.cn/jdzh/20240909/201670.html",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original per-panel microscopy scale bars retained; plots and diagrams use separate scales.",
         "geometryNote": "In vitro single-neuron/cell assay images; not evidence of chronic in vivo implantation.",
         "rightsStatus": "owner_requested_reference"
@@ -5624,7 +5624,7 @@
     "sourceLabel": "Du Zhiyuan and Liu Jingquan / Shanghai Jiao Tong University (2026)",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "100 nm scale bar retained in the lower-right SEM; the approximate 40 nm exposed-tip annotation applies only to that SEM.",
     "geometryNote": "Conference-specific INNP device; not the 2024 SJTU opto-electrophysiology probe.",
     "rightsStatus": "owner_requested_reference"
@@ -5654,7 +5654,7 @@
     "sourceLabel": "Wang Mingxu, Li Lianhui, Zhang Ting group / SINANO, CAS (2026)",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "Original panel-specific micrometre/millimetre scale bars retained; traces are electrophysiology, not physical outlines.",
     "geometryNote": "16-channel all-hydrogel research array in mice, from the 2026 Matter study.",
     "rightsStatus": "owner_requested_reference",
@@ -5684,7 +5684,7 @@
         "sourceLabel": "Wang Mingxu, Li Lianhui, Zhang Ting group / SINANO, CAS (2026)",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "Original microscopy scale bars retained; the figure contains multiple fibre sizes and cannot be scaled as one object.",
         "geometryNote": "Source reference only; no coordinates, outlines or manufacturing tolerances have been inferred from this image.",
         "rightsStatus": "owner_requested_reference"
@@ -5714,7 +5714,7 @@
         "sourceLabel": "Wang Mingxu, Li Lianhui, Zhang Ting group / SINANO, CAS (2026)",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://sinano.cas.cn/news/kyjz/202604/t20260429_8194590.html",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
         "geometryNote": "Concept illustration from the same 2026 Matter device; not a measured 3D model.",
         "rightsStatus": "owner_requested_reference"
@@ -5746,7 +5746,7 @@
     "sourceLabel": "SIAT / Chinese Academy of Sciences, Du Xuemin group (2026)",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://english.cas.cn/newsroom/research-news/202604/t20260413_1156086.shtml",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Schematic of the 2026 Advanced Materials FBI cuff; no calibrated device photograph or fabrication outline is claimed.",
     "rightsStatus": "owner_requested_reference"
@@ -5776,7 +5776,7 @@
     "sourceLabel": "Lu Yi group / SIAT and Shenzhen-Hong Kong Institute of Brain Science (2026)",
     "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
     "licenseUrl": "https://www.shibs.cn/news/detail-488",
-    "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "scaleDescription": "No calibrated scale bar is supplied in this image. Perspective and display size cannot establish exact geometry.",
     "geometryNote": "Advanced Functional Materials (2026) multimodal system; wearable physiological sensors are companion components, not implants.",
     "rightsStatus": "owner_requested_reference",
@@ -5806,7 +5806,7 @@
         "sourceLabel": "Lu Yi group / SIAT and Shenzhen-Hong Kong Institute of Brain Science (2026)",
         "license": "Source copyright retained; site-owner-requested noncommercial scholarly reference",
         "licenseUrl": "https://www.shibs.cn/news/detail-488",
-        "changes": "Original source image copied intact, byte for byte; labels, panels and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "scaleDescription": "No embedded calibrated scale bar. This surgical view documents placement and the flexible lead arrangement, not precise contact dimensions.",
         "geometryNote": "Preclinical primate electrode demonstration; human panels elsewhere in the paper concern wearable physiological sensing.",
         "rightsStatus": "owner_requested_reference"
@@ -6001,7 +6001,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://www.tsinghua.edu.cn/info/1175/109595.htm",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Early NEO system illustration (2024); not a dimensioned image of the 2026 approved electrode-kit variants.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "Perspective rendering; component dimensions cannot be measured from this image.",
@@ -6032,7 +6032,7 @@
         "rightsStatus": "licensed",
         "license": "CC BY-NC-ND 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "2024 feasibility-study NEO hardware, not independent verification of the 2026 marketed NEO-M kit.",
         "scaleDescription": "Original figure annotations and scale references retained.",
         "geometryNote": "Contact locations shown anatomically; placement drawings are schematic, not a manufacturing blueprint."
@@ -6065,7 +6065,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://www.pkufh.com/Html/News/Articles/60704.html",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "128-channel Beinao-1 hardware in the 2025 first-implant hospital account; not Beinao-2.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "The original image presents the array and system layout without a calibrated scale.",
@@ -6096,7 +6096,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://kw.beijing.gov.cn/ztzl/rdzt/xzsclkbj/yxzj/202411/t20241113_3940228.html",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "2024 Beinao-1 electrode exhibit; does not establish that every clinical revision has the same geometry.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "The display photograph lacks a scale bar and is unsuitable for precise contact measurement."
@@ -6129,7 +6129,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://otd.harvard.edu/news/soft-safer-brain-implants/",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2025 Fleuron probe photograph; channel count not specified by this photograph.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "Fingertip is contextual, not a calibrated scale; site dimensions come from the paper.",
@@ -6160,7 +6160,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Multiple research versions are shown and separately labeled in the source; do not combine them into one probe design.",
         "scaleDescription": "Source scale bars and panel annotations retained.",
         "geometryNote": "Microscopy panels C–F document physical traces, contacts and bonding; A–B are schematics."
@@ -6191,7 +6191,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Research implantation in ex vivo porcine brain and agarose phantom, not a chronic human implant photograph.",
         "scaleDescription": "Original 10 mm phantom and 3 cm MRI scale bars retained.",
         "geometryNote": "The phantom views show probe versus stylet geometry and post-retraction placement."
@@ -6224,7 +6224,7 @@
     "rightsStatus": "licensed",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Earlier 256-channel study system with external connection, not the fully implanted battery-equipped Triple-F.",
     "scaleDescription": "Source annotations retained; no calibrated contact-dimension scale established.",
     "geometryNote": "Anatomical array-placement images and system diagrams are source schematics, not isolated array photographs.",
@@ -6255,7 +6255,7 @@
         "rightsStatus": "licensed",
         "license": "CC BY 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Study electrode maps refer to the 256-channel external-connector system.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "Contact maps establish placement and grouping; they are not calibrated manufacturing drawings."
@@ -6288,7 +6288,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://en.nankai.edu.cn/2024/0914/c22796a550919/page.htm",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2024 preclinical system module; not a verified photograph of the 2025 human stent-electrode revision.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "This view documents the wireless module, not the intravascular contact geometry.",
@@ -6319,7 +6319,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://en.nankai.edu.cn/2024/0914/c22796a550919/page.htm",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Sheep preclinical sensor-removal experiment; not the current human device.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "Fluoroscopy documents vascular placement, but contact dimensions cannot be reconstructed from this image alone."
@@ -6352,7 +6352,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://news.sjtu.edu.cn/jdyw/20210713/155359.html",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "2021 domestic ABI prototype from the development team; not independent verification of the final marketed WH-01A housing revision.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "The receiver, lead and small paddle are visible; no scale bar is supplied for exact 16-contact measurements."
@@ -6383,7 +6383,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://neural.siat.ac.cn/index.php/news/164.shtml",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "60-channel NeuroWorm research fibre; not a human clinical device.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "The enlarged fibre is visible but the magnifying lens prevents calibrated dimension inference.",
@@ -6414,7 +6414,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://neural.siat.ac.cn/index.php/news/164.shtml",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Animal-research NeuroWorm microfibre platform.",
         "scaleDescription": "Source scale bars retained where provided.",
         "geometryNote": "Rolled thin-film geometry and longitudinal electrode layout are depicted; schematic panels are illustrative."
@@ -6447,7 +6447,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://bciflex.com/Technology",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Company platform photograph; the source does not identify the hardware revision or channel count as the LEAP study implant.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "This photograph is a platform reference and must not be used to derive LEAP electrode geometry.",
@@ -6478,7 +6478,7 @@
         "rightsStatus": "owner_requested_reference",
         "license": "Copyright retained by source; owner-requested noncommercial reference",
         "licenseUrl": "https://bciflex.com/Technology",
-        "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+        "changes": "Unmodified figure with original panels, labels and scale bars.",
         "versionNote": "Company electrode-technology image; exact LEAP contact count and revision not specified.",
         "scaleDescription": "No calibrated dimensional scale verified in this image.",
         "geometryNote": "No calibration scale or exact LEAP-version link is given by the source."
@@ -6511,7 +6511,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://news.fudan.edu.cn/2025/0923/c4a146761/page.htm",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Fudan three-in-one brain-spine interface rendering presented in September 2025; this is not an explanted hardware photograph.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "The electrode leads and spinal contact paddle are visible, but the perspective rendering has no calibrated scale."
@@ -6542,7 +6542,7 @@
     "rightsStatus": "owner_requested_reference",
     "license": "Copyright retained by source; owner-requested noncommercial reference",
     "licenseUrl": "https://bydrug.pharmcube.com/news/detail/3708156e08f5e184c0c071e71caaea0b",
-    "changes": "Original source image preserved byte for byte; all embedded panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "versionNote": "Second-generation WRS02, as identified by the original event-report caption; distinct from the 64-channel WRS01.",
     "scaleDescription": "No calibrated dimensional scale verified in this image.",
     "geometryNote": "This display photograph confirms the overall system appearance; it does not resolve individual contact geometry."
@@ -6640,7 +6640,7 @@
     "license": "Medtronic noncommercial educational website image license; no modifications",
     "licenseUrl": "https://www.medtronic.com/en-us/healthcare-professionals/specialties/neurology/therapies-procedures/deep-brain-stimulation/media-kit.html",
     "rightsStatus": "manufacturer_educational_license",
-    "changes": "Source copied intact, byte for byte; no image alteration.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Percept PC B35200 as printed on the case; not Percept RC. Source product image; photographic-versus-render production method not specified.",
     "scaleDescription": "No calibrated scale in this image.",
     "geometryNote": "IPG case and connector geometry only; the neural contact-bearing SenSight tip is shown separately.",
@@ -6671,7 +6671,7 @@
         "license": "Source copyright retained; site-owner-requested research reference",
         "licenseUrl": "https://www.medtronic.com/en-us/healthcare-professionals/products/neurological/deep-brain-stimulation/dbs-therapy-leads/sensight-directional-lead.html",
         "rightsStatus": "owner_requested_reference",
-        "changes": "Source copied intact, byte for byte; no image alteration.",
+        "changes": "Original image, unmodified.",
         "versionNote": "SenSight B33005/B33015 family. Illustration is enlarged for detail, not an image of legacy 3387 or 3389 leads.",
         "scaleDescription": "No calibrated scale in this image.",
         "geometryNote": "Ring and segmented contact surfaces, rounded tip and internal leads are visible; not a calibrated photograph."
@@ -6702,7 +6702,7 @@
         "license": "Source copyright retained; site-owner-requested research reference",
         "licenseUrl": "https://filecache.mediaroom.com/mr5mr_medtronic/182844/download/dbs-sensight-directional-lead-system-sell-sheet.pdf",
         "rightsStatus": "owner_requested_reference",
-        "changes": "Source copied intact, byte for byte; no image alteration.",
+        "changes": "Original image, unmodified.",
         "versionNote": "SenSight directional lead family; both spacing variants are explicitly labeled by the manufacturer.",
         "scaleDescription": "Dimension labels state 0.5 mm and 1.5 mm electrode spacing; images enlarged for detail and not to scale.",
         "geometryNote": "Contact segmentation and orientation marker are identified. Source PDF gives nominal spacing, not manufacturing tolerances."
@@ -6929,7 +6929,7 @@
     "license": "Medtronic media-kit copyright; source retained intact",
     "licenseUrl": "https://www.medtronic.com/en-us/healthcare-professionals/specialties/pain-management/therapies-procedures/spinal-cord-stimulation/media-kit.html",
     "rightsStatus": "owner_requested_reference",
-    "changes": "Source copied intact, byte for byte; no image alteration.",
+    "changes": "Original image, unmodified.",
     "versionNote": "Inceptiv source product image; not Intellis Pro or Inceptiv LT. Production method not specified.",
     "scaleDescription": "No calibrated scale in this image.",
     "geometryNote": "IPG case outline and connector-header geometry; this is not the neural contact-bearing lead.",
@@ -6960,7 +6960,7 @@
         "license": "Source copyright retained; site-owner-requested research reference",
         "licenseUrl": "https://www.medtronic.com/en-us/healthcare-professionals/products/neurological/spinal-cord-stimulation/mri-leads/vectris-surescan-surgical-lead.html",
         "rightsStatus": "owner_requested_reference",
-        "changes": "Source copied intact, byte for byte; no image alteration.",
+        "changes": "Original image, unmodified.",
         "versionNote": "Vectris compact eight-contact percutaneous lead. Current Medtronic product list explicitly lists compact leads 977 A 260/275/290 as compatible with Inceptiv closed-loop technology; this is not the surgical paddle lead.",
         "scaleDescription": "No calibrated scale in this image.",
         "geometryNote": "Contact-bearing cylindrical distal tip and lead body visible. Source art has no physical scale; consult the exact model's drawing for lengths."
@@ -7527,7 +7527,7 @@
         "license": "Source copyright retained; site-owner-requested research reference",
         "licenseUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11001790/",
         "rightsStatus": "owner_requested_reference",
-        "changes": "Source copied intact, byte for byte; no image alteration.",
+        "changes": "Original image, unmodified.",
         "versionNote": "Orion early-feasibility clinical device. Source identifies this as the Orion device during surgery; not the early conceptual render reproduced elsewhere in the same paper.",
         "scaleDescription": "No calibrated scale in this image.",
         "geometryNote": "Actual implant packaging, lead transition and surgical context visible. Most cortical array contacts cannot be resolved at this angle; the separate primary-study layout is needed for geometric reconstruction."
@@ -7706,7 +7706,7 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 1772,
       "height": 368
@@ -7735,7 +7735,7 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 1535,
       "height": 1189
@@ -7764,7 +7764,7 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 2000,
       "height": 1547
@@ -7793,7 +7793,7 @@
     "thumbnailHeight": 905,
     "sourceAssetUrl": "https://www.frontiersin.org/files/Articles/71276/xml-images/fncir-08-00004-g0001.webp",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 945,
       "height": 905
@@ -7822,7 +7822,7 @@
     "thumbnailHeight": 1502,
     "sourceAssetUrl": "https://www.frontiersin.org/files/Articles/1346696/xml-images/fnmol-17-1346696-g004.webp",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 1535,
       "height": 1502
@@ -7851,7 +7851,7 @@
     "thumbnailHeight": 524,
     "sourceAssetUrl": "https://media.springernature.com/lw685/springer-static/image/art%3A10.1038%2Fs41531-019-0105-5/MediaObjects/41531_2019_105_Fig4_HTML.png",
     "rightsStatus": "publisher_cc_by",
-    "changes": "Original complete research figure copied byte for byte to local storage; no crop, resizing or re-encoding. Original panels, annotations and scale bars retained.",
+    "changes": "Unmodified figure with original panels, labels and scale bars.",
     "sourceDimensions": {
       "width": 685,
       "height": 524
@@ -7880,7 +7880,7 @@
     "thumbnailHeight": 467,
     "sourceAssetUrl": "https://mediasvc.eurekalert.org/Api/v1/Multimedia/b80870fb-635f-49aa-92b5-ca44b0ee3d68/Rendition/low-res/Content/Public",
     "rightsStatus": "publisher_cc_by_nc_nd",
-    "changes": "Original source photograph copied byte for byte to local storage; no crop, resizing or re-encoding. Source credit retained.",
+    "changes": "Original photograph, unmodified.",
     "sourceDimensions": {
       "width": 700,
       "height": 467
@@ -7908,7 +7908,7 @@
     "license": "Project-specific editorial reuse with photographer credit",
     "licenseUrl": "https://idw-online.de/de/image?id=413193&size=screen",
     "rightsStatus": "editorial_research_reporting",
-    "changes": "Original source photograph copied byte for byte to local storage; no crop, resizing or re-encoding. Source credit retained.",
+    "changes": "Original photograph, unmodified.",
     "versionNote": "2025 TUM clinical implantation using four 64-channel Utah microelectrode arrays, not a close-up photograph of the implant. Permitted for reporting on this research project.",
     "sourceDimensions": {
       "width": 1920,

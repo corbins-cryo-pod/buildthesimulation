@@ -1,6 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import SimHero from '../../../components/SimHero.jsx';
+import LabHeading from '../../../components/laboratory/LabHeading.jsx';
 import { PRESETS } from '../../../lib/designer/catalog.js';
 import { LAYOUTS, LAYOUT_NOTES } from '../../../lib/designer/patterns.js';
 import { geometry } from '../../../lib/designer/device.js';
@@ -42,8 +42,7 @@ const papers = [
 ---
 <Layout pageTitle="Interface design guide" wide={true} compactHeader={true}
   description="An illustrated guide to drawing electrode arrays, comparing routes, inspecting multi-layer probes and exporting SVG, DXF and GDSII mask sets.">
-  <SimHero kicker="Design & microfabrication / Field manual" title="Interface design guide"
-    intro="Follow a contact from its opening to its connector pad, then check what each mask will contain."
+  <LabHeading title="Interface design guide"
     links={[{href:home,label:'Open designer'}]}/>
   <div class="manual">
     <nav aria-label="Guide contents">
@@ -212,9 +211,6 @@ E2,200,0,rectangle,40,60,0</pre>
   nav a {display:flex;gap:12px;align-items:center;font-size:15px;padding:10px 0;text-decoration:none;border-top:1px solid var(--accent);}
   nav a:hover {background:var(--panelStrong);}
   nav span,.examples span,.sources span {font:12px var(--font-heading);color:var(--muted);}
-  :global(body:has(.manual) .sim-hero-links a span) {display:none;}
-  :global(body:has(.manual) .sim-hero-links a::after) {content:"→";font:16px var(--font-body);}
-  :global(body:has(.manual) .sim-hero-intro) {text-align:left;}
   .manual a.return {display:inline-block;text-decoration:none;background:var(--ink);color:var(--paper);padding:10px 14px;margin-top:10px;}
   .manual a.return:hover {background:var(--muted);}
   article {min-width:0;counter-reset:number;}

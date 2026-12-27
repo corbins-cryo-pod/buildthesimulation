@@ -18,7 +18,7 @@ draft: false
 
 # Zhejiang University: Chinese handwriting trajectory decoding, 2025
 
-The State Key Laboratory of Brain-Computer Intelligence at Zhejiang University (Wang Yueming and Hao Yaoyao, co-corresponding authors; Xu Guangxiang, first author) decoded attempted handwriting of Chinese characters from intracortical signals. The study is in Advanced Science (DOI 10.1002/advs.202505492) and was a finalist for the 2025 International BCI Award. This entry rests on the university's English summary page (16 October 2025); the paper was not read.
+The State Key Laboratory of Brain-Computer Intelligence at Zhejiang University (Wang Yueming and Hao Yaoyao, co-corresponding authors; Xu Guangxiang, first author) decoded attempted handwriting of Chinese characters from intracortical signals. The study is in Advanced Science (DOI 10.1002/advs.202505492) and was a finalist for the 2025 International BCI Award. The figures below come from the university’s English summary of 16 October 2025. They remain unverified against the full paper.
 
 ## Participant and hardware
 

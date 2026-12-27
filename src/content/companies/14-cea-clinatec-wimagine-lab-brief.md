@@ -30,14 +30,14 @@ A summary writeup (with links out to more coverage) describes:
 
 (That page links to BBC coverage.)
 
-### Why it matters
+### Exoskeleton control
 
-Even if the system is not a near-term product, it demonstrates:
+The demonstration illustrates three aspects of assisted movement.
 - feasibility of high-level whole-body assistive control
 - the importance of decoder training + interface design
 - the practical realities (weight, balance, safety harness) that separate demos from products
 
-### What to watch
+### Open questions
 
 1) *Peer-reviewed publications* describing the implanted system and decoding pipeline
 2) *Transition from lab prototype → usable assistive device*

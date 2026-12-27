@@ -27,7 +27,7 @@ Results are from one participant in a proof-of-concept study, as the authors des
 
 ## Not public or not verified
 
-Current studies, participants and funding beyond the NIH and VA statement in the paper were not read here.
+The paper names NIH and VA support. Current studies, participants and other funding remain unverified.
 
 ## Primary sources
 

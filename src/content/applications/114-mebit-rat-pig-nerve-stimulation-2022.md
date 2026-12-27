@@ -21,7 +21,7 @@ The 2022 paper tests [magnetoelectric ME-BIT hardware](/devices/113-mebit-magnet
 
 ## Cohort scopes and conflict
 
-Results and the reporting summary say two rats supplied the demonstrated stimulation evidence. Methods says stimulation was confirmed in three male Long-Evans rats, 300-400 g. The fetched sources do not resolve that difference; no animal count is silently selected as universal.
+Results and the reporting summary say two rats supplied the demonstrated stimulation evidence. Methods says stimulation was confirmed in three male Long-Evans rats, 300-400 g. The discrepancy remains unresolved.
 
 Pig Methods describes eight female Yorkshire pigs, 35-45 kg. The reporting summary says data are shown for one pig and additional animals were pilots. Femoral and segmental stimulation are repetitions within that pig, not eight independent outcome datasets. No blinding was used and the summary reports no data exclusions.
 

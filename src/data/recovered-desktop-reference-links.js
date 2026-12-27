@@ -3872,7 +3872,7 @@ export const RECOVERED_LINK_ONLY_REFERENCES = Object.freeze({
         "title": "Leica LMD6 / LMD7 User Manual",
         "publisher": "Leica Microsystems",
         "url": "https://opti-tech.ca/assets/literature/manuals/Leica-LMD6-LMD7-User-Manual.pdf",
-        "scope": "Leica original hardware user manual listed by the Leica equipment dealer and used for the revised LMD7 physical reference. Shared with the separate LMD6; commercial archive cover revision and end-to-end PDF completeness were not independently read in this pass.",
+        "scope": "Leica original hardware user manual listed by the Leica equipment dealer and used for the revised LMD7 physical reference. The LMD6 shares this manual. The archived cover revision and completeness of the PDF remain unverified.",
         "render": "link-only",
         "modelCoverage": "includes-model",
         "configurationCoverage": "model-variants",

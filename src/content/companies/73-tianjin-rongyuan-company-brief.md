@@ -20,7 +20,7 @@ draft: false
 
 ### Device entries
 
-- [Nankai / Rongyuan interventional (stent-electrode) BCI](/devices/189-nankai-rongyuan-interventional-bci/). Electrode geometry is not published in the sources read; the Stentrode is a different system.
+- [Nankai / Rongyuan interventional (stent-electrode) BCI](/devices/189-nankai-rongyuan-interventional-bci/). Electrode geometry is not published in the cited sources; the Stentrode is a different system.
 
 ### Trial schedule
 

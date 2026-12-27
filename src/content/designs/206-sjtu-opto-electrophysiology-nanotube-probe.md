@@ -19,7 +19,7 @@ draft: false
 
 # SJTU opto-electrophysiology nanotube probe
 
-A single-neuron probe that stimulates with light and records electrical signals from the same nanometer-scale tip. From Liu Jingquan's team at Shanghai Jiao Tong University. Paper: "An opto-electrophysiology neural probe with photoelectric artifact-free for advanced single-neuron analysis", ACS Nano 2024, DOI 10.1021/acsnano.4c07379 (PMID 39193830). The source is SJTU's Chinese release of 7 September 2024. The paper text was not read, so dimensions and impedance are blank. The tests were on cultured mouse hippocampal neuron cell lines, not in a living animal.
+A single-neuron probe that stimulates with light and records electrical signals from the same nanometer-scale tip. From Liu Jingquan's team at Shanghai Jiao Tong University. Paper: "An opto-electrophysiology neural probe with photoelectric artifact-free for advanced single-neuron analysis", ACS Nano 2024, DOI 10.1021/acsnano.4c07379 (PMID 39193830). The source is SJTU's Chinese release of 7 September 2024. Dimensions and impedance remain unverified against the full paper. The tests were on cultured mouse hippocampal neuron cell lines, not in a living animal.
 
 ## Identity
 

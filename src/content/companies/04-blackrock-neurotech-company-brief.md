@@ -4,7 +4,7 @@ order: 4
 pubDate: 2026-02-02
 updatedDate: 2026-11-28
 lastVerified: 2026-11-28
-description: "Blackrock Neurotech’s Utah Array / NeuroPort ecosystem and clinical ambitions (MoveAgain): what it is, why it matters, and what’s public about the company."
+description: "Blackrock Neurotech’s Utah Array and NeuroPort systems, human research and the MoveAgain clinical program."
 region: "American"
 kind: "Company"
 sizeRank: 2

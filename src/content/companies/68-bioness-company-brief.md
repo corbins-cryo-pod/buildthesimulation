@@ -28,7 +28,7 @@ Bioness made the StimRouter peripheral nerve stimulation system. Bioventus acqui
 
 ## Not public or not verified
 
-- Not found in the sources read: Bioness's current corporate status inside Bioventus, and StimRouter sales after 2021.
+- Not found in the cited sources: Bioness's current corporate status inside Bioventus, and StimRouter sales after 2021.
 
 ## Primary sources
 
@@ -38,7 +38,3 @@ Bioness made the StimRouter peripheral nerve stimulation system. Bioventus acqui
 ### Device entries
 
 - [Bioness StimRouter PNS](/devices/173-bioness-stimrouter-pns/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

@@ -57,7 +57,7 @@ Multiple outlets report this as FDA *510(k) clearance* and note a commercially-c
 Primary regulatory document (510(k) letter/summary PDF):
 - FDA 510(k) document (K242618): <https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf>
 
-### Why this approach is interesting (and what to watch)
+### Design tradeoffs
 
 ### 1) Minimally invasive doesn’t mean “easy,” but it changes the risk profile
 A surface array avoids penetrating tissue and may reduce certain risks (e.g., insertion trauma), but it still lives in a surgical environment with constraints around stability, infection, and long-term biocompatibility.

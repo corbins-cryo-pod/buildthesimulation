@@ -67,7 +67,7 @@ A research probe system from the State Key Laboratory of Transducer Technology, 
 
 ## Limits
 
-Mouse only. Supplementary figures were not read. Sensor sensitivity values and in vivo vessel-warning statistics are in figures not reproduced here.
+Mouse only. Supplementary figures remain unverified. Sensor sensitivity values and in vivo vessel-warning statistics are in figures not reproduced here.
 
 ## References
 

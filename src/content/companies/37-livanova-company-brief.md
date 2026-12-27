@@ -23,11 +23,11 @@ LivaNova USA, Inc. is the applicant listed on the FDA premarket approval record 
 
 ## Financials (company-reported)
 
-- Full-year 2025 revenue was $1.39 billion, up 10.7% as reported. This is total company revenue; the neuromodulation share was not read here.
+- Full-year 2025 revenue was $1.39 billion, up 10.7% as reported. The figure covers the entire company.
 
 ## Not public or not verified
 
-- Headcount and the neuromodulation segment revenue were not read from a primary source here.
+- Headcount and neuromodulation revenue remain unverified.
 
 ## Primary sources
 

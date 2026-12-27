@@ -20,7 +20,7 @@ draft: false
 
 # SJTU implantable nanoscale neural probe (INNP)
 
-A penetrating probe small enough to enter a single neuron in the living brain and record from inside it, rather than from outside as microelectrodes do. From Liu Jingquan's team at the National Key Laboratory of Micro/Nano Fabrication Technology, Shanghai Jiao Tong University; first author Du Zhiyuan. Paper: "Implantable Nanoscale Neural Probe for Single-Neuron Intracellular Electrophysiological Analysis In Vivo", IEEE MEMS 2026 (Salzburg, 25 to 29 January 2026), outstanding student paper award. The source is SJTU's Chinese news release of 6 February 2026. The conference paper was not read, so materials, fabrication steps and impedance are blank.
+A penetrating probe small enough to enter a single neuron in the living brain and record from inside it, rather than from outside as microelectrodes do. From Liu Jingquan's team at the National Key Laboratory of Micro/Nano Fabrication Technology, Shanghai Jiao Tong University; first author Du Zhiyuan. Paper: "Implantable Nanoscale Neural Probe for Single-Neuron Intracellular Electrophysiological Analysis In Vivo", IEEE MEMS 2026 (Salzburg, 25 to 29 January 2026), outstanding student paper award. The source is SJTU's Chinese news release of 6 February 2026. Materials, fabrication steps and impedance remain unverified against the conference paper.
 
 ## Identity
 

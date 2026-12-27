@@ -65,7 +65,7 @@ The study acquired µECoG at 4 kHz. This is distinct from the high-gamma band us
 
 ## Limits
 
-Human follow-up is days, not months. Participant numbers beyond the quoted sessions and supplementary figures were not read. The "comparable to intracortical" language is the authors' framing.
+Human follow-up spans days. Participant counts beyond the cited sessions and supplementary figures remain unverified. The "comparable to intracortical" language is the authors' framing.
 
 ## References
 

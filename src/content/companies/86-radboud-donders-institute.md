@@ -46,7 +46,7 @@ The Utrecht NeuroProsthesis study of two people with locked-in syndrome (subdura
 
 ## Not public or not verified
 
-A Donders-owned implant geometry, electrode specifications, a Donders-branded device, array manufacturer for the 2023 speech study, regulatory pathway and funding beyond the NWO Gravitation grant were not found in the sources read.
+A Donders-owned implant geometry, electrode specifications, a Donders-branded device, array manufacturer for the 2023 speech study, regulatory pathway and funding beyond the NWO Gravitation grant were not found in the cited sources.
 
 ## Primary sources
 

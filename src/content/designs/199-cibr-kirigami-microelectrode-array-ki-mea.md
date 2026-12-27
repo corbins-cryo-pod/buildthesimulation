@@ -20,7 +20,7 @@ draft: false
 
 # CIBR kirigami microelectrode array (ki-MEA)
 
-A penetrating electrode array for non-human primate brain whose wires and interconnects are cut in a kirigami pattern and stretch into helical springs during implantation, so they can follow the large pulsation and displacement of a primate brain. It comes from Fang Ying's laboratory at the Chinese Institute for Brain Research, Beijing (CIBR), with the National Center for Nanoscience and Technology (NCNST), Hunan University and the Institute of Psychology, CAS. Published 5 February 2026 in Nature Electronics, DOI 10.1038/s41928-025-01560-6. The source here is CIBR's Chinese release of 5 February 2026; the paper text was not read, so wafer process, materials and site dimensions are blank.
+A penetrating electrode array for non-human primate brain whose wires and interconnects are cut in a kirigami pattern and stretch into helical springs during implantation, so they can follow the large pulsation and displacement of a primate brain. It comes from Fang Ying's laboratory at the Chinese Institute for Brain Research, Beijing (CIBR), with the National Center for Nanoscience and Technology (NCNST), Hunan University and the Institute of Psychology, CAS. Published 5 February 2026 in Nature Electronics, DOI 10.1038/s41928-025-01560-6. The source here is CIBR's Chinese release of 5 February 2026; wafer process, materials and site dimensions remain unverified against the full paper.
 
 ## Identity
 

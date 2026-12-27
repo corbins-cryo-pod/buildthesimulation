@@ -119,7 +119,7 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 | Indications | Chronic pain (the Medtronic announcement states treatment of chronic pain); the FDA record read does not list the indication text [2] |
 | Trials and registries | NCT05177354 (Closed-Loop study): multicenter, prospective, single-arm with in-clinic randomized crossover testing (closed loop on vs off), completed [6] |
 | Primary outcomes | Primary endpoint met: 89.3% of the primary analysis set (n=28) reported reduced overstimulation with closed loop vs open loop at 1 month (p<0.001); 86% of low-back/leg pain subjects (n=51) had at least 50% pain reduction at 3 months; at 12 months 78% (n=36) had at least 50% pain relief, pain intensity down 60 mm from baseline and stable; overstimulation median 0.4 (closed loop) vs 3.0 (open loop) [7][8]. DTM waveform: 84% responder rate at 12 months in a multicenter open-label randomized trial (Fishman 2021, Pain Practice). This is a waveform result, not a closed-loop result [2] |
-| Key limitations | The PMA SSED was not read; clinical rows come from the peer-reviewed Closed-Loop study reports (Australian sites; sponsor Medtronic; several authors are Medtronic employees). Single-arm design; the crossover comparison was in-clinic and short-term. Statements about size, MRI and market rank are Medtronic announcement claims [1][2][7][8] |
+| Key limitations | Clinical rows exclude the PMA SSED and draw on the peer-reviewed Closed-Loop study reports (Australian sites; sponsor Medtronic; several authors are Medtronic employees). Single-arm design; the crossover comparison was in-clinic and short-term. Statements about size, MRI and market rank are Medtronic announcement claims [1][2][7][8] |
 
 ## Engineering tradeoffs
 

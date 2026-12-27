@@ -1,4 +1,4 @@
-import SimHero from './SimHero.jsx';
+import LabHeading from './laboratory/LabHeading.jsx';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, MODEL_VERSION, PRESETS, normalizeSettings, presetSettings, serializeExperiment, parseExperiment } from '../lib/cochlear/config.js';
 import { createGeometry, greenwoodHz } from '../lib/cochlear/geometry.js';
@@ -197,10 +197,8 @@ export default function CochlearLaboratory() {
   const traceSeries = fiber?.response ? ['Peripheral node', 'Soma', 'Distal axon'].map((label, index) => ({ label, values: fiber.response.membraneMv[index], color: ['var(--coch-blue)', 'var(--coch-brass)', 'var(--coch-red)'][index] })) : [];
   const computedSettings = result?.settings ?? draftScene.settings;
   return <div class="coch-lab" data-model-version={MODEL_VERSION} data-coch-status={busy || (result ? 'complete' : 'ready')}>
-    <SimHero
-      kicker="Cochlear Implant Laboratory / Electrical experiments"
+    <LabHeading
       title="Processor & active nerve"
-      intro="Turn sound into electrode pulses and compare which modeled auditory nerve fibers fire under different coding strategies."
       links={[
         { href: '/simulations/cochlear-implant/', label: 'Cochlear Implant Laboratory' },
         { href: '#coch-anatomy-title', label: 'Anatomy & implant references' },

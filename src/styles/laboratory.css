@@ -152,3 +152,19 @@ html[data-theme="dark"] .laboratory {
   .lab-index { position: static }
   .laboratory :where([id],a,summary,button,input,select,[tabindex]) { scroll-margin-top: 8px }
 }
+
+/* Use the chapter heading without styling the instruments below it. */
+.lab-heading-block { container-type: inline-size; margin-bottom: 16px; border-bottom: 1px solid var(--rule) }
+.lab-heading-block .lab-title { gap: 6px 22px; padding: 16px 0 12px }
+.lab-heading-block .lab-title h1.brief-name {
+  font-size: clamp(40px,7.3cqw,88px); margin: 0; line-height: 1.02 !important;
+  text-align: left; font-weight: 400; text-wrap: balance;
+}
+.lab-heading-block .lab-references { gap: 3px 20px }
+.lab-heading-block .lab-references > a { box-shadow: none; text-transform: none; letter-spacing: normal !important }
+.lab-heading-block .lab-specimen { margin: 0 0 14px; color: var(--muted); font-size: 16px }
+.lab-heading-block .lab-sections-nav { border-top: var(--lab-hair); border-bottom: none; padding: 8px 0 }
+.lab-heading-block [aria-current=page] { font-weight: bold }
+@container (max-width: 620px) {
+  .lab-heading-block .lab-title h1.brief-name { font-size: clamp(36px,11.6cqw,62px) }
+}

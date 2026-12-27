@@ -36,7 +36,7 @@ Per the company's technology page: Forest 1 is a wearable functional ultrasound 
 
 Arbor's first human study is underway with the Barking, Havering and Redbridge University Hospitals NHS Trust and the University of Plymouth, funded by a £6.5 million award from ARIA (Advanced Research and Invention Agency) within its £69 million Precision Neurotechnologies programme. <https://www.bhrhospitals.nhs.uk/news/65m-award-brain-changer-4960/> The study runs three and a half years from March 2025 and will recruit up to 30 participants with prior craniectomies; the device is placed on the skin at the skull-defect site. Objectives are the safety and tolerability of Forest 1 plus measuring and modulating brain activity to develop a predictive model of affective (mood-related) brain states, led by Aimun Jamjoom (BHR) with Elsa Fouragnan (Plymouth) as co-investigator. <https://www.plymouth.ac.uk/research/psychology/brain-research-and-imaging-centre/transcranial-ultrasound-stimulation/next-generation-brain-machine-interface-for-whole-brain-input-output> <https://aria.org.uk/insights/2025/funding-world-leading-research-into-new-neurotechnologies>
 
-### What to watch
+### Open questions
 
 1. First published human fUSI results from the UK study - the test of the predict-and-treat thesis.
 2. The planned bidirectional version: whether adding focused-ultrasound neuromodulation closes the loop from measurement to intervention.

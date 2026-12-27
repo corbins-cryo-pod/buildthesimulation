@@ -27,7 +27,7 @@ Results are from two participants with very different decoding accuracy (79% and
 
 ## Not public or not verified
 
-Array manufacturer, regulatory pathway, funding and other participants were not read from the source used here.
+The array manufacturer, regulatory pathway, funding and any additional participants remain unverified.
 
 ## Primary sources
 

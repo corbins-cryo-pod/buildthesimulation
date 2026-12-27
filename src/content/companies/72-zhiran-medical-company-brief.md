@@ -30,4 +30,4 @@ A separate May 21 company announcement says its intracranial deep electrode ente
 
 ### Limits
 
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. The financing amount is company-reported; headcount and corporate structure beyond the cited sources are not covered.
+The company reported the financing amount. Headcount and ownership details remain unverified.

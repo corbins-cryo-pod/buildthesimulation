@@ -126,7 +126,7 @@ The [Rice University, Robinson lab](/companies/43-rice-magnetoelectric-bioelectr
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Fully implanted, no exposed headstage; no genetic modification needed [1] |
-| Limitations | Lead-containing PZT; 7 W drive; supplement geometry not readable in this pass [1] |
+| Limitations | Lead-containing PZT; 7 W drive; dimensions in the supplement remain unverified [1] |
 | Scaling constraints |  |
 
 ## Package and output
@@ -159,4 +159,4 @@ The open 3D component plate separates the two documented film footprints from th
 
 ## References
 
-1. [Singer and colleagues, Neuron 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/): Table 1, Figure 5, two-film circuit, place-preference implant design, surgery and Discussion. Exact supplement-only geometry is omitted because the PDF download was not readable.
+1. [Singer and colleagues, Neuron 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7818389/): Table 1, Figure 5, two-film circuit, place-preference implant design, surgery and Discussion. Dimensions reported only in the supplement could not be verified.

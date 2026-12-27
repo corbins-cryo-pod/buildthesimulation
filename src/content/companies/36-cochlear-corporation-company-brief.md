@@ -27,7 +27,7 @@ Cochlear Limited (Sydney, Australia) is a public cochlear implant maker.
 
 ## Not public or not verified
 
-- Headcount and the revenue split between ABI and cochlear implants were not read here; the ABI is a small part of the business and is not reported separately.
+- Headcount is unverified. The company does not break out ABI revenue separately from cochlear implants.
 
 ## Primary sources
 

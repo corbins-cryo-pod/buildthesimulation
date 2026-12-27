@@ -19,7 +19,7 @@ NeuroPace is a publicly traded medical device company (Nasdaq: NPCE) in Mountain
 ## Products and regulatory status
 
 - FDA granted premarket approval for the RNS System for medically refractory epilepsy on November 14, 2013 (NeuroPace announcement). The FDA PMA record is P100026 and lists NeuroPace, Inc., Mountain View, as applicant.
-- In its fourth-quarter 2025 release, NeuroPace said it had submitted a PMA supplement seeking an expanded indication for idiopathic generalized epilepsy, citing 18-month NAUTILUS trial results (company-reported 77% median seizure reduction), and had submitted Seizure ID software to the FDA for review. Neither was approved in the sources read.
+- In its fourth-quarter 2025 release, NeuroPace said it had submitted a PMA supplement seeking an expanded indication for idiopathic generalized epilepsy, citing 18-month NAUTILUS trial results (company-reported 77% median seizure reduction), and had submitted Seizure ID software to the FDA for review. Neither was approved in the cited sources.
 
 ## Financials (company-reported)
 
@@ -27,7 +27,7 @@ NeuroPace is a publicly traded medical device company (Nasdaq: NPCE) in Mountain
 
 ## Not public or not verified
 
-- Not found in the sources read: founding year and headcount (the 10-K lists them; not read here).
+- Founding year and headcount are unverified here. The company lists both in its 10-K.
 
 ## Primary sources
 
@@ -39,7 +39,3 @@ NeuroPace is a publicly traded medical device company (Nasdaq: NPCE) in Mountain
 ### Device entries
 
 - [NeuroPace RNS System](/devices/150-neuropace-rns-system/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

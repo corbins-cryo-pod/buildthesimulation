@@ -26,13 +26,13 @@ It is best understood as an *infrastructure-layer* company in neurotechnology: i
 - *Headquarters:* Ann Arbor, Michigan, USA
 - *Scope:* neural probes, array systems, accessories, and electrophysiology workflow tooling
 
-### What they are building (technical)
+### Device design
 NeuroNexus offers configurable probe and array families for extracellular recording/stimulation, including silicon-based shank arrays and related instrumentation/accessories. Public materials also describe product lines with varying channel counts and form factors for acute/chronic studies.
 
 ### Where NeuroNexus sits in the BCI landscape
 NeuroNexus generally is *not* positioned as a direct end-user BCI product company. Instead, it provides key hardware used by laboratories and translational teams building and testing next-generation interfaces.
 
-### What to watch
+### Open questions
 - long-term competitiveness vs newer high-density probe ecosystems
 - expansion of chronic/translation-focused offerings
 - ecosystem integration with broader decoding and closed-loop stacks

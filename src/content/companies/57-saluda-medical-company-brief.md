@@ -14,7 +14,7 @@ lon: 151.1855
 tags: ["company","other","device maker"]
 draft: false
 ---
-Saluda Medical makes the Evoke closed-loop spinal cord stimulation system for chronic pain. The FDA record lists the applicant in Artarmon, New South Wales, Australia; the company's January 2025 financing release is datelined Minneapolis, Minnesota. Which is the operating headquarters is not stated in the sources read.
+Saluda Medical makes the Evoke closed-loop spinal cord stimulation system for chronic pain. The FDA record lists the applicant in Artarmon, New South Wales, Australia; the company's January 2025 financing release is datelined Minneapolis, Minnesota. Which is the operating headquarters is not stated in the cited sources.
 
 ## Products and regulatory status
 
@@ -24,11 +24,11 @@ Saluda Medical makes the Evoke closed-loop spinal cord stimulation system for ch
 ## Funding and ownership
 
 - January 10, 2025: closed a $100 million financing led by existing investor Redmile Group, with Wellington Management, TPG Life Sciences Innovation, Fidelity, Action Potential Venture Capital and T. Rowe Price advised funds, plus new investor Piper Heartland Healthcare Capital. Proceeds are for commercializing Evoke (company release).
-- Earlier: a AU$53 million Series D announced in May 2017 (PR Newswire headline; terms not read here).
+- Earlier: a AU$53 million Series D announced in May 2017 (PR Newswire headline only, terms unverified).
 
 ## Not public or not verified
 
-- Revenue, headcount and founding year are not stated in the sources read.
+- Revenue, headcount and founding year are not stated in the cited sources.
 
 ## Primary sources
 
@@ -39,7 +39,3 @@ Saluda Medical makes the Evoke closed-loop spinal cord stimulation system for ch
 ### Device entries
 
 - [Saluda Evoke closed-loop SCS](/devices/156-saluda-evoke-closed-loop-scs/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

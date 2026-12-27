@@ -35,7 +35,7 @@ This is a concrete example of Europe pushing back into invasive BCI with a tight
 - decoding / AI
 - robotics
 
-### What to watch
+### Open questions
 
 1) *Published data* (signal characteristics, control metrics)
 2) *How they define “success”* (cursor control vs functional robotic manipulation)

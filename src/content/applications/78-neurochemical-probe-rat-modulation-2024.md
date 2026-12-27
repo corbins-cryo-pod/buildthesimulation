@@ -32,7 +32,7 @@ The paper reports 16-channel recording at 25 kHz. A 2 Hz, 0.5 V-amplitude sine w
 - Glutamate-loaded coatings increased spike rates.
 - Non-drug-loaded PEDOT/nanoparticle coatings were the negative control and showed no significant change compared with no stimulation.
 
-Figure 5 reports inhibition lasting two seconds after release and excitation lasting one second. Its n = 92 is not presented here as 92 animals. The paper's animal total is not clearly established by the passages used for this entry. Sorted units with signal-to-noise ratio above four were included in spike-rate analysis.
+Figure 5 reports inhibition lasting two seconds after release and excitation lasting one second. The cited passages do not establish the total number of animals. The reported n = 92 should not be interpreted as an animal count. Sorted units with signal-to-noise ratio above four were included in spike-rate analysis.
 
 ## What remains unproven
 

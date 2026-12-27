@@ -52,4 +52,4 @@ The authors proposed wireless implantable systems to replace connectors, control
 - Barrese JC, Rao N, Paroo K, Triebwasser C, Vargas-Irwin C, Franquemont L, Donoghue JP. [Failure mode analysis of silicon-based intracortical microelectrode arrays in non-human primates](https://pubmed.ncbi.nlm.nih.gov/24216311/). Journal of Neural Engineering 10:066014, 2013. Primary abstract and listed affiliations.
 - [Publisher record and abstract](https://iopscience.iop.org/article/10.1088/1741-2560/10/6/066014). DOI 10.1088/1741-2560/10/6/066014.
 
-The full PMC text was not available in the source fetch used for this entry. Detailed per-array histories and figures are not reconstructed from the abstract.
+Only the abstract was available for review. Individual array histories and figures are omitted.

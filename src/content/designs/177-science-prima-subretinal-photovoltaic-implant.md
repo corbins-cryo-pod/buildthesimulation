@@ -118,7 +118,7 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 | Field | Value and source scope |
 | --- | --- |
 | Human subjects | PRIMAvera: 38 participants implanted, 17 sites in 5 European countries; 32 reached 12 months; mean age 78.9; an earlier feasibility trial had 5 participants [1] |
-| Preclinical cohort | The paper cites pre-clinical rat work on subretinal flat and pillar arrays and on retinal response to photovoltaic stimulation (its references 18 to 20); cohort sizes not read here [1] |
+| Preclinical cohort | The paper cites pre-clinical rat work on subretinal flat and pillar arrays and on retinal response to photovoltaic stimulation (its references 18 to 20); cohort sizes unverified [1] |
 | Follow-up duration | 12 months [1] |
 | Indications | Geographic atrophy from AMD, age 60 or older, visual acuity logMAR 1.2 or worse, fovea-involving atrophy larger than 2.4 mm [1] |
 | Trials and registries | NCT04676854 PRIMAvera: open-label, baseline-controlled, single-arm, multicenter. Published online October 20, 2025; N Engl J Med 394(3):232-242, January 15, 2026 [1] |

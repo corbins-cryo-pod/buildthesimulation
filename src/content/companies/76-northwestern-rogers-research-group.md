@@ -35,7 +35,7 @@ The three cataloged sheets are academic research devices, not products. The grou
 
 ## Not public or not verified
 
-Group size, funding and any clinical program are not stated in the sources used here.
+Group size, funding and any clinical program are not stated in the cited sources.
 
 ## Primary sources
 

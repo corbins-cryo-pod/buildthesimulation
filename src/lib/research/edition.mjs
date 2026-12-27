@@ -17,7 +17,17 @@ export const revision = between(",SHA='", "',hub=");
 export const repo = 'https://github.com/corbins-cryo-pod/buildthesimulation';
 export const sourceZip = repo + '/archive/' + revision + '.zip';
 export const sources = JSON.parse(between(',FILES=', ',CAT='));
-export const archive = JSON.parse(between(',CAT=', ',REBUILD='));
+// Keep the offline guide and its GitHub snapshot intact. The live edition
+// serves the two edited research trees with their own checksums.
+const datedArchive = JSON.parse(between(',CAT=', ',REBUILD='));
+const live = JSON.parse(readFileSync('public/simulations/neuron-selectivity/methods/manifest.json', 'utf8'));
+export const currentTrees = ['Control-Tree-02.html', 'Neural-Control-Tree.html'];
+export const archive = datedArchive.map(item => {
+  if (!currentTrees.includes(item.name)) return item;
+  const tree = live.find(file => file.name === item.name);
+  if (!tree) throw new Error('Missing research tree ' + item.name);
+  return {...tree, volume: item.volume};
+});
 const rebuild = JSON.parse(between(',REBUILD=', ',SHA='));
 export const downloads = new Map();
 function add(name, body, type) {
@@ -34,3 +44,13 @@ export const reviews = JSON.parse(between('', ',FILES=')).map(({bytes, ...item})
 
 add('rebuild_archive.py', rebuild, 'text/plain; charset=utf-8');
 add('source-index.json', JSON.stringify(sources), 'application/json');
+
+// HTML routes receive theme scripts at publication. Text downloads preserve
+// the exact source bytes hashed by the manifest, including through the CDN.
+for (const name of currentTrees) {
+  const record = archive.find(file => file.name === name);
+  const body = readFileSync('public/simulations/neuron-selectivity/methods/files/' + name);
+  if (body.length !== record.size || createHash('sha256').update(body).digest('hex') !== record.sha256)
+    throw new Error('Invalid control tree ' + name);
+  add(name + '.txt', body, 'text/plain; charset=utf-8');
+}

@@ -60,7 +60,7 @@ Neuropixels Central's August 2026 announcement calls NXT the development name an
 | Exposed site area |  |
 | Electrode material |  |
 | Impedance (with measurement frequency) |  |
-| Noise floor or SNR | Project says consistently lower noise than prior probes, with no numeric distribution or cohort size in the fetched source |
+| Noise floor or SNR | Project says consistently lower noise than prior probes, with no numeric distribution or cohort size in the cited source |
 | Recording modality | Extracellular recording |
 | Sampling rate |  |
 | Stimulation capability |  |
@@ -117,7 +117,7 @@ Neuropixels Central's August 2026 announcement calls NXT the development name an
 | Indications | Research recording, not a clinical indication |
 | Trials and registries | None |
 | Primary outcomes | Project-reported lower noise and stability |
-| Key limitations | No numerical noise, cohort sizes, tracking criteria or attrition in the fetched source; availability is a forecast |
+| Key limitations | No numerical noise, cohort sizes, tracking criteria or attrition in the cited source; availability is a forecast |
 
 ## Engineering tradeoffs
 

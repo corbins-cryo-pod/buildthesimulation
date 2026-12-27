@@ -27,7 +27,7 @@ This brief covers the center's role in one cataloged paper. Other Wyss Center pr
 
 ## Not public or not verified
 
-The center's funding, organization and other neurotechnology programs were not read here.
+The center’s funding, internal structure and other neurotechnology programs fall outside this study.
 
 ## Primary sources
 

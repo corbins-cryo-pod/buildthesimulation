@@ -17,7 +17,7 @@ draft: false
 
 # Sheep endocisternal study
 
-The complete 2023 preprint reports twelve female Western Range sheep, approximately 40-50 kg: ten acute studies and two survival studies. The published 2024 abstract confirms sheep stimulation, recording, repositioning and explantation, but its main Methods was not accessible in this pass. The twelve-animal count is therefore a preprint figure, not an independently checked published cohort total.
+The complete 2023 preprint reports twelve female Western Range sheep, approximately 40-50 kg: ten acute studies and two survival studies. The published 2024 abstract confirms sheep stimulation, recording, repositioning and explantation. The cohort size comes from the preprint and remains unverified against the published Methods.
 
 The [catheter/ME hardware entry](/devices/120-endocisternal-catheter-me-interface/) explains the source boundary and configuration. Human cadaver navigation and MRI measurements are separate anatomical work, not human treatment results.
 

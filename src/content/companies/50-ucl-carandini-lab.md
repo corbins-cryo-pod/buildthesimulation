@@ -16,7 +16,7 @@ draft: false
 
 # University College London, Carandini lab
 
-The paper's author information names Matteo Carandini as joint supervisor with Joshua Siegle of the [Allen Institute](/companies/46-allen-ucl-neuropixels-opto-collaboration/). The UCL program page says the development team is led by Siegle at Allen and Carandini at UCL. The fetched sources name Carandini at UCL but not a lab name, so the lab title here follows the group leader. The [IMEC](/companies/51-imec/) entry covers the Belgian partner.
+The paper's author information names Matteo Carandini as joint supervisor with Joshua Siegle of the [Allen Institute](/companies/46-allen-ucl-neuropixels-opto-collaboration/). The UCL program page says the development team is led by Siegle at Allen and Carandini at UCL. The cited sources name Carandini at UCL but not a lab name, so the lab title here follows the group leader. The [IMEC](/companies/51-imec/) entry covers the Belgian partner.
 
 No funding amount, price, licence or corporate ownership is inferred.
 

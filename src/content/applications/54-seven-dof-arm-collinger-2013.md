@@ -31,7 +31,7 @@ draft: false
 
 *Results (as reported):* The participant moved the limb freely in the 3D workspace on the second day of training. After 13 weeks, seven-dimensional movements were routine. Mean success on target-based reaching tasks was 91.6% (SD 4.4) against a median chance level of 6.2%. Mean completion time fell from 148 s to 112 s and path efficiency rose from 0.30 to 0.38. The participant also made reach and grasp movements that produced clinically significant gains on upper limb function tests. No adverse events were reported.
 
-*Why it matters:* The paper says earlier human studies had shown 3D translation plus an on/off grasp. This added orientation and a continuous grasp dimension in one participant.
+*Grasp and orientation:* The paper says earlier human studies had shown 3D translation plus an on/off grasp. This added orientation and a continuous grasp dimension in one participant.
 
 *Limits:* One participant. The paper notes that computer-assisted stabilizing was used until week 10 and that the success rate above is from the last two weeks without assistance.
 

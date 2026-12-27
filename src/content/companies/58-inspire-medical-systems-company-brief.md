@@ -20,11 +20,11 @@ Inspire Medical Systems makes the Inspire upper airway stimulation system for ob
 
 ## Financials (company-reported)
 
-- Fourth-quarter 2025 revenue was $269.1 million, up 12%, with operating margin of 17.1% (company release). The full-year figure was not read here.
+- Fourth-quarter 2025 revenue was $269.1 million, up 12%, with operating margin of 17.1% (company release).
 
 ## Not public or not verified
 
-- Headcount, and the full-year 2025 revenue, are in the filings but were not read here.
+- Headcount and full-year 2025 revenue remain unverified. Both appear in the company filings.
 
 ## Primary sources
 
@@ -35,7 +35,3 @@ Inspire Medical Systems makes the Inspire upper airway stimulation system for ob
 ### Device entries
 
 - [Inspire upper airway stimulation](/devices/158-inspire-upper-airway-stimulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

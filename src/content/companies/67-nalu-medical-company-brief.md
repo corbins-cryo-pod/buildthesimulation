@@ -40,7 +40,3 @@ Nalu Medical makes the Nalu Neurostimulation System, a small implanted periphera
 ### Device entries
 
 - [Nalu neurostimulation system PNS](/devices/172-nalu-neurostimulation-system-pns/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

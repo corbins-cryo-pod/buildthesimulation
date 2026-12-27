@@ -27,7 +27,7 @@ Nevro made the Senza family of spinal cord stimulation systems, including the Se
 
 ## Not public or not verified
 
-- Per-share price and total deal value: not read here. Revenue and headcount after the acquisition: no longer reported separately in the sources read.
+- The per-share price and deal value remain unverified. The cited sources do not report revenue or headcount separately after the acquisition.
 
 ## Primary sources
 
@@ -39,7 +39,3 @@ Nevro made the Senza family of spinal cord stimulation systems, including the Se
 ### Device entries
 
 - [Nevro Senza HFX iQ SCS](/devices/155-nevro-senza-hfx-iq-scs/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

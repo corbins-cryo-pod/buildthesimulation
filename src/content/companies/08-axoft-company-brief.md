@@ -22,7 +22,7 @@ The core claim is straightforward:
 - micromotion + foreign-body response degrade long-term signal quality
 - a brain-like polymer could improve *long-term stability*
 
-### What they’re building (public description)
+### Device design
 
 Axoft describes a full stack:
 - a *bioinspired soft implant* (ultra-soft material)
@@ -48,7 +48,7 @@ If Axoft’s mechanical matching actually translates into:
 
 …then it’s a direct shot at one of the hardest real problems in invasive BCI: *maintaining usable signals for years*.
 
-### What to watch
+### Open questions
 
 1) *Signal stability vs time* (weeks → months → years)
 2) *Surgical workflow* for very soft probes (tooling, reliability, placement repeatability)

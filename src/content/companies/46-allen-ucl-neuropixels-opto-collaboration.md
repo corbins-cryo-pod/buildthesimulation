@@ -93,9 +93,9 @@ The UCL program page names funding from Wellcome, Allen, HHMI, NTNU and NIH BRAI
 
 The [2026 Neuropixels Opto prototype](/devices/107-neuropixels-opto-photonic-prototype/) is a prototype, not a product release. UCL expects availability to the community in 2028; that is a forecast, not current availability or a price. Applications: [paper overview](/applications/108-neuropixels-opto-mouse-optotagging-2026/), [cortical activation and inhibition](/applications/141-neuropixels-opto-cortical-activation-inhibition/), [parallel optotagging](/applications/142-neuropixels-opto-parallel-optotagging/).
 
-## Not stated in the sources used here
+## Not stated in the cited sources
 
-Current headcount by division, current annual budget, and endowment figures beyond the announced gifts are not stated in the sources used here.
+Current headcount by division, current annual budget, and endowment figures beyond the announced gifts are not stated in the cited sources.
 
 ## Sources
 

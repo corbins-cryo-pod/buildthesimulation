@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import SimHero from './SimHero.jsx';
+import LabHeading from './laboratory/LabHeading.jsx';
 import Anatomy, { Anatomy2D, WellDetail } from './axon-interface/Anatomy.jsx';
 import { TracePlot, Matrix, Cascade, NodalReplay } from './axon-interface/Charts.jsx';
 import { NoDeviceAudit, ContactTable, ApertureStudyTable } from './axon-interface/AuditDetails.jsx';
@@ -503,10 +503,8 @@ export default function AxonInterfaceLaboratory({ integrated = false, active = t
       data-model-version={result?.modelVersion ?? (editingB3 ? STAGE1_MODEL_VERSION : MODEL_VERSION)}
     >
       {!integrated && (
-        <SimHero
-          kicker="Neural interface laboratories / Axon resolution"
+        <LabHeading
           title="Biohybrid Axon-Resolution Laboratory"
-          intro="Can one channel drive one output—and survive its own controls?"
           links={[
             { href: '/simulations/biohybrid-innervation/', label: '90-day innervation' },
             { href: ROOT + 'methods/', label: 'Methods & numerical evidence' },

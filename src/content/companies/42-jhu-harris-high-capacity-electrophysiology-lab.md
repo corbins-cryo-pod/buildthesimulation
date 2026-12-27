@@ -26,7 +26,7 @@ This is separate from the [Johns Hopkins APL prosthetic-limb group](/companies/3
 
 ## Claims and limits
 
-The faculty profile describes capacities of 10,000-20,000 neurons in rodents and 30,000-50,000 in non-human primates. These are broad institutional platform statements, not a participant-level dataset in the fetched page. They are not used as the yield of the six-mouse Quad Base preprint or as proof of chronic tracking across those neurons.
+The faculty profile describes capacities of 10,000-20,000 neurons in rodents and 30,000-50,000 in non-human primates. These are broad institutional platform statements, not a participant-level dataset in the cited page. They are not used as the yield of the six-mouse Quad Base preprint or as proof of chronic tracking across those neurons.
 
 This brief does not assert human clinical qualification, complete brain coverage, therapeutic outcomes or a stimulation protocol. Precise map coordinates are omitted; the department's address does not establish a specific laboratory location.
 

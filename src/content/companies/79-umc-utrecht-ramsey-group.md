@@ -29,7 +29,7 @@ The sheet reports the paper's numbers for one participant only. The implant comb
 
 ## Not public or not verified
 
-Department names, current studies, group size and later participants are not stated in the source used here.
+Department names, current studies, group size and later participants are not stated in the cited source.
 
 ## Primary sources
 

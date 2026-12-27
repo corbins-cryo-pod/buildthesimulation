@@ -22,7 +22,7 @@ MED-EL is a cochlear implant maker headquartered in Innsbruck, Austria.
 
 ## Not public or not verified
 
-- Revenue, headcount, funding and ownership structure: not read from a primary source here.
+- Revenue, headcount, funding and ownership structure: unverified in primary sources.
 
 ## Primary sources
 
@@ -31,7 +31,3 @@ MED-EL is a cochlear implant maker headquartered in Innsbruck, Austria.
 ### Device entries
 
 - [MED-EL cochlear implant system](/devices/168-med-el-cochlear-implant-system/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

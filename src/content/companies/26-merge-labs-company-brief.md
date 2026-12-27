@@ -32,7 +32,7 @@ This is an early-stage company. Public detail on devices, trials, and results is
 
 On Sep 1, 2026, Butterfly Network and Merge Labs announced a multi-year partnership: Merge gains access to Butterfly's ultrasound-on-chip technology, and Butterfly is described as Merge's exclusive CMOS-MEMS chip-based ultrasound partner. Source: <https://www.nasdaq.com/press-release/merge-labs-and-butterfly-network-partner-advance-ultrasound-based-brain-computer>
 
-### What to watch
+### Open questions
 
 - First human data, and whether the approach reaches a regulated trial
 - Hardware details from the Butterfly partnership

@@ -164,7 +164,7 @@ The most widely placed surface stimulator in the central nervous system, and a 4
 2. Auditory Brainstem Implants: Recent Progress and Future Perspectives. <https://pmc.ncbi.nlm.nih.gov/articles/PMC6361749/>
 3. History of cochlear implants and auditory brainstem implants. <https://pubmed.ncbi.nlm.nih.gov/16891833/>
 4. Auditory brainstem implant (Wikipedia, for the 2013 pediatric trial note only). <https://en.wikipedia.org/wiki/Auditory_brainstem_implant>
-5. [Cochlear MRI Guidelines: Nucleus, Osia, Baha](https://www.cochlear.com/us/en/professionals/resources-and-training/mri-guidelines). Manufacturer page; the full guideline document was not read.
+5. [Cochlear MRI Guidelines: Nucleus, Osia, Baha](https://www.cochlear.com/us/en/professionals/resources-and-training/mri-guidelines). Manufacturer page; full guidelines excluded from this review.
 6. [Haute Autorité de santé, Nucleus ABI541, 2025](https://www.has-sante.fr/upload/docs/evamed/CNEDIMTS-7549_NUCLEUS_ABI541_15%20juillet%202025_7549_modifiele07102025_avis.pdf), section 3.2 device-characteristics table.
 7. [FDA P000015, Nucleus 24 ABI](https://www.accessdata.fda.gov/cdrh_docs/pdf/P000015B.pdf), p. 2; predecessor ABI24M only.
 8. [Auditory Brainstem Implant Array Position Varies Widely Among Adult and Pediatric Patients (2017)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5659929/), mixed ABI24/ABI541 cohort, device description.

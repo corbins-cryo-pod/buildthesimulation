@@ -72,7 +72,7 @@ IEEE Spectrum notes INBRAIN received FDA *Breakthrough Device Designation* for i
 
 - IEEE Spectrum: <https://spectrum.ieee.org/brain-computer-interface-graphene>
 
-### What to watch
+### Open questions
 
 1) *Chronic stability and safety*
 The intraoperative/tumor-resection context is a pragmatic first step, but the real test is chronic implantation: stability of impedance, encapsulation, and stimulation safety over long durations.

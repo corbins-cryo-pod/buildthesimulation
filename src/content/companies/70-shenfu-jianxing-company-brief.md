@@ -24,7 +24,7 @@ draft: false
 
 ## Funding and ownership
 
-Fudan and People's Daily Shanghai describe the company as arising from the Fudan team. Investors, funding rounds and shareholding are not stated in the sources used here.
+Fudan and People's Daily Shanghai describe the company as arising from the Fudan team. Investors, funding rounds and shareholding are not stated in the cited sources.
 
 ## Not public or not verified
 
@@ -42,7 +42,3 @@ Fudan and People's Daily Shanghai describe the company as arising from the Fudan
 ### Device entries
 
 - [Shenfu Jianxing brain-spine interface (Fudan)](/devices/182-shenfu-jianxing-brain-spine-interface-fudan/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

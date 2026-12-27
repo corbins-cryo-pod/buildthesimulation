@@ -24,7 +24,7 @@ The neural dust work comes from the *University of California, Berkeley*. The 20
 
 ### Limits
 
-No single lab or principal investigator is named here because the sources read did not tie the project to one. Preclinical.
+No single lab or principal investigator is named here because the cited sources did not tie the project to one. Preclinical.
 
 ### Later stimulation hardware
 

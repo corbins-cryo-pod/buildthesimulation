@@ -1,4 +1,4 @@
-import SimHero from './SimHero.jsx';
+import LabHeading from './laboratory/LabHeading.jsx';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'preact/hooks';
 import {DEFAULT_SETTINGS, normalizeSettings, createGeometry} from '../lib/biohybrid/model.js';
 import {PRESETS} from '../lib/biohybrid/presets.js';
@@ -18,7 +18,7 @@ const DEFAULT_GEOMETRY = createGeometry({...DEFAULT_SETTINGS});
 const VM_RANGE = [-90, 55];
 const VOLTAGE_GRADIENT = 'linear-gradient(90deg,' + VOLTAGE_STOPS.map(([v,color])=>color+' '+(v+90)/130*100+'%').join(',')+')';
 const resources = [
-  {href:'/simulations/biohybrid-interface/questions/',label:'34 crucial questions & answers'},
+  {href:'/simulations/biohybrid-interface/questions/',label:'34 research questions'},
   {href:'/simulations/biohybrid-interface/methods/',label:'Methods & validation'},
 ];
 
@@ -260,8 +260,7 @@ export default function BiohybridLaboratory({integrated=false, active=true}={}) 
       }}/>,[growthOpen,geometry]);
 
   return <div class={'bh bridge-lab'+(integrated?' bw-integrated':'')} data-model-version={MODEL_VERSION}>
-    {!integrated&&<SimHero kicker="Neural interface laboratories / Experimental series 02" title="Biohybrid Neural Interface Laboratory"
-      intro="An engineered living bridge between electronics and neural tissue."
+    {!integrated&&<LabHeading title="Biohybrid Neural Interface Laboratory"
       links={[{href:'/simulations/biohybrid-innervation/',label:'90-day innervation'},...resources]} />}
     <header class="bw-index">
       <h2>Living bridge</h2>

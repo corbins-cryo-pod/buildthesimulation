@@ -132,7 +132,7 @@ Company brief: [INBRAIN Neuroelectronics](/companies/07-inbrain-neuroelectronics
 
 ## Version boundary
 
-The configuration in the interim analysis of July 2025. Enrolment completion was announced in April 2026 but was not reviewed here.
+The configuration in the interim analysis of July 2025. Enrolment completion was announced in April 2026 and falls outside this interim analysis.
 
 ## References
 

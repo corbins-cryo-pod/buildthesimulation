@@ -22,7 +22,7 @@ Advanced Bionics makes cochlear implants, including the HiRes Ultra 3D system on
 
 ## Not public or not verified
 
-- Revenue and headcount for Advanced Bionics alone: Sonova reports at group level, and a separate figure was not read here. Founding year was not read from a primary source.
+- Sonova reports group totals. Revenue, headcount and founding year for Advanced Bionics alone remain unverified.
 
 ## Primary sources
 
@@ -31,7 +31,3 @@ Advanced Bionics makes cochlear implants, including the HiRes Ultra 3D system on
 ### Device entries
 
 - [Advanced Bionics HiRes Ultra 3D cochlear implant](/devices/169-advanced-bionics-hires-ultra-3d-cochlear-implant/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

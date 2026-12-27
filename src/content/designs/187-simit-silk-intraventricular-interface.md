@@ -66,7 +66,7 @@ A flexible electrode array that is folded into a clinical catheter, pushed into 
 
 ## Limits
 
-Channel count and the silk scaffold preparation steps were not read. Sheep only; the authors list integration with endoscopes and external ventricular drains as future work [1].
+Channel count and silk scaffold preparation remain unverified. Sheep only; the authors list integration with endoscopes and external ventricular drains as future work [1].
 
 ## References
 

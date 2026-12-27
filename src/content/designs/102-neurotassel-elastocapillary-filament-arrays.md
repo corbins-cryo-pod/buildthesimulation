@@ -105,7 +105,7 @@ Guan and colleagues' March 2019 Science Advances paper reports flexible filament
 | Longevity | Weeks-long 16-channel mouse recording [1] |
 | Revision and explant experience |  |
 | Adverse events |  |
-| Notable demonstrations | 16-channel chronic mouse learning recordings; preliminary 1,024-channel recordings (Supplementary Fig. S16 not readable in this pass) [1] |
+| Notable demonstrations | 16-channel chronic mouse learning recordings; preliminary 1,024-channel recordings (details in Supplementary Fig. S16 unverified) [1] |
 
 ## Clinical and preclinical evidence
 

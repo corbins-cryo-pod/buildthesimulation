@@ -30,7 +30,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Manufacturer | Academic research fabrication, Thota 2015; not one vendor SKU |
 | Interface class | Longitudinal intrafascicular peripheral nerve electrode |
 | Origin | Fine-wire LIFE literature; DIME system developed by Thota and collaborators |
-| First demonstrated | Earlier LIFE reports cited in Thota 2015; earliest demonstration not independently established in this audit |
+| First demonstrated | Earlier LIFE reports cited in Thota 2015; date of first demonstration unverified |
 | First human implant | Human functional study published by Dhillon and Horch in 2005; not a first implantation date |
 | Species studied | Human amputees in Dhillon 2005; cadaver arm and acute rodents in Thota 2015 |
 | Regulatory status | Research; authorization for general clinical use not reported |

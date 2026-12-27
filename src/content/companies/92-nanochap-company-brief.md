@@ -41,7 +41,7 @@ V-BCI places a flexible electrode array in the subdural space over the visual co
 
 Beyond vision implants, Nanochap sells nerve-stimulation, biosensing and EEG-detection chips for consumer health, rehabilitation and research products such as massage, beauty-care and smart-home devices. <https://insidebci.com/market/2026-05-29-tencent-takes-stake-nanochap-bci-chip-hangzhou/> The company reports ISO 13485 certification (2022), National High-Tech Enterprise status (2022), National-Level "Little Giant" Enterprise recognition (2024), and founding membership of the Brain-Computer Interface Subcommittee of China's National Information Technology Standardization Committee (2025) (company statements). <https://www.nanochap.com/about.html>
 
-### What to watch
+### Open questions
 
 1. Whether Nanochap reaches 30 E-BCI implants by the end of 2026 and files for NMPA approval in 2027 as planned.
 2. Peer-reviewed publication of E-BCI trial outcomes - all efficacy data so far is company-reported.

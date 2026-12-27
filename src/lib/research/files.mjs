@@ -7,7 +7,7 @@ export function formatSize(n) {
 
 export function csvIndex(rows, revision) {
   const cols = ['collection', 'filename', 'bytes', 'sha256_if_available', 'source', 'revision'];
-  const fields = rows.map(r => [r.section, r.name, r.size, r.hash || r.sha256 || '', r.url, revision]);
+  const fields = rows.map(r => [r.section, r.name, r.size, r.hash || r.sha256 || '', r.url, r.localRoot ? 'current' : revision]);
   return [cols, ...fields].map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(',')).join('\r\n');
 }
 
@@ -15,7 +15,8 @@ export async function checkedFile(item, rawRoot, signal) {
   const parts = [];
   for (const path of item.paths || [item.name]) {
     const suffix = path.endsWith('/') ? 'index.html' : '';
-    const url = new URL(path.split('/').map(encodeURIComponent).join('/') + suffix, rawRoot);
+    const url = item.localRoot ? new URL(item.name + '.txt', item.localRoot)
+      : new URL(path.split('/').map(encodeURIComponent).join('/') + suffix, rawRoot);
     const response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     parts.push(await response.arrayBuffer());

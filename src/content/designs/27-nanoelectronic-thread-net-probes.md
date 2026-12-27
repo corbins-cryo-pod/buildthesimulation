@@ -162,7 +162,7 @@ The authors attribute fabrication losses mainly to defects. Seven manual photoli
 
 An implanted thread cannot conveniently be advanced later to another brain region like a movable rigid probe. The authors report about three minutes per delivery, closest achieved interprobe spacing around 200 µm and initial positioning uncertainty up to 30 µm. Their estimate of 12 probes within 40 minutes is a scaling estimate, not an observed 12-probe timed procedure.
 
-Four-month stability warrants longer studies; it does not establish years of service. This entry does not call the project a dead end. Full thread outline, contact pitch and routing geometry are not reconstructed into a 3D model from photographs.
+Four-month stability warrants longer studies; it does not establish years of service. Full thread outline, contact pitch and routing geometry are not reconstructed into a 3D model from photographs.
 
 ## Later hardware
 

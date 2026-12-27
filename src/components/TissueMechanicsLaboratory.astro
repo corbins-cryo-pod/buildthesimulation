@@ -1,5 +1,5 @@
 ---
-import SimHero from './SimHero.jsx';
+import LabHeading from './laboratory/LabHeading.jsx';
 import '../styles/tissue-mechanics.css';
 import '../styles/tissue-phase2.css';
 import { STATIC_FITS } from '../lib/tissue-mechanics/calibration-presets.mjs';
@@ -7,8 +7,8 @@ import { PRESETS } from '../lib/tissue-mechanics/phase2-material.mjs';
 const { cellular = false } = Astro.props;
 ---
 <section class="tm-lab" data-tissue-lab data-cellular={String(cellular)}>
-  <SimHero kicker="Tissue mechanics / Phase 2 · Physical time" title={cellular ? 'Cellular Tissue Mechanics Laboratory' : 'Brain Tissue Mechanics Laboratory'} intro={cellular ? 'An 80 µm native-position crop of measured H01 neurites, carried by the same finite-element displacement field.' : 'Pull, compress, shear and indent a three-dimensional tissue sample. Explore a bonded implant in a pre-existing tract.'} links={[{ href: '/simulations/tissue-mechanics/methods/', label: 'Methods & validation' }]} family={[{ href: '/simulations/tissue-mechanics/', label: 'Tissue', current: !cellular }, { href: '/simulations/cellular-mechanics/', label: 'Cellular', current: cellular }]} />
-  <p class="tm-disclosure"><strong>Study-specific viscoelastic mechanics, not an injury predictor.</strong> Mixed macrocell pressure, three nonlinear laws and finite-strain material history. Published presets include poor fits in some loading modes; read the evidence panel. No pia rupture or cutting.</p>
+  <LabHeading title={cellular ? 'Cellular Tissue Mechanics Laboratory' : 'Brain Tissue Mechanics Laboratory'} note={cellular ? 'An 80 µm sample of measured H01 neurites follows the finite-element displacement field.' : undefined} links={[{ href: '/simulations/tissue-mechanics/methods/', label: 'Methods & validation' }]} family={[{ href: '/simulations/tissue-mechanics/', label: 'Tissue', current: !cellular }, { href: '/simulations/cellular-mechanics/', label: 'Cellular', current: cellular }]} />
+  <p class="tm-disclosure">The finite-strain model uses mixed macrocell pressure, three nonlinear material laws and a loading history. Some published presets fit poorly under specific loads. See the evidence panel. The model excludes pia rupture, cutting and injury prediction.</p>
   <div class="tm-workspace">
     <aside class="tm-controls" aria-label="Experiment controls">
       <h3>Experiment</h3>
@@ -68,7 +68,7 @@ const { cellular = false } = Astro.props;
     <p data-tm="source-status" role="status">Preparing H01 anatomy…</p><p class="tm-help" data-tm="source-detail"></p>
     <details><summary>Import a segmented surface crop</summary><p>Load a local <code>bts-cellular-surface-v1</code> JSON with explicit source, license, coordinates and triangle indices. Geometry is not rescaled to fit. See the methods page for the schema. Imported provenance remains user-supplied.</p><label>Surface pack<input data-tm="import" type="file" accept=".json,application/json" /></label></details>
   </section>}
-  <details class="tm-notes"><summary>What this release does—and does not—establish</summary>
+  <details class="tm-notes"><summary>Model assumptions and limitations</summary>
     <p>The scene is driven by volumetric mechanics, not a spring animation. Analytical energy, force-gradient, rigid-motion, affine-patch and geometry tests check the numerical implementation. The status panel reports optimization convergence, positive-volume checks and the actual compute time on this device. The worker stops a solve at a 25-second compute budget; loading external anatomy is separate.</p>
     <p>Indentation is a finite spherical contact problem sampled at surface nodes. The micromotion experiment prescribes a perfectly bonded, rigid cuboid inside an already formed tract. It has no cutting law, pia layer, frictional sliding, electrode bending or insertion-force prediction. Sharp-corner peak stresses require refinement and must not be used as injury thresholds.</p>
     <p>Cellular tubes are approximations of measured H01 skeleton radii, not segmented membrane surfaces. Their passive deformation does not model cell-specific stiffness, relative sliding, fluid pressure, adhesion or injury. Dense EM geometry, independently calibrated cellular properties and puncture/contact validation remain separate next stages.</p>

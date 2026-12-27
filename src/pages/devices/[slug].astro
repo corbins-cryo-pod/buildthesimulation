@@ -84,7 +84,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
         <div><dt>Interface</dt><dd>{isParkinsons ? "Optical graft" : entry.data.interface_class}</dd></div>
         <div><dt>Evidence stage</dt><dd>{entry.data.status}</dd></div>
       </dl>
-      {isParkinsons ? <p>Science announced the Parkinson’s program on December 15, 2026. <a href="https://science.xyz/news/biohybrid-parkinsons/">Program announcement ↗</a></p> : <p>Independent, source-linked catalog sheet. Not a manufacturer-issued datasheet, regulatory decision or instructions for clinical use. Human evidence does not establish approval. Source-specific restrictions, conflicts and missing specifications are retained below.</p>}
+      {isParkinsons ? <p>Science announced the Parkinson’s program on December 15, 2026. <a href="https://science.xyz/news/biohybrid-parkinsons/">Program announcement ↗</a></p> : <p>Independent technical summary. Consult the manufacturer for specifications and clinical instructions. Human studies alone do not establish regulatory approval.</p>}
     </section>
 
     {family && <section class="familyPanel" aria-label="Device family and version history">

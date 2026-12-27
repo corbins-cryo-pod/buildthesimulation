@@ -138,5 +138,5 @@ K211965 is the latest StimRouter clearance read. Earlier clearances K190047, K14
 1. [FDA 510(k) clearance and summary, K211965](https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf).
 2. [FDA 510(k) clearance letter, K200482](https://www.accessdata.fda.gov/cdrh_docs/pdf20/K200482.pdf).
 3. FDA 510(k) summary within K211965 (Bioness StimRouter, modified), technological comparison with predicate K200482. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf)
-4. [StimRouter MRI Safety page, stimrouter.com](https://stimrouter.com/physicians/mri-safety-following-stimrouter-implant/). Manufacturer page; the full MRI Guidelines document was not read.
+4. [StimRouter MRI Safety page, stimrouter.com](https://stimrouter.com/physicians/mri-safety-following-stimrouter-implant/). Manufacturer page; full MRI Guidelines excluded from this review.
 5. [Deer et al., randomized partial-crossover trial, Neuromodulation (2016)](https://pubmed.ncbi.nlm.nih.gov/26799373/).

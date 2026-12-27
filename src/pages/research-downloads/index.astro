@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { archive, reviews, sources, repo, revision, sourceZip, guide } from '../../lib/research/edition.mjs';
+import { archive, currentTrees, reviews, sources, repo, revision, sourceZip, guide } from '../../lib/research/edition.mjs';
 import { formatSize } from '../../lib/research/files.mjs';
 import '../../styles/research-downloads.css';
 
@@ -37,7 +37,7 @@ const collections = [
       </div>
       <div id="archive" data-view hidden>
         <h2>Single-Neuron Control archive</h2>
-        <p>Browse the 15 December 2026 collection. Download one file below or choose a volume. Your browser joins the parts and checks each file against its published SHA-256.</p>
+        <p>Download individual files or a complete volume. Each file is checked against its SHA-256 checksum. The two interactive control trees include a text correction. The offline guide and source ZIP retain the original December edition.</p>
         <div class="volumes">
           {volumes.map(v => <button data-volume={v.name}>{v.name} ZIP · {formatSize(v.size)}</button>)}
         </div>
@@ -102,7 +102,7 @@ const collections = [
         <p>The snapshot includes tracked code, documentation, tests, datasets and media. The live site may change. External recordings, installed dependencies, private work and repository history are outside this snapshot. See individual licenses, attribution and source terms before reuse.</p>
       </details>
     </div>
-    <script is:inline type="application/json" id="review-index" set:html={JSON.stringify({reviews,archive}).replaceAll('<','\\u003c')}></script>
+    <script is:inline type="application/json" id="review-index" set:html={JSON.stringify({reviews,archive,currentTrees}).replaceAll('<','\\u003c')}></script>
   </div>
 </Layout>
 <script>

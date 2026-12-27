@@ -20,7 +20,7 @@ SetPoint Medical makes the SetPoint System, an implanted vagus nerve stimulator 
 
 - FDA approved the SetPoint System on July 31, 2025 (company announcement), the PMA record being P240039. The company describes it as the first neuroimmune modulation therapy for rheumatoid arthritis.
 - The approval rested on the 242-patient randomized, double-blind, sham-controlled RESET-RA study (company statement). The system had FDA Breakthrough Device Designation.
-- The company says it plans to evaluate the platform in additional autoimmune indications including multiple sclerosis and Crohn's disease. These are plans, not trials read here.
+- The company says it plans to evaluate the platform in additional autoimmune indications including multiple sclerosis and Crohn's disease. Trial status remains unverified.
 
 ## Funding and ownership
 
@@ -28,7 +28,7 @@ SetPoint Medical makes the SetPoint System, an implanted vagus nerve stimulator 
 
 ## Not public or not verified
 
-- Revenue and headcount are not public. Total funding raised before 2025 was not read here.
+- Revenue and headcount are not public. Total funding before 2025 remains unverified.
 
 ## Primary sources
 
@@ -40,7 +40,3 @@ SetPoint Medical makes the SetPoint System, an implanted vagus nerve stimulator 
 ### Device entries
 
 - [SetPoint vagus nerve stimulation for rheumatoid arthritis](/devices/159-setpoint-vagus-nerve-stimulation-ra/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

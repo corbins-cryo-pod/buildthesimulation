@@ -17,6 +17,6 @@ const groups={
 const documentary=new Set(Object.entries(groups).flatMap(([zone,ns])=>ns.map(n=>zone+'-'+String(n).padStart(2,'0'))));
 export function revisionKind(id){return documentary.has(id)?'documentary':'virtual';}
 export const revisionKinds={
- documentary:{label:'Documentary model',description:'Inspect the documented or clearly identified custom exterior. There may be simple inspection movement or a separate teaching exhibit. The instrument itself is not operational.'},
- virtual:{label:'Bounded virtual exercise',description:'Run the specific virtual task described for this device. This does not reproduce the full instrument or validate real-world operation.'},
+ documentary:{label:'Documentary model',description:'Exterior model only. Some models include moving parts or a separate demonstration. Instrument operation is unavailable.'},
+ virtual:{label:'Bounded virtual exercise',description:'The simulation covers the task described here. It does not validate operation of the physical instrument.'},
 };

@@ -33,7 +33,7 @@ Every field follows the shared implant-device template. Values belong to a named
 | Interface class | Extraneural flat-interface peripheral nerve cuff |
 | Origin | Tyler and Durand design cited in Dweiri 2016 |
 | First demonstrated | 2002 foundational selective-stimulation paper cited in Dweiri 2016; earliest prototype date not reported |
-| First human implant | Tan 2015 reports first chronic human FINE study; earliest exact implantation date not established in this audit |
+| First human implant | Tan 2015 reports first chronic human FINE study; exact date of first implantation uncertain |
 | Species studied | Human in Tan 2015; species of 2016 chronic fabrication measurement not pinned here |
 | Regulatory status | Tan 2015 research under FDA IDE; not general market approval |
 | Function | Selective stimulation and electroneurogram recording, configuration-specific |

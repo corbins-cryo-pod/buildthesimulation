@@ -11,7 +11,7 @@ const methods=await read('simulations/biohybrid-interface/methods/index.html');
 const questions=await read('simulations/biohybrid-interface/questions/index.html');
 const directory=await read('simulations/index.html');
 const search=await read('search-index.json');
-for(const text of ['Controlled experiments','Signal sources','34 crucial questions','Load mixed-activation example'])assert.ok(lab.includes(text),`Laboratory missing ${text}`);
+for(const text of ['Controlled experiments','Signal sources','34 research questions','Load mixed-activation example'])assert.ok(lab.includes(text),`Laboratory missing ${text}`);
 assert.ok(methods.includes('Retained failed supplemental diagnostic'),'Methods must retain the failed storage-precision diagnostic');
 assert.ok(methods.includes('Float64')&&methods.includes('Float32'),'Methods must distinguish recording and replay precision');
 assert.ok(methods.includes('0.001273'),'Methods must show the actual failed diagnostic, not only a pass summary');

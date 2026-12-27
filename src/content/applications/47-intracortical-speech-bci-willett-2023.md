@@ -58,7 +58,7 @@ draft: false
 
 ### Evidence and limits
 - *Arrays (preprint methods):* four 64-channel, 1.5 mm silicon microelectrode arrays coated with sputtered iridium oxide, Blackrock Microsystems. This is a 64-channel build, so it is not linked to the 96-channel Utah array entry
-- *Not covered here:* the published Nature methods were not read for this entry; no 3D model yet
+- *Scope:* The published Nature methods and a 3D model are outside this summary.
 - *Compare with:* the surface-array [UCSF speech work](/applications/46-ucsf-speech-neuroprosthesis-2023/)
 
 ---

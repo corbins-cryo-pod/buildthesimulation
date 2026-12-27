@@ -28,7 +28,7 @@ Between late May and late June 2026, three people undergoing brain-tumor removal
 
 Per the same coverage, the company plans a longer-term trial in glioblastoma patients with a device left implanted; the device is described as intended to be placed during routine tumor-removal surgery.
 
-### What to watch
+### Open questions
 
 - Whether intraoperative recordings produce published evidence of tumor-specific electrical signatures
 - Regulatory path and timing of the planned chronic-implant glioblastoma trial

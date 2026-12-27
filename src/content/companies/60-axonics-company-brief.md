@@ -27,7 +27,7 @@ Axonics made a sacral neuromodulation system for bladder and bowel dysfunction. 
 
 ## Not public or not verified
 
-- Founding year, headcount, and sales after the acquisition: not read from a primary source here.
+- Founding year, headcount, and sales after the acquisition: unverified in primary sources.
 
 ## Primary sources
 
@@ -37,7 +37,3 @@ Axonics made a sacral neuromodulation system for bladder and bowel dysfunction. 
 ### Device entries
 
 - [Axonics sacral neuromodulation](/devices/160-axonics-sacral-neuromodulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

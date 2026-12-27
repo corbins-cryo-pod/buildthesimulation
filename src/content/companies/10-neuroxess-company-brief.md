@@ -42,7 +42,7 @@ NeuroXess says its registration-trial network spans 15 tertiary hospitals in 12 
 
 The national industrial-policy backdrop is the July 23, 2025 opinion, 工信部联科〔2025〕164号, issued jointly by MIIT, NDRC, the education and health ministries, SASAC, CAS and NMPA. It targets internationally advanced electrodes, chips and complete devices by 2027, and two to three globally influential leading firms by 2030. These are policy targets, not milestones achieved by NeuroXess. Source: [Government policy text](https://www.gov.cn/zhengce/zhengceku/202508/content_7035603.htm).
 
-### What to watch
+### Open questions
 
 1) *Peer-reviewed publications / technical details*
 Electrode type, channel count, implantation approach, and decoding pipeline.

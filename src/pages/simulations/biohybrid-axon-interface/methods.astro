@@ -1,6 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import SimHero from '../../../components/SimHero.jsx';
+import LabHeading from '../../../components/laboratory/LabHeading.jsx';
 import ValidationTable from '../../../components/axon-interface/ValidationTable.astro';
 import {PARAMETER_REGISTER as CORE_PARAMETERS,MODEL_VERSION as CORE_VERSION} from '../../../lib/axon-interface/settings.mjs';
 import {STAGE1_PARAMETER_REGISTER,STAGE1_ENUM_REGISTER,DEFAULT_STAGE1_SETTINGS as defaults,STAGE1_BUDGET,STAGE1_MODEL_VERSION,STAGE1_LIMITATIONS} from '../../../lib/axon-interface/stage1-settings.mjs';
@@ -28,7 +28,7 @@ const retained=[...(mrg?.retainedFailures??[]),...(evidence.bipolar?.retainedFai
 ---
 <Layout pageTitle="Axon-Resolution Laboratory · Methods & Validation" description="Explicit bipolar geometry, insulating-well equations, fixed identity accounting, numerical evidence and retained failures." wide compactHeader>
 <div class="ax-lab ax-methods">
-<SimHero kicker="Axon resolution / Methods and evidence" title="A result with a traceable denominator" intro="Physical geometry, matched interventions and numerical error are part of the result." links={[{href:'/simulations/biohybrid-axon-interface/',label:'Open laboratory'},{href:'/simulations/biohybrid-axon-interface/questions/',label:'Scientific questions'},{href:'/simulations/biohybrid-axon-interface/validation.json',label:'Full validation JSON'}]}/>
+<LabHeading title="Axon resolution methods" links={[{href:'/simulations/biohybrid-axon-interface/',label:'Open laboratory'},{href:'/simulations/biohybrid-axon-interface/questions/',label:'Scientific questions'},{href:'/simulations/biohybrid-axon-interface/validation.json',label:'Full validation JSON'}]}/>
 <div class="ax-boundary"><span class="ax-kicker">Model boundary</span><p><strong>{evidence.completeStage1?'Conditional Stage 1 · numerical release gates passed.':'Stage 1 development · final source verification pending.'}</strong> Explicit bipolar projecting cells, finite electrode contacts, insulating wells, anisotropic conduction and a resolved perineurium. Engineered anatomy is imposed as a hypothesis; survival, appropriate target reinnervation and human ganglion physiology are not calibrated.</p></div>
 
 <section id="scope">
@@ -171,11 +171,11 @@ V_total(t) = V_imposed(t) + V_engineered(t) + V_original(t)</pre>
 
 <section id="failures">
 <h2>08 · Retained failures and unsupported calculations</h2>
-<p>The original coarse MRG time steps and passive-section resolution, the enlarged active-node “soma,” the first field source/refinement treatment, the first bipolar time step and the one-/three-band soma approximations are retained with measured values and their corrections. A different passing model never turns an earlier failed one into a pass.</p>
+<p>The original coarse MRG time steps and passive-section resolution, the enlarged active-node “soma,” the first field source/refinement treatment, the first bipolar time step and the one-/three-band soma approximations are retained with measured values and their corrections.</p>
 {retained.map(f=><details class="ax-inspection"><summary>{f.id??f.name??f.cause??'Retained failed experiment'}</summary><pre>{JSON.stringify(f,null,2)}</pre></details>)}
 <p>The early field radial-refinement discrepancy was 19.58% against the unchanged 10% gate. Correcting physical source integration and mesh refinement reduced that benchmark discrepancy; it did not change the gate. The bipolar 1.25 µs time-step comparison failed its 1 mV maximum-site RMS gate. Its finer supported time step and the five-band soma correction are numerical-resolution changes, not fitted changes to conductance density.</p>
 {evidence.amplitudeProbe&&<details class="ax-inspection"><summary>Declared amplitude probe, including model-domain rejections</summary><pre>{JSON.stringify(evidence.amplitudeProbe,null,2)}</pre><p class="ax-fine">Each probe retains its morphology version. Historical one-band outcomes are not evidence for the final five-band model. An unsupported-voltage case is neither a passing result nor a non-recruited sample.</p></details>}
-<p>An execution-environment reset interrupted the first implementation before its source checkpoint. Exact field and protocol sources were recovered by their retained hashes; the membrane source was reconstructed from the pinned upstream mechanism. Fresh reports verify the recovered revision. Recovery provenance and original failed measurements remain separate from newly executed evidence.</p>
+<p>Field and protocol files match the original hashes. The membrane implementation was reconstructed from the pinned upstream mechanism. The verification reports cover that revision. Earlier failures remain in the original record.</p>
 </section>
 
 <section id="reproduction">

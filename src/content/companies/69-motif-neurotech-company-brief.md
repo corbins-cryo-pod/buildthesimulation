@@ -37,7 +37,3 @@ Motif Neurotech is a Houston-based startup developing a wireless, battery-free b
 ### Device entries
 
 - [Motif DOT magnetoelectric brain stimulator](/devices/175-motif-dot-magnetoelectric-brain-stimulator/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

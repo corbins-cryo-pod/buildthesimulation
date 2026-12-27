@@ -27,7 +27,7 @@ Results are from two participants and are quoted on the application sheet with t
 
 ## Not public or not verified
 
-Lab size, funding and other studies were not read here. The paper's disclosures note consulting and research-funding ties to Blackrock Neurotech for some authors.
+Lab size, funding and other studies remain unverified. The paper's disclosures note consulting and research-funding ties to Blackrock Neurotech for some authors.
 
 ## Primary sources
 

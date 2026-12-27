@@ -33,7 +33,7 @@ These are research probes used in animals. The sheets mark which versions are co
 
 ## Not public or not verified
 
-Which Janelia groups use each probe today, and the current funding, are not stated in the sources used here.
+Which Janelia groups use each probe today, and the current funding, are not stated in the cited sources.
 
 ## Primary sources
 

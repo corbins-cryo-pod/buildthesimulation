@@ -33,7 +33,7 @@ draft: false
 
 *Against the prior record:* The previous intracortical typing record, from a 2017 study with the same participant (Pandarinath et al.), was 39 correct characters per minute using point-and-click typing. The figure caption in the paper calls the new interface more than twice as fast.
 
-*Why it matters beyond speed:* The authors argue that temporally complex movements such as handwriting may be fundamentally easier to decode than point-to-point movements, and that accurate decoding of rapid, dexterous movement is feasible years after paralysis.
+*Movement complexity:* The authors argue that temporally complex movements such as handwriting may be fundamentally easier to decode than point-to-point movements, and that accurate decoding of rapid, dexterous movement is feasible years after paralysis.
 
 *Limits:* One participant. The abstract does not describe the array hardware, so none is described here.
 

@@ -27,7 +27,7 @@ Neuros Medical is a privately held company in Aliso Viejo, California, working o
 
 ## Not public or not verified
 
-- Revenue, headcount, founding year and earlier funding rounds are not stated in the sources read.
+- Revenue, headcount, founding year and earlier funding rounds are not stated in the cited sources.
 
 ## Primary sources
 
@@ -37,7 +37,3 @@ Neuros Medical is a privately held company in Aliso Viejo, California, working o
 ### Device entries
 
 - [Neuros Altius HFAC nerve block](/devices/162-neuros-altius-hfac-nerve-block/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

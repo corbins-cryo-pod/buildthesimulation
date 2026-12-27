@@ -25,7 +25,7 @@ Neuralink’s system has three major pieces:
 2. *Surgical robot.* A robotic system inserts electrode threads with high precision.
 3. *Decoding/software layer.* Software maps recorded neural signals to a cursor and other device actions.
 
-In plain terms: *record spikes in motor-related cortex → decode intent → move a cursor*.
+*record spikes in motor-related cortex → decode intent → move a cursor*.
 
 For implant geometry, specifications, images and the 3D model, see the [Neuralink N1 device brief](/devices/02-neuralink-n1/).
 

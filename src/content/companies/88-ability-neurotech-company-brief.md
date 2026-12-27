@@ -32,9 +32,9 @@ Trade press reported on Oct 12-13, 2026 that the company had begun first-in-huma
 
 ### Notes
 
-- UMC Utrecht is a cataloged organization ([UMC Utrecht, Ramsey group](/companies/79-umc-utrecht-ramsey-group/)) with its own fully implanted ECoG communication BCI work; the relationship between the university group and the company is not stated in the sources used here.
+- UMC Utrecht is a cataloged organization ([UMC Utrecht, Ramsey group](/companies/79-umc-utrecht-ramsey-group/)) with its own fully implanted ECoG communication BCI work; the relationship between the university group and the company is not stated in the cited sources.
 
-### What to watch
+### Open questions
 
 1) First participant outcomes and whether home use is demonstrated.
 2) The wireless transmission approach, reported in trade press as an optical link.

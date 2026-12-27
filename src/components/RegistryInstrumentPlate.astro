@@ -32,7 +32,7 @@ const plateNumber=(n)=>String(n+1).padStart(2,'0');
    <div class="reg-stage-id" aria-hidden="true">{record.conceptual?'Symbols only · no physical scale':record.unscaled||record.kind==='arc'?'Unscaled topology':record.license?'Licensed lead mesh':record.kind==='npx-assembly'?'Reference assembly':'Geometry reference'}</div>
    <div class="reg-scale" data-scale hidden><span></span><small></small></div>
  </div>
- <p class="reg-status" data-status role="status" aria-live="polite">Rotate, zoom, isolate a part, or inspect a single feature. The component index is also available without WebGL.</p>
+ <p class="reg-status" data-status role="status" aria-live="polite">Select a component to isolate it. The index works without WebGL.</p>
  <div class="reg-controls" data-controls hidden>
   <fieldset><legend>Camera</legend>
    <button type="button" data-act="home">Whole model</button><button type="button" data-act="front">Front</button><button type="button" data-act="side">Side</button>
@@ -53,7 +53,7 @@ const plateNumber=(n)=>String(n+1).padStart(2,'0');
  {record.omitted&&<p><b>Not modeled:</b> {record.omitted}</p>}
  {record.license&&<p><b>Mesh credit:</b> <a href={record.license.url}>{record.license.source}</a> · {record.license.meshName} · {record.license.license}. Render grouping is for inspection, not a channel map.</p>}
  <ul>{record.sources.map(s=><li><a href={s.url}>{s.label}</a></li>)}</ul>
- <p>{record.conceptual?'Symbol shapes and lighting are illustrative. The source-linked datasheet identifies the actual device configuration.':'Local reference geometry, not supplier CAD unless explicitly identified. Color and lighting are illustrative.'} No surgical planning, validated field calculation or patient-specific implant position is implied.</p>
+ <p>{record.conceptual?'The symbols refer to the configuration in the datasheet.':'Geometry is reconstructed unless marked as supplier CAD. Colors and lighting are illustrative.'} The viewer cannot establish surgical placement or validate a field calculation.</p>
  </details>
  </>:<>
  <p class="reg-scope"><strong>No verified device-specific mesh in this edition.</strong> {systemParts.length?'Inspect the documented components below. Their order is an index, not a wiring diagram or spatial arrangement.':'A complete exterior or internal layout cannot be reconstructed from the evidence indexed here.'}</p>

@@ -23,11 +23,11 @@ SPR Therapeutics makes the SPRINT percutaneous peripheral nerve stimulation syst
 ## Funding and ownership
 
 - May 20, 2026: Medtronic announced its intent to acquire SPR for an upfront cash payment of approximately $650 million for all outstanding equity (Medtronic release). July 16, 2026: Medtronic announced the acquisition was completed.
-- Earlier: SPR completed a $25 million Series C in 2017 (company release). Other rounds were not read here.
+- Earlier: SPR completed a $25 million Series C in 2017 (company release). Other rounds remain unverified.
 
 ## Not public or not verified
 
-- SPR revenue and headcount are not stated in the sources read. How SPRINT is branded and sold inside Medtronic after closing was not read.
+- The cited sources omit SPR revenue and headcount. Post-acquisition branding and distribution of SPRINT remain unverified.
 
 ## Primary sources
 
@@ -38,7 +38,3 @@ SPR Therapeutics makes the SPRINT percutaneous peripheral nerve stimulation syst
 ### Device entries
 
 - [SPR SPRINT percutaneous PNS](/devices/164-spr-sprint-percutaneous-pns/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

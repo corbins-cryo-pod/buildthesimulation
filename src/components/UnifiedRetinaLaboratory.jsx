@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from "preact/hooks";
 import { placePoint, retinalToVisual } from "../lib/retina-lab/coordinates.mjs";
-import SimHero from "./SimHero.jsx";
+import LabHeading from "./laboratory/LabHeading.jsx";
 import {
   cloneDefaults,
   normalize,
@@ -1255,10 +1255,8 @@ export default function UnifiedRetinaLaboratory({ integrated = false } = {}) {
             ))}
           </nav>
         </>
-      ) : <SimHero
-        kicker="Visual neuroprostheses / one experimental retina"
+      ) : <LabHeading
         title="Retina Laboratory"
-        intro="Place an implant. Follow the signal. Explore the resulting vision."
         links={[
           {
             href: "/simulations/retinal-implant/methods/",

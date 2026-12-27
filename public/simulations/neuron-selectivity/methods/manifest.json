@@ -140,8 +140,8 @@
   },
   {
     "name": "Control-Tree-02.html",
-    "size": 355160,
-    "sha256": "87673246fa5d61027e10ceb888c88758c86987e670cb5f66fb38dbba5fe63e6b",
+    "size": 354875,
+    "sha256": "8065fd4a623766fc9bf3964f4882b4594e57b1412c33d307c5337a05e9ff336c",
     "paths": [
       "files/Control-Tree-02.html"
     ]
@@ -399,8 +399,8 @@
   },
   {
     "name": "Neural-Control-Tree.html",
-    "size": 352325,
-    "sha256": "936f16b07d95ff4a62a5becefcc34fce76de872794f60a506bf6b41164867831",
+    "size": 352040,
+    "sha256": "d4405e4882eff0e85a35e936575939d2014bf712964e71a62a090c47dd19258d",
     "paths": [
       "files/Neural-Control-Tree.html"
     ]

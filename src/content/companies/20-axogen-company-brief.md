@@ -26,7 +26,7 @@ Axogen is *not* a brain–computer interface company in the classic “decode ne
 - *Company type:* Public company (NASDAQ: AXGN)
 - *Primary market:* surgical peripheral nerve repair (commercial clinical products)
 
-### What they are building (technical)
+### Device design
 Axogen’s portfolio focuses on *structural nerve repair*, not stimulation/recording electronics.
 
 Core product categories (high level):
@@ -34,7 +34,7 @@ Core product categories (high level):
 - nerve connectors and protectors (wraps/conduits to coapt and protect repairs)
 - synthetic conduits (typically for shorter gaps; exact indications are product-specific)
 
-In plain terms: Axogen focuses on re-establishing anatomical nerve continuity so axons can regrow toward their targets.
+Axogen focuses on re-establishing anatomical nerve continuity so axons can regrow toward their targets.
 
 ### Where Axogen sits in the BCI / neurotechnology landscape
 Axogen is best thought of as a *peripheral nerve “infrastructure” company*: it provides clinically deployed regeneration/repair products that may enable downstream interfaces by preserving or restoring usable nerve pathways.
@@ -44,7 +44,7 @@ Axogen is best thought of as a *peripheral nerve “infrastructure” company*: 
 - not a stimulation/recording electronics company
 - not positioned as a high-bandwidth interface developer
 
-### What’s still unclear / what to watch
+### Open questions
 - how consistent regenerated organization is for future electrode interfacing (beyond gross functional recovery)
 - long-gap and mixed-nerve outcomes relevant to interface readiness
 - whether Axogen products get paired with electronic or biohybrid interfaces by partners

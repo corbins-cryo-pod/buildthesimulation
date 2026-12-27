@@ -6,11 +6,16 @@ const revision = root.dataset.revision;
 const repo = 'https://github.com/corbins-cryo-pod/buildthesimulation/blob/' + revision + '/';
 const raw = 'https://raw.githubusercontent.com/corbins-cryo-pod/buildthesimulation/' + revision + '/';
 const methods = 'public/simulations/neuron-selectivity/methods/';
-const {reviews, archive} = JSON.parse(get('#review-index').textContent);
+const {reviews, archive, currentTrees} = JSON.parse(get('#review-index').textContent);
 const reviewRows = [...get('[data-reviews]').children];
 const collections = {
   sets: reviews.map((r, index) => ({...r, index, url:new URL(r.href, location.origin).href})),
-  archive: archive.map(r => ({...r, section:r.name.split('.').pop().toUpperCase(), url:repo + methods + 'manifest.json'})),
+  archive: archive.map(r => {
+    const live = currentTrees.includes(r.name);
+    const localRoot = live ? new URL('/research-downloads/', location.origin).href : null;
+    return {...r, localRoot, section:r.name.split('.').pop().toUpperCase(),
+      url:live ? localRoot + r.name + '.txt' : repo + methods + 'manifest.json'};
+  }),
 };
 const input = get('input'), filter = get('select'), files = get('[data-files]');
 const more = get('[data-more]'), count = get('[data-count]'), exporter = get('[data-export]');

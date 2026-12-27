@@ -38,7 +38,7 @@ It’s also a good example of a translational pipeline:
 - repeated improvements in decoding methods
 - longer-term attention to usability and at-home use
 
-### What to watch
+### Open questions
 
 1) *Generalization + daily use*
 How performance holds up across days without re-training.

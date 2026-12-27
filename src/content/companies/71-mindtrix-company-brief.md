@@ -40,7 +40,3 @@ Jiemian reported cumulative financing of 150 million yuan in April 2026 (press r
 ### Device entries
 
 - [Mindtrix cortical visual reconstruction system](/devices/183-mindtrix-cortical-visual-reconstruction-system/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

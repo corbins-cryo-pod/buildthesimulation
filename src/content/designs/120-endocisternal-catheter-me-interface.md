@@ -117,7 +117,7 @@ Chen and colleagues report catheter electrodes delivered through cerebrospinal-f
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Chronic sheep recording and stimulation per the abstract [2] |
-| Key limitations | Published main text not accessible, so figures are attributed to the preprint; benchtop D-wave and EEG are not wireless implant recordings; therapy and closed loop remain proposed [1, 2, 3] |
+| Key limitations | Hardware and cohort figures come from the preprint; benchtop D-wave and EEG are not wireless implant recordings; therapy and closed loop remain proposed [1, 2, 3] |
 
 ## Engineering tradeoffs
 
@@ -129,7 +129,7 @@ Chen and colleagues report catheter electrodes delivered through cerebrospinal-f
 
 ## Source boundary
 
-The complete 2023 preprint and the published supplementary information were accessible for this entry. The published main Results and Methods were not accessible. Detailed hardware and cohort figures below are therefore explicitly attributed to the preprint, not silently promoted to verified version-of-record specifications. A 2025 correction adds the public dataset link; it does not itself verify every earlier specification.
+The hardware specifications and cohort counts come from the 2023 preprint. The published supplement was available for comparison, but the main Results and Methods were unavailable. The 2025 correction adds a public dataset link and leaves the earlier specifications unconfirmed.
 
 ## Preprint hardware configuration
 

@@ -4,7 +4,7 @@ const { groups } = Astro.props;
 <section class="catalog-contents" aria-label="Catalog table of contents">
   <div class="contents-scroll" role="region" aria-label="Companies, devices and applications; scroll horizontally on small screens" tabindex="0">
     <table>
-      <caption class="contents-caption">Alphabetical companies and labs with devices grouped by their reviewed primary manufacturer or development program. Applications include research uses and collaborations, not ownership. Devices are grouped by their reviewed primary manufacturer or development program; programs without a site brief link out to their key paper or official page. Devices and applications without a groundable program are grouped under Miscellaneous. Items marked * have no page on this site.</caption>
+      <caption class="contents-caption">Devices by manufacturer or development program, in alphabetical order. Applications include research collaborations.</caption>
       <colgroup><col class="organization-column" /><col class="device-column" /><col class="application-column" /></colgroup>
       <thead><tr><th scope="col"><a href="/companies/">Companies &amp; labs</a></th><th scope="col"><a href="/devices/">Devices</a></th><th scope="col"><a href="/applications/">Applications</a></th></tr></thead>
       <tbody>
@@ -16,7 +16,7 @@ const { groups } = Astro.props;
       </tbody>
     </table>
   </div>
-  <p class="contents-note">* No page on this site: program names link to their key paper or official page, and Miscellaneous groups what has no groundable program.</p>
+  <p class="contents-note">* No site profile. Linked names open a paper or official website. Miscellaneous lists entries without a confirmed program.</p>
 </section>
 <style>
 .catalog-contents{margin-top:22px;min-width:0;font-family:'Twentieth Century',Arial,sans-serif;font-size:15px}

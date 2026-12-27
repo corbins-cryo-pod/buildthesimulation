@@ -24,7 +24,7 @@ Cortigent is an American neurostimulation company developing *Orion*, an investi
 - *Corporate lineage:* continuation of Second Sight programs/assets
 - *Ownership context:* subsidiary under Vivani Medical
 
-### What they are building (technical)
+### Device design
 Orion is designed as a camera + processing + implant stimulation stack targeting visual cortex, aiming to produce interpretable patterned percepts in profoundly blind users.
 
 Public trial-facing materials describe an early feasibility program, with reported long-term follow-up updates presented by the company.
@@ -32,7 +32,7 @@ Public trial-facing materials describe an early feasibility program, with report
 ### Stage and evidence posture
 Cortigent should be treated as a *clinical-stage / investigational* company in this domain. Public company communications are useful for timeline updates, while ClinicalTrials and peer-reviewed publications are the strongest anchors for interpretation.
 
-### What to watch
+### Open questions
 - practical daily functional utility (not just percept generation)
 - long-term implant + serviceability stability
 - regulatory pathway clarity for pivotal studies/endpoints
@@ -46,7 +46,7 @@ Cortigent should be treated as a *clinical-stage / investigational* company in t
 
 ### 2026 update (reviewed Oct 4, 2026)
 
-- *Corporate (Jul 2, 2026):* Vivani announced a definitive agreement to merge Cortigent into Nasdaq-listed ClearOne, Inc. (to be renamed Cortigent Holdings, ticker CRGT). The deal was announced, not confirmed closed as of this review. Source: <https://www.globenewswire.com/news-release/2026/07/02/3321264/0/en/Vivani-Announces-Entry-into-Merger-Agreement-Between-Wholly-Owned-Subsidiary-Cortigent-Inc-and-Nasdaq-listed-ClearOne-Inc.html>
+- *Corporate (Jul 2, 2026):* Vivani announced a definitive agreement to merge Cortigent into Nasdaq-listed ClearOne, Inc. (to be renamed Cortigent Holdings, ticker CRGT). The announcement does not confirm that the merger closed. Source: <https://www.globenewswire.com/news-release/2026/07/02/3321264/0/en/Vivani-Announces-Entry-into-Merger-Agreement-Between-Wholly-Owned-Subsidiary-Cortigent-Inc-and-Nasdaq-listed-ClearOne-Inc.html>
 - *Clinical:* six-year early feasibility results for Orion were presented in Jan 2026. Source: <https://investors.vivani.com/investors/news-events/press-releases/detail/212/vivani-subsidiary-cortigent-presents-promising-6-year-early>
 
 ### Device entries

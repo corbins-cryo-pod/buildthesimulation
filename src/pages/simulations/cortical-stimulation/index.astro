@@ -1,12 +1,12 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import SimHero from '../../../components/SimHero.jsx';
+import LabHeading from '../../../components/laboratory/LabHeading.jsx';
 import CorticalLaboratory from '../../../components/CorticalLaboratory.jsx';
 import '../../../styles/cortical-stimulation.css';
 const title = 'Cortical Stimulation and Recording Laboratory';
 ---
 <Layout pageTitle={title} description="Shape a pulse, inspect cortical recruitment and measure the evoked neural voltage at up to six contacts. Explore ongoing activity with the same electrode layout." wide compactHeader>
-  <SimHero kicker="Neural interface laboratories / Cortex" title={title} intro="Position up to six contacts. Follow a pulse through cortical neurons and see what the electrodes record." links={[
+  <LabHeading title={title} links={[
     { href: '/simulations/cortical-stimulation/guide/', label: 'Stimulation guide' },
     { href: '/simulations/cortex-slab/guide/', label: 'Recording guide' }
   ]} />

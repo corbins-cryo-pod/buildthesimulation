@@ -27,7 +27,7 @@ ONWARD Medical develops spinal cord stimulation therapies for movement after spi
 
 ## Not public or not verified
 
-- Headcount and the per-product revenue split were not read here. ARC-IM is investigational and not marketed.
+- Headcount and revenue by product remain unverified. ARC-IM is investigational and not marketed.
 
 ## Q3 2026 update (Nov 3, 2026, company press release)
 
@@ -50,7 +50,3 @@ ONWARD Medical develops spinal cord stimulation therapies for movement after spi
 ### Device entries
 
 - [ONWARD ARC-IM implantable spinal stimulation](/devices/167-onward-arc-im-implantable-spinal-stimulation/)
-
-### Limits
-
-Facts come from the sources above and the linked device sheets. Company statements are labeled as such. Financials, headcount and current corporate structure beyond what is cited are not covered.

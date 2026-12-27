@@ -131,7 +131,7 @@ Company brief: [Nalu Medical, Inc.](/companies/67-nalu-medical-company-brief/).
 
 ## Version boundary
 
-Description is from K183579 (2019). K232415 (decision August 21, 2024) is the latest record read; its document was not read for specs. A separate Nalu spinal cord stimulation clearance (K233801) is not covered.
+Description is from K183579 (2019). K232415 (decision August 21, 2024) is the latest record cited. Its specifications remain unverified. A separate Nalu spinal cord stimulation clearance (K233801) is not covered.
 
 ## References
 

@@ -46,3 +46,21 @@ test('filtered CSV keeps double quotes, the public URL and the frozen revision',
   const csv = csvIndex([{name:'a,"b".txt', size:42, section:'docs', url:'https://example.org'}], revision);
   assert.ok(csv.endsWith('"docs","a,""b"".txt","42","","https://example.org","' + revision + '"'));
 });
+
+test('the two edited trees download as original HTML bytes with live checksums', async t => {
+  const localRoot = 'https://example.org/research-downloads/';
+  const raw = 'https://example.org/dated/';
+  const { currentTrees } = await import('../src/lib/research/edition.mjs');
+  assert.deepEqual(currentTrees, ['Control-Tree-02.html', 'Neural-Control-Tree.html']);
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.ok(url.href.startsWith(localRoot));
+    return new Response(downloads.get(url.pathname.split('/').at(-1)).body);
+  });
+  const items = currentTrees.map(name => ({...archive.find(item => item.name === name), localRoot}));
+  const entries = unzipSync(new Uint8Array(await (await volumeZip(items, raw, new AbortController().signal, () => {})).arrayBuffer()));
+  for (const item of items) {
+    const html = strFromU8(entries[item.name]);
+    assert.equal(html, readFileSync('public/simulations/neuron-selectivity/methods/files/' + item.name, 'utf8'));
+    assert.doesNotMatch(html, /Separate question about ChatGPT use/);
+  }
+});
