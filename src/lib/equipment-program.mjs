@@ -24,6 +24,7 @@ export const STATUSES=Object.freeze({
 const sha=/^[a-f0-9]{40}$/;
 const sha256=/^[a-f0-9]{64}$/;
 const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+const isoDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const cameraValid=c=>vector(c?.position)&&vector(c?.target)&&c.position.some((p,i)=>p!==c.target[i])&&['orthographic','perspective'].includes(c.projection)&&Number.isFinite(c.scale)&&c.scale>0&&['m','normalized'].includes(c.units);
 const station=/^\d\d-\d\d$/;
 const activeStages=new Set(['researching','modeling','implementing-controls','developing-physics','integrating','testing','requires-correction','regression-detected']);
@@ -50,7 +51,7 @@ function validateGate(g,id,key,record){
       id+' '+key+': independent reviewer required');
     need(trim(g.scope)&&Array.isArray(g.evidence)&&g.evidence.length&&g.evidence.every(trim),
       id+' '+key+': review scope and evidence required');
-    if(g.status==='not-applicable')need(!requiredGates.includes(key)&&trim(g.reason),id+' '+key+': required engineering gate cannot be N/A; optional gate needs explicit reason');
+    if(g.status==='not-applicable')need(id!=='08-02'&&!requiredGates.includes(key)&&trim(g.reason),id+' '+key+': required engineering gate cannot be N/A; optional gate needs explicit reason');
   }
 }
 function validateExternal(x,id,key,record){
@@ -62,8 +63,17 @@ function validateExternal(x,id,key,record){
     need(sha.test(record.candidate?.revision??'')&&x.revision===record.candidate.revision,id+' '+key+': external evidence must identify exact current candidate revision');
     need(trim(record.assignment?.owner)&&trim(x.reviewer)&&identity(x.reviewer)!==identity(record.assignment.owner),id+' '+key+': independent external reviewer required');
   }
-  if(x.status==='not-applicable')need(trim(x.reason),id+' '+key+': N/A needs explicit reason');
-  if(key==='physicalHeadset'&&x.status==='passed')need(trim(x.hardware)&&trim(x.date),id+': physical test must identify headset and date');
+  if(x.status==='not-applicable'){
+    need(id!=='08-02'&&trim(x.reason),id+' '+key+': reference external test is required; other N/A needs explicit reason');
+    if(key==='physicalHeadset')need(['controllers','hands'].every(k=>record.gates?.[k]?.status==='not-applicable'),id+': physical headset cannot be N/A with applicable controller or hand tracking');
+    if(key==='experimentalValidation')need(record.gates?.science?.status==='not-applicable',id+': missing experimental comparison is pending, not N/A for applicable science');
+  }
+  if(key==='physicalHeadset'&&['passed','failed'].includes(x.status))need(
+    x.verificationMethod==='physical-headset'&&typeof x.hardware==='string'&&/\b(?:Meta\s+)?Quest\s*3\b/i.test(x.hardware)&&
+    !/emulat|simulat|virtual|IWER|synthetic/i.test(x.hardware)&&isoDate(x.date),
+    id+': physical test must identify actual Quest 3, physical-headset method and ISO date');
+  if(key==='experimentalValidation'&&['passed','failed'].includes(x.status))need(
+    x.verificationMethod==='experimental-comparison'&&trim(x.measurementSource),id+': experimental verification requires independent comparison to named measurements');
 }
 const external=(record,key)=>record?.[key]??{status:'not-assessed'};
 export const norm=value=>String(value??'').normalize('NFKD').replace(/\p{Diacritic}/gu,'').toLowerCase();
@@ -106,6 +116,26 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
     need(new Set(renderSet.map(s=>s.pose)).size===renderSet.length&&renderSet.every(s=>RENDER_POSES.includes(s.pose)&&s.revision===candidate?.revision&&sha.test(s.revision??'')&&((s.status==='not-applicable'&&['operator','control','internal','operation'].includes(s.pose)&&trim(s.reason))||(s.status==='captured'&&local(s.href)&&s.href.startsWith('/equipment-prototypes/'+id+'/')&&/\.(webp|png|jpe?g)$/i.test(s.href)&&sha256.test(s.sha256??'')&&cameraValid(s.camera)))),id+': invalid render evidence');
     const captured=renderSet.filter(s=>s.status==='captured');
     need(new Set(captured.map(s=>s.href)).size===captured.length&&new Set(captured.map(s=>s.sha256)).size===captured.length,id+': each captured pose needs a distinct image file and digest');
+    const exterior=captured.filter(s=>['front','rear','side','three-quarter'].includes(s.pose));
+    const signature=s=>JSON.stringify([s.camera.position,s.camera.target,s.camera.projection,s.camera.scale,s.camera.units]);
+    const vectorFromTarget=s=>s.camera.position.map((v,i)=>v-s.camera.target[i]);
+    const direction=s=>{const v=vectorFromTarget(s),length=Math.hypot(...v);return v.map(x=>x/length);};
+    if(exterior.length>1){
+      const first=exterior[0].camera;
+      need(exterior.every(s=>JSON.stringify([s.camera.target,s.camera.projection,s.camera.scale,s.camera.units])===
+        JSON.stringify([first.target,first.projection,first.scale,first.units])),id+': exterior render poses must share target, projection, scale and units');
+      for(let i=0;i<exterior.length;i++)for(let j=i+1;j<exterior.length;j++)
+        need(direction(exterior[i]).reduce((sum,x,k)=>sum+x*direction(exterior[j])[k],0)<.99,id+': exterior poses require distinct camera directions');
+    }
+    const knownCameras=new Map();
+    for(const shot of [...captured].sort((a,b)=>RENDER_POSES.indexOf(a.pose)-RENDER_POSES.indexOf(b.pose))){
+      const old=knownCameras.get(signature(shot)), match=shot.cameraMatch;
+      if(old)need(!exterior.includes(shot)&&match?.withPose===old.pose&&trim(match.reason)&&
+        local(match.manifest)&&match.manifest.startsWith('/equipment-prototypes/'+id+'/')&&match.manifest.endsWith('.json')&&
+        sha256.test(match.sha256??''),id+': repeat camera needs distinct metadata or a justified matched-view manifest');
+      else need(!match,id+': camera match must reference an earlier captured pose with identical camera');
+      knownCameras.set(signature(shot),old??shot);
+    }
     if(record.gates?.visual?.status==='passed')need(RENDER_POSES.every(p=>renderSet.some(s=>s.pose===p)),id+': visual review needs all standard render poses or scoped N/A');
     if(candidate){
       need(candidate.href==='/equipment-prototypes/'+id+'/current/',id+': candidate must use exact current path; preserve historical prototype URL');
@@ -124,7 +154,7 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
     if(engineeringStates.has(status)){
       need(candidate?.public===true&&sha.test(candidate.revision),id+': accepted candidate is not published/revisioned');
       need(Object.keys(GATES).every(k=>passStates.has(record.gates?.[k]?.status)),id+': incomplete independent acceptance gates');
-      need(requiredGates.every(k=>record.gates?.[k]?.status==='passed'),id+': mandatory engineering categories require actual independent passes');
+      need((id==='08-02'?Object.keys(GATES):requiredGates).every(k=>record.gates?.[k]?.status==='passed'),id+': mandatory engineering categories require actual independent passes');
       need(record.sources?.length,id+': source-linked reference record is required for engineering acceptance');
       need(['physicalHeadset','experimentalValidation'].every(key=>external(record,key).status!=='failed'),id+': accepted engineering revision conflicts with failed independent external evidence');
       need(!assignment?.active,id+': accepted station still active');
