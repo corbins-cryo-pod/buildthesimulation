@@ -916,7 +916,7 @@
       "title": "Cortical visual systems: camera to mapped electrical loads",
       "family": "Visual interfaces",
       "evidence": "reference",
-      "summary": "A shared camera-to-stimulator concept does not mean shared fabrication. Dobelle’s historical system, Cortigent Orion, Mindtrix and Neuralink Blindsight have different disclosure levels. Only the optoelectronic signal chain and inert channel-map test are common.",
+      "summary": "Dobelle, Orion, Mindtrix and Blindsight use a camera to guide cortical stimulation. This comparison follows a test image to a set of electrical loads. The electrode designs and fabrication methods differ.",
       "devices": [
         "34-dobelle-cortical-visual-prosthesis",
         "43-neuralink-blindsight",
@@ -945,7 +945,7 @@
         {
           "id": "blind",
           "label": "Blindsight",
-          "description": "Program announcement rather than a verified array mask, contact count or complete product bill of materials.",
+          "description": "Neuralink showed the S2 chip and flexible stimulation threads. The chip has 1,680 stimulation channels. The contact count and mask dimensions for a complete array remain unknown.",
           "status": "external"
         }
       ],
@@ -1033,9 +1033,9 @@
         },
         {
           "id": "systems-cortical-vision-b",
-          "title": "Neuralink · Blindsight program announcement",
-          "url": "https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/",
-          "note": "Program identity only; designation does not disclose a production stack or establish functional bench equivalence."
+          "title": "Neuralink · Summer update, 46:30–47:10",
+          "url": "https://www.youtube.com/watch?v=FASMejN_5gs&t=2790s",
+          "note": "The speaker compares the S2 chip with the N1 and shows micrographs of two thread designs."
         }
       ]
     },

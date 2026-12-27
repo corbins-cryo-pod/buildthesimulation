@@ -1830,29 +1830,39 @@
     ]
   },
   "43-neuralink-blindsight": {
-    "configuration": "Blindsight visual-prosthesis program; hardware architecture and site counts are not assumed from Neuralink’s motor BCI.",
+    "configuration": "Blindsight visual prosthesis, S2 chip and stimulation threads shown in June 2025.",
     "claims": [
       {
         "field": "Implant target",
-        "value": "Brain regions serving vision; the developer describes bypassing the eyes and optic nerves.",
+        "value": "Visual cortex, including the banks of the calcarine sulcus.",
         "status": "reported",
         "sources": [
           {
             "title": "Neuralink, Visual Prosthesis program",
             "url": "https://neuralink.com/trials/visual-prosthesis/",
             "locator": "How it works; study registry and device designation"
+          },
+          {
+            "title": "Neuralink, Summer update",
+            "url": "https://www.youtube.com/watch?v=FASMejN_5gs&t=2760s",
+            "locator": "46:00, the visual field and the cortical fold"
           }
         ]
       },
       {
         "field": "Stimulation capability",
-        "value": "A video camera captures the visual scene. The intended wireless implant activates visual brain regions; implementation-level details are not specified here.",
+        "value": "A camera on glasses captures the scene. The proposed implant receives visual information wirelessly and stimulates the visual cortex through flexible threads.",
         "status": "reported",
         "sources": [
           {
             "title": "Neuralink, Visual Prosthesis program",
             "url": "https://neuralink.com/trials/visual-prosthesis/",
             "locator": "How it works; study registry and device designation"
+          },
+          {
+            "title": "Neuralink, Summer update",
+            "url": "https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s",
+            "locator": "47:00, recording and stimulation thread micrographs"
           }
         ]
       },
@@ -1867,7 +1877,7 @@
             "locator": "How it works; study registry and device designation"
           }
         ],
-        "note": "The program description does not disclose a visual-implant contact count; the motor system is a different configuration."
+        "note": "Neuralink gives a channel count per S2 chip. The number of wired contacts in a complete visual implant remains unknown."
       },
       {
         "field": "sitePitchUm",
@@ -1875,12 +1885,24 @@
         "status": "not-reported",
         "sources": [
           {
-            "title": "Neuralink, Visual Prosthesis program",
-            "url": "https://neuralink.com/trials/visual-prosthesis/",
-            "locator": "How it works; study registry and device designation"
+            "title": "Neuralink, Summer update",
+            "url": "https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s",
+            "locator": "47:00, recording and stimulation thread micrographs"
           }
         ],
-        "note": "No model-specific pitch is given in the visual program description."
+        "note": "The micrographs show larger contact openings on the stimulation threads. The Blindsight contact pitch is unverified."
+      },
+      {
+        "field": "Channels per S2 chip",
+        "value": "1,680 stimulation channels and 16 high dynamic range recording channels",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Neuralink, Summer update",
+            "url": "https://www.youtube.com/watch?v=FASMejN_5gs&t=2790s",
+            "locator": "46:30, S2 die and channel counts"
+          }
+        ]
       }
     ],
     "components": [
@@ -1893,19 +1915,28 @@
         "role": "Transfers encoded visual information to the planned implant."
       },
       {
-        "name": "Neural interface",
-        "role": "Intended to activate visual brain regions; no dimensional CAD is attested by this source."
+        "name": "S2 chip",
+        "role": "Controls stimulation and provides 16 recording channels."
+      },
+      {
+        "name": "Flexible threads",
+        "role": "Carry conductors to stimulation contacts within the folded cortex."
       }
     ],
     "tradeoffs": [
       {
-        "title": "An intended use is not an efficacy result",
-        "detail": "The company reports Breakthrough Device Designation and an interest registry. Neither is evidence for a particular spatial resolution or demonstrated visual acuity.",
+        "title": "Visual resolution",
+        "detail": "A pair of driven contacts may evoke one light. No human Blindsight acuity or two-point discrimination results were available as of 27 December 2026.",
         "sources": [
           {
             "title": "Neuralink, Visual Prosthesis program",
             "url": "https://neuralink.com/trials/visual-prosthesis/",
             "locator": "How it works; study registry and device designation"
+          },
+          {
+            "title": "Fernández et al., 2021",
+            "url": "https://www.jci.org/articles/view/151331",
+            "locator": "Figure 7, paired stimulation in a separate 96-electrode device"
           }
         ]
       }

@@ -1,0 +1,136 @@
+---
+import { counts, initial, ranges } from '../lib/blindsight.mjs';
+const {lab=false}=Astro.props;
+const labels=[
+  ['spread','Spot width σ','°'],['loss','Unavailable sites','%'],['field','Field width','°'],
+  ['threshold','Signal cutoff','%'],['density','Central weighting','%'],['scatter','Mapping error','°'],
+  ['offset','Gaze offset','°']
+] as const;
+---
+<div class="bs-sim" data-bs-sim data-lab={lab?'yes':'no'}>
+  <noscript>Enable JavaScript to change the image and simulate phosphenes.</noscript>
+  <div class="bs-stimuli">
+    <label>Scene
+      <select data-scene>
+        {lab && <option value="bench">Retina bench</option>}
+        <option value="stop" selected>Stop sign</option>
+        <option value="letter">Letter E</option><option value="clock">Clock face</option>
+        <option value="crosswalk">Zebra crossing</option><option value="cat">Doorway cat</option>
+        <option value="portrait">Portrait</option><option value="lighthouse">Sullivan’s Island</option>
+        <option value="rainbow-row">Rainbow Row</option><option value="key">Brass key</option>
+        <option value="file" hidden>Local image</option>
+      </select>
+    </label>
+    <button type="button" data-upload>Open image…</button>
+    <input data-file type="file" accept="image/png,image/jpeg,image/webp" hidden/>
+    <label>Encoder
+      <select data-setting="encoder"><option value="contrast">Light + edges</option><option value="light">Brightness</option><option value="edges">Edges</option><option value="binary">Black and white</option></select>
+    </label>
+    <button data-reset type="button">Reset</button>
+  </div>
+  <div class="bs-images">
+    <figure><div><canvas data-input aria-label="Source image" width="240" height="240"></canvas></div>
+      <figcaption><b>Camera</b><span data-input-name>Stop sign</span></figcaption>
+    </figure>
+    <figure data-retinal hidden><div><canvas data-retina width="240" height="240" aria-label="Retinal voltage from the selected chip"></canvas></div>
+      <figcaption><b>Retinal voltage</b><span data-retina-name></span></figcaption>
+    </figure>
+    <figure data-map-panel><div><canvas data-map width="480" height="480" tabindex="0" aria-label="Select a site with the arrow keys or tap the sampled field. Escape clears the selection."></canvas></div>
+      <figcaption><b>Sampled field</b><span>Tap a site or use the arrow keys</span></figcaption>
+    </figure>
+    <figure><div><canvas data-out width="320" height="320" aria-label="Simulated cortical light spots"></canvas></div>
+      <figcaption><b>Phosphenes</b><span>Spatial model · simulated</span></figcaption>
+    </figure>
+  </div>
+  <div class="bs-probe" hidden data-probe>
+    <output data-probe-text aria-live="polite"></output><button type="button" data-clear>Clear selection</button>
+  </div>
+  <div class="bs-readout" aria-live="polite">
+    <div><span>Available</span><output data-available>—</output></div>
+    <div><span>Driven</span><output data-active>—</output></div>
+    <div><span>Lit area</span><output data-lit>—</output></div>
+    <div><span>Overlap</span><output data-mixed>—</output></div>
+  </div>
+  <div class="bs-settings">
+    <label>Simulated sites<select data-setting="sites">{counts.map(n=><option value={n} selected={n===initial.sites}>{n.toLocaleString('en-US')}</option>)}</select></label>
+    {labels.slice(0,3).map(([key,name,unit])=><label>{name}<output data-value={key} data-unit={unit}>{initial[key]}{unit}</output><input type="range" data-setting={key} min={ranges[key][0]} max={ranges[key][1]} step={ranges[key][2]} value={initial[key]}/></label>)}
+  </div>
+  <details class="bs-fine"><summary>Visual field, encoding and calibration</summary>
+    <div class="bs-settings">
+      {labels.slice(3).map(([key,name,unit])=><label>{name}<output data-value={key} data-unit={unit}>{initial[key]}{unit}</output><input type="range" data-setting={key} min={ranges[key][0]} max={ranges[key][1]} step={ranges[key][2]} value={initial[key]}/></label>)}
+      <label>Field mask<select data-setting="side"><option value="both">Full scene</option><option value="left">Left half</option><option value="right">Right half</option></select></label>
+      <button data-random type="button">New site map</button>
+      <label class="bs-check"><input type="checkbox" data-showmap checked/>Show sampled field</label>
+    </div>
+    <p>Central weighting moves sample points toward fixation. Mapping error displaces the resulting spots independently. Gaze offset shifts the camera samples horizontally. A field mask silences one half of the map. The same site pattern stays in place until you change its size or request a new map.</p>
+  </details>
+  <p class="bs-explain" data-explain>Increase the spot width until the letters run together. Overlap measures the share of lit area where several spots contribute substantially.</p>
+  <div class="bs-actions">
+    <button data-series type="button">Compare all site counts</button>
+    <button data-save type="button">Save image</button>
+    <button data-sites type="button">Save site map CSV</button>
+    {!lab ? <a data-transfer href="/simulations/retinal-implant/#blindsight">Test this image in Vision Laboratory →</a> :
+      <><button data-bench type="button">Use current retina frame</button><a data-device href="/devices/43-neuralink-blindsight/#phosphene-simulator">Blindsight device and methods →</a></>}
+  </div>
+  <p role="status" data-message></p>
+  <div class="bs-series" hidden>
+    <div class="bs-compare" data-compare></div>
+    <p>Each column uses the same scene, angular width and spot model. At high density, many small contributions can saturate the image. Choose a result to load its map.</p>
+    <button type="button" data-csv>Save comparison CSV</button>
+  </div>
+  <details class="bs-method">
+    <summary>Equations, assumptions and image credits</summary>
+    <p>The camera frame covers a square field. A jittered grid places one sample per hypothetical site. For a position (x, y) centered on fixation, from −½ to ½, multiply both coordinates by 1 − c + 2c max(|x|, |y|). The central weighting c concentrates samples near fixation. This simplified map omits individual cortical folds and blind spots.</p>
+    <p>Select a site in the sampled field. Blue rings mark its camera sample, its intended position and its displaced center in the simulated image. A site with zero drive has a mapped position but emits no light. The site CSV gives degrees relative to the center, positive to the right and up. Drive ranges from zero to one. Positions outside the frame are clipped in the drawing.</p>
+    <p>The brightness encoder uses 0.2126 R + 0.7152 G + 0.0722 B on normalized image values. Edges use the magnitude of horizontal and vertical differences, multiplied by 1.85 and clipped to one. The combined encoder uses 0.85 times edge strength plus 0.65 times squared brightness, also clipped to one. Binary mode thresholds brightness at 0.5.</p>
+    <p>The loss slider sets an independent probability of losing each site. The cutoff removes weak inputs. Mapping error adds a uniform random shift within the selected limit on each axis. Each surviving sample has drive a and contributes a exp(−r² / 2σ²) at distance r from its shifted center, out to 3σ. At eccentricity e in degrees, σ equals the selected width times (1 + e / 10). These are illustrative choices.</p>
+    <p>For summed drive S the displayed intensity is 1 − exp(−1.55 S). Lit area counts pixels at or above 25% intensity. Overlap counts the fraction of those pixels where the strongest spot contributes less than 75% of S. An empty field has no overlap statistic. The numbers describe the drawing. They do not estimate acuity, neural firing or the number of distinct lights a person would see.</p>
+    <p>The 1,680 setting uses <a href="https://www.youtube.com/watch?v=FASMejN_5gs&amp;t=2790s">S2’s channel count</a> as a scenario. The other counts test scaling. This model uses no patient data, clinical pulse settings or proprietary image encoder. See <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10883675/">van der Grinten et al.</a> for a more complete temporal model and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11286872/">research on cortical magnification</a>.</p>
+    <p>Photographs come from the <a href="/assets/vision-lab/v1/stimuli/CREDITS.md">Vision Laboratory image collection</a>. Local images stay in this browser. The transfer button passes a 240 × 240 frame through temporary tab storage.</p>
+  </details>
+</div>
+<script>
+  import { mountBlindsight } from '../lib/blindsight-ui';
+  document.querySelectorAll<HTMLElement>('[data-bs-sim]').forEach(mountBlindsight);
+</script>
+<style>
+.bs-sim{container-type:inline-size;color:var(--text);font:16px/1.42 var(--font-body);text-align:left;border-block:1px solid var(--rule);margin-block:18px 30px;padding-block:12px;min-width:0}
+.bs-sim [hidden]{display:none!important}
+.bs-sim button,.bs-sim select,.bs-compare :global(button){background:var(--paper);color:var(--text);border:1px solid var(--rule);padding:6px 10px;font:15px/1.35 var(--font-body);border-radius:0;min-height:36px;cursor:pointer;max-width:100%}
+.bs-sim button:hover,.bs-compare :global(button:hover){background:var(--text);color:var(--paper)}
+.bs-sim a{color:inherit;font-style:italic;text-underline-offset:3px}
+.bs-stimuli,.bs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.bs-stimuli label{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.bs-stimuli [data-reset],.bs-actions a{margin-left:auto}
+.bs-images{display:flex;flex-wrap:wrap;margin:14px 0;gap:12px}
+.bs-sim figure{margin:0;flex:1;min-width:0}
+.bs-sim canvas,.bs-compare :global(canvas){display:block;aspect-ratio:1;width:100%;height:auto;background:#070808}
+.bs-sim figure>div{border:1px solid var(--rule);position:relative;overflow:hidden}
+.bs-sim [data-map]{cursor:crosshair}
+.bs-sim [data-map]:focus-visible{outline:3px solid #00bade;outline-offset:-4px}
+.bs-sim :global(.bs-locator){position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;box-sizing:content-box;border-radius:50%;border:2px solid #4ae1ff;box-shadow:0 0 0 1px #052027, inset 0 0 0 1px #052027;pointer-events:none}
+.bs-probe{font-size:15px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.bs-probe output{flex:1;min-width:min(100%,270px);font-variant-numeric:tabular-nums}
+.bs-sim figcaption{display:block;margin:6px 0 0;font:14px/1.3 var(--font-body);color:var(--muted);overflow-wrap:anywhere}
+.bs-sim figcaption b{display:block;font:400 clamp(21px,3cqi,29px)/1.15 var(--font-heading);margin-bottom:4px;color:var(--text)}
+.bs-readout,.bs-settings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bs-readout{border-block:1px solid var(--rule);padding:10px 0;margin:15px 0}
+.bs-readout span{display:block;font-size:14px;color:var(--muted)}
+.bs-readout output{font:400 clamp(23px,3.7cqi,36px)/1.2 var(--font-heading);font-variant-numeric:tabular-nums}
+.bs-settings{margin:14px 0 16px;gap:14px 18px;align-items:end}
+.bs-settings label{font-size:15px;display:grid;grid-template-columns:1fr auto;gap:5px;min-width:0}
+.bs-settings output{font-variant-numeric:tabular-nums}
+.bs-settings input[type=range],.bs-settings select{width:100%;margin:0;grid-column:1/-1;min-width:0;min-height:34px;accent-color:var(--viewer-accent)}
+label.bs-check{display:flex;align-items:center;min-height:36px}
+.bs-sim details{margin:12px 0 0;border-top:1px solid var(--border);padding-top:10px}
+.bs-sim summary{cursor:pointer;font-style:italic}
+.bs-sim p{font-size:16px;line-height:1.48;margin:12px 0}
+.bs-sim p:empty{display:none}
+.bs-sim [data-message]{font-style:italic;color:var(--muted)}
+.bs-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:7px;margin:18px 0}
+.bs-compare :global(button){padding:5px;font-size:14px}
+.bs-compare :global(canvas){margin:5px 0}
+.bs-sim .bs-actions [data-series]{background:var(--text);color:var(--paper)}
+@container (max-width:780px){.bs-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-stimuli [data-reset],.bs-actions a{margin-left:0}.bs-sim figure{flex:1 0 calc(50% - 7px)}.bs-images{display:grid;grid-template-columns:1fr 1fr}.bs-images:has(figure[hidden]):not(:has(figure[hidden]+figure[hidden])) figure:last-child{grid-column:1/-1;max-width:420px;width:100%;justify-self:center}}
+@container(max-width:470px){.bs-readout{grid-template-columns:1fr 1fr}.bs-readout div{display:flex;justify-content:space-between;align-items:baseline;gap:3px;flex-wrap:wrap}.bs-sim figcaption b{font-size:20px}.bs-settings label{font-size:14px}.bs-settings{gap:10px}.bs-stimuli{gap:8px}.bs-stimuli label{font-size:14px}.bs-sim select{font-size:14px;padding-inline:4px}.bs-sim p{font-size:15px}}
+</style>

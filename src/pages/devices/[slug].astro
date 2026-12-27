@@ -1,4 +1,5 @@
 ---
+import Blindsight from "../../components/Blindsight.astro";
 import ScienceParkinsons from "../../components/ScienceParkinsons.astro";
 import NeuralinkEngineering from "../../components/NeuralinkEngineering.astro";
 import Layout from "../../layouts/Layout.astro";
@@ -60,6 +61,8 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
 <Layout pageTitle="Devices" documentTitle={titleNoPrefix} subtitle={subtitle} description={entry.data.description}>
+  {entry.slug === "43-neuralink-blindsight" ?
+    <Blindsight code={deviceCodes[entry.slug]} apps={apps}><Content /></Blindsight> :
   <article class="post" data-n1={isN1 ? "true" : undefined}>
     <header class="postHead">
       <div class="kicker">{isN1 ? <><a href="/companies/01-neuralink-company-brief/">Neuralink · Company and trials</a> · Intracortical</> : isParkinsons ? <><a href="/companies/06-science-corporation-company-brief/">Science Corporation</a> · Biohybrid interfaces</> : `Catalog specification sheet - ${entry.data.modality}`}</div>
@@ -175,7 +178,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     {!isParkinsons && <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />}
 
-  </article>
+  </article>}
 </Layout>
 
 <style>

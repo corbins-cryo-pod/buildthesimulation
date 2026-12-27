@@ -1,12 +1,13 @@
 ---
 import '../styles/retina-design.css';
+import BlindsightSimulator from './BlindsightSimulator.astro';
 import '../lib/retina-design/cad/cad.css';
 import data from '../../docs/retina-design/spec.json';
 import transfer from '../../docs/retina-design/results/transfer/transfer.json';
 const scenes:Record<string,string>={clockwork:'Clockwork',kitten:'Kitten at play','rush-hour':'Rush hour'};
 const base='/assets/retina-design/v1/';
 const github='https://github.com/corbins-cryo-pod/buildthesimulation/tree/main/docs/retina-design';
-const sections=[['bench','Video'],['rank','Results'],['device','Chip'],['field','Field'],['axon','Axons'],['decoder','Decoder'],['fab','Fabrication'],['data','Evidence']];
+const sections=[['bench','Video'],['blindsight','Blindsight'],['rank','Results'],['device','Chip'],['field','Field'],['axon','Axons'],['decoder','Decoder'],['fab','Fabrication'],['data','Evidence']];
 const ids=data.designs.map(d=>d.id);
 ---
  <section id="rd-lab" aria-label="Retinal Implant Trials">
@@ -22,6 +23,7 @@ const ids=data.designs.map(d=>d.id);
     <div class="rd-header">
      <h2>One scene, two arrays</h2>
      <div class="rd-actions">
+      <button id="rd-cortex" disabled>Compare this frame in Blindsight ↓</button>
       <a id="rd-trace" class="rd-action" href="#axon">Spike trials ↓</a>
       <button id="rd-import">Open file</button><input type="file" id="rd-pick" accept="video/*,image/*" hidden />
       <button id="rd-save" disabled>CSV ↓</button><a href={base+'Retina-Design-Trials.mp4'} class="rd-action" download="Retina-Design-Trials.mp4">Film ↓</a>
@@ -79,6 +81,18 @@ const ids=data.designs.map(d=>d.id);
      <p>The score measures how well luminance tracks the voltage difference across the central 1.6 mm square. It penalizes weak outputs with an assumed 1 mV uncertainty. Positive-only mode uses a square-root display. Both maps are scored against the original camera frame. The display controls only affect the colors. The <a href="#rank">published trials</a> use fixed settings and a separate video decoder.</p>
     </div>
    </details>
+  </section>
+  <section id="blindsight" class="rd-section" aria-labelledby="rd-cortex-title">
+   <div class="rd-header">
+    <h2 id="rd-cortex-title">Blindsight · Cortical stimulation</h2>
+    <a href="/devices/43-neuralink-blindsight/#blindsight-model">Blindsight 3D model →</a>
+   </div>
+   <p class="rd-deck">Cortical stimulation can evoke spots of light called phosphenes. Choose a frame from the <a href="#bench">retinal trial</a> and widen the spots to see which details merge.</p>
+   <script>
+    import { connectBlindsight } from '../lib/retina-design/blindsight-bridge';
+    connectBlindsight();
+   </script>
+   <BlindsightSimulator lab />
   </section>
   <section id="rank" class="rd-section">
    <div class="rd-header"><h2>Which design wins?</h2><a href={base+'results/comparison.csv'} download>Design table ↓</a></div>

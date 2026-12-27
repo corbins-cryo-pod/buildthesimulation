@@ -1,0 +1,134 @@
+---
+import BlindsightModel from './BlindsightModel.astro';
+import BlindsightSimulator from './BlindsightSimulator.astro';
+import BlindsightPair from './BlindsightPair.astro';
+import DeviceManufacturing from './DeviceManufacturing.astro';
+
+const { code, apps } = Astro.props;
+const films = [
+  ['Show & Tell', '30 November 2022', 'YreDYmXTYi4', [
+    [5901, 'A folded map of space', 'An MRI and a flattened view show how much cortex represents the central field.'],
+    [6024, 'Two rhesus macaques', 'Daniel Adams describes implants in visual cortex. This work predates the public S2 design.'],
+    [6080, 'Mapping with a checkerboard', 'Averages of the patterns preceding spikes reveal the locations that drive a recorded unit. The colored clusters are receptive fields.'],
+    [6140, 'One side of the field', 'Compare the cluster near fixation with the more eccentric locations. The map covers part of the visual field in the opposite half of space.'],
+    [6202, 'Looking toward a flash', 'The animal learns to look at a target. On electrical trials, stimulation replaces the visible flash. The green trace follows the eyes.'],
+    [6260, 'Slow-motion replay', 'Compare the gaze trace after a visible target with the trace after an electrical cue. The animal can only see the white display elements.'],
+  ]],
+  ['Summer update', '27 June 2025', 'FASMejN_5gs', [
+    [2740, 'Camera glasses', 'A drawing links the scene in front of the wearer to the implant and external processor.'],
+    [2760, 'The cortical fold', 'Find the exposed occipital surface and the buried banks. Neuralink proposes using long, flexible leads to reach the latter.'],
+    [2790, 'N1 and S2', 'The slide lists channels per chip. The two die images have no common scale bar from which to measure their area.'],
+    [2820, 'Thread micrographs', 'The arrows identify the contacts. Compare the area exposed through the insulation on the two threads.'],
+    [2855, 'Calibration', 'A pointing hand, tracked eyes and a pattern of dots illustrate a proposed mapping exercise. The letter is a rendering.'],
+  ]]
+] as const;
+function timestamp(seconds:number) {
+  return new Date(seconds * 1000).toISOString().slice(seconds >= 3600 ? 11 : 14, 19).replace(/^0/,'');
+}
+---
+<article class="bs-article">
+  <header class="bs-head">
+    <div class="line"><a href="/companies/01-neuralink-company-brief/">Neuralink</a><span>Intracortical stimulation</span><span>{code}</span></div>
+    <h2>Blindsight</h2>
+    <p class="intro">A camera in a pair of glasses would send a scene to the visual cortex as a pattern of electrical pulses. Where would the light appear, and how much of the scene could someone recognize?</p>
+    <div class="line status"><a href="#clinical-and-preclinical-evidence">Preclinical research</a><span>No verified human results</span><time datetime="2026-12-27">27 December 2026</time></div>
+    <nav aria-label="Blindsight chapters">
+      <a href="#blindsight-model">3D model</a><a href="#phosphene-simulator">Phosphene simulator</a>
+      <a href="#two-lights">Two-point test</a><a href="#engineering-datasheet">Specifications</a>
+      <a href="#film-index">Film index</a><a href="#patents">Patents</a><a href="#device-manufacturing">Manufacturing</a>
+      <a href="/simulations/retinal-implant/#blindsight">Vision Laboratory →</a>
+    </nav>
+  </header>
+
+  <section id="instrument-plate" aria-label="Blindsight model">
+    <div id="blindsight-model"><BlindsightModel /></div>
+    <div class="notes">
+      <div><h3>Where the leads go</h3>
+        <p>Much of primary visual cortex (V1) lies inside a fold at the back of the brain. The exposed pole represents the center of vision. Following the fold forward brings more peripheral locations into reach. The two banks represent opposite sides of the horizontal meridian.</p>
+        <p>Open the cut plane to see why a lead that just reaches a bank might put only a few contacts in gray matter. The angle of approach and the curvature of the bank both matter.</p>
+      </div>
+      <div><h3>What the drawings show</h3>
+        <p>Neuralink showed <a href="#film-index">a stimulation thread and the S2 chip</a> in June 2025. The thread view separates the metal traces from their insulation. The die view counts the reported outputs.</p>
+        <p>This independent reconstruction uses an illustrative housing, fold and wiring pattern. Neuralink has yet to publish the complete assembly dimensions, the number of implanted contacts or a map of their positions.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="device-simulations" aria-label="Blindsight experiments">
+    <h2 id="phosphene-simulator">A scene in points of light</h2>
+    <p class="deck">A phosphene is a visual sensation, often a spot of light, that can occur without light entering the eye. Here each active site produces one spot. Real sites can produce several, share a location or produce nothing at all.</p>
+    <p>Try the letter E. Widen the spots until the gaps between the bars close. Then compare all seven site counts at that width. The starting count, 1,680, comes from one S2 chip. The images show a mathematical model of overlap. No one has reported seeing these images through Blindsight.</p>
+    <BlindsightSimulator />
+    <h2 id="two-lights">When do two contacts give two lights?</h2>
+    <p class="deck">In <a href="https://www.jci.org/articles/view/151331#F7">a 2021 study by Fernández and colleagues</a>, one blind participant with a different, 96-electrode implant reported a single light in <strong>76.4%</strong> of simultaneous paired stimulations. In the other <strong>23.6%</strong>, she saw two.</p>
+    <p>The team tested 50 pairs. A single merged light looked about 1.9 times as large as a light from either contact alone. In a separate timing test with contacts 400 µm apart, delays over 250 ms yielded two distinct phosphenes 90% of the time. Two events separated in time can be easier to tell apart than two steady dots.</p>
+    <BlindsightPair />
+    <p>In the tissue plot, move the contacts closer together. In the visual field, try two spots a degree apart with σ set to 0.6°. Add a delay and play the sequence. Counting peaks at a single instant misses the order in which the lights appeared. The timing here is illustrative and was never fitted to the study.</p>
+    <p>Voltage alone cannot predict which neurons fire. A passing axon can carry activity away from the electrode. <a href="https://pubmed.ncbi.nlm.nih.gov/19709632/">Histed and colleagues</a> observed sparse, distributed responses to microstimulation in animals. A map of tissue voltage, a map of active neurons and a drawing by an observer answer different questions.</p>
+  </section>
+
+  <section class="research" id="engineering-datasheet" aria-label="Technical report">
+    <slot />
+  </section>
+
+  <section id="film-index">
+    <h2>Film index</h2>
+    <p>The time links open Neuralink’s presentations on YouTube. The 2022 talk shows animal behavior. The 2025 talk describes the proposed human system.</p>
+    {films.map(([title, date, id, chapters])=><div class="film">
+      <h3>{title} <time>{date}</time></h3>
+      <dl>{chapters.map(([s,label,note])=><div>
+        <dt><a href={'https://www.youtube.com/watch?v='+id+'&t='+s+'s'}><span>{timestamp(s)}</span>{label} ↗</a></dt>
+        <dd>{note}</dd>
+      </div>)}</dl>
+    </div>)}
+  </section>
+  <DeviceManufacturing slug="43-neuralink-blindsight" />
+  <footer>
+    {apps.map(app=><a href={'/applications/'+app.slug+'/'}>{app.data.title.replace(/^\d+\s*[-—]\s*/,'')}</a>)}
+    <a href="/devices/">All devices</a>
+    <a href="/devices/compare/?device=43-neuralink-blindsight">Compare devices</a>
+    <a href="/devices/02-neuralink-n1/">Neuralink N1</a>
+    <a href="/simulations/retinal-implant/#blindsight">Vision Laboratory →</a>
+  </footer>
+</article>
+<style>
+  .bs-article{font:18px/1.56 var(--font-body);color:var(--text);margin:24px auto 0;max-width:1040px;min-width:0}
+  .bs-article :global([id]){scroll-margin-top:80px}
+  .bs-article a,.research :global(a){color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+  .bs-article a:hover,.research :global(a:hover){text-decoration:underline}
+  .line,nav,footer{display:flex;flex-wrap:wrap;gap:5px 21px;align-items:baseline;font-size:16px}
+  .line{font-variant:small-caps;letter-spacing:.065em;line-height:1.3}
+  .line :last-child{margin-left:auto}
+  .bs-article h2,.research :global(h2){font:400 clamp(40px,5.1vw,64px)/1 "Bodoni MT Compressed",serif;letter-spacing:0;border-top:2px solid var(--text);font-family:"Bodoni MT Compressed",serif!important;font-weight:400!important;line-height:1!important;letter-spacing:0!important;padding-top:14px;margin:46px 0 16px;text-wrap:balance}
+  .bs-article p,.research :global(p),.research :global(td),.film dd{line-height:1.48!important;letter-spacing:0!important}
+  .bs-head h2{font-size:clamp(72px,10.4vw,127px);margin:10px 0 8px;border-width:3px;padding-top:12px}
+  .bs-article p,.research :global(p),.research :global(ul){max-width:77ch;margin:0 0 16px;text-align:left}
+  .bs-article .intro,.bs-article .deck{font-size:clamp(19px,2vw,23px);line-height:1.39;max-width:72ch}
+  .bs-article .intro{font-style:italic}
+  .status{color:var(--muted);font-variant:normal;letter-spacing:normal}
+  nav,footer{padding:9px 0;border-block:1px solid var(--rule);margin:14px auto 12px}
+  nav a,footer a{font-style:italic}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:38px;font-size:17px}
+  .bs-article h3,.research :global(h3){font:600 22px/1.25 var(--font-body);margin:22px 0 9px;letter-spacing:normal}
+  .notes h3{margin-top:4px}
+  .research :global(table){border-collapse:collapse;font-size:17px;line-height:1.45;width:100%;table-layout:fixed;margin:18px 0 26px}
+  .research :global(th),.research :global(td){text-align:left;vertical-align:top;border-block:1px solid var(--rule);padding:9px 14px 9px 0;overflow-wrap:anywhere}
+  .research :global(th:first-child),.research :global(td:first-child){width:25%;font-weight:bold}
+  .research :global(th){border-block:1px solid var(--text);font-style:italic;font-weight:normal}
+  .film time{font-size:16px;color:var(--muted);font-weight:400;display:inline-block;margin-left:10px}
+  .film dl{margin:10px 0 25px;font-size:17px}
+  .film dl div{display:grid;grid-template-columns:34% 1fr;gap:8px;border-block-start:1px solid var(--rule);padding:10px 0}
+  .film dt a{display:grid;grid-template-columns:4.8em auto;font-style:italic}
+  .film dt span{font-variant-numeric:tabular-nums;font-style:normal}
+  .film dd{margin:0}
+  @media(max-width:740px){
+    .bs-article{font-size:17px}
+    .line,nav,footer{font-size:15px;gap:6px 14px}
+    .line :last-child{margin:0}
+    .notes,.film dl div{grid-template-columns:1fr;gap:4px}
+    .research :global(table){font-size:15px}
+    .research :global(th),.research :global(td){padding:7px 7px 7px 0}
+    .research :global(th:first-child),.research :global(td:first-child){width:32%}
+    .film time{display:block;margin:6px 0}
+  }
+</style>

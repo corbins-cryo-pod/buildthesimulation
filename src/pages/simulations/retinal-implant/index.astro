@@ -3,10 +3,10 @@ import Layout from '../../../layouts/Layout.astro';
 import RetinalImplantTrials from '../../../components/RetinalImplantTrials.astro';
 import '../../../styles/company-brief.css';
 import '../../../styles/vision-laboratory.css';
-const chapters=[['vision','Visual pathway'],['fields','Stimulation'],['surgery','Implantation'],['rd-lab','Implant trials']];
+const chapters=[['vision','Visual pathway'],['fields','Stimulation'],['surgery','Implantation'],['rd-lab','Implant trials'],['blindsight','Blindsight']];
 const base='/assets/vision-lab/v1/';
 ---
-<Layout pageTitle="Vision Laboratory" documentTitle="Vision Laboratory · Retina Laboratory" description="Trace an image into the eye, inspect individual retinal cells and ganglion axons, and compare epiretinal, photovoltaic and optical stimulation." wide={true} compactHeader={true}>
+<Layout pageTitle="Vision Laboratory" documentTitle="Vision Laboratory · Retina Laboratory" description="Trace an image into the eye, inspect individual retinal cells and ganglion axons, and compare a retinal implant’s voltage map with a cortical phosphene simulation." wide={true} compactHeader={true}>
 <div id="vision-lab" data-assets={base}>
   <article class="company-brief vl-cover" aria-label="Vision Laboratory">
     <div class="brief-edition"><a href="/simulations/">Simulations</a><span>Human retina &nbsp; / &nbsp; Left eye</span></div>
@@ -64,7 +64,14 @@ const base='/assets/vision-lab/v1/';
     </div>
   </section>
   <section class="vl-section" id="fields">
-    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button><a class="vl-trials" id="rd-send" href="#bench">Test this frame on seven chips ↓</a></div></div>
+    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools">
+      <button data-vaction="apply">Use current image</button>
+      <button data-vaction="gallery">Change source</button>
+      <button data-vaction="field-method">Equations</button>
+      <a class="vl-trials" id="rd-send" href="#bench">Test this frame on seven chips ↓</a>
+      <button id="vl-cortex">Compare with Blindsight ↓</button>
+      <span id="vl-cortex-status" role="status"></span>
+    </div></div>
     <p class="vl-lede">Change the contact position or retinal gap to compare the extracellular field with each cell’s voltage response.</p>
     <div id="vl-implant"></div>
   </section>

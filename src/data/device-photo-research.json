@@ -1720,14 +1720,14 @@
    "title": "Neuralink Blindsight",
    "order": 43,
    "url": "https://buildthesimulation.com/devices/43-neuralink-blindsight/",
-   "status": "pending",
-   "researchStatus": "no_suitable_photo_verified",
-   "sourceUrl": "https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/",
-   "candidateAssetUrl": null,
-   "license": null,
-   "notes": "Official Blindsight announcement and update index reviewed. No actual Blindsight hardware photograph verified independently from N1. No N1 substitute, generic illustration, or invented geometry published.",
-   "imageReviewDate": "2026-10-14",
-   "followUp": "Official Blindsight announcement and update index reviewed. No actual Blindsight hardware photograph verified independently from N1. No N1 substitute, generic illustration, or invented geometry published."
+   "status": "published",
+   "researchStatus": "published_original_illustration",
+   "sourceUrl": "https://buildthesimulation.com/devices/43-neuralink-blindsight/#blindsight-model",
+   "candidateAssetUrl": "https://buildthesimulation.com/images/devices/btsd-blindsight.webp",
+   "license": "Original artwork",
+   "notes": "Independent illustration of a cortical section. The 2025 Neuralink slides show threads and a chip. The assembled package and trajectories in this drawing are hypothetical.",
+   "imageReviewDate": "2026-12-27",
+   "image": "/images/devices/btsd-blindsight.webp"
   },
   "BTSD-ACAD-0024": {
    "title": "Beinao-1 (CIBR, NeuCyber)",

@@ -99,6 +99,8 @@ During a 72-hour visit to a participant’s home, engineers tested ways to detec
 
 [Blindsight](/devices/43-neuralink-blindsight/) would convert camera images into electrical stimulation of the visual cortex, bypassing damaged eyes or optic nerves. Neuralink announced FDA Breakthrough Device designation in September 2024. The company describes US human studies as future work. Its public material does not establish what a person could recognize or how many distinct points of light the implant could produce. <sup><a href="#source-19" aria-label="Source 19">19</a></sup>
 
+The [S2 chip shown in June 2025](https://www.youtube.com/watch?v=FASMejN_5gs&t=2790s) has 1,680 stimulation channels and 16 recording channels. Neuralink also showed [larger contacts on the stimulation threads](https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s). The [3D cutaway](/devices/43-neuralink-blindsight/#blindsight-model) follows the leads into a fold in visual cortex. The [phosphene simulator](/devices/43-neuralink-blindsight/#phosphene-simulator) shows how nearby lights can merge as the number of active sites increases.
+
 ## Company and funding
 
 Founded in 2016, privately held Neuralink is headquartered in Austin, Texas, with operations in Fremont and South San Francisco, California. The company announced a $650 million Series E round in June 2025. Neura Pod puts the pre-money valuation at about $9 billion. Its much higher December 2026 estimate of $70 billion uses a private share price and an inferred share count. Neuralink has not confirmed that count. <sup><a href="#source-20" aria-label="Source 20">20</a></sup> <sup><a href="#source-21" aria-label="Source 21">21</a></sup>

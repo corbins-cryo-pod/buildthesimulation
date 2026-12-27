@@ -1,0 +1,159 @@
+---
+const views = [
+  {
+    label: 'Calcarine sulcus', control: 'Cut plane', lo: 'Open', hi: 'Covered', value: 43,
+    description: 'Section through a fold in visual cortex, with the overlying tissue cut back to reveal the threads.',
+    caption: 'Move the cut plane to expose or cover the contacts. The threads stay in place. The fold, implant position and paths are schematic.',
+    details: [
+      ['Implant', 'The drawing locates the stimulator above the folded tissue. It omits the skull and meninges. The housing and internal assembly are hypothetical.'],
+      ['Threads', 'An array of flexible leads leaves the housing. Only a few paths are drawn so the contacts on each one remain visible.'],
+      ['Cortical bank', 'Much of primary visual cortex lies along the walls of the calcarine sulcus. A surface view conceals these banks. The narrow pale band suggests the stripe of Gennari.'],
+      ['White matter', 'The lighter tissue below the cortical ribbon contains bundles of myelinated axons. The gray matter follows the contours of the fold.'],
+    ],
+  },
+  {
+    label: 'Thread detail', control: 'Separate layers', lo: 'Together', hi: 'Apart', value: 62,
+    description: 'Magnified flexible thread with insulation, routed conductors, four contact sites and an illustrative end loop.',
+    caption: 'Separate the insulating films to inspect the conductors. The four contacts illustrate how a thread could be wired. Their count, spacing and shapes are examples.',
+    details: [
+      ['Insulation', 'An opening in the top film exposes each contact to the tissue. The rest of the conductor stays insulated.'],
+      ['Contact', 'Neuralink showed larger stimulation contacts beside its recording contacts. A larger area lowers the average charge per unit area for a given pulse.'],
+      ['Trace', 'A separate conductor ends at each contact in this drawing. The actual routing, metal layers and contact coating are undisclosed.'],
+      ['End loop', 'The loop illustrates how a needle could engage a flexible probe. Its outline borrows from the recording platform. Blindsight tip dimensions are unknown.'],
+    ],
+  },
+  {
+    label: 'S2 chip', control: 'Outputs shown', lo: 'One', hi: 'All', value: 1680,
+    description: 'An illustrative silicon die with a grid representing the 1,680 stimulation outputs reported per S2 chip.',
+    caption: 'Each gold mark represents one stimulation channel. The grid is a counting aid. The physical layout of the circuit and the number of distinct spots a person might see are unknown.',
+    details: [
+      ['Outputs', 'The S2 slide lists 1,680 stimulation channels per chip. Move the slider to count the markers in this illustration. It does not send pulses.'],
+      ['Recording', 'The slide also lists 16 high dynamic range recording channels. The blue marks represent that count. Their location on the chip is illustrative.'],
+      ['Controller', 'The June 2025 slide names an Arm Cortex-M23 processor. This diagram groups digital control in the center for clarity.'],
+      ['Connections', 'Thin bonds and a carrier illustrate one way a die can connect to a board. Neuralink has not shown this particular packaging arrangement.'],
+    ],
+  },
+];
+---
+<figure class="bs-plate" data-bs-model>
+  <div class="bs-tools" hidden>
+    <div class="bs-tabs" role="group" aria-label="Model view">
+      {views.map((view, i) => <button type="button" data-view={i} aria-pressed={i === 0}>{view.label}</button>)}
+    </div>
+  </div>
+  <div class="bs-stage">
+    <canvas data-bts-preserve-backdrop hidden tabindex="0" role="img" aria-label={views[0].description}></canvas>
+    <div class="bs-poster">
+      <svg viewBox="0 0 500 293" role="img" aria-label="Section of a cortical fold and threads descending into the banks of gray matter">
+        <rect x="25" y="255" width="450" height="22" fill="#ead6b5" />
+        {[1,-1].map(sign => <g transform={sign===1 ? undefined : 'translate(500 0) scale(-1 1)'}>
+          <path fill="#e8b49a" d="M25 115C46 95 64 91 70 116S70 172 79 171S82 134 88 118C103 79 154 80 193 94S231 156 233 189S226 234 250 235V257H25Z"/>
+          <path fill="#ead6b5" d="M25 148Q42 108 46 155C47 214 107 210 114 164S147 108 172 119Q203 130 200 191Q194 262 250 262V277H25Z"/>
+          <path fill="none" stroke="#ac635c" stroke-width="1.6" d="M25 115C46 95 64 91 70 116S70 172 79 171S82 134 88 118C103 79 154 80 193 94S231 156 233 189S226 234 250 235"/>
+          <path fill="none" stroke="#f1d1ae" stroke-width="3" d="M25 131C74 76 45 186 77 185S90 94 157 103S210 155 216 205Q215 250 250 248"/>
+          {[0,1,2,3].map(i => <g>
+            <path d={'M'+(212+10*i)+' 57Q'+(132+28*i)+' 66 '+(132+28*i)+' 91V'+[111,110,147,208][i]} fill="none" stroke="#ab702c" stroke-width="3.8" />
+            {[0,1,2].map(j=> <rect x={129+28*i} y={[111,110,147,208][i]-j*7-2} width="6" height="4" rx="1" fill="#383b3d" />)}
+          </g>)}
+        </g>)}
+        <path fill="#3a403e" stroke="#909895" stroke-width="3" d="M169 34V47Q169 64 250 64T331 47V34Z"/>
+        <ellipse cx="250" cy="34" rx="81" ry="17" fill="#c3c6bc" stroke="#727773"/>
+        <ellipse cx="250" cy="34" rx="75" ry="14" fill="none" stroke="#bd903d" stroke-width="1.5" />
+        <path fill="#37403f" d="M219 26H281L289 42H211Z" />
+        <path fill="none" stroke="#bdbdb4" d="M250 26V42M215 34H285" />
+      </svg>
+    </div>
+    <div class="bs-markers" hidden>
+      {views[0].details.map((_,i)=><button type="button" data-pin={i} aria-pressed="false">{i+1}</button>)}
+    </div>
+  </div>
+  <div class="bs-tools" hidden>
+    {views.map((view,i) => <div class="bs-mode" hidden={i!==0} data-description={view.description}>
+      <div class="bs-key" role="group" aria-label="Identify a feature">
+        {view.details.map(([label,info],j) => <button type="button" data-part={j} data-info={info} aria-pressed="false">
+          <span>{j+1}</span>{label}
+        </button>)}
+      </div>
+      <div class="bs-dial">
+        <div class="bs-label">
+          <span>{view.control} <output></output></span>
+          <span class="bs-range">{view.lo}<input aria-label={view.control} type="range" min={i===2 ? 1 : 0} max={i===2 ? 1680 : 100} value={view.value}/>{view.hi}</span>
+        </div>
+        <div class="bs-actions">
+          <button type="button" data-zoom=".8" aria-label="Zoom out">−</button>
+          <button type="button" data-zoom="1.25" aria-label="Zoom in">+</button>
+          <button type="button" data-reset>Reset view</button>
+        </div>
+      </div>
+      <p aria-live="polite" class="bs-info">{view.caption}</p>
+    </div>)}
+  </div>
+  <figcaption>
+    <span data-unavailable hidden>The static section shows flexible leads descending into the banks of a fold in visual cortex.</span>
+    <span>Independent reconstruction. Geometry and colors are illustrative.</span>
+    <span hidden class="bs-instructions">Drag or use the arrow keys to rotate, + and − to zoom, and Home to reset.</span>
+    <a href="https://www.youtube.com/watch?v=FASMejN_5gs&amp;t=2760s">Neuralink, June 2025 · 46:00</a>
+  </figcaption>
+</figure>
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-bs-model]')) {
+    const init = async () => {
+      try {
+        const { mountBlindsight } = await import('../lib/blindsight-model');
+        if (panel.isConnected) mountBlindsight(panel);
+      } catch {
+        panel.querySelector<HTMLElement>('[data-unavailable]')!.hidden = false;
+      }
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        init();
+      },{rootMargin:'360px'});
+      observer.observe(panel);
+    } else init();
+  }
+</script>
+<style>
+  .bs-plate{--line:1px solid var(--viewer-rule);margin:18px 0;color:var(--viewer-ink);font:16px/1.4 var(--font-body);container-type:inline-size;text-align:left}
+  .bs-plate [hidden]{display:none!important}
+  .bs-stage{position:relative;height:clamp(298px,65cqi,550px);background:radial-gradient(ellipse at 45% 38%,var(--viewer-shell),var(--viewer-bg));overflow:hidden}
+  .bs-stage canvas,.bs-poster,.bs-poster svg{display:block;width:100%;height:100%}
+  .bs-stage canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+  .bs-stage canvas:active{cursor:grabbing}
+  .bs-plate button{cursor:pointer;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px}
+  .bs-plate button:hover{background:var(--viewer-hover)}
+  .bs-plate button[aria-pressed=true]{background:var(--viewer-ink);color:var(--viewer-shell)}
+  .bs-plate :focus-visible{outline:2px solid var(--viewer-accent);outline-offset:-2px}
+  .bs-tabs,.bs-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:var(--line)}
+  .bs-tabs button{text-align:center;min-height:43px}
+  .bs-key{grid-template-columns:repeat(4,minmax(0,1fr));font-size:15px}
+  .bs-key button{display:flex;align-items:center;gap:7px;min-height:43px;line-height:1.2}
+  .bs-key span,.bs-plate button[data-pin]{display:grid;place-items:center;border-radius:50%;font:14px/1 var(--font-body);width:23px;height:23px;border:1px solid currentColor;flex:none}
+  .bs-plate button[data-pin]{position:absolute;top:0;left:0;background:var(--viewer-shell);color:var(--viewer-ink);box-shadow:0 1px 5px #25150540;padding:0;will-change:transform}
+  .bs-plate button[data-pin]:is(:hover,[aria-pressed=true]){color:var(--viewer-shell);background:var(--viewer-ink);outline:2px solid var(--viewer-shell)}
+  .bs-dial,.bs-label,.bs-range,.bs-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:15px}
+  .bs-dial{padding:11px 0;gap:12px 24px;justify-content:space-between;border-bottom:var(--line)}
+  .bs-label{flex:1 1 325px;gap:4px 15px}
+  .bs-range{flex:1 1 168px;flex-wrap:nowrap;font-size:13px;font-style:italic}
+  .bs-range input{accent-color:var(--viewer-accent);min-width:40px;width:100%;height:26px}
+  .bs-actions{gap:4px}
+  .bs-actions button{padding:6px 9px;border:var(--line);line-height:1.1;min-height:36px;min-width:37px;text-align:center}
+  .bs-plate p.bs-info{font:16px/1.42 var(--font-body);margin:10px 0 7px}
+  .bs-plate figcaption{font:14px/1.42 var(--font-body);color:var(--viewer-muted)}
+  .bs-plate a{color:inherit;text-underline-offset:3px}
+  @container(max-width:560px){
+    .bs-key{grid-template-columns:1fr 1fr;font-size:14px}
+    .bs-key button{padding:6px 2px}
+    .bs-tabs button{padding:8px 5px;font-size:14px}
+    .bs-stage{height:clamp(250px,86cqi,380px)}
+    .bs-label{flex-basis:100%}
+    .bs-actions{margin:auto}
+    .bs-plate button[data-pin]{width:19px;height:19px;font-size:12px}
+  }
+  @media print{
+    .bs-tools,.bs-plate canvas,.bs-markers{display:none!important}
+    .bs-plate .bs-poster[hidden]{display:block!important}
+  }
+</style>

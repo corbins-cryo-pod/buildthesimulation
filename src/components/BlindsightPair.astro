@@ -1,0 +1,138 @@
+---
+const trials = [
+  ['Distance between contacts', 'pitch',0.1,2,0.05,0.4,' mm'],
+  ['Depth of observation line','depth',0.05,1,0.05,0.2,' mm'],
+  ['Distance between spots','distance',0,4,0.1,1.4,'°'],
+  ['Spot width σ','sigma',0.15,1,0.05,0.45,'°'],
+  ['Delay before second spot','delay',0,400,10,0,' ms'],
+  ['Time after first spot','time',0,650,10,0,' ms'],
+] as const;
+---
+<figure class="pair-plate">
+  <div class="pair-grid">
+    {[0,1].map(i=><div class="experiment">
+      <h3>{i===0?'Potential in tissue':'Spots in the visual field'}</h3>
+      <canvas aria-label={i===0?'Two current sources and the normalized potential along a line below them':'Brightness and a cross section of two overlapping Gaussian light spots'} width="720" height="410" data-display={i}></canvas>
+      <div class="read" data-reading={i}></div>
+      {trials.slice(i===0?0:2,i===0?2:6).map(([name,id,min,max,step,value,unit])=>
+        <label><span>{name}</span><output data-units={unit}>{value}{unit}</output><input aria-label={name} data-pair-setting={id} type="range" min={min} max={max} step={step} value={value}/></label>)}
+      {i===0?<p>Two equal point sources sit in a uniform, infinite conductor. The pale curves join points of equal potential. The plot below follows the blue line. Increasing depth smooths the peaks.</p>:<div class="pair-tools"><button type="button" data-play>Play once</button><button type="button" data-at>At second onset</button><button type="button" data-restore>Reset</button></div>}
+    </div>)}
+  </div>
+  <figcaption>The two plots use independent scales. Contact spacing alone cannot determine the angles between perceived lights. That conversion requires a measured visual map.</figcaption>
+  <details><summary>Field equation and time course</summary>
+    <p>Each <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2711410/">point source</a> contributes V = I / (4πκr), where I is current, κ denotes conductivity in S/m and r is distance from that source. At depth h the plot divides the sum by the value directly under one isolated source at the same depth. A remote return, uniform conductivity and steady current are assumed. The plot omits axon orientation, membrane dynamics and tissue boundaries.</p>
+    <p>For each spot, brightness follows a Gaussian in visual angle. After onset its peak decays as exp(−t / 100 ms). The 100 ms constant is illustrative. Playback runs at one fifth of real time. Time zero marks the onset of the first light. The curve counts local maxima above 5% of a fresh single spot. Perceptual discrimination also depends on timing and the observer.</p>
+  </details>
+</figure>
+<script>
+  import { twoSources, twoSpots } from '../lib/blindsight.mjs';
+  for (const root of document.querySelectorAll<HTMLElement>('.pair-plate')) {
+    const sliders=Array.from(root.querySelectorAll<HTMLInputElement>('input'));
+    const views=root.querySelectorAll('canvas');
+    const status=root.querySelectorAll<HTMLElement>('[data-reading]');
+    const play=root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const time=sliders[5];
+    let frame=0, previousField='';
+    // Cross-section of the two point sources, with contours equally spaced
+    // in log potential. The depth line uses the same units as the plot.
+    function potential(ctx:CanvasRenderingContext2D,w:number,pitch:number,h:number){
+      const pixels=ctx.createImageData(w,205);
+      for(let y=0;y<205;y++){
+        const depth=(y-19)*4/w;
+        for(let x=0;x<w;x++){
+          const a=4*x/w-2, k=4*(w*y+x);
+          const v=1/Math.hypot(a-pitch/2,depth)+1/Math.hypot(a+pitch/2,depth);
+          const color=1-Math.exp(-.13*v);
+          const contour=Math.abs(Math.log2(v)*2-Math.round(Math.log2(v)*2));
+          const line=contour<.015 ? .45 : 0;
+          pixels.data[k]=15+214*color+150*line; pixels.data[k+1]=24+133*color+175*line;
+          pixels.data[k+2]=26+39*color+165*line;pixels.data[k+3]=255;
+        }
+      }
+      ctx.putImageData(pixels,0,0);
+      ctx.fillStyle='#fff3d6';
+      for(const sign of [-1,1])ctx.fillRect(w*(.5+sign*pitch/8)-7,0,14,20);
+      ctx.fillStyle='#7ce0db';ctx.fillRect(0,19+w/4*h,w,3);
+    }
+    function pause(){cancelAnimationFrame(frame);frame=0;play.textContent='Play once';}
+    function draw(){
+      const [pitch,h,d,s,lag,t]=sliders.map(el=>{
+        const output=el.parentElement!.querySelector('output')!;
+        output.value=el.value+output.dataset.units;
+        return el.valueAsNumber;
+      });
+      views.forEach((canvas,index)=>{
+        if(!index){
+          const key=pitch+'-'+h;
+          if(previousField===key)return;
+          previousField=key;
+        }
+        const ctx=canvas.getContext('2d')!, w=canvas.width;
+        const span=index?8:4, unit=index?'°':' mm';
+        const X=(x:number)=>w*(.5+x/span);
+        const curve=Array.from({length:w+1},(_,i)=>{
+          const x=span*(i/w-.5);
+          return index?twoSpots(x,d,s,lag,t,100):twoSources(x,pitch,h);
+        });
+        ctx.fillStyle='#10191c';ctx.fillRect(0,0,w,410);
+        if(index){
+          const photo=ctx.createImageData(w,205);
+          for(let y=0;y<205;y++){
+            const f=Math.exp(-.5*((y-102)*span/(s*w))**2);
+            for(let x=0;x<w;x++){
+              const c=1-Math.exp(-1.55*curve[x]*f),k=4*(w*y+x);
+              photo.data[k]=5+c*250;photo.data[k+1]=7+c*246;photo.data[k+2]=9+c*232;photo.data[k+3]=255;
+            }
+          }
+          ctx.putImageData(photo,0,0);
+        }else{
+          potential(ctx,w,pitch,h);
+        }
+        ctx.strokeStyle='#607075';ctx.lineWidth=1;
+        for(const y of [220,285,350]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+        ctx.strokeStyle=index?'#f4d499':'#7ce0db';ctx.lineWidth=4;ctx.beginPath();
+        let peaks=0;
+        curve.forEach((v,i)=>{
+          if(i>0&&v>=.05&&v>curve[i-1]&&v>=curve[i+1])peaks++;
+          ctx.lineTo(i,350-v*64);
+        });
+        ctx.stroke();
+        ctx.fillStyle='#f8f3e7';ctx.font='24px Georgia';ctx.textAlign='center';
+        for(const i of [-1,0,1])ctx.fillText((i*span/4)+unit,X(i*span/4),389);
+        status[index].textContent=index ? peaks+' visible curve '+(peaks===1?'peak':'peaks')+' at '+t+' ms' :
+          'Midpoint potential · '+twoSources(0,pitch,h).toFixed(2)+' × single-source reference';
+      });
+    }
+    sliders.forEach(el=>el.oninput=()=>{pause();draw();});
+    root.querySelector<HTMLButtonElement>('[data-at]')!.onclick=()=>{pause();time.value=sliders[4].value;draw();};
+    root.querySelector<HTMLButtonElement>('[data-restore]')!.onclick=()=>{pause();sliders.forEach(el=>el.value=el.defaultValue);draw();};
+    play.onclick=()=>{
+      if(frame){pause();return;}
+      const start=performance.now();time.value='0';draw();play.textContent='Stop';
+      const tick=(now:number)=>{
+        time.value=String(Math.min(650,Math.floor((now-start)/50)*10));draw();
+        if(time.valueAsNumber>=650)pause();
+        else frame=requestAnimationFrame(tick);
+      };
+      frame=requestAnimationFrame(tick);
+    };
+    draw();
+  }
+</script>
+<style>
+.pair-plate{margin:18px 0;container-type:inline-size;border-block:1px solid var(--rule);padding:15px 0;font:16px/1.44 var(--font-body);color:var(--text);text-align:left}
+.pair-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.experiment{min-width:0}
+.pair-plate h3{font:400 clamp(26px,3.3cqi,34px)/1.2 var(--font-heading);margin:0 0 9px}
+.pair-plate canvas{display:block;width:100%;height:auto}
+.read{font-size:15px;font-style:italic;min-height:2.9em;margin-top:6px}
+.pair-plate label{display:grid;grid-template-columns:1fr auto;gap:2px 5px;font-size:15px;margin:3px 0}
+.pair-plate input{margin:0;grid-column:1/-1;width:100%;min-height:26px}
+.pair-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pair-tools button{border:1px solid var(--rule);background:var(--paper);color:var(--text);font:15px var(--font-body);padding:8px 10px;border-radius:0;cursor:pointer}
+.pair-tools button:hover,.pair-tools button:first-child{background:var(--text);color:var(--paper)}
+.pair-plate figcaption{border-top:1px solid var(--rule);margin-top:10px;padding:10px 0;font-size:15px;font-style:italic}
+.pair-plate summary{cursor:pointer}
+@container (max-width:660px){.pair-grid{grid-template-columns:100%;gap:12px}.read{min-height:0;margin-bottom:12px}}
+</style>

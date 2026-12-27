@@ -7,7 +7,7 @@ html[data-theme=dark] #rd-lab{--rd-accent:#80d9c7;--rd-red:#ffb598}
 #rd-lab :is(p,li,dd){text-align:left;text-justify:auto;line-height:1.48!important;hyphens:none}
 #rd-lab :is(canvas,svg,img){max-width:100%}
 #rd-lab :is(code,.rd-caption,.rd-view .rd-scores,.rd-tick,.rd-legend,.rd-out,.rd-read,.rd-axis,.rd-badge,.rd-table td,.rd-tabular){letter-spacing:0!important;font-family:var(--rd-mono);font-variant-numeric:tabular-nums}
-#rd-lab :is(button,select,input){color:inherit;max-width:100%}
+#rd-lab :is(button,select,input):not(:where(.bs-sim *)){color:inherit;max-width:100%}
 #rd-lab button{cursor:pointer}
 #rd-lab button:disabled,#rd-lab input:disabled{cursor:default;opacity:.55}
 #rd-lab :is(select,button):focus-visible{outline-offset:3px}

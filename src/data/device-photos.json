@@ -7948,5 +7948,34 @@
     "sourceSha256": "4f1f13db6c8ac0612759e92efd10b5ae37ce3aa6f998208222f8251e524e9c2c",
     "fullBytes": 431693,
     "sourceKind": "Clinical procedure photograph"
+  },
+  "BTSD-ACAD-0022": {
+    "src": "/images/devices/btsd-blindsight.webp",
+    "thumbnail": "/images/devices/btsd-blindsight-640.webp",
+    "width": 1040,
+    "height": 551,
+    "thumbnailWidth": 640,
+    "thumbnailHeight": 339,
+    "sourceDimensions": {
+      "width": 1040,
+      "height": 551
+    },
+    "crop": null,
+    "preserveSource": false,
+    "sourceSha256": "a27752d60ac8b4cbfb03ebe7a9bdd85a9221cd45ef19712366868e54c2009dd1",
+    "fullBytes": 58262,
+    "kind": "Engineering illustration",
+    "credit": "Build the Simulation · original 3D illustration",
+    "sourceUrl": "https://buildthesimulation.com/devices/43-neuralink-blindsight/#blindsight-model",
+    "sourceAssetUrl": "https://buildthesimulation.com/images/devices/btsd-blindsight.webp",
+    "sourceLabel": "Interactive section",
+    "license": "Original artwork",
+    "licenseUrl": "https://buildthesimulation.com/images/devices/btsd-blindsight.webp",
+    "rightsStatus": "original",
+    "changes": "Rendered from the independent 3D model on the device page. The illustration uses an idealized cortical fold and illustrative hardware.",
+    "label": "Blindsight · cortical section",
+    "versionNote": "Illustrative housing, lead paths, colors and contact placement. Dimensions and counts are schematic.",
+    "alt": "Flexible leads descend from a round stimulator into both banks of a cutaway cortical fold.",
+    "caption": "The exposed banks illustrate how threads could reach visual cortex inside the calcarine sulcus."
   }
 }

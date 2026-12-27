@@ -2,136 +2,117 @@
 title: "Neuralink Blindsight"
 order: 43
 pubDate: 2026-10-06
-updatedDate: 2026-10-06
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0022"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-06
-description: "Neuralink's visual prosthesis, which would stimulate visual cortex directly so that people without working eyes or optic nerves might perceive images. FDA breakthrough device designation in September 2024. Human results are not confirmed in the sources used here."
+last_updated: 2026-12-27
+description: "Neuralink’s proposed visual prosthesis. Explore a 3D cortical section, the S2 stimulation chip, thread micrographs and a phosphene simulator linked to the Vision Laboratory."
 modality: "Intracortical"
 successRank: 43
-website: "https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/"
+website: "https://neuralink.com/trials/visual-prosthesis/"
 axis: ["cortex"]
 function: ["stimulation"]
+form: ["fiber", "film", "microelectrode"]
+regulatory: "investigational"
 origin: "US"
 tags: ["Neuralink", "visual prosthesis", "visual cortex", "breakthrough device"]
 draft: false
 ---
 
-# Neuralink Blindsight
+## The S2 stimulation chip
 
-Blindsight is Neuralink's visual prosthesis, meant per Neuralink and Elon Musk's statement quoted by Reuters to let even people who have lost both eyes and their optic nerve see. The FDA breakthrough device designation is confirmed; whether anyone has yet seen anything through it is not confirmed by a primary source. A third-party site reported on September 30, 2026 that a participant perceived points of light; no Neuralink or Reuters source was found, so this sheet does not treat it as established and lists the status as preclinical. Compare the earlier cortical visual prosthesis in this catalog, the [Dobelle implant](/devices/34-dobelle-cortical-visual-prosthesis/).
+The clearest specifications appear for a few seconds in [Neuralink’s June 2025 presentation, at 46:30](https://www.youtube.com/watch?v=FASMejN_5gs&t=2790s). The speaker describes more than 1,600 stimulation channels. The slide gives an exact count and specifies the unit **per chip**.
 
-## Identity
-
-| Field | Value and source scope |
+| S2 specification | What Neuralink showed |
 | --- | --- |
-| Device | Blindsight visual prosthesis [1] |
-| Manufacturer | Neuralink [1] |
-| Interface class | Cortical visual prosthesis; stimulation of visual cortex [1, 3] |
-| Origin | Neuralink, United States [1] |
-| First demonstrated | Breakthrough device designation announced September 17, 2024 [1]; no demonstration data |
-| First human implant | Not confirmed by a primary source. Reuters on May 18, 2026 reported Musk expecting a first implant later in 2026 [5]; a third-party report of a human result is unconfirmed [6] |
-| Species studied |  |
-| Regulatory status | FDA breakthrough device designation, announced September 17, 2024; an FDA spokesperson quoted by IEEE Spectrum said it does not mean the device is safe or effective and full clinical trials are still required [1, 4] |
-| Function | Intended to give visual perception by stimulating visual cortex and bypassing the eyes and optic nerve [1, 2] |
-| Target tissue | Visual cortex [2, 3] |
+| Stimulation | **1,680 channels per chip.** Neuralink has yet to specify how many chips an implant carries, how many contacts it connects or how many outputs can fire together. |
+| Recording | **16 high dynamic range channels per chip.** The slide gives no routing diagram or recovery time after a stimulus. |
+| Control | An integrated Arm Cortex-M23. The talk does not assign the image processing, wireless decoding or pulse scheduling to particular processors. |
+| Process | The slide reads 22 nm, a semiconductor process designation. Electrode pitch remains unknown. |
+| Electrical labels | The small print appears to read 1 nA–250 µA and ±2.5 V. The slide gives no load curve, tolerance or conditions for combining these limits. |
+| Timing | The slide lists 20 ns without identifying the interval. Pulse width, update period and camera latency remain unspecified. |
+
+The process, electrical and timing entries come from small labels in the public video preview. A chip data sheet would be needed to verify the operating limits. None of these numbers specifies a stimulation protocol for a person.
+
+### A channel budget
+
+If each of 1,680 outputs drove a different site once per frame, 30 frames per second would require **50,400 site updates per second**. An illustrative eight-bit intensity per output would take 403,200 bits/s before addressing, error correction or timing. An encoder that sends only changes could use less bandwidth. The example says nothing about how many pulses an output delivers between updates.
+
+Counting recordings raises a different question. At 16 channels per group, a hypothetical scan of 1,680 contacts would take 105 groups. That calculation assumes every contact can reach a recording input through a switch and that measurements from different times can be compared. Neuralink has disclosed neither the switch matrix nor a scan schedule.
 
 ## Geometry and architecture
 
-| Field | Value and source scope |
-| --- | --- |
-| Interface type | Cortical implant for the visual cortex [3]; hardware configuration not published |
-| Array layout | No published geometry |
-| Electrode count |  |
-| Pitch |  |
-| Electrode lengths |  |
-| Shank width and thickness |  |
-| Tip and exposed site geometry |  |
-| Contact coating |  |
-| Insulation |  |
-| Insertion method |  |
-| Anchoring and fixation |  |
+The [paired electron micrographs at 47:00](https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s) show a standard recording thread beside a stimulation thread. The pale contact openings occupy more of the stimulation thread. The presenter attributes the change to a need for lower impedance during charge delivery.
 
-## Electrode and channel physics
+A photograph can establish the direction of that change. Perspective, magnification and the small scale text make a numerical area ratio unreliable here. The contact pitch, film thickness, trace width, number of metal layers, tip shape and contacts per thread remain unverified. The [N1 assembly](/devices/02-neuralink-n1/#implant-assembly) documents a different device.
 
-| Field | Value and source scope |
-| --- | --- |
-| Exposed site area |  |
-| Electrode material |  |
-| Impedance (with measurement frequency) |  |
-| Noise floor or SNR |  |
-| Recording modality |  |
-| Sampling rate |  |
-| Stimulation capability |  |
-| Charge injection limit |  |
-| Reference and ground |  |
+### Electrode and channel physics
+
+For a rectangular current phase of amplitude *I* and duration *t*, the delivered charge is *Q = It*. Its average geometric charge density is *Q/A*, where *A* is the exposed area. Doubling that area halves the average at fixed charge. Current can still concentrate at the edges, and the microscopic surface area depends on the coating.
+
+The driver must supply enough voltage to cover both the resistive drop through tissue and the changing voltage across the electrode interface. A larger contact can ease that constraint. To evaluate it quantitatively would require voltage transients, a reference potential, a return geometry and measurements of residual charge. A photograph cannot supply those data. [Cogan’s review](https://doi.org/10.1146/annurev.bioeng.10.061807.160518) describes how electrode materials and waveforms affect charge injection.
 
 ## Tissue interface and bioresponse
 
-| Field | Value and source scope |
-| --- | --- |
-| Target tissue | Visual cortex; medical-device press says it depends on the visual cortex remaining intact [3] |
-| Insertion trauma and BBB disruption |  |
-| Vascular disruption risk |  |
-| Micromotion sensitivity |  |
-| Gliosis and encapsulation |  |
-| Neuron loss near sites |  |
-| Foreign-body response mitigation |  |
-| Typical failure modes |  |
+The left visual cortex represents the right half of the field, and vice versa. In V1 the upper bank of the calcarine sulcus represents the lower visual quadrant. The lower bank represents the upper quadrant. [Human visual field mapping](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870278/) shows how the representation continues forward into the fold.
+
+A millimeter of cortex near the occipital pole can represent a much smaller visual angle than a millimeter farther forward. This difference, called **cortical magnification**, makes a uniform spacing in tissue look uneven in visual space. Two contacts can also sit close across a fold while lying far apart along the cortical sheet.
+
+An anatomical plan would need to locate vessels, the gray matter ribbon and the direction of each bank. A separate functional map would assign a visual location to each usable contact. Stable positions alone would still leave questions about tissue reaction, changes in threshold, coating wear and stability of the percept. The public Blindsight material gives no longitudinal distributions for those measurements.
 
 ## System architecture
 
-| Field | Value and source scope |
+| Stage | From camera to cortex |
 | --- | --- |
-| Onboard electronics |  |
-| Data path | Described as processing and transmitting neural signals [3]; camera and link hardware not given |
-| Telemetry bandwidth |  |
-| Sampling rate |  |
-| Power |  |
-| Thermal management |  |
-| Packaging and hermeticity |  |
-| MRI compatibility |  |
-| Surgical complexity |  |
-| Output connectors |  |
+| Scene | [Neuralink’s program description](https://neuralink.com/trials/visual-prosthesis/) places the camera outside the body. A camera fixed to glasses follows the head even when the eyes turn independently. |
+| Encoding | A processor must choose which image features to preserve. Compare brightness with edges in the simulator. A dark door frame against a bright wall can survive edge extraction while the texture inside the doorway disappears. Neuralink has not released its encoding algorithm. |
+| Registration | A calibration map relates each contact to the position, size and brightness of the light it evokes. Gaze can shift that position. A camera image therefore needs a coordinate system tied to the observer. |
+| Transmission | The proposed wireless link carries visual information to the implant. Packet format, compression, buffering, refresh rate and total delay are unknown. |
+| Output | Stimulation circuitry delivers current through the selected sites. The path back through a return electrode matters as much as the active contact. The 2025 slides leave the return layout and the scheduling of neighboring channels open. |
+| Observation | The observer can report a spot by pointing, drawing or choosing a target. The result can be compared with the predicted location and used to revise the map. |
 
-## Performance envelope
+### How do you calibrate a person who cannot see the target?
 
-| Field | Value and source scope |
-| --- | --- |
-| Acute yield |  |
-| Chronic yield |  |
-| Stability over time |  |
-| Longevity |  |
-| Revision and explant experience |  |
-| Adverse events |  |
-| Notable demonstrations |  |
+In the [2022 macaque work](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6080s), the animal could see a changing checkerboard. An infrared camera tracked fixation. Averaging the frames just before a recorded spike identified parts of the screen that drove the neuron. This technique is called reverse correlation. A person with no light perception cannot use that same visual stimulus to mark out receptive fields.
+
+In [Neuralink’s 2025 example](https://www.youtube.com/watch?v=FASMejN_5gs&t=2855s), the observer would point toward electrically evoked lights while a system tracks the eyes and arm. Three sites illustrate a trial. If lights merge or the observer cannot hold fixation, assigning each response to its contact becomes difficult. Repeating single-site trials would help estimate variability before testing groups.
+
+[Caspi and colleagues](https://pubmed.ncbi.nlm.nih.gov/33991713/) measured how cortical phosphenes moved with gaze in blind participants. Neuralink has also [advertised work on smart glasses, eye tracking and vision encoding](https://job-boards.greenhouse.io/neuralink/jobs/7571489003). The posting describes engineering work. It leaves the choice of sensors and the solution for users without eyes unresolved.
+
+Another team developed [NEUmap](https://doi.org/10.1016/j.brs.2025.103019). It estimates relative locations from correlations in spontaneous cortical activity, then uses a few reported positions to orient and scale the map. The team mapped 73 to 91 of 96 electrodes per person in three blind participants. Neuralink has not said it uses this method. Whether an S2 system can collect the simultaneous recordings such a method needs depends on its routing.
 
 ## Clinical and preclinical evidence
 
-| Field | Value and source scope |
+| Date | Public record |
 | --- | --- |
-| Human subjects | None confirmed by a primary source [5, 6] |
-| Preclinical cohort |  |
-| Follow-up duration |  |
-| Indications | Blindness, including loss of both eyes and the optic nerve, per Neuralink and Musk as quoted by Reuters [2] |
-| Trials and registries | No registry entry cited |
-| Primary outcomes | None reported by a primary source |
-| Key limitations | Any human result needs a primary source; IEEE Spectrum's September 2024 analysis says the device is likely to disappoint and will not deliver natural sight [4] |
+| 30 November 2022 | Neuralink [reported experiments in two rhesus macaques](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6024s). The eye movement toward an electrically cued location supports spatial localization. An eye trace cannot establish the perceived color or shape of a light. |
+| 17 September 2024 | Neuralink [announced FDA Breakthrough Device designation](https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/). The [FDA program](https://www.fda.gov/medical-devices/how-study-and-market-your-device/breakthrough-devices-program) expedites development and review. Marketing authorization requires a separate decision. |
+| 4 February 2025 | [A Penn seminar by Neuralink investigator Daniel Adams](https://cni.upenn.edu/node/528) described a wireless implant that could transmit recordings and receive stimulation commands. The abstract describes a general platform for preclinical work. |
+| 27 June 2025 | The [summer presentation](#film-index) introduced S2, showed the thread comparison and illustrated a calibration procedure. Its dot patterns are simulated. |
+| 22 December 2026 | [Elon Musk wrote](https://x.com/elonmusk/status/2135451845967634938) that the device was ready for a first human implant and still awaiting FDA authorization. He also described five years of work in monkeys. The statement supplies no individual follow-up records. |
+| 27 December 2026 | Neuralink’s [registry](https://neuralink.com/trials/visual-prosthesis/) invites interest in future studies. Searches of ClinicalTrials.gov for [Blindsight](https://clinicaltrials.gov/search?term=Blindsight) and [Neuralink](https://clinicaltrials.gov/search?term=Neuralink) yielded no verifiable human Blindsight outcomes. The company’s motor implant trials address a different question. |
 
-## Engineering tradeoffs
+### Performance envelope
 
-| Field | Value and source scope |
+Three measurements would make a visual result interpretable. **Coverage** asks where on a visual field chart a person can reliably detect a light. **Discrimination** asks how often a person can separate two locations or identify the order of two flashes. **Recognition** asks whether that person can identify an unfamiliar object, read a letter or navigate a new room with the system on and off.
+
+A useful report would give the number of people tested, the contacts available at each visit, accuracy against chance, the time allowed to scan and how performance changed over months. No verified Blindsight acuity, field width, reading speed or percentage of independently distinguishable contacts was available for this review.
+
+## Patents
+
+These Neuralink patents describe ways to build and place flexible interfaces. Their claims cover several designs. The table separates those options from the hardware visible in the [thread comparison](https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s).
+
+| US patent | Engineering detail and remaining question |
 | --- | --- |
-| Strengths | Targets blindness that eye-based prostheses cannot address, such as loss of the optic nerve [2] |
-| Limitations | No published hardware specifications or human data; expected to fall short of natural sight per IEEE Spectrum [4] |
-| Scaling constraints |  |
+| [12,539,083](https://patents.google.com/patent/US12539083B2/en) · 2026 | Claim 1 describes contacts extending beyond a dielectric edge. Claims 10 and 11 describe coating options including PEDOT:PSS and iridium oxide on gold. The video does not identify the Blindsight coating. A recording reference in claim 2 does not locate a stimulation return. |
+| [11,444,056](https://patents.google.com/patent/US11444056B2/en) · 2022 | A thin film fits between an integrated circuit and a board. Aligned openings allow connections to pass through the film. It illustrates how many fine traces might leave the array. S2 bond geometry and package dimensions remain unknown. |
+| [11,712,306](https://patents.google.com/patent/US11712306B2/en) · 2023 | Optical coherence tomography provides local depth information for a surgical robot. Measuring a surface can help position a tool. It cannot identify which part of the visual field that point represents. |
 
-## References
+### Where the published dimensions belong
 
-1. Neuralink. [Neuralink Receives Breakthrough Device Designation for Blindsight](https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/). 17 Sep 2024.
-2. Reuters. [Musk's Neuralink gets FDA's breakthrough device tag for 'Blindsight' implant](https://www.reuters.com/business/healthcare-pharmaceuticals/musks-neuralink-receives-fdas-breakthrough-device-tag-brain-implant-2024-09-17/). 17 Sep 2024.
-3. Medical Device Network. [Neuralink obtains breakthrough designation for Blindsight device](https://www.medicaldevice-network.com/news/neuralink-breakthrough-fda-blindsight-device/). 18 Sep 2024.
-4. IEEE Spectrum. [Neuralink's Blindsight Device Is Likely to Disappoint](https://spectrum.ieee.org/neuralink-blindsight). 27 Sep 2024.
-5. Reuters. [Musk expects widespread use of US self-driving cars this year](https://www.reuters.com/technology/elon-musk-expects-widespread-use-us-self-driving-cars-this-year-2026-05-18/). 18 May 2026.
-6. All Things Elon (third party, unconfirmed). [30 Sep 2026](https://www.allthings-elon.com/articles/neuralink-blindsight-patient-first-light-2026-09-30).
+[Claim 3 of the electrode patent](https://patents.google.com/patent/US12539083B2/en#claims) describes a version with 20 to 50 contacts, a center spacing of 45 to 55 µm and a contact area below 350 µm². Claim 5 describes a polyimide dielectric with metal traces and contacts. These are options in a patent family dating to 2018. They cannot supply the missing dimensions for the stimulation thread shown in 2025.
+
+For example, 20 contacts at 50 µm pitch would span 950 µm from the first center to the last. That leaves the lead length above the array, the length of the tip and the angle through the cortical ribbon undetermined. The model therefore uses four enlarged contacts to show the wiring without assigning a physical scale.
+
+See the [N1 thread drawings](/devices/02-neuralink-n1/#thread-atlas) for recording designs and the [Dobelle](/devices/34-dobelle-cortical-visual-prosthesis/) and [Orion](/devices/166-cortigent-orion-visual-cortical-prosthesis/) entries for other approaches to cortical vision. The [Vision Laboratory](/simulations/retinal-implant/#blindsight) runs the same camera frame through a retinal implant model and this cortical simulation.
