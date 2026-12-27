@@ -4,6 +4,8 @@
 // The caller owns anchor transforms and the donor's loaded geometry.
 import {bindMechanism} from './mechanism.mjs';
 import {lcdDisplay} from './lcd.mjs';
+import {rightPanel} from './right-panel.mjs';
+import {panelOf} from './device.mjs';
 const activeRoots=new WeakSet();
 const um=1e-6;
 const mk=(T,color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
@@ -48,7 +50,8 @@ export function createNativeRig(T,root){
  validateMetricRoot(root);
  const part=name=>{const o=root.getObjectByName(name);if(!o)throw Error('Missing physical control '+name);return o;};
  const loopPlus=part('Key_LOOP_PLUS'),loopMinus=part('Key_LOOP_MINUS'),lcdParent=part('Digital_Control');
- const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger');
+ const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL');
+ const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger'),right=part('Temperature_Panel'),lampMount=part('Spotlight');
  const mechanism=bindMechanism(root);
  const {origin,semi,mouse,power}=mechanism.parts;
  const own={
@@ -76,27 +79,47 @@ export function createNativeRig(T,root){
  registerAction(mouse,{type:'mouseDrag',surface:'Multi_Mouse'});
  registerAction(loopPlus,{type:'loopDelta',deltaUm:10,surface:loopPlus.name});
  registerAction(loopMinus,{type:'loopDelta',deltaUm:-10,surface:loopMinus.name});
+ registerAction(searchPlus,{type:'searchDelta',deltaUm:5,surface:searchPlus.name});
+ registerAction(searchMinus,{type:'searchDelta',deltaUm:-5,surface:searchMinus.name});
+ registerAction(keyUp,{type:'channelStep',delta:-1,surface:keyUp.name});
+ registerAction(keyDown,{type:'channelStep',delta:1,surface:keyDown.name});
+ registerAction(modeKey,{type:'manualMode',surface:modeKey.name});
+ const rightControls=rightPanel(T,right,registerAction);
+ const manualLed=new T.Mesh(new T.CircleGeometry(.0009,16),new T.MeshBasicMaterial({color:0x303a2e,toneMapped:false}));
+ manualLed.name='Virtual MANUAL mode indicator';manualLed.rotation.x=-Math.PI/2;manualLed.position.set(.008,.0012,.0035);modeKey.add(manualLed);
+ // Source Spotlight is an optional actual mechanism. This authored cone
+ // is an interactive area light, not a measured intensity or optical path.
+ const lamp=new T.SpotLight(0xffeedb,1.6,.55,Math.PI/7,.45,2);
+ lamp.name='Virtual area light';lamp.position.set(0,-.088,.075);lamp.visible=false;lampMount.add(lamp);
+ // The actual lamp/optical aim stays at the neutral bond target in machine
+ // coordinates, not at the moving specimen. Source §3.1.8 describes the
+ // optional bullseye centered under the wedge, not a tracking light.
+ root.updateWorldMatrix(true,true);
+ const lampTarget=new T.Object3D();lampTarget.name='Virtual fixed illumination target';
+ lampTarget.position.copy(root.worldToLocal(origin.getWorldPosition(new T.Vector3())));root.add(lampTarget);lamp.target=lampTarget;
  // Identified but not yet modeled actions must not fall through to a
  // function on an enclosing mesh (e.g. Stitch or Manual Z -> mouse drag).
  const unsupported=(o,message)=>{if(o)registerAction(o,{type:'unsupported',surface:o.name,notice:message});};
  unsupported(stitch,'STITCH programs extra bond channels and requires ENTER. This two-contact fixture does not yet model stitch schedules.');
  unsupported(manual,'MANUAL Z is a progressive head control. This fixture currently models Semi Auto only.');
- const loopKeys=new Set([loopPlus,loopMinus]);
+ const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,keyUp,keyDown,modeKey]);
  root.traverse(o=>{
-  if(o.name.startsWith('Key_')&&!loopKeys.has(o)&&!o.name.includes(' • '))
-   unsupported(o,'This physical keypad key is identified but not yet modeled. LOOP ± are active between cycles.');
+  if(o.name.startsWith('Key_')&&!supportedKeys.has(o)&&!o.name.includes(' • '))
+   unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, two-channel screen navigation and mode selection are supported.');
  });
  for(const [name,notice] of [['Tool_Lifter','Tool-lifter movement is identified but not yet modeled.'],['Focus_Knob_L','Physical optical focus is identified but not calibrated or modeled.'],['Focus_Knob_R','Physical optical focus is identified but not calibrated or modeled.'],['Gross_Workholder','The gross slide is identified but not yet modeled. Use supported fine movement.']])
   unsupported(root.getObjectByName(name),notice);
  // Artificially small visual key travel is not an OEM displacement spec.
  // Each physical press has its own transient animation and never modifies
  // the underlying saved operation. Both rejected and accepted presses move.
- const keyPose=new Map([[loopPlus,{y:loopPlus.position.y,until:0}],[loopMinus,{y:loopMinus.position.y,until:0}]]);
+ const keyPose=new Map([...supportedKeys].map(node=>[node,{y:node.position.y,until:0}]));
  function pulseSurface(action,now){
-  if(!Number.isFinite(now)||action?.type!=='loopDelta')return;
+  if(!Number.isFinite(now)||!action?.surface)return;
   for(const [node,p] of keyPose)if(node.name===action.surface)p.until=now+160;
+  rightControls.pulse(action,now);
  }
- const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,stitch,manualZ:manual})[type]??null;
+ const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,searchPlus,searchMinus,
+  keyUp,keyDown,mode:modeKey,stitch,manualZ:manual})[type]??rightControls.get(type);
  function pick(ray,occluders=[]){
   if(disposed)return null;
   validateMetricRoot(root);
@@ -167,16 +190,19 @@ export function createNativeRig(T,root){
  }
 
  function advance(s,time){if(disposed)return;validateMetricRoot(root);mechanism.advance(s,time);rebuild(s);lcd.paint(s);
+  const panel=panelOf(s);rightControls.advance(s,time);lamp.visible=s.power&&panel.light;
+  manualLed.material.color.set(s.power&&panel.mode==='manual'?0x8edf63:0x303a2e);
   for(const [node,p] of keyPose)node.position.y=p.y-(time<p.until?.0013:0);
  }
  function dispose(){
   if(disposed)return;disposed=true;
-  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();
+  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();rightControls.dispose();
+  lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();manualLed.removeFromParent();manualLed.geometry.dispose();manualLed.material.dispose();
   for(const mat of Object.values(own))mat.dispose();
   for(const [node,p] of keyPose)node.position.y=p.y;
   mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
   // Donor mesh/material or externally registered controls are host-owned.
  }
  activeRoots.add(root);
- return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,advance,motionReady:mechanism.motionReady,dispose};
+ return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,advance,motionReady:mechanism.motionReady,dispose};
 }

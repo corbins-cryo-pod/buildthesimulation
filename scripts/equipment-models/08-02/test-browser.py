@@ -26,7 +26,9 @@ def pointer_bond(p,key,search):
  pt=p.evaluate("wedgeControlPoint('gesture')");assert pt,'No visible physical Semi Auto hit'
  assert p.evaluate("p=>document.elementFromPoint(p.x,p.y)?.tagName==='CANVAS'",pt),pt
  p.mouse.move(pt['x'],pt['y']);p.mouse.down()
- ready(p,search);p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-.00009)<=.00002',timeout=30000)
+ ready(p,search)
+ expected=p.evaluate("phase=>wedgeAudit().panel.searchUm[phase==='search1'?0:1]*1e-6",search)
+ p.wait_for_function('z=>Math.abs(wedgeAudit().scene.tipLiftM-z)<=.00002',arg=expected,timeout=30000)
  p.mouse.up();ready(p)
 def physical_click(p,kind):
  p.locator('#scene canvas').scroll_into_view_if_needed()
@@ -38,7 +40,7 @@ def begin_physical_hold(p):
  p.locator('#scene canvas').scroll_into_view_if_needed()
  pt=p.evaluate("wedgeControlPoint('gesture')");assert pt
  p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,'search1')
- p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-.00009)<=.00002',timeout=30000)
+ p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-wedgeAudit().panel.searchUm[0]*1e-6)<=.00002',timeout=30000)
  return pt
 def download(p,id):
  with p.expect_download() as packet:click(p,id)
@@ -72,11 +74,38 @@ with sync_playwright() as w:
   page.locator('[data-view=display]').click();page.screenshot(path=OUT/'lcd.png')
   page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
   page.wait_for_function("wedgeAudit().apex===160&&wedgeAudit().scene.lcdRows[2].includes('160 UM')")
+  physical_click(page,'keyDown');physical_click(page,'searchMinus')
+  page.wait_for_function("wedgeAudit().panel.channel===1&&wedgeAudit().panel.searchUm[1]===85&&wedgeAudit().scene.lcdRows[0].includes('B2')&&wedgeAudit().scene.lcdRows[1].includes('85 UM')")
+  physical_click(page,'keyUp');physical_click(page,'searchPlus')
+  page.wait_for_function("wedgeAudit().panel.channel===0&&wedgeAudit().panel.searchUm[0]===95&&wedgeAudit().scene.lcdRows[1].includes('95 UM')")
   page.locator('[data-view=front]').click()
   prior=page.evaluate('wedgeAudit().events');physical_click(page,'stitch')
   assert 'does not yet model stitch' in page.locator('#status').inner_text().lower()
   assert page.evaluate('wedgeAudit().events')==prior
   click(page,'mount');ready(page)
+  # OEM right-panel positions are derived from Fig.4-3, not aliases for
+  # virtual form buttons. The 12.7 mm high reset must actually raise the tip.
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'highReset')
+  page.wait_for_function("wedgeAudit().panel.resetHigh&&Math.abs(wedgeAudit().scene.tipLiftM-.0127)<.00002&&wedgeAudit().scene.lcdRows[3].includes('HIGH')")
+  physical_click(page,'areaLight');page.wait_for_function("wedgeAudit().panel.light&&wedgeAudit().scene.areaLight")
+  page.screenshot(path=OUT/'right-panel.png')
+  physical_click(page,'loadClamp');assert page.evaluate('wedgeAudit().panel.clampOpen')
+  click(page,'semi');assert 'wire-loading clamp' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'loadClamp')
+  physical_click(page,'areaLight');physical_click(page,'highReset')
+  page.wait_for_function("!wedgeAudit().panel.resetHigh&&!wedgeAudit().scene.areaLight&&Math.abs(wedgeAudit().scene.tipLiftM-.0066)<.00002")
+  page.locator('[data-view=controls]').click();physical_click(page,'mode')
+  page.wait_for_function("wedgeAudit().panel.mode==='manual'&&wedgeAudit().scene.lcdRows[0].includes('MANUAL Z')")
+  click(page,'semi');assert 'progressive contact is not yet modeled' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0&&!wedgeAudit().pending")
+  page.locator('[data-view=controls]').click();physical_click(page,'mode')
+  assert page.evaluate("wedgeAudit().panel.mode==='semi'")
+  action(page,'aim-a','reset');action(page,'semi','search1');action(page,'semi','loop')
+  assert page.evaluate('wedgeAudit().pending')
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'panelReset')
+  ready(page,'reset');assert page.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  page.locator('[data-view=front]').click()
   # Physical mouse translation under the actual cabinet occlusion checks.
   initial=page.evaluate('wedgeAudit().scene.stage')
   pt=page.evaluate("wedgeControlPoint('mouseDrag')");assert pt,'No visible physical Multi Mouse drag surface'
@@ -102,6 +131,8 @@ with sync_playwright() as w:
   page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
   assert 'finish or cancel' in page.locator('#status').inner_text().lower()
   assert page.evaluate('wedgeAudit().apex===160&&wedgeAudit().pending')
+  physical_click(page,'searchMinus')
+  page.wait_for_function("wedgeAudit().panel.searchUm[1]===80&&wedgeAudit().pending&&wedgeAudit().scene.lcdRows[1].includes('80 UM')")
   page.locator('[data-view=front]').click()
   pointer_bond(page,'aim-b','search2');assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
   original=download(page,'export');session=download(page,'run-export')
@@ -111,7 +142,10 @@ with sync_playwright() as w:
   page.locator('[data-view=work]').click();page.screenshot(path=OUT/'tool.png')
   assert any(e['action']=='loopDelta' and e['ok'] and e['payload']['deltaUm']==-10 for e in session['events'])
   assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
+  assert any(e['action']=='searchDelta' and e['ok'] for e in session['events'])
+  assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
   checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; identified Stitch does not accidentally move stage')
+  checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -193,4 +227,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','tool.png','mobile.png','dark.png','rear.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','right-panel.png','tool.png','mobile.png','dark.png','rear.png','side.png','micro.png']]},indent=2))

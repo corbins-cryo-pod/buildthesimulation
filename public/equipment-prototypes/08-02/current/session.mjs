@@ -1,7 +1,7 @@
 // 08-02 canonical custody and recovery layer. All mechanical actions still go
 // through the source-backed 4523D reducer. Saves hold settings, never trust
 // client-supplied wire geometry, and never resume a lowered/interrupted head.
-import {state,run,feedError,FEED_TOL_DEG,STOCK} from './device.mjs';
+import {state,run,feedError,FEED_TOL_DEG,STOCK,panelOf,defaultPanel} from './device.mjs';
 import {createExample,beginBond,finishBond,cancelBond,exportAssembly} from './engine.mjs';
 
 export const SESSION_SCHEMA='bts.ks4523d-session.v2';
@@ -12,8 +12,9 @@ export const MAX_EVENTS=4096;
 // specimen, unmount and one crash-recovery cancellation. Ordinary commands
 // cannot consume this space.
 const RESERVE=4;
-const actions=new Set(['power','mount','ids','rotate','height','loopDelta','aim','jog','trial','press','release','cancel','recovery-cancel']);
+const actions=new Set(['power','mount','ids','rotate','height','loopDelta','searchDelta','channelStep','manualMode','resetHeight','areaLight','loadClamp','panelReset','aim','jog','trial','press','release','cancel','recovery-cancel']);
 const copy=x=>JSON.parse(JSON.stringify(x));
+const panelSnapshot=x=>{const p=panelOf(x);return {mode:p.mode,searchUm:[...p.searchUm],channel:p.channel,resetHigh:p.resetHigh,light:p.light,clampOpen:p.clampOpen};};
 const finite=(x,lo,hi)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi;
 const requireThat=(yes,message)=>{if(!yes)throw Error(message);};
 const bounded=(x,n)=>typeof x==='string'&&x.length<=n;
@@ -36,14 +37,15 @@ function actionRecord(a){
  const q={type:a.type,now:now!==null&&now>=0?now:null};
  if(a.type==='ids'){q.from=string(a.from);q.to=string(a.to);}
  if(['rotate','height'].includes(a.type))q.value=number(a.value);
- if(a.type==='loopDelta')q.deltaUm=number(a.deltaUm);
+ if(a.type==='loopDelta'||a.type==='searchDelta')q.deltaUm=number(a.deltaUm);
+ if(a.type==='channelStep')q.delta=number(a.delta);
  if(a.type==='aim')q.index=number(a.index);
  if(a.type==='jog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
  if(a.type==='release'&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
  return q;
 }
 function neededForParking(d,a){
- return a.type==='cancel'&&d.phase!=='reset' ||
+ return ['cancel','panelReset'].includes(a.type)&&d.phase!=='reset' ||
   a.type==='mount'&&d.mounted&&d.phase==='reset' ||
   a.type==='power'&&d.mounted&&!d.power&&d.phase==='reset';
 }
@@ -70,7 +72,7 @@ function eventFor(d,r,a,epoch){
    revisionAfter:r.state.assembly.revision,notice:String(r.notice??'').slice(0,500),...assessment(r,a,d)};
 }
 function safeReset(d){
- return {...d,assembly:cancelBond(d.assembly),phase:'reset',searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
+ return {...d,assembly:cancelBond(d.assembly),phase:'reset',panel:{...panelOf(d),channel:d.phase==='reset'?panelOf(d).channel:0},searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
   lastContact:false,result:null,receipt:d.assembly.bonds.at(-1)??null};
 }
 function recoveryFor(d,epoch){
@@ -101,7 +103,7 @@ export function snapshotSession(session){
    operations:d.assembly.bonds.map(stableSettings),
    orientationWitnesses:copy(d.witnesses),
    setup:{power:d.power,mounted:d.mounted,ids:[...d.ids],turnDeg:d.turnDeg,offset:[...d.offset],
-     apex:d.apex,phase:d.phase},
+     apex:d.apex,phase:d.phase,panel:panelSnapshot(d)},
    events:copy(session.events)};
 }
 
@@ -179,10 +181,17 @@ export function restoreSession(saved){
   finite(q.turnDeg,0,359.999999999999999)&&Array.isArray(q.offset)&&q.offset.length===2&&
   q.offset.every(v=>finite(v,-7000,7000))&&finite(q.apex,70,400)&&
   ['reset','search1','search2','loop'].includes(q.phase),'Invalid restored setup.');
+ // Version 2 previously stored only the fixed two-pad Semi Auto panel.
+ // Normalize those snapshots from their own phase; new program fields must
+ // be explicitly valid and must exactly follow the recorded control events.
+ const panel=q.panel===undefined?defaultPanel(q.phase):q.panel;
+ requireThat(panel&&['semi','manual'].includes(panel.mode)&&[0,1].includes(panel.channel)&&
+  Array.isArray(panel.searchUm)&&panel.searchUm.length===2&&panel.searchUm.every(v=>Number.isInteger(v)&&v>=75&&v<=100&&(v-75)%5===0)&&
+  ['resetHigh','light','clampOpen'].every(k=>typeof panel[k]==='boolean'),'Invalid restored virtual program settings.');
  const replay=readEvents(saved.events,d,saved.revision);
  const rd=replay.device;
- const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase});
- requireThat(JSON.stringify(setupOf(rd))===JSON.stringify(setupOf(q)),
+ const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase,panel:panelSnapshot(x)});
+ requireThat(JSON.stringify(setupOf(rd))===JSON.stringify(setupOf({...q,panel})),
   'Restored setup does not follow the saved control events.');
  requireThat(JSON.stringify(exportAssembly(rd.assembly))===JSON.stringify(exportAssembly(assembly))&&
   JSON.stringify(rd.witnesses)===JSON.stringify(witnesses),

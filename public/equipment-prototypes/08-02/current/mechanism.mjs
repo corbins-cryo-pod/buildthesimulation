@@ -1,7 +1,7 @@
 // Host-independent named-body kinematics for the recovered 4523D model.
 // The same metric root and reducer state can be supplied by the standalone
 // viewer or an installed-room adapter without a second renderer.
-import {SEARCH_UM} from './device.mjs';
+import {searchHeight,resetHeight,panelOf} from './device.mjs';
 const UM=1e-6;
 // Rigid pivot dimensions are authored, not measured manufacturer geometry.
 export const RESET_M=.0066;
@@ -21,7 +21,7 @@ export function bindMechanism(root){
   mouse0=mouse.position.clone(),jaw0=jaw.position.x,spool0=spool.quaternion.clone(),power0=power.quaternion.clone();
  let actualH=RESET_M,contactUntil=0,lastPhase='reset',previous=null;
  function advance(s,t){
-  const target=s.phase.startsWith('search')?SEARCH_UM*UM:s.phase==='loop'?(LOOP_CLEARANCE_UM+s.apex)*UM:RESET_M;
+  const target=s.phase.startsWith('search')?searchHeight(s)*UM:s.phase==='loop'?(LOOP_CLEARANCE_UM+s.apex)*UM:resetHeight(s)*UM;
   if(s.phase!==lastPhase){
    if(lastPhase.startsWith('search')&&s.lastContact)contactUntil=t+155;
    lastPhase=s.phase;
@@ -35,13 +35,13 @@ export function bindMechanism(root){
   stage.position.x+=(px-stage.position.x)*a;stage.position.z+=(pz-stage.position.z)*a;
   // Manufacturer nominal Multi Mouse reduction, virtual neutral pose.
   mouse.position.set(mouse0.x+(stage.position.x-stage0.x)*6,mouse0.y,mouse0.z+(stage.position.z-stage0.z)*6);
-  jaw.position.x+=(jaw0+(s.phase==='loop'?.0012:0)-jaw.position.x)*a;
+  jaw.position.x+=(jaw0+((s.phase==='loop'||panelOf(s).clampOpen)?.0012:0)-jaw.position.x)*a;
   spool.quaternion.copy(spool0);spool.rotateX(-s.assembly.bonds.reduce((n,b)=>n+b.lengthUm*UM,0)/.0205);
   power.quaternion.copy(power0);power.rotateX(s.power?.075:-.075);
   semi.position.y=semi0.y-(s.phase.startsWith('search')?.0015:0);
  }
  function motionReady(s){
-  return Math.abs(actualH-SEARCH_UM*UM)<=HEAD_SETTLE_UM*UM&&
+  return Math.abs(actualH-searchHeight(s)*UM)<=HEAD_SETTLE_UM*UM&&
    Math.hypot(stage.position.x-stage0.x-s.offset[0]*UM,stage.position.z-stage0.z+s.offset[1]*UM)<=STAGE_SETTLE_UM*UM;
  }
  // Release a host binding back to the exact canonical donor transforms so

@@ -50,7 +50,7 @@ export async function buildScene(host,get,act,profile){
  const [back]=plate('SEMI AUTO',.085,.024,bts,.28,.144,.32);machine.registerAction(back,{type:'gesture'});panelHandles.push(back);
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
- const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
+ const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
  function view(name){
   const [a,b]=resetPose[name];camera.position.set(...a);orbit.target.set(...b);orbit.update();camera.updateMatrixWorld(true);
  }
@@ -147,6 +147,6 @@ export async function buildScene(host,get,act,profile){
   renderer.render(scene,camera);
  });
  const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;};
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lcdRows:machine.lcd.rows(),power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lcdRows:machine.lcd.rows(),areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
  return {view,sync,enter,audit,controlPoint,motionReady:machine.motionReady};
 }

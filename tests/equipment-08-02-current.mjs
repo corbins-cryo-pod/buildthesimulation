@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {registerHooks} from 'node:module';
 import {readFileSync} from 'node:fs';
 import * as THost from '../public/vendor/three/three.module.js';
 const {Group,Matrix4,Vector3}=THost;
@@ -9,9 +10,10 @@ import {lcdRows,LCD_COLUMNS,LCD_ROWS} from '../public/equipment-prototypes/08-02
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
 import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
-import {run,state} from '../public/equipment-prototypes/08-02/current/device.mjs';
+import {run,state,panelOf,searchHeight,resetHeight} from '../public/equipment-prototypes/08-02/current/device.mjs';
+import {RIGHT_PANEL_ROLES} from '../public/equipment-prototypes/08-02/current/right-panel.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
-import {embeddedModel,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
+import {embeddedModel,detailedModel,requiredSourceNode,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 
 function control(s){let now=0;return (type,extra={},ok=true,dt=1000)=>{
  const r=advanceSession(s.current,{type,...extra,now:now+=dt});s.current=r.session;
@@ -327,10 +329,21 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  assert.equal(native.lcd.rows().length,LCD_ROWS);assert.ok(native.lcd.rows().every(r=>r.length===LCD_COLUMNS));
  assert.equal(native.lcd.mesh.parent.name,'Digital_Control');
  assert.ok(native.lcd.rows()[2].includes('160'));
+ assert.deepEqual(RIGHT_PANEL_ROLES.map(r=>r.type),['unsupported','unsupported','panelReset','areaLight','loadClamp','resetHeight']);
+ assert.equal(native.physicalControl('highReset').parent.name,'Temperature_Panel');
+ const hi={...c,panel:{...panelOf(c),resetHigh:true,light:true,clampOpen:true,mode:'manual'}};
+ native.advance(hi,21000);native.advance(hi,23000);
+ assert.ok(Math.abs(native.mechanism.actualH-.0127)<1e-9);
+ assert.equal(native.lamp.visible,true);assert.equal(native.lamp.parent.name,'Spotlight');
+ assert.equal(native.lamp.target.parent,root,'Optical aim remains fixed to machine, not moving stage');
+ assert.match(native.lcd.rows()[0],/MANUAL Z/);assert.match(native.lcd.rows()[3],/HIGH/);
+ const low={...c,panel:{...panelOf(c),resetHigh:false,light:false,clampOpen:false,mode:'semi'}};
+ native.advance(low,25000);native.advance(low,27000);
+ assert.ok(Math.abs(native.mechanism.actualH-.0066)<1e-9);assert.equal(native.lamp.visible,false);
  const key=native.physicalControl('loopPlus'),ky=key.position.y;
- native.pulseSurface({type:'loopDelta',surface:key.name},20010);native.advance(c,20020);
+ native.pulseSurface({type:'loopDelta',surface:key.name},27010);native.advance(c,27020);
  assert.ok(Math.abs(key.position.y-(ky-.0013))<1e-10);
- native.advance(c,20200);assert.equal(key.position.y,ky);
+ native.advance(c,27200);assert.equal(key.position.y,ky);
  assert.equal(native.payload.children.filter(n=>n.material?.metalness===.42).length,5);
  const bounds=new THost.Box3().setFromObject(native.payload);
  assert.ok(bounds.getSize(new Vector3()).length()<.008,'Never magnify physical payload to match old 50× teaching model');
@@ -353,7 +366,7 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
   return ['origin','tip','mouse','semi','jaw','spool','power'].map(name=>({
    p:root.worldToLocal(rig.parts[name].getWorldPosition(new Vector3())).toArray(),q:rig.parts[name].quaternion.toArray()}));
  };
- native.advance(moved,22000);native.advance(moved,24000);const wanted=pose(native);
+ native.advance(moved,29000);native.advance(moved,31000);const wanted=pose(native);
  let disposed=false;donor.geometry.addEventListener('dispose',()=>disposed=true);
  native.dispose();assert.equal(disposed,false);assert.equal(native.payload.parent,null);assert.equal(native.lcd.mesh.parent,null);
  assert.equal(native.pick(rr),null);native.dispose();
@@ -399,4 +412,79 @@ test('LCD summary has exactly 20 × 4 characters and no invented power/time/forc
  assert.match(rows[1],/90 UM/);assert.match(rows[2],/160 UM/);assert.match(rows[3],/RESET/);
  assert.match(lcdRows({...powered,phase:'search2',apex:170})[0],/B2/);
  assert.match(lcdRows({...powered,phase:'search2',apex:170})[2],/170 UM/);
+});
+
+test('per-channel Search keys, actual settle guard, and replay without changing pending physical route',()=>{
+ const q={current:createSession()},go=control(q);go('power');
+ go('channelStep',{delta:1});go('searchDelta',{deltaUm:-5});go('searchDelta',{deltaUm:-5});
+ assert.deepEqual(panelOf(q.current.device).searchUm,[90,80]);
+ go('channelStep',{delta:-1});go('searchDelta',{deltaUm:5});
+ assert.deepEqual(panelOf(q.current.device).searchUm,[95,80]);
+ go('mount');go('aim',{index:0});go('press');
+ assert.equal(searchHeight(q.current.device),95);
+ go('searchDelta',{deltaUm:-5});assert.equal(searchHeight(q.current.device),90);
+ go('release',{},false,1);assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.pending,null);
+ go('press');go('release');assert.equal(q.current.device.phase,'loop');
+ const pending=q.current.device.assembly.pending;
+ assert.equal(searchHeight(q.current.device),80);
+ go('aim',{index:1});go('press');go('searchDelta',{deltaUm:-5});
+ assert.equal(searchHeight(q.current.device),75);assert.equal(q.current.device.assembly.pending,pending);
+ go('release');assert.equal(q.current.device.assembly.revision,1);
+ assert.equal(assemblyReceipt(q.current).bonds[0].loopHeightUm,160);
+ const saved=snapshotSession(q.current),restored=restoreSession(saved);
+ assert.deepEqual(panelOf(restored.device).searchUm,[90,75]);
+ assert.deepEqual(assemblyReceipt(restored),assemblyReceipt(q.current));
+ const bad=JSON.parse(JSON.stringify(saved));bad.setup.panel.searchUm=[100,75];
+ assert.throws(()=>restoreSession(bad),/setup does not follow/);
+});
+test('held search cannot be lowered into an authored nearby keepout',()=>{
+ const input={...createExample(),sampleId:'search-height-guard',keepouts:[{id:'close-block',minUm:[40,-20],maxUm:[60,20],topUm:87}]};
+ const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});go('press');
+ assert.equal(searchHeight(q.current.device),90);
+ go('searchDelta',{deltaUm:-5},false);assert.equal(searchHeight(q.current.device),90);assert.equal(q.current.device.phase,'search1');
+ go('cancel');assert.equal(q.current.device.assembly.revision,0);
+});
+test('Manual selection and wire-loading clamp cannot alias Semi Auto; reset/lighting settings persist',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});
+ go('manualMode');assert.equal(panelOf(q.current.device).mode,'manual');
+ assert.equal(go('press',{},false).notice,'Manual Z mode is selected. Actual progressive contact is not yet modeled.');
+ assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.pending,null);
+ go('manualMode');go('loadClamp');assert.equal(panelOf(q.current.device).clampOpen,true);
+ go('press',{},false);assert.equal(q.current.device.phase,'reset');go('loadClamp');
+ go('resetHeight');assert.equal(resetHeight(q.current.device),12700);
+ go('areaLight');assert.equal(panelOf(q.current.device).light,true);
+ go('press');go('resetHeight',{},false);assert.equal(resetHeight(q.current.device),12700);
+ go('panelReset');assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.revision,0);
+ const restored=restoreSession(snapshotSession(q.current));
+ assert.equal(resetHeight(restored.device),12700);assert.equal(panelOf(restored.device).light,true);
+ assert.equal(panelOf(restored.device).mode,'semi');
+});
+test('older v2 snapshots without panel survive exact replay, including interrupted second channel',()=>{
+ const a=completed(),saved=snapshotSession(a);delete saved.setup.panel;
+ assert.deepEqual(assemblyReceipt(restoreSession(saved)),assemblyReceipt(a));
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});go('press');go('release');go('aim',{index:1});go('press');
+ const mid=snapshotSession(q.current);delete mid.setup.panel;
+ const recovered=restoreSession(mid);
+ assert.equal(recovered.device.phase,'reset');assert.equal(panelOf(recovered.device).channel,0);
+ assert.equal(recovered.device.assembly.revision,0);assert.equal(recovered.events.at(-1).action,'recovery-cancel');
+});
+
+test('production GLTFLoader validates exact authored LCD name after sanitization',async()=>{
+ const href=new URL('../public/vendor/three/three.module.js',import.meta.url).href;
+ // Mirror the browser's absolute vendor module URL while importing the
+ // production loader itself, not a substitute loader or parsed-only nodes.
+ const hooks=registerHooks({resolve(spec,ctx,next){return next(spec==='/vendor/three/three.module.js'?href:spec,ctx);}});
+ try{
+  const {GLTFLoader}=await import('../public/simulations/foundry/cleanroom-gltf.js');
+  const html=readFileSync(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
+  const scene=await detailedModel(new GLTFLoader(),{fetchAsset:async path=>{
+   assert.equal(path,'/equipment-prototypes/08-02/');
+   return new Response(html,{status:200});
+  }});
+  const lcd=requiredSourceNode(scene,'20 x 4 LCD glass');
+  assert.equal(lcd.name,'20_x_4_LCD_glass');assert.equal(lcd.userData.name,'20 x 4 LCD glass');
+  const native=createNativeRig(THost,scene);native.advance(completed().device,0);native.dispose();
+  const duplicate=lcd.clone();scene.add(duplicate);
+  assert.throws(()=>requiredSourceNode(scene,'20 x 4 LCD glass'),/Ambiguous/);
+ }finally{hooks.deregister();}
 });

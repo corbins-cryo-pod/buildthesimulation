@@ -1,5 +1,5 @@
 import {createExample} from './engine.mjs';
-import {pad,projected,SEARCH_UM,feedError,FEED_TOL_DEG} from './device.mjs';
+import {pad,projected,searchHeight,panelOf,feedError,FEED_TOL_DEG} from './device.mjs';
 import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
@@ -61,7 +61,7 @@ function paint(){
  $('power').setAttribute('aria-pressed',String(s.power));$('mount').setAttribute('aria-pressed',String(s.mounted));
  $('mount').textContent=s.mounted?'Remove coupon':'Seat coupon';
  $('sample').textContent=I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
- $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+SEARCH_UM+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+SEARCH_UM+' µm above pad'}[s.phase];
+ $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad'}[s.phase];
  $('semi').textContent=s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
  $('status').textContent=notice;$('status').classList.toggle('error',!ok);
  $('persistence').textContent=persistence;
@@ -149,7 +149,7 @@ paint();
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  window.wedgeControlPoint=type=>g.controlPoint(type);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,apex:s.apex,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,apex:s.apex,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));
