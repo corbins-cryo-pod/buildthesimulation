@@ -9,7 +9,7 @@ export function cellAtlasEntries(manifest, h01) {
     const s=t.metadata.specimen;
     entries.push({id:t.key,label:`Allen specimen ${t.sourceCellId}`,kind:'Morphology only',format:'paths',
       class:s.tag__dendrite_type==='spiny'?'excitatory':'unknown',datasetLabel:'Allen · Finger Atlas',
-      layer:`L${s.structure__layer}`,cellType:`${s.tag__dendrite_type} reconstruction`,region:'Human middle temporal gyrus',
+      layer:`L${s.structure__layer}`,cellType:`${s.tag__dendrite_type} reconstruction`,region:'Human '+s.structure__name.replaceAll('"',''),
       source:t.metadata.source,scope:'Measured tracing, no matched active fit here. Atlas display surfaces and optional spines are not measured EM membranes.',asset:t.url});
   }
   for (const t of h01.templates) entries.push({id:`h01:${t.sourceId}`,label:`H01 component ${t.sourceId}`,

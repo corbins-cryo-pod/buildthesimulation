@@ -1,55 +1,49 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { cellAtlasEntries } from '../../lib/cortex/cell-atlas.js';
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
-const read = p => JSON.parse(readFileSync(`public${p}`, 'utf8'));
-const manifest = read('/assets/finger-pathway-atlas/v4/cells/manifest.json');
-const h01 = read('/assets/finger-pathway-atlas/v4/h01/reference-neurites.json');
-function swcPaths(path) {
- const nodes = new Map(readFileSync(`public${path}`,'utf8').split('\n').filter(l=>l.trim()&&!l.startsWith('#')).map(l=>{const n=l.trim().split(/\s+/).map(Number);return [n[0],n];}));
- return [...nodes.values()].filter(n=>nodes.has(n[6])).map(n=>[nodes.get(n[6]).slice(2,5),n.slice(2,5)]);
-}
-function drawing(paths) {
- const points=paths.flat(); const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
- const span=Math.max(maxX-minX,maxY-minY,1), scale=240/span;
- return {d:paths.map(ps=>ps.map((p,i)=>`${i?'L':'M'}${(150+(p[0]-(minX+maxX)/2)*scale).toFixed(2)},${(140-(p[1]-(minY+maxY)/2)*scale).toFixed(2)}`).join(' ')).join(' '),span:Math.round(span)};
-}
-const entries=cellAtlasEntries(manifest,h01).map(entry=>{
- let paths;
- if(entry.format==='swc') paths=swcPaths(entry.asset);
- else if(entry.format==='paths') paths=JSON.parse(gunzipSync(readFileSync(`public${entry.asset}`))).paths.map(p=>p.points);
- else paths=h01.templates.find(t=>`h01:${t.sourceId}`===entry.id).paths.map(p=>p.points.map(v=>v.map(x=>x*1000)));
- return {...entry, preview:drawing(paths)};
-});
+import LabHeading from '../../components/laboratory/LabHeading.jsx';
+import Atlas from '../../components/cells/Atlas.jsx';
+import {atlas} from '../../lib/cell-atlas/catalog.mjs';
+import {pageSize} from '../../lib/cell-atlas/search.mjs';
+import license from '../../data/cell-atlas/OpenWorm-LICENSE.txt?raw';
+import '../../styles/cell-atlas.css';
+const {records}=atlas();
+const total=records.length;
+const counts=['Reconstruction','EM skeleton','Anatomical model','Electrical model'].map(kind=>records.filter(r=>r.kind===kind).length);
 ---
-<Layout pageTitle="Cell Model Atlas" subtitle="" description="Source-traceable human neuron models and measured morphology references.">
- <p class="intro">16 electrical models · 9 additional Allen reconstructions · 12 H01 neurite components</p>
- <p>Electrical models retain published axon stubs. Numerical agreement is not biological validation; extracellular spatial-threshold convergence remains unresolved. Morphology-only references cannot simulate firing here.</p>
- <nav><a href="/cortex/">Neural Interface Laboratory</a> · <a href="/cortex/methods/">Methods & limitations</a></nav>
- <section class="filters" aria-label="Filter cells">
- <label>Search specimen<input id="cell-search" type="search" placeholder="ID, layer, cell type…" /></label>
- <label>Model status<select id="cell-kind"><option value="">All models</option><option>Electrical model</option><option>Morphology only</option></select></label>
- <label>Dataset<select id="cell-dataset"><option value="">All datasets</option>{[...new Set(entries.map(e=>e.datasetLabel))].map(d=><option>{d}</option>)}</select></label>
- <label>Cell class<select id="cell-class"><option value="">All classes</option><option value="excitatory">Spiny / excitatory</option><option value="inhibitory">Inhibitory interneuron</option><option value="unknown">Unclassified</option></select></label>
- </section>
- <p id="cell-count" role="status">{entries.length} entries</p>
- <p class="note">Each preview is an XY projection of source coordinates, independently fitted to its frame; its largest XY extent is shown in µm. H01 previews retain the atlas’s 0.7 µm simplification. Allen previews show source tracing, not the fitted model’s replacement axon.</p>
- <section class="cells">{entries.map(e=><article data-kind={e.kind} data-dataset={e.datasetLabel} data-class={e.class} data-search={`${e.label} ${e.cellType} ${e.layer}`.toLowerCase()}>
- <span class="status">{e.kind} · {e.layer}</span><h2>{e.label}</h2>
- <svg viewBox="0 0 300 280" role="img" aria-label={`Source morphology projection for ${e.label}`}><path d={e.preview.d} fill="none" stroke="currentColor" stroke-width="0.65" /></svg>
- <small>XY extent: {e.preview.span} µm</small><h3>{e.cellType}</h3><p>{e.datasetLabel}<br />{e.region}</p>
- <p class="links">{e.launch&&<a href={e.launch}>Open electrical model →</a>}<a href={e.source}>Original source</a><a href={e.asset}>Morphology data</a></p>
- </article>)}</section>
+<Layout pageTitle="Cell Model Atlas" compactHeader wide description="Compare neuron reconstructions in three dimensions, inspect measured electrophysiology and open published electrical models.">
+  <LabHeading title="Cell Model Atlas" links={[
+    {href:'/cortex/',label:'Neural Interface Laboratory'},
+    {href:'#measurements',label:'Measurements'},
+    {href:'#sources',label:'Sources'}
+  ]}/>
+  <section class="cell-atlas" aria-label="Cell Model Atlas">
+    <div class="ca-intro">
+      <span>{counts[0]} reconstructions · {counts[1]} EM skeletons · {counts[2]} anatomical models · {counts[3]} electrical models</span>
+      <em>Select a drawing to rotate it or compare up to four cells.</em>
+    </div>
+    <Atlas seed={records.slice(0,pageSize)} total={total} client:load />
+    <noscript>Enable JavaScript for interactive drawings and filters. <a href="/cells/records.json">Download the complete index</a>.</noscript>
+    <div class="ca-notes">
+      <section id="measurements">
+        <h2>Reading a tracing</h2>
+        <p>Gallery drawings show the XY plane. Each scale bar is in micrometers. In comparisons, “Same scale” gives every panel the same distance per pixel. Turn it off to fit each cell separately. Drag one drawing to rotate the set. Orientations follow each archive’s coordinates.</p>
+        <p>Line colors follow the file’s compartment labels. The soma marker shows a reported position or the mean of soma samples. Line widths and marker size are symbolic. A missing axon or soma can reflect how the tissue was cut or traced. Planar records retain their source geometry.</p>
+        <h3>Geometry and physiology</h3>
+        <p>Extent is the largest X, Y or Z range. Path length sums straight segments outside soma contours. In SWC files, each non-soma node with multiple children counts as a fork. One with no children counts as a tip, including isolated points. Sholl profiles count crossings of 32 concentric spheres about the soma. Radius steps vary by specimen. Measurements include all retained fragments. Gaps between components stay open. Missing values are shown as dashes.</p>
+        <p>Measurements precede display simplification. For H01 and the Finger Atlas they describe the paths retained by those projects. The display reduces points along branches by at most 0.5 µm before coordinate quantization.</p>
+        <p>Allen current-clamp values come from source recordings. A driver line describes the mouse strain and does not establish expression in an individual neuron. Only entries marked “Electrical model” run here. These use fitted channels and a 60 µm replacement axon. The two basket cell fits use newer Allen reconstructions of the same specimens. See <a href="/cortex/methods/">methods and limitations</a>.</p>
+        <a href="/cells/records.json" download>Complete index (JSON) ↓</a>
+      </section>
+      <section id="sources">
+        <h2>Sources</h2>
+        <p><a href="https://celltypes.brain-map.org/">Allen Institute for Brain Science, Allen Cell Types Database</a>. Human and mouse reconstructions, specimen metadata and electrophysiology. Available for research and noncommercial use under the <a href="https://alleninstitute.org/legal/terms-of-use">Allen terms</a>. Electrical models from <a href="https://doi.org/10.1016/j.celrep.2020.02.027">Mosher et al.</a> and the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9841067/">human epilepsy circuitry study</a>.</p>
+        <p><a href="https://neuromorpho.org/useterm.jsp">NeuroMorpho.Org</a> (RRID:SCR_002145), <a href="https://doi.org/10.1096/fba.2024-00048">Tecuatl, Ljungquist &amp; Ascoli, 2024</a>. Includes the <a href="/simulations/retinal-implant/">Vision Laboratory</a> human retinal collection. Each entry links to its contributing archive and paper. Cite those sources when reusing a tracing.</p>
+        <p><a href="https://doi.org/10.1126/science.adk4858">H01, Shapson-Coe et al., 2024</a>. Lichtman Laboratory, Harvard University, and Connectomics at Google. Each temporal cortex entry shows the largest connected component of a proofread skeleton.</p>
+        <p><a href="https://male-cns.janelia.org/download/">Male CNS v1.0</a>. FlyEM at HHMI Janelia, University of Cambridge, MRC Laboratory of Molecular Biology and Google Research. <a href="https://pubmed.ncbi.nlm.nih.gov/42691995/">Berg et al., 2026</a>. Native fly coordinates converted from 8 nm units to µm. Check the tracing status of each body.</p>
+        <p>NeuroMorpho.Org, H01 and Male CNS data are adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The atlas reduces centerlines for display and calculates geometry from each source.</p>
+        <p><a href="https://github.com/openworm/c302">OpenWorm c302</a>. These 302 <i>C. elegans</i> anatomical models derive from <a href="https://github.com/openworm/CElegansNeuroML">Virtual Worm</a> by Christian Grove and Paul Sternberg, WormBase / Caltech. OpenWorm converted the geometry to NeuroML.</p>
+        <details><summary>OpenWorm license</summary><pre>{license}</pre></details>
+      </section>
+    </div>
+  </section>
 </Layout>
-<script>
- const search=document.querySelector<HTMLInputElement>('#cell-search')!;
- const selects=['kind','dataset','class'].map(k=>[k,document.querySelector<HTMLSelectElement>(`#cell-${k}`)!] as const);
- const cards=[...document.querySelectorAll<HTMLElement>('.cells article')];
- function filter(){let count=0;for(const card of cards){card.hidden=!((card.dataset.search||'').includes(search.value.toLowerCase().trim())&&selects.every(([k,el])=>!el.value||card.dataset[k]===el.value));if(!card.hidden)count++;}document.querySelector('#cell-count')!.textContent=`${count} matching entries`;}
- search.addEventListener('input',filter);selects.forEach(([,el])=>el.addEventListener('change',filter));
-</script>
-<style>
- .intro{font-size:1.2rem}.filters{display:flex;flex-wrap:wrap;gap:18px;margin-top:28px}.filters label{display:grid;gap:6px;flex:1;min-width:180px}input,select{padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:0}.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}article{border:1px solid var(--border);border-radius:0;padding:20px;background:var(--panel)}article[hidden]{display:none}h2{font-size:1.4rem;margin:12px 0}h3{font-size:1rem}svg{width:100%;height:280px;color:var(--text)}p{line-height:1.55}.status,small,.note{opacity:.75}.links{display:flex;flex-wrap:wrap;gap:12px}.status{text-transform:uppercase;font-size:.75rem;letter-spacing:.08em}
-</style>

@@ -1,0 +1,492 @@
+[
+ [
+  10069,
+  "Purkinje cell",
+  "https://neuromorpho.org/dableFiles/dusart/CNG%20version/Purkinje-slice-ageP43-6.CNG.swc"
+ ],
+ [
+  109446,
+  "Purkinje cell",
+  "https://neuromorpho.org/dableFiles/kist/CNG%20version/AK_PC72_axon.CNG.swc"
+ ],
+ [
+  32567,
+  "Cerebellar granule cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/189-1-22dw.CNG.swc"
+ ],
+ [
+  32737,
+  "Cerebellar granule cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/204-2-18nj.CNG.swc"
+ ],
+ [
+  32551,
+  "Cerebellar basket cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/189-1-11dw.CNG.swc"
+ ],
+ [
+  32473,
+  "Cerebellar basket cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/155-2-2Bas.CNG.swc"
+ ],
+ [
+  32544,
+  "Cerebellar stellate cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/189-1-10dw.CNG.swc"
+ ],
+ [
+  32436,
+  "Cerebellar stellate cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/195-4-1nj.CNG.swc"
+ ],
+ [
+  10407,
+  "Hippocampal basket cell",
+  "https://neuromorpho.org/dableFiles/hajos/CNG%20version/P110714-04-BC.CNG.swc"
+ ],
+ [
+  10716,
+  "Hippocampal basket cell",
+  "https://neuromorpho.org/dableFiles/somogyi/CNG%20version/B13a.CNG.swc"
+ ],
+ [
+  107145,
+  "Cortical basket cell",
+  "https://neuromorpho.org/dableFiles/tamas/CNG%20version/Fig1b_140312-1rm6_int.CNG.swc"
+ ],
+ [
+  104452,
+  "Cortical basket cell",
+  "https://neuromorpho.org/dableFiles/gonzalez-burgos/CNG%20version/TT-04-03-14-1R.CNG.swc"
+ ],
+ [
+  107156,
+  "Neurogliaform cell",
+  "https://neuromorpho.org/dableFiles/tamas/CNG%20version/Fig2c_cell1_1402022rm.CNG.swc"
+ ],
+ [
+  195550,
+  "Neurogliaform cell",
+  "https://neuromorpho.org/dableFiles/sakalar_lasztoczi/CNG%20version/B182_iNGF.CNG.swc"
+ ],
+ [
+  130609,
+  "Martinotti cell",
+  "https://neuromorpho.org/dableFiles/tolias/CNG%20version/2017-22-08-slice-2-cell-7-rotated.CNG.swc"
+ ],
+ [
+  258,
+  "Martinotti cell",
+  "https://neuromorpho.org/dableFiles/markram/CNG%20version/C031000B-I2.CNG.swc"
+ ],
+ [
+  1000,
+  "Spiny stellate cell",
+  "https://neuromorpho.org/dableFiles/staiger/CNG%20version/DS3_030701.CNG.swc"
+ ],
+ [
+  109192,
+  "Spiny stellate cell",
+  "https://neuromorpho.org/dableFiles/huang_jy/CNG%20version/3-cell06-25x-ims.CNG.swc"
+ ],
+ [
+  124344,
+  "Cajal–Retzius cell",
+  "https://neuromorpho.org/dableFiles/anstoetz/CNG%20version/Anstoetz_NC_CajalRetzius_15.CNG.swc"
+ ],
+ [
+  1078,
+  "Von Economo neuron",
+  "https://neuromorpho.org/dableFiles/allman/CNG%20version/03a_spindle2aFI.CNG.swc"
+ ],
+ [
+  124589,
+  "Von Economo neuron",
+  "https://neuromorpho.org/dableFiles/zagreb/CNG%20version/07_VEN_rapid.CNG.swc"
+ ],
+ [
+  1,
+  "Cortical pyramidal cell",
+  "https://neuromorpho.org/dableFiles/wearne_hof/CNG%20version/cnic_001.CNG.swc"
+ ],
+ [
+  10037,
+  "Cortical pyramidal cell",
+  "https://neuromorpho.org/dableFiles/kisvarday/CNG%20version/oi57rpy2-1.CNG.swc"
+ ],
+ [
+  100,
+  "Hippocampal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/turner/CNG%20version/n419.CNG.swc"
+ ],
+ [
+  102001,
+  "Hippocampal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/mikhaylova/CNG%20version/ms88_slice1_cell1.CNG.swc"
+ ],
+ [
+  102161,
+  "Dentate granule cell",
+  "https://neuromorpho.org/dableFiles/oguro-ando/CNG%20version/ICR1-3-1_1.CNG.swc"
+ ],
+ [
+  10032,
+  "Medium spiny neuron",
+  "https://neuromorpho.org/dableFiles/spiga/CNG%20version/MSN-shell.CNG.swc"
+ ],
+ [
+  101622,
+  "Medium spiny neuron",
+  "https://neuromorpho.org/dableFiles/luebke/CNG%20version/Apr12IR1b.CNG.swc"
+ ],
+ [
+  104502,
+  "Dopaminergic neuron",
+  "https://neuromorpho.org/dableFiles/henny/CNG%20version/MYUX58R-RECONSTRUCCION-CORREGIDA-AIS-AND-SC.CNG.swc"
+ ],
+ [
+  108588,
+  "Serotonergic neuron",
+  "https://neuromorpho.org/dableFiles/montgomery_masino/CNG%20version/7dpf_1.CNG.swc"
+ ],
+ [
+  159699,
+  "Horizontal cell",
+  "https://neuromorpho.org/dableFiles/yang_xw/CNG%20version/retina6_petal2_n3.CNG.swc"
+ ],
+ [
+  194111,
+  "Retinal bipolar cell",
+  "https://neuromorpho.org/dableFiles/patterson_neitz/CNG%20version/c142_Scone.CNG.swc"
+ ],
+ [
+  104461,
+  "Chandelier cell",
+  "https://neuromorpho.org/dableFiles/gonzalez-burgos/CNG%20version/TT-12-18-13-1R.CNG.swc"
+ ],
+ [
+  10415,
+  "Chandelier cell",
+  "https://neuromorpho.org/dableFiles/hajos/CNG%20version/P111017-01-AAC.CNG.swc"
+ ],
+ [
+  8801,
+  "Climbing fiber",
+  "https://neuromorpho.org/dableFiles/ascoli/CNG%20version/RMR7B-2.CNG.swc"
+ ],
+ [
+  32562,
+  "Golgi cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/189-1-13dw.CNG.swc"
+ ],
+ [
+  61463,
+  "Golgi cell",
+  "https://neuromorpho.org/dableFiles/szoboszlay/CNG%20version/140307-C1.CNG.swc"
+ ],
+ [
+  104597,
+  "Kenyon cell",
+  "https://neuromorpho.org/dableFiles/bock/CNG%20version/block_7286.CNG.swc"
+ ],
+ [
+  73669,
+  "Kenyon cell",
+  "https://neuromorpho.org/dableFiles/flyem/CNG%20version/KC-alpha_prime-104274371.CNG.swc"
+ ],
+ [
+  1687,
+  "Magnopyramidal cell",
+  "https://neuromorpho.org/dableFiles/lewis/CNG%20version/1-S1-A1.CNG.swc"
+ ],
+ [
+  259759,
+  "Dorsal root mechanoreceptor",
+  "https://neuromorpho.org/dableFiles/ma_serra/CNG%20version/T9_DRG6_Con_mid4-2-NF.CNG.swc"
+ ],
+ [
+  259771,
+  "Dorsal root nociceptor",
+  "https://neuromorpho.org/dableFiles/ma_serra/CNG%20version/Con_CGRP_ring1d-1-1_T4_DRG2.CNG.swc"
+ ],
+ [
+  162490,
+  "Mechanosensory neuron",
+  "https://neuromorpho.org/dableFiles/hale/CNG%20version/121718_fish1_axisNfin.CNG.swc"
+ ],
+ [
+  87068,
+  "Reticulospinal neuron",
+  "https://neuromorpho.org/dableFiles/hildebrand/CNG%20version/MiV1_L_2_23445.CNG.swc"
+ ],
+ [
+  84984,
+  "Mauthner cell",
+  "https://neuromorpho.org/dableFiles/medan/CNG%20version/cell1.CNG.swc"
+ ],
+ [
+  102946,
+  "Starburst amacrine cell",
+  "https://neuromorpho.org/dableFiles/feller/CNG%20version/150501_pair1sac.CNG.swc"
+ ],
+ [
+  139062,
+  "Starburst amacrine cell",
+  "https://neuromorpho.org/dableFiles/rivlin/CNG%20version/finalSAC.CNG.swc"
+ ],
+ [
+  268958,
+  "Bitufted interneuron",
+  "https://neuromorpho.org/dableFiles/wang_g/CNG%20version/S220111a2L2BTC.CNG.swc"
+ ],
+ [
+  4021,
+  "Bitufted interneuron",
+  "https://neuromorpho.org/dableFiles/brown/CNG%20version/P12-DEV175.CNG.swc"
+ ],
+ [
+  33032,
+  "Bitufted pyramidal cell",
+  "https://neuromorpho.org/dableFiles/jacobs/CNG%20version/175-2-8cj.CNG.swc"
+ ],
+ [
+  111386,
+  "Trigeminal motoneuron",
+  "https://neuromorpho.org/dableFiles/birinyi/CNG%20version/MAX3.CNG.swc"
+ ],
+ [
+  128419,
+  "Hypoglossal motoneuron",
+  "https://neuromorpho.org/dableFiles/williams_wilson/CNG%20version/P17_L3_02_B5a-1.CNG.swc"
+ ],
+ [
+  111307,
+  "Globular bushy cell",
+  "https://neuromorpho.org/dableFiles/manis/CNG%20version/LC_neuromantic.CNG.swc"
+ ],
+ [
+  307136,
+  "Bushy cell",
+  "https://neuromorpho.org/dableFiles/jing_jiang/CNG%20version/S134.CNG.swc"
+ ],
+ [
+  10856,
+  "Cholinergic neuron",
+  "https://neuromorpho.org/dableFiles/mena-segovia/CNG%20version/HR20-006c-finito-amap.CNG.swc"
+ ],
+ [
+  109381,
+  "Cholinergic neuron",
+  "https://neuromorpho.org/dableFiles/luo/CNG%20version/N040_1.CNG.swc"
+ ],
+ [
+  295534,
+  "Chordotonal neuron",
+  "https://neuromorpho.org/dableFiles/kuan_phelps/CNG%20version/L_T1_leg_hook_chordotonal_SN_N_12638.CNG.swc"
+ ],
+ [
+  194124,
+  "ON midget bipolar cell",
+  "https://neuromorpho.org/dableFiles/patterson_neitz/CNG%20version/c238.CNG.swc"
+ ],
+ [
+  182162,
+  "Rod bipolar cell",
+  "https://neuromorpho.org/dableFiles/kosta_jones/CNG%20version/7054.CNG.swc"
+ ],
+ [
+  102974,
+  "Direction-selective ganglion cell",
+  "https://neuromorpho.org/dableFiles/feller/CNG%20version/141012_Pair2DSGC.CNG.swc"
+ ],
+ [
+  110619,
+  "Direction-selective ganglion cell",
+  "https://neuromorpho.org/dableFiles/badea/CNG%20version/Parmhans2018_Figure_9_b3.CNG.swc"
+ ],
+ [
+  1849,
+  "Double bouquet cell",
+  "https://neuromorpho.org/dableFiles/gonzalez-burgos/CNG%20version/03-22-01-2doubleBouquet.CNG.swc"
+ ],
+ [
+  61417,
+  "Double bouquet cell",
+  "https://neuromorpho.org/dableFiles/somogyi/CNG%20version/070403-3cs.CNG.swc"
+ ],
+ [
+  111356,
+  "Mitral cell",
+  "https://neuromorpho.org/dableFiles/igarashi/CNG%20version/TM6.CNG.swc"
+ ],
+ [
+  176945,
+  "Mitral cell",
+  "https://neuromorpho.org/dableFiles/oboti/CNG%20version/mc_pair2.CNG.swc"
+ ],
+ [
+  111355,
+  "Tufted cell",
+  "https://neuromorpho.org/dableFiles/igarashi/CNG%20version/10ventrolateral_2T0925.CNG.swc"
+ ],
+ [
+  139068,
+  "Octopaminergic neuron",
+  "https://neuromorpho.org/dableFiles/kadow/CNG%20version/1329078-VPM3.CNG.swc"
+ ],
+ [
+  10723,
+  "Olfactory neuron",
+  "https://neuromorpho.org/dableFiles/mustaparta_lofaldli/CNG%20version/Nevron-komplett-08-08-28-1a-A.CNG.swc"
+ ],
+ [
+  107357,
+  "Periglomerular cell",
+  "https://neuromorpho.org/dableFiles/tavakoli/CNG%20version/neu-sc116struktur.CNG.swc"
+ ],
+ [
+  130900,
+  "Periglomerular cell",
+  "https://neuromorpho.org/dableFiles/mizrahi/CNG%20version/PSD26-F1-S1.CNG.swc"
+ ],
+ [
+  303361,
+  "Pyramidal tract cell",
+  "https://neuromorpho.org/dableFiles/oberlaender/CNG%20version/WR70_Cell5_D2_registered.CNG.swc"
+ ],
+ [
+  110900,
+  "Thalamocortical relay axon",
+  "https://neuromorpho.org/dableFiles/ribic/CNG%20version/AAV-TC-Batch-I-lif-1666-VI-exported-000.CNG.swc"
+ ],
+ [
+  106300,
+  "Amacrine cell",
+  "https://neuromorpho.org/dableFiles/nath/CNG%20version/081017Bc1_OFF-OS-AC.CNG.swc"
+ ],
+ [
+  118808,
+  "Amacrine cell",
+  "https://neuromorpho.org/dableFiles/jacoby_schwartz/CNG%20version/070618Bc1_dendrites.CNG.swc"
+ ],
+ [
+  105516,
+  "Retinal ganglion cell",
+  "https://neuromorpho.org/dableFiles/wang/CNG%20version/20160506-P21-control38-1.CNG.swc"
+ ],
+ [
+  10077,
+  "Dorsal root sensory axon",
+  "https://neuromorpho.org/dableFiles/nathans/CNG%20version/A40-1.CNG.swc"
+ ],
+ [
+  148691,
+  "Spiral ganglion neuron",
+  "https://neuromorpho.org/dableFiles/coate/CNG%20version/06262018_E15_2018_06_26__15_08_42__p4.CNG.swc"
+ ],
+ [
+  297971,
+  "Sympathetic neuron",
+  "https://neuromorpho.org/dableFiles/sanchez-alonso/CNG%20version/NO-NGF_3-11-22_Fix-21-Oct_8_b.CNG.swc"
+ ],
+ [
+  101636,
+  "D1 medium spiny neuron",
+  "https://neuromorpho.org/dableFiles/luebke/CNG%20version/Apr12IR2a.CNG.swc"
+ ],
+ [
+  101623,
+  "D2 medium spiny neuron",
+  "https://neuromorpho.org/dableFiles/luebke/CNG%20version/Apr12IR3a.CNG.swc"
+ ],
+ [
+  147055,
+  "Hippocampal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/defelipe/CNG%20version/13-human-hcca1-idab1-porta6-sec1-cel3soma-z-corr-1-7.CNG.swc"
+ ],
+ [
+  112003,
+  "Hippocampal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/dudek/CNG%20version/Mouse_CA2_Mc_Cell_12.CNG.swc"
+ ],
+ [
+  106043,
+  "Hippocampal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/baltussen_ultanir/CNG%20version/Cell-7-3_4.CNG.swc"
+ ],
+ [
+  128413,
+  "Thick-tufted pyramidal cell",
+  "https://neuromorpho.org/dableFiles/kole/CNG%20version/19_06_13_-1_Cell_-6.CNG.swc"
+ ],
+ [
+  194114,
+  "Intrinsically photosensitive ganglion cell",
+  "https://neuromorpho.org/dableFiles/patterson_neitz/CNG%20version/c10902.CNG.swc"
+ ],
+ [
+  283047,
+  "Retinotectal axon",
+  "https://neuromorpho.org/dableFiles/goodhill/CNG%20version/d0903c1_fps_20x_L6_Sum_mip_axon.CNG.swc"
+ ],
+ [
+  162207,
+  "L-stellate cell",
+  "https://neuromorpho.org/dableFiles/ngodup_trussel/CNG%20version/180921s1c1b_Lstellate.CNG.swc"
+ ],
+ [
+  134725,
+  "Glycinergic interneuron",
+  "https://neuromorpho.org/dableFiles/nixdorf-bergweiler/CNG%20version/Fig3B344co2_NL_50mu.CNG.swc"
+ ],
+ [
+  10161,
+  "Corticospinal pyramidal cell",
+  "https://neuromorpho.org/dableFiles/kawaguchi/CNG%20version/CSp0114-1.CNG.swc"
+ ],
+ [
+  87064,
+  "Lateral line afferent",
+  "https://neuromorpho.org/dableFiles/hildebrand/CNG%20version/LateralLine_D1afferent_R_1_41014.CNG.swc"
+ ],
+ [
+  120276,
+  "T4a neuron",
+  "https://neuromorpho.org/dableFiles/shinomiya_flyem/CNG%20version/1425307353.CNG.swc"
+ ],
+ [
+  120484,
+  "T5c neuron",
+  "https://neuromorpho.org/dableFiles/shinomiya_flyem/CNG%20version/114476405.CNG.swc"
+ ],
+ [
+  106917,
+  "Class IV dendritic arborization neuron",
+  "https://neuromorpho.org/dableFiles/kelliher/CNG%20version/KhcWT_1.CNG.swc"
+ ],
+ [
+  193882,
+  "Oxytocinergic neuron",
+  "https://neuromorpho.org/dableFiles/chen_dong/CNG%20version/0314-S1RC7-no-A.CNG.swc"
+ ],
+ [
+  183950,
+  "Magnocellular cholinergic neuron",
+  "https://neuromorpho.org/dableFiles/northington/CNG%20version/270CtrB-p40fem-sham-redCatD-greenChAT_d.CNG.swc"
+ ],
+ [
+  307495,
+  "Purkinje cell",
+  "https://neuromorpho.org/dableFiles/d%27angelo/CNG%20version/Human_PC.CNG.swc"
+ ],
+ [
+  108444,
+  "Lumbar motoneuron",
+  "https://neuromorpho.org/dableFiles/sengelaub/CNG%20version/y4954all.CNG.swc"
+ ],
+ [
+  117024,
+  "Vagal motoneuron",
+  "https://neuromorpho.org/dableFiles/browning_travagli/CNG%20version/060712-3L-KNB.CNG.swc"
+ ]
+]
