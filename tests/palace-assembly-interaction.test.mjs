@@ -4,8 +4,8 @@ import {fixture} from './helpers/palace-workbench.mjs';
 import {restore,pilotKey} from '../src/lib/crystal-palace/foundry/model.js';
 import {readMeter} from '../src/lib/crystal-palace/assembly/network.js';
 
-for(const [xr,height] of [[true,1.16],[true,1.62],[false,1.62]])test('Assembly through board qualification · '+(xr?'XR ':'desktop ')+height+' m',t=>{
-  const {step,hand,room,note,click,state,covered}=fixture(t,xr,height,'package',restore,pilotKey);
+for(const [xr,height] of [[true,1.16],[true,1.62],[false,1.62]])test('Assembly through board qualification · '+(xr?'XR ':'desktop ')+height+' m',async t=>{
+  const {step,hand,room,note,click,state,covered,archives}=fixture(t,xr,height,'package',restore,pilotKey);
   const left=hand(),right=hand();
   function take(id,h=left){
     const name='Grip · '+id;
@@ -67,7 +67,15 @@ for(const [xr,height] of [[true,1.16],[true,1.62],[false,1.62]])test('Assembly t
   for(const k of ['we','re','ce','down'])tap('cell:'+k);
   tap('bench:09-12:key');go();tap('bench:09-01:0');tap('bench:09-01:key');
   assert.ok(state().assembly.meters['09-01'].saved?.mag>0,note());
-  go('package');go('map');go('reset');go('reset');
+  go('package');go('map');go('reset');
+  const previous=state(),oldRaw=localStorage.getItem(pilotKey),pending=room.command('reset');
+  assert.equal(room.holding,true);room.command('reset');
+  assert.equal(localStorage.getItem(pilotKey),oldRaw);
+  assert.equal(await pending,true);step();
+  assert.equal(archives.length,1);
+  const frozen=restore(JSON.parse(archives[0].raw));
+  assert.equal(frozen.assembly.source,previous.assembly.source);
+  assert.equal(frozen.assembly.meters['09-01'].saved.mag,previous.assembly.meters['09-01'].saved.mag);
   const s=state();assert.equal(s.assembly.source,null);
   assert.ok(s.assembly.archive[0].meters['09-01'].saved.mag>0);
   go('lift');assert.equal(covered.size,15);go('bond');assert.equal(covered.size,24);

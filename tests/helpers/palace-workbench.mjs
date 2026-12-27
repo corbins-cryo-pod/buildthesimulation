@@ -10,11 +10,12 @@ import controls from '../../src/lib/crystal-palace/control-viewpoints.json' with
 
 // Keep the actual scene graph and ray intersections. Only DOM painting and
 // storage are stubbed. A projected ray must reach each movable part from its stop.
-export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey,native){
+export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey,native,archiveRun){
   const noop=()=>{};
   const ctx=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>({addColorStop:noop}):p==='measureText'?s=>({width:s.length*10}):noop});
   const element=()=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:noop});
-  const storage=new Map();
+  const storage=new Map(),archives=[];
+  archiveRun??=async(raw,route,stations)=>archives.push({raw,route,stations});
   const globals={document:{createElement:element},localStorage:{
     getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
   for(const [name,value] of Object.entries(globals)){
@@ -28,7 +29,7 @@ export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey
   const scene=new Scene(),camera=new PerspectiveCamera(66,1.5,.04,80);
   const covered=new Set();
   let feet,note;const controllers=[];
-  const room=createCultureRoom({native,scene,plan,nav,layout,stage,canvas:element(),
+  const room=createCultureRoom({native,archiveRun,scene,plan,nav,layout,stage,canvas:element(),
     go(p){
       feet=p;camera.position.set(p.x,height,p.z);
       camera.rotation.set(Math.atan2(p.aimHeight-height,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();
@@ -72,6 +73,6 @@ export function fixture(t,xr=false,height=1.62,initial='pilot',decode,storageKey
     return {k,aim,grip:name=>room.grip(k,aim(name)),tap:name=>room.select(k,aim(name)),
       drop:name=>{aim(name);room.drop(k,false);step();}};
   }
-  return {room,click,step,state,ray,covered,hand,scene,note:()=>note};
+  return {room,click,step,state,ray,covered,hand,scene,archives,note:()=>note};
 }
 
