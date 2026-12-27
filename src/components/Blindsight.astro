@@ -30,7 +30,7 @@ function timestamp(seconds:number) {
   <header class="bs-head">
     <div class="line"><a href="/companies/01-neuralink-company-brief/">Neuralink</a><span>Intracortical stimulation</span><span>{code}</span></div>
     <h2>Blindsight</h2>
-    <p class="intro">A camera in a pair of glasses would send a scene to the visual cortex as a pattern of electrical pulses. Where would the light appear, and how much of the scene could someone recognize?</p>
+    <p class="intro">Neuralink wants to bypass the eyes and optic nerves. A camera built into glasses would capture the scene, and electrodes in the visual cortex would turn parts of it into flashes of light.</p>
     <div class="line status"><a href="#clinical-and-preclinical-evidence">Preclinical research</a><span>No verified human results</span><time datetime="2026-12-27">27 December 2026</time></div>
     <nav aria-label="Blindsight chapters">
       <a href="#blindsight-model">3D model</a><a href="#phosphene-simulator">Phosphene simulator</a>
@@ -45,11 +45,11 @@ function timestamp(seconds:number) {
     <div class="notes">
       <div><h3>Where the leads go</h3>
         <p>Much of primary visual cortex (V1) lies inside a fold at the back of the brain. The exposed pole represents the center of vision. Following the fold forward brings more peripheral locations into reach. The two banks represent opposite sides of the horizontal meridian.</p>
-        <p>Open the cut plane to see why a lead that just reaches a bank might put only a few contacts in gray matter. The angle of approach and the curvature of the bank both matter.</p>
+        <p>Slide the cut plane back and follow one thread. Where the gray matter bends away from the thread, some contacts may fall outside it.</p>
       </div>
-      <div><h3>What the drawings show</h3>
+      <div><h3>Reading the model</h3>
         <p>Neuralink showed <a href="#film-index">a stimulation thread and the S2 chip</a> in June 2025. The thread view separates the metal traces from their insulation. The die view counts the reported outputs.</p>
-        <p>This independent reconstruction uses an illustrative housing, fold and wiring pattern. Neuralink has yet to publish the complete assembly dimensions, the number of implanted contacts or a map of their positions.</p>
+        <p>We drew the housing, fold and wiring to show how the parts fit together. Neuralink hasn’t published a dimensioned assembly drawing or a map of the implanted contacts.</p>
       </div>
     </div>
   </section>
@@ -57,14 +57,14 @@ function timestamp(seconds:number) {
   <section id="device-simulations" aria-label="Blindsight experiments">
     <h2 id="phosphene-simulator">A scene in points of light</h2>
     <p class="deck">A phosphene is a visual sensation, often a spot of light, that can occur without light entering the eye. Here each active site produces one spot. Real sites can produce several, share a location or produce nothing at all.</p>
-    <p>Try the letter E. Widen the spots until the gaps between the bars close. Then compare all seven site counts at that width. The starting count, 1,680, comes from one S2 chip. The images show a mathematical model of overlap. No one has reported seeing these images through Blindsight.</p>
+    <p>Try the letter E. Widen the spots until the gaps between the bars close. Then compare all seven site counts at that width. The default of 1,680 sites assumes one site per S2 output. The images are simulations. We have no human Blindsight data to compare them with.</p>
     <BlindsightSimulator />
     <h2 id="two-lights">When do two contacts give two lights?</h2>
     <p class="deck">In <a href="https://www.jci.org/articles/view/151331#F7">a 2021 study by Fernández and colleagues</a>, one blind participant with a different, 96-electrode implant reported a single light in <strong>76.4%</strong> of simultaneous paired stimulations. In the other <strong>23.6%</strong>, she saw two.</p>
-    <p>The team tested 50 pairs. A single merged light looked about 1.9 times as large as a light from either contact alone. In a separate timing test with contacts 400 µm apart, delays over 250 ms yielded two distinct phosphenes 90% of the time. Two events separated in time can be easier to tell apart than two steady dots.</p>
+    <p>The team tested 50 pairs. A single merged light looked about 1.9 times as large as a light from either contact alone. In a separate timing test with contacts 400 µm apart, delays over 250 ms yielded two distinct phosphenes 90% of the time.</p>
     <BlindsightPair />
-    <p>In the tissue plot, move the contacts closer together. In the visual field, try two spots a degree apart with σ set to 0.6°. Add a delay and play the sequence. Counting peaks at a single instant misses the order in which the lights appeared. The timing here is illustrative and was never fitted to the study.</p>
-    <p>Voltage alone cannot predict which neurons fire. A passing axon can carry activity away from the electrode. <a href="https://pubmed.ncbi.nlm.nih.gov/19709632/">Histed and colleagues</a> observed sparse, distributed responses to microstimulation in animals. A map of tissue voltage, a map of active neurons and a drawing by an observer answer different questions.</p>
+    <p>In the tissue plot, move the contacts closer together. In the visual field, try two spots a degree apart with σ set to 0.6°. Add a delay and play the sequence. Watch the first light fade as the second appears. The replay uses a simple decay curve, independent of the study above.</p>
+    <p>Voltage alone cannot predict which neurons fire. A passing axon can carry activity away from the electrode. <a href="https://pubmed.ncbi.nlm.nih.gov/19709632/">Histed and colleagues</a> observed sparse, distributed responses to microstimulation in animals.</p>
   </section>
 
   <section class="research" id="engineering-datasheet" aria-label="Technical report">
@@ -73,7 +73,7 @@ function timestamp(seconds:number) {
 
   <section id="film-index">
     <h2>Film index</h2>
-    <p>The time links open Neuralink’s presentations on YouTube. The 2022 talk shows animal behavior. The 2025 talk describes the proposed human system.</p>
+    <p>Select a time to watch the experiment or hardware demonstration on YouTube.</p>
     {films.map(([title, date, id, chapters])=><div class="film">
       <h3>{title} <time>{date}</time></h3>
       <dl>{chapters.map(([s,label,note])=><div>

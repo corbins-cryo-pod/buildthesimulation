@@ -132,8 +132,8 @@ export function mountBlindsight(root:HTMLElement) {
     get('lit').textContent=lit;
     get('mixed').textContent=mixed;
     get('explain').textContent= !get('retinal').hidden ?
-      'Both models use the camera frame at left. Retinal color represents voltage. The cortical drawing starts from the same image and bypasses the retina.':
-      'Increase spot width to see nearby lights merge. Overlap is the fraction of lit area where no single spot supplies 75% of the brightness before saturation.';
+      'Both models start with the same camera image. Color shows voltage at the retina. The light spots show what the cortical model produces from the camera image alone.':
+      'Widen the spots to see where they merge. Overlap measures how much of the lit area gets less than 75% of its brightness from any one spot, before saturation.';
   }
   function refresh(){
     sync();get('series').textContent='Compare all site counts';
