@@ -1,0 +1,36 @@
+{
+  "schema": "bts.equipment-program.station.v1",
+  "id": "08-02",
+  "status": "researching",
+  "updated": "2026-12-27",
+  "assignment": {
+    "id": "reference-08-02",
+    "owner": "08-02 development",
+    "branch": "",
+    "active": true
+  },
+  "candidate": {
+    "href": "/equipment-prototypes/08-02/current/",
+    "revision": null,
+    "public": false
+  },
+  "gates": {},
+  "physicalHeadset": {
+    "status": "not-assessed"
+  },
+  "experimentalValidation": {
+    "status": "not-assessed"
+  },
+  "sources": [],
+  "limits": [
+    "Existing prototype is an inert teaching coupon and alignment exercise. It is not a production bonding model."
+  ],
+  "next": "Reconcile the frozen prototype, installed/Phase III geometry, source dimensions, workpiece transfer and control behavior. Preserve both the historical build and persistent device identity.",
+  "history": [
+    {
+      "date": "2026-12-27",
+      "status": "researching",
+      "summary": "Reference implementation assigned. Evidence and acceptance are still pending."
+    }
+  ]
+}
