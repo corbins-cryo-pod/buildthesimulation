@@ -7,7 +7,7 @@ device_id: "BTSD-0002"
 interface_class: "intracortical"
 status: "human"
 last_updated: 2026-12-27
-description: "Explore the Neuralink N1 implant in 3D, compare two 1,024-site layouts and follow the flexible electrodes from wafer fabrication through R1 placement to wireless decoding."
+description: "Neuralink N1 specifications, 3D assembly, electrode layouts, thin-film fabrication, R1 insertion and wireless recording."
 modality: "Intracortical"
 successRank: 4
 website: "https://neuralink.com/"
@@ -47,7 +47,7 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | First demonstrated | The 2019 [wired platform](https://www.jmir.org/2019/10/e16194/) predates the 2024 human N1 configuration [1, 2]. |
 | First human implant | January 2024, first PRIME participant [5] |
 | Species studied | Humans in investigational studies [4, 7] and preclinical animals [6] |
-| Regulatory status | Investigational. The FDA authorized the LINK pivotal study [7]. Commercial approval has yet to be established. |
+| Regulatory status | The FDA authorized the LINK pivotal study [7]. The N1 remains investigational. |
 | Function | Recording for device control. Seo also describes stimulation-capable electronics [2]. |
 | Target tissue | Motor cortex in the reported human program |
 
@@ -73,26 +73,26 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | --- | --- |
 | Exposed site area | Exported as unknown |
 | Electrode material | Iridium-oxide recording sites on a thin-film metal stack [2] |
-| Impedance (with measurement frequency) | A current N1 distribution at a stated frequency was unavailable. The gallery impedance graph comes from the 2019 research platform. |
-| Noise floor or SNR | A device-level value with measurement bandwidth was unavailable for this revision. |
+| Impedance (with measurement frequency) | No N1 measurements with a stated frequency. The gallery graph covers the 2019 wired array. |
+| Noise floor or SNR | No published value with a measurement bandwidth for this version. |
 | Recording modality | Extracellular voltages with on-board event detection and counting [2, 8] |
 | Sampling rate |  |
 | Stimulation capability | Discussed publicly [2]; parameters and limits not reported |
 | Charge injection limit | No validated charge density limit identified for the modeled contact geometry. |
-| Reference and ground | The clinical reference configuration remains unspecified in these sources. |
+| Reference and ground | Clinical reference placement undisclosed. |
 
 ## Tissue interface and bioresponse
 
 | Field | Value and source scope |
 | --- | --- |
 | Target tissue | Cerebral cortex |
-| Insertion trauma and BBB disruption | The manufacturer reports preclinical histology [6]. Quantitative blood–brain barrier disruption in humans remains unresolved. |
+| Insertion trauma and BBB disruption | Neuralink published animal histology [6]. Human blood–brain barrier measurements are unavailable. |
 | Vascular disruption risk | The [transdural demonstration](https://www.youtube.com/watch?v=F8p2MamNBgE&t=185s) shows vascular imaging for trajectory selection. The film gives no injury rate. |
 | Micromotion sensitivity | Flexible threads can bend relative to the skull. Retraction affected the first participant’s signals [5]. |
 | Gliosis and encapsulation |  |
 | Neuron loss near sites |  |
 | Foreign-body response mitigation | Flexible threads aim to limit tissue disturbance; the manufacturer provides separate preclinical histology, not human neuron-survival data. [preclinical tissue assessment, Figs. 4–6](https://neuralink.com/updates/building-safe-implantable-devices/) |
-| Typical failure modes | Thread retraction was reported in the first participant [5]. No frequency distribution of failure mechanisms is available here. |
+| Typical failure modes | Some threads retracted in the first participant [5]. |
 
 ## System architecture
 
@@ -103,8 +103,8 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | Telemetry bandwidth | About 200 Mbit/s of internal raw data [2]. Clinical radio throughput is undisclosed. |
 | Sampling rate |  |
 | Power | Rechargeable lithium-ion cell with inductive charging [2]. [Telepathy FAQ](https://neuralink.com/trials/device-control/) reports about four hours per charge, with operation possible during charging. |
-| Thermal management | Ferrite shields the battery can from the charging field [2]. Tissue temperature rise is unspecified here. |
-| Packaging and hermeticity | Seo identifies PCTFE [2]. Neuralink describes a sealed enclosure. Leak rate and production feedthrough geometry remain unresolved. |
+| Thermal management | Ferrite shields the battery can from the charging field [2]. Neuralink gives no figure for tissue heating in that interview. |
+| Packaging and hermeticity | Seo identifies PCTFE [2]. Neuralink describes a sealed enclosure. Leak rate and feedthrough dimensions undisclosed. |
 | MRI compatibility | This review establishes no MRI safety classification or scan conditions. |
 | Surgical complexity | R1 robot insertion with skull-mounted enclosure placement [1] |
 | Output connectors | No percutaneous connector [1]; the 2024 engineering interview identifies Bluetooth for transmitting processed data. [N1 engineers, 05:21:07](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/) |
@@ -126,7 +126,7 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | Field | Value and source scope |
 | --- | --- |
 | Human subjects | Neuralink reported [over 30 feasibility participants in November 2026](https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/). See the [clinical timeline](/companies/01-neuralink-company-brief/#clinical-progress). |
-| Preclinical cohort | The manufacturer presents six-month preclinical tissue sections [6]. A representative section cannot establish a cohort outcome. |
+| Preclinical cohort | Neuralink published tissue sections taken six months after implantation [6]. |
 | Follow-up duration | Initial study period with longer follow-up per UCLH [3] |
 | Indications | Motor impairment from spinal cord injury or ALS in PRIME [4]. The LINK pivotal study focuses on ALS [7]. |
 | Trials and registries | [PRIME](https://clinicaltrials.gov/study/NCT06429735), [GB-PRIME](https://clinicaltrials.gov/study/NCT07127172), [PRIME2](https://clinicaltrials.gov/study/NCT07929792) and [LINK](https://clinicaltrials.gov/study/NCT07990801) |

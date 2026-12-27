@@ -28,14 +28,14 @@ const points = Array.from({ length: 1501 }, (_, k) => {
       </g>)}
     </g>
   </svg>
-  <figcaption>Synthetic recording. The vertical marks represent detected events. The bottom row keeps only a count per time window. Two events at 5 and 14 ms contribute equally to the first 25 ms count, even though they occur 9 ms apart.</figcaption>
+  <figcaption>Synthetic recording. The vertical marks represent detected events. The bottom row counts events in each window. At 25 ms, the spikes at 5 and 14 ms fall in the same window.</figcaption>
   <dl aria-live="polite">
     <div><dt>Raw samples</dt><dd>204.8 Mbit/s</dd></div>
     <div><dt>4-bit counts</dt><dd data-counts>163.84 kbit/s</dd></div>
     <div><dt>Rate ratio</dt><dd data-factor>1,250 ×</dd></div>
   </dl>
   <p>For 1,024 channels, the input estimate uses 20,000 samples per second and 10 bits per sample. The output estimate uses four bits per count. Both omit packet headers and error correction.</p>
-  <p><a href="https://spectrum.ieee.org/elon-musk-brain-neuralink">Neuralink’s 2021 example</a> used 25 ms windows. Other settings here explore the tradeoff. A shorter window preserves finer timing and costs more bits per second. The current clinical packet format is undisclosed.</p>
+  <p><a href="https://spectrum.ieee.org/elon-musk-brain-neuralink">Neuralink’s 2021 example</a> used 25 ms windows. Shorter windows preserve finer timing and require more bandwidth. The current clinical packet format is undisclosed.</p>
 </figure>
 <script>
   for(const root of document.querySelectorAll<HTMLElement>('.signal-study')){

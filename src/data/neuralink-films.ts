@@ -3,19 +3,19 @@ type Film = { id: string; name: string; date: string; interval: number; note: st
 export const films: Film[] = [
   {
     id: '4jinl9ykvg8', name: 'Implant Manufacturing', date: '1 Dec 2026', interval: 1,
-    note: 'The film cuts between workstations. It gives no scale for the contacts, process order, batch yield or device revision.',
+    note: 'The film shows several workstations. Neuralink gives no contact dimensions, production yield or implant version.',
     cues: [
       [3, 'Outer profile', 'A dark circular face sits inside a pale rim. A projecting tab and the lower body are visible in profile.'],
-      [10, 'Wafer handling', 'Under amber light, repeated patterns extend across a wafer. The repetition is consistent with batch fabrication.'],
+      [10, 'Wafer handling', 'Under amber light, repeated patterns extend across a wafer. Several arrays share one wafer.'],
       [14, 'Released array', 'A gloved operator holds a bundle of filaments free of the flat fabrication surface.'],
       [16, 'Thread tips', 'The shafts terminate in narrow loops. Repeated dark marks run back along adjoining shafts. Overlap prevents a reliable channel count.'],
-      [20, 'Subassemblies', 'The trays separate pale shells from dark circular pieces. Their position in the tray says little about the final stack.'],
-      [28, 'Work cell', 'A machine head moves over rectangular fixtures. The shot alone cannot identify what material is being processed.'],
-      [32, 'Registration', 'A magnified view of the circuit appears on the workstation display. It lets an operator compare the positions of small features.'],
+      [20, 'Subassemblies', 'The trays separate pale shells from dark circular pieces.'],
+      [28, 'Work cell', 'A machine head moves over rectangular fixtures. The material is out of view.'],
+      [32, 'Registration', 'A magnified view of the circuit appears on the workstation display. The operator can check alignment on screen.'],
       [37, 'Assembly fixture', 'A blue fixture holds the work under magnification. A tool approaches a row of small pads. The joint material is unresolved.'],
-      [42, 'Array exit', 'The array extends from one side of a circular assembly. This is the best view of the transition from the package to the flexible fan.'],
+      [42, 'Array exit', 'The array extends from one side of a circular assembly. The individual threads spread out beyond the rim.'],
       [49, 'Transport fixture', 'Several circular devices sit separately in white rectangular carriers. The rectangular frame surrounds the array during handling.'],
-      [58, 'Finished profile', 'Compare the height of the lower body with the much wider upper flange. Perspective rules out measuring a diameter here.'],
+      [58, 'Finished profile', 'The upper flange projects beyond the lower body.'],
     ],
   },
   {
@@ -30,7 +30,7 @@ export const films: Film[] = [
   },
   {
     id: 'QJdgHXyJh7M', name: 'Neuralink Overview, Fall 2025', date: '3 Dec 2025', interval: 10,
-    note: 'These are presentation slides and demonstrations. Some slides explicitly compare existing hardware with a future design.',
+    note: 'The board diagram separates the components in use from those planned for the next version.',
     cues: [
       [760, 'Exploded assembly', 'Compare the named flexible circuit, chassis, coil, ferrite, chips, board and thin-film array with the six functional groups in the PRIME illustration.'],
       [790, 'Recording chip', 'The slide shows a 4 × 5 mm chip and a block diagram. That dimension refers to a silicon die.'],
@@ -43,7 +43,7 @@ export const films: Film[] = [
   },
   {
     id: 'FASMejN_5gs', name: 'Neuralink Update, Summer 2025', date: '27 Jun 2025', interval: 10,
-    note: 'The presentation moves between implanted hardware, separate stimulation research and prototypes. The version matters at every cut.',
+    note: 'The team presents the early N1, the Blindsight stimulator and a prototype robot.',
     cues: [
       [2790, 'Stimulation silicon', 'The Blindsight section labels S2 with 1,680 stimulation channels per chip. This number belongs to the stimulation program.'],
       [2820, 'Contact geometry', 'The two thread images compare standard and stimulation designs. The stimulation sites occupy visibly more area.'],
@@ -66,7 +66,7 @@ export const films: Film[] = [
   },
   {
     id: 'KO53gwuqZUQ', name: 'Automating Neurosurgery with Robotics', date: '29 Apr 2026', interval: 2,
-    note: 'A rehearsal setup helps explain the hardware. It cannot establish the success rate of placements in people.',
+    note: 'The team demonstrates the robot on a model head.',
     cues: [
       [108, 'Under the head', 'The fine working tool and a larger angled carrier approach the same small working region on the model.'],
       [118, 'Holder', 'The carrier projects from the robot head, holding the array within reach of the insertion mechanism.'],
@@ -76,7 +76,7 @@ export const films: Film[] = [
   },
   {
     id: '_nejC_SaAbw', name: 'Making Needles with Lasers', date: '8 May 2026', interval: 1,
-    note: 'This is a magnified tool view. Dimensions and machining tolerances cannot be measured from these frames.',
+    note: 'The microscope view has no scale bar.',
     cues: [
       [27, 'Needle silhouette', 'A fine shaft widens at its tip in a magnified inspection image.'],
       [33, 'Pickup loop', 'A narrow opening appears against the tool. This is the feature the robot engages to move a flexible thread.'],
