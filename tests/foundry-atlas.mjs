@@ -16,6 +16,18 @@ test("atlas covers exactly the public catalog and exact register IDs",()=>{
  assert.deepEqual([...d.keys()].sort(),published);
  assert.deepEqual([...e.keys()].sort(),equipment);
 });
+test("catalog sEEG entries retain their distinct depth-electrode family",()=>{
+ const seeg = readdirSync(new URL("src/content/designs/",root))
+   .filter(f=>/\.mdx?$/.test(f))
+   .filter(f=>{
+     const front=read("src/content/designs/"+f).split("---")[1];
+     return !/^draft:\s*true\s*$/m.test(front) && /^interface_class:\s*["']?seeg["']?\s*$/m.test(front);
+   })
+   .map(f=>f.replace(/\.mdx?$/,"")).sort();
+ assert.ok(seeg.includes("100-microseeg-flexible-stylet-depth-electrode"));
+ assert.deepEqual(data.devices.filter(row=>row.family==="sEEG depth electrodes").map(row=>row.slug).sort(),seeg);
+ assert.ok(d.get("100-microseeg-flexible-stylet-depth-electrode").profileIds.includes("flex-seeg-stylet"));
+});
 test("atlas cross-references, unique IDs and evidence counts are consistent",()=>{
  assert.equal(p.size,data.profiles.length);
  const sum={};for(const x of data.devices){
