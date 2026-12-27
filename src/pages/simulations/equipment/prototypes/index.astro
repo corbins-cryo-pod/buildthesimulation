@@ -1,80 +1,255 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import release from '../../../../data/equipment-prototypes-2026-11-27.json';
+import ledger from '../../../../data/equipment-program/ledger.json';
+import revisions from '../../../../data/equipment-revisions.generated.json';
+import history from '../../../../data/equipment-model-history.json';
+import packages from '../../../../lib/crystal-palace/instrument-packages.json';
+import {equipment,zones,base as register} from '../../../../data/equipment';
+import {workflowIndex} from '../../../../lib/crystal-palace/register/workflows.mjs';
+import {buildEquipmentProgram,GATES,GATE_STATES,STATUSES} from '../../../../lib/equipment-program.mjs';
 import '../../../../styles/equipment.css';
-const { devices } = release;
-const register = '/simulations/equipment/';
+const records=Object.values(import.meta.glob('../../../../data/equipment-program/stations/*.json',{eager:true,import:'default'}));
+const program=buildEquipmentProgram({equipment,zones,prototypes:release,revisions:revisions.records,history,packages,ledger,records,workflows:workflowIndex()});
+const {rows,stats,phases,next}=program;
+const current=rows.filter(r=>r.active);
+const groups=[...new Set(rows.flatMap(r=>r.routes.map(v=>v.group)))];
+const filters=rows.map(r=>({id:r.id,name:r.name,model:r.model,zone:r.zone,zoneName:r.zoneName,description:r.description,phase:r.phase,status:r.status,
+  gates:{visual:r.gates.visual,hands:r.gates.hands},functionState:r.functionState,prototype:!!r.prototype,revision:{kind:r.revision?.kind},
+  routes:r.routes.map(({title,group})=>({title,group}))}));
+const searchJSON=JSON.stringify(filters).replaceAll('<','\\u003c');
+const formatGate=(value)=>GATE_STATES[value]??value;
+const readable=(value)=>value.replaceAll('-',' ');
 ---
-<Layout
-  pageTitle="Interactive equipment prototypes"
-  subtitle=""
-  description="Open browser-tested, interactive 3D teaching prototypes from the Build the Simulation equipment register."
->
+<Layout pageTitle="Interactive equipment prototypes" subtitle="" description="Development directory for the laboratory’s equipment. Inspect installed geometry, operate existing prototypes and track independent engineering evidence.">
   <article class="equipment eq-sheet prototype-index">
     <nav class="eq-nav" aria-label="Equipment resources">
-      <a href={register}>Equipment</a>
+      <a href={register}>Equipment register</a>
+      <a href={register+'models/'}>Model archive</a>
       <a href={register+'development/'}>Equipment development</a>
-      <a href="/simulations/">All simulations</a>
+      <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
     </nav>
     <header class="eq-mast">
-      <p class="eq-lede">Choose an instrument to open its 3D model and try the exercise. Each prototype explains which features are based on instrument references and which are authored for the demonstration.</p>
-      <p class="prototype-note"><strong>Scope:</strong> These are browser-tested teaching prototypes, not validated models of hardware performance or instructions for operating real equipment. The existing equipment records and simulators are unchanged.</p>
+      <p class="eq-lede">A development directory for every laboratory station. The 18 original interactive prototypes are retained alongside current model inspection, existing simulator links and the independent review record for the reconstruction program.</p>
+      <dl class="eq-totals" aria-label="Reconstruction program totals">
+        <div><dt>Registered instruments</dt><dd>{stats.total}</dd></div>
+        <div><dt>Original prototypes</dt><dd>{stats.originalPrototypes}</dd></div>
+        <div><dt>Program accepted</dt><dd>{stats.accepted}</dd></div>
+        <div><dt>In development</dt><dd>{stats.active}</dd></div>
+        <div><dt>Awaiting review/evidence</dt><dd>{stats.awaiting}</dd></div>
+        <div><dt>Requires correction</dt><dd>{stats.corrections}</dd></div>
+        <div><dt>Remaining</dt><dd>{stats.remaining}</dd></div>
+      </dl>
+      <p class="prototype-note"><strong>New-program acceptance:</strong> Previous models and browser exercises are useful starting points, not evidence that all 12 checks passed. Physical headset tests and experimental validation are recorded separately from simulation tests. Progress is the checked-in ledger snapshot, not a live agent-presence indicator.</p>
+      <div class="current-work">
+        <div><h2>Assigned</h2>{current.length? <ul>{current.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a> — {STATUSES[r.status]}</li>)}</ul>:<p>No active station assignment recorded.</p>}</div>
+        <div><h2>Next eligible</h2>{next.length?<ul>{next.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a></li>)}</ul>:<p>Resume assigned work and complete the prerequisite phase before opening another assignment.</p>}</div>
+      </div>
+      <details>
+        <summary>Development sequence and acceptance</summary>
+        <ol class="phase-list">{phases.map(p=><li><b>{p.id} · {p.label}</b><span>{p.accepted}/{p.stations.length} accepted · {p.available?'Open':'Prerequisite not accepted'}</span></li>)}</ol>
+        <p>Each station has a permanent ID. A category is independently passed only when its recorded reviewer, evidence and candidate revision agree. Physical headset and experimental verification are distinct checks.</p>
+        <a href="/simulations/equipment/roadmap/">Read the equipment roadmap →</a>
+      </details>
     </header>
     <section aria-labelledby="prototype-heading" class="prototype-section">
-      <h2 id="prototype-heading">Available prototypes <span class="prototype-count">{devices.length}</span></h2>
+      <h2 id="prototype-heading">All equipment <span class="prototype-count">{rows.length}</span></h2>
+      <form id="program-filter" class="program-filter" aria-label="Filter development directory" hidden>
+        <label>Find equipment<input name="q" type="search" autocomplete="off" placeholder="Station, model or work order"/></label>
+        <label>Manufacturer / product family<input name="manufacturer" type="search" placeholder="As listed in model name"/></label>
+        <label>Research zone<select name="zone"><option value="">All zones</option>{zones.map(z=><option value={z.id}>{z.id} · {z.name}</option>)}</select></label>
+        <label>Development phase<select name="phase"><option value="">All phases</option>{phases.map(p=><option value={p.id}>{p.id} · {p.label}</option>)}</select></label>
+        <label>Development status<select name="status"><option value="">All statuses</option>{Object.entries(STATUSES).map(([key,label])=><option value={key}>{label}</option>)}</select></label>
+        <label>Visual evidence<select name="visual"><option value="">Any status</option>{Object.entries(GATE_STATES).map(([key,label])=><option value={key}>{label}</option>)}</select></label>
+        <label>Functional evidence<select name="functional"><option value="">Any status</option><option value="not-assessed">Not assessed</option><option value="partial">Partial evidence</option><option value="independently-reviewed">Independently reviewed</option></select></label>
+        <label>Hand tracking<select name="hands"><option value="">Any status</option>{Object.entries(GATE_STATES).map(([key,label])=><option value={key}>{label}</option>)}</select></label>
+        <label>Earlier model scope<select name="scope"><option value="">All earlier models</option><option value="prototype">Original 18 prototypes</option><option value="virtual">Revised virtual exercise</option><option value="documentary">Revised documentary model</option></select></label>
+        <label>Workflow<select name="workflow"><option value="">All stations</option><option value="all">Any connected work order</option>{groups.map(g=><option value={g}>{g==='Tour'?'Camera tour (not operation)':g}</option>)}</select></label>
+        <button type="reset">Clear filters</button>
+      </form>
+      <output id="program-count" class="eq-meta" role="status" aria-live="polite">{rows.length} of {rows.length} stations</output>
+      <p id="program-empty" hidden>No stations match these filters. Clear a filter to see more.</p>
+      <div class="program-preview" id="program-preview" hidden>
+        <div class="preview-header"><div><p class="eq-meta">Model archive geometry · inspection only</p><h3 id="preview-title" tabindex="-1"></h3></div><button id="preview-close" type="button">Close ×</button></div>
+        <p id="preview-error" hidden>3D preview is unavailable in this browser. Open the selected station in the model archive.</p>
+        <div class="preview-stage"><canvas id="preview-canvas" aria-label="Orbit the actual equipment geometry; select a part to inspect it"></canvas><div id="preview-plates"></div></div>
+        <div class="preview-controls">
+          <button data-preview-kind="installed" aria-pressed="true">Installed</button><button data-preview-kind="original" aria-pressed="false">Original</button>
+          <button data-preview-pose="front">Front</button><button data-preview-pose="side">Side</button><button data-preview-pose="iso">Three-quarter</button>
+          <button id="preview-plus" aria-label="Zoom in">+</button><button id="preview-minus" aria-label="Zoom out">−</button>
+          <a id="preview-archive" href={register+'models/'}>Compare in archive →</a>
+        </div>
+        <output id="preview-caption" role="status"></output>
+        <p class="eq-meta">Existing model render, fitted to the viewport. This is not a substitute for the full-detail independent simulator or the reference render acceptance set.</p>
+      </div>
       <ul class="prototype-list">
-        {devices.map(({ id, title, summary, href }) => (
-          <li id={'prototype-' + id}>
-            <span class="eq-meta">Station {id}</span>
-            <h3>{title}</h3>
-            <p>{summary}</p>
-            <div class="prototype-links">
-              <a class="prototype-open" href={href} aria-label={'Open ' + title + ' prototype'}>Open prototype</a>
-              <a href={register + id + '/'} aria-label={'Open equipment record ' + id}>Equipment record</a>
+        {rows.map(r=>(
+          <li id={'prototype-'+r.id} data-station={r.id}>
+            <div class="prototype-card-head"><span class="eq-meta">Station {r.id} · Phase {r.phase} · #{r.sequence}</span><span class="program-stage">{STATUSES[r.status]}</span></div>
+            <h3>{r.name}</h3><p class="model-label">{r.model}</p>
+            {r.prototype&&<p class="prototype-scope"><strong>{r.prototype.title}</strong> · {r.prototype.summary}</p>}
+            <div class="program-evidence">
+              <span>{r.reviewedGates}/12 reviewed</span><span>Visual: {formatGate(r.gates.visual.status)}</span>
+              <span>Hand tracking: {formatGate(r.gates.hands.status)}</span>
             </div>
+            <div class="prototype-links">
+              {r.record?.candidate?.public===true&&<a class="prototype-open" href={r.record.candidate.href}>Open current prototype</a>}
+              {r.prototype&&<a class="prototype-open" href={r.prototype.href} aria-label={'Open '+r.prototype.title+' prototype'}>Open original prototype</a>}
+              {r.simulator&&<a href={r.simulator}>Existing simulator</a>}
+              <button type="button" class="preview-button" hidden data-preview-id={r.id} data-preview-name={r.name} data-installed={r.installedURL} data-original={r.originalURL}>Inspect model</button>
+              <a href={register+r.id+'/'} aria-label={'Open equipment record '+r.id}>Equipment record</a>
+              <a href={register+'models/?id='+r.id+'&view=compare'}>Compare versions</a>
+              <a href={'/simulations/crystal-palace/?location=instrument-'+r.id}>Find in lab</a>
+            </div>
+            <details class="program-record">
+              <summary>Review record and workflows</summary>
+              <p><b>Earlier geometry:</b> {r.geometry}<br/><b>Earlier simulation:</b> {r.simulation}<br/><b>Earlier integration:</b> {r.integration}</p>
+              <p>{r.revision?.scope}</p>
+              <p>Register evidence grade {r.grade} · Priority {r.priority}. <a href={register+r.id+'/#references'}>Source references</a></p>
+              <p><b>Foundry stops:</b> {r.counts.native} original receiver, {r.counts.fixture} fixture, {r.counts.record} record-only. {r.counts.phase} phase visits; {r.counts.tour} camera visits.</p>
+              {r.routes.length>0&&<ul class="connected-list">{r.routes.map(v=><li><a href={v.href}>{v.group}: {v.title}</a></li>)}</ul>}
+              <dl class="gate-list">{Object.entries(GATES).map(([key,label])=>{
+                const gate=r.gates[key];return <><dt>{label}</dt><dd>{formatGate(gate.status)}{gate.scope&&<small>{gate.scope}</small>}{gate.evidence?.length>0&&<small>{gate.evidence.join(' · ')}</small>}</dd></>;
+              })}</dl>
+              <p><b>Physical headset:</b> {readable(r.physicalHeadset.status)}{r.physicalHeadset.scope?' · '+r.physicalHeadset.scope:''}<br/>
+              <b>Experimental verification:</b> {readable(r.experimentalValidation.status)}{r.experimentalValidation.scope?' · '+r.experimentalValidation.scope:''}</p>
+              <p><b>Register acceptance example:</b> {r.acceptance}</p>
+              <p><b>Accepted revision:</b> {r.status==='accepted'?r.record.candidate.revision:'Not yet accepted'}</p>
+              {r.record?.candidate?.revision&&<p><b>Candidate revision:</b> {r.record.candidate.revision}</p>}
+              {r.record?.limits?.length>0&&<p><b>Open limits:</b> {r.record.limits.join(' · ')}</p>}
+              {r.record?.next&&<p><b>Next task:</b> {r.record.next}</p>}
+              {r.record?.sources?.length>0&&<ul>{r.record.sources.map(s=><li><a href={s.url}>{s.title}</a> · {s.scope}</li>)}</ul>}
+              {r.record?.candidate?.public===true&&r.record.renderSet?.length>0&&<ul>{r.record.renderSet.map(s=><li>{s.status==='captured'?<a href={s.href}>Render · {s.pose}</a>:s.pose+' · Not applicable: '+s.reason}</li>)}</ul>}
+              {r.record?.history?.length>0&&<ul>{r.record.history.map(item=><li>{item.date} · {STATUSES[item.status]} · {item.summary}</li>)}</ul>}
+            </details>
           </li>
         ))}
       </ul>
     </section>
     <section aria-labelledby="viewing-heading" class="prototype-help">
       <h2 id="viewing-heading">Viewing and interaction</h2>
-      <p>Use a browser with WebGL enabled. Each prototype has its own experiment controls and explains how to use them. An immersive VR control is shown only when the prototype and browser support it; browser testing does not establish compatibility with every physical headset.</p>
+      <p>Use a browser with WebGL enabled. Each prototype has its own experiment controls. The original 18 builds and their model links remain unchanged; the current program's independent verification begins from those artifacts.</p>
     </section>
   </article>
 </Layout>
+<script is:inline type="application/json" id="program-data" set:html={searchJSON}></script>
+<script>
+  import {matchesEquipment} from '../../../../lib/equipment-program.mjs';
+  const form=document.querySelector<HTMLFormElement>('#program-filter')!;
+  const rows=[...document.querySelectorAll<HTMLElement>('[data-station]')];
+  const entries=new Map<string,any>(JSON.parse(document.querySelector('#program-data')!.textContent!).map(r=>[r.id,r]));
+  const count=document.querySelector<HTMLOutputElement>('#program-count')!;
+  const empty=document.querySelector<HTMLElement>('#program-empty')!;
+  const fields=['q','manufacturer','zone','phase','status','visual','functional','hands','scope','workflow'];
+  const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement|HTMLSelectElement;
+  function filter(writeURL=true){
+    const state=Object.fromEntries(fields.map(name=>[name,field(name).value.trim()]));
+    let visible=0;
+    for(const row of rows){
+      row.hidden=!matchesEquipment(entries.get(row.dataset.station),state);
+      if(!row.hidden)visible++;
+    }
+    count.textContent=visible+' of '+rows.length+' stations';empty.hidden=visible!==0;
+    if(writeURL){
+      const url=new URL(location.href);
+      for(const name of fields)state[name]?url.searchParams.set(name,state[name]):url.searchParams.delete(name);
+      history.replaceState(null,'',url);
+    }
+  }
+  function restore(){
+    const params=new URL(location.href).searchParams;
+    for(const name of fields)field(name).value=params.get(name)||'';
+    // An explicit station anchor must not be hidden by a stale filter.
+    const target=location.hash.replace(/^#prototype-/,'');
+    if(entries.has(target)&&!matchesEquipment(entries.get(target),Object.fromEntries(fields.map(name=>[name,field(name).value.trim()]))))
+      form.reset();
+    filter(false);
+  }
+  restore();form.hidden=false;
+  form.addEventListener('input',()=>filter());form.addEventListener('change',()=>filter());
+  form.addEventListener('reset',()=>queueMicrotask(()=>filter()));
+  window.addEventListener('popstate',restore);
+  window.addEventListener('hashchange',restore);
+  const panel=document.querySelector<HTMLElement>('#program-preview')!,
+    canvas=document.querySelector<HTMLCanvasElement>('#preview-canvas')!,
+    plates=document.querySelector<HTMLElement>('#preview-plates')!,
+    caption=document.querySelector<HTMLElement>('#preview-caption')!,
+    title=document.querySelector<HTMLElement>('#preview-title')!,
+    error=document.querySelector<HTMLElement>('#preview-error')!,
+    archive=document.querySelector<HTMLAnchorElement>('#preview-archive')!;
+  let viewer,viewerModule,selected:HTMLButtonElement|undefined,kind='installed',generation=0;
+  const byKind=[...panel.querySelectorAll<HTMLButtonElement>('[data-preview-kind]')];
+  async function display(){
+    const current=++generation;
+    if(!selected)return;
+    error.hidden=true;panel.hidden=false;canvas.hidden=false;
+    byKind.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.previewKind===kind)));
+    try{
+      viewerModule??=import('../../../../lib/crystal-palace/register/viewer.js');
+      const {createViewer}=await viewerModule;
+      if(current!==generation||panel.hidden)return;
+      viewer??=createViewer(canvas,plates,caption);
+      viewer.display([{title:kind==='original'?'Original model':'Installed model',url:selected.dataset[kind]!}]);
+    }catch{
+      if(current!==generation)return;
+      canvas.hidden=true;error.hidden=false;
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('.preview-button').forEach(button=>{
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      selected=button;kind='installed';
+      title.textContent=button.dataset.previewId+' · '+button.dataset.previewName;
+      archive.href='/simulations/equipment/models/?id='+button.dataset.previewId+'&view=compare';
+      display();
+      title.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
+    });
+  });
+  byKind.forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.previewKind!;display();}));
+  panel.querySelectorAll<HTMLButtonElement>('[data-preview-pose]').forEach(b=>b.addEventListener('click',()=>viewer?.pose(b.dataset.previewPose)));
+  document.querySelector('#preview-plus')!.addEventListener('click',()=>viewer?.zoom(1.3));
+  document.querySelector('#preview-minus')!.addEventListener('click',()=>viewer?.zoom(1/1.3));
+  document.querySelector('#preview-close')!.addEventListener('click',()=>{generation++;viewer?.clear();panel.hidden=true;selected?.focus();});
+  window.addEventListener('pagehide',e=>{if(!e.persisted){generation++;viewer?.dispose();viewer=undefined;}});
+</script>
 <style>
-  .prototype-note {
-    border-inline-start: 3px solid var(--border);
-    margin-block: 1.2rem 0;
-    max-width: 68ch;
-    padding: .15rem 0 .15rem 1rem;
-  }
-  .prototype-section { margin-top: 2.1rem; }
-  .prototype-count { margin-inline-start: .55rem; font-size: .85rem; font-weight: normal; }
-  .prototype-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    list-style: none;
-    gap: .9rem 1rem;
-    margin: 1rem 0 0;
-    padding: 0;
-  }
-  .prototype-list li {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: 1.15rem;
-    border: 1px solid var(--border);
-    background: var(--panel);
-  }
-  .prototype-list h3 { margin: .32rem 0 .2rem; font-size: 1.2rem; }
-  .prototype-list p { margin: .3rem 0 1rem; }
-  .prototype-links { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; margin-top: auto; align-items: baseline; }
-  .prototype-links a { text-underline-offset: .16em; }
-  .prototype-open { font-weight: bold; }
-  .prototype-help p { max-width: 75ch; }
-  @media (max-width: 640px) {
-    .prototype-list { grid-template-columns: 1fr; }
-    .prototype-list li { padding: .95rem; }
-  }
+  .prototype-index{max-width:76rem}
+  .prototype-note{border-inline-start:3px solid var(--border);margin-block:1.2rem 0;max-width:86ch;padding:.15rem 0 .15rem 1rem}
+  .current-work{display:grid;grid-template-columns:1fr 1fr;gap:1rem;border-block-end:1px solid var(--border);padding-block:.9rem;margin-block:1rem}
+  .current-work h2{font-size:1.05rem}.current-work :is(p,ul){margin:.3rem 0}.current-work ul{padding-inline-start:1.15rem}
+  .phase-list{padding-inline-start:1.25rem}.phase-list li{padding:.2rem 0}.phase-list span{display:block;font-family:var(--font-label,Arial,sans-serif);font-size:.8rem}
+  .program-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;align-items:end;margin:.9rem 0}
+  .program-filter label{display:grid;min-width:0;gap:.3rem}
+  .program-filter :is(input,select,button),.preview-controls button,.preview-header button{width:100%;min-width:0;min-height:2.4rem;padding:.35rem .45rem;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:2px;font-size:.9rem}
+  .program-filter select option{background:var(--menuBg);color:var(--text)}
+  .prototype-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1rem;list-style:none;padding:0;margin:1rem 0}
+  .prototype-list>li{min-width:0;border:1px solid var(--border);background:var(--panel);padding:1.1rem;display:flex;flex-direction:column}
+  .prototype-card-head{display:flex;align-items:start;justify-content:space-between;gap:.6rem;font-size:.76rem}
+  .program-stage{font-weight:bold;text-align:right;font-family:var(--font-label,Arial,sans-serif)}
+  .prototype-list h3{margin:.4rem 0 .15rem;font-size:1.2rem}
+  .model-label{margin:0 0 .55rem}.prototype-scope{margin:.35rem 0}
+  .program-evidence{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font: .8rem var(--font-label,Arial,sans-serif);padding:.45rem 0;border-block:1px solid var(--border);margin:.35rem 0 .65rem}
+  .prototype-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem 1rem;margin-top:auto;font-size:.93rem}
+  .prototype-links a{text-underline-offset:.15em}.prototype-open{font-weight:bold}
+  .preview-button{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+  .program-record{margin-top:.8rem;border-top:1px solid var(--border);padding-top:.6rem;font-size:.9rem}
+  .program-record summary,.prototype-index summary{cursor:pointer;font-weight:600}
+  .connected-list{max-height:11rem;overflow:auto;padding-inline-start:1.1rem}
+  .gate-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .5rem}
+  .gate-list dt{font-weight:600}.gate-list dd{margin:0;overflow-wrap:anywhere}
+  .gate-list small{display:block;line-height:1.35}
+  .program-preview{margin:1rem 0;border:1px solid var(--border);background:var(--panel);padding:.8rem}
+  .preview-header{display:flex;justify-content:space-between;align-items:start;gap:1rem}
+  .preview-header :is(h3,p){margin:.25rem 0}.preview-header button{width:auto}
+  .preview-stage{position:relative;height:21rem;border:1px solid var(--border);background:var(--panel);margin:.7rem 0}
+  .preview-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+  #preview-plates{position:absolute;top:.6rem;left:.6rem;pointer-events:none;font:.8rem var(--font-label,Arial,sans-serif)}
+  #preview-plates :global(span){display:block}
+  .preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+  .preview-controls button{width:auto;cursor:pointer}
+  .preview-controls button[aria-pressed=true]{border-color:var(--text);font-weight:bold}
+  #preview-caption{display:block;min-height:1.4rem;font-size:.85rem}
+  .prototype-help p{max-width:75ch}
+  @media(max-width:900px){.program-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:640px){.prototype-list,.current-work{grid-template-columns:1fr}.program-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.prototype-list>li{padding:.85rem}.preview-stage{height:16rem}}
 </style>
