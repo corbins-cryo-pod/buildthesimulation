@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'preact/hooks';
 const cache = new Map();
 function geometry(key) {
   if (!cache.has(key)) {
-    if (cache.size>100) cache.delete(cache.keys().next().value);
+    if (cache.size>=100) cache.delete(cache.keys().next().value);
     cache.set(key, fetch('/cells/geometry/'+key+'.bin').then(async response=>{
       if (!response.ok) throw Error('Drawing unavailable');
       const view = new DataView(await response.arrayBuffer());
@@ -77,24 +77,40 @@ function paint(canvas, cell, words, view, shared, detail) {
   ctx.fillText(value+' µm',scale*size+8,h-5);
 }
 
-export function Projection({cell,view=initialView,setView,shared,theme}) {
+// Keep the full gallery searchable and the scroll height stable. Only nearby
+// plates need a canvas, decoded coordinates and a ResizeObserver.
+const plates = new WeakMap();
+let viewport;
+export function Projection(props) {
+  const plate = useRef();
+  const detail = !!props.setView;
+  const [near,setNear] = useState(false);
+  useEffect(()=>{
+    if (detail) return;
+    if (!window.IntersectionObserver) { setNear(true); return; }
+    viewport ??= new IntersectionObserver(entries=>{
+      for (const entry of entries) plates.get(entry.target)?.(entry.isIntersecting);
+    },{rootMargin:'900px 0px'});
+    const el = plate.current;
+    plates.set(el,setNear);
+    viewport.observe(el);
+    return ()=>{viewport.unobserve(el); plates.delete(el);};
+  },[detail]);
+  return <div ref={plate} class={'ca-plate'+(detail?' ca-interactive':'')}>
+    {(detail || near) && <Drawing {...props}/>}
+  </div>;
+}
+
+function Drawing({cell,view=initialView,setView,shared,theme}) {
   const ref=useRef(), drag=useRef();
   const [data,update]=useState(null),[retry,again]=useState(0);
   const detail=!!setView;
   useEffect(()=>{
     let alive=true;
-    const start=()=>geometry(cell.key).then(words=>{if(alive)update({key:cell.key,words});})
+    geometry(cell.key).then(words=>{if(alive)update({key:cell.key,words});})
       .catch(()=>{if(alive)update({key:cell.key,error:true});});
-    let observer;
-    if(detail || !window.IntersectionObserver) start();
-    else {
-      observer=new IntersectionObserver(entries=>{
-        if(entries.some(e=>e.isIntersecting)){observer.disconnect();start();}
-      },{rootMargin:'400px'});
-      observer.observe(ref.current);
-    }
-    return ()=>{alive=false;observer?.disconnect();};
-  },[cell.key,retry,detail]);
+    return ()=>{alive=false;};
+  },[cell.key,retry]);
   const words=data?.key===cell.key && data.words;
   useEffect(()=>{
     const el=ref.current;
@@ -127,11 +143,11 @@ export function Projection({cell,view=initialView,setView,shared,theme}) {
       {...view,yaw:view.yaw+.13*dx,pitch:view.pitch+.13*dy});
   }
   const error=data?.key===cell.key && data.error;
-  return <div class={'ca-plate'+(detail?' ca-interactive':'')}>
+  return <>
     <canvas ref={ref} aria-label={cell.type+' · '+cell.accession+(detail?'. Drag or use arrow keys to move.':' · XY projection')}
       tabIndex={detail?0:undefined} onPointerDown={down} onPointerMove={move} onLostPointerCapture={()=>drag.current=null}
       onKeyDown={key} style={detail?{cursor:view.pan?'move':'grab'}:{}} />
     {!words && <span class="ca-placeholder">{error ? detail ?
       <button onClick={()=>{update(null);again(retry+1);}}>Retry drawing</button> : 'Inspect to retry' : 'Drawing…'}</span>}
-  </div>;
+  </>;
 }

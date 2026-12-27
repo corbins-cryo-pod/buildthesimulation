@@ -1,6 +1,6 @@
 # Cell Model Atlas
 
-The Astro route at `/cells/` combines existing project assets and four checked-in data packs. Site builds read only local files. Loading the gallery fetches the metadata index once and requests drawings as they approach the viewport. Each drawing has a content-based URL.
+The Astro route at `/cells/` combines existing project assets and four checked-in data packs. Site builds read only local files. The gallery and table show all matches in one continuous list. The browser loads the metadata index once and keeps all matching labels searchable. A shared observer mounts drawing canvases within 900 pixels of the viewport and releases them as they move away. Old page links scroll to the corresponding entry. Each drawing has a content-based URL.
 
 ## Collections
 

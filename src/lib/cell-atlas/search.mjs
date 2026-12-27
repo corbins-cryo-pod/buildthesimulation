@@ -5,7 +5,6 @@ export const examples = [
   ['Retinal cells',['NMO_159699','NMO_53277','NMO_53287','NMO_87059']],
   ['Motor neurons',['NMO_108444','NMO_128419','NMO_117024']]
 ];
-export const pageSize = 20;
 const fold = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const index = new WeakMap();
 export function searchable(r) {

@@ -25,10 +25,10 @@ html[data-theme=dark] .cell-atlas {
 .cell-atlas :is(h2,h3,h4,dl,dd,figure) { margin:0 }
 .cell-atlas a { color:inherit; text-underline-offset:3px }
 .ca-browser, .ca-notes section { scroll-margin-top:12px }
-.ca-intro, .ca-key, .ca-controls, .ca-bottom, .ca-tray, .ca-tools, .ca-caption, .ca-links, .ca-actions, .ca-accession, .ca-legend, .ca-shortcuts {
+.ca-intro, .ca-key, .ca-controls, .ca-tray, .ca-tools, .ca-caption, .ca-links, .ca-actions, .ca-accession, .ca-legend, .ca-shortcuts {
   display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
 }
-.ca-intro,.ca-key,.ca-actions,.ca-accession,.ca-bottom { justify-content:space-between }
+.ca-intro,.ca-key,.ca-actions,.ca-accession { justify-content:space-between }
 .ca-intro { margin:0 0 14px; font-size:16px }
 .ca-intro em,.ca-key em { color:var(--muted) }
 .ca-browser fieldset { border:0; padding:0; margin:0; min-width:0 }
@@ -42,12 +42,15 @@ html[data-theme=dark] .cell-atlas {
 .ca-filters button { width:auto }
 .ca-controls { border-top:var(--ca-rule); padding:10px 0; font-size:15px }
 .ca-controls strong { margin-right:auto; font-size:17px }
-.ca-switch, .ca-page,.ca-tools>div { display:flex; align-items:stretch }
-.cell-atlas :is(.ca-switch,.ca-page,.ca-tools>div)>*+* { margin-left:-1px }
-.ca-page :is(button,select) { font-size:15px; background:var(--paper) }
-.ca-page select { text-align:center }
+.ca-switch,.ca-tools>div { display:flex; align-items:stretch }
+.cell-atlas :is(.ca-switch,.ca-tools>div)>*+* { margin-left:-1px }
 button.ca-text,.ca-actions button { border:0; text-decoration:underline; text-underline-offset:3px; padding:3px 0 }
 .ca-key { border-top:var(--ca-rule); padding:10px 0; font-size:14px }
+.ca-browser { margin-bottom:26px }
+.ca-guide { position:sticky; top:0; z-index:4; background:var(--paper); box-shadow:0 1px var(--rule); padding:7px 0 }
+.ca-guide em { margin-right:auto }
+.ca-guide button { white-space:nowrap; flex:none }
+.ca-grid article,.ca-table tr { scroll-margin-top:64px; scroll-margin-bottom:72px }
 .ca-legend :is(button,span) { display:inline-flex; gap:6px; align-items:center }
 .ca-legend i { display:block; width:16px; height:3px }
 .ca-legend button { padding:4px 6px; border:0 }
@@ -71,7 +74,6 @@ button.ca-text,.ca-actions button { border:0; text-decoration:underline; text-un
 .ca-tray { position:sticky; bottom:0; z-index:5; padding:12px; font-size:15px; background:var(--paper); border-block:1px solid var(--rule); box-shadow:0 -4px 8px var(--shadow) }
 .ca-tray .ca-primary,.ca-caption .ca-close { background:var(--text); color:var(--paper); margin-left:auto }
 .cell-atlas :is(.ca-primary,.ca-close):enabled:hover { background:var(--muted); color:var(--paper) }
-.ca-bottom { margin:14px 0 26px; font-size:15px }
 .ca-table { max-width:100%; overflow:auto; border-top:1px solid var(--rule); font-size:15px }
 .ca-table table { width:100%; border-collapse:collapse; text-align:left }
 .ca-table tr { border-bottom:var(--ca-rule) }
@@ -131,6 +133,7 @@ button.ca-text,.ca-actions button { border:0; text-decoration:underline; text-un
   .ca-grid article:nth-child(2n) { border-right:none }
   .ca-cols-1 .ca-specimen { display:flex; flex-direction:column }
   .ca-notes { grid-template-columns:1fr }
+  .ca-guide .ca-legend + em { display:none }
   .ca-more { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .ca-cols-1 .ca-interactive { height:40dvh; min-height:220px }
   .ca-caption h2 { font-size:23px }
@@ -144,7 +147,6 @@ button.ca-text,.ca-actions button { border:0; text-decoration:underline; text-un
   .ca-controls,.ca-tools,.ca-legend,.ca-caption,.ca-tray { gap:6px }
   .ca-controls strong { width:100% }
   .ca-controls :is(button,select),.ca-tools button,.ca-caption button,.ca-tray button { font-size:14px; padding:6px }
-  .ca-controls .ca-page { margin-left:auto }
   .ca-caption h2 { display:none }
   .ca-comparison { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity }
   .ca-specimen { display:flex; flex:0 0 min(78vw,360px); flex-direction:column; scroll-snap-align:start }
@@ -156,6 +158,10 @@ button.ca-text,.ca-actions button { border:0; text-decoration:underline; text-un
   .ca-browser select { text-overflow:ellipsis }
   .ca-key { gap:4px }
   .ca-key em { font-size:13px }
+  .ca-guide { flex-wrap:nowrap; font-size:13px; gap:6px 12px }
+  .ca-guide .ca-legend { min-width:0; gap:3px 9px }
+  .ca-guide .ca-legend i { width:10px }
+  .ca-grid article,.ca-table tr { scroll-margin-top:80px; scroll-margin-bottom:120px }
 }
 .ca-plot { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,28%); gap:20px; border-block:1px solid var(--rule); padding:18px 0; font-size:15px }
 .ca-plot-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px; justify-content:space-between; margin-bottom:10px }

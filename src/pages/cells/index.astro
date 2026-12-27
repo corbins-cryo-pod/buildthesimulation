@@ -3,7 +3,6 @@ import Layout from '../../layouts/Layout.astro';
 import LabHeading from '../../components/laboratory/LabHeading.jsx';
 import Atlas from '../../components/cells/Atlas.jsx';
 import {atlas} from '../../lib/cell-atlas/catalog.mjs';
-import {pageSize} from '../../lib/cell-atlas/search.mjs';
 import license from '../../data/cell-atlas/OpenWorm-LICENSE.txt?raw';
 import '../../styles/cell-atlas.css';
 const {records}=atlas();
@@ -21,7 +20,7 @@ const counts=['Reconstruction','EM skeleton','Anatomical model','Electrical mode
       <span>{counts[0]} reconstructions · {counts[1]} EM skeletons · {counts[2]} anatomical models · {counts[3]} electrical models</span>
       <em>Select a drawing to rotate it or compare up to four cells.</em>
     </div>
-    <Atlas seed={records.slice(0,pageSize)} total={total} client:load />
+    <Atlas seed={records.slice(0,12)} total={total} client:load />
     <noscript>Enable JavaScript for interactive drawings and filters. <a href="/cells/records.json">Download the complete index</a>.</noscript>
     <div class="ca-notes">
       <section id="measurements">
