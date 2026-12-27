@@ -1,0 +1,29 @@
+name: Verify Science Parkinson’s device
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/models/science-parkinsons/**'
+      - 'src/components/ScienceParkinsons.astro'
+      - 'src/content/designs/220-science-biohybrid-parkinsons.md'
+      - 'tests/science-parkinsons.mjs'
+      - 'scripts/verify-science-parkinsons.py'
+      - '.github/workflows/verify-science-parkinsons.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/science-parkinsons.mjs
+      - name: Install browser test driver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pd-test"
+          "$RUNNER_TEMP/pd-test/bin/pip" install --quiet playwright==1.55.0
+      - name: Check published catalog, 3D views, exports and timing
+        run: '"$RUNNER_TEMP/pd-test/bin/python" scripts/verify-science-parkinsons.py'
