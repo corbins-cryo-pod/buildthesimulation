@@ -35,10 +35,10 @@ test('Sholl counts both crossings of a chord and excludes soma contours',()=>{
 });
 test('unique catalog, stable sources, local assets and matching electrical launches',()=>{
   const {records,geometry}=atlas();
-  assert.equal(records.length,1206);
+  assert.equal(records.length,904);
   assert.equal(geometry.size,records.length);
   for(const k of ['id','accession','key'])assert.equal(new Set(records.map(r=>r[k])).size,records.length);
-  assert.equal(new Set(records.map(r=>r.type)).size,131);
+  assert.equal(new Set(records.map(r=>r.type)).size,126);
   const launches=records.filter(r=>r.launch);
   assert.deepEqual(launches.map(r=>r.id).sort(),modelRegistry.map(r=>r.id).sort());
   for(const r of records) {
@@ -59,7 +59,8 @@ test('unique catalog, stable sources, local assets and matching electrical launc
   }
   assert.equal(records.filter(r=>r.recording).length,668);
   assert.equal(records.filter(r=>r.dataset==='Allen · Finger Atlas'&&/frontal/i.test(r.area)).length,3);
-  assert.equal(records.filter(r=>r.kind==='Anatomical model').length,302);
+  assert.equal(new Set(records.map(r=>r.species)).size,16);
+  assert.ok(records.every(r=>!r.id.startsWith('worm-')&&!/elegans/i.test(r.species)&&r.dataset!=='OpenWorm c302'));
   assert.equal(records.filter(r=>r.kind==='EM skeleton').length,54);
   assert.equal(records.filter(r=>r.planar).length,7);
 });

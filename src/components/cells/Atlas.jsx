@@ -34,7 +34,7 @@ const Card=memo(function Card({cell:r,theme,inspect,selected,full,choose}) {
       <span class="ca-meta">{format(r)}</span>
       <span class="ca-title">{caption(r)}</span>
       <Projection cell={r} theme={theme}/>
-      <span class="ca-accession">{r.id.startsWith('worm-')?r.kind:r.accession}
+      <span class="ca-accession">{r.accession}
         <span>{r.launch?'Electrical model':r.planar?'2D trace':r.kind==='EM skeleton'?'EM skeleton':r.line||''}</span>
       </span>
     </button>

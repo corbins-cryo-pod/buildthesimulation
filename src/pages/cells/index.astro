@@ -3,11 +3,10 @@ import Layout from '../../layouts/Layout.astro';
 import LabHeading from '../../components/laboratory/LabHeading.jsx';
 import Atlas from '../../components/cells/Atlas.jsx';
 import {atlas} from '../../lib/cell-atlas/catalog.mjs';
-import license from '../../data/cell-atlas/OpenWorm-LICENSE.txt?raw';
 import '../../styles/cell-atlas.css';
 const {records}=atlas();
 const total=records.length;
-const counts=['Reconstruction','EM skeleton','Anatomical model','Electrical model'].map(kind=>records.filter(r=>r.kind===kind).length);
+const counts=['Reconstruction','EM skeleton','Electrical model'].map(kind=>records.filter(r=>r.kind===kind).length);
 ---
 <Layout pageTitle="Cell Model Atlas" compactHeader wide description="Compare neuron reconstructions in three dimensions, inspect measured electrophysiology and open published electrical models.">
   <LabHeading title="Cell Model Atlas" links={[
@@ -17,7 +16,7 @@ const counts=['Reconstruction','EM skeleton','Anatomical model','Electrical mode
   ]}/>
   <section class="cell-atlas" aria-label="Cell Model Atlas">
     <div class="ca-intro">
-      <span>{counts[0]} reconstructions · {counts[1]} EM skeletons · {counts[2]} anatomical models · {counts[3]} electrical models</span>
+      <span>{counts[0]} reconstructions · {counts[1]} EM skeletons · {counts[2]} electrical models</span>
       <em>Select a drawing to rotate it or compare up to four cells.</em>
     </div>
     <Atlas seed={records.slice(0,12)} total={total} client:load />
@@ -40,8 +39,6 @@ const counts=['Reconstruction','EM skeleton','Anatomical model','Electrical mode
         <p><a href="https://doi.org/10.1126/science.adk4858">H01, Shapson-Coe et al., 2024</a>. Lichtman Laboratory, Harvard University, and Connectomics at Google. Each temporal cortex entry shows the largest connected component of a proofread skeleton.</p>
         <p><a href="https://male-cns.janelia.org/download/">Male CNS v1.0</a>. FlyEM at HHMI Janelia, University of Cambridge, MRC Laboratory of Molecular Biology and Google Research. <a href="https://pubmed.ncbi.nlm.nih.gov/42691995/">Berg et al., 2026</a>. Native fly coordinates converted from 8 nm units to µm. Check the tracing status of each body.</p>
         <p>NeuroMorpho.Org, H01 and Male CNS data are adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The atlas reduces centerlines for display and calculates geometry from each source.</p>
-        <p><a href="https://github.com/openworm/c302">OpenWorm c302</a>. These 302 <i>C. elegans</i> anatomical models derive from <a href="https://github.com/openworm/CElegansNeuroML">Virtual Worm</a> by Christian Grove and Paul Sternberg, WormBase / Caltech. OpenWorm converted the geometry to NeuroML.</p>
-        <details><summary>OpenWorm license</summary><pre>{license}</pre></details>
       </section>
     </div>
   </section>

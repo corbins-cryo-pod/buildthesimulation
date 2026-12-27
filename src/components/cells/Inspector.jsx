@@ -3,7 +3,7 @@ import {Projection,initialView,diameter,labels} from './Projection';
 import {csv} from '../../lib/cell-atlas/search.mjs';
 
 const num = n => n?.toLocaleString('en-US',{maximumFractionDigits:1}) ?? '—';
-export const caption = r => r.id.startsWith('worm-')?r.accession+' · '+r.type:r.type;
+export const caption = r => r.type;
 export function save(records) {
   const url=URL.createObjectURL(new Blob(['\uFEFF',csv(records)],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');
@@ -52,7 +52,7 @@ function Facts({r}) {
     <div class="ca-links">
       {r.launch&&<a class="ca-run" href={r.launch}>Run electrical model →</a>}
       <a href={r.source} target="_blank" rel="noopener">Source ↗</a>
-      <a href={r.asset} target="_blank" rel="noopener">{r.dataset==='H01'?'Skeletons (JSON)':r.id.startsWith('worm-')?'NeuroML':'SWC'}</a>
+      <a href={r.asset} target="_blank" rel="noopener">{r.dataset==='H01'?'Skeletons (JSON)':'SWC'}</a>
       {r.derived&&<a href={r.derived}>Atlas data</a>}
       {r.recording&&<a href={r.recording}>Recording (NWB)</a>}
     </div>

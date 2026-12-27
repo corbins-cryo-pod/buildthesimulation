@@ -58,25 +58,24 @@ function nmo() {
   });
 }
 
-function models(name) {
-  const data = read(root+'/'+name+'.json'), worm = name==='worm';
+function fly() {
+  const data = read(root+'/fly.json');
   if(data.units!=='µm') throw Error('Expected micrometers');
-  if (worm) writeFileSync(dir+'/OpenWorm-LICENSE.txt',data.license);
   return data.cells.map(c=>{
     const paths = c.paths.map(points=>({points,role:0}));
-    return {id:c.id,accession:worm?c.label:String(c.bodyId),
-      type:worm?c.cellType:c.type, name:worm?undefined:c.instance,
-      region:c.region,area:worm?undefined:c.cellType,
-      tags:worm?'Virtual Worm C. elegans':[c.superclass,c.sourceClass,c.subclass,'fruit fly'].filter(Boolean).join(' · '),
-      species:worm?'C. elegans':data.species, dataset:data.dataset,kind:worm?'Anatomical model':'EM skeleton',
+    return {id:c.id,accession:String(c.bodyId),
+      type:c.type, name:c.instance,
+      region:c.region,area:c.cellType,
+      tags:[c.superclass,c.sourceClass,c.subclass,'fruit fly'].filter(Boolean).join(' · '),
+      species:data.species, dataset:data.dataset,kind:'EM skeleton',
       source:c.source, asset:c.asset, integrity:c.tracingStatus, roots:c.components,
-      domain:worm?'Virtual Worm anatomy':'Native EM skeleton · 8 nm units in source SWC',
-      ...measure({paths,soma:worm?c.soma:null})};
+      domain:'Native EM skeleton · 8 nm units in source SWC',
+      ...measure({paths,soma:null})};
   });
 }
 
 mkdirSync(dir,{recursive:true});
-const imports={nmo,allen,fly:()=>models('fly'),worm:()=>models('worm')};
+const imports={nmo,allen,fly};
 for (const [name, load] of Object.entries(imports)) {
   if (process.argv[3] && name !== process.argv[3]) continue;
   const records = load();

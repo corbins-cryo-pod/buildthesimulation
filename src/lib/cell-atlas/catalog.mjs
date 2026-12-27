@@ -59,11 +59,11 @@ function retina() {
 }
 
 // Put different arbors on the opening plate. Keep different collections mixed
-// as the reader pages deeper, without duplicating any specimen.
+// as the reader scrolls deeper, without duplicating any specimen.
 const opening = ['allen-human-571654895/1','NMO_10069','NMO_102946','NMO_10407',
   'NMO_108444','NMO_53277','NMO_101636','fly-10016',
   'NMO_130609','NMO_159699','NMO_104461','h01:2325998949',
-  'NMO_147055','NMO_148691','NMO_259759','worm-aval',
+  'NMO_147055','NMO_148691','NMO_259759',
   'NMO_32567','NMO_111356','NMO_84984','NMO_307495'];
 function ordered(groups) {
   const all = new Map();
@@ -88,7 +88,7 @@ export function atlas() {
   const original = cortex(extra);
   const groups = [original.filter(r=>r.launch),load('nmo'),retina(),
     allen.filter(r=>!r.supplement && r.species==='Mouse'),original.filter(r=>!r.launch),
-    allen.filter(r=>!r.supplement && r.species==='Human'),load('fly'),load('worm')];
+    allen.filter(r=>!r.supplement && r.species==='Human'),load('fly')];
   const geometry = new Map();
   const records = ordered(groups).map(({drawing,...info})=>{
     const file = Buffer.from(drawing,'base64');

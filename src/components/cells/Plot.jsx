@@ -13,7 +13,7 @@ const plots=[
   ['resistance','Path length and input resistance','length','resistance'],
   ['tau','Input resistance and time constant','resistance','tau']
 ];
-const inks={'Electrical model':1,'Reconstruction':3,'Anatomical model':4,'EM skeleton':2};
+const inks={'Electrical model':1,'Reconstruction':3,'EM skeleton':2};
 const ink=r=>'var(--ca-'+inks[r.kind]+')';
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
 
