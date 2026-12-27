@@ -21,7 +21,7 @@ const ready=existsSync(join(process.cwd(),'public',app));
       </nav>
       </header>
     </div>
-    <div class="workspace-frame" data-lab-frame>
+    <div class:list={["workspace-frame", { "cell-frame": isV3 }]} data-lab-frame>
       <!-- The draft branch may exist before its verified asset bundle is imported. -->
       {ready?<iframe src={app} title={title+' interactive workspace'} allow="fullscreen" loading="eager"></iframe>:<p class="staging-notice">The interactive workspace is unavailable. Model details and references are below.</p>}
     </div>
@@ -52,7 +52,8 @@ const ready=existsSync(join(process.cwd(),'public',app));
 </script>
 <style>
 .growth-lab{--lab-line:var(--border,#bca47f);margin:0 auto}
-.workspace-frame{height:max(690px,calc(100dvh - 205px));max-height:1150px;border:1px solid var(--lab-line);background:#0a0d10}.workspace-frame iframe{border:0;display:block;width:100%;height:100%;color-scheme:dark}.workspace-frame:fullscreen,.workspace-frame.expanded{height:100dvh;max-height:none;width:100%;background:#0a0d10}
+.workspace-frame{height:max(690px,calc(100dvh - 205px));max-height:1150px;border:1px solid var(--lab-line);background:var(--frame-bg,#0a0d10)}.workspace-frame iframe{border:0;display:block;width:100%;height:100%;color-scheme:dark}.workspace-frame:fullscreen,.workspace-frame.expanded{height:100dvh;max-height:none;width:100%;background:var(--frame-bg,#0a0d10)}
+.cell-frame{--frame-bg:var(--paper)}.cell-frame iframe{color-scheme:inherit}
 .lab-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--lab-line);font-size:12px;opacity:.8}.lab-evidence{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin:28px 0}.lab-evidence h2,.lab-sources h2{font:700 16px var(--font-heading,Arial,sans-serif);text-transform:uppercase;letter-spacing:.055em!important}.lab-evidence p,.lab-sources p{font-size:16px;line-height:1.5!important}.lab-sources{border-top:1px solid var(--lab-line);padding-top:12px}.lab-evidence a,.lab-sources a{color:inherit;text-underline-offset:3px}
 @media(max-width:860px){.lab-evidence{grid-template-columns:1fr;gap:10px}.workspace-frame{height:1000px;max-height:none}.lab-status{font-size:11px}}
 </style>
