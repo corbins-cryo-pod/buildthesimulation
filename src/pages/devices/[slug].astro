@@ -1,5 +1,6 @@
 ---
 import ScienceParkinsons from "../../components/ScienceParkinsons.astro";
+import NeuralinkEngineering from "../../components/NeuralinkEngineering.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection, render } from "astro:content";
 import RecordingExplorer from "../../components/recordings/RecordingExplorer.jsx";
@@ -31,6 +32,7 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const routes = deviceRoutes.filter(route => route.slug === entry.slug);
+const isN1 = entry.slug === "02-neuralink-n1";
 const isParkinsons = entry.data.device_id === "BTSD-IMBCI-00SCBH-03";
 const apps = (await getCollection("applications"))
   .filter((a) => !a.data.draft && a.data.devices.includes(entry.slug))
@@ -58,17 +60,18 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
 <Layout pageTitle="Devices" documentTitle={titleNoPrefix} subtitle={subtitle} description={entry.data.description}>
-  <article class="post">
+  <article class="post" data-n1={isN1 ? "true" : undefined}>
     <header class="postHead">
-      <div class="kicker">{isParkinsons ? <><a href="/companies/06-science-corporation-company-brief/">Science Corporation</a> · Biohybrid interfaces</> : `Catalog specification sheet - ${entry.data.modality}`}</div>
+      <div class="kicker">{isN1 ? <><a href="/companies/01-neuralink-company-brief/">Neuralink · Company and trials</a> · Intracortical</> : isParkinsons ? <><a href="/companies/06-science-corporation-company-brief/">Science Corporation</a> · Biohybrid interfaces</> : `Catalog specification sheet - ${entry.data.modality}`}</div>
       <h2 class="title">{titleNoPrefix}</h2>
 
       {isParkinsons && <p class="pd-intro">A light-emitting mesh carries dopamine-producing neurons into the motor putamen. Science wants to test whether a burst timed to a successful movement can improve the next attempt. The program is preclinical.</p>}
       <nav class="sheetLinks" aria-label="Device reference">
         <a href="/devices/">All devices</a>
+        {isN1 && <><a href="#implant-assembly">Exploded view</a><a href="#thread-atlas">Threads</a><a href="#film-index">Film index</a><a href="#signal-path">Electronics</a><a href="#robot-insertion">R1 robot</a><a href="#patent-record">Patents</a></>}
         <a href="#engineering-datasheet">Specifications</a>
         <a href="#instrument-plate">{isParkinsons || hasPlate(entry.data.device_id) ? "3D model" : "Structure"}</a>
-        <a href="#device-manufacturing">Manufacturing</a>
+        <a href={isN1 ? "#fabrication" : "#device-manufacturing"}>Manufacturing</a>
         {measuredRecordings.length > 0 && <a href="#measured-recordings">Recordings</a>}
         <a href="#device-simulations">Simulations</a>
         <a href={'/devices/compare/?device='+encodeURIComponent(entry.slug)}>Compare →</a>
@@ -76,7 +79,10 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       <p class="siteLink">
         {routes.length === 1 && <a class="siteBtn" href={'/simulations/foundry/?probe='+routes[0].key}>Fabrication study · {routes[0].configuration} →</a>}
         {routes.length > 1 && <a class="siteBtn" href="#device-simulations">Fabrication studies ({routes.length}) ↓</a>}
-        {isParkinsons ? <>
+        {isN1 ? <>
+          <a class="siteBtn" href="https://content.neuralink.com/images/updates/building-safe-implantable-devices/img-5136-color-corrected.webp">Manufacturer photograph ↗</a>
+          <a class="siteBtn" href="/companies/01-neuralink-company-brief/#clinical-progress">Clinical studies →</a>
+        </> : isParkinsons ? <>
           <a class="siteBtn" href="#the-next-reach">Read the report ↓</a>
           <a class="siteBtn" href="#dopamine-timing">Timing experiment ↓</a>
           <a class="siteBtn" href="https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf">Science white paper ↗</a>
@@ -125,6 +131,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     {entry.slug === "04-neuropixels-probe" && <NeuropixelsEngineering />}
 
+    {isN1 && <NeuralinkEngineering />}
     <section class="content" id="engineering-datasheet"><Content /></section>
 
     <DeviceManufacturing slug={entry.slug} />
@@ -152,7 +159,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       {hasHandwriting && <HandwritingDecoder client:visible />}
     </section>}
 
-    {getDeviceModel(entry.data.device_id) && <details class="supplement">
+    {getDeviceModel(entry.data.device_id) && <details class="supplement" id={isN1 ? "n1-model-files" : undefined}>
       <summary>Models and reference visualizations</summary>
       <DeviceModelViewer deviceId={entry.data.device_id} client:visible />
     </details>}
@@ -172,6 +179,22 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 </Layout>
 
 <style>
+  [data-n1] .sheetLinks{font-size:16px;gap:7px 17px;line-height:1.35;text-align:left}
+  [data-n1] .siteLink{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:10px 0}
+  [data-n1] .siteLink .siteBtn{font-size:14px;margin:0}
+  [data-n1] :global(#views-btsd-0002-0 .photo-open img){padding:0;height:auto;width:100%;object-fit:contain}
+  [data-n1] :global(#views-btsd-0002-0 .implant-photo){margin-top:16px}
+  [data-n1] :global(.view-rail){margin-top:-8px}
+  @media(max-width:550px){
+    [data-n1] .kicker{font-size:12px;letter-spacing:.03em}
+    [data-n1] .sheetLinks{font-size:15px;gap:8px 13px;margin:12px 0;padding:10px 0}
+    [data-n1] .title{font-size:26px;line-height:1.15}
+    [data-n1] .siteLink .siteBtn{font:14px/1.4 var(--font-body);border:0;background:none;padding:0;text-decoration:underline}
+    [data-n1] :global(.view-rail > a){flex:1 1 0;min-width:0}
+    [data-n1] :global(.view-name){display:block}
+    [data-n1] :global(.view-number){display:none}
+    [data-n1] :global(.photo-label){font-size:12px;text-align:left}
+  }
   .sheetLinks {display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;border-block:1px solid var(--border);padding:.85rem 0;margin:1rem 0;font-style:italic}
   .chapters {margin:1rem 0;padding:.75rem 0;border-bottom:1px solid var(--border)}
   .pd-intro {font-size:1.07em;line-height:1.52;margin:14px 0;}

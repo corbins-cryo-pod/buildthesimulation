@@ -1,0 +1,158 @@
+---
+import NeuralinkAssembly from './NeuralinkAssembly.astro';
+import NeuralinkThreads from './NeuralinkThreads.astro';
+import NeuralinkSignal from './NeuralinkSignal.astro';
+import NeuralinkFilms from './NeuralinkFilms.astro';
+import NeuralinkInsertion from './NeuralinkInsertion.astro';
+
+const interview = 'https://www.youtube.com/watch?v=Kbk9BiPhm7o&t=';
+const fall = 'https://www.youtube.com/watch?v=QJdgHXyJh7M&t=';
+const prime = 'https://content.neuralink.com/images/updates/prime-study-progress-update/';
+const tissue = 'https://content.neuralink.com/images/updates/building-safe-implantable-devices/';
+const patents = [
+  ['US12539083B2', '2018', '2026', 'Contact placement', 'Electrodes along an edge of a thin probe offer one way to route many traces past recording sites. An image of the upper face alone cannot distinguish every edge design.'],
+  ['US11944822B2', '2021', '2024', 'Electronics around a cylinder', 'Small boards stand on edge, connected by flex around the perimeter. A round housing can accommodate flat boards without requiring a curved silicon die.'],
+  ['US12020863B2', '2021', '2024', 'Charging coil', 'A printed conductor on flexible film winds into a ring. Registration notches control the diameters of successive turns. The N1 winding count remains unknown.'],
+  ['US11107703B2', '2019', '2021', 'Glass feedthrough', 'Glass and conductive silicon form a sealed electrical transition integrated with a ribbon cable. This is one approach to passing a large number of lines through a moisture barrier.'],
+  ['US12773167B2', '2021', '2026', 'Polymer feedthrough', 'Closely spaced conductors pass through a slit in PCTFE. Heat seals the polymer around them. The polymer matches the engineering interview. The particular seal still needs independent confirmation.'],
+  ['US12042174B2', '2022', '2024', 'Thread engagement', 'An opening in the flexible lead, a ledge on the needle and an exit in the surrounding cannula work together to capture and release the lead.'],
+  ['US11712306B2', '2019', '2023', 'Depth estimation', 'The system processes successive optical sections to estimate a tissue surface for robotic guidance. It addresses a moving, irregular surface.'],
+  ['US12369863B2', '2022', '2025', 'Telemetry', 'Options include waveform prediction, binned spike counts and spike-band power. Each preserves different information. The current clinical encoding cannot be inferred from the grant.'],
+];
+---
+<div class="n1-study">
+  <section id="implant-assembly">
+    <div class="folio">Plate I &nbsp; / &nbsp; N1 in section</div>
+    <h2>Inside the cranial implant</h2>
+    <p class="lead">A thin film carries signals from the cortex to a rigid package fixed in the skull. The package has to admit power, send data back through the scalp and keep fluid away from its circuitry. All three requirements shape the device.</p>
+    <NeuralinkAssembly />
+    <h3>Two views of the same problem</h3>
+    <div class="comparison">
+      <div><strong><a href={prime+'n1-implant-exploded.webp'}>April 2024 · PRIME drawing ↗</a></strong>
+        <p>The drawing groups the coil with the ferrite, then the battery with power circuitry and antenna. A separate board processes signals. The thin film enters near the bottom cover. The six groups in the viewer follow this drawing.</p></div>
+      <div><strong><a href={fall+'760s'}>Fall 2025 · assembly slide ↗</a></strong>
+        <p>The presenter separates the flex circuit, cell, chassis, inductive coil, ferrite, custom chips, populated circuit board and thin film. The drawing places the cell above the coil. Look at <a href={fall+'770s'}>12:50</a> for a unit held between two fingers.</p></div>
+    </div>
+    <p>The two drawings arrange the battery and coil differently. One groups parts by function and the other separates them. Those drawings alone cannot tell us whether a part moved between clinical revisions. The <a href={tissue+'img-5136-color-corrected.webp'}>2025 photograph with a US quarter</a> is the better reference for the exterior. Look for a low circular body, an overhanging flange with mounting holes and a bundle exiting near the base.</p>
+    <h3>How power gets in</h3>
+    <p><a href={interview+'11332s'}>DJ Seo identifies the housing material</a> as polychlorotrifluoroethylene (PCTFE). The charging field can pass through the polymer. A receiver coil converts that changing field into electrical power, and a ferrite shield helps keep the field out of the conductive cell can. That reduces eddy-current heating. The <a href={interview+'7756s'}>2024 interview</a> describes a rechargeable lithium-ion cell. Neuralink’s <a href="https://neuralink.com/trials/device-control/">participant FAQ</a> gives about four hours per charge and says the system can operate while charging.</p>
+    <p>The most difficult seam to see is where the thin film crosses the package wall. That transition has to keep neighboring conductors electrically isolated while resisting moisture ingress. Neuralink describes multiple approaches in its <a href="#patent-record">patents</a>. The seam is left out of the model.</p>
+  </section>
+  <section id="thread-atlas">
+    <div class="folio">Plate II &nbsp; / &nbsp; Electrode geometry</div>
+    <h2>Two ways to distribute 1,024 sites</h2>
+    <p>In the early PRIME description, a single placement carries 16 sites into cortex. In the British hospital’s description each placement carries eight. Switch layouts to compare the number of independent paths available to the robot.</p>
+    <NeuralinkThreads />
+    <p>If one whole thread stopped recording, the 64-thread layout would lose 16 nominal sites, or 1.56%. The 128-thread layout would lose eight, or 0.78%. That arithmetic says nothing about the amount of control a participant would lose. A few sites over an informative movement representation could matter more than many redundant ones.</p>
+    <p>With twice as many threads, a full array also needs twice as many successful thread placements if each pass places one. More trajectories could spread coverage laterally. Fewer contacts along each trajectory could reduce sampling along depth. The pitch, actual insertion map and chronic site yield determine the outcome.</p>
+    <h3>What fits inside 4.4 µm</h3>
+    <figure class="section-cut">
+      <svg viewBox="0 0 592 252" role="img" aria-label="Diagram of a thread with exposed contacts and a pickup loop. A cross section of one insulated trace shows two micrometers of polyimide above and below a 400 nanometer metal film.">
+        <defs>
+          <pattern id="n1-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V4" stroke="currentColor" opacity=".2" stroke-width="1"/></pattern>
+        </defs>
+        <g font-size="17" fill="currentColor">
+          <text x="12" y="19">Recording sites</text><text x="579" y="19" text-anchor="end">Pickup loop</text>
+          <path d="M12 39L495 53Q514 55 525 46 Q548 35 567 48Q589 64 567 78Q548 91 525 81Q512 73 495 74L12 90Z M534 63a16 8 0 1 0 32 0a16 8 0 1 0 -32 0" fill="#cba460" fill-rule="evenodd" fill-opacity=".4" stroke="#997338"/>
+          {Array.from({length:16},(_,i) => <g>
+            <path d={'M12 '+(64+(i%2?1:-1)*(7.5+1.7*Math.floor(i/2)))+' L'+(24+i*30)+' '+(i%2?71:57)+' L'+(28+i*30)+' 64'} stroke="#926527" stroke-width=".95" fill="none"/>
+            <rect x={23+i*30} y="59" width="10" height="10" rx="2" fill="#3e555e"/>
+          </g>)}
+          <g fill="none" stroke="currentColor"><path d="M28 32V26H478V43M546 27V39"/></g>
+          <text x="258" y="20" text-anchor="middle">15 × 200 µm</text>
+          <text x="12" y="119">Insulated trace · section</text>
+          <g stroke="currentColor" stroke-width=".7">
+            <rect x="12" y="130" width="276" height="110" fill="url(#n1-hatch)"/>
+            <rect x="12" y="180" width="276" height="10" fill="#c29347"/>
+            <path d="M288 155H324 M288 185H324 M288 215H324"/>
+          </g>
+          <text x="335" y="161">2.0 µm polyimide</text>
+          <text x="335" y="191">0.4 µm metal stack</text>
+          <text x="335" y="221">2.0 µm polyimide</text>
+        </g>
+      </svg>
+      <figcaption>Early N1, plan and section. The section preserves the stated vertical thickness ratio through one trace. The plan exaggerates width, openings and the loop. Lines show connectivity, with routing simplified.</figcaption>
+    </figure>
+    <p>Seo gives a <a href={interview+'7738s'}>16–84 µm width range</a> and <a href={interview+'7902s'}>roughly 2 µm traces</a>. Sixteen such lines take at least 32 µm of total metal width before any gaps or margins. As successive lines terminate at contacts, fewer have to continue along the shaft. That helps explain why a taper is useful. The precise routing and layer count at each point require a mask drawing.</p>
+    <p>The <a href={interview+'7968s'}>400 nm total conductor stack</a> is titanium, platinum, gold, platinum and titanium. Polyimide insulates both faces. At the <a href={interview+'8097s'}>recording surface</a> the interview identifies iridium oxide. The gold routes the signal inside the film. A gold trace width cannot tell us the exposed contact area, impedance or charge injection limit.</p>
+    <p>Neuralink’s <a href={fall+'940s'}>2025 scaling slide</a> tracks bond-pad pitch where the film meets the electronics. The 200 µm figure refers to the distance between adjacent recording sites along a 2024 thread. Shrinking one pitch does not establish a change in the other.</p>
+    <aside class="scaling" id="scaling">
+      <div class="folio">Reading the slide &nbsp; / &nbsp; A design hypothesis</div>
+      <h3>Could the next array have 384 threads?</h3>
+      <p>Pause the <a href={fall+'940s'}>Fall 2025 presentation at 15:40</a>. On the right, the first two labels show 64 and 128 threads per implant. The last appears to read 384 in the low-resolution preview. The left column addresses how many connections can fit at the package.</p>
+      <p>If the last figure is 384 and each thread keeps the UK layout’s eight sites, the product is <strong>384 × 8 = 3,072</strong>. That would fit Neuralink’s <a href="https://neuralink.com/updates/two-years-of-telepathy/">roughly 3,000-site goal</a> with three times as many paths as the 128-thread layout. The 2019 platform reached the same total with only 96 paths and 32 sites on each.</p>
+      <p>Neither the film nor the goal confirms the combination. A revision-specific drawing or trial description stating both counts would settle it. The design remains outside the clinical specifications and downloadable geometry.</p>
+    </aside>
+  </section>
+  <NeuralinkFilms />
+  <section id="fabrication">
+    <div class="folio">Manufacturing &nbsp; / &nbsp; From wafer to carrier</div>
+    <h2>Where the flexible and rigid parts meet</h2>
+    <p>Three sources reveal different parts of the process. Neuralink’s <a href="https://neuralink.com/updates/prime-study-progress-update/">PRIME photographs</a> identify equipment and workpieces. The December 2026 film shows operators handling the parts. Recruitment notices name tools and process families. Together they support this account of the engineering work. The production sequence and acceptance criteria remain private.</p>
+    <dl class="operations">
+      <div><dt>01 &nbsp; Pattern the film</dt><dd>The <a href={prime+'non-technical-blog-wafer-photo.webp'}>wafer photograph</a> shows repeated arrays on a silicon carrier. A flat carrier provides a reference surface for patterning micrometre-scale wiring. Neuralink’s <a href="https://job-boards.greenhouse.io/neuralink/jobs/8208457003">Fremont equipment listing</a> names lithography, physical vapor deposition, plasma-enhanced chemical vapor deposition, etching and metrology. The list does not assign a deposition method to each layer.</dd></div>
+      <div><dt>02 &nbsp; Free the ribbons</dt><dd>Each probe needs insulated leads, openings where tissue meets a contact and a loop that survives engagement. At <a href="https://www.youtube.com/watch?v=4jinl9ykvg8&amp;t=14s">0:14–0:16</a> the film cuts from a gloved hand holding flexible strands to a magnified array of tips. A free span can bend while other regions remain supported for handling. The images reveal neither the release chemistry nor the mask count.</dd></div>
+      <div><dt>03 &nbsp; Join the electronics</dt><dd>Many traces converge at pads where the film meets rigid electronics. A misplaced connection can leave an open circuit or bridge neighbors. <a href="https://www.youtube.com/watch?v=4jinl9ykvg8&amp;t=32s">0:32–0:41</a> shows magnification and fixtures. An <a href="https://job-boards.greenhouse.io/neuralink/jobs/6258222003">Austin manufacturing role</a> mentions flip-chip bonding, potting and laser welding. No visible joint identifies the process used on this particular unit.</dd></div>
+      <div><dt>04 &nbsp; Test the seal</dt><dd>Neuralink’s <a href={prime+'rapid-testing.webp'}>accelerated lifetime rig</a> exposes implants to harsher conditions than intended use. Such tests can reveal failure modes sooner. Converting elapsed test time to years of function requires a validated acceleration model for each failure mechanism. A hot soak alone cannot predict thread retention in moving tissue.</dd></div>
+      <div><dt>05 &nbsp; Protect the array</dt><dd>At <a href="https://www.youtube.com/watch?v=4jinl9ykvg8&amp;t=46s">0:46–0:50</a> an operator places the circular body in a rectangular holder and the film cuts to individual trays. The fixture gives the operator something rigid to handle around the fragile leads. It remains outside the implanted package.</dd></div>
+    </dl>
+    <p>A separate <a href={prime+'non-technical-blog-laser-milling-photo.webp'}>femtosecond laser mill</a> makes precision features. The <a href="https://www.youtube.com/watch?v=_nejC_SaAbw&amp;t=27s">needle video</a> connects laser machining to the pickup tool. It does not show the laser patterning the electrode traces.</p>
+  </section>
+  <section id="signal-path">
+    <div class="folio">Plate III &nbsp; / &nbsp; Electronics and decoding</div>
+    <h2>What leaves the implant</h2>
+    <p>The contact senses changes in extracellular voltage. The implant amplifies and digitizes this signal. Filtering emphasizes the fast transients associated with action potentials. A detector converts candidate spikes into events, then the system counts events in short windows. The <a href={fall+'810s'}>Fall 2025 signal slide</a> shows the change in representation.</p>
+    <p>Seo describes <a href={interview+'7500s'}>just under 20 kHz per channel at 10 bits</a>. Around 200 megabits per second would accumulate inside the implant at that rate. The wireless link can carry a much smaller stream if the application needs counts. The cost is losing the original waveform and precise spike times.</p>
+    <NeuralinkSignal />
+    <h3>Counts become a movement estimate</h3>
+    <p>For each window the decoder receives a pattern across channels. During calibration, the user attempts or imagines a movement while the task provides a target. A model learns how changes in those patterns predict intended velocity or a click. An electrode can pick up multiple cells, and one cell may contribute to several channels. A count alone cannot identify which neuron fired.</p>
+    <p>In its <a href="https://neuralink.com/updates/pretraining-on-50000-hours/">2026 pretraining report</a>, Neuralink trained an encoder to predict activity on withheld channels from the rest. The 50,000 hours describe the broader unlabeled archive. Individual deployments used each participant’s own recordings. A reported 11.32 bits per second describes performance in a target-selection task. It measures a different quantity from the data rate of the radio.</p>
+    <p>Recording and stimulation pose different constraints. In the <a href="https://www.youtube.com/watch?v=FASMejN_5gs&amp;t=2790s">June 2025 Blindsight talk</a>, the S2 chip is labeled with 1,680 stimulation channels per chip. The next <a href="https://www.youtube.com/watch?v=FASMejN_5gs&amp;t=2820s">micrographs</a> show larger features on the stimulation threads. Those figures cannot be used as N1 motor recording specifications or as a count of independent visual percepts. See <a href="/devices/43-neuralink-blindsight/">Blindsight</a>.</p>
+  </section>
+  <section id="robot-insertion">
+    <div class="folio">Plate IV &nbsp; / &nbsp; R1 and the tissue interface</div>
+    <h2>How a thread enters cortex</h2>
+    <p>A ribbon that bends easily in tissue also tends to buckle when pushed from its base. The robot instead engages a loop near the tip. The needle bears the insertion load, releases the loop and withdraws. The flexible shaft remains. <a href={prime+'robot-implant-workflow.webp'}>Neuralink’s insertion drawing ↗</a></p>
+    <p>In the <a href={interview+'9918s'}>2024 engineering demonstration</a> a 405 nm light makes polyimide fluoresce against the silicon support. The optics locate the loop. A notch on a laser-machined needle engages it. The reported 10–12 µm dimension describes the tip shown then. Neuralink described a larger needle for the later transdural approach.</p>
+    <NeuralinkInsertion />
+    <p>With the dura open, optics can view the cortical surface directly. Preserving the dura leaves an opaque layer between the head and the cortex. Neuralink describes infrared imaging with indocyanine green to reveal vessels and optical coherence tomography (OCT) to resolve the distance from the dura to cortex. A vessel map helps choose where to enter. The depth profile helps locate the tissue beneath that point.</p>
+    <p>The <a href="https://www.youtube.com/watch?v=F8p2MamNBgE&amp;t=185s">Toronto report</a> shows the surfaces separately. Neuralink <a href="https://www.linkedin.com/posts/neuralink_our-first-transdural-procedure-activity-7477797930259849216-ekyZ">dates the first procedure to May 2026</a>. Its film appeared in June. The approach still requires an opening in bone. Evidence from one procedure cannot establish lower long-term surgical risk.</p>
+    <h3>What gets faster</h3>
+    <p>A <a href="https://www.youtube.com/watch?v=FASMejN_5gs&amp;t=3020s">prototype comparison</a> gives 17 and 1.5 seconds per thread. For 64 successful cycles at those rates, the arithmetic gives 18 minutes 8 seconds and 1 minute 36 seconds. Both omit preparation, access, registration, vessel avoidance decisions, retries, implant fixation and closure. They cannot predict operating-room time.</p>
+    <h3>What stays in place</h3>
+    <p>In the first participant, <a href="https://neuralink.com/updates/prime-study-progress-update-user-experience/">retraction reduced the effective electrode count</a>. Changes in signal detection and decoding improved cursor control. In the <a href="https://neuralink.com/updates/prime-study-progress-update-second-participant/">second procedure</a> the team reduced brain motion and the distance from implant to cortex. In January 2026 the company reported better signal quality in 18 of 20 subsequent participants. That statistic counts people, so it cannot give a percentage of threads retained.</p>
+    <p>To examine tissue response, compare the <a href={tissue+'thread-histo-image-multi.webp'}>six-month preclinical sections</a> with the <a href={tissue+'quantitative-analysis.webp'}>density analysis</a>. Neuralink reports local neuronal density near threads at about 98% of control density. The 37% comparator came from historical literature on another array. <a href="https://neuralink.com/updates/building-safe-implantable-devices/">Figures 4–6</a> describe tissue sampled around implants. They do not follow individual neurons, prove human survival rates or measure long-term channel yield.</p>
+    <p><a href="https://neuralink.com/updates/two-years-of-telepathy/">The 2026 development goals</a> include mechanical retention features and roughly 3,000 sites. At the same sampling assumptions that would produce about 600 Mbit/s on board. The proposed count leaves thread layout, usable channels, telemetry, heating and clinical deployment unresolved.</p>
+  </section>
+  <section id="patent-record">
+    <div class="folio">Patent record &nbsp; / &nbsp; Eight design questions</div>
+    <h2>What the patents add</h2>
+    <p>Neuralink’s patent drawings show possible solutions to problems that photographs leave hidden. A grant date can follow the underlying work by years. The clearest example is the package seal. Two filings describe different ways to cross the wall of an implant, and the external photographs cannot settle which one was built.</p>
+    <dl class="operations">
+      {patents.map(([id,priority,grant,name,explanation]) => <div><dt><a href={'https://patents.google.com/patent/'+id+'/en'}>{name} ↗<small>{id}</small></a><small>Priority {priority} · Granted {grant}</small></dt><dd>{explanation}</dd></div>)}
+    </dl>
+    <p>For participant results, speech, vision, robotic arm control and the LINK pivotal study, see the <a href="/companies/01-neuralink-company-brief/">Neuralink company brief and source index</a>.</p>
+  </section>
+</div>
+<style>
+  .n1-study{margin:1.6em 0 2.2em;font:18px/1.54 var(--font-body);color:var(--text);container-type:inline-size}
+  .n1-study>section{border-top:2px solid var(--rule);margin:36px 0;padding-top:14px;scroll-margin-top:60px}
+  .n1-study .folio{font:14px/1.45 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .n1-study h2,.n1-study h3{font:400 clamp(38px,7cqi,54px)/1.05 var(--font-heading);text-wrap:balance;margin:9px 0 14px;letter-spacing:0}
+  .n1-study h3{font-size:clamp(30px,5.5cqi,38px);margin:25px 0 8px}
+  .n1-study p{margin:.72em 0;text-wrap:pretty}
+  .n1-study .lead{font-size:1.1em;font-style:italic}
+  .n1-study :global(a){color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+  .comparison{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-block:1px solid var(--border);padding:14px 0;margin:16px 0;font-size:16px}
+  .comparison p{margin-bottom:0}
+  .scaling{border-block:1px solid var(--rule);padding:16px 0 4px;margin:25px 0;scroll-margin-top:40px}.scaling h3{margin-top:8px}.scaling p{font-size:17px}
+  .section-cut{margin:15px 0 21px;padding:18px 0 10px;border-block:1px solid var(--border)}
+  .section-cut svg{display:block;width:100%;max-width:700px;margin:auto}
+  .section-cut figcaption{font:italic 15px/1.45 var(--font-body);margin-top:8px;color:var(--muted)}
+  .operations{margin:22px 0;border-bottom:1px solid var(--border)}
+  .operations div{display:grid;grid-template-columns:26% 1fr;gap:16px;border-top:1px solid var(--border);padding:15px 0}
+  .operations dt{font:400 26px/1.1 var(--font-heading)}
+  .operations dd{margin:0;font-size:16px}
+  .operations small{display:block;font:14px/1.65 var(--font-body);color:var(--muted)}
+  @container(max-width:570px){.operations div,.comparison{grid-template-columns:1fr;gap:9px}.operations small{display:inline;margin-left:8px}.comparison div+div{padding-top:12px;border-top:1px solid var(--border)}}
+</style>

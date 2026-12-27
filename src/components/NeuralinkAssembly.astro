@@ -1,0 +1,132 @@
+---
+const anatomy = [
+  ['Upper enclosure', 'The upper cover sits beneath the scalp. Four peripheral mounting holes surround the circular body in the PRIME drawing.'],
+  ['Coil & ferrite shield', 'The external charger couples to a coil through the scalp. Ferrite guides the magnetic field away from the battery can, limiting heating from eddy currents. The winding is shown exposed.'],
+  ['Battery, power & antenna', 'A rechargeable lithium-ion cell occupies much of the package. Power circuitry supplies the implant electronics. The antenna carries data between the implant and the external receiver.'],
+  ['Signal processing', 'The implant amplifies and digitizes small voltage changes at the recording sites. Detecting spikes on board reduces the volume of data that must leave the implant wirelessly.'],
+  ['Thin-film array', 'The thin-film connection fans out into 64 flexible threads in this version. Each carries 16 recording sites. The ribbons are spread for visibility and shortened to fit this view.'],
+  ['Lower enclosure', 'The lower cover faces the brain. The array exits the sealed body near this face. The internal seal and electrical feedthrough geometry are omitted.'],
+];
+---
+<figure class="n1-assembly" data-n1-assembly aria-label="Inside the 2024 N1 implant">
+  <a class="poster" href="https://neuralink.com/updates/prime-study-progress-update/">
+    <img src="/images/devices/btsd-0002-n1.webp" alt="Illustration of the N1 exterior and its flexible array." loading="lazy" />
+  </a>
+  <div data-interactive hidden>
+    <div class="n1-parts">
+      <div class="n1-view">
+        <canvas tabindex="0" role="img" data-bts-preserve-backdrop aria-label="Three-dimensional N1 assembly. Drag or use the arrow keys to rotate, plus and minus to zoom, Home to reset. Select a component to inspect it separately."></canvas>
+      </div>
+      <div class="n1-key" role="group" aria-label="Inspect a component">
+        {anatomy.map(([title, text]) => (
+          <button type="button" data-layer data-info={text} aria-pressed="false">{title}</button>
+        ))}
+      </div>
+    </div>
+    <div class="n1-bar">
+      <label>Assembled
+        <input type="range" min="0" max="100" value="100" aria-label="Component separation" />
+        Exploded
+      </label>
+      <div class="n1-actions">
+        <button type="button" data-all aria-pressed="true">All parts</button>
+        <button type="button" data-zoom="0.8" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="1.25" aria-label="Zoom in">+</button>
+        <button type="button" data-reset>Reset view</button>
+      </div>
+    </div>
+    <div class="n1-info" aria-live="polite">Drag to turn the implant. Select a component to examine it alone, or move the slider to bring the assembly together.</div>
+  </div>
+  <figcaption>
+    <span data-fallback hidden>3D graphics are unavailable. The assembled exterior is shown here. </span>
+    <span data-scope hidden>Reconstruction of the six groups in Neuralink’s 2024 drawing. Dimensions, winding, circuit layout and colours are illustrative. </span>
+    <a href="https://neuralink.com/updates/prime-study-progress-update/">PRIME study, Fig. 1</a> ·
+    <a href="https://www.youtube.com/watch?v=Kbk9BiPhm7o&amp;t=7756s">DJ Seo on inductive charging</a>
+  </figcaption>
+</figure>
+
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-n1-assembly]')) {
+    const start = async () => {
+      try {
+        const { mountAssembly } = await import('../lib/neuralink-assembly');
+        if (panel.isConnected) mountAssembly(panel);
+      } catch {
+        panel.querySelector<HTMLElement>('[data-fallback]')!.hidden = false;
+      }
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        start();
+      }, { rootMargin: '250px' });
+      observer.observe(panel);
+    } else start();
+  }
+</script>
+
+<style>
+  .n1-assembly {
+    margin: 1em 0;
+    color: var(--viewer-ink);
+    font: 16px/1.4 var(--font-body);
+    container-type: inline-size;
+    min-width: 0;
+    --line: 1px solid var(--viewer-rule);
+  }
+  .n1-assembly [hidden] {display:none !important}
+  .poster {display:block}
+  .poster img {display:block;width:100%;height:auto}
+  .n1-parts {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 33%;
+    background:radial-gradient(ellipse at 38% 35%,var(--paper),var(--viewer-bg));
+    border-block:var(--line)
+  }
+  .n1-view {position:relative;height:clamp(450px,66cqi,545px);min-width:0}
+  .n1-view canvas {position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  .n1-view canvas:active {cursor:grabbing}
+  .n1-key {display:grid;grid-template-rows:repeat(6,1fr);padding:4% 0;align-items:center}
+  .n1-assembly button {color:inherit;cursor:pointer;background:none;border:0;font:inherit;text-align:left}
+  .n1-key button {
+    position:relative;
+    border-top:var(--line);
+    padding:9px;
+    min-height:43px;
+    margin-right:14px;
+  }
+  .n1-key button::before {
+    content:"";
+    width:6px;height:6px;
+    background:currentColor;
+    position:absolute;
+    top:-3.5px;left:-1px;
+    border-radius:50%;
+  }
+  .n1-assembly button:hover {background:var(--viewer-hover)}
+  .n1-assembly button[aria-pressed="true"] {background:var(--viewer-ink);color:var(--viewer-shell)}
+  .n1-assembly :focus-visible {outline:2px solid var(--viewer-accent);outline-offset:-3px}
+  .n1-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:11px 0;border-bottom:var(--line);font-size:14px}
+  .n1-bar label,.n1-actions {display:flex;align-items:center;gap:7px}
+  .n1-actions {gap:4px}
+  .n1-actions button {border:var(--line);padding:6px 10px;min-width:36px;min-height:36px;text-align:center}
+  .n1-assembly input {width:100%;min-width:36px;height:28px;cursor:ew-resize;margin:0;accent-color:var(--viewer-accent)}
+  .n1-bar label {flex:1 1 270px;font-style:italic}
+  .n1-info {font-size:15px;padding-top:11px;line-height:1.45 !important}
+  .n1-assembly figcaption {margin:9px 0;font-size:13px;color:var(--viewer-muted);line-height:1.5 !important}
+  @container (max-width:570px) {
+    .n1-parts {grid-template-columns:100%}
+    .n1-view {height:clamp(345px,110cqi,445px)}
+    .n1-key {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr);padding:0;font-size:14px;align-items:stretch}
+    .n1-key button {margin:0;padding:7px 8px}
+    .n1-key button:nth-child(even) {border-left:var(--line)}
+    .n1-key button::before {display:none}
+    .n1-actions {width:100%;justify-content:center}
+    .n1-bar label {flex-basis:100%}
+  }
+  @media print {
+    .n1-assembly .poster[hidden] {display:block !important}
+    .n1-assembly [data-interactive] {display:none}
+  }
+</style>

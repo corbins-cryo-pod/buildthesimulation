@@ -20,12 +20,12 @@
    "order": 2,
    "url": "https://buildthesimulation.com/devices/02-neuralink-n1/",
    "status": "published",
-   "researchStatus": "published_historical_reference",
-   "sourceUrl": "https://www.jmir.org/2019/10/e16194/",
-   "candidateAssetUrl": "https://tweakers.net/files/upload/Neuralink-White-Paper.pdf",
-   "license": "CC BY-ND 4.0",
-   "notes": "Two complete 2019 research white-paper figures, recovered at native embedded resolution and published as historical references at the owner’s request. Figure 1 shows polymer thread architecture; Figure 6 shows implanted threads in rat cortex and the wired package. Neither image depicts the current N1 implant. Full panels, annotations and scale bars are retained under CC BY-ND 4.0; recovered PNGs are copied intact. Current N1 manufacturer photographs remain subject to separate permission.",
-   "image": "/images/devices/btsd-0002-threads-2019.png"
+   "researchStatus": "published_original_illustration",
+   "sourceUrl": "https://buildthesimulation.com/devices/02-neuralink-n1/#implant-assembly",
+   "candidateAssetUrl": "https://buildthesimulation.com/images/devices/btsd-0002-n1.webp",
+   "license": "Original illustration with separately credited CC BY-ND 4.0 historical figures",
+   "notes": "The lead view is a new independent rendering of the early PRIME N1. Official photographs and drawings are linked at the source. The 2019 JMIR figures 1 and 6 are retained intact as historical views of the wired platform, each with its original credit and integrity record.",
+   "image": "/images/devices/btsd-0002-n1.webp"
   },
   "BTSD-0003": {
    "title": "Stentrode (Synchron)",

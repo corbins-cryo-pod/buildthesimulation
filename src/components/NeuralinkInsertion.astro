@@ -1,0 +1,203 @@
+<figure class="r1-section" data-r1-section data-mode="through" aria-label="Cortical surface and the R1 robot in section and from above">
+  <div class="r1-controls" hidden>
+    <div role="group" aria-label="Dural covering">
+      <button type="button" aria-pressed="false" data-view="open">Open dura</button>
+      <button type="button" aria-pressed="true" data-view="through">Transdural</button>
+    </div>
+    <label>
+      <span>Surface gap</span>
+      <input type="range" min="0" max="40" value="20" aria-label="Gap between the dural plane and cortex" aria-valuetext="Middle" />
+      <output>Middle</output>
+    </label>
+  </div>
+  <div class="r1-views">
+    <svg class="r1-cross" viewBox="0 0 380 265" role="img" aria-label="Side view of the R1 instrument above a skull opening, with a flexible thread, dura, vessels and the moving cortical surface.">
+      <defs>
+        <pattern id="r1-bone" width="23" height="13" patternUnits="userSpaceOnUse">
+          <path d="M-2 10 6 4 13 8 19 2 25 8M1 0 6 4 4 14M12 0 13 8 20 14M19 2 20 -1" fill="none" stroke="currentColor" stroke-opacity=".26" stroke-width=".8"/>
+        </pattern>
+        <pattern id="r1-matrix" width="23" height="18" patternUnits="userSpaceOnUse">
+          <path d="M3 1l1 2m12 3 1 -3M9 9l1 2M22 12l-1 3M2 13l-1 1m14 1 1 1" stroke="currentColor" stroke-opacity=".19" stroke-width=".85"/>
+        </pattern>
+        <linearGradient id="r1-steel">
+          <stop stop-color="#636974"/><stop offset=".26" stop-color="#c0c6c6"/><stop offset=".44" stop-color="#eef0ee"/><stop offset=".68" stop-color="#a3aaad"/><stop offset="1" stop-color="#656970"/>
+        </linearGradient>
+      </defs>
+      <!-- Instruments stay fixed as the surface moves. -->
+      <g fill="url(#r1-steel)" stroke="currentColor" stroke-width="1">
+        <path d="M125 -1V21H145V29H208V22H236V-1"/>
+        <g transform="translate(136 21) rotate(-29)">
+          <rect x="-14" width="28" height="31" rx="2"/>
+          <rect x="-12" y="26" width="24" height="7"/>
+          <path d="M-10 33H10L7 42H-7Z"/>
+          <path d="M-7 42Q0 47 7 42" fill="var(--r1-blue)"/>
+        </g>
+        <g transform="translate(221 22) rotate(23)">
+          <rect x="-15" width="30" height="25" rx="2"/>
+          <rect x="-12" y="25" width="24" height="9"/>
+          <path d="M-10 34H10L7 39H-7Z"/>
+          <path d="M-7 39Q0 44 7 39" fill="var(--r1-blue)"/>
+        </g>
+        <path d="M175 29H193V57L188 66H180L175 57Z"/>
+        <rect x="173" y="47" width="22" height="6"/>
+        <path d="M181 66H187V78L185 83H183L181 78Z"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.35">
+        <path d="M184 83V122L185 125L186 121V83"/>
+        <path d="M81 80C107 71 117 95 139 102S170 110 180 120" stroke="var(--r1-thread)" stroke-width="3"/>
+        <ellipse cx="181.8" cy="121.3" rx="4" ry="2" transform="rotate(33 182 121)" stroke="var(--r1-thread)"/>
+      </g>
+      <g fill="currentColor">
+        <path d="M0 99H86L90 102V127L87 130H0ZM380 99H288L284 102V128L287 130H380Z" fill-opacity=".12" stroke="currentColor"/>
+        <path d="M0 103H87V126H0ZM380 103H287V126H380Z" fill="url(#r1-bone)" />
+        <path d="M0 135H83V144H0ZM380 135H291V144H380Z" fill-opacity=".6"/>
+        <path class="through" d="M83 135Q182 140 291 135V144Q186 149 83 144Z" fill-opacity=".6"/>
+        <path class="open" d="M80 135Q93 135 96 128L100 134Q98 145 80 144ZM292 135Q279 135 276 128L272 134Q274 145 292 144Z" fill-opacity=".6"/>
+      </g>
+      <!-- The gap is deliberately exaggerated and the cortical profile moves as one unit. -->
+      <g data-cortex>
+        <path d="M0 187Q30 177 67 183T120 185Q158 177 184 183T246 187Q278 179 313 186T380 183V295H0Z" fill="var(--r1-red)" fill-opacity=".14"/>
+        <path d="M0 187Q30 177 67 183T120 185Q158 177 184 183T246 187Q278 179 313 186T380 183V295H0Z" fill="url(#r1-matrix)"/>
+        <g stroke="var(--r1-red)" fill="none">
+          <path d="M0 187Q30 177 67 183T120 185Q158 177 184 183T246 187Q278 179 313 186T380 183" stroke-width="1.4"/>
+          <path d="M0 193Q30 183 67 189T120 191Q158 183 184 189T246 193Q278 185 313 192T380 189" opacity=".5"/>
+          <path d="M98 182Q117 198 111 221T121 269M112 211Q129 205 136 220T157 231M112 229Q96 239 99 251M283 181Q266 200 275 229T256 271M272 216Q256 223 251 241" stroke-width="2"/>
+          <path d="M111 221Q103 206 85 210M133 216L143 210M250 241Q249 248 235 252M269 203Q284 207 293 217M274 230Q284 238 298 233" stroke-width="1"/>
+          <ellipse cx="98" cy="181" rx="10" ry="7" fill="var(--r1-bg)" stroke-width="3"/>
+          <ellipse cx="283" cy="181" rx="7" ry="5" fill="var(--r1-bg)" stroke-width="2.5"/>
+        </g>
+        <path class="leader" d="M62 171H76L88 179M279 218H300"/>
+        <text x="8" y="175">Vessel</text>
+        <text x="308" y="223">Cortex</text>
+      </g>
+      <g class="through" stroke="var(--r1-blue)" fill="none">
+        <path d="M204 60L228 138" stroke-dasharray="3 3"/>
+        <path data-beam d="M228 138V188" stroke-width="2" stroke-dasharray="3 3"/>
+        <path data-gap d="M238 138H248M243 138V188M238 188H248" stroke-width="1.5"/>
+        <path d="M234 138H212" stroke-width="2"/>
+        <path data-base d="M234 188H212" stroke-width="2"/>
+        <path d="M244 153H255"/>
+        <text x="258" y="159" fill="var(--r1-blue)" stroke="none">OCT</text>
+      </g>
+      <g class="open">
+        <path d="M84 138H291" stroke="currentColor" stroke-dasharray="3 4" opacity=".5"/>
+        <text x="187" y="154" text-anchor="middle">Exposed surface</text>
+      </g>
+      <path class="leader" d="M80 32H111L128 26M61 80H81M187 75H235L253 51H270M323 138V145H331"/>
+      <text x="8" y="37">R1 optics</text>
+      <text x="8" y="84">Thread</text>
+      <text x="278" y="55">Needle</text>
+      <text x="8" y="118">Skull</text>
+      <text x="332" y="151">Dura</text>
+    </svg>
+    <div class="r1-plan">
+      <svg viewBox="0 0 160 160" role="img" aria-label="Overhead illustration of branching blood vessels crossing the cranial opening.">
+        <defs>
+          <clipPath id="r1-window"><circle cx="80" cy="80" r="72"/></clipPath>
+        </defs>
+        <circle cx="80" cy="80" r="76" stroke="currentColor" stroke-width=".8" fill="url(#r1-bone)"/>
+        <circle class="through" cx="80" cy="80" r="72" fill="var(--r1-dark)"/>
+        <circle class="open" cx="80" cy="80" r="72" fill="var(--r1-bg)"/>
+        <g clip-path="url(#r1-window)" class="r1-vessels" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path d="M-8 31Q65 32 48 72T66 112Q86 120 77 166M97 -4Q110 26 104 63T139 98T171 119" stroke-width="5"/>
+          <path d="M52 61Q81 61 79 34T58 2M46 79Q26 77 17 102T-2 118M58 109Q60 137 38 147M104 54Q116 65 134 58T173 53M107 83Q98 102 110 124T111 162M123 94Q150 108 134 149" stroke-width="2.7"/>
+          <path d="M40 43Q20 41 15 57T-5 73M31 39Q36 21 20 13M49 73Q65 80 76 71T99 73M63 55Q56 28 40 19T41 0M78 39Q95 29 82 3M104 28Q118 37 129 24M123 62Q115 42 144 37M117 92Q126 79 150 79M36 81Q29 68 11 71M24 88Q13 90 3 88M69 114Q93 103 92 84M59 124Q34 116 36 101M40 119Q33 135 11 133M103 110Q117 108 121 124M108 125Q91 131 90 154" stroke-width="1.25"/>
+          <path d="M35 117L19 112M64 52Q74 36 57 25M135 57L145 70M120 48Q109 45 114 36M107 121Q120 129 127 145M26 76Q27 58 35 55M15 59L1 54M56 77Q67 90 87 92M93 128L77 120M27 41L15 27M119 89L120 73M43 133L50 148M76 31L67 23" opacity=".85"/>
+        </g>
+      </svg>
+      <div aria-live="polite" aria-atomic="true">
+        <span class="through"><em>Through the dura</em>Indocyanine green (ICG) reveals vessels from above. Optical coherence tomography (OCT) tracks the gap in section.</span>
+        <span class="open"><em>Open window</em>Removing a patch of dura gives a direct view of the vessels. The dashed line marks the former dural plane.</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>Side and overhead views. The cortex moves as a unit in this model. Spacing, colors and vessel paths are schematic. Neuralink’s film shows the <a href="https://www.youtube.com/watch?v=F8p2MamNBgE&amp;t=200s">OCT measurement at 3:20</a> and <a href="https://www.youtube.com/watch?v=F8p2MamNBgE&amp;t=250s">combined views at 4:10</a>.</figcaption>
+</figure>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-r1-section]')) {
+    const controls = root.querySelector<HTMLElement>('.r1-controls')!;
+    const buttons = controls.querySelectorAll<HTMLButtonElement>('[data-view]');
+    const slider = controls.querySelector('input')!;
+    const gap = controls.querySelector('output')!;
+    const cortex = root.querySelector('[data-cortex]')!;
+    const bracket = root.querySelector('[data-gap]')!;
+    const beam = root.querySelector('[data-beam]')!;
+    const base = root.querySelector('[data-base]')!;
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        root.dataset.mode = button.dataset.view;
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      });
+    });
+    const update = () => {
+      const delta = slider.valueAsNumber - 20;
+      const label = delta < -5 ? 'Narrow' : delta > 5 ? 'Wide' : 'Middle';
+      gap.value = label;
+      slider.setAttribute('aria-valuetext', label);
+      cortex.setAttribute('transform', 'translate(0 ' + delta + ')');
+      bracket.setAttribute('d', 'M238 138H248M243 138V' + (188 + delta) + 'M238 ' + (188 + delta) + 'H248');
+      beam.setAttribute('d', 'M228 138V' + (188 + delta));
+      base.setAttribute('transform', 'translate(0 ' + delta + ')');
+    };
+    slider.addEventListener('input', update);
+    update();
+    controls.hidden = false;
+  }
+</script>
+
+<style>
+  .r1-section {
+    --r1-bg: var(--paper, #f7f4ed);
+    --r1-red: #994435;
+    --r1-blue: #23587b;
+    --r1-thread: #997032;
+    --r1-dark: #233d49;
+    color:var(--text);
+    font:16px/1.4 var(--font-body);
+    margin:1.2em 0;
+    container-type:inline-size;
+    min-width:0;
+  }
+  :global(html[data-theme="dark"]) .r1-section {
+    --r1-red:#e1947c;
+    --r1-blue:#99cde8;
+    --r1-thread:#e4b368;
+    --r1-dark:#142932;
+  }
+  .r1-section [hidden], [data-mode="through"] .open, [data-mode="open"] .through {display:none!important}
+  .r1-controls,.r1-controls label,.r1-controls [role=group] {display:flex;align-items:center}
+  .r1-controls {justify-content:space-between;gap:8px 16px;border-top:1px solid var(--text);padding:9px 0;font-size:15px;flex-wrap:wrap}
+  .r1-controls [role=group] {flex:1 0 auto}
+  .r1-controls button {font:inherit;color:inherit;border:1px solid var(--text);border-radius:0;background:transparent;min-height:42px;padding:6px 10px;flex:1;cursor:pointer}
+  .r1-controls button+button {border-inline-start:0}
+  .r1-controls button[aria-pressed=true] {color:var(--r1-bg);background:var(--text)}
+  .r1-controls button:hover {text-decoration:underline}
+  .r1-controls :focus-visible {outline:2px solid var(--r1-blue);outline-offset:2px}
+  .r1-controls label {gap:8px;flex:1.45 1 260px;white-space:nowrap}
+  .r1-controls input {flex:1;width:100%;margin:0;min-width:60px;accent-color:var(--r1-blue);height:36px;cursor:ew-resize}
+  .r1-controls output {min-width:3.5em;text-align:right;font-style:italic}
+  .r1-views {display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;align-items:center;border-block:1px solid var(--rule);padding:14px 0}
+  .r1-section svg {display:block;width:100%;height:auto;overflow:hidden}
+  .r1-cross text {font:15px var(--font-body);fill:currentColor;paint-order:stroke;stroke:var(--r1-bg);stroke-width:3;stroke-linejoin:round}
+  .r1-cross g.through text {color:var(--r1-blue)}
+  .leader {fill:none;stroke:currentColor;stroke-width:.85}
+  .r1-plan {text-align:center;font-size:14px;line-height:1.4}
+  .r1-plan svg {max-width:160px;margin:auto}
+  .r1-plan em {display:block;font-size:16px;margin:5px 0}
+  .r1-vessels {color:#c2f0f1}
+  [data-mode="open"] .r1-vessels {color:var(--r1-red)}
+  .r1-section figcaption {margin:9px 0;font:14px/1.45 var(--font-body);color:var(--muted)}
+  @container(max-width:620px) {
+    .r1-views {grid-template-columns:100%;gap:12px}
+    .r1-plan {display:grid;grid-template-columns:32% 1fr;gap:12px;align-items:center;text-align:left}
+    .r1-plan em {margin-top:0}
+  }
+  @container(max-width:380px) {
+    .r1-controls {font-size:14px}
+    .r1-cross text {font-size:16px}
+    .r1-controls label {gap:5px}
+    .r1-controls input {min-width:40px}
+  }
+  @media print { .r1-controls {display:none} }
+</style>

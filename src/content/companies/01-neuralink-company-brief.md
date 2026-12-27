@@ -2,9 +2,9 @@
 title: "Neuralink (company brief)"
 order: 1
 pubDate: 2026-02-02
-updatedDate: 2026-12-17
-lastVerified: 2026-12-11
-description: "A grounded snapshot of Neuralink: what it is building, where it is, how big it is, and what is publicly known from primary sources."
+updatedDate: 2026-12-27
+lastVerified: 2026-12-27
+description: "Neuralink’s N1 implant and R1 robot, from the first PRIME surgery to the LINK pivotal study, with accounts of robotic arm control, speech decoding and visual stimulation."
 region: "American"
 kind: "Company"
 sizeRank: 1
@@ -15,74 +15,106 @@ lon: -97.7431
 tags: ["BCI", "invasive", "intracortical", "Neuralink"]
 draft: false
 ---
-Neuralink is one of the highest-profile brain–computer interface companies. It is building an *implantable, wireless intracortical recording system* and a *surgical robot* intended to place fine electrode threads into cortex. The company’s early medical focus is helping people with severe paralysis control digital devices. <sup><a href="#source-01" aria-label="Source 01: Neuralink">01</a></sup>
+In the weeks after Noland Arbaugh received the first human [Neuralink N1](/devices/02-neuralink-n1/) in January 2024, some electrode threads retracted. Fewer contacts picked up useful signals. His cursor control deteriorated. After Neuralink changed how the software detected and interpreted the remaining activity, he beat his earlier score. <sup><a href="#source-01" aria-label="Source 01">01</a></sup>
+
+The recovered score tells us what Arbaugh could do with a computer. It leaves a separate question unanswered. How many of those microscopic threads will still be recording useful activity years after implantation?
 
 ## The platform
 
-Neuralink’s system has three major pieces:
+### From a cable to a cranial implant
 
-1. *Implant.* A brain implant records neural activity and transmits data wirelessly to external devices.
-2. *Surgical robot.* A robotic system inserts electrode threads with high precision.
-3. *Decoding/software layer.* Software maps recorded neural signals to a cursor and other device actions.
+Neuralink’s 2019 paper described a research instrument that could stream recordings from 3,072 electrodes over a USB-C cable. Its largest array carried 96 threads with 32 sites apiece. Researchers could inspect the full electrical waveform on every channel. <sup><a href="#source-02" aria-label="Source 02">02</a></sup>
 
-*record spikes in motor-related cortex → decode intent → move a cursor*.
+The first human PRIME study posed a different problem. How could someone leave the hospital and operate a laptop without a connector passing through the scalp? Neuralink put the battery, wireless link and signal processing inside a sealed cranial enclosure. The R1 robot places the flexible ends of the [electrode array](/devices/02-neuralink-n1/#thread-atlas) in the cortex. The body of the implant sits in the skull. <sup><a href="#source-03" aria-label="Source 03">03</a></sup>
 
-For implant geometry, specifications, images and the 3D model, see the [Neuralink N1 device brief](/devices/02-neuralink-n1/).
+For the early PRIME configuration, Neuralink specifies *1,024 electrodes on 64 independently placed threads*. Several electrodes can pick up activity from the same cell, and one electrode can pick up activity from several cells. The number of contacts alone tells us little about the number of independent movements a user can control.
 
-### More stable decoding
+The [implant assembly](/devices/02-neuralink-n1/#implant-assembly) shows how the parts fit together. Compare the company’s April 2024 exploded view with its May 2025 photograph of the implant beside a US quarter. The photograph establishes the scale of the enclosure. The drawing identifies parts hidden inside it. Neither establishes the dimensions of every layer. <sup><a href="#source-03" aria-label="Source 03">03</a></sup> <sup><a href="#source-04" aria-label="Source 04">04</a></sup>
 
-On October 1, 2026, Neuralink described self-supervised encoders trained on *more than 50,000 hours* of neural recordings. It reported decoders working for weeks, reduced calibration for some users, and a cursor-control result of *11.32 bits per second*. These results address a central challenge: keeping the interface useful as neural signals drift. <sup><a href="#source-10" aria-label="Source 10: Neuralink decoder update">10</a></sup>
+### What a participant takes home
+
+In the Telepathy program, a participant imagines moving a hand. Software on a supplied MacBook learns to translate patterns of activity into cursor movement and left, right and middle clicks. Participants can also use the computer to operate other devices. Neuralink describes roughly four hours of use on a full charge. A charging coil held against the scalp in a cap allows continued use while the battery charges. <sup><a href="#source-05" aria-label="Source 05">05</a></sup>
 
 ## Clinical progress
 
-### First human implant
+### Early feasibility
 
-The first human implantation took place in January 2024, beginning the company’s human testing program. Early reporting described detection of neuron spikes. <sup><a href="#source-04" aria-label="Source 04: First human implant report">04</a></sup>
+The original US [PRIME study](https://clinicaltrials.gov/study/NCT06429735) tracks adverse events associated with the device and the procedure separately at 12 months. Researchers also follow participants over several years. Three additional protocols cover [Canada](https://clinicaltrials.gov/study/NCT06700304), [Great Britain](https://clinicaltrials.gov/study/NCT07127172) and the [United Arab Emirates](https://clinicaltrials.gov/study/NCT06992596).
 
-### Participants and trials
+Toronto Western Hospital performed the first two Canadian implantations on August 27 and September 3, 2025. University College London Hospitals reported seven GB-PRIME surgeries between October and December of that year. These hospital counts overlap with the company’s totals. <sup><a href="#source-06" aria-label="Source 06">06</a></sup> <sup><a href="#source-07" aria-label="Source 07">07</a></sup>
 
-Neura Pod’s October 2026 patient table lists *27+ publicly documented implant recipients*. Neuralink’s January 2026 company update had announced 21 participants. <sup><a href="#source-11" aria-label="Source 11: October 2026 public participant count">11</a></sup> <sup><a href="#source-07" aria-label="Source 07: Neuralink January 2026 participant update">07</a></sup>
+By November 25, 2026, Neuralink reported *more than 30 implanted participants* across its early feasibility studies in the US, Canada and UK. The separate US [PRIME2 protocol](https://clinicaltrials.gov/study/NCT07929792) includes chronic ischemic stroke alongside spinal cord injury and amyotrophic lateral sclerosis (ALS). It plans to enroll ten people and follows serious adverse device effects through 90 days. <sup><a href="#source-08" aria-label="Source 08">08</a></sup>
 
-*PRIME* investigates computer and robotic-arm control; *VOICE* studies speech restoration. The N1 remains an investigational device. <sup><a href="#source-08" aria-label="Source 08: Neuralink clinical trials">08</a></sup>
+### What the pivotal study measures
 
-### Surgery and production
+On December 23, 2026, Neuralink announced the first implantation in its US *LINK pivotal study*. The University of Miami confirmed that its team performed the operation in December after ten earlier feasibility implantations there. The FDA authorized the study. The N1 remains investigational. <sup><a href="#source-08" aria-label="Source 08">08</a></sup> <sup><a href="#source-09" aria-label="Source 09">09</a></sup>
 
-Neuralink’s 2026 goals include higher-volume production and greater surgical automation. Reuters reported these plans in January; they describe the intended scaling path. <sup><a href="#source-06" aria-label="Source 06: Production and surgical automation goals">06</a></sup>
+LINK plans to enroll up to 20 adults with ALS. Each participant serves as their own comparison. Investigators measure how well they perform digital tasks such as scrolling, typing and dragging an object relative to their baseline. They also record serious adverse device effects through day 90. The protocol calls for about two years of follow-up, with an optional third year. Those are study plans. The first operation supplies no estimate of how much everyday function will improve. <sup><a href="#source-10" aria-label="Source 10">10</a></sup>
+
+## Placing the threads
+
+### Motion, spacing and retention
+
+After Arbaugh’s experience, the surgical team reduced movement of the brain during the operation and narrowed the gap between implant and cortex. Neuralink reported no observable retraction in its second participant at the August 2024 update. In January 2026 it reported better signal quality in 18 of the next 20 participants after the changes. A signal measurement cannot tell us how many threads stayed at their original depth. <sup><a href="#source-11" aria-label="Source 11">11</a></sup> <sup><a href="#source-12" aria-label="Source 12">12</a></sup>
+
+A thin thread bends as the brain moves relative to the skull. How much slack it has, where it bends and how well it stays in place can all affect which neurons remain close to an electrode. Histology addresses a separate question. Neuralink’s six-month preclinical sections show neurons and glial cells around implanted threads. A tissue section cannot establish the recording lifetime of a channel in a person. <sup><a href="#source-04" aria-label="Source 04">04</a></sup>
+
+### Seeing through the dura
+
+Early PRIME operations exposed the cortical surface by removing a patch of the dura, the tough membrane under the skull. In May 2026 the Toronto team passed threads directly through the membrane. Neuralink released its account on June 30. This preserved the covering while leaving the need for a skull opening and a path through tissue. <sup><a href="#source-03" aria-label="Source 03">03</a></sup> <sup><a href="#source-13" aria-label="Source 13">13</a></sup>
+
+Preserving the dura took away the surgeon’s direct view of vessels and obscured the distance to the moving cortex. The engineers describe two optical measurements. Near-infrared video angiography with indocyanine green reveals blood vessels. Optical coherence tomography measures the changing distance between the dural surface and cortex. The team also describes a slightly larger insertion needle and a synthetic test membrane chosen to mimic the thickness and puncture resistance of dura. <sup><a href="#source-13" aria-label="Source 13">13</a></sup>
+
+The [R1 insertion study](/devices/02-neuralink-n1/#robot-insertion) illustrates the geometry. One successful procedure leaves open whether preserving the dura changes complication rates, operating time or long-term thread retention.
+
+## Decoding movement
+
+### How a decoder handles drift
+
+The activity recorded during a reach can change over days. A decoder trained on Monday may begin to pull the cursor sideways on Friday. One remedy is to repeat a calibration task in which the person tries to move toward known targets. That takes time away from using the computer.
+
+In October 2026 Neuralink described more than 50,000 hours of recordings collected during ordinary use across participants. For its initial encoders, the team trained on each individual’s own data. The model received spikes from half the channels and learned to predict activity on the remaining half. That gave it a way to learn patterns across electrodes even when nobody had labeled the intended movement. A separate decoder could then learn the relationship between those patterns and a cursor command. <sup><a href="#source-14" aria-label="Source 14">14</a></sup>
+
+Neuralink reported personal bests for six participants and *11.32 bits per second* for one. This grid task rewards quick, accurate target selection and penalizes wrong clicks. Its score measures what the user and decoder accomplish together. The [wireless data rate](/devices/02-neuralink-n1/#signal-path) measures how much information the implant sends to the computer. The units happen to be the same. <sup><a href="#source-14" aria-label="Source 14">14</a></sup>
+
+### From a cursor to a fork
+
+[CONVOY](https://clinicaltrials.gov/study/NCT06710626) studies assistive devices in people who already have a PRIME implant. To bring food to the mouth, a user needs to move the robotic hand in three directions, rotate it about three axes and operate the gripper. These seven commands often overlap.
+
+Participants could control individual movements yet struggled to combine them. Neuralink found that the activity during a combined movement differed from the sum of the patterns it saw during isolated movements. It began training with combinations such as reaching while rotating the wrist. Participants first imagined following a virtual hand, then steered it themselves and corrected errors as they watched it move. <sup><a href="#source-15" aria-label="Source 15">15</a></sup>
+
+In December 2026 the team reported a reduction of more than 40% in the time to complete an eating cycle after changing calibration. It also reported that some participants could test the arm without engineers physically present. Measuring the time per bite tells us something different from measuring how often someone can finish a meal independently. <sup><a href="#source-15" aria-label="Source 15">15</a></sup>
+
+## Speech and vision
+
+### VOICE and attempted speech
+
+The [VOICE study](https://clinicaltrials.gov/study/NCT07224256) at UT Southwestern records from speech motor cortex while a participant attempts or imagines speaking. The decoder produces text. A separate synthesizer can speak the words using a voice reconstructed from earlier recordings of that person. <sup><a href="#source-16" aria-label="Source 16">16</a></sup>
+
+Neuralink’s trial page reports a median speed of about 50 words per minute. A separate October announcement described one participant reaching 75 words per minute with a 5.8% word error rate in the first week, using a vocabulary of 125,000 words. The announcement did not specify whether the sentences were prompted or spontaneous. The registered secondary endpoint counts the monthly maximum of *correct* words per minute. These three measures cannot be used interchangeably. <sup><a href="#source-16" aria-label="Source 16">16</a></sup> <sup><a href="#source-17" aria-label="Source 17">17</a></sup>
+
+During a 72-hour visit to a participant’s home, engineers tested ways to detect when the user wanted to begin and end a sentence. They also tried dictation through the iOS keyboard and faster text correction in the Bloom app. An unwanted word can be especially costly when a synthetic voice is about to say it aloud. <sup><a href="#source-18" aria-label="Source 18">18</a></sup>
+
+### Blindsight and visual perception
+
+[Blindsight](/devices/43-neuralink-blindsight/) reverses the direction of information flow. The proposed system uses a camera to capture the scene and a specialized implant to stimulate visual brain regions, bypassing damaged eyes or optic nerves. Neuralink announced FDA Breakthrough Device designation in September 2024. The company describes US human studies as future work. Its public material does not establish what a person could recognize or how many distinct points of light the implant could produce. <sup><a href="#source-19" aria-label="Source 19">19</a></sup>
 
 ## Company and funding
 
-Neuralink now lists its headquarters in *Austin, Texas*, with operations also in Fremont and South San Francisco. Its LinkedIn page lists *705 associated employee profiles*. <sup><a href="#source-02" aria-label="Source 02: Neuralink company profile">02</a></sup> <sup><a href="#source-03" aria-label="Source 03: Neuralink locations">03</a></sup>
+Founded in 2016, privately held Neuralink is headquartered in Austin, Texas, with operations in Fremont and South San Francisco, California. The company announced a $650 million Series E round in June 2025. Neura Pod puts the pre-money valuation at about $9 billion. Its much higher December 2026 estimate of $70 billion uses a private share price and an inferred share count. Neuralink has not confirmed that count. <sup><a href="#source-20" aria-label="Source 20">20</a></sup> <sup><a href="#source-21" aria-label="Source 21">21</a></sup>
 
-The privately held company does not disclose audited revenue. In June 2025 it raised *$650 million* in a Series E round at a reported *$9 billion* valuation. <sup><a href="#source-05" aria-label="Source 05: Series E funding report">05</a></sup>
+### What Neuralink builds in house
 
-Business Insider reported *$29–42 billion* valuations for secondary trades in July 2026. By September, Neura Pod estimated an implied value of about *$47 billion* from Nasdaq Private Market share pricing. These are secondary-market figures, separate from a new company funding round. <sup><a href="#source-09" aria-label="Source 09: July secondary-market reporting">09</a></sup> <sup><a href="#source-12" aria-label="Source 12: September private-market estimate">12</a></sup>
+The Fremont team makes polymer electrode arrays in a cleanroom. Its equipment descriptions cover photolithography, thin-film deposition, plasma etching, polyimide processing, electroplating, inspection and release. Assembly roles in Austin cover flip-chip bonding, potting, laser welding and electrical tests. The R1 team also makes microscopic insertion needles using laser machining. <sup><a href="#source-22" aria-label="Source 22">22</a></sup> <sup><a href="#source-23" aria-label="Source 23">23</a></sup>
 
-## The BCI landscape
-
-Neuralink pairs *high-channel-count intracortical recording* with a *hardware and surgical-automation strategy*. Wireless, at-home use is central to its usability goals.
+The [fabrication account](/devices/02-neuralink-n1/#fabrication) connects those operations to parts of the implant. The [patent record](/devices/02-neuralink-n1/#patent-record) illustrates alternative ways to carry many electrical connections through the sealed housing. A patent drawing alone cannot identify which design a participant received.
 
 ## Key questions
 
-1. *Long-term reliability.* Signal stability over months and years; electrode encapsulation; durability of threads; explant and replacement strategy.
-2. *Surgical throughput and risk.* Whether automation reduces time, cost and complication rates at scale.
-3. *True information throughput.* Channel count is not the same as usable degrees of freedom. The key is stable decoding performance over time.
-4. *Clinical expansion.* Paralysis and cursor control are the first focus. Speech, vision and other neurological applications require their own clinical evidence.
+Neuralink outlined a move toward roughly 3,000 electrodes and new mechanical features for retaining threads in January 2026. Its earlier wired research array reached a similar electrode count. The [scaling slide analysis](/devices/02-neuralink-n1/#scaling) examines one plausible way to reach that total and the evidence still needed to identify a clinical revision. <sup><a href="#source-02" aria-label="Source 02">02</a></sup> <sup><a href="#source-12" aria-label="Source 12">12</a></sup>
 
-## Late October 2026 updates (reviewed Nov 1, 2026)
+Three measurements would make the next clinical update especially informative.
 
-- *Speech result (Oct 28, 2026, company-reported):* Neuralink said one ALS participant in its VOICE study reached 75 words per minute with a 5.8% word error rate on a 125,000-word vocabulary in their first week. Not peer-reviewed; the company did not say whether 75 words per minute is a peak or an average, and did not disclose the task design. Inside BCI's independent write-up benchmarks it against published BrainGate and UC Davis figures (faster than any published result on that vocabulary, less accurate than UC Davis sustained accuracy). Source: <https://insidebci.com/news/2026-10-29-neuralink-voice-speech-75-words-per-minute-word-error-rate-als/>
-- *Engineering sprint (Oct 29, 2026, company blog):* Neuralink posted a 72-hour hackathon at a VOICE participant's home, prototyping speech features: iPhone call integration via the Bloom app, hands-free voice activity detection, iOS keyboard dictation and a "Hey Neuralink" Grok agent. These are software demos, not trial results; the post includes no performance data. Sources: <https://neuralink.com/updates/72-hour-voice-hackathon/> and <https://insidebci.com/news/2026-10-31-neuralink-voice-hackathon-bloom-app-iphone-calls-grok-agent-austin-vivarium/>
-
-## November 2026 updates (reviewed Nov 15, 2026)
-
-- *PRIME2 registered (ClinicalTrials.gov, verified Nov 15, 2026):* NCT07929792, "An Early Feasibility Study of a Robotically Implanted Brain-Computer Interface for Neural Control of External Devices in Spinal Cord Injury, Amyotrophic Lateral Sclerosis, and Chronic Ischemic Stroke"; status recruiting; start date November 2026; enrollment target 10; listed site University of Miami. Chronic ischemic stroke is new among the listed conditions. Source: <https://clinicaltrials.gov/study/NCT07929792>
-
-## Late November 2026 updates (reviewed Nov 28, 2026)
-
-- *FDA approval of the LINK Pivotal Study (Nov 25, 2026, company-announced):* Neuralink said the FDA approved its LINK Pivotal Study, which the company describes as the first pivotal trial for an implantable BCI in the United States. The study evaluates safety and effectiveness in people with severe paralysis due to ALS, across multiple clinical sites, and enrollment is open. The announcement says the study builds on early feasibility studies in the US, Canada and the UK with "over 30 implanted participants" - a newer company figure than the 21 participants Neuralink reported in January 2026 and the 27+ in Neura Pod's October 2026 table; the company did not break the new count down by study or country. The FDA does not itself announce trial approvals of this kind, so the approval remains company-reported; independent outlets confirmed the announcement, not the underlying FDA action. Sources: <https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/> and <https://www.bloomberg.com/news/articles/2026-11-25/neuralink-gets-clearance-for-brain-implant-trial-in-als-patients> and <https://www.theverge.com/tech/1043118/neuralink-fda-approval-implantable-brain-computer-interface-amyotrophic-lateral-sclerosis>
-
-## December 2026 updates
-
-- *Robotic arm embodiment (Dec 8, 2026, company engineering update):* Neuralink reported that participants in its CONVOY study are controlling a seven-degree-of-freedom robotic arm (six for hand position and orientation, one for the gripper) with the N1 implant, and that it received what it describes as the first FDA approval to investigate independent robotic-arm use with an implantable BCI, allowing some participants to use the arm at home without Neuralink engineers present. Company-reported engineering figures from the update: compound (multi-axis) calibration reduced eating cycle times by over 40%; nonlinear velocity mapping plus dynamic speed attenuation raised usable speed dynamic range from 20x to 67x; continuous learning from unlabeled independent-use data raised peak output speed on a fast-move evaluation from about 20 cm/s to about 2 m/s. These are company engineering metrics from a blog post, not peer-reviewed results. Stated next steps: higher-DoF hand and finger decoding, stimulation feedback, foundation models and shared autonomy. Source: <https://neuralink.com/updates/robotic-arm-embodiment/>
-
-- *LINK Pivotal Study registration (Dec 14, 2026; registry checked Dec 17):* ClinicalTrials.gov lists NCT07990801 as recruiting, with the University of Miami the only site listed at this check. The single-group, open-label study plans to enroll 20 people with ALS to evaluate the N1 implant for control of external devices. Its primary measures track serious adverse device effects and performance on digital tasks such as clicking, scrolling and typing through the 90-day visit. No results are posted. Source: <https://clinicaltrials.gov/study/NCT07990801>
+- *Recording lifetime.* How many contacts still carry useful signals after one year, and what does imaging show about where their threads ended up?
+- *Time spent using the system.* How much of each week goes toward charging, calibration and troubleshooting, and how much time can a participant use the device without assistance?
+- *Everyday performance.* Can a person complete a familiar task more reliably with the implant than with their previous assistive technology, including on days when the signal is poor?

@@ -1,4 +1,5 @@
 ---
+import NeuralinkFilms from "../../components/NeuralinkFilms.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getCollection, render } from "astro:content";
 import CompanyBrief from "../../components/CompanyBrief.astro";
@@ -19,11 +20,13 @@ const deviceSlugs = [...new Set([...linkedDeviceSlugs(entry.body), ...apps.flatM
 const devices = deviceSlugs.map((slug) => allDevices.find((device) => device.slug === slug)).filter(Boolean);
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const brief = getCompanyBrief(entry, remarkPluginFrontmatter.briefFormatting, headings, devices);
+const isNeuralink = entry.slug === "01-neuralink-company-brief";
+const sections = isNeuralink ? [{ depth: 2, slug: "film-index", text: "Film index" }, ...headings] : headings;
 const title = organizationDisplayName(entry.slug, cleanCompanyTitle(entry.data.title));
 ---
 
 <Layout pageTitle={`${title} · ${entry.data.kind === "Lab" ? "Lab" : "Company"} brief`} description={entry.data.description} compactHeader>
   <div id="top-of-brief">
-    <CompanyBrief entry={entry} brief={brief} headings={headings} apps={apps} devices={devices}><Content /></CompanyBrief>
+    <CompanyBrief entry={entry} brief={brief} headings={sections} apps={apps} devices={devices}>{isNeuralink && <NeuralinkFilms />}<Content /></CompanyBrief>
   </div>
 </Layout>

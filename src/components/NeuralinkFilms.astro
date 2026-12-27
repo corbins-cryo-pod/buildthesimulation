@@ -1,0 +1,121 @@
+---
+import { films } from '../data/neuralink-films';
+const clock = (seconds: number) => Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+const count = films.reduce((n,f) => n + f.cues.length, 0);
+---
+<section id="film-index" class="n-film" aria-labelledby="films-heading">
+  <div class="index-line">Film index &nbsp; / &nbsp; {films.length} releases · {count} observations</div>
+  <h2 id="films-heading">Inside Neuralink’s workshop</h2>
+  <p>Start at <a href="https://www.youtube.com/watch?v=4jinl9ykvg8&amp;t=16s" target="_blank" rel="noopener">0:16</a> for the thread tips, then look at the assembled device at <a href="https://www.youtube.com/watch?v=4jinl9ykvg8&amp;t=42s" target="_blank" rel="noopener">0:42</a>. The flexible array leaves the housing as a bundle before the robot separates the threads.</p>
+  <div class="n-film-nav" hidden>
+    <label for="film-choice">Film</label>
+    <select id="film-choice">{films.map((film,i) => <option value={i}>{film.name} · {film.date}</option>)}</select>
+  </div>
+  {films.map((film,i) => <div data-film={film.id}>
+    <h3><a href={'https://www.youtube.com/watch?v='+film.id}>{film.name} · {film.date}</a></h3>
+    <div class="cue-wrap">
+      <div class="cue-list" role="group" aria-label="Shots" hidden>
+        {film.cues.map(([t,label],j) => <button type="button" aria-pressed={j===0} data-cue={t}><span>{clock(t)}</span>{label}</button>)}
+      </div>
+      {film.cues.map(([t,label,description]) =>
+        <div class="cue-text">
+          <div class="index-line">At {clock(t)}</div>
+          <strong>{label}</strong>
+          <p>{description}</p>
+          <div class="screen-links">
+            <button class="play" type="button" hidden>Load player</button>
+            <a target="_blank" rel="noopener" href={'https://www.youtube.com/watch?v='+film.id+'&t='+t+'s'}>YouTube at {clock(t)} ↗</a>
+          </div>
+        </div>
+      )}
+    </div>
+    <div class="player"></div>
+    <p class="film-note">{film.note}</p>
+    <div class="sample">Neuralink · {film.date} · YouTube preview frames sampled every {film.interval === 1 ? 'second' : film.interval+' seconds'} in the reviewed sequences. Times are approximate.</div>
+  </div>)}
+  <div class="photo-refs">
+    <a href="https://content.neuralink.com/images/updates/building-safe-implantable-devices/img-5136-color-corrected.webp">N1 beside a quarter · photograph ↗</a>
+    <a href="https://content.neuralink.com/images/updates/prime-study-progress-update/n1-implant-exploded.webp">PRIME · exploded drawing ↗</a>
+  </div>
+</section>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.n-film')) {
+    const choice = root.querySelector('select')!;
+    const records = Array.from(root.querySelectorAll<HTMLElement>('[data-film]'));
+    const switchFilm = () => records.forEach((record, index) => {
+      record.hidden = index !== Number(choice.value);
+      record.querySelector('.player')!.replaceChildren();
+    });
+    records.forEach((record) => {
+      const shots = record.querySelectorAll<HTMLButtonElement>('[data-cue]');
+      const notes = record.querySelectorAll<HTMLElement>('.cue-text');
+      const player = record.querySelector('.player')!;
+      const loadPlayer = (index: number) => {
+        const frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/'+record.dataset.film+'?start='+shots[index].dataset.cue+'&rel=0';
+        frame.title = 'Neuralink · '+shots[index].textContent;
+        frame.allowFullscreen = true;
+        frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.style.cssText = 'display:block;width:100%;border:0;aspect-ratio:16/9;margin:12px 0';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Close player';
+        close.onclick = () => {
+          player.replaceChildren();
+          notes[index].querySelector('button')!.focus();
+        };
+        player.replaceChildren(frame,close);
+      };
+      const pick = (index: number) => {
+        notes.forEach((note, i) => {
+          note.hidden = i !== index;
+          shots[i].setAttribute('aria-pressed', String(i === index));
+        });
+        if (player.children.length) loadPlayer(index);
+      };
+      shots.forEach((shot, i) => {
+        shot.onclick = () => pick(i);
+        const show = notes[i].querySelector('button')!;
+        show.hidden = false;
+        show.onclick = () => {loadPlayer(i);player.querySelector('iframe')!.focus();};
+      });
+      record.querySelector('h3')!.hidden = true;
+      record.querySelector<HTMLElement>('.cue-list')!.hidden = false;
+      pick(0);
+    });
+    choice.onchange = switchFilm;
+    switchFilm();
+    root.querySelector<HTMLElement>('.n-film-nav')!.hidden = false;
+  }
+</script>
+<style>
+  .n-film{font:17px/1.45 var(--font-body);container-type:inline-size;min-width:0;margin:1.6em 0 2em;border-top:2px solid var(--text);border-bottom:1px solid var(--rule);padding:14px 0;scroll-margin-top:60px}
+  .n-film [hidden]{display:none!important}
+  .n-film h2{font:400 clamp(35px,7cqi,49px)/1.03 var(--font-heading);letter-spacing:0;margin:.2em 0}
+  .n-film p{font:inherit;line-height:1.45;margin:.65em 0}
+  .index-line,.sample,.n-film-nav label{font:13px/1.45 var(--font-body);letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+  .sample{letter-spacing:0;text-transform:none;font-size:14px}
+  .n-film-nav{display:flex;align-items:center;gap:15px;border-block:1px solid var(--rule);padding:6px 0;margin:16px 0 12px}
+  .n-film select,.n-film button,.player :global(button){background:transparent;color:var(--text);font:inherit;border:0;cursor:pointer;border-radius:0}
+  .n-film select{min-width:0;flex:1;padding:7px 2px;text-overflow:ellipsis}
+  .n-film option{background:var(--paper);color:var(--text)}
+  .cue-wrap{display:grid;grid-template-columns:minmax(205px,36%) 1fr;gap:0 20px}
+  .cue-list{max-height:240px;overflow-y:auto;scrollbar-width:thin;border-right:1px solid var(--rule)}
+  .n-film .cue-list button{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2;width:100%;min-height:36px;padding:6px;text-align:left}
+  .cue-list span{font-variant-numeric:tabular-nums;font-size:14px;min-width:39px}
+  .cue-list button:is([aria-pressed="true"],:hover),.n-film button.play{background:var(--text);color:var(--paper)}
+  .cue-text{grid-column:2;padding:6px 0 8px}
+  .cue-text strong{font:400 29px/1.04 var(--font-heading);display:block;margin-top:6px}
+  .cue-text p{font-size:16px}
+  .screen-links,.photo-refs{display:flex;flex-wrap:wrap;align-items:center;gap:7px 18px;font-size:15px}
+  .screen-links button,.player :global(button){padding:7px 10px}
+  .player :global(button){border:1px solid var(--text)}
+  .film-note,.photo-refs{padding-top:11px;border-top:1px solid var(--rule);margin-top:12px}
+  p.film-note{font-style:italic;font-size:16px}
+  @container(max-width:485px){
+    .cue-wrap{display:block}
+    .cue-list{max-height:145px;border-right:0;border-bottom:1px solid var(--rule);margin-bottom:10px}
+    .n-film select{font-size:16px}
+    .n-film-nav{gap:7px}
+  }
+</style>

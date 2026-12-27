@@ -132,127 +132,262 @@ export const companyBriefs = {
     "headline": [
       "Neuralink"
     ],
-    "deck": "A wireless intracortical interface, fine electrode threads and a surgical robot, with digital control as an early medical focus.",
-    "focus": "Paralysis / device control",
-    "platform": "Wireless implant + robot",
+    "deck": "How a wireless implant and a surgical robot reached human trials for computer control, robotic arms and speech.",
+    "focus": "Movement and speech",
+    "platform": "N1 implant / R1 robot",
     "structure": "Privately held",
     "photoDeviceId": "BTSD-0002",
     "deviceSlug": "02-neuralink-n1",
     "deviceName": "Neuralink N1",
-    "photoTitle": "The thread architecture",
+    "photoTitle": "The early PRIME N1, independently illustrated",
     "contents": {
       "the-platform": "The platform",
       "clinical-progress": "Clinical progress",
+      "placing-the-threads": "Thread placement",
+      "decoding-movement": "Movement",
+      "speech-and-vision": "Speech & vision",
       "company-and-funding": "Company & funding",
-      "the-bci-landscape": "The BCI landscape",
       "key-questions": "Key questions"
     },
     "sources": [
       {
         "id": "01",
-        "title": "Neuralink",
-        "publisher": "Official website",
-        "type": "Company source",
-        "url": "https://neuralink.com/",
-        "section": "the-platform"
+        "title": "First participant’s cursor performance and retraction",
+        "publisher": "Neuralink · May 2024",
+        "type": "Clinical update",
+        "url": "https://neuralink.com/updates/prime-study-progress-update-user-experience/",
+        "section": "the-platform",
+        "note": "Daily peak scores appear in Figure 4."
       },
       {
         "id": "02",
-        "title": "Company profile & team listings",
-        "publisher": "LinkedIn",
-        "type": "Public listing",
-        "url": "https://www.linkedin.com/company/neuralink",
-        "section": "company-and-funding",
-        "note": "LinkedIn-associated profiles, distinct from payroll headcount."
+        "title": "The 2019 wired research platform",
+        "publisher": "Musk & Neuralink · JMIR · 2019",
+        "type": "Research paper",
+        "url": "https://www.jmir.org/2019/10/e16194/",
+        "section": "the-platform"
       },
       {
         "id": "03",
-        "title": "Operating locations",
-        "publisher": "Neuralink · Careers",
-        "type": "Company source",
-        "url": "https://neuralink.com/careers/",
-        "section": "company-and-funding"
+        "title": "First human implant and the R1 robot",
+        "publisher": "Neuralink · April 2024",
+        "type": "Clinical update",
+        "url": "https://neuralink.com/updates/prime-study-progress-update/",
+        "section": "the-platform",
+        "note": "Figure 1 shows the enclosure and electronics. Figures 3–6 cover the wafer, needle mill, lifetime tests and surgical proxy.",
+        "alternate": {
+          "label": "PRIME study brochure",
+          "url": "https://neuralink.com/pdfs/PRIME-Study-Brochure.pdf"
+        }
       },
       {
         "id": "04",
-        "title": "First human implant report",
-        "publisher": "Fox Business · January 2024",
-        "type": "Secondary report",
-        "url": "https://www.foxbusiness.com/technology/elon-musk-says-first-human-patient-received-neuralink-brain-implant-recovering-well",
-        "section": "clinical-progress"
+        "title": "Implant photograph and tissue microscopy",
+        "publisher": "Neuralink · May 2025",
+        "type": "Preclinical report",
+        "url": "https://neuralink.com/updates/building-safe-implantable-devices/",
+        "section": "the-platform",
+        "note": "See Figure 1 for the quarter comparison and Figures 4–6 for tissue sections.",
+        "alternate": {
+          "label": "Open original photograph",
+          "url": "https://content.neuralink.com/images/updates/building-safe-implantable-devices/img-5136-color-corrected.webp"
+        }
       },
       {
         "id": "05",
-        "title": "$650M funding round & trial progress",
-        "publisher": "Reuters · June 2025",
-        "type": "Secondary report",
-        "url": "https://www.reuters.com/business/healthcare-pharmaceuticals/musks-neuralink-raises-650-million-latest-funding-round-2025-06-02/",
-        "section": "company-and-funding"
+        "title": "Telepathy, computer control and charging",
+        "publisher": "Neuralink",
+        "type": "Participant information",
+        "url": "https://neuralink.com/trials/device-control/",
+        "section": "the-platform"
       },
       {
         "id": "06",
-        "title": "Production & surgical automation goals",
-        "publisher": "Reuters · January 2026",
-        "type": "Secondary report",
-        "url": "https://www.reuters.com/business/healthcare-pharmaceuticals/musk-says-neuralink-start-high-volume-production-interface-devices-by-2026-2026-01-01/",
+        "title": "Canada’s first two Neuralink procedures",
+        "publisher": "University Health Network · September 2025",
+        "type": "Hospital report",
+        "url": "https://www.uhn.ca/corporate/News/PressReleases/Pages/uhn-performs-first-neuralink-implant-surgeries-outside-the-us.aspx",
         "section": "clinical-progress"
       },
       {
         "id": "07",
-        "title": "Two Years of Telepathy",
-        "publisher": "Neuralink · January 28, 2026",
-        "type": "Company source",
-        "url": "https://neuralink.com/updates/two-years-of-telepathy/",
-        "section": "clinical-progress",
-        "note": "The company announced 21 participants in this January update."
+        "title": "Seven participants in GB-PRIME",
+        "publisher": "University College London Hospitals · January 2026",
+        "type": "Hospital report",
+        "url": "https://www.uclh.nhs.uk/news/seven-gb-prime-patients-now-participating-neuralink-trial",
+        "section": "clinical-progress"
       },
       {
         "id": "08",
-        "title": "PRIME & VOICE clinical trials",
-        "publisher": "Neuralink",
-        "type": "Company source",
-        "url": "https://neuralink.com/trials/",
+        "title": "Authorization to begin the LINK study",
+        "publisher": "Neuralink · November 25, 2026",
+        "type": "Sponsor announcement",
+        "url": "https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/",
         "section": "clinical-progress"
       },
       {
         "id": "09",
-        "title": "Secondary-market valuation reporting",
-        "publisher": "Business Insider · July 2026",
-        "type": "Secondary report",
-        "url": "https://www.businessinsider.com/investors-valuing-elon-musks-neuralink-at-42-billion-2026-7",
-        "section": "company-and-funding",
-        "note": "July 21, 2026 reporting of secondary trades at $29–42B, separate from company fundraising."
+        "title": "First LINK implant in Miami",
+        "publisher": "University of Miami · December 2026",
+        "type": "Hospital report",
+        "url": "https://www.themiamiproject.org/neuralink-pivotal/",
+        "section": "clinical-progress",
+        "alternate": {
+          "label": "December 23 announcement",
+          "url": "https://neuralink.com/updates/neuralink-completes-first-surgery-of-link-pivotal-study/"
+        }
       },
       {
         "id": "10",
-        "title": "Pretraining on 50,000 Hours of Unlabeled Brain Data",
-        "publisher": "Neuralink · October 2026",
-        "type": "Company report",
-        "url": "https://www.linkedin.com/posts/neuralink_pretraining-on-50000-hours-of-unlabeled-activity-7511831471918268416-p9F9",
-        "alternate": {
-          "label": "Company update feed",
-          "url": "https://neuralink.com/updates/"
-        },
-        "note": "Company-reported decoder results; the update is dated October 1, 2026 on Neuralink’s website.",
-        "section": "the-platform"
+        "title": "LINK study design and outcomes",
+        "publisher": "ClinicalTrials.gov · NCT07990801",
+        "type": "Trial registry",
+        "url": "https://clinicaltrials.gov/study/NCT07990801",
+        "section": "clinical-progress",
+        "note": "The enrollment figure is a target. The registry lists follow-up and primary outcome measures."
       },
       {
         "id": "11",
-        "title": "Neuralink by the numbers",
-        "publisher": "Neura Pod · October 2026",
-        "type": "Independent tracker",
-        "url": "https://www.neurapod.com/neuralink-by-the-numbers",
-        "note": "27+ publicly documented recipients; a public count rather than a complete company trial total.",
-        "section": "clinical-progress"
+        "title": "Surgical changes for the second participant",
+        "publisher": "Neuralink · August 2024",
+        "type": "Clinical update",
+        "url": "https://neuralink.com/updates/prime-study-progress-update-second-participant/",
+        "section": "placing-the-threads"
       },
       {
         "id": "12",
-        "title": "Funding rounds & private-market prices",
-        "publisher": "Neura Pod · Updated October 2026",
-        "type": "Secondary analysis",
-        "url": "https://www.neurapod.com/neuralink-valuation",
-        "note": "The roughly $47B figure is a September share-price estimate using an inferred share count, rather than a new funding-round valuation.",
-        "section": "company-and-funding"
+        "title": "Two years of Telepathy",
+        "publisher": "Neuralink · January 2026",
+        "type": "Clinical update",
+        "url": "https://neuralink.com/updates/two-years-of-telepathy/",
+        "section": "placing-the-threads",
+        "note": "Covers signal quality after the first case and the development goals for electrode count and mechanical retention."
+      },
+      {
+        "id": "13",
+        "title": "Our first transdural procedure",
+        "publisher": "Neuralink · June 30, 2026",
+        "type": "Engineering film",
+        "url": "https://www.youtube.com/watch?v=F8p2MamNBgE",
+        "section": "placing-the-threads",
+        "note": "The speakers date the operation to May and explain the roles of angiography and optical coherence tomography.",
+        "alternate": {
+          "label": "Video and transcript",
+          "url": "https://www.linkedin.com/posts/neuralink_our-first-transdural-procedure-activity-7477797930259849216-ekyZ"
+        }
+      },
+      {
+        "id": "14",
+        "title": "Pretraining on 50,000 hours of unlabeled brain data",
+        "publisher": "Neuralink · October 2026",
+        "type": "Engineering report",
+        "url": "https://neuralink.com/updates/pretraining-on-50000-hours/",
+        "section": "decoding-movement"
+      },
+      {
+        "id": "15",
+        "title": "Robotic arm control and compound calibration",
+        "publisher": "Neuralink · December 2026",
+        "type": "Engineering report",
+        "url": "https://neuralink.com/updates/robotic-arm-embodiment/",
+        "section": "decoding-movement",
+        "alternate": {
+          "label": "CONVOY protocol",
+          "url": "https://clinicaltrials.gov/study/NCT06710626"
+        }
+      },
+      {
+        "id": "16",
+        "title": "Speech motor cortex, decoder output and voice synthesis",
+        "publisher": "Neuralink",
+        "type": "Participant information",
+        "url": "https://neuralink.com/trials/speech-restoration/",
+        "section": "speech-and-vision",
+        "alternate": {
+          "label": "VOICE protocol",
+          "url": "https://clinicaltrials.gov/study/NCT07224256"
+        }
+      },
+      {
+        "id": "17",
+        "title": "Early speech results in ALS",
+        "publisher": "Neuralink · October 28, 2026",
+        "type": "Sponsor announcement",
+        "url": "https://x.com/neuralink/status/2115534593147187397",
+        "section": "speech-and-vision",
+        "note": "Single-participant report. Continuous conversation, prompted sentences and monthly peak scores require separate reporting.",
+        "alternate": {
+          "label": "Inside BCI analysis",
+          "url": "https://insidebci.com/news/2026-10-29-neuralink-voice-speech-75-words-per-minute-word-error-rate-als/"
+        }
+      },
+      {
+        "id": "18",
+        "title": "Speech interface prototypes tested at home",
+        "publisher": "Neuralink · October 2026",
+        "type": "Engineering report",
+        "url": "https://neuralink.com/updates/72-hour-voice-hackathon/",
+        "section": "speech-and-vision"
+      },
+      {
+        "id": "19",
+        "title": "Blindsight visual prosthesis",
+        "publisher": "Neuralink",
+        "type": "Development program",
+        "url": "https://neuralink.com/trials/visual-prosthesis/",
+        "section": "speech-and-vision",
+        "alternate": {
+          "label": "September 2024 designation",
+          "url": "https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/"
+        }
+      },
+      {
+        "id": "20",
+        "title": "Founding date, ownership and locations",
+        "publisher": "Neuralink · LinkedIn",
+        "type": "Company profile",
+        "url": "https://www.linkedin.com/company/neuralink",
+        "section": "company-and-funding",
+        "alternate": {
+          "label": "Operating locations",
+          "url": "https://neuralink.com/careers/"
+        }
+      },
+      {
+        "id": "21",
+        "title": "Series E funding and clinical programs",
+        "publisher": "Neuralink · June 2025",
+        "type": "Company announcement",
+        "url": "https://neuralink.com/updates/neuralink-raises-650m-series-e/",
+        "section": "company-and-funding",
+        "alternate": {
+          "label": "Private market estimates",
+          "url": "https://www.neurapod.com/neuralink-valuation"
+        }
+      },
+      {
+        "id": "22",
+        "title": "Fremont cleanroom processes and equipment",
+        "publisher": "Neuralink · Brain Interfaces",
+        "type": "Engineering role",
+        "url": "https://job-boards.greenhouse.io/neuralink/jobs/8208457003",
+        "section": "company-and-funding",
+        "alternate": {
+          "label": "Process engineering",
+          "url": "https://job-boards.greenhouse.io/neuralink/jobs/8205723003"
+        }
+      },
+      {
+        "id": "23",
+        "title": "Austin implant assembly and testing",
+        "publisher": "Neuralink · Brain Interfaces",
+        "type": "Manufacturing role",
+        "url": "https://job-boards.greenhouse.io/neuralink/jobs/6258222003",
+        "section": "company-and-funding",
+        "alternate": {
+          "label": "Needle machining film",
+          "url": "https://www.youtube.com/watch?v=_nejC_SaAbw"
+        }
       }
     ],
     "region": "North America"

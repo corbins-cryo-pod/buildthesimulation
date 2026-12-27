@@ -1,0 +1,80 @@
+---
+const events = [5, 14, 18, 31, 55, 59, 66, 73, 83, 97, 126, 141];
+const points = Array.from({ length: 1501 }, (_, k) => {
+  const t = k / 10;
+  const spike = events.reduce((v, a) => v + 25*Math.exp(-((t-a)**2)/0.075) - 12*Math.exp(-((t-a-0.55)**2)/0.18),0);
+  return (10+4*t).toFixed(1)+','+(38+spike+Math.sin(5.1*t)+1.4*Math.sin(1.76*t)+1.2*Math.cos(8.6*t)).toFixed(1);
+}).join(' ');
+---
+<figure class="signal-study">
+  <div class="signal-head">
+    <strong>One channel · 150 milliseconds</strong>
+    <label hidden>Counting window
+      <select aria-label="Spike count bin width">
+        <option value="25">25 ms</option>
+        <option value="15">15 ms</option>
+        <option value="10">10 ms</option>
+        <option value="50">50 ms</option>
+      </select>
+    </label>
+  </div>
+  <svg viewBox="0 0 620 145" role="img" aria-label="Illustrative voltage trace, twelve detected events and the number in each successive time window">
+    <polyline points={points} stroke="currentColor" fill="none" stroke-width="1.3" />
+    {events.map(t => <line x1={10+4*t} x2={10+4*t} y1="74" y2="90" stroke="currentColor" stroke-width="2.4" data-ms={t}/>)}
+    <g class="bins" fill="currentColor" text-anchor="middle" font-size="23">
+      {Array.from({length:6},(_,i) => <g>
+        <rect x={10+100*i} y="96" width="99" height="40" fill="currentColor" opacity={i % 2 ? .055 : .14} />
+        <text x={60+i*100} y="124">{events.filter(t=>Math.floor(t/25)===i).length}</text>
+      </g>)}
+    </g>
+  </svg>
+  <figcaption>Synthetic recording. The vertical marks represent detected events. The bottom row keeps only a count per time window. Two events at 5 and 14 ms contribute equally to the first 25 ms count, even though they occur 9 ms apart.</figcaption>
+  <dl aria-live="polite">
+    <div><dt>Raw samples</dt><dd>204.8 Mbit/s</dd></div>
+    <div><dt>4-bit counts</dt><dd data-counts>163.84 kbit/s</dd></div>
+    <div><dt>Rate ratio</dt><dd data-factor>1,250 ×</dd></div>
+  </dl>
+  <p>For 1,024 channels, the input estimate uses 20,000 samples per second and 10 bits per sample. The output estimate uses four bits per count. Both omit packet headers and error correction.</p>
+  <p><a href="https://spectrum.ieee.org/elon-musk-brain-neuralink">Neuralink’s 2021 example</a> used 25 ms windows. Other settings here explore the tradeoff. A shorter window preserves finer timing and costs more bits per second. The current clinical packet format is undisclosed.</p>
+</figure>
+<script>
+  for(const root of document.querySelectorAll<HTMLElement>('.signal-study')){
+    const selector = root.querySelector('select')!;
+    const events = Array.from(root.querySelectorAll<SVGLineElement>('[data-ms]'), e=>Number(e.dataset.ms));
+    const bins = root.querySelector('.bins')!;
+    const update = () => {
+      const ms = Number(selector.value);
+      const kbps = 1024*4/ms;
+      root.querySelector('[data-counts]')!.textContent=kbps.toFixed(2)+' kbit/s';
+      root.querySelector('[data-factor]')!.textContent=(204800/kbps).toLocaleString('en-US')+' ×';
+      const proto = bins.firstElementChild!;
+      const parts = Array.from({length:150/ms},(_,i)=>{
+        const g = proto.cloneNode(true) as SVGGElement;
+        const box=g.querySelector('rect')!, label=g.querySelector('text')!;
+        box.setAttribute('x',String(10+4*i*ms));
+        box.setAttribute('width',String(ms*4-1));
+        box.setAttribute('opacity',i%2?'0.055':'0.14');
+        label.setAttribute('x',String(10+(4*i+2)*ms));
+        label.textContent=String(events.filter(t=>Math.floor(t/ms)===i).length);
+        return g;
+      });
+      bins.replaceChildren(...parts);
+    };
+    selector.onchange=update;
+    selector.parentElement!.hidden=false;
+    update();
+  }
+</script>
+<style>
+  .signal-study{margin:22px 0;padding:15px 0;border-block:1px solid var(--rule);container-type:inline-size}
+  .signal-head,.signal-head label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}
+  .signal-head label[hidden]{display:none}
+  select{padding:5px 8px;font:inherit;background:var(--paper);color:var(--text);border:1px solid var(--rule);border-radius:0}
+  svg{display:block;width:100%;margin:12px 0}
+  figcaption{font:italic 15px/1.44 var(--font-body);color:var(--muted)}
+  dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0;border-block:1px solid var(--border);padding:12px 0}
+  dt{font-size:15px}
+  dd{font:400 clamp(25px,5cqi,36px)/1.2 var(--font-heading);margin:5px 0 0}
+  p{font:16px/1.5 var(--font-body);margin:.55em 0}
+  @container(max-width:440px){dl{display:block}dl div{display:flex;align-items:center;justify-content:space-between}}
+</style>

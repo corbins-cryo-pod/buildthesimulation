@@ -2,12 +2,12 @@
 title: "Neuralink N1 (flexible-thread implant)"
 order: 2
 pubDate: 2026-02-03
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 device_id: "BTSD-0002"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-07
-description: "Neuralink’s fully implanted, wireless intracortical BCI, with a 3D reference for the documented 2024 N1 configuration: 64 flexible threads and 1,024 sites."
+last_updated: 2026-12-27
+description: "Explore the Neuralink N1 implant in 3D, compare two 1,024-site layouts and follow the flexible electrodes from wafer fabrication through R1 placement to wireless decoding."
 modality: "Intracortical"
 successRank: 4
 website: "https://neuralink.com/"
@@ -20,39 +20,21 @@ tags: ["intracortical", "Neuralink", "wireless"]
 draft: false
 ---
 
-# Neuralink N1 Implant
+## N1 reference specifications
 
-N1 combines independently placed flexible electrode threads with a skull-mounted enclosure containing electronics, a rechargeable battery and wireless telemetry. The R1 robot inserts the threads; an external application decodes the recorded activity into computer actions. [1]
+The [downloadable model](#n1-model-files) follows the **2024 PRIME description**. Its 64 ribbons each carry 16 contacts at 200 µm pitch. The [UK comparison](#thread-atlas) is a separate layout. The earlier wired rat implant appears in the two historical gallery figures.
 
-### Which N1 is modeled?
+### Geometry and export conventions
 
-This is the **64-thread, 16-sites-per-thread configuration described in 2024**, totaling 1,024 physical sites. [1, 2] The dated name matters: UCLH’s July 2025 GB-PRIME description instead specifies **128 threads with 8 electrodes each**. [3] Both total 1,024 sites, but they have different physical layouts. The newer description is linked for comparison and is not silently folded into the 2024 model.
-
-### Geometry and evidence
-
-| Parameter | Evidence for the selected revision | Treatment in the model |
+| Parameter | Evidence for the 2024 version | Model convention |
 | --- | --- | --- |
-| Threads / electrodes | 64 / 1,024 [1] | 64 separately drawn ribbons, 16 sites each |
-| Along-thread site pitch | 200 µm, reported by DJ Seo in 2024 [2] | 200 µm center to center |
-| Thread width | 16–84 µm in the same interview [2] | Linear taper between those limits; progression is illustrative |
-| Thread thickness | Two 2 µm polymer layers and a 0.4 µm metal stack [2] | 4.4 µm total derived from the described stack |
-| Enclosure | Approximately quarter-sized and 9 mm thick [2] | Nominal 24 mm diameter × 9 mm thickness |
-| Contact shape and exposed area |  | 12 × 20 µm visual markers; exposed area is exported as unknown |
-| Thread placement | Independently placed by the surgical robot [1] | Unfurled display fan, not a cortical insertion map |
+| Housing | Approximately the diameter of a US quarter and 9 mm thick [2] | Nominal 24 mm diameter × 9 mm thickness |
+| Ribbon | Width of 16–84 µm [2] | Linear taper between the stated limits |
+| Thickness | Two 2 µm polymer layers around 400 nm of metal [2] | Nominal 4.4 µm through a trace |
+| Exposed site | Contact shape and area unconfirmed | 12 × 20 µm visual markers, area left unknown |
+| Placement | Independently inserted [1] | Unfurled fan with illustrative length, bends, spacing and trim |
 
-### Using the 3D reference
-
-The model shows the enclosure envelope and all 64 flexible ribbons in a schematic unfurled pose. **Thread detail** shows a terminal recording section; **Contact detail** reveals the tiny site markers. Both change the camera only. Gold is a visual highlight, not a claim about the exposed contact’s actual appearance.
-
-Fan length, thread-to-thread spacing, bends, taper progression and enclosure trim are reconstruction choices. Internal chips, the charging coil, surgical insertion loops and individual metal traces are omitted. ClinicalTrials.gov describes the N1 as a skull-mounted, wireless, rechargeable implant [4], so a coil exists, but no cited source gives its size or position and none is drawn. No patient-specific trajectory or cortical insertion depth is encoded in this display pose.
-
-JSON exports use millimeters and identify both thread and site index. Each physical site has a unique geometric ID; acquisition channel assignments and contact areas stay null. GLB uses meters and includes the full assembly even when viewing contacts only. Transforming the display fan into an implanted configuration requires independently specified trajectories and a validated electrical model.
-
-### Interface and operation
-
-The engineering interview describes a polyimide-insulated thin-film metal stack and iridium-oxide recording sites, with electrodes distributed along the thread rather than only at its endpoint. It also discusses stimulation capability; that does not establish clinical efficacy or stimulation limits for this geometric model. [2]
-
-Inductive charging and wireless data allow the implant to operate without a percutaneous connector. [1] The relevant human programs are investigational studies. UCLH describes the GB-PRIME study as evaluating safety and functionality, with an initial study period and longer follow-up. [3]
+In **Models and reference visualizations**, Thread detail and Contact detail move the camera. The JSON export uses millimeters with a geometric identifier for each site. Contact areas and acquisition assignments remain null. The GLB uses meters. Its geometry represents the housing envelope and array. The [exploded illustration](#implant-assembly) is separate. Neither view specifies a participant’s insertion trajectory.
 
 ## Identity
 
@@ -61,12 +43,12 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | Device | N1 implant, flexible-thread intracortical BCI |
 | Manufacturer | Neuralink |
 | Interface class | Intracortical, penetrating flexible threads |
-| Origin | Neuralink; first human participant reported in company updates from 2024 [1] |
-| First demonstrated | 2024 company update for the 64-thread, 16-site description [1, 2]; the July 2025 UCLH description gives 128 threads of 8 electrodes [3] |
-| First human implant | First PRIME participant reported in company updates beginning 2024 [1] |
-| Species studied | Human (investigational) and preclinical animals; preclinical detail not reported here |
-| Regulatory status | Investigational: PRIME (NCT06429735) [4] and GB-PRIME [3]; not commercially approved |
-| Function | Recording; stimulation capability discussed in the engineering interview [2] |
+| Origin | US. The company first reported a human implantation in 2024 [1]. |
+| First demonstrated | The 2019 [wired platform](https://www.jmir.org/2019/10/e16194/) predates the 2024 human N1 configuration [1, 2]. |
+| First human implant | January 2024, first PRIME participant [5] |
+| Species studied | Humans in investigational studies [4, 7] and preclinical animals [6] |
+| Regulatory status | Investigational. The FDA authorized the LINK pivotal study [7]. Commercial approval has yet to be established. |
+| Function | Recording for device control. Seo also describes stimulation-capable electronics [2]. |
 | Target tissue | Motor cortex in the reported human program |
 
 ## Geometry and architecture
@@ -74,16 +56,16 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Penetrating flexible polymer threads with a skull-mounted enclosure |
-| Array layout | 64 threads x 16 sites (2024 description) [1, 2]; the 128 x 8 variant is documented separately [3] |
-| Electrode count | 1,024 physical sites in both descriptions [1, 3]. For the 2024 64-thread version, the engineers describe sampling all 1,024; this is not usable-channel yield. [N1 engineers, 05:21:07](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/) |
+| Array layout | 64 threads × 16 sites in 2024 [1, 2]. UCLH describes 128 × 8 for GB-PRIME [3]. |
+| Electrode count | 1,024 physical sites in both descriptions [1, 3]. Simultaneous sampling of 1,024 channels in the 2024 description [2] does not guarantee usable signals from every site. |
 | Pitch | 200 µm along the thread, per the 2024 interview [2] |
-| Electrode lengths | Thread reach and insertion depth are patient-specific and not published |
-| Shank width and thickness | 16-84 µm width; thickness about 4.4 µm derived from two 2 µm polymer layers and a 0.4 µm metal stack [2] |
+| Electrode lengths | The active center-to-center span is 3.0 mm in the 2024 layout. Total reach and implanted depth are separate quantities. |
+| Shank width and thickness | 16–84 µm wide. The described layer thicknesses total 4.4 µm [2]. |
 | Tip and exposed site geometry | Contact shape and exposed area not reported; model markers are illustrative |
 | Contact coating | Iridium oxide recording sites on a thin-film metal stack [2] |
 | Insulation | Polyimide over a thin-film metal stack [2] |
-| Insertion method | R1 surgical robot with a needle that grasps, inserts and releases threads [1]; company page describes five cameras and an OCT system |
-| Anchoring and fixation | Skull-mounted enclosure [1, 4]; thread anchoring in tissue not reported |
+| Insertion method | R1 robotic needle engagement and release [1]. The [technology page](https://neuralink.com/technology/) describes five camera systems and optical coherence tomography. |
+| Anchoring and fixation | Skull-mounted enclosure [1, 4]. The company reported investigating mechanical retention features for the threads in 2026 [5]. |
 
 ## Electrode and channel physics
 
@@ -91,26 +73,26 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | --- | --- |
 | Exposed site area | Exported as unknown |
 | Electrode material | Iridium-oxide recording sites on a thin-film metal stack [2] |
-| Impedance (with measurement frequency) |  |
-| Noise floor or SNR |  |
-| Recording modality | Recording of neural activity near neurons to detect action potentials per the company page; bands not reported |
+| Impedance (with measurement frequency) | A current N1 distribution at a stated frequency was unavailable. The gallery impedance graph comes from the 2019 research platform. |
+| Noise floor or SNR | A device-level value with measurement bandwidth was unavailable for this revision. |
+| Recording modality | Extracellular voltages with on-board event detection and counting [2, 8] |
 | Sampling rate |  |
 | Stimulation capability | Discussed publicly [2]; parameters and limits not reported |
-| Charge injection limit |  |
-| Reference and ground |  |
+| Charge injection limit | No validated charge density limit identified for the modeled contact geometry. |
+| Reference and ground | The clinical reference configuration remains unspecified in these sources. |
 
 ## Tissue interface and bioresponse
 
 | Field | Value and source scope |
 | --- | --- |
 | Target tissue | Cerebral cortex |
-| Insertion trauma and BBB disruption | Threads are placed to avoid vasculature per company descriptions [1]; quantitative trauma data not reported |
-| Vascular disruption risk | Threads placed to avoid vasculature per company descriptions [1]; quantitative data not reported |
-| Micromotion sensitivity | Flexible threads are designed to move with tissue [1]; independent quantitative data not reported |
+| Insertion trauma and BBB disruption | The manufacturer reports preclinical histology [6]. Quantitative blood–brain barrier disruption in humans remains unresolved. |
+| Vascular disruption risk | The [transdural demonstration](https://www.youtube.com/watch?v=F8p2MamNBgE&t=185s) shows vascular imaging for trajectory selection. The film gives no injury rate. |
+| Micromotion sensitivity | Flexible threads can bend relative to the skull. Retraction affected the first participant’s signals [5]. |
 | Gliosis and encapsulation |  |
 | Neuron loss near sites |  |
 | Foreign-body response mitigation | Flexible threads aim to limit tissue disturbance; the manufacturer provides separate preclinical histology, not human neuron-survival data. [preclinical tissue assessment, Figs. 4–6](https://neuralink.com/updates/building-safe-implantable-devices/) |
-| Typical failure modes | Thread retraction after implantation was reported for the first participant in company updates [1] |
+| Typical failure modes | Thread retraction was reported in the first participant [5]. No frequency distribution of failure mechanisms is available here. |
 
 ## System architecture
 
@@ -118,12 +100,12 @@ Inductive charging and wireless data allow the implant to operate without a perc
 | --- | --- |
 | Onboard electronics | Enclosure contains electronics for recording, processing and wireless telemetry; custom low-power chips per the company page [1] |
 | Data path | Wireless to the Neuralink Application, which decodes the data stream into actions; no percutaneous connector [1] |
-| Telemetry bandwidth |  |
+| Telemetry bandwidth | About 200 Mbit/s of internal raw data [2]. Clinical radio throughput is undisclosed. |
 | Sampling rate |  |
-| Power | Small rechargeable battery charged wirelessly with an inductive charger [1, 4] |
-| Thermal management |  |
-| Packaging and hermeticity | Hermetically sealed biocompatible enclosure per the company page; hermeticity specifications not reported |
-| MRI compatibility |  |
+| Power | Rechargeable lithium-ion cell with inductive charging [2]. [Telepathy FAQ](https://neuralink.com/trials/device-control/) reports about four hours per charge, with operation possible during charging. |
+| Thermal management | Ferrite shields the battery can from the charging field [2]. Tissue temperature rise is unspecified here. |
+| Packaging and hermeticity | Seo identifies PCTFE [2]. Neuralink describes a sealed enclosure. Leak rate and production feedthrough geometry remain unresolved. |
+| MRI compatibility | This review establishes no MRI safety classification or scan conditions. |
 | Surgical complexity | R1 robot insertion with skull-mounted enclosure placement [1] |
 | Output connectors | No percutaneous connector [1]; the 2024 engineering interview identifies Bluetooth for transmitting processed data. [N1 engineers, 05:21:07](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/) |
 
@@ -131,11 +113,11 @@ Inductive charging and wireless data allow the implant to operate without a perc
 
 | Field | Value and source scope |
 | --- | --- |
-| Acute yield |  |
-| Chronic yield | Company reports cursor and device control in study participants [1]; independent datasets not reported |
-| Stability over time | Thread retraction affected early recordings in the first participant [1]; long-term stability not reported |
+| Acute yield | The site count gives no per-participant proportion of channels with usable signals at first recording. |
+| Chronic yield | The company reports improved signal quality in 18 of 20 subsequent participants [5]. It provides no corresponding percentage of channels retained. |
+| Stability over time | Signal loss and recovered cursor performance can coexist. See the [first participant report](https://neuralink.com/updates/prime-study-progress-update-user-experience/). |
 | Longevity | Battery and packaging lifetime not publicly specified |
-| Revision and explant experience |  |
+| Revision and explant experience | No comprehensive revision or explant rate established in the sources below. |
 | Adverse events | No independently audited rates |
 | Notable demonstrations | Company-reported cursor control and computer use by study participants [1] |
 
@@ -143,12 +125,12 @@ Inductive charging and wireless data allow the implant to operate without a perc
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | PRIME and GB-PRIME investigational studies; company-reported participant counts change over time and are not pinned here |
-| Preclinical cohort | Preclinical cohort details not reported here |
+| Human subjects | Neuralink reported [over 30 feasibility participants in November 2026](https://neuralink.com/updates/neuralink-receives-fda-approval-to-launch-link-pivotal-study/). See the [clinical timeline](/companies/01-neuralink-company-brief/#clinical-progress). |
+| Preclinical cohort | The manufacturer presents six-month preclinical tissue sections [6]. A representative section cannot establish a cohort outcome. |
 | Follow-up duration | Initial study period with longer follow-up per UCLH [3] |
-| Indications | Severe motor impairment and paralysis |
-| Trials and registries | NCT06429735 (PRIME) [4]; GB-PRIME [3] |
-| Primary outcomes | Safety and functionality [3, 4] |
+| Indications | Motor impairment from spinal cord injury or ALS in PRIME [4]. The LINK pivotal study focuses on ALS [7]. |
+| Trials and registries | [PRIME](https://clinicaltrials.gov/study/NCT06429735), [GB-PRIME](https://clinicaltrials.gov/study/NCT07127172), [PRIME2](https://clinicaltrials.gov/study/NCT07929792) and [LINK](https://clinicaltrials.gov/study/NCT07990801) |
+| Primary outcomes | PRIME tracks device and procedure safety [4]. LINK assesses digital task performance and serious adverse device effects through day 90 [7]. |
 | Key limitations | Evidence is largely company statements and interviews; peer-reviewed human data remain sparse |
 
 ## Engineering tradeoffs
@@ -161,9 +143,11 @@ Inductive charging and wireless data allow the implant to operate without a perc
 
 ## References
 
-1. [Neuralink — PRIME Study Progress Update; April 12, 2024](https://neuralink.com/updates/prime-study-progress-update/). Includes the manufacturer’s [exploded N1 reference image](https://cdn.buttercms.com/HsyAIkHURhOFMwmjO16q).
+1. [Neuralink — PRIME Study Progress Update, April 12, 2024](https://neuralink.com/updates/prime-study-progress-update/). Includes the manufacturer’s [exploded N1 reference image](https://content.neuralink.com/images/updates/prime-study-progress-update/n1-implant-exploded.webp).
 2. [DJ Seo — Neuralink engineering interview, Lex Fridman podcast #438 (2024)](https://lexfridman.com/elon-musk-and-neuralink-team-transcript/). See 02:03:33 for electrode layout, 02:07:03 for enclosure, 02:08:58 for width and 02:12:48 for the layer stack. These are public engineering descriptions, not released fabrication drawings.
-3. [UCLH — GB-PRIME study description; July 31, 2025](https://www.uclh.nhs.uk/news/uclh-evaluate-safety-and-functionality-neuralinks-brain-computer-interface-bci-technology). Documents a separate 128 × 8 arrangement and investigational study status.
+3. [UCLH — GB-PRIME study description, July 31, 2025](https://www.uclh.nhs.uk/news/uclh-evaluate-safety-and-functionality-neuralinks-brain-computer-interface-bci-technology). Documents a separate 128 × 8 arrangement and investigational study status.
 4. [ClinicalTrials.gov NCT06429735 — PRIME study](https://clinicaltrials.gov/study/NCT06429735). Describes the N1 Implant as skull-mounted, wireless and rechargeable.
-
-The company technology page ([neuralink.com/technology](https://neuralink.com/technology/)) describes a hermetically sealed biocompatible enclosure, a battery charged wirelessly by an inductive charger, custom low-power chips, and a surgical robot with five camera systems, an optical coherence tomography system and a needle that grasps, inserts and releases threads. Third-party device databases give figures such as a coin-sized 23 x 18 x 2 mm body and 200 Mbps raw data; those are not confirmed by Neuralink in the reviewed sources and are not used here.
+5. [Neuralink, Two Years of Telepathy, January 28, 2026](https://neuralink.com/updates/two-years-of-telepathy/). Participant history, retraction and proposed retention changes.
+6. [Neuralink, Building Safe Implantable Devices, May 2, 2025](https://neuralink.com/updates/building-safe-implantable-devices/). Figures 1, 2 and 4–6 show package scale, thread dimensions and the preclinical tissue response.
+7. [LINK trial record](https://clinicaltrials.gov/study/NCT07990801) and [first pivotal surgery announcement](https://neuralink.com/updates/neuralink-completes-first-surgery-of-link-pivotal-study/), December 23, 2026.
+8. [Neuralink Overview, Fall 2025](https://www.youtube.com/watch?v=QJdgHXyJh7M&t=760s). Package diagram, recording electronics and signal processing.

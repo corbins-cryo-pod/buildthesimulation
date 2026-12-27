@@ -1,0 +1,111 @@
+---
+const layouts = [
+  { name: "PRIME · 2024", threads: 64, sites: 16, detail: "DJ Seo describes a 200 µm pitch. The 15 intervals between the first and last contact centers span 3.0 mm.", url: "https://www.youtube.com/watch?v=Kbk9BiPhm7o&t=7413s", credit:"Engineering interview" },
+  { name: "GB-PRIME · 2025", threads: 128, sites: 8, detail: "UCLH describes twice as many threads with half as many contacts per thread. Its announcement gives no pitch. The length of this contact field remains unknown.", url:"https://www.uclh.nhs.uk/news/uclh-evaluate-safety-and-functionality-neuralinks-brain-computer-interface-bci-technology", credit:"Hospital description" },
+  { name: "Wired · 2019", threads: 96, sites: 32, detail: "The largest research array in the paper used 96 threads. Multiple layouts were fabricated. A USB-C connection carried broadband data off the research package.",url:"https://www.jmir.org/2019/10/e16194/",credit:"JMIR paper" },
+];
+---
+<div class="n-loom">
+  <div class="layouts" role="group" aria-label="Array design" hidden>
+    {layouts.map((layout,i) => <button type="button" aria-pressed={i===0}>{layout.name}</button>)}
+  </div>
+  {layouts.map((layout,i) => <div class="array-plate" data-threads={layout.threads} data-sites={layout.sites}>
+    <div class="byline">{layout.name}</div>
+    <div class="total">{layout.threads} threads × {layout.sites} sites = <b>{(layout.threads*layout.sites).toLocaleString('en-US')} electrodes</b></div>
+    <canvas width="1540" height="680" aria-label={layout.name+' contact map. Each vertical line represents one thread and each dot a physical site.'} role="img" hidden></canvas>
+    <div class="track" hidden>
+      <label>Thread <output>1</output> of {layout.threads}<input type="range" min="1" max={layout.threads} value="1" aria-label={'Highlight a thread in '+layout.name} /></label>
+      <p class="ids" aria-live="polite"></p>
+    </div>
+    <p>{layout.detail} <a href={layout.url}>{layout.credit} ↗</a></p>
+  </div>)}
+  <div class="legend">Each column is one thread. Each dot is one contact. The rows show contact order, with uniform spacing for comparison. The highlighted numbers index this drawing only. The implant’s wiring map is unpublished.</div>
+</div>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.n-loom')) {
+    const panels = root.querySelectorAll<HTMLElement>('.array-plate');
+    const buttons = root.querySelectorAll('button');
+    const redraw: (() => void)[] = [];
+    panels.forEach((panel, i) => {
+      const canvas = panel.querySelector('canvas')!;
+      const ctx = canvas.getContext('2d');
+      const slider = panel.querySelector('input')!;
+      const n = Number(panel.dataset.threads), sites = Number(panel.dataset.sites);
+      const draw = () => {
+        const id = Number(slider.value);
+        panel.querySelector('output')!.value = String(id);
+        panel.querySelector('.ids')!.textContent = 'Contacts '+((id-1)*sites+1)+'–'+id*sites;
+        if (!ctx || panel.hidden) return;
+        const width = canvas.clientWidth, height = canvas.clientHeight;
+        const ratio = Math.max(2, window.devicePixelRatio);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        ctx.scale(ratio,ratio);
+        const dx = (width-10)/n, dy=(height-40)/(sites-1);
+        const ink = getComputedStyle(panel).color;
+        const accent = getComputedStyle(panel).getPropertyValue('--weft').trim();
+        ctx.clearRect(0,0,width,height);
+        for(let thread=1;thread<=n;thread++){
+          const x = 5+(thread-.5)*dx;
+          const lit = thread===id;
+          ctx.fillStyle = lit ? accent : ink;
+          ctx.globalAlpha=lit ? .85 : .36;
+          const w=lit?Math.min(dx*.6,3.5):.7;
+          ctx.fillRect(x-w/2,6,w,height-24);
+          ctx.globalAlpha=lit?1:.72;
+          for(let k=0;k<sites;k++){
+            ctx.beginPath();
+            ctx.arc(x,22+k*dy,Math.min(dx*.42,dy*.38,lit?4:2.25),0,Math.PI*2);
+            ctx.fill();
+          }
+          if(lit) {
+            ctx.beginPath();ctx.moveTo(x,9);ctx.lineTo(x-5,0);ctx.lineTo(x+5,0);ctx.fill();
+            ctx.fillRect(x-3,height-11,6,6);
+          }
+        }
+        ctx.globalAlpha=1;
+      };
+      redraw.push(draw);
+      slider.addEventListener('input',draw);
+      canvas.addEventListener('click',e=>{
+        slider.value = String(Math.floor((e.offsetX-5)*n/(canvas.clientWidth-10))+1);
+        draw();
+      });
+      panel.querySelector<HTMLElement>('.byline')!.hidden = true;
+      if(ctx) {
+        canvas.hidden = false;
+        panel.querySelector<HTMLElement>('.track')!.hidden = false;
+        new ResizeObserver(draw).observe(canvas);
+      }
+      buttons[i].onclick = () => {
+        panels.forEach((section,k) => {
+          section.hidden = i!==k;
+          buttons[k].setAttribute('aria-pressed',String(i===k));
+        });
+        draw();
+      };
+    });
+    root.querySelector<HTMLElement>('.layouts')!.hidden = false;
+    buttons[0].click();
+    new MutationObserver(()=>redraw.forEach(fn=>fn())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  }
+</script>
+<style>
+  .n-loom{--weft:#ae442f;container-type:inline-size;margin:22px 0;border-block:1px solid var(--rule);padding-bottom:14px}
+  :global([data-theme=dark]) .n-loom{--weft:#ff9777}
+  .n-loom [hidden]{display:none!important}
+  .layouts{display:flex;align-items:stretch;border-bottom:1px solid var(--rule)}
+  button{flex:1 1 0;border:none;background:none;color:var(--text);cursor:pointer;border-radius:0;padding:10px 4px;font:16px/1.35 var(--font-body)}
+  button[aria-pressed="true"],button:hover{color:var(--paper);background:var(--text)}
+  .total{font:400 clamp(25px,5cqi,37px)/1.1 var(--font-heading);margin:.55em 0;text-align:center;text-wrap:balance}
+  .total b{font-weight:400;color:var(--weft)}
+  canvas{display:block;width:100%;height:clamp(195px,39cqi,306px);cursor:crosshair}
+  .track,.track label{display:flex;align-items:center;gap:7px;font-size:16px;font-variant-numeric:tabular-nums}
+  .track{gap:18px;border-block:1px solid var(--border);padding:9px 0}
+  .track label{flex:1;white-space:nowrap}
+  .track input{accent-color:var(--weft);width:40px;flex:1;min-height:24px}
+  .track p{margin:0;color:var(--weft)}
+  .array-plate>p{font:17px/1.45 var(--font-body);margin:.7em 0}
+  .legend{color:var(--muted);font:italic 15px/1.42 var(--font-body)}
+  @container(max-width:470px){.track{display:block}.track p{font-size:15px}button{font-size:14px;text-wrap:balance}}
+</style>

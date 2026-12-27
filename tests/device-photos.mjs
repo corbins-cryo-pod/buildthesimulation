@@ -18,7 +18,7 @@ test('photo records match a visible device and include accessible captions and r
     assert.equal(new Set(views.map(view => view.src)).size, views.length, `${deviceId}: do not repeat the same image`);
     for (const photo of views) {
     for (const field of ['alt', 'kind', 'caption', 'credit', 'sourceLabel', 'license', 'changes']) assert(photo[field]?.trim(), `${deviceId}: missing ${field}`);
-    assert(['Photograph', 'Optical micrograph', 'Electron micrograph', 'Source figure'].includes(photo.kind), `${deviceId}: identify the image accurately`);
+    assert(['Photograph', 'Optical micrograph', 'Electron micrograph', 'Source figure', 'Engineering illustration'].includes(photo.kind), `${deviceId}: identify the image accurately`);
     for (const field of ['sourceUrl', 'sourceAssetUrl', 'licenseUrl']) assert.equal(new URL(photo[field]).protocol, 'https:', `${deviceId}: ${field}`);
     assert(photo.width > 0 && photo.height > 0);
     const pixels = await sharp(`public${photo.src}`).removeAlpha().toColourspace('srgb').raw().toBuffer();
@@ -128,4 +128,17 @@ test('photo viewer supports keyboard dismissal, focus return and no-JS fallback'
   assert(component.includes('opener.focus'));
   assert(component.includes('prefers-reduced-motion: reduce'));
   assert(component.includes('Image credit &amp; source'));
+});
+
+test('N1 illustration is independent and the original research figures remain intact', () => {
+  const [model, probes, implantation] = getDevicePhotos('BTSD-0002');
+  assert.equal(model.kind, 'Engineering illustration');
+  assert.equal(model.rightsStatus, 'original');
+  assert.match(model.versionNote, /reconstruction.*64-thread/i);
+  assert.equal(createHash('sha256').update(fs.readFileSync('public' + model.src)).digest('hex'), model.sourceSha256);
+  assert.deepEqual([probes, implantation].map(view => view.sourceExtraction.figure), [1, 6]);
+  for (const historical of [probes, implantation]) {
+    assert.equal(historical.preserveSource, true);
+    assert.match(historical.versionNote, /2019 wired/);
+  }
 });
