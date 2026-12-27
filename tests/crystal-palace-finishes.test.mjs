@@ -7,7 +7,6 @@ import { createPalaceFinishes } from '../src/lib/crystal-palace/palace-finishes.
 import { createIronworkFinish } from '../src/lib/crystal-palace/palace-ironwork.js';
 import { applyFloorLighting } from '../src/lib/crystal-palace/floor-lighting.js';
 import { applyPalaceParquet } from '../src/lib/crystal-palace/palace-parquet.js';
-import { galleryY } from '../src/lib/crystal-palace/atrium-gallery.js';
 
 function compile(material) {
   const shader = {...ShaderLib.standard, uniforms:{}};
@@ -66,7 +65,7 @@ test('materials retain their existing artwork, shader hooks and transform handli
   finishes.dispose();
 });
 
-test('cleanroom coating, gallery walking surface and stair relief stay separate', () => {
+test('cleanroom coating, outer balcony and glass stay separate', () => {
   const root = new Group(), contact = new Texture(), wood = new Texture();
   const add = (name, label='') => {
     const object = new Mesh(new BoxGeometry(), new MeshStandardMaterial({name}));
@@ -75,8 +74,7 @@ test('cleanroom coating, gallery walking surface and stair relief stay separate'
     return object.material;
   };
   const lab = add('Ground & lab • solid');
-  const deck = add('Atrium gallery walking surface');
-  const tread = add('', 'Atrium gallery · tread');
+  const deck = add('Near / Gallery / Wood');
   const glass = add('Enclosure | low-iron partition glass');
   const setFinish = createIronworkFinish(root);
   applyFloorLighting(root, contact);
@@ -85,13 +83,11 @@ test('cleanroom coating, gallery walking surface and stair relief stay separate'
   assert.equal(cleanroom.uniforms.floorContact.value, contact);
   assert.match(cleanroom.fragmentShader, /abs\(vFinishPosition.y\) < 0.005/);
   assert.equal(cleanroom.uniforms.palaceParquet, undefined);
-  assert.equal(parquet.uniforms.parquetLevel.value, galleryY);
+  assert.equal(parquet.uniforms.parquetLevel.value, 9.4);
   assert.equal(parquet.uniforms.palaceParquet.value, wood);
   assert.match(parquet.fragmentShader, /textureGrad\(palaceParquet/);
-  for (const surface of [tread, glass]) {
-    assert.equal(compile(surface).uniforms.palaceFinish, undefined);
-    assert.equal(compile(surface).uniforms.palaceParquet, undefined);
-  }
+  assert.equal(compile(glass).uniforms.palaceFinish, undefined);
+  assert.equal(compile(glass).uniforms.palaceParquet, undefined);
   setFinish.dispose();
   wood.dispose();
 });

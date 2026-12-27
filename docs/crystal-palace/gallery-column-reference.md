@@ -1,5 +1,7 @@
 # Gallery column reference — Downes, Plate VIII
 
+This note documents the former central gallery. The laboratory now retains only the original perimeter balcony.
+
 Source: Charles Downes, *The Building Erected in Hyde Park for the Great Exhibition of the Works of Industry of All Nations, 1851* (John Weale, 1852), Plate VIII, figs. 1–2 and 12–13, from the working drawings of Fox, Henderson & Co. ETH-Bibliothek Zürich, Rar 9275, [digitized edition](https://doi.org/10.3931/e-rara-7435). Cross-check: [Historic England, listed surviving column](https://historicengland.org.uk/listing/the-list/list-entry/1470528).
 
 The source plate and its enlarged pillar reference were inspected. The gallery variant uses four flat sides alternating with curved corners around a circular bore, an octagonal socket band with top at 4 ft 9 in (1.4478 m), and upper paired octagonal connecting flanges with four fasteners. The collar is proportioned from the approximately 9 3/8 in socket and 8 in shaft shown on the enlarged figure. The foundation shoulders are below finished floor level.

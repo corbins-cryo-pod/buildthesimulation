@@ -15,18 +15,12 @@ export function createIronworkFinish(architecture) {
     if (/^Ground & lab .*solid$/i.test(material.name)) finishes.apply(material, 'resin');
     let charcoal;
     if (/^(Near|Far|Fixed) \/ .+ \/ Joinery$/.test(material.name)) charcoal = 0x44494d;
-    else if (/^(Near|Far) \/ Gallery \/ Soffit$/.test(material.name) || mesh.name === 'Atrium gallery · enamel') charcoal = 0x393e41;
-    else if (mesh.name === 'Atrium gallery · edge') charcoal = 0x494e51;
-    else if (mesh.name === 'Atrium gallery · tread') charcoal = 0x53595b;
+    else if (/^(Near|Far) \/ Gallery \/ Soffit$/.test(material.name)) charcoal = 0x393e41;
     else if (material.name === 'Vault | graphite-green baked enamel') charcoal = 0x393e41;
     else return;
-    if (mesh.name !== 'Atrium gallery · tread') {
-      // Leave the anti-slip tread relief intact. Retain the moulding's
-      // original vertex colours underneath the optional coat of paint.
-      material.metalness = Math.max(material.metalness, .23);
-      material.roughness = .41;
-      finishes.apply(material, 'iron');
-    }
+    material.metalness = Math.max(material.metalness, .23);
+    material.roughness = .41;
+    finishes.apply(material, 'iron');
     surfaces.set(material, {original:material.color.clone(), charcoal});
   });
   const setFinish = finish => {

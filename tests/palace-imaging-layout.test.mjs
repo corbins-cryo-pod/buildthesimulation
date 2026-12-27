@@ -11,18 +11,16 @@ import {createEquipmentTargets} from '../src/lib/crystal-palace/equipment-target
 import {hideLegacyBenchMeshes} from '../src/lib/crystal-palace/legacy-bench-removal.js';
 import {createApprovedPalaceLayout} from '../src/lib/crystal-palace/table-layout.js';
 import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js';
-import {planAtriumGallery} from '../src/lib/crystal-palace/atrium-gallery.js';
 import {createRoutes,drawRouteMap,pickMapStop} from '../src/lib/crystal-palace/culture/routes.js';
 import {imagingIds,isImaging} from '../src/lib/crystal-palace/imaging/layout.js';
 import {supported,overlaps} from '../src/lib/crystal-palace/foundry/layout.js';
 import {interfaceLayout,interfaceView} from '../src/lib/crystal-palace/interface/layout.js';
-import navigation from '../public/models/crystal-palace-vr/navigation.json' with {type:'json'};
+import layout from '../public/models/crystal-palace-vr/navigation.json' with {type:'json'};
 import footprints from '../public/models/crystal-palace-vr/equipment-footprints.json' with {type:'json'};
 import saved from '../src/lib/crystal-palace/approved-furniture-layout.json' with {type:'json'};
 import controls from '../src/lib/crystal-palace/control-viewpoints.json' with {type:'json'};
 
-const plan=createApprovedPalaceLayout(footprints,navigation,controls,saved);
-const layout={...navigation,atriumGallery:planAtriumGallery(navigation)};
+const plan=createApprovedPalaceLayout(footprints,layout,controls,saved);
 const rows=plan.revisedFootprints.stations;
 const nav=navigationFromData(layout,plan.sourceFootprints,plan,rows);
 const zone=id=>interfaceLayout(plan,nav,id);

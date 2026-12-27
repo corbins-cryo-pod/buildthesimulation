@@ -17,9 +17,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAtriumDoors } from './atrium-doors.js';
-import {galleryBay, planAtriumGallery} from './atrium-gallery.js';
 import {createIronworkFinish} from './palace-ironwork.js';
-import {installAtriumGallery} from './atrium-gallery-model.js';
+import {finishOuterBalcony} from './palace-balcony.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
 import { applyBenchContacts, applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { loadPalaceParquet, applyPalaceParquet } from './palace-parquet.js';
@@ -1706,7 +1705,7 @@ export default function initPalaceVR(root) {
       });
       if(closed){parquetTexture?.dispose();disposeModel(gltf.scene);return;}
       updateAtriumDoors = createAtriumDoors(gltf.scene);
-      installAtriumGallery(gltf.scene,roomLayout.atriumGallery,galleryBay,roomLayout.balconyY,parquetTexture);
+      finishOuterBalcony(gltf.scene,roomLayout.balconyY);
       setIronworkFinish = createIronworkFinish(gltf.scene);
       setIronworkFinish(settings.finish);
     }
@@ -1823,8 +1822,7 @@ export default function initPalaceVR(root) {
         revisedStationRows=benches.revisedFootprints.stations;
         installedPlan=benches;installedWalls=layout.walls;
         const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
-        const atriumGallery=planAtriumGallery(layout);
-        const revisedLayout={...layout,atriumGallery,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView,...atriumGallery.locations]};
+        const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
         roomLayout=revisedLayout;
         const fixedFurniture=benches.sourceFootprints;
         const preliminaryNavigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);

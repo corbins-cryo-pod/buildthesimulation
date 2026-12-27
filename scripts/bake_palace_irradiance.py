@@ -4,8 +4,8 @@ blender -b --factory-startup -t 3 --python-exit-code 1 -P scripts/bake_palace_ir
 
 All coordinates use the Three.js basis (+Y up). Bake only secondary diffuse
 transport from the fixed shell. Movable objects, clear panes, bench lights and
-direct lighting are deliberately excluded. Node decodes the shipped GLB and
-reconstructs the procedural gallery, retaining the same instancing as the app.
+direct lighting are deliberately excluded. Node decodes the shipped GLB with
+the same outer balcony finish and instancing as the app.
 """
 import base64
 import json

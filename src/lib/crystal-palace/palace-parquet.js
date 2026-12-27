@@ -1,6 +1,5 @@
 import { TextureLoader, RepeatWrapping, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter } from 'three';
 import { createPalaceFinishes } from './palace-finishes.js';
-import { galleryY } from './atrium-gallery.js';
 
 // Three square panels per 1.8 m repeat. All levels share the same photo;
 // use world metres rather than the original baked plank UVs.
@@ -28,7 +27,7 @@ vParquetWorld=(modelMatrix*parquetPosition).xyz;`;
 
 // Do not replace the shared balcony material wholesale: its handrails use
 // the same wood. Restrict the new finish to horizontal faces at deck height.
-// Concrete, stairs, ironwork, soffits, furniture and the outdoor deck are
+// Concrete, ironwork, soffits, furniture and the outdoor deck are
 // excluded. Chain the existing floor-contact shader rather than discarding it.
 export function applyPalaceParquet(root,texture,groundY=0,balconyY=9.4) {
   const surfaces=new Map();
@@ -37,8 +36,7 @@ export function applyPalaceParquet(root,texture,groundY=0,balconyY=9.4) {
     for(const material of [].concat(mesh.material)){
       if(!material?.isMeshStandardMaterial)continue;
       const name=material.name||'';
-      if(name==='Atrium gallery walking surface')surfaces.set(material,galleryY);
-      else if(/^(Near|Far) \/ Gallery \/ Wood$/.test(name))surfaces.set(material,balconyY);
+      if(/^(Near|Far) \/ Gallery \/ Wood$/.test(name))surfaces.set(material,balconyY);
       else if(/parquet/i.test(name)&&!/concrete|stair|rail|soffit|gallery|exterior/i.test(name))surfaces.set(material,groundY);
     }
   });

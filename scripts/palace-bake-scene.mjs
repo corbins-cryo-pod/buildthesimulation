@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Texture, Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { planAtriumGallery, galleryBay } from '../src/lib/crystal-palace/atrium-gallery.js';
-import { installAtriumGallery } from '../src/lib/crystal-palace/atrium-gallery-model.js';
+import { finishOuterBalcony } from '../src/lib/crystal-palace/palace-balcony.js';
 import { fixtures } from '../src/lib/crystal-palace/palace-fixtures.js';
 
 const base = new URL('../public/models/crystal-palace-vr/', import.meta.url);
@@ -14,7 +13,7 @@ const layout = JSON.parse(readFileSync(new URL('navigation.json', base)));
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 loader.register(() => ({ name: 'geometry-only', loadTexture: async () => new Texture() }));
 const {scene} = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-installAtriumGallery(scene, planAtriumGallery(layout), galleryBay, layout.balconyY);
+finishOuterBalcony(scene, layout.balconyY);
 scene.updateMatrixWorld(true);
 
 const objects = [];
