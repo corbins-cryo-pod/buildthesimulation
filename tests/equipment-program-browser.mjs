@@ -41,7 +41,7 @@ test('built directory retains all stations and original prototypes, actual GLBs,
   const artifactDir=process.env.EQUIPMENT_QA_DIR||profile;mkdirSync(artifactDir,{recursive:true});
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader',
     '--disable-background-networking','--remote-debugging-port='+debug,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
-  let socket;const errors=[],network=[];
+  let socket,diagnosticSnapshot,screenshot;const errors=[],network=[],consoleMessages=[];
   try{
     const target=await wait(async()=>{const t=await(await fetch('http://127.0.0.1:'+debug+'/json')).json();return t.find(x=>x.type==='page');});
     socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((yes,no)=>{socket.addEventListener('open',yes,{once:true});socket.addEventListener('error',no,{once:true});});
@@ -49,6 +49,7 @@ test('built directory retains all stations and original prototypes, actual GLBs,
       const m=JSON.parse(data);
       if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}
       else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text+' '+(m.params.exceptionDetails.exception?.description??''));
+      else if(m.method==='Runtime.consoleAPICalled'&&['warning','error'].includes(m.params.type))consoleMessages.push({type:m.params.type,args:m.params.args.map(a=>a.value??a.description??a.type)});
       else if(m.method==='Network.responseReceived')network.push({url:m.params.response.url,status:m.params.response.status});
     });
     const command=(method,params={})=>new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});socket.send(JSON.stringify({id:i,method,params}));});
@@ -61,8 +62,16 @@ test('built directory retains all stations and original prototypes, actual GLBs,
     const expectedCount=async n=>{await wait(async()=>await count()===n);assert.equal(await count(),n);};
     const filter=async(name,value)=>evaluate('(()=>{const e=document.querySelector('+JSON.stringify('[name="'+name+'"]')+');e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
     const clear=async()=>{await evaluate('document.querySelector("#program-filter").reset();true');await expectedCount(expected);};
-    const key=async(key,code,virtualKey)=>{for(const type of ['keyDown','keyUp'])await command('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});};
+    // CDP printable/control characters require an explicit text-bearing keyDown.
+    // A textless Enter can reach onkeydown without invoking native button activation.
+    const key=async(key,code,virtualKey,text='')=>{
+      const common={key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey};
+      await command('Input.dispatchKeyEvent',{...common,type:text?'keyDown':'rawKeyDown',...(text?{text,unmodifiedText:text}:{})});
+      await command('Input.dispatchKeyEvent',{...common,type:'keyUp'});
+    };
     const shot=async name=>{const result=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});assert.ok(result.data.length>10000);writeFileSync(join(artifactDir,name),Buffer.from(result.data,'base64'));};
+    screenshot=shot;
+    diagnosticSnapshot=()=>evaluate('(()=>({url:location.href,active:{id:document.activeElement?.id,name:document.activeElement?.name,station:document.activeElement?.dataset?.previewId},hidden:document.querySelector("#program-preview")?.hidden,plates:document.querySelector("#preview-plates")?.textContent,caption:document.querySelector("#preview-caption")?.textContent,deletions:window.__equipmentDeletes,keyboardEvents:window.__equipmentKeyboardEvents,scroll:{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth}}))()');
     const geometryReady=()=>evaluate('(()=>{const s=document.querySelector("#preview-plates span")?.textContent||"";return /\\d/.test(s)&&s.includes("×")&&!/unavailable|loading/i.test(s)})()');
     const clickPreview=async id=>{await evaluate('document.querySelector('+JSON.stringify('#prototype-'+id+' .preview-button')+').click();true');await wait(geometryReady,90000);};
     const pixelPoint=async(x,y)=>{await command('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,x,y});await command('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x,y});};
@@ -119,8 +128,15 @@ test('built directory retains all stations and original prototypes, actual GLBs,
     // keyboard navigation to close the viewer and return focus to the caller.
     await evaluate('document.querySelector("#preview-title").focus();true');
     await key('Tab','Tab',9);assert.equal(await evaluate('document.activeElement.id'),'preview-close');
-    await key('Enter','Enter',13);
-    await wait(()=>evaluate('document.querySelector("#program-preview").hidden'));
+    // Record native event trust and activation separately from the model cleanup.
+    // This distinguishes a CDP input error from an application exception.
+    await evaluate('(()=>{const records=window.__equipmentKeyboardEvents=[];const b=document.querySelector("#preview-close");for(const type of ["keydown","keypress","keyup","click"])b.addEventListener(type,e=>{const record={type:e.type,key:e.key,detail:e.detail,trusted:e.isTrusted};records.push(record);queueMicrotask(()=>{record.defaultPrevented=e.defaultPrevented;record.active=document.activeElement?.id;record.hidden=document.querySelector("#program-preview").hidden;})},{capture:true});return true})()');
+    await key('Enter','Enter',13,'\r');
+    await wait(async()=>{
+      if(errors.length)throw Error(errors.join('; '));
+      return await evaluate('document.querySelector("#program-preview").hidden');
+    },6000);
+    assert.ok((await evaluate('window.__equipmentKeyboardEvents')).some(e=>e.type==='click'&&e.trusted&&e.detail===0),'Close must activate through native keyboard-generated click');
     assert.equal(await evaluate('document.activeElement.dataset.previewId'),'08-02');
     assert.equal(await evaluate('document.querySelector("#preview-plates").children.length'),0);
     await wait(()=>evaluate('window.__equipmentDeletes.buffers>'+buffersBefore));
@@ -154,6 +170,13 @@ test('built directory retains all stations and original prototypes, actual GLBs,
     assert.equal(await evaluate('document.querySelector("#prototype-08-02 a[aria-label*=\"prototype\"]").getAttribute("href")'),'/equipment-prototypes/08-02/');
     console.log(JSON.stringify({stations:expected,originalPrototypes:original,foundryStations:foundry,zeiss,installedBounds:installed,verifiedGLBResponses:network.filter(r=>/\.glb(?:\.gz)?(?:$|\?)/.test(r.url)&&r.status===200).length,mode:'built page · Chrome software WebGL; not a hardware headset test'}));
     assert.deepEqual(errors,[]);
+  }catch(error){
+    const diagnostic={message:error.message,stack:error.stack,errors,consoleMessages,network:network.filter(r=>r.status>=400||/\.glb(?:\.gz)?(?:$|\?)/.test(r.url)),page:undefined};
+    try{diagnostic.page=await diagnosticSnapshot?.();}catch(e){diagnostic.pageError=e.message;}
+    try{await screenshot?.('equipment-directory-failure.png');}catch(e){diagnostic.screenshotError=e.message;}
+    writeFileSync(join(artifactDir,'equipment-directory-failure.json'),JSON.stringify(diagnostic,null,2));
+    console.error(JSON.stringify(diagnostic));
+    throw error;
   }finally{
     socket?.close();browser.kill('SIGTERM');await new Promise(r=>server.close(r));await sleep(200);rmSync(profile,{recursive:true,force:true});
   }
