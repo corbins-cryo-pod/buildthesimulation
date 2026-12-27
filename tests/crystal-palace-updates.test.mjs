@@ -31,8 +31,18 @@ test('published update index has existing stable IDs, distinct fidelity and matc
   assert(!read('src/pages/simulations/index.astro').includes('/simulations/equipment/updates/'));
   const register=read('src/pages/simulations/equipment/index.astro');
   assert.match(register,/href=\{updatePath\}/);
-  assert.match(register,/href="\/simulations\/shared-virtual-lab\/"/);
   assert.match(read('public/_redirects'),/^\/simulations\/equipment\/revised\/ \/simulations\/equipment\/ 301$/m);
+});
+
+test('retired shared virtual lab redirects to Crystal Palace',()=>{
+  const path='/simulations/shared-virtual-lab';
+  for(const page of ['index','updates']){
+    assert(!read('src/pages/simulations/equipment/'+page+'.astro').includes(path));
+  }
+  const rules=read('public/_redirects').split('\n');
+  for(const suffix of ['','/']){
+    assert(rules.includes(path+suffix+' /simulations/crystal-palace/ 301'));
+  }
 });
 
 test('retired workflow locator redirects to the five preserved workflow entries',()=>{
