@@ -21,6 +21,7 @@ for(const record of records)if(record.candidate?.public===true){
     const file='public'+shot.href;
     if(!existsSync(file)||createHash('sha256').update(readFileSync(file)).digest('hex')!==shot.sha256)
       throw Error('Missing or changed reviewed render '+record.id+' '+shot.pose);
+    if(shot.cameraMatch){const file='public'+shot.cameraMatch.manifest;if(!existsSync(file)||createHash('sha256').update(readFileSync(file)).digest('hex')!==shot.cameraMatch.sha256)throw Error('Missing or changed camera-match manifest '+record.id+' '+shot.pose);}
   }
 }
 const {rows,stats,phases,next}=program;
@@ -125,7 +126,7 @@ const readable=(value)=>value.replaceAll('-',' ');
               <dl class="gate-list">{Object.entries(GATES).map(([key,label])=>{
                 const gate=r.gates[key];return <><dt>{label}</dt><dd>{formatGate(gate.status)}{gate.scope&&<small>{gate.scope}</small>}{gate.reviewer&&<small>Reviewer: {gate.reviewer}</small>}{gate.revision&&<small>Revision: {gate.revision}</small>}{gate.reason&&<small>Reason: {gate.reason}</small>}{gate.evidence?.length>0&&<small>{gate.evidence.join(' · ')}</small>}</dd></>;
               })}</dl>
-              <dl class="gate-list">{[['Physical headset',r.physicalHeadset],['Experimental verification',r.experimentalValidation]].map(([label,check])=><><dt>{label}</dt><dd>{readable(check.status)}{check.scope&&<small>{check.scope}</small>}{check.hardware&&<small>Hardware: {check.hardware}</small>}{check.date&&<small>Date: {check.date}</small>}{check.reviewer&&<small>Reviewer: {check.reviewer}</small>}{check.revision&&<small>Revision: {check.revision}</small>}{check.reason&&<small>Reason: {check.reason}</small>}{check.evidence?.length>0&&<small>{check.evidence.join(' · ')}</small>}</dd></>)}</dl>
+              <dl class="gate-list">{[['Physical headset',r.physicalHeadset],['Experimental verification',r.experimentalValidation]].map(([label,check])=><><dt>{label}</dt><dd>{readable(check.status)}{check.scope&&<small>{check.scope}</small>}{check.hardware&&<small>Hardware: {check.hardware}</small>}{check.date&&<small>Date: {check.date}</small>}{check.verificationMethod&&<small>Method: {check.verificationMethod}</small>}{check.measurementSource&&<small>Measurement source: {check.measurementSource}</small>}{check.reviewer&&<small>Reviewer: {check.reviewer}</small>}{check.revision&&<small>Revision: {check.revision}</small>}{check.reason&&<small>Reason: {check.reason}</small>}{check.evidence?.length>0&&<small>{check.evidence.join(' · ')}</small>}</dd></>)}</dl>
               <p><b>Register acceptance example:</b> {r.acceptance}</p>
               <p><b>Engineering-accepted revision:</b> {['accepted','engineering-accepted'].includes(r.status)?r.record.candidate.revision:'Not yet accepted'}</p>
               {r.record?.assignment?.branch&&<p><b>Development branch:</b> {r.record.assignment.branch}</p>}
@@ -134,7 +135,7 @@ const readable=(value)=>value.replaceAll('-',' ');
               {r.record?.limits?.length>0&&<p><b>Open limits:</b> {r.record.limits.join(' · ')}</p>}
               {r.record?.next&&<p><b>Next task:</b> {r.record.next}</p>}
               {r.record?.sources?.length>0&&<ul>{r.record.sources.map(s=><li><a href={s.url}>{s.title}</a> · {s.scope}</li>)}</ul>}
-              {r.record?.candidate?.public===true&&r.record.renderSet?.length>0&&<ul>{r.record.renderSet.map(s=><li>{s.status==='captured'?<><a href={s.href}>Render · {s.pose}</a> <small>{s.sha256.slice(0,12)} · {s.camera.projection}, scale {s.camera.scale} {s.camera.units}</small></>:s.pose+' · Not applicable: '+s.reason}</li>)}</ul>}
+              {r.record?.candidate?.public===true&&r.record.renderSet?.length>0&&<ul>{r.record.renderSet.map(s=><li>{s.status==='captured'?<><a href={s.href}>Render · {s.pose}</a> <small>{s.sha256.slice(0,12)} · {s.camera.projection}, scale {s.camera.scale} {s.camera.units}</small>{s.cameraMatch&&<small> · <a href={s.cameraMatch.manifest}>Matched-view reference</a>: {s.cameraMatch.reason}</small>}</>:s.pose+' · Not applicable: '+s.reason}</li>)}</ul>}
               {r.record?.history?.length>0&&<ul>{r.record.history.map(item=><li>{item.date} · {STATUSES[item.status]} · {item.summary}</li>)}</ul>}
             </details>
           </li>
