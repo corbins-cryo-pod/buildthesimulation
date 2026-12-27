@@ -1,6 +1,7 @@
+import { geometryLabel } from "../src/lib/device-model-labels.js";
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
-import { deviceModels, getContactGeometry, exportGeometry, geometryLabel } from '../src/lib/devices/catalog.js';
+import { deviceModels, getContactGeometry, exportGeometry } from '../src/lib/devices/catalog.js';
 import { buildDeviceMesh, disposeDeviceMesh } from '../src/lib/devices/geometry.js';
 import { exportDeviceGlb } from '../src/lib/devices/export.js';
 // Texture-free GLTFExporter only needs FileReader's Blob -> ArrayBuffer operation.

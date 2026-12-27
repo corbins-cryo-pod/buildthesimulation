@@ -1,3 +1,4 @@
+import { geometryLabel } from "../lib/device-model-labels.js";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { AXIS, FORM, REGULATORY, FUNCTION, facetSlug } from "../lib/device-facets.js";
@@ -6,7 +7,7 @@ import { groupDeviceEntries } from "../lib/device-families.js";
 import { downloadCatalogCsv } from "../lib/catalog-csv.js";
 
 import { hasPlate, dedicatedPoster, getPlateRecord } from "../lib/registry-plate/records.js";
-import { getDeviceModel, geometryLabel } from "../lib/devices/catalog.js";
+import { getDeviceModel } from "../lib/devices/catalog.js";
 import { deviceRoutes } from "../lib/device-routes.js";
 import { getPicturedEntry } from "../lib/device-photos.js";
 
