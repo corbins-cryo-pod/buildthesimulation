@@ -289,15 +289,25 @@ export function createSessionStore(storage,key=STORAGE_KEY,canWrite=()=>true){
  function archives(){
   try{
    const rows=[];for(let i=0;i<storage.length;i++){const id=storage.key(i);if(!id?.startsWith(key+'.archive.'))continue;
-    const raw=storage.getItem(id);try{const saved=JSON.parse(raw);rows.push({id,sampleId:saved.sampleId,revision:saved.revision});}catch{}}
+    const raw=storage.getItem(id);if(raw===null)continue;
+    // The archive key establishes custody, not validity of its content.
+    // Keep even unreadable historical bytes discoverable for raw recovery.
+    try{const saved=JSON.parse(raw);rows.push({id,sampleId:bounded(saved?.sampleId,96)?saved.sampleId:null,
+      revision:Number.isSafeInteger(saved?.revision)&&saved.revision>=0?saved.revision:null});}
+    catch{rows.push({id,sampleId:null,revision:null});}}
    return rows.sort((a,b)=>b.id.localeCompare(a.id));
   }catch{return [];}
  }
- function archive(id){
-  requireThat(archives().some(row=>row.id===id),'Choose a recorded run.');
-  const raw=storage.getItem(id);return snapshotSession(restoreSession(JSON.parse(raw)));
+ function archiveRaw(id){
+  requireThat(typeof id==='string'&&archives().some(row=>row.id===id),'Choose a recorded run.');
+  const raw=storage.getItem(id);requireThat(raw!==null,'Recorded archive is unavailable.');return raw;
  }
- return {initial,notice,recoveryBlocked:recoveryRaw!==null,recoveryRaw:()=>recoveryRaw,write,replace,archives,archive,isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
+ function archive(id){return snapshotSession(restoreSession(JSON.parse(archiveRaw(id))));}
+ function archiveStatus(id){
+  try{archive(id);return {valid:true,notice:'Archived run replays under current verification.'};}
+  catch(e){return {valid:false,notice:'Archive blocked by current verification: '+e.message+'. Original bytes retained; use Download selected raw archive.'};}
+ }
+ return {initial,notice,recoveryBlocked:recoveryRaw!==null,recoveryRaw:()=>recoveryRaw,write,replace,archives,archive,archiveRaw,archiveStatus,isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
 }
 
 // The view adopts a new accepted physical state only after durable commit.

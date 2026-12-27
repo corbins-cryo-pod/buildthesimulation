@@ -148,6 +148,17 @@ with sync_playwright() as w:
    if view=='rear':
     for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp']:
      assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
+  # The elevated diagonal rear view actually exposes the edge of the
+  # front keypad. Do not block a genuine visible control merely because
+  # the camera is behind the machine. Direct centered Back above remains
+  # a strict all-controls occlusion regression.
+  page.locator('[data-view=rearOblique]').click()
+  visible=page.evaluate("wedgeControlPoint('searchPlus')");assert visible,'Rear-oblique exposed physical Search+ unexpectedly hidden'
+  before=page.evaluate('wedgeAudit().panel.searchUm[0]');assert before==95
+  physical_click(page,'searchPlus');assert page.evaluate('wedgeAudit().panel.searchUm[0]')==100
+  page.screenshot(path=OUT/'rear-oblique.png')
+  page.locator('[data-view=controls]').click();physical_click(page,'searchMinus')
+  assert page.evaluate('wedgeAudit().panel.searchUm[0]')==before
   page.locator('[data-view=front]').click()
   set_input(page,'apex',120);click(page,'trial');assert '-12.30' in page.locator('#result').inner_text()
   cycle(page);assert page.evaluate('wedgeAudit().revision===0&&wedgeAudit().accepted===0')
@@ -172,6 +183,7 @@ with sync_playwright() as w:
   assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
   checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
   checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
+  checks.append('Centered direct rear occludes all 18 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -302,7 +314,12 @@ with sync_playwright() as w:
   oldpath=ROOT/'tests/fixtures/equipment-08-02-legacy-touch-v2.json'
   oldraw=oldpath.read_text()
   pr=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
-  pr.add_init_script("try{if(location.pathname.includes('/08-02/current/'))localStorage.setItem('bts.instrument.08-02.session.v2',"+json.dumps(oldraw)+");}catch{}")
+  archive_key='bts.instrument.08-02.session.v2.archive.1700000000000.old-exact-touch.r0'
+  broken_key='bts.instrument.08-02.session.v2.archive.1700000000001.opaque'
+  badbytes='{historical damaged bytes\n'
+  surrogate_key='bts.instrument.08-02.session.v2.archive.1700000000002.invalid-code-units'
+  invalid_units='\ud800ab\udc00'
+  pr.add_init_script("try{if(location.pathname.includes('/08-02/current/')){localStorage.setItem('bts.instrument.08-02.session.v2',"+json.dumps(oldraw)+");localStorage.setItem("+json.dumps(archive_key)+","+json.dumps(oldraw)+");localStorage.setItem("+json.dumps(broken_key)+","+json.dumps(badbytes)+");localStorage.setItem("+json.dumps(surrogate_key)+","+json.dumps(invalid_units)+");}}catch{}")
   pr.goto(URL);ready(pr)
   assert 'saved run blocked' in pr.locator('#sample').inner_text().lower()
   assert pr.evaluate('wedgeAudit().recoveryBlocked&&wedgeAudit().sampleId===null')
@@ -310,6 +327,22 @@ with sync_playwright() as w:
   with pr.expect_download() as rawpacket:click(pr,'raw-recovery-export')
   assert Path(rawpacket.value.path()).read_bytes()==oldraw.encode('utf-8')
   click(pr,'power');assert pr.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==oldraw
+  assert pr.locator('#archives option').count()==3
+  for key,raw in [(archive_key,oldraw),(broken_key,badbytes)]:
+   pr.locator('#archives').select_option(key)
+   assert pr.locator('#archive-export').is_disabled() and pr.locator('#archive-raw-export').is_enabled()
+   assert 'original bytes retained' in pr.locator('#archive-status').inner_text().lower()
+   with pr.expect_download() as rawarchive:click(pr,'archive-raw-export')
+   assert Path(rawarchive.value.path()).read_bytes()==raw.encode('utf-8')
+   assert pr.evaluate('key=>localStorage.getItem(key)',key)==raw
+  pr.locator('#archives').select_option(surrogate_key)
+  assert pr.locator('#archive-export').is_disabled()
+  with pr.expect_download() as utf16arc:click(pr,'archive-raw-export')
+  assert utf16arc.value.suggested_filename.endswith('.utf16le.bin')
+  assert Path(utf16arc.value.path()).read_bytes()==invalid_units.encode('utf-16-le',errors='surrogatepass')
+  assert pr.evaluate("key=>Array.from({length:localStorage.getItem(key).length},(_,i)=>localStorage.getItem(key).charCodeAt(i))",surrogate_key)==[0xd800,0x61,0x62,0xdc00]
+  assert 'utf-16le code units' in pr.locator('#status').inner_text().lower()
+  checks.append('Historical incompatible and unreadable archives separately expose exact raw original; validated export refused; no bytes altered; malformed UTF-16 uses explicitly labeled lossless code-unit fallback')
   checks.append('Stricter old-motion replay refuses unsafe historical v2, no fake demo export; exact retained original raw envelope remains downloadable and untouched')
   assert not errs,errs
  except Exception:
@@ -319,4 +352,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))

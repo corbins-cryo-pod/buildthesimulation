@@ -51,7 +51,7 @@ export async function buildScene(host,get,act,profile){
  window.addEventListener('bts:themechange',()=>plateWriters.forEach(write=>write()));document.fonts?.ready.then(()=>plateWriters.forEach(write=>write()));
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
- const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
+ const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[0,1.18,-1.15],[0,1.12,0]],rearOblique:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
  function view(name){
   const [a,b]=resetPose[name];camera.position.set(...a);orbit.target.set(...b);orbit.update();camera.updateMatrixWorld(true);
  }
@@ -100,6 +100,7 @@ export async function buildScene(host,get,act,profile){
   }
   const minX=Math.max(rect.left,Math.min(...corners.map(p=>p[0]))),maxX=Math.min(rect.right,Math.max(...corners.map(p=>p[0])));
   const minY=Math.max(rect.top,Math.min(...corners.map(p=>p[1]))),maxY=Math.min(rect.bottom,Math.max(...corners.map(p=>p[1])));
+  if(![minX,maxX,minY,maxY].every(Number.isFinite)||minX>maxX||minY>maxY)return null;
   // The result must actually be the intended action after all occlusion.
   for(let j=0;j<=12;j++)for(let i=0;i<=12;i++){
    const x=minX+(maxX-minX)*i/12,y=minY+(maxY-minY)*j/12;

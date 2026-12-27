@@ -12,6 +12,7 @@ import {createSession,advanceSession,snapshotSession,restoreSession,assemblyRece
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
 import {run,state,panelOf,searchHeight,resetHeight,manualHeight} from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {RIGHT_PANEL_ROLES} from '../public/equipment-prototypes/08-02/current/right-panel.mjs';
+import {encodeRawRecovery} from '../public/equipment-prototypes/08-02/current/raw-recovery.mjs';
 import {sweptPivotObstruction,pivotForwardUm,pointEnvelope,extendEnvelope} from '../public/equipment-prototypes/08-02/current/pivot-clearance.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
 import {embeddedModel,detailedModel,requiredSourceNode,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
@@ -603,4 +604,35 @@ test('old exact-touch save that fails stricter replay is retained byte-exact and
  assert.equal(journal.recoveryBlocked,true);assert.equal(journal.recoveryRaw(),raw);
  assert.match(journal.notice,/Download retained raw save/);assert.equal(journal.write(journal.initial).ok,false);
  assert.equal(storage.getItem(STORAGE_KEY),raw);
+});
+
+test('incompatible and unreadable historical archives stay discoverable with exact separately labeled raw bytes',()=>{
+ const raw=readFileSync(new URL('./fixtures/equipment-08-02-legacy-touch-v2.json',import.meta.url),'utf8'),storage=mem();
+ const oldKey=STORAGE_KEY+'.archive.1700000000000.old-exact-touch.r0',brokenKey=STORAGE_KEY+'.archive.1700000000001.opaque';
+ const goodKey=STORAGE_KEY+'.archive.1700000000002.valid.r1',good=JSON.stringify(snapshotSession(completed()));
+ storage.setItem(oldKey,raw);storage.setItem(brokenKey,'{historical damaged bytes\n');storage.setItem(goodKey,good);
+ const journal=createSessionStore(storage),rows=journal.archives();
+ assert.equal(rows.length,3);assert.equal(rows.find(r=>r.id===brokenKey).sampleId,null);
+ assert.equal(journal.archiveStatus(oldKey).valid,false);assert.equal(journal.archiveStatus(brokenKey).valid,false);
+ assert.match(journal.archiveStatus(oldKey).notice,/Original bytes retained/);
+ assert.throws(()=>journal.archive(oldKey));assert.throws(()=>journal.archive(brokenKey));
+ assert.equal(journal.archiveRaw(oldKey),raw);assert.equal(journal.archiveRaw(brokenKey),'{historical damaged bytes\n');
+ assert.equal(journal.archiveStatus(goodKey).valid,true);assert.equal(journal.archive(goodKey).revision,1);
+ assert.equal(journal.archiveRaw(goodKey),good);assert.throws(()=>journal.archiveRaw(STORAGE_KEY));
+ assert.equal(storage.getItem(oldKey),raw);assert.equal(storage.getItem(brokenKey),'{historical damaged bytes\n');
+});
+
+test('raw recovery preserves normal UTF-8 and arbitrary unpaired UTF-16 code units without replacement',()=>{
+ const normal='{"fixture":"é😀"}',valid=encodeRawRecovery('original.json',normal);
+ assert.equal(valid.name,'original.json');assert.equal(valid.encoding,'UTF-8');assert.deepEqual(valid.bytes,new TextEncoder().encode(normal));
+ const malformed=String.fromCharCode(0xd800,0x61,0x62,0xdc00),raw=encodeRawRecovery('original.json',malformed);
+ assert.equal(raw.name,'original.utf16le.bin');assert.equal(raw.type,'application/octet-stream');
+ assert.equal(raw.encoding,'UTF-16LE code units (no BOM)');
+ assert.deepEqual([...raw.bytes],[0x00,0xd8,0x61,0x00,0x62,0x00,0x00,0xdc]);
+ assert.equal(encodeRawRecovery('original.json',String.fromCharCode(0xdc00)).name,'original.utf16le.bin');
+ assert.equal(encodeRawRecovery('original.json','').bytes.length,0);
+ const storage=mem(),key=STORAGE_KEY+'.archive.1700000000003.unpaired';storage.setItem(key,malformed);
+ const journal=createSessionStore(storage);
+ assert.equal(journal.archiveStatus(key).valid,false);assert.deepEqual(encodeRawRecovery('archive.json',journal.archiveRaw(key)).bytes,raw.bytes);
+ assert.equal(storage.getItem(key),malformed);
 });

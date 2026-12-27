@@ -3,6 +3,7 @@ import {pad,projected,searchHeight,panelOf,isManualPhase,feedError,FEED_TOL_DEG}
 import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
+import {encodeRawRecovery} from './raw-recovery.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
 // Acquire the station's lifetime exclusive lease before reading its current
@@ -14,8 +15,10 @@ let storageBlocked=!!journal.notice||!lease.held();
 let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
 const profile=$('profile');
 function rawFile(name,raw){
- const href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
- const a=document.createElement('a');a.href=href;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+ const out=encodeRawRecovery(name,raw);
+ const href=URL.createObjectURL(new Blob([out.bytes],{type:out.type}));
+ const a=document.createElement('a');a.href=href;a.download=out.name;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+ return out;
 }
 function file(name,value){rawFile(name,JSON.stringify(value,null,2)+'\n');}
 function paintProfile(){
@@ -102,7 +105,16 @@ function act(a){
 }
 const B=(id,f)=>{$(id).onclick=f;};
 for(const k of ['power','mount','cancel','trial'])B(k,()=>act({type:k}));
-function refreshArchive(){const e=$('archives'),rows=journal.archives();e.replaceChildren(...rows.map(r=>new Option(r.sampleId+' · r'+r.revision,r.id)));$('archive-export').disabled=!rows.length;}
+function checkSelectedArchive(){
+ const e=$('archives'),id=e.value,available=!!id;
+ $('archive-raw-export').disabled=!available;
+ if(!available){$('archive-export').disabled=true;$('archive-status').textContent='No archived run.';return;}
+ const checked=journal.archiveStatus(id);$('archive-export').disabled=!checked.valid;$('archive-status').textContent=checked.notice;
+}
+function refreshArchive(){const e=$('archives'),rows=journal.archives();
+ e.replaceChildren(...rows.map((r,i)=>new Option(r.sampleId!==null&&r.revision!==null?r.sampleId+' · r'+r.revision:'Unidentified historical archive '+(i+1)+' · raw recovery',r.id)));
+ checkSelectedArchive();
+}
 function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){session=next;s=session.device;persistence='Saved in this browser.';refreshArchive();}
@@ -127,8 +139,11 @@ $('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;
 };
 B('export',()=>file('08-02-wedge-assembly.json',assemblyReceipt(session)));
 B('run-export',()=>{if(!journal.recoveryBlocked)file('08-02-workpiece-run.json',snapshotSession(session));});
-B('raw-recovery-export',()=>{const raw=journal.recoveryRaw();if(raw!==null)rawFile('08-02-retained-original.json',raw);});
-B('archive-export',()=>{try{file('08-02-archived-run.json',journal.archive($('archives').value));}catch(e){notice=e.message;ok=false;paint();}});
+function reportRawEncoding(out){if(out.encoding!=='UTF-8'){notice='Original corrupt text preserved as '+out.encoding+' in '+out.name+'. It is not a validated JSON run.';ok=false;paint();}}
+B('raw-recovery-export',()=>{const raw=journal.recoveryRaw();if(raw!==null)reportRawEncoding(rawFile('08-02-retained-original.json',raw));});
+$('archives').onchange=checkSelectedArchive;
+B('archive-export',()=>{try{file('08-02-archived-run.json',journal.archive($('archives').value));}catch(e){checkSelectedArchive();notice='Archive cannot be exported as a verified run. Use the explicitly labeled raw archive download.';ok=false;paint();}});
+B('archive-raw-export',()=>{try{reportRawEncoding(rawFile('08-02-retained-archive-original.json',journal.archiveRaw($('archives').value)));}catch(e){notice=e.message;ok=false;paint();}});
 refreshArchive();
 for(let channel=1;channel<=64;channel++)$('compat-channel').append(new Option('Channel '+channel,String(channel)));
 function assess(){const r=assess64D(Number($('compat-channel').value),$('compat-face').value);
