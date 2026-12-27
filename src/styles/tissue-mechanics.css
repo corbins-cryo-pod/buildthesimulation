@@ -1,5 +1,6 @@
 /* Tissue mechanics labs, aligned with the cortical-stimulation lab conventions. */
 .tm-lab{--tm-accent:var(--accent-ink);--tm-warm:var(--accent-ink);--tm-rule:var(--rule);--tm-edge:var(--tm-rule);font:17px/1.5 var(--font-body);color:var(--text);margin:22px auto 40px;max-width:1600px;border:1px solid var(--tm-edge);border-radius:0;overflow:hidden;background:var(--panel)}
+.tm-lab[data-cellular="false"]{border:0}
 html[data-theme=dark] .tm-lab{--tm-accent:var(--accent-ink);--tm-warm:var(--accent-ink);--tm-rule:var(--rule)}
 .tm-lab *{box-sizing:border-box}
 .tm-lab h2,.tm-lab h3{font-family:var(--font-heading);font-weight:400;line-height:1.1}
