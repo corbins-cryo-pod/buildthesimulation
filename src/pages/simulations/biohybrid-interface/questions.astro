@@ -19,6 +19,6 @@ import '../../../styles/biohybrid.css';
    <div class="bh-question-body"><span class="bh-question-evidence">{EVIDENCE_CLASSES[question.evidence]??question.evidence}</span><p>{question.answer}</p><dl><dt>What this changes</dt><dd>{question.implication}</dd><dt>How to verify it</dt><dd>{question.validation}</dd><dt>What remains unknown</dt><dd>{question.uncertainty}</dd></dl><p class="bh-question-sources">Sources: {question.sources.map((source,index)=><>{index>0?' · ':''}<a href={source.url}>{source.label}</a></>)}</p></div>
   </details>)}
  </section>)}
- <div class="bh-stage-callout"><p><a href="/simulations/biohybrid-interface/#controlled-experiments">Compare matched controls</a>, compare it with the <a href="/simulations/biohybrid-interface/#recording-sources">calculated signal sources</a>, and read the <a href="/simulations/biohybrid-interface/methods/#stage2">quantitative verification and retained discrepancies</a>.</p></div>
+ <div class="bh-stage-callout"><p><a href="/simulations/biohybrid-interface/#controlled-experiments">Compare matched controls</a>, inspect the <a href="/simulations/biohybrid-interface/#recording-sources">calculated signal sources</a> and review the <a href="/simulations/biohybrid-interface/methods/#stage2">verification results and unresolved discrepancies</a>.</p></div>
 </article>
 </Layout>
