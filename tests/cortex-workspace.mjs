@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { forPopulation, readWorkspace, readSetup, saveSetup, supportsPopulation } from '../src/lib/cortex/workspace.js';
 import { freshPopulation } from '../src/lib/cortex/population.js';
+import { padModes } from '../src/lib/cortex/interface-session.js';
+import { readExperiment } from '../src/lib/crystal-palace/fields/experiment.js';
 import { modelRegistry } from '../src/lib/cortex/model-registry.js';
 import { simulationIndexGroups, homeSimulationLinks } from '../src/data/simulations.js';
 
@@ -53,7 +55,14 @@ test('Configuration round trip preserves population settings, including the seed
   await assert.rejects(readSetup(saveSetup(config,{...population,seed:-1}),true,asset), /seed/);
   await assert.rejects(readSetup(saveSetup(open('/cortex/').config),true,asset), /One cell/);
 });
-test('one lab card links the active, passive, population and verification workflows alongside the atlas', () => {
+test('direct pad links resolve to the corresponding experiment input', () => {
+  assert.deepEqual([...padModes].sort(), ['record', 'selectivity', 'stim', 'verification']);
+  for (const mode of padModes) {
+    const url = new URL('/cortex/?mode=' + mode, 'https://buildthesimulation.com');
+    assert.equal(readExperiment(url.searchParams).mode, mode);
+  }
+});
+test('one lab card retains deep-link metadata for active, passive, population and verification workflows alongside the atlas', () => {
   const entries = simulationIndexGroups.flatMap(group => group.entries);
   const labs = entries.filter(entry => entry.href === '/cortex/');
   assert.equal(labs.length,1);

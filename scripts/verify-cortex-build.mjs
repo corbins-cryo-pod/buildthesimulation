@@ -1,4 +1,4 @@
-// Static artifact assertions, not interactive browser QA. Run after npm run build.
+// Static artifact assertions. Run after npm run build; CI (or --browser) also checks navigation in Chrome.
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -122,28 +122,41 @@ assert.match(html, /Applied extracellular tissue potential|Tissue scale/);
 assert.match(componentCode, /extracellular-soma-spike/);
 const index = JSON.parse(readFileSync("dist/search-index.json", "utf8"));
 const entries = Array.isArray(index) ? index : index.entries;
-assert.ok(entries.some(entry => entry.href === "/cortex/?mode=population"), "Population laboratory missing from site search");
+// The simulations directory is deliberately a single link per laboratory.
+// Deep links are still supported by direct entry, the workspace and site search;
+// do not require the inline mode shortcuts removed by ec3b2b8.
+const origin = "https://buildthesimulation.com";
+const anchorUrls = (document, base) => [...document.matchAll(/<a\s[^>]*?\bhref=["']([^"']+)["']/gi)]
+  .map(match => new URL(match[1].replaceAll("&amp;", "&"), base))
+  .filter(url => url.origin === origin);
 const directory = readFileSync("dist/simulations/index.html", "utf8");
-assert.ok(directory.includes('href="/cortex/?mode=population"'));
-assert.ok(directory.includes('href="/cortex/#electrophysiology"'));
-assert.doesNotMatch(directory, /href="\/cortex\/population\/"/);
+const directoryLinks = anchorUrls(directory, origin + "/simulations/");
+const cortexLinks = directoryLinks.filter(url => url.pathname === "/cortex" || url.pathname.startsWith("/cortex/"));
+assert.deepEqual(cortexLinks.map(url => url.pathname + url.search + url.hash), ["/cortex/"],
+  "The directory should list only the canonical Neural Interface Laboratory link");
 assert.equal(entries.filter(entry => entry.href === "/cortex/" && entry.title === "Neural Interface Laboratory").length, 1);
-assert.equal(directory.split('href="/cortex/"').length - 1, 1);
-for (const mode of ["stim", "record", "selectivity", "verification"]) {
-  assert.ok(directory.includes(`href="/cortex/?mode=${mode}"`));
-}
-for (const mode of ["selectivity", "verification"]) {
-  assert.ok(entries.some(entry => entry.href === `/cortex/?mode=${mode}`));
+for (const href of [
+  "/cortex/?mode=population",
+  "/cortex/?mode=selectivity",
+  "/cortex/?mode=verification",
+  "/cortex/#electrophysiology",
+  "/cortex/#references",
+]) {
+  assert.ok(entries.some(entry => entry.href === href), `Supported deep link missing from site search: ${href}`);
 }
 for (const legacy of ["/simulations/crystal-palace/fields/", "/simulations/crystal-palace/selectivity/", "/simulations/neuron-selectivity/verification/"]) {
   assert.ok(!entries.some(entry => entry.href.startsWith(legacy)));
-  assert.ok(!directory.includes('href="' + legacy));
+  assert.ok(!directoryLinks.some(url => url.pathname.startsWith(legacy)));
 }
-assert.ok(!directory.includes('mode=verification&amp;stage=2'));
-assert.match(
-  readFileSync("dist/simulations/index.html", "utf8"),
-  /href="\/cortex\/"/,
-);
+const control = "/simulations/neuron-selectivity/";
+const experimentalMethods = control + "methods/";
+assert.equal(directoryLinks.filter(url => url.pathname === control && !url.search && !url.hash).length, 1);
+assert.ok(!directoryLinks.some(url => url.pathname === experimentalMethods),
+  "Experimental stimulation methods belong within Single-Neuron Control, not in the simulations directory");
+const controlHtml = readFileSync("dist" + control + "index.html", "utf8");
+assert.ok(anchorUrls(controlHtml, origin + control).some(url => url.pathname === experimentalMethods && !url.search && !url.hash),
+  "Single-Neuron Control must link to its experimental stimulation methods");
+assert.ok(readFileSync("dist" + experimentalMethods + "index.html", "utf8").includes("<title>Experimental stimulation methods | Single-Neuron Control</title>"), "The nested methods page must remain available");
 
 // Old links land on the lab. Numerical evidence remains archived separately.
 const interfaceHtml = readFileSync("dist/cortex/interface/index.html", "utf8");
@@ -189,7 +202,9 @@ for (const name of ["geometry", "stimulation"]) {
   assert.equal(metadata.variant.cells.length, 12);
 }
 assert.ok(!entries.some(entry => entry.href === "/cortex/?mode=interface"));
-assert.ok(!directory.includes('href="/cortex/?mode=interface"'));
-assert.ok(directory.includes('href="/cortex/?field=finite-disk"'));
-assert.ok(!directory.includes('href="/cortex/interface/"'));
 console.log(`Cortex static artifact checks passed for the unified workspace, legacy routes, search, ${component}, ${worker} and saved replays.`);
+
+// The CI environment already provides Chrome for the mechanics browser gate.
+// Locally the static checks can run alone; --browser requests the same runtime check.
+if (process.env.GITHUB_ACTIONS === "true" || process.argv.includes("--browser"))
+  await import("./verify-cortex-navigation-browser.mjs");
