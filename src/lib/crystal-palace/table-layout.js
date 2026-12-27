@@ -327,6 +327,12 @@ export function createRevisedPalaceLayout(footprints,navigation,protectedPoints=
 }
 
 
+// Older exports may include the removed desk under its original ID or as copies.
+export function withoutRetiredWorkstation(layout) {
+  if (!Array.isArray(layout?.tables)) return layout;
+  return {...layout, tables:layout.tables.filter(row=>row?.source!=='atrium-workstation')};
+}
+
 // Permanently install the owner's exported Studio arrangement. The authored
 // source register remains unchanged so equipment GLBs and their joints retain
 // their original coordinate system. The exported yaw is a delta, not a
@@ -337,9 +343,9 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
   const signature=old.tables.map(t=>t.id+':'+t.modules.map(m=>m.stationId).filter(Boolean).join(',')+':'+round(t.row[0])+':'+round(t.row[1])).join('|');
   if(exported?.kind!=='crystal-palace-furniture-layout'||exported.version!==2||exported.register!==signature)throw Error('Owner layout register mismatch');
   const sourceFootprints={...footprints,benches:[],stations:{}},revisedFootprints={...sourceFootprints,stations:{}},defaultPoses={};
-  const devices=exported.tables.filter(r=>r.kind==='device'),tables=[],seen=new Set();
+  const {tables:rows}=withoutRetiredWorkstation(exported);
+  const devices=rows.filter(r=>r.kind==='device'),tables=[],seen=new Set();
   for(const r of devices){
-    if(r.source==='atrium-workstation')continue;
     const src=footprints.stations[r.source];
     if(!src||seen.has(r.source))throw Error('Unknown or duplicate equipment '+r.source);
     seen.add(r.source);
@@ -353,7 +359,7 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
   const rowTr=(b,r,cx=0,cz=0)=>[...tr(b,r,cx,cz),b[2],b[3],b[4]+r.yaw,b[5],b[6]??0];
   const instrumentRows=Object.values(revisedFootprints.stations);
   const clearLamp=(x,z)=>instrumentRows.every(s=>s[5]<.88||boxDistance(x,z,s)>.19);
-  for(const r of exported.tables.filter(r=>r.kind!=='device')){
+  for(const r of rows.filter(r=>r.kind!=='device')){
     if(r.kind==='table'){
       const t=old.tables.find(t=>t.id===r.id);
       if(!t)throw Error('Unknown retained table '+r.id);
@@ -426,5 +432,5 @@ export function createApprovedPalaceLayout(footprints,navigation,protectedPoints
   const extensions=fitted.flatMap(t=>t.collisionBoxes);
   return {tables:fitted,extensions,sourceFootprints,revisedFootprints,defaultPoses,
     supportsOutline(points){return fitted.some(t=>supported(points,t.polygon));},
-    audit:{totalStations:seen.size,tables:worktableCount,supportStands:tables.length-worktableCount,permanentCustomTables:exported.tables.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
+    audit:{totalStations:seen.size,tables:worktableCount,supportStands:tables.length-worktableCount,permanentCustomTables:rows.filter(r=>r.kind==='custom').length,lamps:tables.reduce((n,t)=>n+t.modules.filter(m=>m.lamp).length,0)}};
 }

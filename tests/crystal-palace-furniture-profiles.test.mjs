@@ -31,7 +31,7 @@ test('derived furniture uses distinct profiles without moving the owner placemen
   for(const [id,cut,style] of shapeChecks){
     assert.equal(t.get(id).profile.cut,cut);assert.equal(t.get(id).profile.style,style);
   }
-  for(const r of saved.tables.filter(r=>r.kind==='device'&&r.source!=='atrium-workstation')){
+  for(const r of saved.tables.filter(r=>r.kind==='device')){
     const row=p.revisedFootprints.stations[r.source];
     assert.deepEqual([row[0],row[1],row[6]], [r.x,r.z,r.y]);
   }

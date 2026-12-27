@@ -2,7 +2,7 @@ import {twoHandTransform} from './two-hand-transform.js';
 import * as THREE from 'three';
 import {createDeviceLibrary,makeCustomTable,validTableSpec} from './scene-editor-assets.js';
 import {createTableModel} from './table-model.js';
-import {makeWorkstation,deskFootprint} from './workstation-fixture.js';
+import {withoutRetiredWorkstation} from './table-layout.js';
 import {navigationFromData} from './palace-navigation.js';
 import zones from '../../data/equipment/zones.json' with {type:'json'};
 
@@ -13,13 +13,13 @@ const defaultSpec=()=>({shape:'curved',width:2,depth:1,radius:3,arc:60,height:.9
 const copy=v=>JSON.parse(JSON.stringify(v));
 const transform=(p,x,z,a)=>[x+p[0]*Math.cos(a)+p[1]*Math.sin(a),z-p[0]*Math.sin(a)+p[1]*Math.cos(a)];
 export function constructionRegister(plan){return plan.tables.map(t=>t.id+':'+t.modules.map(m=>m.stationId).filter(Boolean).join(',')+':'+round(t.row[0])+':'+round(t.row[1])).join('|');}
-export function constructionData(register,rows){return {version:2,kind:'crystal-palace-furniture-layout',units:'metres/radians',register,editableWorkstation:true,tables:copy(rows)};}
+export function constructionData(register,rows){return {version:2,kind:'crystal-palace-furniture-layout',units:'metres/radians',register,tables:copy(rows)};}
 export function validateConstruction(d,register,tableIds,deviceIds,radius){
   return d?.version===2&&d.kind==='crystal-palace-furniture-layout'&&d.register===register&&Array.isArray(d.tables)&&d.tables.length<=1200&&new Set(d.tables.map(t=>t.id)).size===d.tables.length&&d.tables.every(t=>typeof t.id==='string'&&t.id.length<100&&[t.x,t.y,t.z,t.yaw].every(Number.isFinite)&&Math.abs(t.x)<=radius*2&&Math.abs(t.z)<=radius*2&&t.y>=0&&t.y<=8&&Math.abs(t.yaw)<=Math.PI*100&&(t.kind==='table'?tableIds.has(t.id)&&t.y===0:t.kind==='device'?deviceIds.has(t.source):t.kind==='custom'&&validTableSpec(t.spec)&&t.y===0));
 }
 export function createConstructionMode({scene,host,layout,footprints,plan,base,onNavigation,onActive,announce,prepare,onChange}){
   const root=new THREE.Group();root.name='Palace construction draft';root.visible=false;scene.add(root);
-  const library=createDeviceLibrary(base), tableMap=new Map(plan.tables.map(t=>[t.id,t])), deviceMap=new Map([...Object.entries(footprints.stations),['atrium-workstation',deskFootprint]]);
+  const library=createDeviceLibrary(base), tableMap=new Map(plan.tables.map(t=>[t.id,t])), deviceMap=new Map(Object.entries(footprints.stations));
   const signature=constructionRegister(plan), entries=new Map(), resources=[];
   const original=[...plan.tables.map(t=>({id:t.id,kind:'table',source:null,spec:null,sourceIndices:t.sourceIndices,stationIds:t.modules.map(m=>m.stationId).filter(Boolean),x:round(t.row[0]),y:0,z:round(t.row[1]),yaw:0})),...Array.from(deviceMap,([id,row])=>({id:'device:'+id,kind:'device',source:id,spec:null,sourceIndices:[],stationIds:[],x:round(plan.revisedFootprints?.stations[id]?.[0]??row[0]),y:round(plan.revisedFootprints?.stations[id]?.[6]??row[6]??0),z:round(plan.revisedFootprints?.stations[id]?.[1]??row[1]),yaw:round(plan.defaultPoses?.[id]?.[3]??0)}))];
   let active=false,closed=false,started=false,rows=copy(original),selected=null,placing=false,held=null,pending=null,undo=[],redo=[],counter=0,step=0,spec=defaultSpec(),page='main',offset=0,deviceGroup=null,message='Choose Empty room or continue from the original layout.',confirmEmpty=false,deviceDetail=false;
@@ -43,7 +43,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.25;root.add(grid);
   }
   function getRow(){return rows.find(r=>r.id===selected);}
-  function label(r){return r.kind==='device'?(r.source==='atrium-workstation'?'Internet workstation':library.sources.get(r.source)?.label||r.source):r.kind==='custom'?'Custom '+r.spec.shape+' table':r.id;}
+  function label(r){return r.kind==='device'?(library.sources.get(r.source)?.label||r.source):r.kind==='custom'?'Custom '+r.spec.shape+' table':r.id;}
   function snapshot(){return copy(rows);}
   function setMessage(m){message=m;announce(m);paint();}
   function unique(prefix){let id;do{id=prefix+':vr-'+(++counter);}while(rows.some(r=>r.id===id)||entries.has(id));return id;}
@@ -62,9 +62,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     }else{
       const row=deviceMap.get(r.source),[x,z,w,d,a,top=.9,bottom=0]=row;
       e.polygon=rect([0,0,w,d,a]);e.height=top-bottom;
-      if(r.source==='atrium-workstation'){
-        const c=document.createElement('canvas');c.width=256;c.height=160;const g=c.getContext('2d');g.fillStyle='#26332e';g.fillRect(0,0,256,160);g.fillStyle='#dfd4b6';g.font='14px monospace';g.fillText('BUILD THE SIMULATION',44,78);const model=makeWorkstation(c);install(e,model.group);e.height=1.75;
-      }else if(!install(e,library.clone(r.source))){
+      if(!install(e,library.clone(r.source))){
         const g=new THREE.BoxGeometry(w*2,Math.max(.03,top-bottom),d*2),m=new THREE.Mesh(g,fallbackMat);m.position.y=(top-bottom)/2;m.rotation.y=a;content.add(m);resources.push({dispose:()=>g.dispose()});
       }
     }
@@ -97,7 +95,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
   function undoEdit(){if(pending){cancel();return;}if(!undo.length)return;redo.push(snapshot());rows=undo.pop();placing=false;held=null;sync();rebuild();setMessage('Undo applied.');}
   function redoEdit(){if(pending){cancel();return;}if(!redo.length)return;undo.push(snapshot());rows=redo.pop();placing=false;held=null;sync();rebuild();setMessage('Redo applied.');}
   function save(){if(pending||held){setMessage('Finish or cancel the current placement before saving.');return false;}try{localStorage.setItem(KEY,JSON.stringify(constructionData(signature,rows)));setMessage('Layout saved on this headset. Return later to continue or export from Layout Studio.');return true;}catch{setMessage('Storage unavailable. Keep the draft open and export on screen.');return false;}}
-  function restoreSaved(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!validateConstruction(d,signature,tableMap,deviceMap,layout.groundRadius)){setMessage('No compatible saved layout on this device.');return;}const old=snapshot();rows=copy(d.tables);commit(old);setMessage('Saved layout opened.');}catch{setMessage('Saved layout could not be opened.');}}
+  function restoreSaved(){try{const d=withoutRetiredWorkstation(JSON.parse(localStorage.getItem(KEY)||'null'));if(!validateConstruction(d,signature,tableMap,deviceMap,layout.groundRadius)){setMessage('No compatible saved layout on this device.');return;}const old=snapshot();rows=copy(d.tables);commit(old);setMessage('Saved layout opened.');}catch{setMessage('Saved layout could not be opened.');}}
   function empty(){if(!confirmEmpty){confirmEmpty=true;setMessage('Select Confirm empty room to clear all movable objects.');return;}const old=snapshot();rows=[];selected=null;placing=false;confirmEmpty=false;commit(old);setMessage('Empty room ready. Add tables and equipment.');}
   function add(kind,source){if(pending)cancel();const old=snapshot(),id=unique(kind==='device'?'copy':'custom'),r={id,kind,source:source??null,spec:kind==='custom'?copy(spec):null,sourceIndices:[],stationIds:[],x:0,y:0,z:0,yaw:0};rows.push(r);selected=id;pending={before:old,id};sync();entries.get(id).pivot.visible=false;outline.visible=false;placing=true;panel.visible=false;setMessage('Aim at the floor or tabletop and press trigger to place.');}
   function deviceList(){return Array.from(deviceMap.keys()).filter(id=>deviceGroup==='props'?!/^\d{2}-\d{2}$/.test(id):deviceGroup?id.startsWith(deviceGroup+'-'):true);}
@@ -138,7 +136,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
       const items=[[confirmEmpty?'Confirm empty room':'Empty room','empty'],['Original layout','original'],['Furniture builder','furniture'],['Equipment library','devices'],['Move selected','move'],['Remove selected','remove'],['Duplicate','duplicate'],['Detailed model','detail'],['Rotate −15°','rotate-'],['Rotate +15°','rotate+'],['Undo','undo'],['Redo','redo'],[step?'Grid '+step+' m':'Grid off','grid'],['Load saved draft','saved'],['Save draft','save'],['Exit construction','exit']];
       items.forEach(([t,k],i)=>b(30+(i%2)*455,110+Math.floor(i/2)*61,440,52,t,k));
     }else if(page==='devices'){
-      if(!deviceGroup){const groups=[...zones.map(z=>[z.id+' '+z.name,'group:'+z.id]),['Loose props & workstation','group:props'],['Back','main']];groups.forEach(([name,key],i)=>b(30+i%2*455,105+Math.floor(i/2)*55,440,49,name,key));}
+      if(!deviceGroup){const groups=[...zones.map(z=>[z.id+' '+z.name,'group:'+z.id]),['Loose props','group:props'],['Back','main']];groups.forEach(([name,key],i)=>b(30+i%2*455,105+Math.floor(i/2)*55,440,49,name,key));}
       else{deviceList().slice(offset,offset+8).forEach((id,i)=>b(30,110+i*51,900,45,label({kind:'device',source:id}), 'device:'+id));
         b(30,530,215,48,'Previous','prev');b(255,530,215,48,'Next','next');b(480,530,215,48,'Categories','groups');b(705,530,225,48,'Back','main');}
     }else{
@@ -152,7 +150,7 @@ export function createConstructionMode({scene,host,layout,footprints,plan,base,o
     onChange?.();
   }
   function summon(camera){if(!active)return;if(pending||held)cancel();camera.updateWorldMatrix(true,false);const pos=new THREE.Vector3(),dir=new THREE.Vector3();camera.getWorldPosition(pos);camera.getWorldDirection(dir);dir.y=0;if(dir.lengthSq()<.01)dir.set(0,0,-1);dir.normalize();panel.position.copy(pos).addScaledVector(dir,1.45);panel.position.y=pos.y-.08;panel.lookAt(pos);panel.visible=true;placing=false;paint();}
-  function enter(camera,xr){if(closed||active)return;active=true;root.visible=true;desktop.hidden=false;desktop.style.display=xr?'none':'flex';onActive(true);sync();rebuild();if(xr)summon(camera);if(!started){started=true;library.start().then(()=>{if(closed)return;for(const [id,e] of entries)if(e.kind==='device'&&e.source!=='atrium-workstation'){const model=library.clone(e.source);if(model){install(e,model);prepare?.(e.pivot);}}paint();}).catch(()=>setMessage('Device geometry unavailable; footprint guides remain.'));}setMessage('Construction mode: use the menu, or select an object and place it.');}
+  function enter(camera,xr){if(closed||active)return;active=true;root.visible=true;desktop.hidden=false;desktop.style.display=xr?'none':'flex';onActive(true);sync();rebuild();if(xr)summon(camera);if(!started){started=true;library.start().then(()=>{if(closed)return;for(const [id,e] of entries)if(e.kind==='device'){const model=library.clone(e.source);if(model){install(e,model);prepare?.(e.pivot);}}paint();}).catch(()=>setMessage('Device geometry unavailable; footprint guides remain.'));}setMessage('Construction mode: use the menu, or select an object and place it.');}
   function exit(){if(!active)return;if(pending||held)cancel();active=false;root.visible=false;panel.visible=false;marker.visible=false;outline.visible=false;held=null;placing=false;desktop.hidden=true;desktop.style.display='none';onActive(false);announce('Returned to the original scientific simulation. Draft remains available.');}
   function setRay(controller){controller.getWorldPosition(ray.ray.origin);controller.getWorldQuaternion(quat);ray.ray.direction.set(0,0,-1).applyQuaternion(quat);ray.far=25;return ray;}
   function pick(r){root.updateWorldMatrix(true,true);const visible=rows.map(v=>entries.get(v.id)?.pivot).filter(v=>v?.visible);const hits=r.intersectObjects(visible,true);for(const h of hits){if(h.object.material?.visible===false)continue;let n=h.object;while(n&&!visible.includes(n))n=n.parent;if(n){for(const [id,e] of entries)if(e.pivot===n)return id;}}return null;}
