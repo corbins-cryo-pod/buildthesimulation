@@ -7,6 +7,9 @@ const UM=1e-6;
 export const RESET_M=.0066;
 export const STAGE_SETTLE_UM=12;
 export const HEAD_SETTLE_UM=20;
+// Authored teaching clearance between the loop centerline apex and raised
+// tool. It is not a measured 4523D travel profile or a process setting.
+export const LOOP_CLEARANCE_UM=250;
 const headAngle=h=>Math.atan2(-.061,.148)-Math.asin((-.061+h)/Math.hypot(.148,.061));
 
 export function bindMechanism(root){
@@ -18,7 +21,7 @@ export function bindMechanism(root){
   mouse0=mouse.position.clone(),jaw0=jaw.position.x,spool0=spool.quaternion.clone(),power0=power.quaternion.clone();
  let actualH=RESET_M,contactUntil=0,lastPhase='reset',previous=null;
  function advance(s,t){
-  const target=s.phase.startsWith('search')?SEARCH_UM*UM:s.phase==='loop'?Math.max(.00065,s.apex*UM):RESET_M;
+  const target=s.phase.startsWith('search')?SEARCH_UM*UM:s.phase==='loop'?(LOOP_CLEARANCE_UM+s.apex)*UM:RESET_M;
   if(s.phase!==lastPhase){
    if(lastPhase.startsWith('search')&&s.lastContact)contactUntil=t+155;
    lastPhase=s.phase;

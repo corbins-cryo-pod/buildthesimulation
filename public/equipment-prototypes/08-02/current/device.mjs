@@ -44,7 +44,7 @@ function jogSafe(s,q){
  });
 }
 export function run(s,a){
- const now=a?.now??0;
+ const now=a?.now===undefined?0:a.now;
  try{
   if(!a||typeof a.type!=='string'||!Number.isFinite(now)||now<0)return fail(s,'Invalid virtual control or clock.');
   if(a.type==='jog'&&(!Array.isArray(a.step)||a.step.length!==2||a.step.some(x=>!Number.isFinite(x)||Math.abs(x)>14000)))return fail(s,'Invalid fine-stage jog.');

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {Group,Matrix4,Vector3} from '../public/vendor/three/three.module.js';
-import {bindMechanism,RESET_M} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
-import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY} from '../public/equipment-prototypes/08-02/current/session.mjs';
+import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
+import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
 import {run,state} from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
@@ -150,4 +150,66 @@ test('actual GLB hierarchy binds metric stage, specimen, mouse and rotary head w
  advance(searching,12000);assert.equal(mechanism.motionReady(searching),true);
  assert.ok(world(parts.origin).distanceTo(before)<1e-9,'rocking head must not move specimen');
  assert.ok(Math.abs(mechanism.actualH-.00009)<1e-10);
+ advance({...searching,phase:'loop',apex:70},14000);assert.ok(Math.abs(mechanism.actualH-(70+LOOP_CLEARANCE_UM)*1e-6)<1e-10);
+ advance({...searching,phase:'loop',apex:400},16000);assert.ok(Math.abs(mechanism.actualH-(400+LOOP_CLEARANCE_UM)*1e-6)<1e-10);
+});
+
+test('forged phase transition, altered operation, setup and audit result are replay-rejected',()=>{
+ const saved=snapshotSession(completed());
+ const bad=fn=>{const q=JSON.parse(JSON.stringify(saved));fn(q);assert.throws(()=>restoreSession(q));};
+ bad(q=>{q.events[0].phaseAfter='search2';q.events.splice(1,q.events.length-2);q.events[1].index=2;});
+ bad(q=>{q.operations[0].loopHeightUm=200;});
+ bad(q=>{q.setup.mounted=false;});
+ bad(q=>{q.events.find(e=>e.action==='release'&&e.revisionAfter===1).assessment.issues=['COLLISION'];});
+ bad(q=>{q.events.find(e=>e.action==='aim').payload.index=1;});
+});
+
+test('reserved log capacity allows recovery, cancellation and unmount at limit',()=>{
+ const s={current:createSession()},go=control(s);
+ for(let i=0;i<MAX_EVENTS-8;i++)go('press',{},false);
+ go('power');go('mount');go('aim',{index:0});go('press');
+ assert.equal(s.current.device.phase,'search1');assert.equal(s.current.events.length,MAX_EVENTS-4);
+ const interrupted=snapshotSession(s.current);
+ go('release',{},false);assert.equal(s.current.device.assembly.revision,0);
+ go('cancel');go('mount');assert.equal(s.current.device.mounted,false);
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(s.current)));
+ const recovered={current:restoreSession(interrupted)};
+ assert.equal(recovered.current.device.phase,'reset');assert.equal(recovered.current.events.length,MAX_EVENTS-3);
+ control(recovered)('mount',{},true,1_000_000);
+ assert.equal(recovered.current.device.mounted,false);
+});
+
+test('same identity equal/higher raw pad-map fork cannot replace accepted path',()=>{
+ const storage=mem(),store=createSessionStore(storage),s={current:completed()};
+ control(s)('mount',{},true,100000);assert.equal(store.write(s.current).ok,true);
+ for(const revision of [1,2]){
+  const fork=createSession({...createExample(),revision,marginUm:10});
+  assert.equal(store.replace(s.current,fork).ok,false);
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).revision,1);
+ }
+ // Exact descendant remains portable and retains the same actual edge.
+ const copy=restoreSession(snapshotSession(s.current));assert.equal(store.replace(s.current,copy).ok,true);
+ assert.equal(assemblyReceipt(copy).bonds.length,1);
+});
+
+test('write refusal does not expose a new accepted bond; active head safely parks',()=>{
+ const s={current:createSession()},go=control(s);go('power');go('mount');go('aim',{index:0});go('press');go('release');go('aim',{index:1});go('press');
+ assert.equal(s.current.device.phase,'search2');assert.equal(s.current.device.assembly.revision,0);
+ let attempted;
+ const fake={write:next=>{attempted=next;return {ok:false,notice:'Concurrent write conflict'};}};
+ const r=applyDurably(s.current,{type:'release',now:100000,poseReady:true},fake);
+ assert.equal(attempted.device.assembly.revision,1,'proposal was computed but not adopted');
+ assert.equal(r.ok,false);assert.equal(r.blocked,true);
+ assert.equal(r.session.device.assembly.revision,0);assert.equal(r.session.device.phase,'reset');
+ assert.equal(r.session.events.at(-1).action,'cancel');
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(r.session)));
+});
+
+test('a safe epoch after reload continues action replay with reset local clock',()=>{
+ const s={current:createSession()},g=control(s);g('power');g('mount');
+ const resumed={current:restoreSession(snapshotSession(s.current))};const p=control(resumed);
+ p('aim',{index:0},true,10);p('press',{},true,1000);p('release',{},true,1000);
+ assert.equal(resumed.current.device.phase,'loop');
+ const r=restoreSession(snapshotSession(resumed.current));assert.equal(r.device.phase,'reset');
+ assert.equal(r.device.assembly.revision,0);
 });

@@ -1,12 +1,13 @@
 import {createExample} from './engine.mjs';
 import {pad,projected,SEARCH_UM,feedError,FEED_TOL_DEG} from './device.mjs';
-import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,SESSION_SCHEMA} from './session.mjs';
+import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
 const journal=createSessionStore(storage);
 let session=journal.initial,s=session.device,g,notice='Power on, then seat the example coupon.',ok=true,optionKey='';
+let storageBlocked=!!journal.notice;
 let persistence=journal.notice||'Run state is retained in this browser after each operation.';
 const profile=$('profile');
 function file(name,value){
@@ -15,8 +16,9 @@ function file(name,value){
 }
 function paintProfile(){
  const c=profile.getContext('2d'),w=profile.width,h=profile.height;
- c.fillStyle='#19382f';c.fillRect(0,0,w,h);
- c.fillStyle='#fbf1d3';c.textBaseline='middle';c.font='14px system-ui';
+ const colors=getComputedStyle(document.documentElement);const paper=colors.getPropertyValue('--scene-panel').trim()||'#232321',ink=colors.getPropertyValue('--scene-text').trim()||'#eee5d5';
+ c.fillStyle=paper;c.fillRect(0,0,w,h);
+ c.fillStyle=ink;c.textBaseline='middle';c.font='700 14px Twentieth Century, TeX Gyre Schola, Arial';
  if(!s.mounted){c.fillText('Seat a coupon to inspect its pad map.',20,h/2);return;}
  const ps=s.assembly.input.pads,blocks=s.assembly.input.keepouts;
  const q=s.result;
@@ -26,7 +28,7 @@ function paintProfile(){
   const xval=mode?'yUm':'xUm',b0=first[xval],b1=last[xval];
   const mapX=u=>52+(w-80)*u,mapZ=v=>h-34-(h-59)*v/Math.max(200,s.apex, ...blocks.map(b=>b.topUm));
   c.strokeStyle='#7ca493';c.beginPath();c.moveTo(52,16);c.lineTo(52,h-34);c.lineTo(w-28,h-34);c.stroke();
-  c.fillStyle='#fbf1d3';c.fillText('HEIGHT / µm',72,16);c.fillText('TRACK / '+span.toFixed(0)+' µm',w-146,h-14);
+  c.fillStyle=ink;c.fillText('HEIGHT / µm',72,16);c.fillText('TRACK / '+span.toFixed(0)+' µm',w-146,h-14);
   // Only cross-sections with true lateral overlap and a known analytical gap are drawn.
   c.fillStyle='#897b6a';
   for(const b of blocks){if(!q.checks.find(k=>k.id===b.id&&k.gapUm!=null))continue;
@@ -40,7 +42,7 @@ function paintProfile(){
  const proj=projected(s),half=Math.max(360,...ps.map(p=>Math.abs(p.centerUm[0]-s.ctr[0])+p.sizeUm[0]/2),...blocks.flatMap(o=>[Math.abs(o.minUm[0]-s.ctr[0]),Math.abs(o.maxUm[0]-s.ctr[0])]))+40;
  const halfY=Math.max(115,...ps.map(p=>Math.abs(p.centerUm[1]-s.ctr[1])+p.sizeUm[1]/2),...blocks.flatMap(o=>[Math.abs(o.minUm[1]-s.ctr[1]),Math.abs(o.maxUm[1]-s.ctr[1])]))+25;
  const scale=Math.min((w-42)/(2*half),(h-52)/(2*halfY)),X=x=>w/2+(x-s.ctr[0])*scale,Y=y=>h/2-(y-s.ctr[1])*scale;
- c.fillStyle='#fbf1d3';c.fillText('OPTICAL PLAN · contact projection',16,18);
+ c.fillStyle=ink;c.fillText('OPTICAL PLAN · predicted touchdown',16,18);
  for(const p of ps){
   c.fillStyle='#bc9a57';c.fillRect(X(p.centerUm[0]-p.sizeUm[0]/2),Y(p.centerUm[1]+p.sizeUm[1]/2),p.sizeUm[0]*scale,p.sizeUm[1]*scale);
   c.fillStyle='#fff4d3';c.fillText(p.id,X(p.centerUm[0]+p.sizeUm[0]/2)-5,Y(p.centerUm[1]-p.sizeUm[1]/2)+12);
@@ -79,17 +81,19 @@ function paint(){
  paintProfile();g?.sync(s,$('phase').textContent);
 }
 function act(a){
+ if(storageBlocked){notice='This editor is frozen because browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
- const r=advanceSession(session,{...a,now:performance.now(),poseReady:a.type==='release'?g.motionReady(s):undefined});
- session=r.session;s=session.device;notice=r.notice;ok=r.ok;
- const saved=journal.write(session);persistence=saved.notice;paint();return ok;
+ const r=applyDurably(session,{...a,now:performance.now(),poseReady:a.type==='release'?g.motionReady(s):undefined},journal);
+ session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
+ storageBlocked=r.blocked;paint();return ok;
 }
 const B=(id,f)=>{$(id).onclick=f;};
 for(const k of ['power','mount','cancel','trial'])B(k,()=>act({type:k}));
 function refreshArchive(){const e=$('archives'),rows=journal.archives();e.replaceChildren(...rows.map(r=>new Option(r.sampleId+' · r'+r.revision,r.id)));$('archive-export').disabled=!rows.length;}
-function replace(next){const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
+function replace(next){if(storageBlocked){notice='Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+ const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){session=next;s=session.device;persistence='Saved in this browser.';refreshArchive();}
  paint();return r.ok;
 }
@@ -115,11 +119,19 @@ for(let channel=1;channel<=64;channel++)$('compat-channel').append(new Option('C
 function assess(){const r=assess64D(Number($('compat-channel').value),$('compat-face').value);
  $('compat-result').textContent='Connector pin '+r.connectorPin+' · source opening '+r.openingUm.map(x=>x.toFixed(3)).join(' × ')+' µm · teaching ribbon footprint '+r.footprintUm.join(' × ')+' µm. '+r.conclusion+' Dry registration only. Board-side exposed landing remains unverified.';}
 $('compat-channel').onchange=assess;$('compat-face').onchange=assess;assess();
+window.addEventListener('storage',e=>{
+ if((e.key===STORAGE_KEY||e.key===null)&&!journal.isCurrent()){
+  storageBlocked=true;session=abortForStorage(session,performance.now());s=session.device;
+  notice='Another browser tab changed this station. Head parked; export or reload before operating.';ok=false;persistence='Current editor frozen; other tab retains its save.';paint();
+ }
+});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act({type:'cancel'});});
+window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
 (async()=>{try{
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
+ window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeAudit=()=>({phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';

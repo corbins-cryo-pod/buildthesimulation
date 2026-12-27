@@ -2,12 +2,16 @@
 // through the source-backed 4523D reducer. Saves hold settings, never trust
 // client-supplied wire geometry, and never resume a lowered/interrupted head.
 import {state,run,feedError,FEED_TOL_DEG,STOCK} from './device.mjs';
-import {createExample,beginBond,finishBond,exportAssembly} from './engine.mjs';
+import {createExample,beginBond,finishBond,cancelBond,exportAssembly} from './engine.mjs';
 
-export const SESSION_SCHEMA='bts.ks4523d-session.v1';
+export const SESSION_SCHEMA='bts.ks4523d-session.v2';
 export const STATION_ID='08-02';
-export const STORAGE_KEY='bts.instrument.08-02.session.v1';
+export const STORAGE_KEY='bts.instrument.08-02.session.v2';
 export const MAX_EVENTS=4096;
+// Reserve enough space for safe cancellation, power-on to remove a seated
+// specimen, unmount and one crash-recovery cancellation. Ordinary commands
+// cannot consume this space.
+const RESERVE=4;
 const actions=new Set(['power','mount','ids','rotate','height','aim','jog','trial','press','release','cancel','recovery-cancel']);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const finite=(x,lo,hi)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi;
@@ -17,24 +21,65 @@ const idsValid=(x,d)=>Array.isArray(x)&&x.length===2&&x[0]!==x[1]&&x.every(id=>d
 const stableSettings=b=>({fromPadId:b.fromPadId,toPadId:b.toPadId,stockId:b.stockId,loopHeightUm:b.loopHeightUm});
 
 export function createSession(input=createExample()){
- return {device:state(input),events:[]};
+ return {device:state(input),events:[],epoch:0};
 }
 function append(events,entry){
  requireThat(events.length<MAX_EVENTS,'Run log is full. Export the run before continuing with a new sample.');
  return [...events,{index:events.length+1,...entry}];
 }
+// Canonical arguments are data, not scripts, and can be replayed. Invalid
+// numbers/IDs normalize to null so JSON cannot smuggle NaNs or undefined.
+function actionRecord(a){
+ const number=x=>typeof x==='number'&&Number.isFinite(x)?x:null;
+ const string=x=>bounded(x,96)?x:null;
+ const now=a.now===undefined?0:number(a.now);
+ const q={type:a.type,now:now!==null&&now>=0?now:null};
+ if(a.type==='ids'){q.from=string(a.from);q.to=string(a.to);}
+ if(['rotate','height'].includes(a.type))q.value=number(a.value);
+ if(a.type==='aim')q.index=number(a.index);
+ if(a.type==='jog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
+ if(a.type==='release'&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
+ return q;
+}
+function neededForParking(d,a){
+ return a.type==='cancel'&&d.phase!=='reset' ||
+  a.type==='mount'&&d.mounted&&d.phase==='reset' ||
+  a.type==='power'&&d.mounted&&!d.power&&d.phase==='reset';
+}
+function assessment(r,a,d){
+ return r.state.result&&r.state.result!==d.result&&['trial','release'].includes(a.type)?{assessment:{kind:'simulated',
+   gapUm:r.state.result.gapUm,issues:r.state.result.issues.map(x=>x.code)}}:{};
+}
+function eventFor(d,r,a,epoch){
+ return {sampleId:d.assembly.input.sampleId,action:a.type,epoch,payload:a,ok:r.ok===true,
+   phaseBefore:d.phase,phaseAfter:r.state.phase,revisionBefore:d.assembly.revision,
+   revisionAfter:r.state.assembly.revision,notice:String(r.notice??'').slice(0,500),...assessment(r,a,d)};
+}
+function safeReset(d){
+ return {...d,assembly:cancelBond(d.assembly),phase:'reset',searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
+  lastContact:false,result:null,receipt:d.assembly.bonds.at(-1)??null};
+}
+function recoveryFor(d,epoch){
+ return {sampleId:d.assembly.input.sampleId,action:'recovery-cancel',epoch,payload:null,ok:true,
+  phaseBefore:d.phase,phaseAfter:'reset',revisionBefore:d.assembly.revision,revisionAfter:d.assembly.revision,
+  notice:'Interrupted tentative contact canceled. Head raised; accepted ribbons preserved.'};
+}
 export function advanceSession(session,action){
  const d=session.device;
  if(!action||!actions.has(action.type)||action.type==='recovery-cancel')return {session,ok:false,notice:'Use the instrument’s replace/import handoff for a new sample.'};
- if(session.events.length>=MAX_EVENTS)return {session,ok:false,notice:'Run log is full. Export this run; no further operation was applied.'};
- const r=run(d,action);
- const events=append(session.events,{sampleId:d.assembly.input.sampleId,
-   action:action.type,ok:r.ok===true,phaseBefore:d.phase,phaseAfter:r.state.phase,
-   revisionBefore:d.assembly.revision,revisionAfter:r.state.assembly.revision,
-   notice:String(r.notice??'').slice(0,500),
-   ...(r.state.result&&['trial','release'].includes(action.type)?{assessment:{kind:'simulated',gapUm:r.state.result.gapUm,
-    issues:r.state.result.issues.map(x=>x.code)}}:{})});
- return {...r,session:{device:r.state,events}};
+ const a=actionRecord(action),parking=neededForParking(d,a);
+ const last=session.events.at(-1);
+ if(a.now!==null&&last?.epoch===session.epoch&&last.payload?.now!=null&&a.now<last.payload.now)
+  return {session,ok:false,notice:'Control clock moved backward. Reload to recover a stable run.'};
+ if(session.events.length>=MAX_EVENTS-RESERVE&& !parking ||
+  session.events.length>=MAX_EVENTS-1)return {session,ok:false,notice:'Run log capacity reached. Cancel, remove the coupon and export/archive this run; no new operation was applied.'};
+ // Do not burn emergency capacity on repeated invalid or too-early park
+ // commands. The previous saved stage remains unchanged and can settle.
+ const r=run(d,a);
+ if(session.events.length>=MAX_EVENTS-RESERVE&&!r.ok)return {session,ok:false,notice:r.notice};
+ const epoch=session.epoch;
+ const events=append(session.events,eventFor(d,r,a,epoch));
+ return {...r,session:{device:r.state,events,epoch}};
 }
 
 export function snapshotSession(session){
@@ -50,25 +95,43 @@ export function snapshotSession(session){
 
 function readEvents(events,d,finalRevision){
  requireThat(Array.isArray(events)&&events.length<=MAX_EVENTS,'Invalid or oversized run log.');
- const phases=['reset','search1','search2','loop'];
- let lastRevision=d.assembly.input.revision,lastPhase='reset';
- const sample=d.assembly.input.sampleId;
- return events.map((e,i)=>{
-  requireThat(e&&e.index===i+1&&e.sampleId===sample&&actions.has(e.action)&&typeof e.ok==='boolean'&&
-   phases.includes(e.phaseBefore)&&phases.includes(e.phaseAfter)&&e.phaseBefore===lastPhase&&
-   Number.isSafeInteger(e.revisionBefore)&&e.revisionBefore===lastRevision&&
-   Number.isSafeInteger(e.revisionAfter)&&e.revisionAfter>=e.revisionBefore&&
-   e.revisionAfter<=e.revisionBefore+1&&e.revisionAfter<=finalRevision&&
-   (e.revisionAfter===e.revisionBefore||e.action==='release'&&e.ok&&e.phaseBefore==='search2')&&
-   bounded(e.notice,500),'Invalid run log event '+(i+1)+'.');
-  lastRevision=e.revisionAfter;lastPhase=e.phaseAfter;
-  const a=e.assessment;
-  requireThat(a==null||a.kind==='simulated'&&(a.gapUm===null||finite(a.gapUm,-200000,200000))&&
-   Array.isArray(a.issues)&&a.issues.length<=32&&a.issues.every(code=>bounded(code,100)),
-   'Invalid saved assessment.');
-  return {index:e.index,sampleId:e.sampleId,action:e.action,ok:e.ok,phaseBefore:e.phaseBefore,
-   phaseAfter:e.phaseAfter,revisionBefore:e.revisionBefore,revisionAfter:e.revisionAfter,notice:e.notice,...(a?{assessment:copy(a)}:{})};
- });
+ let device=d,epoch=0,lastNow=0;
+ const checked=[];
+ for(const [i,e] of events.entries()){
+  requireThat(e&&e.index===i+1&&actions.has(e.action)&&Number.isSafeInteger(e.epoch)&&
+    e.epoch>=epoch&&e.epoch<1_000_000,'Invalid run log event '+(i+1)+'.');
+  let expected;
+  if(e.action==='recovery-cancel'){
+   requireThat(e.epoch>epoch&&device.phase!=='reset'&&e.payload===null,'Invalid recovery boundary.');
+   expected=recoveryFor(device,e.epoch);device=safeReset(device);
+  }else{
+   if(e.epoch>epoch){
+    requireThat(device.phase==='reset'&&!device.assembly.pending,'Interrupted cycle must be explicitly recovered.');
+    device=safeReset(device);lastNow=0;
+   }
+   requireThat(e.payload?.type===e.action,'Control payload does not match event.');
+   const a=actionRecord(e.payload);
+   requireThat(a.now===null||a.now>=0,'Invalid clock input.');
+   // A real app session uses monotonic performance.now. Null clock or
+   // rejected input may remain in history but never move the device.
+   if(a.now!==null){requireThat(a.now>=lastNow,'Control time moved backward without recovery.');lastNow=a.now;}
+   const r=run(device,a);
+   expected=eventFor(device,r,a,e.epoch);device=r.state;
+  }
+  if(e.epoch>epoch&&e.action==='recovery-cancel')lastNow=0;
+  epoch=e.epoch;
+  // Compare canonical recomputed event including phase, revision, outcomes
+  // and clearance. This is replay consistency, not cryptographic evidence
+  // that a user performed the corresponding real-world action.
+  const actual={index:i+1,sampleId:e.sampleId,action:e.action,epoch:e.epoch,payload:e.payload,ok:e.ok,
+   phaseBefore:e.phaseBefore,phaseAfter:e.phaseAfter,revisionBefore:e.revisionBefore,revisionAfter:e.revisionAfter,
+   notice:e.notice,...(e.assessment?{assessment:e.assessment}:{})};
+  const canonical={index:i+1,...expected};
+  requireThat(JSON.stringify(actual)===JSON.stringify(canonical),'Run log replay differs at event '+(i+1)+'.');
+  checked.push(canonical);
+ }
+ requireThat(device.assembly.revision===finalRevision,'Run log and committed ribbon count do not agree.');
+ return {device,events:checked,epoch};
 }
 
 // Re-evaluate every committed ribbon against the original pad map. Do not use
@@ -102,18 +165,21 @@ export function restoreSession(saved){
   finite(q.turnDeg,0,359.999999999999999)&&Array.isArray(q.offset)&&q.offset.length===2&&
   q.offset.every(v=>finite(v,-7000,7000))&&finite(q.apex,70,400)&&
   ['reset','search1','search2','loop'].includes(q.phase),'Invalid restored setup.');
- let events=readEvents(saved.events,d,saved.revision);
- requireThat((events.at(-1)?.revisionAfter??assembly.input.revision)===saved.revision&&
-   (events.at(-1)?.phaseAfter??'reset')===q.phase,
-   'Run log and committed ribbon count do not agree.');
- d={...d,assembly,witnesses,power:q.power,mounted:q.mounted,ids:[...q.ids],turnDeg:q.turnDeg,
-   offset:[...q.offset],apex:q.apex,phase:'reset',receipt:assembly.bonds.at(-1)??null};
- // A save made mid-search or after the first virtual bond is not permission
- // to complete that bond on reload. Its partial trial remains in run history.
- if(q.phase!=='reset')events=append(events,{sampleId:saved.sampleId,action:'recovery-cancel',ok:true,
-  phaseBefore:q.phase,phaseAfter:'reset',revisionBefore:saved.revision,revisionAfter:saved.revision,
-  notice:'Interrupted tentative contact canceled. Head raised; accepted ribbons preserved.'});
- return {device:d,events};
+ const replay=readEvents(saved.events,d,saved.revision);
+ const rd=replay.device;
+ const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase});
+ requireThat(JSON.stringify(setupOf(rd))===JSON.stringify(setupOf(q)),
+  'Restored setup does not follow the saved control events.');
+ requireThat(JSON.stringify(exportAssembly(rd.assembly))===JSON.stringify(exportAssembly(assembly))&&
+  JSON.stringify(rd.witnesses)===JSON.stringify(witnesses),
+  'Committed geometry and orientation do not follow the saved control events.');
+ const epoch=replay.epoch+1;
+ let events=replay.events;
+ // A save made mid-search or after first virtual contact is not permission
+ // to finish the bond on reload. A reserved event records cancellation.
+ if(rd.phase!=='reset')events=append(events,recoveryFor(rd,epoch));
+ return {device:safeReset(rd),events,epoch};
+
 }
 export function assemblyReceipt(session){return {...exportAssembly(session.device.assembly),orientationWitnesses:copy(session.device.witnesses)};}
 
@@ -141,8 +207,17 @@ export function createSessionStore(storage,key=STORAGE_KEY){
   const d=current.device;
   if(d.phase!=='reset'||d.mounted)return {ok:false,notice:'Raise the head, cancel the cycle if needed, and remove the coupon before importing or starting over.'};
   const n=next.device;
-  if(n.assembly.input.sampleId===d.assembly.input.sampleId&&n.assembly.revision<d.assembly.revision)
-   return {ok:false,notice:'An older revision cannot replace this sample. Choose a different sample or retain the newer revision.'};
+  if(n.assembly.input.sampleId===d.assembly.input.sampleId){
+   const old=snapshotSession(current),fresh=snapshotSession(next);
+   // Same identity requires a demonstrable descendant of this exact map,
+   // accepted geometry, orientation witnesses and event history. An equal
+   // or higher revision on a rewritten pad map is a fork, not a handoff.
+   const prefix=(a,b)=>a.length<=b.length&&a.every((x,i)=>JSON.stringify(x)===JSON.stringify(b[i]));
+   if(fresh.revision<old.revision||JSON.stringify(fresh.padMap)!==JSON.stringify(old.padMap)||
+      !prefix(old.operations,fresh.operations)||!prefix(old.orientationWitnesses,fresh.orientationWitnesses)||
+      !prefix(old.events,fresh.events))
+    return {ok:false,notice:'Same sample ID is not a descendant of this saved run. Retain its current revision or choose an explicit new identity for a fork.'};
+  }
   try{
    requireThat(!blocked&&storage&&stored()===previous,'Browser storage unavailable or changed by another tab.');
    if(current.events.length||d.assembly.bonds.length){
@@ -165,5 +240,28 @@ export function createSessionStore(storage,key=STORAGE_KEY){
   requireThat(archives().some(row=>row.id===id),'Choose a recorded run.');
   const raw=storage.getItem(id);return snapshotSession(restoreSession(JSON.parse(raw)));
  }
- return {initial,notice,write,replace,archives,archive};
+ return {initial,notice,write,replace,archives,archive,isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
+}
+
+// The view adopts a new accepted physical state only after durable commit.
+// A write conflict while the previous state was at search/loop may still
+// raise the head locally. No accepted revision is created during that abort.
+export function abortForStorage(session,now){
+ if(session.device.phase==='reset')return session;
+ const last=session.events.at(-1),clock=Math.max(0,Number.isFinite(now)?now:0,last?.epoch===session.epoch?(last.payload?.now??0):0);
+ const r=advanceSession(session,{type:'cancel',now:clock});
+ if(r.ok)return r.session;
+ const epoch=session.epoch+1;
+ // This path is unreachable for normal version-2 runs because parking
+ // and recovery capacity are reserved. Still preserve an explicit boundary.
+ return {device:safeReset(session.device),events:append(session.events,recoveryFor(session.device,epoch)),epoch};
+}
+export function applyDurably(current,action,store){
+ const r=advanceSession(current,action);
+ if(r.session===current)return {...r,blocked:false,persistence:null};
+ const saved=store.write(r.session);
+ if(saved.ok)return {...r,blocked:false,persistence:saved.notice};
+ return {session:abortForStorage(current,action?.now),ok:false,blocked:true,
+  notice:'Storage interrupted. No new accepted revision applied. Head parked; export this run or reload before continuing.',
+  persistence:saved.notice};
 }
