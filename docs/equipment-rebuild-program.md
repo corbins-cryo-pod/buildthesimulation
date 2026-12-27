@@ -72,12 +72,23 @@ Add `sources` entries with title, HTTPS URL and bounded scope. For visual
 review the revision-specific `renderSet` records front, rear, side,
 three-quarter, operator, control, internal and representative-operation poses,
 using actual local rendered images under the station directory. Each uses a
-distinct asset path and SHA-256 digest, with explicit orthographic/perspective
+distinct asset path, SHA-256 digest and camera record, with explicit orthographic/perspective
 camera position, target and scale in metre or normalized model coordinates.
-A digest and camera record protect the evidence from silent replacement;
+The four exterior views use distinct camera directions with the same target,
+scale, projection and units. A deliberately matched internal or operating
+comparison may reuse a camera only with a specific reason and digest-pinned
+local reference manifest. A digest and camera record protect the evidence from silent replacement;
 independent reviewers must still inspect actual image content and framing. Operator,
 control, internal and operation views may be explicitly N/A only with an
 appropriate reason. The four exterior poses require actual captured files.
+
+The reference bonder 08-02 requires all 12 actual scoped engineering passes;
+none is N/A. Its independent physical Quest 3 and experimental-comparison
+results stay pending until real evidence exists. Applied VR/hand checks cannot
+be declared externally N/A; experimental comparison cannot be N/A where
+science is applicable. Physical results identify the actual Quest 3, ISO
+calendar date, and physical-headset method; experimental results name the
+measurement source and experimental-comparison method.
 
 The exact A–D membership cannot change silently and a later progressed or
 accepted station may not bypass its prerequisite. A regression in an earlier
@@ -162,7 +173,8 @@ acceptance.
 ```sh
 node --test tests/equipment-program.mjs tests/equipment-prototypes-release.mjs
 npm ci
-npm run build
+npm run build --ignore-scripts
+EQUIPMENT_REQUIRE_BROWSER=1 EQUIPMENT_QA_DIR=artifacts/equipment-program node --test tests/equipment-program-browser.mjs
 ```
 
 On a built preview, open the directory at desktop and 390px. Verify all 199
@@ -174,11 +186,14 @@ keyboard navigation, no horizontal overflow, both site themes, and verify
 that only one WebGL preview is active even when selecting another station.
 The historical SHA test must pass unchanged.
 
-The coordinator's initial isolated work ran the six pure ledger/filter tests
+The coordinator's isolated work ran the seven focused ledger/filter tests
 against a projection of the pinned actual 199-item data in Node 24 and
 checked the directory integration source. It did not execute an Astro build
 or physically load the new branch in browser: its available environment
-was read-only and lacked a local checkout/dependencies. The full release gate
-is still pending independent QA and CI. At baseline main itself had an
+was read-only and lacked a local checkout/dependencies. The dedicated Verify equipment program workflow runs these focused tests,
+production build and opt-in actual Chrome software-render inspection separately
+from the existing site-wide Verify workflow. The dedicated workflow is not a
+replacement for all site regressions, manufacturer evidence or headset testing.
+The full release gate is pending independent QA and CI. At baseline main itself had an
 unrelated pre-existing Foundry Atlas exact-slug failure; leave that separate
 repair to the coordinating release lane.
