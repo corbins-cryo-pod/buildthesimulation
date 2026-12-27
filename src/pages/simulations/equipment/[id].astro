@@ -5,7 +5,7 @@ import {records} from '../../../data/equipment/dossiers.js';
 import {DOCUMENT_KINDS} from '../../../lib/crystal-palace/document-kinds.js';
 import prototypes from '../../../data/equipment-prototypes-2026-11-27.json';
 import Layout from '../../../layouts/Layout.astro';
-import {updateById,scopes,updatePath} from '../../../data/crystal-update.js';
+import {updateById,scopes} from '../../../data/crystal-update.js';
 import {revisionById,revisionKinds,previewHref} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, dossiers, base, report, zoneId} from '../../../data/equipment';
 import {equipmentRoutes} from '../../../lib/equipment-routes.mjs';
@@ -133,7 +133,7 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
       <div class="eq-stations">
         <a href={base+'models/?id='+r.id}>Compare model revisions</a>
         {prototype && <a href={prototype.href}>Open prototype →</a>}
-        {update && <a href={updatePath}>Laboratory updates</a>}
+        {update && <a href={base+'?preview=all'}>All latest previews</a>}
         <a href={base+'development/'}>All equipment development</a>
       </div>
       {prototype && <p><strong>Prototype.</strong> {prototype.summary}</p>}

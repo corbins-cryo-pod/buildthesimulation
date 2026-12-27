@@ -153,8 +153,8 @@
     [
       "Workflows",
       "#695bcc",
-      "/simulations/equipment/updates/",
-      "Shared virtual lab, connected workflows and updated equipment viewers.",
+      "/simulations/equipment/",
+      "Connected workflows and equipment previews.",
     ],
     ["Home", "var(--ink)", "/", "The site’s starting point."],
   ].map(([name, color, path, desc], id) => ({
@@ -214,7 +214,6 @@
       "/simulations/retinal-implant/",
       "/simulations/neuron-selectivity/",
       "/simulations/foundry/atlas/",
-      "/simulations/equipment/updates/",
       "/simulations/interface-designer/",
       "/cells/",
       "/simulations/cochlear-implant/",
@@ -1811,7 +1810,7 @@
         "Read process steps, evidence and equipment matches.",
       ],
       [
-        "/simulations/equipment/updates/",
+        "/simulations/equipment/",
         "Follow a file between instruments",
         "Explore the connected workflows and updated viewers.",
       ],

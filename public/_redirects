@@ -21,8 +21,10 @@
 /simulations/equipment/:id/revised /simulations/equipment/:id/ 301
 /simulations/equipment/:id/revised/ /simulations/equipment/:id/ 301
 
-/simulations/verified-workflows /simulations/equipment/updates/#connected-workflows 301
-/simulations/verified-workflows/ /simulations/equipment/updates/#connected-workflows 301
+/simulations/verified-workflows /simulations/equipment/#connected-workflows 301
+/simulations/verified-workflows/ /simulations/equipment/#connected-workflows 301
 
 /simulations/shared-virtual-lab /simulations/crystal-palace/ 301
 /simulations/shared-virtual-lab/ /simulations/crystal-palace/ 301
+/simulations/equipment/updates /simulations/equipment/ 301
+/simulations/equipment/updates/ /simulations/equipment/ 301

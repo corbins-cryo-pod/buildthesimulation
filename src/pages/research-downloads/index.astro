@@ -1,4 +1,5 @@
 ---
+import {room} from '../../data/crystal-update.js';
 import Layout from '../../layouts/Layout.astro';
 import { archive, currentTrees, reviews, sources, repo, revision, sourceZip, guide } from '../../lib/research/edition.mjs';
 import { formatSize } from '../../lib/research/files.mjs';
@@ -89,6 +90,15 @@ const collections = [
       </ul>
       <ul role="list" class="records files" data-files hidden></ul>
       <button data-more hidden>Show more</button>
+      <section id="blender" class="edition" style="scroll-margin-top:6rem">
+        <h2>Simulation Laboratory · Blender overlay</h2>
+        <p>This overlay covers the Nikon SMZ25, FLIR E95, Ney Vulcan and freezer. Only the Vulcan changes position. The overlay requires the <strong>models/</strong> folder from the original Modular Lab archive. The included guide shows where to place it.</p>
+        <a class="paper-link" href={room.href} download>Download Blender overlay <span>ZIP</span></a>
+        <details>
+          <summary>View the four stations on the floor plan</summary>
+          <a href={room.image}><img src={room.image} alt="Overhead view of the four stations in the Simulation Laboratory" loading="lazy" width="880" height="880" style="max-width:100%;height:auto" /></a>
+        </details>
+      </section>
       <details class="notes">
         <summary>How to reproduce and cite a result</summary>
         <p>Record the <a href={repo + '/commit/' + revision}>revision</a>, file path, model settings, outcome and denominator. Identify the measured data and the simulated outputs. Include any discrepancies with later analyses.</p>

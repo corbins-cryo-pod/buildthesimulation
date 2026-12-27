@@ -30,13 +30,15 @@ test('published update index has existing stable IDs, distinct fidelity and matc
   assert(paths.has(data.room.href.slice(1))&&paths.has(data.room.image.slice(1)));
   assert(!read('src/pages/simulations/index.astro').includes('/simulations/equipment/updates/'));
   const register=read('src/pages/simulations/equipment/index.astro');
-  assert.match(register,/href=\{updatePath\}/);
+  assert(register.includes('href={latest.href}') && register.includes('name="preview"'));
+  const downloads=read('src/pages/research-downloads/index.astro');
+  assert(downloads.includes('href={room.href}') && downloads.includes('src={room.image}'));
   assert.match(read('public/_redirects'),/^\/simulations\/equipment\/revised\/ \/simulations\/equipment\/ 301$/m);
 });
 
 test('retired shared virtual lab redirects to Crystal Palace',()=>{
   const path='/simulations/shared-virtual-lab';
-  for(const page of ['index','updates']){
+  for(const page of ['index','development','[id]']){
     assert(!read('src/pages/simulations/equipment/'+page+'.astro').includes(path));
   }
   const rules=read('public/_redirects').split('\n');
@@ -58,11 +60,14 @@ test('retired workflow locator redirects to the five preserved workflow entries'
   }
   assert(!paths.has(root.slice(1)+'index.html'));
   assert(!read('src/data/simulations.js').includes(`href: "${root}"`));
-  const index=read('src/pages/simulations/equipment/updates.astro');
+  const index=read('src/pages/simulations/equipment/index.astro');
   assert.match(index,/id="connected-workflows"/);
   assert.match(index,/workflows\.map\(/);
   const redirects=read('public/_redirects').split('\n');
-  const destination='/simulations/equipment/updates/#connected-workflows 301';
+  const destination='/simulations/equipment/#connected-workflows 301';
+  for(const suffix of ['','/']){
+    assert(redirects.includes('/simulations/equipment/updates'+suffix+' /simulations/equipment/ 301'));
+  }
   assert(redirects.includes(root+' '+destination));
   assert(redirects.includes(root.slice(0,-1)+' '+destination));
   assert(!redirects.some(line=>line.startsWith(root+'*')));

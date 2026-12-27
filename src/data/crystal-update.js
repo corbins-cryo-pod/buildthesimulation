@@ -1,5 +1,4 @@
 import data from './crystal-update.json';
-export const updatePath='/simulations/equipment/updates/';
 export const updates=data.devices;
 export const updateById=Object.fromEntries(updates.map(row=>[row.id,row]));
 export const workflows=data.workflows;

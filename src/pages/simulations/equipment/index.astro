@@ -1,6 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import {updateById, updatePath} from '../../../data/crystal-update.js';
+import {updateById, workflows, scopes} from '../../../data/crystal-update.js';
 import {previewHref, revisionById, revisionKinds} from '../../../data/equipment-revisions.js';
 import {equipment, zones, sources, evidence, base, report, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
@@ -18,6 +18,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
       <a href="/simulations/foundry/">Device Foundry</a>
       <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
       <a href={base+'development/'}>Equipment development</a>
+      <a href="#connected-workflows">Connected workflows</a>
     </nav>
     <p class="eq-lede">Browse {equipment.length} instruments and tools across {zones.length} zones. Choose a device configuration to see every station on its route.</p>
     <form id="equipment-filter" class="register-filters" aria-label="Filter the equipment register" hidden>
@@ -30,6 +31,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
         <summary>More filters</summary>
         <div>
           <label>Preview availability<select name="status"><option value="">All records</option><option value="ready">Ready to open</option><option value="unavailable">Not yet available</option><option value="none">No revised preview</option></select></label>
+          <label>Latest lab preview<select name="preview"><option value="">All instruments</option><option value="all">All latest previews ({Object.keys(updateById).length})</option>{Object.entries(scopes).map(([key,item])=><option value={key}>{item.label}</option>)}</select></label>
           <label>Priority<select name="priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select></label>
           <label>Evidence<select name="evidence"><option value="">All grades</option>{Object.keys(evidence).map(k=><option>{k}</option>)}</select></label>
           <label>Geometry<select name="geometry"><option value="">All stages</option>{geometryStages.map(s=><option>{s}</option>)}</select></label>
@@ -55,13 +57,14 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
         return <li class="eq-row register-row" id={'equipment-'+r.id} data-id={r.id} data-zone={zone.id}
           data-probe={routes.length ? ['all', ...routes.map(route=>route.key)].join(' ') : ''}
           data-priority={r.priority} data-evidence={r.evidence} data-geometry={r.geometryStatus}
-          data-kind={rev?.kind ?? ''} data-status={launch?'ready':rev?'unavailable':'none'}
+          data-preview={latest ? "all "+latest.fidelity : ""} data-kind={rev?.kind ?? ''} data-status={launch?'ready':rev?'unavailable':'none'}
           data-terms={normalized([r.id,r.name,r.model,r.purpose,zone.name,kind,rev?.scope,latest?.scope,...routes.flatMap(route=>[route.label, route.device?.label])].join(' '))}>
           <span class="eq-meta register-id">{r.id}</span>
           <div class="register-record">
             <h3><a href={recordPath}>{r.name}</a></h3>
             <span class="eq-model">{r.model}</span>
             <div class="register-actions">
+              {latest && <a href={latest.href}>Latest lab preview</a>}
               {r.simulator && <a href={r.simulator}>Open simulator →</a>}
               <a href={'/simulations/crystal-palace/?location=instrument-'+r.id}>Find in the lab →</a>
               {routes.length > 0 && <a class="station-route" href={recordPath+'#fabrication'}>Foundry routes ({routes.length}) →</a>}
@@ -71,7 +74,6 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
               <p>{rev.scope}</p>
               <a href={recordPath+'#revised-scope'}>Revision details and evidence</a>
               {launch && <a href={launch}>Open 3D preview</a>}
-              {latest && <a href={latest.href}>Latest lab preview</a>}
             </details>}
           </div>
           <span class="eq-grade register-grade" aria-label={r.priority+', evidence Grade '+r.evidence}>{r.priority} · Grade {r.evidence}</span>
@@ -79,20 +81,25 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
       })}</ul>
     </section>)}
     <p id="no-equipment" hidden>No records match these filters. Clear a filter or try an equipment ID.</p>
+    <section id="connected-workflows" aria-labelledby="workflow-heading">
+      <h2 id="workflow-heading">Connected workflows</h2>
+      <p>Follow a sample or measurement between instruments. Each exercise includes its own example data.</p>
+      <ul>{workflows.map(({href,label}) => <li><a href={href}>{label}</a></li>)}</ul>
+    </section>
     <footer class="register-footer">
       <div><h2>Reference files · {Object.keys(sources).length} sources</h2>
         <a href={report}>Equipment reference (PDF)</a>
         <a href={base+'catalogue.json'} download>Download register (JSON)</a>
       </div>
       <div><h2><a href={base+'development/'}>Equipment development →</a></h2>
-        <a href={updatePath}>Laboratory updates</a>
+        <a href="/research-downloads/#blender">Blender room overlay</a>
       </div>
     </footer>
   </div>
 </Layout>
 <script>
   const form = document.querySelector<HTMLFormElement>('#equipment-filter')!;
-  const fields = ['q', 'zone', 'probe', 'kind', 'status', 'priority', 'evidence', 'geometry'];
+  const fields = ['q', 'zone', 'probe', 'kind', 'status', 'preview', 'priority', 'evidence', 'geometry'];
   const control = (field: string) => form.elements.namedItem(field) as HTMLInputElement | HTMLSelectElement;
   const sections = [...document.querySelectorAll<HTMLElement>('.unified-register .eq-zone')];
   const rows = [...document.querySelectorAll<HTMLElement>('.register-row')];
@@ -105,8 +112,8 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
     for (const row of rows) {
       row.hidden = !(tokens.every(token => /^\d{2}-\d{2}$/.test(token)
         ? row.dataset.id === token : row.dataset.terms!.includes(token)) &&
-        fields.slice(1).every(key => !values[key] || (key === 'probe'
-          ? row.dataset.probe?.split(' ').includes(values.probe)
+        fields.slice(1).every(key => !values[key] || (key === 'probe' || key === 'preview'
+          ? row.dataset[key]?.split(' ').includes(values[key])
           : row.dataset[key] === values[key])));
       if (!row.hidden) {
         count++;
@@ -129,7 +136,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
   function restore() {
     const url = new URL(location.href);
     for (const field of fields) control(field).value = url.searchParams.get(field) || '';
-    if (['kind', 'status', 'priority', 'evidence', 'geometry'].some(field => control(field).value)) {
+    if (['kind', 'status', 'preview', 'priority', 'evidence', 'geometry'].some(field => control(field).value)) {
       form.querySelector('details')!.open = true;
     }
     filter(false);
@@ -166,6 +173,8 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
 .more-filters:not([open]) { grid-row:2; grid-column:2 / 4; padding-bottom:.6rem; }
 .more-filters summary { cursor: pointer; width: fit-content; font-size: .96rem; }
 .more-filters div, .register-footer { display: grid; gap: .8rem; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: .75rem; }
+#connected-workflows { scroll-margin-top: 6rem; margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+#connected-workflows li { margin-block: .5rem; }
 .register-footer { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); margin-top: 2rem; padding: 1rem 0; }
 .register-footer h2 { font-size: 1.25rem; margin: 0 0 .4rem; }
 .register-footer a, .register-revision a { display: inline-block; margin-right: 1rem; text-underline-offset: .2em; }
