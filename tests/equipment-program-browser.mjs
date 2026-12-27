@@ -98,6 +98,18 @@ test('built directory retains all stations and original prototypes, actual GLBs,
     await filter('q','impossible-station-search');await expectedCount(0);
     assert.equal(await evaluate('document.querySelector("#program-empty").hidden'),false);await clear();
 
+    // Frozen links may be bookmarked with a stale search. Station anchors win.
+    await open('?q=04-05#prototype-08-02');await expectedCount(expected);
+    assert.equal(await evaluate('location.hash'),'#prototype-08-02');
+    assert.equal(await evaluate('document.querySelector("#prototype-08-02").hidden'),false);
+    assert.equal(await evaluate('document.querySelector("[name=q]").value'),'');
+    await filter('q','04-05');await expectedCount(1);
+    await evaluate('location.hash="prototype-04-05";true');
+    await wait(()=>evaluate('location.hash==="#prototype-04-05"&&!document.querySelector("#prototype-04-05").hidden'));
+    await evaluate('location.hash="prototype-08-02";true');
+    await expectedCount(expected);
+    assert.equal(await evaluate('document.querySelector("#prototype-08-02").hidden'),false);
+
     await open('?q=08-02');await expectedCount(1);
     assert.equal(await evaluate('document.querySelector("[name=q]").value'),'08-02');
     // Observe real graphics resource deletion, without changing renderer behavior.
@@ -123,6 +135,27 @@ test('built directory retains all stations and original prototypes, actual GLBs,
       await pixelPoint(x,y);if((await evaluate('document.querySelector("#preview-caption").textContent')).trim()){picked=true;break;}
     }
     assert.equal(picked,true,'Pick an original model component');
+    // Compare pixels clipped to the same real canvas (not DOM labels or screen chrome).
+    // A real pointer drag must orbit; the actual Zoom + control must change the view.
+    await evaluate('document.querySelector("#program-preview").scrollIntoView({block:"center"});true');
+    const canvasPixels=async()=>{
+      const c=await evaluate('(()=>{const r=document.querySelector("#preview-canvas").getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}})()');
+      assert.ok(c.width>100&&c.height>100);
+      const result=await command('Page.captureScreenshot',{format:'png',clip:c,captureBeyondViewport:true});
+      assert.ok(result.data.length>1000);
+      return result.data;
+    };
+    const beforeOrbit=await canvasPixels();
+    const pos=await evaluate('(()=>{const r=document.querySelector("#preview-canvas").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+    await command('Input.dispatchMouseEvent',{type:'mouseMoved',x:pos.x,y:pos.y});
+    await command('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,x:pos.x,y:pos.y});
+    for(let i=1;i<=5;i++)await command('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:pos.x+i*12,y:pos.y+i*5});
+    await command('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:pos.x+60,y:pos.y+25});
+    const afterOrbit=await wait(async()=>{const pixels=await canvasPixels();return pixels!==beforeOrbit?pixels:null;},6000);
+    const zoomPoint=await evaluate('(()=>{const r=document.querySelector("#preview-plus").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+    await pixelPoint(zoomPoint.x,zoomPoint.y);
+    await wait(async()=>(await canvasPixels())!==afterOrbit,6000);
+    await shot('equipment-08-02-orbit-and-zoom.png');
     const buffersBefore=await evaluate('window.__equipmentDeletes.buffers');
     // Programmatically focusing the title mirrors the entry click; use real
     // keyboard navigation to close the viewer and return focus to the caller.
@@ -167,7 +200,7 @@ test('built directory retains all stations and original prototypes, actual GLBs,
     assert.ok(await evaluate('document.querySelector("#preview-canvas").getBoundingClientRect().width<=innerWidth'));
     await evaluate('document.querySelector("#program-preview").scrollIntoView({block:"center"});true');
     await shot('equipment-08-02-mobile.png');
-    assert.equal(await evaluate('document.querySelector("#prototype-08-02 a[aria-label*=\"prototype\"]").getAttribute("href")'),'/equipment-prototypes/08-02/');
+    assert.equal(await evaluate('document.querySelector("#prototype-08-02 a[aria-label*=prototype]").getAttribute("href")'),'/equipment-prototypes/08-02/');
     console.log(JSON.stringify({stations:expected,originalPrototypes:original,foundryStations:foundry,zeiss,installedBounds:installed,verifiedGLBResponses:network.filter(r=>/\.glb(?:\.gz)?(?:$|\?)/.test(r.url)&&r.status===200).length,mode:'built page · Chrome software WebGL; not a hardware headset test'}));
     assert.deepEqual(errors,[]);
   }catch(error){
