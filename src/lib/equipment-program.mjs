@@ -19,12 +19,19 @@ export const STATUSES=Object.freeze({
   'implementing-controls':'Implementing controls','developing-physics':'Developing physical behavior',
   integrating:'Integrating',testing:'Testing','requires-correction':'Requires correction',
   'awaiting-external-evidence':'Awaiting external evidence','awaiting-headset':'Awaiting physical headset verification',
-  accepted:'Accepted','regression-detected':'Regression detected'
+  'engineering-accepted':'Engineering accepted',accepted:'Accepted','regression-detected':'Regression detected'
 });
 const sha=/^[a-f0-9]{40}$/;
+const sha256=/^[a-f0-9]{64}$/;
+const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+const cameraValid=c=>vector(c?.position)&&vector(c?.target)&&c.position.some((p,i)=>p!==c.target[i])&&['orthographic','perspective'].includes(c.projection)&&Number.isFinite(c.scale)&&c.scale>0&&['m','normalized'].includes(c.units);
 const station=/^\d\d-\d\d$/;
 const activeStages=new Set(['researching','modeling','implementing-controls','developing-physics','integrating','testing','requires-correction','regression-detected']);
 const passStates=new Set(['passed','not-applicable']);
+const engineeringStates=new Set(['engineering-accepted','accepted']);
+const requiredGates=['visual','dimensions','mechanics','controls','desktop','performance','documentation','regression'];
+const originalPhaseMembers=Object.freeze([['08-02'],['04-05','13-02'],['11-03','11-05','11-07'],['03-06','03-07','03-11','03-12','04-10','04-12','12-11','13-04','13-10','13-11','13-14','15-08']]);
+const identity=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 export const RENDER_POSES=Object.freeze(['front','rear','side','three-quarter','operator','control','internal','operation']);
 const need=(value,message)=>{if(!value)throw Error(message);};
 const trim=s=>typeof s==='string'&&Boolean(s.trim());
@@ -39,20 +46,23 @@ function validateGate(g,id,key,record){
   if(passStates.has(g.status)){
     need(sha.test(record.candidate?.revision??'')&&g.revision===record.candidate.revision,
       id+' '+key+': review must name exact candidate revision');
-    need(trim(record.assignment?.owner)&&trim(g.reviewer)&&g.reviewer!==record.assignment.owner,
+    need(trim(record.assignment?.owner)&&trim(g.reviewer)&&identity(g.reviewer)!==identity(record.assignment.owner),
       id+' '+key+': independent reviewer required');
     need(trim(g.scope)&&Array.isArray(g.evidence)&&g.evidence.length&&g.evidence.every(trim),
       id+' '+key+': review scope and evidence required');
-    if(g.status==='not-applicable')need(trim(g.reason),id+' '+key+': N/A needs explicit reason');
+    if(g.status==='not-applicable')need(!requiredGates.includes(key)&&trim(g.reason),id+' '+key+': required engineering gate cannot be N/A; optional gate needs explicit reason');
   }
 }
-function validateExternal(x,id,key){
+function validateExternal(x,id,key,record){
   need(['not-assessed','not-tested','awaiting-evidence','passed','failed','not-applicable'].includes(x.status),
     id+' '+key+': invalid external verification status');
   if(x.status==='passed'||x.status==='failed'||x.status==='not-applicable'){
     need(trim(x.scope)&&Array.isArray(x.evidence)&&x.evidence.length&&x.evidence.every(trim),
       id+' '+key+': external evidence and scope required');
+    need(sha.test(record.candidate?.revision??'')&&x.revision===record.candidate.revision,id+' '+key+': external evidence must identify exact current candidate revision');
+    need(trim(record.assignment?.owner)&&trim(x.reviewer)&&identity(x.reviewer)!==identity(record.assignment.owner),id+' '+key+': independent external reviewer required');
   }
+  if(x.status==='not-applicable')need(trim(x.reason),id+' '+key+': N/A needs explicit reason');
   if(key==='physicalHeadset'&&x.status==='passed')need(trim(x.hardware)&&trim(x.date),id+': physical test must identify headset and date');
 }
 const external=(record,key)=>record?.[key]??{status:'not-assessed'};
@@ -71,6 +81,7 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
   need(phases.map(p=>p.id).join(',')==='A,B,C,D,E','Missing or reordered program phase');
   need(phases.every((p,i)=>JSON.stringify(p.requires)===JSON.stringify(i?[phases[i-1].id]:[])),'Phase prerequisites must preserve the approved sequence');
   exactIds(phases.flatMap(p=>p.stations),ids,'Program queue');
+  need(originalPhaseMembers.every((members,i)=>JSON.stringify(phases[i].stations)===JSON.stringify(members)),'Approved phases A–D membership or order changed');
   exactIds(Object.keys(history.assets),ids,'Model history');
   exactIds(Object.keys(packages),ids,'Instrument package index');
   const zoneMap=new Map(zones.map(z=>[z.id,z.name]));
@@ -81,7 +92,7 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
   need(phases[0].stations.join()==='08-02','Reference station must begin with 08-02');
   const revisionMap=new Map(revisions.map(r=>[r.id,r]));
   exactIds(revisions.map(r=>r.id),ids,'Revised package index');
-  const recordMap=new Map(), activeOwners=new Set(),activeIds=new Set();
+  const recordMap=new Map(), activeOwners=new Set(),activeIds=new Set(),activeBranches=new Set();
   for(const record of records){
     const {id,status,assignment,candidate}=record;
     need(ids.has(id)&&!recordMap.has(id)&&record.schema==='bts.equipment-program.station.v1','Duplicate or unknown station development record '+id);
@@ -89,37 +100,57 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
     for(const [key,g] of Object.entries(record.gates??{})){
       need(Object.hasOwn(GATES,key),id+': unknown gate '+key);validateGate(g,id,key,record);
     }
-    for(const key of ['physicalHeadset','experimentalValidation'])validateExternal(external(record,key),id,key);
+    for(const key of ['physicalHeadset','experimentalValidation'])validateExternal(external(record,key),id,key,record);
     need((record.sources??[]).every(s=>trim(s.title)&&/^https:\/\//.test(s.url)&&trim(s.scope)),id+': malformed cited source');
     const renderSet=record.renderSet??[];
-    need(new Set(renderSet.map(s=>s.pose)).size===renderSet.length&&renderSet.every(s=>RENDER_POSES.includes(s.pose)&&s.revision===candidate?.revision&&sha.test(s.revision??'')&&((s.status==='not-applicable'&&['operator','control','internal','operation'].includes(s.pose)&&trim(s.reason))||(s.status==='captured'&&local(s.href)&&s.href.startsWith('/equipment-prototypes/'+id+'/')&&/\.(webp|png|jpe?g)$/i.test(s.href)))),id+': invalid render evidence');
+    need(new Set(renderSet.map(s=>s.pose)).size===renderSet.length&&renderSet.every(s=>RENDER_POSES.includes(s.pose)&&s.revision===candidate?.revision&&sha.test(s.revision??'')&&((s.status==='not-applicable'&&['operator','control','internal','operation'].includes(s.pose)&&trim(s.reason))||(s.status==='captured'&&local(s.href)&&s.href.startsWith('/equipment-prototypes/'+id+'/')&&/\.(webp|png|jpe?g)$/i.test(s.href)&&sha256.test(s.sha256??'')&&cameraValid(s.camera)))),id+': invalid render evidence');
+    const captured=renderSet.filter(s=>s.status==='captured');
+    need(new Set(captured.map(s=>s.href)).size===captured.length&&new Set(captured.map(s=>s.sha256)).size===captured.length,id+': each captured pose needs a distinct image file and digest');
     if(record.gates?.visual?.status==='passed')need(RENDER_POSES.every(p=>renderSet.some(s=>s.pose===p)),id+': visual review needs all standard render poses or scoped N/A');
     if(candidate){
-      need(local(candidate.href)&&candidate.href.startsWith('/equipment-prototypes/'+id+'/'),id+': candidate path must use permanent station ID');
+      need(candidate.href==='/equipment-prototypes/'+id+'/current/',id+': candidate must use exact current path; preserve historical prototype URL');
       need(typeof candidate.public==='boolean'&&(candidate.revision==null||sha.test(candidate.revision)),id+': invalid candidate publication or revision');
       need(candidate.public!==true||sha.test(candidate.revision),id+': published candidate must name its revision');
     }
-    if(activeStages.has(status))need(assignment?.active===true,id+': active stage requires a claimed assignment');
+    if(activeStages.has(status)&&!record.dependencyHold)need(assignment?.active===true,id+': active stage requires a claimed assignment');
     if(assignment?.active===true){
       need(activeStages.has(status)&&trim(assignment.id)&&trim(assignment.owner),id+': invalid active assignment');
-      need(!activeOwners.has(assignment.owner)&&!activeIds.has(assignment.id),id+': duplicate active owner or assignment');
-      activeOwners.add(assignment.owner);activeIds.add(assignment.id);
+      need(typeof assignment.branch==='string'&&/^[a-z0-9][a-z0-9/-]*$/.test(assignment.branch)&&assignment.branch.includes('/')&&!assignment.branch.includes('//')&&!assignment.branch.endsWith('/'),id+': active assignment needs a canonical isolated branch');
+      need(!activeBranches.has(assignment.branch),id+': duplicate active branch');
+      activeBranches.add(assignment.branch);
+      need(!activeOwners.has(identity(assignment.owner))&&!activeIds.has(identity(assignment.id)),id+': duplicate active owner or assignment');
+      activeOwners.add(identity(assignment.owner));activeIds.add(identity(assignment.id));
     }
-    if(status==='accepted'){
+    if(engineeringStates.has(status)){
       need(candidate?.public===true&&sha.test(candidate.revision),id+': accepted candidate is not published/revisioned');
       need(Object.keys(GATES).every(k=>passStates.has(record.gates?.[k]?.status)),id+': incomplete independent acceptance gates');
+      need(requiredGates.every(k=>record.gates?.[k]?.status==='passed'),id+': mandatory engineering categories require actual independent passes');
+      need(record.sources?.length,id+': source-linked reference record is required for engineering acceptance');
+      need(['physicalHeadset','experimentalValidation'].every(key=>external(record,key).status!=='failed'),id+': accepted engineering revision conflicts with failed independent external evidence');
       need(!assignment?.active,id+': accepted station still active');
     }
+    if(status==='accepted')need(['physicalHeadset','experimentalValidation'].every(key=>passStates.has(external(record,key).status)),id+': overall acceptance needs separate headset and experimental evidence or justified N/A');
     recordMap.set(id,record);
   }
   need(activeIds.size<=ledger.maxActive,'Parallel assignment limit exceeded');
-  const phaseDone=phase=>phase.stations.every(id=>recordMap.get(id)?.status==='accepted');
-  const phaseStates=phases.map(phase=>{
-    need(Array.isArray(phase.requires)&&phase.requires.every(id=>phases.slice(0,phases.indexOf(phase)).some(p=>p.id===id)),'Invalid phase prerequisite '+phase.id);
-    const available=phase.requires.every(id=>phaseDone(phases.find(p=>p.id===id)));
-    if(!available)need(!phase.stations.some(id=>recordMap.get(id)?.assignment?.active),'Assignment opened before prerequisite phase accepted: '+phase.id);
-    return {...phase,available,accepted:phase.stations.filter(id=>recordMap.get(id)?.status==='accepted').length};
-  });
+  const phaseDone=phase=>phase.stations.every(id=>engineeringStates.has(recordMap.get(id)?.status));
+  const phaseStates=[];
+  for(const phase of phases){
+    const earlier=phases.slice(0,phases.indexOf(phase));
+    const available=phase.requires.every(id=>phaseStates.some(p=>p.id===id&&p.available&&phaseDone(p)));
+    for(const id of phase.stations){
+      const record=recordMap.get(id),hold=record?.dependencyHold;
+      if(hold){
+        const previous=recordMap.get(hold.station);
+        const valid=earlier.some(p=>p.stations.includes(hold.station))&&previous?.status==='regression-detected'&&
+          sha.test(previous.candidate?.revision??'')&&hold.revision===previous.candidate.revision&&trim(hold.reason)&&
+          !record.assignment?.active&&['regression-detected','requires-correction','awaiting-external-evidence'].includes(record.status);
+        need(!available&&valid,id+': invalid or resolved dependency regression hold');
+      }
+      if(!available&&record&&record.status!=='unstarted')need(Boolean(hold),id+': progressed station before prerequisite phase accepted');
+    }
+    phaseStates.push({...phase,available,engineeringAccepted:phase.stations.filter(id=>engineeringStates.has(recordMap.get(id)?.status)).length,accepted:phase.stations.filter(id=>recordMap.get(id)?.status==='accepted').length});
+  }
   let sequence=0;
   const rows=phaseStates.flatMap(phase=>phase.stations.map(id=>{
     const station=byId.get(id), record=recordMap.get(id), prototype=prototypeMap.get(id), revision=revisionMap.get(id), asset=history.assets[id];
@@ -138,9 +169,10 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
       reviewedGates:Object.values(gates).filter(g=>passStates.has(g.status)).length,functionState:functionState(gates),routes,counts};
   }));
   const accepted=rows.filter(r=>r.status==='accepted').length;
-  const stats={total:rows.length,originalPrototypes:prototypeMap.size,accepted,remaining:rows.length-accepted,
+  const engineeringAccepted=rows.filter(r=>engineeringStates.has(r.status)).length;
+  const stats={total:rows.length,originalPrototypes:prototypeMap.size,accepted,engineeringAccepted,remaining:rows.length-accepted,remainingEngineering:rows.length-engineeringAccepted,
     active:activeIds.size,corrections:rows.filter(r=>['requires-correction','regression-detected'].includes(r.status)).length,
-    awaiting:rows.filter(r=>['testing','awaiting-headset','awaiting-external-evidence'].includes(r.status)).length};
+    awaiting:rows.filter(r=>['testing','awaiting-headset','awaiting-external-evidence','engineering-accepted'].includes(r.status)).length};
   const next=rows.filter(r=>r.phaseAvailable&&r.status==='unstarted').slice(0,Math.max(0,ledger.maxActive-activeIds.size));
   return {rows,stats,phases:phaseStates,next};
 }
