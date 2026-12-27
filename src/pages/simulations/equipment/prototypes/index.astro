@@ -1,4 +1,6 @@
 ---
+import {existsSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import Layout from '../../../../layouts/Layout.astro';
 import release from '../../../../data/equipment-prototypes-2026-11-27.json';
 import ledger from '../../../../data/equipment-program/ledger.json';
@@ -11,6 +13,16 @@ import {buildEquipmentProgram,GATES,GATE_STATES,STATUSES} from '../../../../lib/
 import '../../../../styles/equipment.css';
 const records=Object.values(import.meta.glob('../../../../data/equipment-program/stations/*.json',{eager:true,import:'default'}));
 const program=buildEquipmentProgram({equipment,zones,prototypes:release,revisions:revisions.records,history,packages,ledger,records,workflows:workflowIndex()});
+for(const record of records)if(record.candidate?.public===true){
+  const path=record.candidate.href;
+  if(!['public'+path+'index.html','src/pages'+path+'index.astro','src/pages'+path.replace(/\/$/,'')+'.astro'].some(file=>existsSync(file)))
+    throw Error('Missing published program candidate '+record.id);
+  for(const shot of record.renderSet??[])if(shot.status==='captured'){
+    const file='public'+shot.href;
+    if(!existsSync(file)||createHash('sha256').update(readFileSync(file)).digest('hex')!==shot.sha256)
+      throw Error('Missing or changed reviewed render '+record.id+' '+shot.pose);
+  }
+}
 const {rows,stats,phases,next}=program;
 const current=rows.filter(r=>r.active);
 const groups=[...new Set(rows.flatMap(r=>r.routes.map(v=>v.group)))];
@@ -34,20 +46,22 @@ const readable=(value)=>value.replaceAll('-',' ');
       <dl class="eq-totals" aria-label="Reconstruction program totals">
         <div><dt>Registered instruments</dt><dd>{stats.total}</dd></div>
         <div><dt>Original prototypes</dt><dd>{stats.originalPrototypes}</dd></div>
-        <div><dt>Program accepted</dt><dd>{stats.accepted}</dd></div>
+        <div><dt>Engineering accepted</dt><dd>{stats.engineeringAccepted}</dd></div>
+        <div><dt>Overall accepted</dt><dd>{stats.accepted}</dd></div>
         <div><dt>In development</dt><dd>{stats.active}</dd></div>
         <div><dt>Awaiting review/evidence</dt><dd>{stats.awaiting}</dd></div>
         <div><dt>Requires correction</dt><dd>{stats.corrections}</dd></div>
-        <div><dt>Remaining</dt><dd>{stats.remaining}</dd></div>
+        <div><dt>Engineering remaining</dt><dd>{stats.remainingEngineering}</dd></div>
+        <div><dt>Overall remaining</dt><dd>{stats.remaining}</dd></div>
       </dl>
-      <p class="prototype-note"><strong>New-program acceptance:</strong> Previous models and browser exercises are useful starting points, not evidence that all 12 checks passed. Physical headset tests and experimental validation are recorded separately from simulation tests. Progress is the checked-in ledger snapshot, not a live agent-presence indicator.</p>
+      <p class="prototype-note"><strong>New-program acceptance:</strong> Previous models and browser exercises are useful starting points, not evidence that all 12 checks passed. Engineering acceptance requires the 12 independent program checks; physical headset tests and experimental validation remain separate requirements for overall acceptance. Progress is the checked-in ledger snapshot, not a live agent-presence indicator.</p>
       <div class="current-work">
         <div><h2>Assigned</h2>{current.length? <ul>{current.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a> — {STATUSES[r.status]}</li>)}</ul>:<p>No active station assignment recorded.</p>}</div>
-        <div><h2>Next eligible</h2>{next.length?<ul>{next.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a></li>)}</ul>:<p>Resume assigned work and complete the prerequisite phase before opening another assignment.</p>}</div>
+        <div><h2>Next eligible</h2>{next.length?<ul>{next.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a></li>)}</ul>:<p>Resume assigned work and complete the prerequisite phase before opening another assignment. External validation is tracked separately and need not hold the engineering sequence once independent engineering acceptance is complete.</p>}</div>
       </div>
       <details>
         <summary>Development sequence and acceptance</summary>
-        <ol class="phase-list">{phases.map(p=><li><b>{p.id} · {p.label}</b><span>{p.accepted}/{p.stations.length} accepted · {p.available?'Open':'Prerequisite not accepted'}</span></li>)}</ol>
+        <ol class="phase-list">{phases.map(p=><li><b>{p.id} · {p.label}</b><span>{p.engineeringAccepted}/{p.stations.length} engineering accepted · {p.accepted}/{p.stations.length} overall · {p.available?'Open':'Engineering prerequisite not accepted'}</span></li>)}</ol>
         <p>Each station has a permanent ID. A category is independently passed only when its recorded reviewer, evidence and candidate revision agree. Physical headset and experimental verification are distinct checks.</p>
         <a href="/simulations/equipment/roadmap/">Read the equipment roadmap →</a>
       </details>
@@ -109,17 +123,18 @@ const readable=(value)=>value.replaceAll('-',' ');
               <p><b>Foundry stops:</b> {r.counts.native} original receiver, {r.counts.fixture} fixture, {r.counts.record} record-only. {r.counts.phase} phase visits; {r.counts.tour} camera visits.</p>
               {r.routes.length>0&&<ul class="connected-list">{r.routes.map(v=><li><a href={v.href}>{v.group}: {v.title}</a></li>)}</ul>}
               <dl class="gate-list">{Object.entries(GATES).map(([key,label])=>{
-                const gate=r.gates[key];return <><dt>{label}</dt><dd>{formatGate(gate.status)}{gate.scope&&<small>{gate.scope}</small>}{gate.evidence?.length>0&&<small>{gate.evidence.join(' · ')}</small>}</dd></>;
+                const gate=r.gates[key];return <><dt>{label}</dt><dd>{formatGate(gate.status)}{gate.scope&&<small>{gate.scope}</small>}{gate.reviewer&&<small>Reviewer: {gate.reviewer}</small>}{gate.revision&&<small>Revision: {gate.revision}</small>}{gate.reason&&<small>Reason: {gate.reason}</small>}{gate.evidence?.length>0&&<small>{gate.evidence.join(' · ')}</small>}</dd></>;
               })}</dl>
-              <p><b>Physical headset:</b> {readable(r.physicalHeadset.status)}{r.physicalHeadset.scope?' · '+r.physicalHeadset.scope:''}<br/>
-              <b>Experimental verification:</b> {readable(r.experimentalValidation.status)}{r.experimentalValidation.scope?' · '+r.experimentalValidation.scope:''}</p>
+              <dl class="gate-list">{[['Physical headset',r.physicalHeadset],['Experimental verification',r.experimentalValidation]].map(([label,check])=><><dt>{label}</dt><dd>{readable(check.status)}{check.scope&&<small>{check.scope}</small>}{check.hardware&&<small>Hardware: {check.hardware}</small>}{check.date&&<small>Date: {check.date}</small>}{check.reviewer&&<small>Reviewer: {check.reviewer}</small>}{check.revision&&<small>Revision: {check.revision}</small>}{check.reason&&<small>Reason: {check.reason}</small>}{check.evidence?.length>0&&<small>{check.evidence.join(' · ')}</small>}</dd></>)}</dl>
               <p><b>Register acceptance example:</b> {r.acceptance}</p>
-              <p><b>Accepted revision:</b> {r.status==='accepted'?r.record.candidate.revision:'Not yet accepted'}</p>
+              <p><b>Engineering-accepted revision:</b> {['accepted','engineering-accepted'].includes(r.status)?r.record.candidate.revision:'Not yet accepted'}</p>
+              {r.record?.assignment?.branch&&<p><b>Development branch:</b> {r.record.assignment.branch}</p>}
               {r.record?.candidate?.revision&&<p><b>Candidate revision:</b> {r.record.candidate.revision}</p>}
+              {r.record?.dependencyHold&&<p><b>Dependency regression hold:</b> {r.record.dependencyHold.station} · {r.record.dependencyHold.reason}</p>}
               {r.record?.limits?.length>0&&<p><b>Open limits:</b> {r.record.limits.join(' · ')}</p>}
               {r.record?.next&&<p><b>Next task:</b> {r.record.next}</p>}
               {r.record?.sources?.length>0&&<ul>{r.record.sources.map(s=><li><a href={s.url}>{s.title}</a> · {s.scope}</li>)}</ul>}
-              {r.record?.candidate?.public===true&&r.record.renderSet?.length>0&&<ul>{r.record.renderSet.map(s=><li>{s.status==='captured'?<a href={s.href}>Render · {s.pose}</a>:s.pose+' · Not applicable: '+s.reason}</li>)}</ul>}
+              {r.record?.candidate?.public===true&&r.record.renderSet?.length>0&&<ul>{r.record.renderSet.map(s=><li>{s.status==='captured'?<><a href={s.href}>Render · {s.pose}</a> <small>{s.sha256.slice(0,12)} · {s.camera.projection}, scale {s.camera.scale} {s.camera.units}</small></>:s.pose+' · Not applicable: '+s.reason}</li>)}</ul>}
               {r.record?.history?.length>0&&<ul>{r.record.history.map(item=><li>{item.date} · {STATUSES[item.status]} · {item.summary}</li>)}</ul>}
             </details>
           </li>
@@ -169,7 +184,7 @@ const readable=(value)=>value.replaceAll('-',' ');
   form.addEventListener('input',()=>filter());form.addEventListener('change',()=>filter());
   form.addEventListener('reset',()=>queueMicrotask(()=>filter()));
   window.addEventListener('popstate',restore);
-  window.addEventListener('hashchange',restore);
+  window.addEventListener('hashchange',()=>{restore();const target=document.getElementById(location.hash.slice(1));if(target&&!target.hidden)target.scrollIntoView();});
   const panel=document.querySelector<HTMLElement>('#program-preview')!,
     canvas=document.querySelector<HTMLCanvasElement>('#preview-canvas')!,
     plates=document.querySelector<HTMLElement>('#preview-plates')!,
