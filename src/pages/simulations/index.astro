@@ -1,23 +1,27 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { simulationIndexGroups as groups } from '../../data/simulations.js';
+import { simulationIndexGroups } from '../../data/simulations.js';
+
+// Single-Neuron Control links to experimental methods within the study.
+const groups = simulationIndexGroups.map(group => ({
+  ...group,
+  entries: group.entries.filter(entry => entry.href !== '/simulations/neuron-selectivity/methods/'),
+}));
 ---
 <Layout pageTitle="Simulations" subtitle="" description="Choose a neural engineering simulation by task, from stimulating neurons and modeling sensory implants to fabricating devices and operating lab equipment.">
   <div class="directory-layout">
-    <nav class="category-nav" aria-labelledby="simulation-categories">
-      <h2 id="simulation-categories" tabindex="-1">Categories</h2>
+    <nav class="category-nav" id="simulation-categories" tabindex="-1" aria-label="Categories">
       <ul role="list">
         {groups.map(group => <li><a href={`#${group.id}`}>{group.navLabel}</a></li>)}
       </ul>
     </nav>
     <div class="sim-directory">
       {groups.map(group => (
-        <section class="sim-group" aria-labelledby={group.id}>
-          <h2 id={group.id} tabindex="-1">{group.title}</h2>
+        <section class="sim-group" id={group.id} tabindex="-1" aria-label={group.title}>
           <ul role="list">
             {group.entries.map(entry => (
               <li>
-                <h3><a href={entry.href}>{entry.title}</a></h3>
+                <h2><a href={entry.href}>{entry.title}</a></h2>
                 {entry.sections && <div class="lab-sections">
                   {entry.sections.map(section => <a href={section.href}>{section.title}</a>)}
                 </div>}
@@ -33,23 +37,23 @@ import { simulationIndexGroups as groups } from '../../data/simulations.js';
 
 <script>
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.category-nav a')];
-  const headings = [...document.querySelectorAll<HTMLElement>('.sim-group h2')];
+  const sections = [...document.querySelectorAll<HTMLElement>('.sim-group')];
 
   function updateLocation() {
-    // Near the end of the page a linked heading may not reach the top of the viewport.
-    const target = headings.find(heading => '#' + heading.id === location.hash);
+    // Near the end of the page a linked section may not reach the top of the viewport.
+    const target = sections.find(section => '#' + section.id === location.hash);
     const top = Math.min(100, window.innerHeight / 5);
     const targetTop = target?.getBoundingClientRect().top;
     const atEnd = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
-    let current = headings[0];
+    let current = sections[0];
     if (atEnd && target && targetTop !== undefined && targetTop >= 0 && targetTop < window.innerHeight) {
       current = target;
-    } else if (atEnd) {
-      current = headings[headings.length - 1];
+    } else if (atEnd && window.scrollY > 0) {
+      current = sections[sections.length - 1];
     } else {
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > top) break;
-        current = heading;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > top) break;
+        current = section;
       }
     }
     for (const link of links) {
@@ -85,17 +89,8 @@ import { simulationIndexGroups as groups } from '../../data/simulations.js';
     margin-top: 1.5rem;
   }
   .directory-layout ul { list-style: none; margin: 0; padding: 0; }
-  .directory-layout h2 { scroll-margin-top: 1rem; }
+  .sim-group, .category-nav { scroll-margin-top: 1rem; }
   .category-nav { position: sticky; top: 1rem; }
-  .category-nav h2 {
-    margin: 0 0 .55rem;
-    padding: .65rem .75rem;
-    background: var(--text);
-    color: var(--paper);
-    font: 700 .92rem/1.25 var(--font-heading) !important;
-    text-transform: uppercase;
-    letter-spacing: .09em !important;
-  }
   .category-nav a {
     display: block;
     padding: .52rem .65rem;
@@ -111,28 +106,20 @@ import { simulationIndexGroups as groups } from '../../data/simulations.js';
     border-color: var(--text);
     background: var(--panelStrong);
   }
-  .sim-group + .sim-group { margin-top: 1.6rem; }
-  .sim-group h2 {
-    margin: 0;
-    border-bottom: 2px solid var(--text);
-    padding-bottom: .55rem;
-    font: 400 clamp(1.5rem, 2.2vw, 1.95rem)/1.17 'Futura Book', var(--font-heading) !important;
-    letter-spacing: 0 !important;
-    text-wrap: balance;
-  }
+  .sim-group + .sim-group { border-top: 1px solid var(--accent); }
   .sim-group li {
     padding-block: .5rem;
     text-align: start;
     text-shadow: none;
   }
   .sim-group li + li { border-top: 1px solid var(--accent); }
-  .sim-group h3 {
+  .sim-group h2 {
     margin: 0;
     font: 700 1.15rem/1.28 var(--font-body) !important;
     letter-spacing: -.01em !important;
   }
-  .sim-group h3 a { text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
-  .sim-group h3 a:hover, .sim-group h3 a:focus-visible { text-decoration-color: currentColor; }
+  .sim-group h2 a { text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+  .sim-group h2 a:hover, .sim-group h2 a:focus-visible { text-decoration-color: currentColor; }
   .return-link { display: none; }
   @media (min-width: 55rem) and (max-height: 28rem) {
     .category-nav { position: static; }
