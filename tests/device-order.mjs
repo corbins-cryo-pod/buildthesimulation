@@ -9,7 +9,7 @@ test('featured device order survives family grouping and highlights the cortical
   const entries = [entry(106, 'Neuropixels NXT'), entry(5, 'Utah Slanted', 7), entry(3, 'Stentrode', 3), entry(4, 'Neuropixels 1.0', 5), entry(2, 'Neuralink', 4), entry(1, 'Utah Array', 2)];
   const sorted = entries.sort(compareDeviceEntries);
   const cards = groupDeviceEntries(sorted);
-  assert.deepEqual(cards.map(card => card.representative.order), [1, 2, 106, 3]);
+  assert.deepEqual(cards.map(card => card.representative.order), [1, 2, 4, 3]);
   assert.deepEqual(cards[0].entries.map(e => e.order), [1, 5]);
   // A filter for the slanted variant still returns that exact device.
   assert.equal(groupDeviceEntries(sorted.filter(e => e.order === 5))[0].representative.order, 5);

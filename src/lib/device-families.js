@@ -1,7 +1,7 @@
 // Editorial relationships, grounded in the primary sources on each device page.
 // A family is not a claim that its records are duplicates or interchangeable.
 export const deviceFamilies = [
-  { id: 'neuropixels', title: 'Neuropixels', featured: 106, members: [106,107,104,36,83,85,88,4], kind: 'Generations and parallel branches', summary: 'NXT / NP3.0 is the latest announced generation, still a prototype. Opto, Ultra and NHP solve different problems and remain separate branches.', changes: {
+  { id: 'neuropixels', title: 'Neuropixels', featured: 4, members: [106,107,104,36,83,85,88,4], kind: 'Generations and parallel branches', recordsLabel: 'Other Neuropixels probes', summary: 'Neuropixels 1.0 records from 384 of 960 selectable sites on a single shank. Other versions include 2.0, Ultra, Opto, NHP and the NXT prototype.', changes: {
     106: 'Prototype: 1,536 channels, with up to 912 assigned to one shank. Purchase availability is a forecast.',
     107: 'Optical branch: electrical recording plus waveguides and 28 optical emitters.',
     104: 'Quad Base: four shanks, 1,536 simultaneous channels, 384 per shank.',

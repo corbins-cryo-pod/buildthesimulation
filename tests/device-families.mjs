@@ -18,12 +18,12 @@ test('families preserve twenty-three independently addressable records, eight ex
   assert.match(getDeviceFamily(88).changes[88], /alpha/);
   assert.equal(getDeviceFamily(109),null);assert.equal(getDeviceFamily(111),null);
 });
-test('filter matching an older sheet does not lose its result',()=>{
-  const older=entries.find(e=>e.order===4);const groups=groupDeviceEntries([older]);
-  assert.equal(groups.length,1);assert.equal(groups[0].representative.slug,older.slug);
+test('filter matching only the NXT prototype does not lose its result',()=>{
+  const prototype=entries.find(e=>e.order===106);const groups=groupDeviceEntries([prototype]);
+  assert.equal(groups.length,1);assert.equal(groups[0].representative.slug,prototype.slug);
 });
 test('family highlights are explicit and not all called current products',()=>{
-  assert.equal(getDeviceFamily(4).featured,106);assert(getDeviceFamily(4).summary.includes('prototype'));
+  assert.equal(getDeviceFamily(4).featured,4);assert(getDeviceFamily(4).summary.includes('prototype'));
   assert(getDeviceFamily(5).summary.includes('does not supersede'));
   assert(getDeviceFamily(129).summary.includes('not an earlier publication'));
   assert.equal(getDeviceFamily(10),getDeviceFamily(13));
