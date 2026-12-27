@@ -1051,6 +1051,118 @@
       ]
     },
     {
+      "id": "science-parkinsons-mesh",
+      "title": "Science Parkinson’s implant · optical mesh",
+      "family": "Biohybrid interfaces",
+      "evidence": "partial",
+      "summary": "Science shows a cylindrical scaffold with microLEDs, electrical traces, electrodes and a cell-bearing hydrogel. The inspection steps below use an inert model to separate electrical and optical performance from the dopamine response.",
+      "devices": [
+        "220-science-biohybrid-parkinsons"
+      ],
+      "variants": [
+        {
+          "id": "mesh",
+          "label": "Cylindrical mesh reconstruction",
+          "description": "Inspect the illustrative struts and emitter placement in the device page model.",
+          "status": "reference"
+        },
+        {
+          "id": "fixture",
+          "label": "Light output from an inert test coupon",
+          "description": "Compare output at neighboring addresses without any graft.",
+          "status": "reference"
+        }
+      ],
+      "steps": [
+        {
+          "title": "Identify the scaffold and the active sites",
+          "detail": "Use the manufacturer illustration to distinguish conductors, emitters and electrode symbols. The separate cortical microwell study uses a different geometry.",
+          "status": "documented",
+          "check": "Keep the diameter estimate separate from the spacing assumed in the 3D model.",
+          "tools": [],
+          "sourceIds": [
+            "science",
+            "diagram",
+            "dimensions"
+          ]
+        },
+        {
+          "title": "Inspect the mesh openings",
+          "detail": "On a flat, inert sample of the illustrative mesh, compare opening size, edge profile and conductor placement. The curved assembly may require a different holder and viewing angle.",
+          "status": "reference",
+          "check": "Record the local surface profile and flag sidewalls beyond the instrument’s view.",
+          "tools": [
+            "05-02"
+          ],
+          "only": [
+            "mesh"
+          ],
+          "sourceIds": [
+            "diagram"
+          ]
+        },
+        {
+          "title": "Compare addressed light sources",
+          "detail": "On an inert microLED fixture, compare drive current, optical output and surface temperature for individual and neighboring emitter addresses.",
+          "status": "reference",
+          "check": "Record sensor calibration and spot size. A thermal camera can miss a local temperature peak smaller than its resolution.",
+          "tools": [
+            "11-10",
+            "09-03",
+            "11-05",
+            "14-09"
+          ],
+          "only": [
+            "fixture"
+          ],
+          "sourceIds": [
+            "science",
+            "paper"
+          ]
+        },
+        {
+          "title": "Separate optical output from chemical response",
+          "detail": "The proposed control signal selects a group of grafted cells. Axon growth and transmitter uptake determine the resulting distribution of dopamine.",
+          "status": "external",
+          "check": "Optical measurements cannot establish dopamine concentration, cell survival or an effect on motor learning.",
+          "tools": [],
+          "sourceIds": [
+            "paper"
+          ]
+        }
+      ],
+      "gaps": [
+        "Science has not published a finished process for the mesh, emitter bonds, insulation or feedthroughs.",
+        "The geometry and inert tests are independent reconstructions. Graft preparation and clinical use are outside this workflow."
+      ],
+      "sources": [
+        {
+          "id": "science",
+          "title": "Science Corporation · Parkinson’s biohybrid program",
+          "url": "https://science.xyz/news/biohybrid-parkinsons/",
+          "note": "Thin mesh, light sources and optically responsive cells."
+        },
+        {
+          "id": "diagram",
+          "title": "Science Corporation diagram reproduced by MassDevice",
+          "url": "https://www.massdevice.com/science-corp-targets-parkinsons-disease-with-biohybrid-brain-implants-bci/",
+          "note": "The drawing identifies the scaffold, hydrogel, neurons, electrodes and microLEDs."
+        },
+        {
+          "id": "dimensions",
+          "title": "WIRED interview with Science",
+          "url": "https://www.wired.com/story/science-corp-living-brain-implant/",
+          "note": "Reported diameter of approximately 0.5 mm and length up to 20 mm."
+        },
+        {
+          "id": "paper",
+          "title": "Mardinly · dynamic dopamine control in Parkinson’s disease",
+          "url": "https://science.xyz/papers/science-biohybrid-for-parkinsons-white-paper.pdf",
+          "note": "Sections 5.2–5.5 discuss the proposed spatial, timing and optical requirements."
+        }
+      ]
+    },
+    {
       "id": "mend-ceramic-nanodiscs",
       "title": "MEND core–double-shell nanodiscs · materials route",
       "family": "Inorganic particulate devices",
