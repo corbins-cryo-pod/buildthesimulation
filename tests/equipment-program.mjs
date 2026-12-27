@@ -14,7 +14,7 @@ const build=(changes={})=>buildEquipmentProgram({...fixture,...changes});
 const sha='0'.repeat(40);
 const refRecord={schema:'bts.equipment-program.station.v1',id:'08-02',status:'researching',updated:'2026-12-27',assignment:{id:'test-08-02',owner:'builder',branch:'equipment/test-08-02',active:true},candidate:{href:'/equipment-prototypes/08-02/current/',revision:sha,public:false},gates:{}};
 const allPassed=()=>Object.fromEntries(Object.keys(GATES).map(k=>[k,{status:'passed',revision:sha,reviewer:'independent QA',scope:'Fixture review only',evidence:['fixture result']}]));
-function accepted(){return {...structuredClone(refRecord),status:'engineering-accepted',assignment:{...refRecord.assignment,active:false},candidate:{...refRecord.candidate,public:true},gates:allPassed(),sources:[{title:'fixture source',url:'https://example.com/reference',scope:'Fixture only'}],renderSet:RENDER_POSES.map((pose,i)=>({pose,revision:sha,status:'captured',href:'/equipment-prototypes/08-02/review/'+pose+'.webp',sha256:i.toString(16).padStart(64,'0'),camera:{position:[1,0,i+1],target:[0,0,0],projection:'orthographic',scale:1,units:'m'}}))};}
+function accepted(){return {...structuredClone(refRecord),status:'engineering-accepted',assignment:{...refRecord.assignment,active:false},candidate:{...refRecord.candidate,public:true},gates:allPassed(),sources:[{title:'fixture source',url:'https://example.com/reference',scope:'Fixture only'}],renderSet:RENDER_POSES.map((pose,i)=>({pose,revision:sha,status:'captured',href:'/equipment-prototypes/08-02/review/'+pose+'.webp',sha256:i.toString(16).padStart(64,'0'),camera:{position:[[0,0,1],[0,0,-1],[1,0,0],[1,.3,1],[0,.4,1],[.4,.2,1],[0,.7,.5],[.8,.1,.4]][i],target:[0,0,0],projection:'orthographic',scale:1,units:'m'}}))};}
 test('program ledger covers every authoritative station and retains exact original prototype release',()=>{
  const p=build();
  assert.equal(p.stats.total,equipment.length);
@@ -40,6 +40,7 @@ test('program ledger covers every authoritative station and retains exact origin
        const file=new URL('../public'+shot.href,import.meta.url);
        assert.ok(existsSync(file),'Missing render evidence '+row.id+'/'+shot.pose);
        assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),shot.sha256,'Render digest '+row.id+'/'+shot.pose);
+       if(shot.cameraMatch){const manifest=new URL('../public'+shot.cameraMatch.manifest,import.meta.url);assert.ok(existsSync(manifest),'Camera match manifest missing');assert.equal(createHash('sha256').update(readFileSync(manifest)).digest('hex'),shot.cameraMatch.sha256,'Camera match digest '+row.id+'/'+shot.pose);}
      }
    }
  }
@@ -72,6 +73,12 @@ test('reject duplicate claims, incomplete acceptance and self-review',()=>{
  assert.throws(()=>build({records:[self]}),/independent reviewer/);
  const repeated=accepted();repeated.renderSet[1].sha256=repeated.renderSet[0].sha256;
  assert.throws(()=>build({records:[repeated]}),/distinct image file/);
+ const sameCamera=accepted();sameCamera.renderSet[1].camera=structuredClone(sameCamera.renderSet[0].camera);
+ assert.throws(()=>build({records:[sameCamera]}),/distinct camera directions/);
+ const matched=accepted();matched.renderSet[7].camera=structuredClone(matched.renderSet[0].camera);
+ assert.throws(()=>build({records:[matched]}),/matched-view manifest/);
+ matched.renderSet[7].cameraMatch={withPose:'front',reason:'Same pose before/after operation',manifest:'/equipment-prototypes/08-02/review/paired.json',sha256:'a'.repeat(64)};
+ assert.equal(build({records:[matched]}).stats.engineeringAccepted,1);
  const noRenders=accepted();noRenders.renderSet=[];
  assert.throws(()=>build({records:[noRenders]}),/standard render poses/);
  const stale=accepted();stale.gates.visual.revision='1'.repeat(40);
@@ -94,14 +101,21 @@ test('reject false acceptance loopholes and membership changes; permit only expl
  assert.throws(()=>build({records:[broken,{...held,dependencyHold:{...held.dependencyHold,revision:'1'.repeat(40)}}]}),/dependency regression hold/);
 });
 test('external headset evidence requires specific hardware and physical date; overall acceptance cannot borrow engineering review',()=>{
- const invalid={...structuredClone(refRecord),physicalHeadset:{status:'passed',scope:'emulated',revision:sha,reviewer:'QA',evidence:['simulator video']}};
- assert.throws(()=>build({records:[invalid]}),/identify headset and date/);
+ const invalid={...structuredClone(refRecord),physicalHeadset:{status:'passed',scope:'emulated',revision:sha,reviewer:'QA',evidence:['simulator video'],hardware:'IWER emulator',date:'yesterday',verificationMethod:'software-emulation'}};
+ assert.throws(()=>build({records:[invalid]}),/actual Quest 3/);
  const p=build({records:[refRecord]});
  assert.equal(p.rows.find(r=>r.id==='08-02').physicalHeadset.status,'not-assessed');
  const overall={...accepted(),status:'accepted'};
  assert.throws(()=>build({records:[overall]}),/overall acceptance/);
- const reviewed={...overall,physicalHeadset:{status:'passed',hardware:'Quest reference specimen',date:'2026-12-27',revision:sha,reviewer:'QA',scope:'Fixture physical test',evidence:['fixture physical receipt']},experimentalValidation:{status:'not-applicable',revision:sha,reviewer:'QA',scope:'No hardware prediction in this test fixture',evidence:['fixture reviewer'],reason:'Geometry-only fixture'}};
+ const reviewed={...overall,physicalHeadset:{status:'passed',hardware:'Meta Quest 3',date:'2026-12-27',verificationMethod:'physical-headset',revision:sha,reviewer:'QA',scope:'Fixture physical test',evidence:['fixture physical receipt']},experimentalValidation:{status:'passed',verificationMethod:'experimental-comparison',measurementSource:'Fixture measurement source',revision:sha,reviewer:'QA',scope:'Fixture comparison only',evidence:['fixture reviewer']}};
  assert.equal(build({records:[reviewed]}).stats.accepted,1);
+ const na={status:'not-applicable',revision:sha,reviewer:'QA',reason:'not implemented',scope:'Missing test',evidence:['fixture']};
+ assert.throws(()=>build({records:[{...reviewed,physicalHeadset:na}]}),/reference external test/);
+ assert.throws(()=>build({records:[{...reviewed,experimentalValidation:na}]}),/reference external test/);
+ const skipped=accepted();for(const k of ['science','workpiece','controllers','hands'])skipped.gates[k]={...skipped.gates[k],status:'not-applicable',reason:'not done'};
+ assert.throws(()=>build({records:[skipped]}),/required engineering gate/);
+ assert.throws(()=>build({records:[{...reviewed,physicalHeadset:{...reviewed.physicalHeadset,hardware:'IWER Quest 3 emulator'}}]}),/actual Quest 3/);
+ assert.throws(()=>build({records:[{...reviewed,physicalHeadset:{...reviewed.physicalHeadset,date:'2026-02-30'}}]}),/ISO date/);
  assert.throws(()=>build({records:[{...reviewed,physicalHeadset:{...reviewed.physicalHeadset,revision:'1'.repeat(40)}}]}),/exact current candidate revision/);
  assert.throws(()=>build({records:[{...reviewed,status:'engineering-accepted',physicalHeadset:{...reviewed.physicalHeadset,status:'failed'}}]}),/failed independent external/);
 });
