@@ -1,3 +1,4 @@
+import {make as makeAtlas, records as atlas} from './atlas-2026.js';
 import {make as makeA,records as seriesA} from './implant-a.js';
 import {make as makeE,records as seriesE} from './implant-e.js';
 import {make as makeB,records as seriesB} from './implant-b.js';
@@ -14,6 +15,7 @@ import {createPrimaGeometry} from '../prima/geometry.mjs';
 // (registered in records.js) from the source dimensions and field solver.
 export function makeExtra(record) {
  if(record.conceptual)return makeSymbolIndex(T,record);
+ if(atlas[record.id])return makeAtlas(T,record);
  if(seriesA[record.id])return makeA(T,record);
  if(seriesE[record.id])return makeE(T,record);
  if(seriesB[record.id])return makeB(T,record);

@@ -2,7 +2,7 @@
 title: "Nanochap (company brief)"
 order: 92
 pubDate: 2026-11-08
-updatedDate: 2026-11-08
+updatedDate: 2026-12-27
 lastVerified: 2026-11-08
 description: "Nanochap Electronics (Hangzhou): visual BCI company running a registration trial of its 320-channel E-BCI retinal implant and developing the V-BCI visual-cortex implant; RMB 500 million Series C+ in November 2026 brings cumulative funding to RMB 1 billion."
 region: "Chinese"
@@ -18,7 +18,7 @@ Nanochap Electronics (暖芯迦, Nuanxinjia) is a Hangzhou-based brain-computer 
 
 ### E-BCI retinal implant
 
-E-BCI pairs a 3 x 3 mm implant carrying a 320-channel stimulation chip and high-density electrode array with a wearable kit: camera glasses, a video processing unit, and a coupling coil that transmits power and data wirelessly (company specifications). The company claims hermetic packaging with a designed lifetime of more than 10 years and an in-house implant production line in a clean room of nearly 2,000 square metres. The system is intended for people blinded by retinal disease who retain an intact eye structure, optic nerve and visual cortical pathways. <https://www.nanochap.com/product/1.html> <https://insidebci.com/market/2026-11-04-nanochap-rmb-500-million-series-c-plus-gaorong-retinal-vision-bci-hangzhou/>
+The [Nanochap E-BCI retinal implant](/devices/271-nanochap-e-bci/) has a [3 × 3 × 0.5 mm stimulation module](https://www.wzeye.cn/xww/article/72030-1.html) with 320 electrode channels. The full implant includes communication electronics and a coupling coil. Camera glasses and an external processor supply the image stream. The company claims hermetic packaging with a designed lifetime of more than 10 years and an in-house implant production line in a clean room of nearly 2,000 square metres. The system is intended for people blinded by retinal disease who retain an intact eye structure, optic nerve and visual cortical pathways. <https://www.nanochap.com/product/1.html> <https://insidebci.com/market/2026-11-04-nanochap-rmb-500-million-series-c-plus-gaorong-retinal-vision-bci-hangzhou/>
 
 ### Registration trial (2026)
 
@@ -28,7 +28,7 @@ E-BCI pairs a 3 x 3 mm implant carrying a 320-channel stimulation chip and high-
 
 ### V-BCI visual-cortex implant
 
-V-BCI places a flexible electrode array in the subdural space over the visual cortex without penetrating brain tissue, bypassing the retina and optic nerve; it carries 1,280 recording and 1,280 stimulation channels (company specifications). It targets people who have lost an eye or have severe optic-nerve damage. The product is in animal studies; a first-in-human trial planned for 2026 has not been reported. <https://www.nanochap.com/product/2.html> <https://insidebci.com/market/2026-11-04-nanochap-rmb-500-million-series-c-plus-gaorong-retinal-vision-bci-hangzhou/>
+The [Nanochap V-BCI cortical implant](/devices/274-nanochap-v-bci/) places a flexible electrode array in the subdural space over the visual cortex without penetrating brain tissue, bypassing the retina and optic nerve; it carries 1,280 recording and 1,280 stimulation channels (company specifications). It targets people who have lost an eye or have severe optic-nerve damage. The product is in animal studies; a first-in-human trial planned for 2026 has not been reported. <https://www.nanochap.com/product/2.html> <https://insidebci.com/market/2026-11-04-nanochap-rmb-500-million-series-c-plus-gaorong-retinal-vision-bci-hangzhou/>
 
 ### Funding and ownership
 

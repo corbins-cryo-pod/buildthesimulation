@@ -2,7 +2,7 @@
 title: "SJTU opto-electrophysiology nanotube probe with total-internal-reflection layer"
 order: 206
 pubDate: 2026-10-09
-updatedDate: 2026-10-09
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0108"
 interface_class: "other"
 status: "preclinical"
@@ -13,6 +13,7 @@ website: "https://news.sjtu.edu.cn/jdzh/20240909/201670.html"
 function: ["recording", "stimulation", "bidirectional"]
 form: ["probe"]
 origin: "China"
+axis: ["other"]
 tags: ["Shanghai Jiao Tong University", "Liu Jingquan", "optogenetics", "iridium oxide", "intracellular"]
 draft: false
 ---

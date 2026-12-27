@@ -37,6 +37,8 @@ type DeviceEntry = {
   title: string;
   slug: string;
   description: string;
+  developer?: string;
+  added?: string;
   order: number;
   device_id?: string;
   code?: string;
@@ -87,7 +89,7 @@ const FACETS = {
     { label: "Cochlear", value: "cochlear" },
     { label: "Retinal", value: "retinal" },
     { label: "Auditory brainstem", value: "brainstem" },
-    { label: "Chemical sensing", value: "sensing" },
+    { label: "Sensing", value: "sensing" },
     { label: "Other", value: "other" },
   ],
   directionality: FUNCTION.map(([value, label]) => ({ label, value })),
@@ -194,6 +196,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
       const haystack = norm(
         [
           e.title,
+          e.developer,
+          e.added && `added ${e.added}`,
+          e.last_updated && `reviewed ${e.last_updated}`,
+          `#${e.order}`,
           model?.name, model?.scope, model?.kind, model?.dimensions, model?.measurement,
           e.description,
           e.code,
@@ -207,7 +213,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
 
       const fx = e.facets ?? { axis: [], function: [], form: [], regulatory: "", origin: "" };
       const ifaceHit =
-        FACETS.interfaceType.map((x) => x.value).find((v) => v && tagSet.has(v)) ?? norm(e.interface_class ?? "");
+        e.interface_class === "seeg" ? "seeg" : FACETS.interfaceType.map((x) => x.value).find((v) => v && tagSet.has(v)) ?? norm(e.interface_class ?? "");
       const dirHits: string[] = fx.function.map(norm);
 
       return {
@@ -303,7 +309,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
           <input
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder={gallery ? "Search models or dimensions…" : "Search devices or interfaces…"}
+            placeholder={gallery ? "Search models or dimensions…" : "Search devices, developers or interfaces…"}
             spellcheck={false}
           />
         </label>
@@ -314,7 +320,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
           <label class="model-filter"><input type="checkbox" checked={recordingsOnly} onChange={(e) => setRecordingsOnly((e.target as HTMLInputElement).checked)} /> Has measured recordings</label>
 
           <label class="model-filter"><input type="checkbox" checked={fabricationOnly} onChange={(e) => setFabricationOnly((e.target as HTMLInputElement).checked)} /> Fabrication study</label>
-          <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.status,e.interface_class,e.modality,hasPlate(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
+          <button type="button" class="clear" onClick={() => downloadCatalogCsv('device-catalog.csv', ['Code','Title','Developer','Evidence stage','Interface class','Modality','Model available','Last reviewed','Catalog URL','Primary source','Description'], visibleEntries.map(e=>[e.code,e.title,e.developer ?? "",e.status,e.interface_class,e.modality,hasPlate(e.device_id)?'yes':'no',e.last_updated,new URL(`/devices/${e.slug}/`,window.location.origin).href,e.website,e.description]))}>Export results CSV</button>
           <output class="count" aria-live="polite">{gallery ? `${filtered.length} model${filtered.length === 1 ? "" : "s"}` : `${visibleEntries.length} records`}</output>
           {hasFilters ? (
             <button type="button" class="clear" onClick={clearAll}>
@@ -421,11 +427,14 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
                   {pictured.slug !== e.slug && <p class="pictured-version">Pictured: <a href={`/devices/${pictured.slug}/`}>{pictured.title}</a>. Other family versions differ.</p>}
                 </figure> : poster ? <figure class="catalog-photo">
                   <a class="catalog-photo-image" href={`/devices/${e.slug}/#instrument-plate`} aria-label={`Open the 3D model of ${e.title}`}>
-                    <img src={poster} width="720" height="460" loading="lazy" decoding="async" alt="Reconstructed mesh segment with microLEDs and grafted cells" />
+                    <img src={poster} width="720" height="460" loading="lazy" decoding="async" alt={`3D reconstruction of ${e.title}`} />
                     <span class="photo-hover" aria-hidden="true">Explore the model →</span>
                   </a>
-                  <figcaption><span>3D reconstruction · mesh detail</span><span class="photo-record">{e.code}</span></figcaption>
-                </figure> : <figure class="catalog-photo catalog-photo-unavailable" aria-label="No verified device photograph available"><div class="catalog-photo-placeholder"><span>DEVICE IMAGE</span><strong>Photograph pending verification</strong><span>{e.code ?? 'REFERENCE RECORD'}</span></div><figcaption><span>Image unavailable · device record retained</span></figcaption></figure>}
+                  <figcaption><span>3D reconstruction</span><span class="photo-record">{e.code}</span></figcaption>
+                </figure> : <div class="catalog-reference">
+                  <span>{e.developer || AXIS.filter(([value]) => e._axisSet.has(value)).map(([, name]) => name).join(" · ") || "Specifications"}</span>
+                  <span class="photo-record">{e.code}</span>
+                </div>}
                 {family && <div class="familyLabel">{family.title} - {family.kind}</div>}
                 <a class="primaryEntry" href={`/devices/${e.slug}/`}>
                   <h3 class="itemTitle">{e.title}</h3>
@@ -436,7 +445,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
                   {hasPlate(e.device_id) && <a class="badge" href={`/devices/${e.slug}/#instrument-plate`}>Open 3D model →</a>}
                   {workbenchDevices.has(e.slug) && <a class="badge" href={`/devices/${e.slug}/#device-simulations`}>Fabrication studies →</a>}
                   {e.hasRecordings && <a class="badge" href={`/devices/${e.slug}/#measured-recordings`}>Measured recordings</a>}
-                  {e._iface && <span class="badge">{toTitleCase(e._iface)}</span>}
+                  {e._iface && <span class="badge">{FACETS.interfaceType.find(item => item.value === e._iface)?.label || toTitleCase(e._iface)}</span>}
                   {e.status && <span class="badge">{toTitleCase(e.status)} evidence</span>}
                 </div>
                 {pictured && <details class="catalog-photo-credit">
@@ -494,9 +503,8 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
         .device-directory .item{display:block;padding:18px;border-radius:0;border:1px solid var(--border);background:var(--panel);color:inherit;text-decoration:none;min-width:0}
         .device-directory .item:hover{border-color:var(--borderStrong);background:var(--panelHover)}
         .catalog-photo{margin:0 0 18px}
-        .catalog-photo-placeholder{height:235px;border:1px solid var(--border);background:var(--panelStrong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}
-        .catalog-photo-placeholder span{font-size:11px;letter-spacing:.12em;opacity:.6}
-        .catalog-photo-placeholder strong{font-size:16px;font-weight:400;opacity:.8}
+        .catalog-reference{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:1px solid var(--border);padding-bottom:.7rem;margin-bottom:1rem;font:italic .94rem/1.4 var(--font-body,Georgia,serif);overflow-wrap:anywhere}
+        .catalog-reference .photo-record{flex:none;font-family:var(--font-label,monospace)}
         .catalog-photo-image{display:grid;position:relative;overflow:hidden;border-radius:0;background:#f5f4f0;color:#272922;text-decoration:none}
         .catalog-photo-image img{width:100%;height:235px;object-fit:scale-down;padding:16px;transition:transform .45s ease}
         .catalog-photo-image:hover img{transform:scale(1.04)}

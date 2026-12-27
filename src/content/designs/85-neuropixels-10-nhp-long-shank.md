@@ -2,24 +2,24 @@
 title: "Neuropixels 1.0 NHP long-shank probe"
 order: 85
 pubDate: 2026-10-07
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0057"
 interface_class: "intracortical"
-status: "preclinical"
-last_updated: 2026-11-30
-description: "45 mm silicon shank with 4,416 selectable sites and 384 simultaneous channels, engineered for acute recordings in nonhuman primates. Reticle stitching, stress compensation and insertion geometry are part of the hardware."
+status: "human"
+last_updated: 2026-12-27
+description: "The 45 mm Neuropixels 1.0 NHP Long records on 384 of 4,416 sites at a time. Macaque and acute human studies report different shank thicknesses."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/s41593-025-01976-5"
-axis: ["cortex"]
+axis: ["cortex", "deep-brain"]
 function: ["recording"]
 form: ["probe"]
-tags: ["Neuropixels", "intracortical", "silicon", "macaque", "imec"]
+tags: ["Neuropixels", "intracortical", "silicon", "macaque", "imec", "NHP Long", "intraoperative"]
 draft: false
 ---
 
 # Neuropixels 1.0 NHP long-shank probe
 
-Trautmann and colleagues' 2025 technical report describes an extended Neuropixels probe for acute deep and multi-area recording in nonhuman primates. Each value is scoped to the NHP probe or to a named experiment. A blank cell means not established by the reviewed primary paper.
+Trautmann and colleagues described this 45 mm probe in macaques in 2025. A [January 2026 preprint](https://arxiv.org/abs/2601.09912) by Brown and colleagues reports intraoperative recordings in humans with the NHP Long. The macaque study provides the technical values below unless a row specifies the human study.
 
 ## Identity
 
@@ -30,11 +30,11 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Interface class | Penetrating silicon CMOS recording probe |
 | Origin | Trautmann and colleagues; Nature Neuroscience 2025 |
 | First demonstrated | 2025 technical report |
-| First human implant | The rodent Neuropixels 1.0 was used in humans in other work; the NHP probe was not |
-| Species studied | Rhesus macaques (Macaca mulatta); the reviewed text names two male rhesus monkeys, 11 and 16 kg, for part of the work. Full cohort size across all experiments is not itemized here |
-| Regulatory status | Preclinical research tool. No human clearance established |
+| First human implant | The January 14, 2026 preprint reports acute use during surgery. The date of the first insertion is unverified. |
+| Species studied | Rhesus macaques (Macaca mulatta) and humans |
+| Regulatory status | Research use during neurosurgery. The human study establishes neither chronic implantation nor marketing authorization. |
 | Function | Acute extracellular recording, programmable selection of 384 channels from 4,416 sites |
-| Target tissue | Deep and multi-area macaque brain, e.g. visual cortex, motor cortex, basal ganglia, IT face patches reaching about 42 mm from the craniotomy |
+| Target tissue | Macaque visual and motor cortex, basal ganglia and temporal face patches to about 42 mm. Human targets included hippocampus, cingulate cortex and superior frontal sulcus. |
 
 ## Geometry and architecture
 
@@ -43,9 +43,9 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Interface type | Rigid silicon shank with CMOS base, flexible PCB and headstage |
 | Array layout | Linear shank, two sites per 20 µm; twelve switchable banks (eleven of 384 sites plus a half-sized bank at the shank-base junction) |
 | Electrode count | 4,416 recording sites; 384 simultaneously recorded channels |
-| Pitch | Two sites per 20 µm along the shank |
+| Pitch | 20 µm row spacing. Brown et al. specify 103 µm column spacing in Figure 1. |
 | Electrode lengths | Shank 45 mm long. Monolithic silicon piece 54 mm long including base |
-| Shank width and thickness | Shank 125 µm wide, 90 µm thick (rodent probe is 24 µm thick). Base area 48 mm2 for the study version |
+| Shank width and thickness | Macaque report, 125 × 90 µm. Human report, 125 × 122 µm ([Fig. 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC12869377/)). The papers do not establish whether a design change accounts for the difference. |
 | Tip and exposed site geometry | 20 degree top-plane chisel taper, mechanically ground to a 25 degree side-plane bevel for reported data. Large tip reference electrode on the shank tip |
 | Contact coating | Titanium nitride sites |
 | Insulation | Insulation material and thickness not reported in the reviewed text |
@@ -56,7 +56,7 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area | 12 x 12 µm (144 µm2) per site, geometric |
+| Exposed site area | 12 × 12 µm (144 µm²) per site, geometric |
 | Electrode material | Titanium nitride on a silicon CMOS shank |
 | Impedance (with measurement frequency) | Approximately 150 kΩ at 1 kHz (the extracted text prints a plus-minus sign before 150 kΩ; read as approximate) |
 | Noise floor or SNR | Mean input-referred AP noise 5.7 µV (Methods, “Probe design and recording system”). Bank-specific noise maps are separate measurements. |
@@ -91,7 +91,7 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Thermal management |  |
 | Packaging and hermeticity | Acute use only. No hermetic chronic packaging described |
 | MRI compatibility |  |
-| Surgical complexity | Craniotomy and dura penetration through guide tubes in monkeys, reaching 42 mm for deep targets. Human workflow not applicable |
+| Surgical complexity | Craniotomy and dura penetration through guide tubes in monkeys, reaching 42 mm for deep targets. The human team used sterilizable custom insertion tools and temporary intraoperative recordings. |
 | Output connectors | Flex PCB to a ZIF headstage, twisted-wire cable to the PXIe controller (Methods). |
 
 ## Performance envelope
@@ -110,12 +110,12 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | None |
+| Human subjects | Nine patients enrolled during epilepsy surgery, tumor resection or deep brain stimulation surgery. The probe recorded only during surgery. |
 | Preclinical cohort | Rhesus macaques; monkeys T and H (11 and 16 kg) named for part of the work. Other experiments are reported in the paper per study |
 | Follow-up duration | Acute sessions of hours; probes reused over up to 23 sessions |
-| Indications | Preclinical neuroscience recording, not a clinical indication |
-| Trials and registries | Animal ethics approvals per laboratory; no human registry |
-| Primary outcomes | Demonstrated acute multi-area, high-yield NHP recording |
+| Indications | Research recordings during clinically indicated surgery and in macaque experiments |
+| Trials and registries | Macaque studies had local animal ethics approvals. The [human preprint](https://pubmed.ncbi.nlm.nih.gov/41647225/) describes intraoperative research. |
+| Primary outcomes | The macaque study established high-yield recordings across multiple areas. Brown et al. reported acute human recordings from surface and deep structures without breakage or adverse events. |
 | Key limitations | Acute only; shank length is a handling and insertion risk; yield per probe falls when many probes are packed |
 
 ## Engineering tradeoffs
@@ -127,6 +127,8 @@ Trautmann and colleagues' 2025 technical report describes an extended Neuropixel
 | Scaling constraints | Many probes in one chamber may give less than linear yield; only 384 of 4,416 sites record at once |
 
 ## References
+
+- Brown et al. [High-Density Multi-Depth Human Recordings Using 45 mm Long Neuropixels Probes](https://pmc.ncbi.nlm.nih.gov/articles/PMC12869377/). [Preprint, January 14, 2026](https://arxiv.org/abs/2601.09912).
 
 - Trautmann EM et al. [Neuropixels 1.0 NHP](https://www.nature.com/articles/s41593-025-01976-5). Nature Neuroscience 2025. Full text: [PMC12229894](https://pmc.ncbi.nlm.nih.gov/articles/PMC12229894/).
 

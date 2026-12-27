@@ -2,7 +2,7 @@
 title: "Cochlear Corporation (company brief)"
 order: 36
 pubDate: 2026-10-06
-updatedDate: 2026-10-12
+updatedDate: 2026-12-27
 lastVerified: 2026-10-12
 description: "The Sydney-based maker of the only FDA-approved auditory brainstem implant, the ABI541, and a major cochlear implant maker."
 region: "Other"
@@ -35,6 +35,7 @@ Cochlear Limited (Sydney, Australia) is a public cochlear implant maker.
 
 ### Device entries
 
+- [Cochlear TICI · third generation](/devices/278-cochlear-tici-third-generation/)
 - [Cochlear Nucleus implant system](/devices/161-cochlear-nucleus-implant-system/)
 - [Auditory brainstem implant](/devices/55-auditory-brainstem-implant/)
 

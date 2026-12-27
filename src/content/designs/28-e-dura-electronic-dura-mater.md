@@ -2,7 +2,7 @@
 title: "e-dura (electronic dura mater)"
 order: 28
 pubDate: 2026-10-06
-updatedDate: 2026-10-06
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0007"
 interface_class: "ecog"
 status: "preclinical"
@@ -14,6 +14,7 @@ website: "https://www.science.org/doi/10.1126/science.1260318"
 axis: ["spinal-cord", "cortex"]
 form: ["film"]
 origin: "Switzerland"
+function: ["recording", "stimulation"]
 tags: ["stretchable"]
 draft: false
 ---

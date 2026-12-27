@@ -2,7 +2,7 @@
 title: "NeuroRoots (independent flexible electrode tendrils)"
 order: 64
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0043"
 interface_class: "intracortical"
 status: "preclinical"
@@ -12,6 +12,8 @@ modality: "Intracortical"
 successRank: 64
 website: "https://pubmed.ncbi.nlm.nih.gov/39130131/"
 form: ["fiber"]
+axis: ["cerebellum"]
+function: ["recording"]
 tags: ["flexible", "Stanford"]
 draft: false
 ---

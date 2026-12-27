@@ -2,7 +2,7 @@
 title: "StairMed (company brief)"
 order: 12
 pubDate: 2026-02-02
-updatedDate: 2026-11-07
+updatedDate: 2026-12-27
 lastVerified: 2026-11-07
 description: "StairMed (Shanghai): invasive BMI reported in 2025 first-in-man trials enabling amputee computer/game control via a coin-sized implant and ultra-thin electrodes."
 region: "Chinese"
@@ -57,6 +57,8 @@ StairMed is part of a broader Chinese push to build an invasive BCI pipeline (ha
 - Funding amounts for Chinese firms in this directory are reported by media or the companies and are not independently audited.
 
 ### Device entries
+
+The 2025 announcement identified the 256-channel implant as WRS02. A [Shanghai government report on November 26, 2026](https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html) calls the registration-stage system a 256-channel WRS01. The two names remain unresolved.
 
 - [StairMed WRS ultra-flexible wireless BCI](/devices/178-stairmed-wrs-ultraflexible-wireless-bci/)
 - [StairMed WRS02 256-channel wireless BCI](/devices/181-stairmed-wrs02-256-channel-wireless-bci/)

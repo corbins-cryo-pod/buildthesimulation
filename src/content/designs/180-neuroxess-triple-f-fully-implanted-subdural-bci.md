@@ -2,12 +2,12 @@
 title: "NeuroXess Triple-F fully implanted subdural BCI"
 order: 180
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0007"
 interface_class: "ecog"
 status: "human"
-last_updated: 2026-10-08
-description: "NeuroXess's fully implanted, fully wireless subdural BCI with a chest-pocket battery, in a registration trial at Huashan Hospital since July 2026. Most figures are company disclosures from Chinese-language sources."
+last_updated: 2026-12-27
+description: "NeuroXess’s Triple-F subdural BCI uses flexible surface electrodes, a chest battery and wireless charging. Separate studies target hand movement and speech."
 modality: "Cortical surface"
 website: "https://clinicaltrials.gov/study/NCT07720882"
 axis: ["cortex"]
@@ -15,13 +15,13 @@ function: ["recording"]
 form: ["film", "array"]
 regulatory: "registration-trial"
 origin: "China"
-tags: ["NeuroXess", "subdural", "wireless"]
+tags: ["NeuroXess", "subdural", "wireless", "speech", "hand motor"]
 draft: false
 ---
 
 # NeuroXess Triple-F fully implanted subdural BCI
 
-The Triple-F system, called 三全 in Chinese for fully implanted, fully wireless and fully functional, is NeuroXess's successor to the wired research array on [the 256-channel sheet](/devices/179-neuroxess-flexible-ecog-256-channel-bci/). It started a registration trial in July 2026. The English-language press and the English company pages used for the earlier sheet do not describe it. Sources here are Chinese-language: hospital and state reporting, the company's Chinese news pages and ClinicalTrials.gov. Accuracy figures are company disclosures. The [Triple-F registration trial](/applications/180-neuroxess-triple-f-registration-trial/) page covers the registry record.
+NeuroXess calls this fully implanted, wireless subdural system Triple-F (三全). Its [hand motor study](/applications/180-neuroxess-triple-f-registration-trial/) began in July 2026. In December, the company announced a separate study with electrodes over language-related cortex. The July study provides the trial information below unless a row specifies speech.
 
 Company brief: [NeuroXess](/companies/10-neuroxess-company-brief/).
 
@@ -37,8 +37,8 @@ Company brief: [NeuroXess](/companies/10-neuroxess-company-brief/).
 | First human implant | October 30, 2025 at Huashan Hospital, per the hospital director's December 5, 2025 talk [4]. A December 13, 2025 report called it a recent first implant [3] |
 | Species studied | Human |
 | Regulatory status | Registration trial under way, not approved. Company announcement: GCP registration trial started July 7, 2026 at Huashan Hospital, principal investigator Mao Ying, with 15 tertiary hospitals planned; entered NMPA CMDE innovative-device special review, announced July 2026 [2, 6]. Registry: NCT07720882, recruiting, start July 7, 2026, estimated 32 participants [1]. NMPA published its BCI product classification guidance on June 30, 2026, treating implanted BCI as Class III, per the company [2] |
-| Function | Records subdural cortical surface signals from the motor area and decodes hand movement intent; used for cursor control, wheelchair control and an exoskeleton glove [2, 3] |
-| Target tissue | Cortical surface under the dura over the motor area; the company says it does not enter brain tissue [2] |
+| Function | Subdural recording for hand control in the motor study [2, 3]. The speech study targets intended articulation for Mandarin communication [7]. |
+| Target tissue | Flexible nonpenetrating electrodes under the dura over hand motor cortex [2] or language-related cortex [7]. |
 
 ## Geometry and architecture
 
@@ -46,7 +46,7 @@ Company brief: [NeuroXess](/companies/10-neuroxess-company-brief/).
 | --- | --- |
 | Interface type | Flexible electrode on the cortical surface under the dura, no brain penetration [2, 6] |
 | Array layout |  |
-| Electrode count | 64 channels, with 100 percent of channels conducting at 6 months in the first patient and at 4 months in the second, per a Xinmin Evening News report of company figures [6]. The manufacturer directly specifies a 64-channel, 16-bit acquisition ASIC. Continuity is not equivalent to neural yield. [manufacturer clinical hardware specifications](https://en.neuroxess.com/clinical-medicine/) |
+| Electrode count | The motor system has 64 reported channels, with 100 percent of channels conducting at 6 months in the first patient and at 4 months in the second, per a Xinmin Evening News report of company figures [6]. The manufacturer directly specifies a 64-channel, 16-bit acquisition ASIC. Continuity is not equivalent to neural yield. [manufacturer clinical hardware specifications](https://en.neuroxess.com/clinical-medicine/) |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -120,7 +120,13 @@ Company brief: [NeuroXess](/companies/10-neuroxess-company-brief/).
 | Indications | Upper-limb functional replacement in tetraplegia caused by spinal cord injury [1] |
 | Trials and registries | NCT07720882: prospective, multicenter, single-arm target-value trial, start 2026-07-07, completion 2027-04-30, enrolment 32 estimated [1] |
 | Primary outcomes | Registry primary outcome: proportion of subjects whose BCI-assisted ARAT score at 3 months, minus baseline unassisted ARAT, reaches the minimal clinically important difference. Secondary outcomes include ARAT with and without BCI at 2, 3 and 6 months [1] |
-| Key limitations | Accuracy and channel figures are company disclosures, not peer reviewed. Very few patients so far. Electrode dimensions, impedance and sampling rate are unpublished. The 64-channel figure comes from a press report; neither the registry nor the company news page states it |
+| Key limitations | Motor study reports describe channel continuity. The 64-channel ASIC specification alone cannot establish the number of active contacts in each participant. No contact map for the separate speech configuration is available here. |
+
+## Speech configuration
+
+On [December 8, 2026](https://en.neuroxess.com/news/worlds-first-neuroxess-formally-initiates-gcp-registrational-clinical-trial-for-its-triple-f-speech-bci/), NeuroXess announced a separate speech registration study at Huashan Hospital. It shares the implanted chest battery, wireless charging and data link of the motor system. The electrode coverage changes to sample language-related regions [7, 8].
+
+The company did not specify the speech contact count, pitch, exact coordinates or number of independent channels. The 64-channel report concerns motor control. The [256-channel array](/devices/179-neuroxess-flexible-ecog-256-channel-bci/) was a wired research configuration.
 
 ## Engineering tradeoffs
 
@@ -142,3 +148,5 @@ This sheet covers the fully implanted system with a chest-pocket battery, first 
 4. Shanghai Observer / Jiefang Daily (Chinese). [Huashan director on BCI clinical progress, 5 December 2025](https://www.shobserver.cn/wx/detail.do?id=1030636).
 5. Xinhua via China News Service (Chinese). [China's fully implanted BCI trial succeeds, 15 December 2025](http://www.news.cn/tech/20251215/7a28609b585041e5b21303add65da551/c.html).
 6. Xinmin Evening News via Sina Finance (Chinese). [Triple-F enters the green channel, 21 July 2026](https://finance.sina.com.cn/tjhz/2026-07-21/doc-iniippik9343907.shtml).
+7. [NeuroXess, speech registration trial announcement, December 8, 2026](https://en.neuroxess.com/news/worlds-first-neuroxess-formally-initiates-gcp-registrational-clinical-trial-for-its-triple-f-speech-bci/).
+8. [NeuroXess, motor program and regulatory review](https://en.neuroxess.com/news/neuroxesss-triple-f-bci-system-enters-nmpa-special-review-procedure-for-innovative-medical-devices/).

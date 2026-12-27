@@ -2,11 +2,11 @@
 title: "StairMed WRS ultra-flexible wireless BCI"
 order: 178
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0005"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-08
+last_updated: 2026-12-27
 description: "StairMed's Wireless Recording System, a skull-mounted battery-free implant with ultra-flexible penetrating electrodes, in early human trials at Huashan Hospital in Shanghai. Implant counts and several specifications are company disclosures."
 modality: "Intracortical"
 website: "https://clinicaltrials.gov/study/NCT06829212"
@@ -15,13 +15,15 @@ function: ["recording"]
 form: ["film"]
 regulatory: "investigational"
 origin: "China"
-tags: ["StairMed", "flexible", "wireless"]
+tags: ["StairMed", "flexible", "wireless", "WRS01", "WRS64"]
 draft: false
 ---
 
 # StairMed WRS ultra-flexible wireless BCI
 
-StairMed's WRS pairs ultra-flexible penetrating electrodes with a wireless implant. This sheet separates three kinds of source: the ClinicalTrials.gov records, the Nature Communications 2026 intraoperative paper, and company or press statements. The registry gives only the model name WRS64. Chinese-language company disclosures resolve the channel question: the first-generation WRS01 chronic implant has 64 channels and the 256-channel figure belongs to the newer WRS02. The [WRS early human trials](/applications/179-stairmed-wrs-early-human-trials/) page covers the three registered studies.
+StairMed’s Wireless Recording System pairs penetrating motor-cortex electrodes with a wireless implant. The early trial registry names the WRS64. In December 2025, reports described 64 channels for WRS01 and 256 for [WRS02](/devices/181-stairmed-wrs02-256-channel-wireless-bci/). A November 2026 [Shanghai government report](https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html) also calls a 256-channel system WRS01. The precise hardware in the registration trial remains unresolved.
+
+See the [three early human studies](/applications/179-stairmed-wrs-early-human-trials/) and the later [registration study](https://clinicaltrials.gov/study/NCT07603752).
 
 Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
@@ -29,14 +31,14 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Device | StairMed Wireless Recording System (WRS): implanted signal collector WRS64, external data and energy transmitter DTC01/02, and software SW01, with ultra-flexible penetrating electrodes. The electrodes are called HNE by StairMed; the academic papers call the same family uFINE [1][2][3][4]. Chinese-language sources name the first-generation system WRS01 (64 channels) and the second generation WRS02 (256 channels, [separate sheet](/devices/181-stairmed-wrs02-256-channel-wireless-bci/)) [11, 12, 14] |
+| Device | StairMed WRS. The early system includes the WRS64 signal collector, DTC01/02 external data and energy transmitter, SW01 software and flexible penetrating electrodes. StairMed calls the electrodes HNE. The research literature calls the family uFINE [1–4]. |
 | Manufacturer | Shanghai StairMed Technology Co., Ltd. (上海阶梯医疗科技有限公司), Shanghai; incorporated August 2021 per a secondary report [1][2][5] |
 | Interface class | Penetrating ultra-flexible thin-film electrodes with a wireless, battery-free skull-mounted implant [1][3] |
 | Origin | Company device from StairMed with the CAS Center for Excellence in Brain Science and Intelligence Technology (CEBSIT) and Huashan Hospital, Fudan University [2][5] |
 | First demonstrated | Human intraoperative recordings in a Nature Communications 2026 study (16 patients); first chronic wireless implant reported March 25, 2025 [2][5][6] |
 | First human implant | March 25, 2025, an amputee patient at Huashan Hospital, per StairMed as reported by MedPath (company statement) [5][6]. Shanghai government reporting of Jiefang Daily (May 2025) describes the first patient as a 36-year-old man who lost limbs in a high-voltage electrical accident [10]. English secondary coverage has described a patient in his fifties who lost four limbs 13 years earlier; the two descriptions disagree and are not reconciled here |
 | Species studied | Human (acute intraoperative and chronic wireless implant); the HNE research electrode is sold for rodents and non-human primates per the company [2][3] |
-| Regulatory status | Investigational. Registered early studies are recruiting or not yet recruiting; no market approval found. Company-reported plan is about 40 patients in a registration trial from mid-2026 and launch in 2028 (secondary source, not a regulator statement) [1][5]. Regulator-related, in Chinese: the WRS01 system entered NMPA's innovative-device special review in November 2025, reported by NBD as the first invasive BCI to do so, with a registration trial of 30 to 40 subjects stated for early 2026 and approval around 2028 [12]. StairMed's March 2026 news item says a large-scale registration trial would begin within 2026 [15]. Special review is not approval |
+| Regulatory status | Investigational. Reports describe special review in November 2025 and a registration trial in 2026 [12, 16–18]. Neither step establishes marketing approval. |
 | Function | Record neural activity and decode it to control a cursor and other devices in paralyzed or amputee patients [1] |
 | Target tissue | Motor cortex per the investigator-initiated trial reporting; registry text does not name the cortical target [5][1] |
 
@@ -46,7 +48,7 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 | --- | --- |
 | Interface type | Penetrating thin-film flexible shanks inserted through a small cranial opening, with a skull-mounted wireless implant [2][3][6] |
 | Array layout | uFINE research arrays: shanks with 64 recording sites each, typical 1 mm spacing between shanks, 65 um site pitch typical; one case used 90 um pitch [2] |
-| Electrode count | Chronic implant: 64 channels for the first-generation WRS01, whose registry model name is WRS64, per StairMed's disclosures as reported by Science and Technology Daily at the December 2025 launch and a medical trade site in August 2026 [11, 13]. The 256-channel figure belongs to the next-generation WRS02, implanted from early 2026 per the same trade-site report (see the [WRS02 sheet](/devices/181-stairmed-wrs02-256-channel-wireless-bci/)) [13]. Intraoperative study: 128-channel arrays in the first 10 successful cases and one 256-channel, 4-shank array [2] |
+| Electrode count | The December 2025 account gives 64 channels for the early WRS01 and 256 for WRS02 [11, 14, 19]. Shanghai also reported a 256-channel WRS01 in November 2026 [16]. The contact map for the registration study is undisclosed. Separately, the intraoperative research study used 128-channel arrays in ten successful cases and a four-shank, 256-channel array in one case [2]. |
 | Pitch | 65 um typical site pitch along a shank in the intraoperative arrays [2] |
 | Electrode lengths | Intraoperative shanks 20 mm long (35 mm for the 256-channel array) [2] |
 | Shank width and thickness | Intraoperative shanks 80 to 245 um wide, tapered, and 2 um thick per the Nature Communications methods. StairMed's own implant page states electrode thickness of only 1 um. Both are listed because the sources differ and may describe different versions [2][4] |
@@ -114,11 +116,11 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | Company-disclosed 18 cumulative implants at July 20, 2026, not an audited registry figure. Registries estimate 4 (NCT06829212), 5 (NCT06944834) and 4 (NCT07647315) participants. Intraoperative study: 16 patients [1][2][5][8][9]. Chinese reports: first patient March 2025, second June 2025, third October 2025, and the 256-channel WRS02 in early 2026 [13, 14]. The plan stated in May 2025 was 3 to 4 subjects in 2025 [10] |
+| Human subjects | StairMed reported 18 cumulative implants by July 20 [5]. Shanghai reported 42 long-term implantations across the program by late October 2026 [16]. These cumulative counts may include participants in multiple reports. The separate acute study included 16 patients [2]. |
 | Preclinical cohort |  |
 | Follow-up duration | NCT06829212 primary completion February 2027, average follow-up about 7 months for the primary outcome [1] |
 | Indications | Paraplegia or quadriplegia, spinal cord injury, brainstem stroke, ALS and bilateral upper-limb amputation (NCT06829212); a separate registered study targets Mandarin speech neuroprosthesis [1][9] |
-| Trials and registries | NCT06829212 (RISE, recruiting, start 2025-03, completion 2027-02); NCT06944834 (motor rehabilitation, not yet recruiting, start 2025-04); NCT07647315 (Mandarin speech, recruiting, start 2026-09-01) [1][8][9]. Shanghai government reporting said the 2025 trial ran under NMPA guidance with Huashan ethics approval and registration-trial-level requirements [10]. Company news: 500 million yuan strategic financing announced March 2026, with a large-scale registration trial to begin within the year [15] |
+| Trials and registries | RISE (NCT06829212), motor rehabilitation (NCT06944834) and Mandarin speech (NCT07647315) estimated 4, 5 and 4 participants respectively [1, 8, 9]. The registration study [NCT07603752](https://clinicaltrials.gov/study/NCT07603752) estimated 34 [18]. |
 | Primary outcomes | NCT06829212 primary outcome is device-related adverse events; results not posted. Intraoperative single-unit yield is published [1][2] |
 | Key limitations | No peer-reviewed chronic safety or performance data on the implant. Channel count, sampling rate and impedance of the chronic implant are unpublished. Many figures are company disclosures [1][2][5] |
 
@@ -132,7 +134,7 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
 ## Version boundary
 
-The registered chronic implant is the WRS64, also called WRS01 in Chinese-language reports. The Nature Communications arrays (128 and 256 channels, 2 um shanks) were used intraoperatively and may differ from the implant. The 1 um electrode thickness is from StairMed's product page and the 2 um shank thickness is from the paper.
+WRS64 is the model name in the early trial. Measurements from the 128- and 256-channel intraoperative uFINE arrays apply to those research probes. The paper reports 2 µm shanks, while StairMed’s product page describes 1 µm electrodes. The registration cohort needs a model-specific source before either set of dimensions can be assigned to it.
 
 ## References
 
@@ -151,3 +153,7 @@ The registered chronic implant is the WRS64, also called WRS01 in Chinese-langua
 13. Yixiu Qixie trade site (Chinese). [StairMed 256-channel BCI clinical progress, 2 August 2026](https://www.yixiuqixie.com/article/1141.html); a secondary report of company disclosures.
 14. STAR Market Daily via Tencent News (Chinese). [StairMed second patient and 3D control, 18 December 2025](https://news.qq.com/rain/a/20251218A008LL00).
 15. StairMed (Chinese). [News page](https://www.stairmed.com/xinwenzaixian.html), including the March 2026 financing item.
+16. [Shanghai Municipal Government, November 26, 2026](https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html).
+17. [Shanghai Securities News, October 28, 2026](https://www.cnstock.com/commonDetail/816600).
+18. [ClinicalTrials.gov, NCT07603752](https://clinicaltrials.gov/study/NCT07603752).
+19. [Chinese Academy of Sciences, December 2025 launch coverage](https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html).

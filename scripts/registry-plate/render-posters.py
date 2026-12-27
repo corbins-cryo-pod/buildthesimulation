@@ -18,7 +18,7 @@ REGIONS={'BTSD-ACAD-0057':(12,0),'BTSD-ACAD-0058':(7,0),'BTSD-ACAD-0067':(7,0),'
 async def run():
  data=subprocess.check_output(['node','--input-type=module','-e',"""import {readFileSync,readdirSync} from 'node:fs';import {hasPlate,getPlateRecord} from './src/lib/registry-plate/records.js';
  const p='src/content/designs/';const out=[];for(const name of readdirSync(p).filter(s=>s.endsWith('.md'))){const raw=readFileSync(p+name,'utf8').split('---')[1]||'';
- const id=raw.match(/^device_id:\\s*["']?([^"'\\s]+)/m)?.[1];if(!id||!hasPlate(id)||/^draft:\\s*true/m.test(raw))continue;const r=getPlateRecord(id);out.push({id,slug:name.slice(0,-3),name:r.name,kind:r.kind,parts:r.parts.map(p=>p[0]),source:r.sources[0]?.url});}console.log(JSON.stringify(out));"""],cwd=ROOT)
+ const id=raw.match(/^device_id:\\s*["']?([^"'\\s]+)/m)?.[1];if(!id||!hasPlate(id)||/^draft:\\s*true/m.test(raw))continue;const r=getPlateRecord(id);if(!r.parts)continue;out.push({id,slug:name.slice(0,-3),name:r.name,kind:r.kind,parts:r.parts.map(p=>p[0]),source:r.sources[0]?.url});}console.log(JSON.stringify(out));"""],cwd=ROOT)
  all_rows=sorted(json.loads(data),key=lambda m:m['id']);rows=[x for x in all_rows if not IDS or x['id'] in IDS]
  OUT.mkdir(parents=True,exist_ok=True)
  failed=[]

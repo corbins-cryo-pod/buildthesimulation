@@ -2,7 +2,7 @@
 title: "Saluda Medical Pty Ltd (company brief)"
 order: 57
 pubDate: 2026-10-09
-updatedDate: 2026-10-12
+updatedDate: 2026-12-27
 lastVerified: 2026-10-12
 description: "Saluda Medical is the PMA applicant for the Evoke closed-loop spinal cord stimulation system."
 region: "Other"
@@ -20,6 +20,7 @@ Saluda Medical makes the Evoke closed-loop spinal cord stimulation system for ch
 
 - FDA approved the Evoke PMA (P190002) on February 28, 2022.
 - The company describes Evoke as a physiologic closed-loop, dose-control system that senses neural responses to stimulation and adjusts therapy automatically (company statement). The system is covered on the linked device sheet.
+- The [CAP24 surgical paddle](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P190002S039) received FDA approval on June 29, 2026. Its 24 electrodes occupy three columns on one paddle. The original percutaneous configuration uses two 12-contact leads.
 
 ## Funding and ownership
 

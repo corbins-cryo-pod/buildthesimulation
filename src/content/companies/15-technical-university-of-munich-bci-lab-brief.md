@@ -2,7 +2,7 @@
 title: "Technical University of Munich (TUM) University Hospital (lab brief)"
 order: 15
 pubDate: 2026-02-02
-updatedDate: 2026-10-04
+updatedDate: 2026-12-27
 lastVerified: 2026-10-04
 description: "TUM University Hospital implanted a 256‑microelectrode BCI in a quadriplegic patient (reported as Europe’s first such procedure), aiming at smartphone and robotic-arm control."
 region: "European"
@@ -46,3 +46,9 @@ This is a concrete example of Europe pushing back into invasive BCI with a tight
 ### 2026 update (reviewed Oct 4, 2026)
 
 - *Recent:* TUM published a press release (Apr 27, 2026) on its intracortical BCI work with a participant who is paralyzed from the neck down, and has posted a tenure-track professorship in implantable BCIs. Sources: <https://www.tum.de/en/news-and-events/all-news/press-releases/details/the-power-of-the-mind> and <https://portal.mytum.de/jobs/professuren/NewsArticle_20260629_120822>
+
+### Device entries
+
+- [FUTRUE 512-electrode μECoG array](/devices/222-futrue-microecog/)
+
+The group tested the surface array during surgery in November 2026. Its earlier device uses penetrating contacts.

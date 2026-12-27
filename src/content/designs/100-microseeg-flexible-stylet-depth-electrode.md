@@ -2,9 +2,9 @@
 title: "µSEEG flexible stylet-guided depth electrode"
 order: 100
 pubDate: 2026-10-07
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0064"
-interface_class: "intracortical"
+interface_class: "seeg"
 status: "human"
 last_updated: 2026-11-30
 description: "UC San Diego-led 2024 thin-film depth-electrode family: 32/64/128-contact variants, removable stylet, separate PEDOT human and PtNR primate configurations, and polymer/contact failure evidence."
@@ -14,7 +14,7 @@ axis: ["deep-brain"]
 function: ["recording"]
 form: ["probe"]
 origin: "US"
-tags: ["UC San Diego", "depth electrode", "polyimide", "PEDOT:PSS"]
+tags: ["UC San Diego", "depth electrode", "polyimide", "PEDOT:PSS", "seeg", "intracortical"]
 draft: false
 ---
 

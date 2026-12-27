@@ -2,11 +2,11 @@
 title: "Axoft Fleuron ultrasoft neural probe"
 order: 174
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0001"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-11
+last_updated: 2026-12-27
 description: "Ultrasoft 128-channel depth probe from Axoft, tested for about 20 minutes in tissue due for resection in a first-in-human study in 2025. Preprint and company claims; not a chronic implant."
 modality: "Intracortical"
 website: "https://clinicaltrials.gov/study/NCT06673264"
@@ -15,7 +15,7 @@ function: ["recording", "stimulation", "bidirectional"]
 form: ["probe"]
 regulatory: "investigational"
 origin: "US"
-tags: ["depth electrode", "first-in-human"]
+tags: ["depth electrode", "first-in-human", "FINESSE", "Panama"]
 draft: false
 ---
 
@@ -114,13 +114,24 @@ Company brief: [Axoft](/companies/08-axoft-company-brief/). The [FINESSE first-i
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | Four patients undergoing tumor resection per the April 2025 release; ClinicalTrials.gov lists 5 actual enrollment [1][3] |
+| Human subjects | Axoft initially reported four Panama cases in April 2025 [1]. FINESSE lists five enrollees [3]. The later conference reports may overlap these participants [5]. |
 | Preclinical cohort | Rats (6-animal cohort for chronic impedance and yield; 18-month recordings), sheep (2 weeks, 700 um wide probe), pig (intraoperative recording and cadaver implantation with 3 T MRI), and ex vivo human brain tissue insertions compared with stereo-EEG electrodes [4] |
 | Follow-up duration | About 20 minutes of intraoperative recording per patient; the registry status is COMPLETED, start 2025-03-14 [1][3] |
 | Indications |  |
 | Trials and registries | NCT06673264, FINESSE: First-In-Human Trial Using a NovEl Soft Neural Probe, single site (Panama City) [3] |
 | Primary outcomes | Company-reported: safe insertion and explantation at about 1 cm depth, immediate single-neuron recordings without drift correction over the 20-minute window, and detection of a consciousness biomarker under a sensory task. Not peer reviewed (preprint) [1][2] |
 | Key limitations | Acute resection-tissue study only; not a chronic implant in humans. The named wafer, rodent and large-animal measurements do not establish chronic human performance or a single human probe geometry [1, 2, 4]. |
+
+## Intraoperative studies reported in November 2026
+
+Axoft’s [November 19 summary](https://www.biospace.com/press-releases/axoft-unveils-meaningful-clinical-momentum-of-its-ultra-soft-fleuron-brain-computer-interface-probes) describes two conference presentations. Some participants may appear in both analyses.
+
+| Meeting | Participants | Company-reported result |
+| --- | --- | --- |
+| Neurocritical Care Society | 5 at The Panama Clinic | The researchers used recordings from four people to classify the anesthetic state of a fifth during surgery. |
+| Congress of Neurological Surgeons | 7 across Mass General Brigham and The Panama Clinic | The team recorded cortical activity during planned tumor or hematoma removal and reported single-unit signals. |
+
+These were acute studies. Neither presentation establishes long-term human recording stability.
 
 ## Engineering tradeoffs
 
@@ -132,7 +143,7 @@ Company brief: [Axoft](/companies/08-axoft-company-brief/). The [FINESSE first-i
 
 ## Version boundary
 
-The 128-channel probe from the first-in-human release. The 1,024-site figure is a preclinical result in the preprint, not the human device.
+The original human probe had 128 channels. The 1,024-site result concerns a preclinical probe [4]. Axoft did not identify the exact contact geometry of each probe in the conference reports [5].
 
 ## References
 
@@ -140,3 +151,4 @@ The 128-channel probe from the first-in-human release. The 1,024-site figure is 
 2. [Preprint, Clinical translation of ultrasoft Fleuron probes (PMID 40313281)](https://pubmed.ncbi.nlm.nih.gov/40313281/).
 3. [ClinicalTrials.gov NCT06673264](https://clinicaltrials.gov/study/NCT06673264).
 4. [Clinical translation of ultrasoft Fleuron probes for stable, high-density, and bidirectional brain interfaces, medRxiv 2025, doi 10.1101/2025.04.24.25326126](https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v1.full). Preprint, not peer reviewed; values are from rat and large-animal probes unless marked human.
+5. [Axoft, conference results reported November 19, 2026](https://www.biospace.com/press-releases/axoft-unveils-meaningful-clinical-momentum-of-its-ultra-soft-fleuron-brain-computer-interface-probes).

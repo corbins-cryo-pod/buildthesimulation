@@ -2,7 +2,7 @@
 title: "Rice University, Luan lab"
 order: 40
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 region: "American"
 kind: "Lab"
 sizeRank: 109
@@ -22,6 +22,7 @@ The [Rice University, Xie lab](/companies/47-rice-xie-lab/) is a separate group.
 
 ## Cataloged hardware
 
+- [Rice 5,376-channel μECoG array](/devices/221-rice-microecog/)
 - [Modular NET high-density arrays](/devices/71-modular-net-high-density-arrays/): the 2022 primary paper includes Rice affiliations. Its rodent configurations and follow-up belong to that hardware, not a completed human clinical system.
 - [StimNET stimulation thread](/devices/98-stimnet-ultraflexible-stimulation-thread/): the 2023 published paper reports a stimulation-specific polyimide and iridium-oxide design, with a linked mouse application and explicit failures and limits.
 

@@ -17,7 +17,7 @@ export const special = {
  'A peripheral nerve passes through the cuff; the depicted geometry does not predict where conduction block occurs.',
  primary('FDA · Altius P230020, tables 3 and 4','https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230020B.pdf'),
  contactPair('Silicone cuff','A self-sizing cuff, shown partly open to make the two inner bands visible.')),
- 'BTSD-FDA-0014':info('revi','Revi · implant with fixation wings','Miniature receiver and unequal terminal contacts, shown independently of the external wearable.',
+ 'BTSD-FDA-0014':info('revi','Revi · original implant with fixation wings','Original Revi geometry. This model predates Revi Extend. Miniature receiver and unequal terminal contacts, shown independently of the external wearable.',
  'Envelope with wings 30 × 13 × 3.5 mm. Two platinum-iridium terminals share 2.7 mm diameter; their lengths are 1.7 and 4.0 mm.',
  'Capsule body, wing shape and axial registration of terminal contacts are reconstructed. Receiver windings, circuitry and screw/fixation details are not recovered from these envelope measurements.',
  'The leadless implant interfaces with the tibial nerve near the ankle. The external wearable is not implanted.',

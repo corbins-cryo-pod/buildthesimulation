@@ -1,13 +1,13 @@
 ---
-title: "Zhiran ultra-100-channel flexible BCI (LEAP trial)"
+title: "Zhiran 128-channel flexible BCI (LEAP trial)"
 order: 184
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0011"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-08
-description: "Beijing Zhiran's fully implanted wireless intracortical flexible BCI with over 100 channels, in a multicenter registration-style trial (LEAP) that launched at Tiantan Hospital in May 2026. Details come from Chinese hospital and state media releases and company statements."
+last_updated: 2026-12-27
+description: "Zhiran’s wireless intracortical system uses flexible electrodes. The National Natural Science Foundation of China reports 128 channels for the LEAP study, registered by BCIFlex."
 modality: "Intracortical"
 website: "https://www.bjtth.cn/Html/News/Articles/214568.html"
 axis: ["cortex"]
@@ -15,13 +15,13 @@ function: ["recording"]
 form: ["film"]
 regulatory: "investigational"
 origin: "China"
-tags: ["flexible", "intracortical", "wireless"]
+tags: ["flexible", "intracortical", "wireless", "LEAP", "BCIFlex", "Zhiran"]
 draft: false
 ---
 
-# Zhiran ultra-100-channel flexible BCI (LEAP trial)
+# Zhiran 128-channel flexible BCI (LEAP trial)
 
-Beijing Zhiran Medical's system combines micrometre-thick flexible intracortical electrodes with a fully implanted wireless unit. The first implantation was in October 2025 in a glioma patient. A multicenter GCP trial for tetraplegia, LEAP, began on May 18, 2026. Figures here are company or hospital statements; no data are published.
+Beijing Zhiran Medical pairs flexible intracortical electrodes with an implanted wireless recorder. Its October 2025 glioma case preceded LEAP, a study of computer control for people with tetraplegia. Tiantan Hospital hosted the launch on May 18, 2026. The [trial record](https://clinicaltrials.gov/study/NCT07784088) lists July 15 as the study start.
 
 Company brief: [智冉医疗](/companies/72-zhiran-medical-company-brief/).
 
@@ -29,14 +29,14 @@ Company brief: [智冉医疗](/companies/72-zhiran-medical-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Device | 智冉医疗 ultra-100-channel invasive flexible BCI (超百通道侵入式柔性脑机接口系统): intracortical ultra-thin flexible electrodes and a fully implanted wireless signal acquisition unit, with a robot for electrode implantation. Trial name LEAP [1, 2, 3] |
-| Manufacturer | 北京智冉医疗科技有限公司 (Beijing Zhiran Medical Technology), founder and CEO Song Qi; trial sponsor [1, 2, 3] |
+| Device | Zhiran (智冉医疗) flexible intracortical electrodes, placed with robotic assistance, and a fully implanted wireless recorder. LEAP trial system [1–3, 6]. |
+| Manufacturer | 北京智冉医疗科技有限公司 (Beijing Zhiran Medical Technology). The trial lists its sponsor as BCIFlex Medical Technology Co., Ltd. [1–3, 5] |
 | Interface class | Intracortical flexible electrodes with a fully implanted wireless unit [1, 3] |
 | Origin | Beijing Zhiran Medical, with Tiantan Hospital as lead clinical site [1] |
 | First demonstrated | First clinical implantation reported October 24, 2025 at China-Japan Union Hospital of Jilin University in a 52-year-old glioma patient, with electrode placement error under 0.5 mm under robot guidance and intraoperative MRI (hospital statement via China News Service) [4] |
 | First human implant | October 2025 at China-Japan Union Hospital of Jilin University, described as the first domestic ultra-100-channel invasive flexible BCI implantation [4]. That patient had a brain tumor in a functional area, not paralysis |
 | Species studied | Human |
-| Regulatory status | Multicenter GCP clinical trial (LEAP) launched May 18, 2026 at Tiantan Hospital, 11 institutions joined, first cohort of 32 patients planned [1, 2]. The company says its electrodes hold Chinese and US patents [3]. Not approved |
+| Regulatory status | Investigational. The multicenter LEAP study launched at Tiantan Hospital with 11 institutions in May 2026 [1, 2]. |
 | Function | Records single-neuron action potentials at high throughput to decode movement intent for tetraplegia after spinal cord injury [1, 2] |
 | Target tissue | Cerebral cortex, intracortical electrodes [1, 4] |
 
@@ -46,7 +46,7 @@ Company brief: [智冉医疗](/companies/72-zhiran-medical-company-brief/).
 | --- | --- |
 | Interface type | Ultra-thin flexible intracortical electrodes, micrometre thickness, about one tenth of a hair in diameter, implanted with a robot [3, 4] |
 | Array layout |  |
-| Electrode count | 128 channels in the first implantation [4]. Tiantan and Xinhua call the trial system 'over 100 channels' without a number [1, 2]. Zhiran's CEO said a next-generation product of up to 1,000 channels has finished initial development (company statement) [3] |
+| Electrode count | The National Natural Science Foundation of China identifies 128 channels for the trial system [6]. The October 2025 case report also gives 128 channels [4]. Physical contact count and simultaneous channel capacity are undisclosed. |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -114,13 +114,13 @@ Company brief: [智冉医疗](/companies/72-zhiran-medical-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | At least 1 in the October 2025 implantation; LEAP plans 32 in its first cohort [2, 4] |
+| Human subjects | One October 2025 glioma case [4]. The May 2026 LEAP announcement proposed 32 participants [2]. The August registry lists a target of 34, with no actual enrollment count in that record [5]. |
 | Preclinical cohort |  |
 | Follow-up duration |  |
 | Indications | Motor function improvement in tetraplegia from spinal cord injury, per Tiantan and Xinhua [1, 2] |
-| Trials and registries | LEAP: prospective multicenter GCP trial, Tiantan Hospital as lead site, sponsored by Beijing Zhiran, 11 hospitals as of May 18, 2026 [1, 2]. No ClinicalTrials.gov or ChiCTR identifier was found for LEAP in this search |
+| Trials and registries | LEAP, [NCT07784088](https://clinicaltrials.gov/study/NCT07784088), protocol ZR202601. Start July 15, 2026. First posted August 25, 2026 [5]. |
 | Primary outcomes |  |
-| Key limitations | Company and hospital statements only, no results published. Hospital release for the first implant used a glioma patient. The count 'over 100 channels' is stated as 128 only in a news report of the first case |
+| Key limitations | The 2025 case involved a glioma patient. The LEAP registry describes a different population and provides a protocol rather than clinical outcomes. |
 
 ## Engineering tradeoffs
 
@@ -132,7 +132,7 @@ Company brief: [智冉医疗](/companies/72-zhiran-medical-company-brief/).
 
 ## Version boundary
 
-The 128-channel configuration of the first implantation is the one specified here. A higher-channel generation of up to 1,000 channels is described by the company as early development and is not covered.
+The company has described development of a system with up to 1,000 channels [3]. The trial record does not assign that count to LEAP. The stretchable electrode design discussed separately by the funder [6] has no confirmed channel count here.
 
 ## References
 
@@ -140,3 +140,5 @@ The 128-channel configuration of the first implantation is the one specified her
 2. Xinhua (Chinese). [Over-100-channel fully invasive BCI enters clinical trial, 19 May 2026](https://www.news.cn/tech/20260519/e2872f22627d495fafc807320ce9dd93/c.html).
 3. Guangzhou Daily (Chinese). [BCI conference report including Zhiran CEO Song Qi, December 2025](http://kjj.gz.gov.cn/xydt/content/post_10582974.html).
 4. China News Service (Chinese). [First domestic over-100-channel flexible BCI implantation, 24 October 2025](https://www.chinanews.com.cn/jk/2025/10-24/10503863.shtml).
+5. [ClinicalTrials.gov, NCT07784088](https://clinicaltrials.gov/study/NCT07784088).
+6. [National Natural Science Foundation of China, trial hardware and electrode development](https://www.nsfc.gov.cn/p1/3381/2825/123691.html).

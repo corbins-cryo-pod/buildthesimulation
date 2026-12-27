@@ -2,7 +2,7 @@
 title: "Motif DOT magnetoelectric brain stimulator"
 order: 175
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0002"
 interface_class: "other"
 status: "human"
@@ -12,6 +12,7 @@ modality: "Other"
 website: "https://clinicaltrials.gov/study/NCT07594483"
 function: ["stimulation"]
 regulatory: "investigational"
+axis: ["cortex"]
 tags: ["Motif", "DOT", "magnetoelectric"]
 draft: false
 ---

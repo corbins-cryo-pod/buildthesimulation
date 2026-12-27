@@ -37,6 +37,17 @@ const electricalExceptions = Object.freeze({
   216: [],
   217: [],
   218: [],
+  226: [], // Differential magnetic sensor
+  229: ['recording'], // Photostimulation
+  232: [], // Conductive gel under external capacitive drive
+  234: [], // Optical waveguide
+  237: [], // Light and fluid delivery
+  243: [], // Voltammetry
+  256: [], // Conductive scaffold
+  263: [], // Piezoelectric cryogel
+  268: [], // Optoelectronic hydrogel
+  269: [], // Nanowire photoelectrode
+  277: [], // Optical cochlear implant
 });
 export function electricalModes(data, declared, hasElectricalStimulator = false) {
   if (Object.hasOwn(electricalExceptions,data.order)) return electricalExceptions[data.order];

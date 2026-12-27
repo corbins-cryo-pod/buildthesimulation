@@ -2,11 +2,11 @@
 title: "Science PRIMA subretinal photovoltaic implant"
 order: 177
 pubDate: 2026-10-08
-updatedDate: 2026-10-25
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0004"
 interface_class: "retinal"
 status: "human"
-last_updated: 2026-10-25
+last_updated: 2026-12-27
 description: "Subretinal 378-pixel photovoltaic implant with near-infrared camera glasses for geographic atrophy, with a 38-participant European study published in NEJM in October 2025."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7618305/"
@@ -14,7 +14,7 @@ axis: ["retina"]
 function: ["stimulation"]
 regulatory: "ce-marked"
 origin: "US"
-tags: ["Science Corporation", "retinal prosthesis"]
+tags: ["Science Corporation", "retinal prosthesis", "Stargardt disease", "PRIMAlia"]
 draft: false
 ---
 
@@ -125,6 +125,10 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 | Primary outcomes | 26 of 32 (81.3%; 95% CI 63.56 to 92.79) improved visual acuity by at least logMAR 0.2 at 12 months; with glasses, mean improvement logMAR 0.49 (about 24.5 letters). Prosthetic acuity logMAR 1.32 (20/417), matching the 100 um pixel sampling limit [1] |
 | Key limitations | Single-arm, open-label. 26 serious adverse events in 19 participants, 81% within the first two months. Three of the six who did not reach 12 months died. Mean atrophy area grew 8.5 mm2 in study eyes versus 2.5 mm2 in fellow eyes [1] |
 
+## PRIMAlia and inherited macular disease
+
+[PRIMAlia, NCT07266584](https://clinicaltrials.gov/study/NCT07266584) studies a separate population from the PRIMAvera geographic-atrophy cohort. On October 13, 2026, Science [reported the first Stargardt case](https://science.xyz/news/stargardt-first-rehab/) and released footage from rehabilitation. The participant received the implant in May. This single case provides no group efficacy estimate or evidence of revised pixel geometry.
+
 ## Engineering tradeoffs
 
 | Field | Value and source scope |
@@ -135,7 +139,7 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 
 ## Version boundary
 
-The implant and glasses as used in the PRIMAvera trial.
+The 378-pixel geometry and glasses described here refer to PRIMAvera. The European geographic-atrophy indication and PRIMAlia’s investigational use in inherited disease are separate.
 
 ## References
 

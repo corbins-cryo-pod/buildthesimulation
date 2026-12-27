@@ -2,11 +2,11 @@
 title: "Utah Microelectrode Array (UEA)"
 order: 1
 pubDate: 2026-02-03
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 device_id: "BTSD-0001"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-07
+last_updated: 2026-12-27
 description: "Silicon penetrating arrays with 400 µm electrode pitch. Separates the Utah research family from the 100-electrode, 96-connected NeuroPort configuration and records conflicting manufacturer counts."
 modality: "Intracortical"
 successRank: 2
@@ -15,7 +15,7 @@ axis: ["cortex"]
 function: ["recording", "stimulation", "bidirectional"]
 form: ["array", "microelectrode"]
 origin: "US"
-tags: ["intracortical", "silicon"]
+tags: ["intracortical", "silicon", "CORTIVIS", "visual cortex"]
 draft: false
 ---
 
@@ -135,10 +135,10 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | Documented in the BrainGate pilot and subsequent programs; a single audited participant count is not pinned here |
+| Human subjects | Separate cohorts include the BrainGate pilot and CORTIVIS. IMED reported explantation in the fifth CORTIVIS participant in December 2026. |
 | Preclinical cohort | 78 arrays in 27 rhesus macaques, 2013 failure analysis |
 | Follow-up duration | Up to 2,104 days in the macaque cohort; human durations vary by program |
-| Indications | Research use for paralysis and motor impairment |
+| Indications | Research on paralysis, motor impairment and visual perception |
 | Trials and registries | BrainGate pilot entry; registry identifiers not pinned in this sheet |
 | Primary outcomes | Cursor, communication and device control in published studies |
 | Key limitations | Heterogeneous configurations, variable chronic performance, and manufacturer-versus-study figure conflicts that are preserved rather than merged |
@@ -173,6 +173,12 @@ The 1991 manufacturing geometry describes a 4.2 mm substrate. That is historical
 The Utah research page describes recording and stimulation. NeuroPort labeling needs its own distinction: the April 2022 NeuroPort Electrode IFU lists temporary recording and monitoring for less than 30 days, and says this recording device should not be used in applications involving stimulation. The current NeuroPort marketing page describes recording and stimulation. This entry does not erase that conflict or treat a marketing page as clinical authorization. Long-term research use and individual clinical protocols are separate from the IFU's labeled use.
 
 The NeuroPort product page lists platinum impedance of 100 to 800 kΩ and SIROF impedance of at most 50 kΩ at 1 kHz. The 2022 IFU lists 100 to 800 kΩ for its platinum configurations and 1 to 80 kΩ for its iridium-oxide configurations. These are source- and configuration-specific figures, not one generic Utah impedance range.
+
+## Visual cortex stimulation
+
+The [2021 CORTIVIS study](https://www.jci.org/articles/view/151331) tested a penetrating 96-electrode array in the occipital visual cortex of one blind participant over six months. Stimulation produced visual percepts. The [Vision Laboratory](/simulations/vision-laboratory/) illustrates how cortical stimulation differs from retinal stimulation.
+
+On December 7, 2026, [IMED Alicante](https://www.imedhospitales.com/index.php/en/blog/imed-alicante-restore-functional-vision-blind-people) reported removal of the implant from the fifth volunteer. The team was preparing a sixth implantation. The hospital did not specify the fifth array’s contact layout, so the 2021 specifications apply only to that published case.
 
 ## Long-term evidence and failures
 

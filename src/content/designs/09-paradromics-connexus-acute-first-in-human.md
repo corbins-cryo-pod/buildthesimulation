@@ -2,12 +2,12 @@
 title: "Paradromics Connexus (cortical module)"
 order: 9
 pubDate: 2026-02-06
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 device_id: "BTSD-IMBCI-0010"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-07
-description: "Paradromics’ 421-electrode intracortical module, with a source-documented 3D reference model and updated Connect-One early feasibility study context."
+last_updated: 2026-12-27
+description: "Paradromics’ 421-electrode intracortical module records speech-motor activity. The first chronic Connect-One participant used the system for speech and text in 2026."
 modality: "Intracortical"
 successRank: 15
 website: "https://paradromics.com/connexus/"
@@ -54,7 +54,7 @@ Physical electrode count should not be confused with an analysis channel count. 
 
 ### Human evidence and status
 
-The temporary intraoperative recording announced in June 2025 established an acute human milestone. [5] It is no longer the only announced human implantation: on June 17, 2026, Paradromics announced the first implantation in the Connect-One Early Feasibility Study at the University of Michigan, following the November 2025 IDE authorization. [6]
+Paradromics reported temporary intraoperative recording in June 2025 [5]. On June 17, 2026, it announced the first chronic implantation in the Connect-One Early Feasibility Study at the University of Michigan [6]. The company reported [real-time speech and text](https://paradromics.com/news/paradromics-achieves-real-time-speech-connexus-brain-computer-interface/) from that participant on September 14 [7].
 
 Study authorization is distinct from commercial approval. The geometry model does not establish long-term safety, recording yield or durability, and company design goals should not be read as demonstrated lifetime performance.
 
@@ -141,26 +141,26 @@ Study authorization is distinct from commercial approval. The geometry model doe
 | Longevity | Company design goals exist; demonstrated lifetime not reported |
 | Revision and explant experience | Acute intact explant demonstrated, removed in under 20 minutes per the announcement [5]; chronic revision experience not reported |
 | Adverse events | Acute procedure reported as successful [5]; no chronic safety dataset public |
-| Notable demonstrations | First temporary human recording June 2025 [5]; first Connect-One chronic implant June 2026 [6] |
+| Notable demonstrations | Acute human recording in 2025 [5]. In September 2026 Paradromics reported speech and text output from one chronic participant [7]. |
 
 ## Clinical and preclinical evidence
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | At least one acute recording participant [5] and the first Connect-One implant recipient [6]; full enrollment not pinned here |
+| Human subjects | One acute recording participant [5] and the first chronic Connect-One recipient [6, 7] are described here. |
 | Preclinical cohort | Preclinical cohort details not reported |
 | Follow-up duration | Acute (minutes) for the 2025 test; chronic follow-up beginning with the 2026 EFS implant [5, 6] |
 | Indications | Severe motor impairment; speech restoration intended [1, 6] |
-| Trials and registries | Connect-One Early Feasibility Study; registry identifier not pinned in this sheet |
-| Primary outcomes | Acute: surgical feasibility, signal recording, intact explant [5]; chronic outcomes pending |
-| Key limitations | Acute-first public evidence; chronic performance and safety require peer-reviewed reporting |
+| Trials and registries | Connect-One, [NCT07357428](https://clinicaltrials.gov/study/NCT07357428). On December 17, 2026 Paradromics announced that an FDA-approved amendment removed wheelchair dependence as an eligibility requirement [8]. |
+| Primary outcomes | The acute study demonstrated recording and intact explant [5]. The chronic speech demonstration [7] provides a single case. No cohort success rate is established. |
+| Key limitations | Long-term recording yield and safety require systematic follow-up beyond the initial company reports. |
 
 ## Engineering tradeoffs
 
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | High per-module electrode count, demonstrated rapid intraoperative implant and explant, fully internalized chronic system architecture |
-| Limitations | Acute-first public evidence, sparse primary technical disclosure, unproven chronic yield and durability |
+| Limitations | Incomplete technical specifications and limited human evidence on recording yield and durability |
 | Scaling constraints | Surgical workflow, packaging and feedthrough reliability, bandwidth, power and chronic interface biology |
 
 ## References
@@ -171,3 +171,5 @@ Study authorization is distinct from commercial approval. The geometry model doe
 4. [Paradromics technical presentation at BIS, 2023; slide 71](https://www.bis.gov/media/documents/brain-computer-interface-export-controls-bci-day-1-.pdf). Historical package revision.
 5. [Paradromics — first temporary human recording; June 2, 2025](https://paradromics.com/news/paradromics-completes-first-in-human-recording-with-the-connexus-brain-computer-interface/).
 6. [Paradromics and University of Michigan — first Connect-One implantation; June 17, 2026](https://paradromics.com/news/paradromics-completes-first-human-brain-computer-interface-bci-implantation/).
+7. [Paradromics, real-time speech and text, September 14, 2026](https://paradromics.com/news/paradromics-achieves-real-time-speech-connexus-brain-computer-interface/).
+8. [Paradromics, Connect-One eligibility amendment, December 17, 2026](https://paradromics.com/news/paradromics-receives-fda-approval-to-remove-wheelchair-dependency-requirement-for-connexus-brain-computer-interface-clinical-study/).

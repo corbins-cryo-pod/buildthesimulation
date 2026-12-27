@@ -2,11 +2,11 @@
 title: "Stentrode (Synchron)"
 order: 3
 pubDate: 2026-02-03
-updatedDate: 2026-11-15
+updatedDate: 2026-12-27
 device_id: "BTSD-0003"
 interface_class: "endovascular"
 status: "human"
-last_updated: 2026-11-15
+last_updated: 2026-12-27
 description: "A fully implanted endovascular BCI: a stent-electrode array in the superior sagittal sinus recording ECoG-like signals, trading spikes for catheter-based deployment."
 modality: "Endovascular"
 successRank: 3
@@ -130,6 +130,8 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Scaling constraints | Contact placement must fit venous anatomy; no quantitative scaling ceiling established |
 
 ## 3D reference, revision 2
+
+**Which implant is shown?** Revision 2 refers to this model of the published 16-contact array. [WIRED reported on November 12, 2026](https://www.wired.com/story/synchron-pauses-trials-of-its-brain-implant-due-to-performance-issues/) that the subsequent clinical generation has fewer electrodes and Bluetooth connectivity. Its contact count, pitch and independent channels remain unverified. Synchron attributed the enrollment pause to lead performance. The [INTENT registry](https://clinicaltrials.gov/study/NCT07543367) identifies the trial separately.
 
 The revised model uses curved flat struts and annular electrode mounts guided by [Synchron's close-up photograph](https://synchron.com/research), with a schematic proximal lead segment. **Contact detail** shows the mounted disk at physical scale. The selected published configuration remains 16 contacts, 500 µm diameter and a nominal 8 × 40 mm scaffold.
 

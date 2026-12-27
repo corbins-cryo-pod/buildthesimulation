@@ -956,6 +956,8 @@
       },
       {
         "field": "independentStimulationChannels",
+        "unit": "channels",
+        "note": "FLEX28 on SYNCHRONY 2. The 19 physical contacts form 12 channels.",
         "value": 12,
         "status": "reported",
         "sources": [

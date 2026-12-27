@@ -3,6 +3,8 @@ export const metrics = Object.freeze({
   physicalSites: { label: 'Physical contact sites', unit: 'sites', definition: 'Electrode sites in the named assembly, not pixel counts, return pads or simultaneous channels. Some architectures group several physical surfaces into one site; see notes.' },
   recordingChannels: { label: 'Simultaneous recording channels', unit: 'channels', definition: 'Concurrently acquired channels in the stated configuration.' },
   stimulationContacts: { label: 'Electrical stimulation contacts', unit: 'contacts', definition: 'Physical outputs in the named assembly; not independently programmable outputs unless explicitly stated.' },
+  independentStimulationChannels: { label: 'Independent stimulation channels', unit: 'channels', definition: 'Independently controlled electrical outputs in the cited configuration. Selectable electrode pairs and optical emitters are excluded. Concurrent operation depends on the controller.' },
+  stimulationDrivers: { label: 'Stimulation current sources', unit: 'sources', definition: 'Independent hardware current sources or drive units. A channel can use multiple sources, and switching can route a source to different contacts.' },
   sitePitchUm: { label: 'Contact pitch', unit: 'µm', definition: 'Reported center-to-center pitch, with axis and region identified when relevant.' },
   contactDiameterUm: { label: 'Circular contact diameter', unit: 'µm', definition: 'Exposed circular contact diameter; rectangular sites are not converted to circular diameters.' },
   shankLengthMm: { label: 'Shank length', unit: 'mm', definition: 'Named penetrating shank, excluding cable and package. Length is not insertion depth.' },

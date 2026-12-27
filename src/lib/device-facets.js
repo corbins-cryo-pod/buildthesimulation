@@ -3,6 +3,8 @@
 export const AXIS = [
   ["cortex", "Cortex"],
   ["deep-brain", "Deep brain"],
+  ["brainstem", "Brainstem"],
+  ["cerebellum", "Cerebellum"],
   ["peripheral-nerve", "Peripheral nerve"],
   ["spinal-cord", "Spinal cord"],
   ["retina", "Retina"],

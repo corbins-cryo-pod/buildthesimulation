@@ -2,11 +2,11 @@
 title: "ONWARD ARC-IM implantable spinal stimulation"
 order: 167
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0018"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-30
+last_updated: 2026-12-27
 description: "Investigational thoracic epidural stimulation for hemodynamic instability after SCI. The purpose-built ARC-IM system has a 16-contact thoracic paddle and 16-channel rechargeable generator."
 modality: "Other"
 website: "https://clinicaltrials.gov/study/NCT07147296"
@@ -14,7 +14,7 @@ axis: ["spinal-cord"]
 function: ["stimulation"]
 regulatory: "investigational"
 origin: "Netherlands"
-tags: ["spinal cord stimulation", "spinal cord injury"]
+tags: ["spinal cord stimulation", "spinal cord injury", "Empower BP"]
 draft: false
 ---
 
@@ -113,11 +113,11 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | Empower BP: 60 participants planned (ESTIMATED) at about 20 centers across the US, Canada and Europe; ages 18 to 75 [2][3] |
+| Human subjects | Empower BP originally planned for 60 participants aged 18–75 [2, 3]. On December 3, 2026, ONWARD reported 34 enrolled and 18 recruiting sites, including three in France and Germany [7]. |
 | Preclinical cohort |  |
 | Follow-up duration | Primary outcomes at 3 months post-implant [3] |
 | Indications | Investigational use: symptomatic blood pressure instability secondary to chronic spinal cord injury [3][5] |
-| Trials and registries | NCT07147296, Empower BP: randomized, double-blinded, sham-controlled; start 2025-10-17; primary completion 2026-11 [2][3] |
+| Trials and registries | [Empower BP, NCT07147296](https://clinicaltrials.gov/study/NCT07147296) is randomized, double-blind and sham-controlled. The initial November 2026 primary completion estimate [2, 3] preceded a December recruitment update. The sponsor projected an interim analysis for spring 2027 [7]. |
 | Primary outcomes | Primary effectiveness: participant-reported ADFSCI and seated blood pressure assessments at 3 months. Earlier feasibility results were published in Nature Medicine 2025 (Phillips et al.); numeric results were not extracted here [1][3] |
 | Key limitations | The system remains investigational. The published feasibility hardware supports a 16-contact lead and rechargeable IPG; exact production tolerances and pivotal outcomes are not established by this report [3][6]. |
 
@@ -131,7 +131,7 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 
 ## Version boundary
 
-The system as named in the 2025 IDE and the Empower BP registry record. Earlier feasibility configurations are not described.
+The 16-contact paddle and rechargeable generator describe the published feasibility hardware [6]. The [December enrollment update](https://www.globenewswire.com/news-release/2026/12/03/3414453/0/en/onward-medical-expands-empower-bp-global-pivotal-study-into-europe.html) does not confirm any changes to the electrodes or generator in the pivotal trial.
 
 ## References
 
@@ -141,3 +141,4 @@ The system as named in the 2025 IDE and the Empower BP registry record. Earlier 
 4. [ONWARD, FDA Breakthrough Device Designation release](https://ir.onwd.com/node/6341/pdf).
 5. [ONWARD, Empower BP](https://onwd.com/empower-bp/).
 6. [Phillips et al., Nature Medicine: purpose-built paddle, pulse generator, and Extended Data Figure 2](https://www.nature.com/articles/s41591-025-03614-w).
+7. [ONWARD Medical, Empower BP recruitment and European sites, December 3, 2026](https://www.globenewswire.com/news-release/2026/12/03/3414453/0/en/onward-medical-expands-empower-bp-global-pivotal-study-into-europe.html).

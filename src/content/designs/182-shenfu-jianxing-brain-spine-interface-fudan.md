@@ -2,25 +2,25 @@
 title: "Shenfu Jianxing brain-spine interface (Fudan)"
 order: 182
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0009"
 interface_class: "other"
 status: "human"
-last_updated: 2026-10-08
-description: "Fudan's brain-spine interface from Shenfu Jianxing: brain electrodes decode intent and drive spinal epidural stimulation in paraplegia. Four patients in a 2025 investigator-initiated study. Hardware specifications are not published; sources are Chinese-language releases and the ChiCTR registry."
+last_updated: 2026-12-27
+description: "Fudan researchers linked two motor cortex depth electrodes to a lumbosacral epidural paddle in three people with motor-complete spinal cord injury."
 modality: "Other"
 website: "https://www.chictr.org.cn/showprojEN.html?proj=256806"
 axis: ["spinal-cord", "cortex"]
 function: ["recording", "stimulation", "bidirectional"]
 regulatory: "investigational"
 origin: "China"
-tags: ["Fudan", "spinal cord stimulation"]
+tags: ["Fudan", "spinal cord stimulation", "ChiCTR2500095359", "motor cortex"]
 draft: false
 ---
 
 # Shenfu Jianxing brain-spine interface (Fudan)
 
-This sheet covers the brain-spine interface (脑脊接口) developed by Jia Fumin's Fudan team and its company, 神复健行. It is an implanted brain-to-spinal-cord system rather than a cursor or arm controller. The [brain-spine interface study](/applications/182-shenfu-jianxing-brain-spine-interface-study/) page covers the registry record. Sources are Fudan and hospital releases in Chinese and the ChiCTR registry. Hardware details are mostly unpublished, so many cells are blank.
+Fudan’s team and Shenfu Jianxing (神复健行) link motor-cortex recordings to spinal stimulation. Their [three-person study in Med](https://doi.org/10.1016/j.medj.2026.101334) describes the implanted electrodes and assisted walking after surgery. The [study page](/applications/182-shenfu-jianxing-brain-spine-interface-study/) gives the original registry protocol.
 
 Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 
@@ -28,7 +28,7 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Device | 神复健行 brain-spine interface (脑脊接口, 'three-in-one' 三合一 system): brain electrodes, spinal epidural stimulation electrodes and a skull-implanted miniature device with AI decoding [1, 2, 3] |
+| Device | Brain–spine interface (脑脊接口) with two motor depth leads and one lumbosacral epidural paddle [5]. The proposed integrated cranial package is described separately [1–3]. |
 | Manufacturer | 神复健行(上海)医疗器械有限公司 (Shenfu Jianxing, Shanghai), a Fudan University translation company founded around Jia Fumin's team at Fudan's Institute of Science and Technology for Brain-Inspired Intelligence [1, 4] |
 | Interface class | Combined intracranial recording and spinal epidural stimulation, brain to spinal cord closed loop [2, 4] |
 | Origin | Jia Fumin's team at Fudan University with Zhongshan Hospital and Huashan Hospital [1, 2] |
@@ -37,15 +37,15 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 | Species studied | Human |
 | Regulatory status | Investigator-initiated clinical study, not approved. Fudan reported in December 2025 that the product entered the US FDA Breakthrough Therapy pathway, described as the first domestic device of its kind (university statement; the FDA designation itself was not verified here) [1]. The team said in March 2025 it planned third-party type testing and registration-trial preparation [2] |
 | Function | Decodes motor intent from brain electrodes and drives epidural electrical stimulation of the lumbar spinal cord to restore leg movement in paraplegia [2, 4] |
-| Target tissue | Motor cortex (brain electrodes placed by stereotactic surgery) and the spinal cord epidural space [1, 2] |
+| Target tissue | Bilateral motor cortex representing the lower limbs. The epidural paddle spans the L1–S2 roots [5]. |
 
 ## Geometry and architecture
 
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Stereotactically placed intracranial electrodes plus epidural spinal stimulation electrodes, placed in one operation [2] |
-| Array layout |  |
-| Electrode count |  |
+| Array layout | One depth electrode in each hemisphere and a lumbosacral epidural paddle [5]. |
+| Electrode count | Two recording leads and one stimulation paddle. The published abstract does not specify contacts per lead, total contacts or independent channels [5]. |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -63,7 +63,7 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 | Electrode material |  |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
-| Recording modality |  |
+| Recording modality | Bilateral intracranial depth recordings of lower-limb motor intent [5] |
 | Sampling rate |  |
 | Stimulation capability | Closed-loop epidural spinal cord electrical stimulation triggered by brain signals [2, 4] |
 | Charge injection limit |  |
@@ -73,7 +73,7 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Target tissue |  |
+| Target tissue | Motor cortex depth recordings drive epidural stimulation over the lumbosacral roots [5]. |
 | Insertion trauma and BBB disruption |  |
 | Vascular disruption risk |  |
 | Micromotion sensitivity |  |
@@ -113,13 +113,13 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Human subjects | 4 patients in the clinical proof of concept by March 3, 2025, all men born in the 1990s, chosen from more than 300 applicants [2]. The registry ChiCTR2500095359 lists a sample size of 3 [4]; the hospital release counts 4 including a Huashan case, and both are listed |
+| Human subjects | Three participants with motor-complete spinal cord injury in ChiCTR2500095359 [4, 5]. The wider hospital account described four cases through March 3, 2025, including one at Huashan [2]. The reports cannot be summed. |
 | Preclinical cohort |  |
 | Follow-up duration | Registry execution period January 1 to December 31, 2025 [4] |
 | Indications | Lower-limb paralysis after spinal cord injury; registry inclusion: ages 18 to 65, spinal cord injury 6 months or more earlier, injury level T12 or above, ASIA grade B, C or D, normal arm function [4] |
 | Trials and registries | ChiCTR2500095359, prospective registration January 6, 2025, single arm, Zhongshan Hospital sponsor and leader Ding Jing, ethics approval B2024-536R dated December 31, 2024, funded by hospital development funds [4] |
-| Primary outcomes | Registry primary outcomes: ASIA score, lower-limb iliopsoas and quadriceps strength, and gravity-assist ratio needed for standing [4] |
-| Key limitations | Four patients in an investigator-initiated study. Reported results come from hospital and university releases, not a peer-reviewed paper found here. No hardware dimensions, channel counts or electrode specifications published in the sources read |
+| Primary outcomes | Registered assessments included ASIA score, muscle strength and standing assistance [4]. All three participants in the paper achieved voluntary leg movement with the interface on day one and walked with body-weight support within two weeks [5]. |
+| Key limitations | The paper reports three participants and two to three weeks of training. Assisted walking under suspension leaves long-term independent walking unresolved [5]. |
 
 ## Engineering tradeoffs
 
@@ -131,7 +131,7 @@ Company brief: [神复健行](/companies/70-shenfu-jianxing-company-brief/).
 
 ## Version boundary
 
-The configuration studied is the March 2025 clinical proof of concept, with brain electrodes and spinal epidural electrodes. The team describes a later 'three-in-one' skull-implanted miniature device as a planned refinement; that version is not described in the sources read.
+The [paper published online October 22, 2026](https://pubmed.ncbi.nlm.nih.gov/42913645/) describes the registered study. The photographed exhibit and the proposed miniature “three-in-one” cranial unit [1–3] do not establish the packaging or contact geometry used in those three participants.
 
 ## Registered schedule and related research
 
@@ -145,3 +145,4 @@ A separate [Jiangsu cervical spinal cord injury epidural-stimulation protocol](/
 2. Fudan Shanghai Medical College and Zhongshan Hospital (Chinese). [First minimally invasive brain-spine interface patient walks, 5 March 2025](https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm).
 3. Guangzhou Daily (Chinese). [Seven BCI products launched in Shanghai, December 2025](http://kjj.gz.gov.cn/xydt/content/post_10582974.html).
 4. ChiCTR (Chinese Clinical Trial Registry). [ChiCTR2500095359](https://www.chictr.org.cn/showprojEN.html?proj=256806).
+5. [Jiang et al., Med, published online October 22, 2026, December 11 issue](https://doi.org/10.1016/j.medj.2026.101334).

@@ -2,25 +2,25 @@
 title: "TIME (Transverse Intrafascicular Multichannel Electrode)"
 order: 6
 pubDate: 2026-02-03
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-0006"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-11-30
-description: "A flexible thin-film intrafascicular peripheral nerve interface inserted transversely through a nerve to access multiple fascicles, trading surgical complexity for selectivity."
+last_updated: 2026-12-27
+description: "Transverse intrafascicular nerve electrodes. TIME-4H has 14 active sites. A preclinical graphene design has 16 active sites and denser spacing."
 website: "https://pubmed.ncbi.nlm.nih.gov/20627510/"
 modality: "Peripheral nerve"
 successRank: 10
 axis: ["peripheral-nerve"]
 function: ["recording", "stimulation", "bidirectional"]
 form: ["intrafascicular", "film"]
-tags: ["prosthetics", "sensory feedback"]
+tags: ["prosthetics", "sensory feedback", "reduced graphene oxide", "rGO", "TIME-4H"]
 draft: false
 ---
 
 # TIME - Transverse Intrafascicular Multichannel Electrode
 
-The tables use the same field framework as the other implant-device sheets. Values belong to the named study or configuration. A blank cell means the reviewed sources do not establish a value, not that the device lacks that property.
+The dimensions below describe TIME-4H from the human nerve interface program. A separate research design uses reduced graphene oxide (rGO) and a tighter pitch. Its recording and stimulation results come from animal experiments.
 
 ## Identity
 
@@ -117,7 +117,7 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Indications | Peripheral nerve functional restoration and human prosthetic sensory feedback research |
 | Trials and registries |  |
 | Primary outcomes | Stimulation selectivity and muscle recruitment curves |
-| Key limitations | Acute rat studies and single-participant human demonstration; TIME-4H geometry not a specification for all TIME generations |
+| Key limitations | Human studies used several TIME configurations. The graphene prototype has separate preclinical evidence and no demonstrated human performance here. |
 
 ## Engineering tradeoffs
 
@@ -126,6 +126,21 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Strengths | Thin-film transverse geometry accesses different fascicles; graded recruitment in acute studies |
 | Limitations | Penetrating nerve insertion and wired lead; chronic durability not established by the reviewed acute studies |
 | Scaling constraints | Per-contact wiring and nerve cross-section constrain placement; quantitative ceiling not reported |
+
+## Graphene TIME in peripheral nerves
+
+ICN2, Universitat Autònoma de Barcelona, Neurinnov and collaborators reported this variant in a [January 2026 preprint](https://doi.org/10.64898/2026.01.23.701276) and a [December paper in Small](https://doi.org/10.1002/smll.76798). Figure 1 of the preprint gives the following dimensions.
+
+| Feature | TIME-4H (2021) | Graphene TIME (2026) |
+| --- | --- | --- |
+| Active sites | 7 per side, 14 total | 8 per arm, 16 total. Independent channel count undisclosed |
+| Return or reference | Two grounds | One 400 × 60 µm reference on each arm |
+| Site diameter | 80 µm | 80 µm |
+| Pitch on one side | 750 µm | 160 µm |
+| Site material | Sputtered iridium oxide | Reduced graphene oxide |
+| Film | Polyimide | 280 µm wide, 10 µm thick, with alumina between two polyimide layers |
+
+The L-shaped leads use arrow-shaped anchors to resist movement within the nerve. The researchers tested fixation in rat sciatic nerves. Bench measurements on 72 sites gave a mean impedance of 7.71 ± 0.98 kΩ at 1 kHz. The [animal study](https://pubmed.ncbi.nlm.nih.gov/43146785/) reports compound nerve action potentials at one month and selective stimulation through four months.
 
 ## References
 

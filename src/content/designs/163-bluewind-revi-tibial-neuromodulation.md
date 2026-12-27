@@ -2,25 +2,25 @@
 title: "BlueWind Revi tibial neuromodulation"
 order: 163
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0014"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-11-30
-description: "Tibial nerve stimulator with two unequal Pt/Ir contacts and a battery-free implant; clinical outcomes are scoped to the OASIS cohort."
+last_updated: 2026-12-27
+description: "BlueWind’s battery-free tibial nerve stimulator. Revi Extend uses a different grade of zirconia and has a labeled implant lifetime of 15 years."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf"
 axis: ["peripheral-nerve"]
 function: ["stimulation"]
 regulatory: "fda-authorized"
 origin: "Israel"
-tags: ["wireless"]
+tags: ["wireless", "Revi Extend", "BlueWind"]
 draft: false
 ---
 
 # BlueWind Revi tibial neuromodulation
 
-Revi places a battery-free stimulator near the tibial nerve. Its paired leg wearable supplies power, and the two implant contacts have different lengths. The six-month OASIS outcome below is distinct from subsequent post-hoc follow-up.
+Revi places a battery-free stimulator near the posterior tibial nerve at the ankle. An external wearable powers the implant. Revi Extend changes the grade of the zirconia ceramic and extends the labeled lifetime. The contact dimensions and the OASIS clinical outcomes below describe the earlier system.
 
 Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/).
 
@@ -35,7 +35,7 @@ Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/)
 | First demonstrated |  |
 | First human implant |  |
 | Species studied |  |
-| Regulatory status | De Novo DEN220073 (implanted tibial electrical urinary continence device, product code QXM); 510(k) K240037 decision May 2, 2024, substantially equivalent [1][2] |
+| Regulatory status | Original Revi, De Novo DEN220073 and subsequent 510(k) K240037 (May 2, 2024) [1, 2]. Revi Extend, 510(k) K253651 cleared July 28, 2026 [4, 5]. |
 | Function | Treatment of urgency incontinence alone or with urinary urgency by tibial nerve stimulation [1] |
 | Target tissue | Tibial nerve near the ankle, in the vicinity of the tibial neurovascular bundle [1] |
 
@@ -104,7 +104,7 @@ Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/)
 | Acute yield |  |
 | Chronic yield |  |
 | Stability over time | In the ovine study the implant did not migrate or change position over 6 months [1] |
-| Longevity |  |
+| Longevity | FDA comparison [4] gives a 10-year labeled implant life for the predicate and 15 years for Extend. These are engineering service-life labels. |
 | Revision and explant experience | Two explants after completing 12-month follow-up in OASIS: one for ongoing device-related pain and one for pain tied to a surgical wound event [1] |
 | Adverse events | OASIS (151 implanted): 117 subjects (77.5 percent) had at least one adverse event, 286 in total. 6 subjects (4 percent) had device-related events, all pain from treatment or stimulation, and 16 subjects (10.6 percent) had procedure-related events, ten of them surgical wound related. All were mild or moderate; no procedure or device related serious events [1] |
 | Notable demonstrations | OASIS primary endpoint: 76.4 percent responders (95 percent CI 68.7 to 82.6) with at least 50 percent fewer urgency incontinence episodes at 6 months after activation. The 12-month figure of 78.4 percent is post hoc. FDA noted urinary frequency reduction at 12 months was not clinically meaningful [1] |
@@ -131,10 +131,20 @@ Company brief: [BlueWind Medical](/companies/62-bluewind-medical-company-brief/)
 
 ## Version boundary
 
-The De Novo review calls the sponsor's system Revi in its description and RENOVA iStim in some trial text. The 510(k) K240037 (decision May 2, 2024) lists the Revi System. Later changes are not described here.
+The De Novo review refers to the OASIS system as both Revi and RENOVA iStim. The [FDA comparison, page 6](https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253651.pdf#page=6) distinguishes the following configurations.
+
+| Feature | Revi predicate | Revi Extend |
+| --- | --- | --- |
+| Zirconia ceramic | Grade B | Grade BE |
+| Labeled implant lifetime | 10 years | 15 years |
+| Energy source | Rechargeable external wearable | Rechargeable external wearable |
+
+The manufacturer supported the extended lifetime with aging tests. The FDA summary gives no revised contact dimensions. The OASIS follow-up does not span the 15-year label.
 
 ## References
 
 1. [FDA De Novo review, DEN220073](https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN220073.pdf).
 2. [FDA 510(k) K240037 record, Revi System](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K240037).
 3. [OASIS trial registration, NCT03596671](https://clinicaltrials.gov/study/NCT03596671).
+4. [FDA 510(k) K253651, material and lifetime comparison](https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253651.pdf#page=6).
+5. [BlueWind, Revi Extend announcement, August 13, 2026](https://bluewindmedical.com/resource/bluewind-medical-receives-fda-510k-clearance-for-revi-extend-implant/).

@@ -6,7 +6,7 @@ const physicalRecord = getPlateRecord(deviceId);
 const systemParts = (Array.isArray(components)?components:[]).map(c=>typeof c==='string'?{label:c,detail:''}:{label:c.name||c.title||c.label||c.component,detail:c.role||c.detail||c.description||c.function||'',sources:c.sources||[]}).filter(c=>c.label);
 const record = physicalRecord ?? makeIndexRecord(deviceId,title,systemParts,placement);
 const scope = record?.scope;
-const relatedAnatomy = ['ci1032','flex28','slimj'].includes(record?.kind)?{href:'/simulations/cochlear-implant/',label:'Open the cochlear implant anatomy laboratory'}:record?.kind==='prima'?{href:'/simulations/retinal-implant/prima/',label:'Explore the PRIMA array and local return field'}:record?.kind==='argus'?{href:'/simulations/retinal-implant/',label:'Compare retinal interface placements in the retina laboratory'}:null;
+const relatedAnatomy = ['ci1032','flex28','slimj','an-usa'].includes(record?.kind)?{href:'/simulations/cochlear-implant/',label:'Open the cochlear implant anatomy laboratory'}:record?.kind==='prima'?{href:'/simulations/retinal-implant/prima/',label:'Explore the PRIMA array and local return field'}:['argus','nanochap-retinal'].includes(record?.kind)?{href:'/simulations/retinal-implant/',label:'Compare retinal interface placements in the retina laboratory'}:null;
 const selectedPlacement=record?.placement || (typeof placement==='string'?placement:'');
 const modelTitle=record?.name || title || deviceId;
 const plateNumber=(n)=>String(n+1).padStart(2,'0');

@@ -2,6 +2,8 @@
 import "../styles/device-registry.css";
 import Layout from "../layouts/Layout.astro";
 import { getCollection } from "astro:content";
+import assignments from "../data/device-organizations.json";
+import { organizationDisplayName } from "../lib/organization-names.js";
 import { compareDeviceEntries } from "../lib/device-order.js";
 import DevicesDirectory from "./DevicesDirectory";
 import { resolveFacets } from "../lib/device-facets.js";
@@ -35,10 +37,18 @@ const entries = (await getCollection("designs"))
   .filter((p) => !p.data.draft)
   .sort(compareDeviceEntries);
 
-const deviceCodes = buildDeviceCodes(await getCollection("companies"), await getCollection("designs"), await getCollection("applications"));
+const companies = await getCollection("companies");
+const organizationNames = new Map(companies.map(p => [p.slug, organizationDisplayName(p.slug, p.data.title)]));
+const developerFor = (slug) => {
+  const assignment = assignments[slug];
+  return assignment?.developer?.name ?? organizationNames.get(assignment?.primaryOrganization);
+};
+const deviceCodes = buildDeviceCodes(companies, await getCollection("designs"), await getCollection("applications"));
 const normalized = entries.map((p) => ({
   title: stripPrefix(p.data.title),
   slug: p.slug,
+  developer: p.data.developer ?? developerFor(p.slug),
+  added: p.data.pubDate?.toISOString().slice(0,10),
   description: p.data.description ?? "",
   order: p.data.order,
   device_id: p.data.device_id ?? "",

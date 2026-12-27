@@ -36,7 +36,8 @@ export function buildDeviceCodes(companies, devices, applications) {
     const all = [...(orgs.get(device.slug)?.values() ?? [])];
     let kinds = new Set(all.map(o => o.data.kind === 'Lab' ? 'L' : 'C'));
     if (kinds.size > 1 && bodyOrgs.length) kinds = new Set(bodyOrgs.map(o => o.data.kind === 'Lab' ? 'L' : 'C'));
-    const kind = KIND_OVERRIDES[device.slug] ?? (kinds.size === 1 ? [...kinds][0] : '?');
+    const declared = device.data.developerKind;
+    const kind = KIND_OVERRIDES[device.slug] ?? (declared === 'Company' ? 'C' : declared === 'Lab' ? 'L' : null) ?? (kinds.size === 1 ? [...kinds][0] : '?');
     codes[device.slug] = `${kind}${deviceStage(device.data)}${deviceRegulatory(device.data)}`;
   }
   return codes;

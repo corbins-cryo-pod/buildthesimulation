@@ -2,12 +2,12 @@
 title: "Advanced Bionics HiRes Ultra 3D cochlear implant"
 order: 169
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0020"
 interface_class: "cochlear"
 status: "human"
-last_updated: 2026-11-30
-description: "FDA-approved cochlear implant with a 16-contact HiFocus electrode, specified from the manufacturer's surgeon manual and the FDA PMA record P960058. Clinical rows carry the SSD/AHL real-world study from the S167 SSED."
+last_updated: 2026-12-27
+description: "HiRes Ultra 3D accepts straight SlimJ or precurved Mid-Scala 16-contact arrays. The SlimJ hydrogel coating was tested separately in sheep."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P960058S166"
 axis: ["cochlea"]
@@ -15,13 +15,13 @@ function: ["stimulation"]
 form: ["array"]
 regulatory: "fda-approved"
 origin: "US"
-tags: ["cochlear implant", "hearing", "PMA"]
+tags: ["cochlear implant", "hearing", "PMA", "HiFocus SlimJ", "Mid-Scala", "CBMA"]
 draft: false
 ---
 
 # Advanced Bionics HiRes Ultra 3D cochlear implant
 
-The HiRes Ultra 3D is Advanced Bionics' current FDA-approved cochlear implant, with a choice of SlimJ or Mid-Scala 16-contact electrodes. Hardware values come from the manufacturer's surgeon manual, so they are manufacturer-stated. The study outcomes below are specific to the cited SSD/AHL cohorts, not every recipient.
+Advanced Bionics offers two 16-contact arrays for HiRes Ultra 3D. SlimJ follows the lateral wall of the cochlea, while Mid-Scala has a precurved carrier. Dimensions below come from the surgeon manual. The experimental coating study used SlimJ only.
 
 Company brief: [Advanced Bionics](/companies/66-advanced-bionics-company-brief/).
 
@@ -36,7 +36,7 @@ Company brief: [Advanced Bionics](/companies/66-advanced-bionics-company-brief/)
 | First demonstrated |  |
 | First human implant |  |
 | Species studied |  |
-| Regulatory status | PMA P960058; the latest supplement I read is S166, decision December 18, 2024 (30-day notice, manufacturing and surgical tool change). Original and Ultra 3D approval dates not extracted [2] |
+| Regulatory status | PMA P960058. Supplement S166 concerns manufacturing and surgical tools [2]. S167 expanded indications on July 22, 2026 [4]. See the specific Mid-Scala stock affected by recall Z-2283-2026 below [7]. |
 | Function | Provides useful hearing to individuals with severe-to-profound hearing loss [3] |
 | Target tissue | Cochlea [1] |
 
@@ -122,6 +122,23 @@ Company brief: [Advanced Bionics](/companies/66-advanced-bionics-company-brief/)
 | Primary outcomes | CR1022: mean CNC word scores in the implanted ear improved 35.7 percentage points (SSD cohort) and 34.1 points (AHL cohort) at 1 year +/- 6 months, both p<0.0001; about 79% (SSD) and 78% (AHL) reached the pre-specified 10-point clinically meaningful threshold; improvement sustained at 5 years in the subset with data. Safety: 78 adverse events, 5 serious (4 hospitalization-related, 1 requiring intervention); no unanticipated events [4] |
 | Key limitations | The clinical evidence covers the HiResolution Bionic Ear System family (HiRes 90K and newer), not the HiRes Ultra 3D implant alone; CR1022 is a retrospective real-world study, and pediatric SSD/AHL use rests on extrapolation with no prospective pediatric data in S167 [1][2][4] |
 
+## SlimJ hydrogel study
+
+In a [paired study published March 10, 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13036629/), University of Iowa researchers implanted a standard SlimJ in one cochlea of each of three sheep and a coated SlimJ in the other. The hydrated carboxybetaine methacrylate (CBMA) layer covered the platinum and silicone.
+
+| Measurement | Uncoated SlimJ | Experimental SlimJ |
+| --- | --- | --- |
+| Array | 16 contacts at 1.3 mm pitch | Same underlying array |
+| Additional coating | None | Approximately 25 µm of hydrated CBMA hydrogel |
+| At implantation | Paired control | Lower total impedance, polarization impedance and access resistance |
+| At four weeks | Paired control | Total impedance and access resistance remained significantly lower |
+
+Figure 3 reports the electrical comparisons. The study establishes neither human hearing outcomes nor a change in the commercial array [5, 6].
+
+## Mid-Scala labeling
+
+On April 30, 2026, Advanced Bionics initiated an action covering specified CI-1601-04 Mid-Scala units labeled beyond the approved three-year shelf life. The [FDA record](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?id=220176), posted June 1, lists 36 units in commerce under Class II recall Z-2283-2026. It identifies an expiration-date error and reports no change to the geometry of the implanted electrodes [7].
+
 ## Engineering tradeoffs
 
 | Field | Value and source scope |
@@ -140,3 +157,6 @@ The surgeon manual covers the HiRes Ultra 3D with HiFocus SlimJ and Mid-Scala el
 2. [FDA PMA record, P960058/S166](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P960058S166).
 3. [Advanced Bionics, HiResolution Bionic Ear System IFU](https://www.advancedbionics.com/content/dam/advancedbionics/ifus/en_us/029-Q727-49_Rev%20B_IFU%20HiRes%20Ultra%203D%20FDA%20EN%20FR-CA%20ES-SA%20PT-BR%20AR_preview.pdf).
 4. [FDA SSED, P960058/S167 (SSD/AHL indication expansion)](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960058S167B.pdf), approved July 22, 2026.
+5. [University of Iowa study, Figures 2 and 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC13036629/).
+6. [Publication record, PMID 41833188](https://pubmed.ncbi.nlm.nih.gov/41833188/).
+7. [FDA recall Z-2283-2026, HiFocus Mid-Scala CI-1601-04](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?id=220176).

@@ -2,12 +2,12 @@
 title: "StairMed WRS02 256-channel wireless BCI"
 order: 181
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-12-27
 device_id: "BTSD-STUP-0008"
 interface_class: "intracortical"
 status: "human"
-last_updated: 2026-10-08
-description: "StairMed's second-generation 256-channel wireless BCI, launched in December 2025 and implanted from early 2026. Specifications are sparse and come from Chinese-language company disclosures and trade reporting."
+last_updated: 2026-12-27
+description: "StairMed presented WRS02 as a 256-channel wireless implant in December 2025. Reports disagree on the model name for the 2026 registration study."
 modality: "Intracortical"
 website: "https://www.stairmed.com/"
 axis: ["cortex"]
@@ -15,13 +15,13 @@ function: ["recording"]
 form: ["film"]
 regulatory: "investigational"
 origin: "China"
-tags: ["StairMed", "wireless"]
+tags: ["StairMed", "wireless", "WRS02", "WRS01"]
 draft: false
 ---
 
 # StairMed WRS02 256-channel wireless BCI
 
-WRS02 is the successor to the 64-channel WRS01 described on [the WRS sheet](/devices/178-stairmed-wrs-ultraflexible-wireless-bci/). Chinese-language sources give the channel count, launch date and a few company-reported performance figures. Nearly everything else is not reported, and the entries below say so.
+StairMed introduced WRS02 in December 2025 as a 256-channel successor to the [early 64-channel system](/devices/178-stairmed-wrs-ultraflexible-wireless-bci/). [Shanghai’s November 2026 report](https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html) uses WRS01 for a 256-channel registration system. The channel count alone cannot identify the model used in a particular patient.
 
 Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
@@ -29,7 +29,7 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Device | StairMed WRS02, second-generation 256-channel wireless implantable BCI system, upgraded from the 64-channel WRS01 [1, 2] |
+| Device | StairMed WRS02, named in the December 2025 launch coverage as a second-generation wireless implant [1, 2, 5] |
 | Manufacturer | Shanghai StairMed Technology Co., Ltd. (上海阶梯医疗科技有限公司) [1] |
 | Interface class | Invasive wireless BCI; the Chinese reports call it an upgrade of the high-throughput wireless invasive WRS01 [2]. Electrode details for WRS02 are not restated in the sources read |
 | Origin | StairMed, with Huashan Hospital as the clinical partner of the earlier WRS01 trials [2] |
@@ -46,7 +46,7 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 | --- | --- |
 | Interface type | Ultra-flexible electrodes implanted through minimally invasive surgery near the motor cortex, with a wireless implant [3] |
 | Array layout |  |
-| Electrode count | 256 channels [1, 2, 3] |
+| Electrode count | 256 reported channels [1–3, 5]. The number of physical contacts and the number of simultaneous independent channels remain unverified. |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
@@ -118,7 +118,7 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 | Preclinical cohort |  |
 | Follow-up duration |  |
 | Indications |  |
-| Trials and registries | No WRS02 registry entry identified. StairMed's WRS01 trials are on ClinicalTrials.gov, see the [WRS sheet](/devices/178-stairmed-wrs-ultraflexible-wireless-bci/) |
+| Trials and registries | The [registration study](https://clinicaltrials.gov/study/NCT07603752) estimates 34 participants [7]. Assignment of those cases to WRS02 remains uncertain. See [earlier WRS studies](/devices/178-stairmed-wrs-ultraflexible-wireless-bci/). |
 | Primary outcomes |  |
 | Key limitations | Little published detail. Specifications and results are company disclosures relayed by a trade site, with no peer-reviewed or regulator-held data. WRS02 may or may not share the first generation's electrodes; that is not stated |
 
@@ -126,13 +126,13 @@ Company brief: [StairMed](/companies/12-stairmed-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Strengths | Four times the channel count of WRS01 in a planned smaller package, per the company [1, 4] |
+| Strengths | The launch count of 256 channels is four times the 64 channels reported for the original system. The smaller enclosure was a design goal [1, 4]. |
 | Limitations | No published hardware dimensions, no registry data and few patients reported |
 | Scaling constraints |  |
 
 ## Version boundary
 
-WRS02 is the 256-channel second generation. The WRS01 and the registered WRS64 are 64-channel first-generation devices. The 256-channel arrays in the Nature Communications intraoperative study are research arrays, not this implant.
+The [December 2025 account](https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html) and the November 2026 report [6] use different model names. Neither identifies the contact map in the registration cohort. The separate 256-channel intraoperative uFINE study cannot resolve this discrepancy.
 
 ## References
 
@@ -140,3 +140,6 @@ WRS02 is the 256-channel second generation. The WRS01 and the registered WRS64 a
 2. STAR Market Daily via Tencent News (Chinese). [StairMed second patient and 3D control, 18 December 2025](https://news.qq.com/rain/a/20251218A008LL00).
 3. Yixiu Qixie trade site (Chinese). [StairMed 256-channel BCI clinical progress, 2 August 2026](https://www.yixiuqixie.com/article/1141.html); a secondary report of company disclosures.
 4. Shanghai Municipal Government, from Jiefang Daily (Chinese). [Ultra-flexible BCI trial, 11 May 2025](https://www.shanghai.gov.cn/nw4411/20250511/0f79d0d747174361bc3566946a4f7c57.html).
+5. [Chinese Academy of Sciences, 2025 launch coverage](https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html).
+6. [Shanghai Municipal Government, November 26, 2026](https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html).
+7. [ClinicalTrials.gov, NCT07603752](https://clinicaltrials.gov/study/NCT07603752).

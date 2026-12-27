@@ -2,7 +2,7 @@
 title: "MED-EL (company brief)"
 order: 65
 pubDate: 2026-10-09
-updatedDate: 2026-10-12
+updatedDate: 2026-12-27
 lastVerified: 2026-10-12
 description: "MED-EL says it is headquartered in Innsbruck, Austria, and traces its work to the 1977 cochlear implant of its CEO Ingeborg Hochmair and Erwin Hochmair (company statement)."
 region: "European"
@@ -30,4 +30,6 @@ MED-EL is a cochlear implant maker headquartered in Innsbruck, Austria.
 
 ### Device entries
 
+- [Auditory Nerve Implant · AN-USA](/devices/276-auditory-nerve-implant-an-usa/)
+- [MED-EL TICI UNICO · Mi2000](/devices/279-med-el-tici-unico-mi2000/)
 - [MED-EL cochlear implant system](/devices/168-med-el-cochlear-implant-system/)

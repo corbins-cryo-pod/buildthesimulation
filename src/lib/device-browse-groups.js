@@ -15,9 +15,11 @@ export const deviceBrowseGroups = [
 const placements = {
   penetrating: [25, 94, 194, 206],
   surface: [117, 137, 150, 175], // RNS spans surface strips and depth leads.
-  depth: [100],
-  vascular: [120, 187],
-  spinal: [28, 182], // Mixed cortical/spinal systems stay in one browse location.
+  depth: [100, 235, 247],
+  vascular: [120, 187, 228, 242],
+  peripheral: [255], // Endovascular access to a peripheral nerve.
+  auditory: [276], // Auditory nerve, outside the cochlea.
+  spinal: [28, 182, 262, 263, 264, 265, 266], // Mixed cortical/spinal systems stay in one browse location.
   biohybrid: [20, 21, 220],
   other: [30, 31, 81, 132, 191, 196, 209],
 };

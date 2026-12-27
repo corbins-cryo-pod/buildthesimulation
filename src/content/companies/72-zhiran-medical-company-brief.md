@@ -2,7 +2,7 @@
 title: "智冉医疗 (Zhiran Medical) (company brief)"
 order: 72
 pubDate: 2026-10-09
-updatedDate: 2026-10-11
+updatedDate: 2026-12-27
 lastVerified: 2026-10-09
 description: "智冉医疗 says it was founded in 2022 and develops flexible invasive brain-computer interfaces; it lists an address in Haidian District, Beijing (company statement, Chinese)."
 region: "Chinese"
@@ -26,7 +26,8 @@ A separate May 21 company announcement says its intracranial deep electrode ente
 
 ### Device entries
 
-- [Zhiran ultra-100-channel flexible BCI (LEAP trial)](/devices/184-zhiran-ultra-100-channel-flexible-bci-leap/)
+- [BCIFlex macro–micro SEEG electrode](/devices/247-bciflex-macro-micro-seeg/)
+- [Zhiran flexible BCI (LEAP trial)](/devices/184-zhiran-ultra-100-channel-flexible-bci-leap/)
 
 ### Limits
 

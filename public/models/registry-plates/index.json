@@ -345,6 +345,34 @@
       "file": "BTSD-ACAD-0112.webp"
     },
     {
+      "id": "BTSD-ATLAS-0221",
+      "name": "Rice μECoG · rat contact field",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015372/",
+      "file": "BTSD-ATLAS-0221.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0264",
+      "name": "flex-ISMS · bilateral spinal array",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.64898/2026.02.23.707511",
+      "file": "BTSD-ATLAS-0264.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0271",
+      "name": "Nanochap E-BCI · retinal stimulation module",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://nanochap.com/product/1.html",
+      "file": "BTSD-ATLAS-0271.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0276",
+      "name": "AN-USA · auditory nerve array",
+      "framing": "Whole structure; optional feature inset",
+      "source": "https://doi.org/10.1186/s42234-026-00215-x",
+      "file": "BTSD-ATLAS-0276.webp"
+    },
+    {
       "id": "BTSD-FDA-0001",
       "name": "NeuroPace DL-330-10 · depth-contact window",
       "framing": "Whole structure; optional feature inset",
@@ -423,7 +451,7 @@
     },
     {
       "id": "BTSD-FDA-0014",
-      "name": "Revi · implant with fixation wings",
+      "name": "Revi · original implant with fixation wings",
       "framing": "Whole structure; optional feature inset",
       "source": "https://fccid.io/m/996b8550e7e3b91b5203c387b2b771d31c3c83323ecd2cec332d81b5cf9dc44a.pdf",
       "file": "BTSD-FDA-0014.webp"

@@ -2,12 +2,12 @@
 title: "Nankai / Rongyuan interventional (stent-electrode) BCI"
 order: 189
 pubDate: 2026-10-09
-updatedDate: 2026-10-09
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0091"
 interface_class: "endovascular"
 status: "human"
-last_updated: 2026-10-09
-description: "Endovascular stent-electrode BCI from Duan Feng's group at Nankai University, with a subcutaneous wireless power and transmission unit. Sheep (2022), non-human primate (2023), sensor retrieval in sheep (2024) and a first human implant in a stroke patient (2025). Electrode geometry and materials are not published in the sources read."
+last_updated: 2026-12-27
+description: "Nankai and Rongyuan’s stent-electrode interface for endovascular recording. The specifications of the 2025 case remain distinct from the later Type-A registry protocol."
 modality: "Endovascular"
 website: "https://en.nankai.edu.cn/2025/0911/c22796a577326/page.htm"
 axis: ["vasculature"]
@@ -15,7 +15,7 @@ function: ["recording"]
 form: ["stent"]
 regulatory: "investigational"
 origin: "China"
-tags: ["endovascular", "wireless"]
+tags: ["endovascular", "wireless", "Type-A", "NCT07934914"]
 draft: false
 ---
 
@@ -63,13 +63,27 @@ Dates: the English Nankai page is dated July 3, 2025 on the page and September 2
 | Sheep chronic study | Motor-cortex signals from the superior sagittal sinus for five months without a drop in main-band power; deep-learning classification of lying, standing and walking reached 86% on the fourth month held out (IEEE TNSRE, abstract only) [6] |
 | Human | Stable signal collection and interactive control reported by the university; no decoding accuracy or channel figures published in the sources read [1] |
 
+## Type-A venous sensor protocol
+
+A separate record, [NCT07934914](https://clinicaltrials.gov/study/NCT07934914), first appeared November 13, 2026. It plans two participants. The [protocol](https://ichgcp.net/clinical-trials-registry/NCT07934914) describes a sensor for controlling functional electrical stimulation or a robotic arm.
+
+| Feature | Type-A protocol |
+| --- | --- |
+| Placement | Superior sagittal sinus or a cortical vein above the hand area of motor cortex |
+| Scaffold | Self-expanding nitinol stent, 6 mm diameter |
+| Contacts | Pure platinum, 300 µm diameter and 50 µm thick |
+| Contact count, pitch and independent channels | Undisclosed |
+| Data path | Implanted chest-wall relay with wireless telemetry |
+
+The protocol reports no participant outcomes. It does not identify this sensor as the unit used in the 2025 case under ChiCTR2400093125. The Type-A dimensions apply only to the protocol.
+
 ## Related intellectual property
 
 Nankai University holds a granted Dutch patent, NL2038311B1, "Interventional electroencephalogram acquisition and electrical stimulation method and device" (filed July 24, 2024; inventors include Duan Feng) [7]. A separate Chinese application for a needle-type stent electrode, CN119970047A, belongs to the Yiwu Research Institute of Fudan University (inventors Wu Yong, Wang Shengzhang) and is not attributed to this system.
 
 ## Limits
 
-The evidence here comes from university press releases and an abstract. Electrode geometry, materials, impedance and details of the human results remain unverified against the full TNSRE paper and patent. Nankai's 2026 project page lists carbon-based electrode materials and flexible encapsulation as research goals, not a finished design [8].
+The evidence for the earlier system comes from university press releases and an abstract. Electrode geometry, materials, impedance and details of the human results remain unverified against the full TNSRE paper and patent. Nankai's 2026 project page lists carbon-based electrode materials and flexible encapsulation as research goals, not a finished design [8].
 
 ## References
 

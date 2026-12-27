@@ -1889,5 +1889,789 @@
   "source": "https://science.xyz/news/biohybrid-parkinsons/",
   "note": "Science identifies Parkinson’s as its first indication for an optically controlled dopamine graft.",
   "relatedOrganizations": []
+ },
+ "221-rice-microecog": {
+  "primaryOrganization": "47-rice-xie-lab",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Rice University and SpikeGadgets |"
+  ],
+  "source": "https://www.nature.com/articles/s44385-026-00103-8",
+  "note": "2026-03-17 · preprint, 2026-08-03 · journal",
+  "relatedOrganizations": [
+   {
+    "slug": "40-rice-ultraflexible-neural-interface-labs",
+    "role": "collaborator"
+   }
+  ]
+ },
+ "222-futrue-microecog": {
+  "primaryOrganization": "15-technical-university-of-munich-bci-lab-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | FUTRUE Neurosciences · TUM University Hospital |"
+  ],
+  "source": "https://www.presseportal.de/en/pm/179988/6247193",
+  "note": "2026-03-31 · array announcement. 2026-11-23 · acute procedure",
+  "relatedOrganizations": []
+ },
+ "223-coherence-cipher": {
+  "primaryOrganization": "90-coherence-neuro-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Coherence Neuro · Royal Melbourne Hospital |"
+  ],
+  "source": "https://www.coherenceneuro.com/article/coherence-neuro-has-started-its-first-clinical-study",
+  "note": "2026-06-23 · clinical design disclosed",
+  "relatedOrganizations": []
+ },
+ "224-carbon-cybernetics-array": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Carbon Cybernetics, University of Melbourne and RMIT |"
+  ],
+  "source": "https://www.biorxiv.org/content/10.64898/2026.01.06.696090v1.full",
+  "note": "2026-01-07 · preprint",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Carbon Cybernetics, University of Melbourne and RMIT",
+   "url": "https://www.biorxiv.org/content/10.64898/2026.01.06.696090v1.full"
+  }
+ },
+ "225-conformal-bumped-ecog": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Minghao Wang, Bowen Ji and collaborators at Hangzhou Dianzi, Westlake and Zhejiang universities |"
+  ],
+  "source": "https://www.nature.com/articles/s41378-026-01180-w",
+  "note": "2026-03-16 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Minghao Wang, Bowen Ji and collaborators at Hangzhou Dianzi, Westlake and Zhejiang universities",
+   "url": "https://www.nature.com/articles/s41378-026-01180-w"
+  }
+ },
+ "226-differential-tmr-magnetrode": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Aerospace Information Research Institute, Chinese Academy of Sciences |"
+  ],
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13545272/",
+  "note": "2026-09-04 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Aerospace Information Research Institute, Chinese Academy of Sciences",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13545272/"
+  }
+ },
+ "227-floates-passive-wire": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Carnegie Mellon University, Jain, Forssell, Grover and Chamanzar |"
+  ],
+  "source": "https://doi.org/10.1016/j.brs.2026.103096",
+  "note": "2026-03-06 · preprint, 2026-04-09 · journal",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Carnegie Mellon University, Jain, Forssell, Grover and Chamanzar",
+   "url": "https://doi.org/10.1016/j.brs.2026.103096"
+  }
+ },
+ "228-melbourne-transverse-sinus-stimulator": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University of Melbourne, Qi, Villalobos, John and colleagues |"
+  ],
+  "source": "https://iopscience.iop.org/article/10.1088/1741-2552/ae998c",
+  "note": "2026-08-26 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University of Melbourne, Qi, Villalobos, John and colleagues",
+   "url": "https://iopscience.iop.org/article/10.1088/1741-2552/ae998c"
+  }
+ },
+ "229-meijo-microled-ecog": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Meijo University and Dokkyo Medical University, Matsui et al. |"
+  ],
+  "source": "https://doi.org/10.35848/1882-0786/ae5ebe",
+  "note": "2026-04-28 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Meijo University and Dokkyo Medical University, Matsui et al.",
+   "url": "https://doi.org/10.35848/1882-0786/ae5ebe"
+  }
+ },
+ "230-pins-g108r-l305": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | PINS Medical · China-Japan Friendship Hospital |"
+  ],
+  "source": "https://www.pinsmedical.com/nd.jsp?id=264",
+  "note": "2026-03-04 · manufacturer announcement. 2026-06-05 · reported human case",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "PINS Medical · China-Japan Friendship Hospital",
+   "url": "https://www.pinsmedical.com/nd.jsp?id=264"
+  }
+ },
+ "231-epfl-soft-depth-probe": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | EPFL Laboratory of Soft Bioelectronic Interfaces and NeuroRestore, Alwahab et al. |"
+  ],
+  "source": "https://doi.org/10.1021/acsabm.6c00412",
+  "note": "2026-06-16 · online publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "EPFL Laboratory of Soft Bioelectronic Interfaces and NeuroRestore, Alwahab et al.",
+   "url": "https://doi.org/10.1021/acsabm.6c00412"
+  }
+ },
+ "232-injectable-conductive-hydrogel": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Huazhong University of Science and Technology, Shanghai Jiao Tong University and University of Illinois Urbana-Champaign |"
+  ],
+  "source": "https://www.nature.com/articles/s41467-026-69226-1",
+  "note": "2026-02-04 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Huazhong University of Science and Technology, Shanghai Jiao Tong University and University of Illinois Urbana-Champaign",
+   "url": "https://www.nature.com/articles/s41467-026-69226-1"
+  }
+ },
+ "233-bulk-platinum-ecog": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Institute of Semiconductors, Chinese Academy of Sciences, and collaborators |"
+  ],
+  "source": "https://www.nature.com/articles/s41528-026-00681-y",
+  "note": "2026-12-12 · accepted article published online",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Institute of Semiconductors, Chinese Academy of Sciences, and collaborators",
+   "url": "https://www.nature.com/articles/s41528-026-00681-y"
+  }
+ },
+ "234-ghent-soft-optical-waveguide": {
+  "primaryOrganization": "51-imec",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | imec and Ghent University, Pazzaglia et al. |"
+  ],
+  "source": "https://doi.org/10.1002/adhm.72017",
+  "note": "2026-11-26 · online publication",
+  "relatedOrganizations": []
+ },
+ "235-dixi-microdeep-pixel": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | DIXI medical |"
+  ],
+  "source": "https://diximedical.com/en-us/solutions/microdeep-pixel",
+  "note": "2026-03-02 · US implant report. 2026-06-18 · European cases",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "DIXI medical",
+   "url": "https://diximedical.com/en-us/solutions/microdeep-pixel"
+  }
+ },
+ "236-purdue-neuroendoscopic-dbs-catheter": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Purdue University and Legacy Health, Park et al. |"
+  ],
+  "source": "https://link.springer.com/article/10.1007/s10544-026-00804-2",
+  "note": "2026-03-12 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Purdue University and Legacy Health, Park et al.",
+   "url": "https://link.springer.com/article/10.1007/s10544-026-00804-2"
+  }
+ },
+ "237-rapido-optofluidic-probe": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | KAIST and Yonsei University, Jeong, Kim and colleagues |"
+  ],
+  "source": "https://doi.org/10.1126/sciadv.aee8648",
+  "note": "2026-07-29 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "KAIST and Yonsei University, Jeong, Kim and colleagues",
+   "url": "https://doi.org/10.1126/sciadv.aee8648"
+  }
+ },
+ "238-thermoformed-helical-probe": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Minghao Wang, Siyan Shang, Yuchen Xu, Bowen Ji, Jingquan Liu and collaborators |"
+  ],
+  "source": "https://www.sciencedirect.com/science/article/pii/S0956566326006196",
+  "note": "2026-07-03 · online article, 2026-11-01 · issue",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Minghao Wang, Siyan Shang, Yuchen Xu, Bowen Ji, Jingquan Liu and collaborators",
+   "url": "https://www.sciencedirect.com/science/article/pii/S0956566326006196"
+  }
+ },
+ "239-transparent-smart-dura": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Carnegie Mellon University and University of Washington |"
+  ],
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13639829/",
+  "note": "2026-10-06 · transparent version published",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Carnegie Mellon University and University of Washington",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13639829/"
+  }
+ },
+ "240-uibs-intracranial-stimulator": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Yulong Chen, Benpeng Zhu and collaborators |"
+  ],
+  "source": "https://doi.org/10.1109/TBME.2026.3692815",
+  "note": "2026-05-13 · online publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Yulong Chen, Benpeng Zhu and collaborators",
+   "url": "https://doi.org/10.1109/TBME.2026.3692815"
+  }
+ },
+ "241-ultrasonic-extendable-dbs": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Guangyou Yang, Zhixian Jiang, Xinyu Xue and collaborators |"
+  ],
+  "source": "https://www.sciencedirect.com/science/article/abs/pii/S2211285526009158",
+  "note": "2026-11-11 · online publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Guangyou Yang, Zhixian Jiang, Xinyu Xue and collaborators",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S2211285526009158"
+  }
+ },
+ "242-we-dbs-ultrasonic-stent": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Sun Yat-sen University, Ren, Huang, Cheng, Xu and colleagues |"
+  ],
+  "source": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/admt.202502462",
+  "note": "2026-03-17 · publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Sun Yat-sen University, Ren, Huang, Cheng, Xu and colleagues",
+   "url": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/admt.202502462"
+  }
+ },
+ "243-wireless-neurochemical-soc": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Minghao Chen, Ying Fang, Miao Meng and colleagues |"
+  ],
+  "source": "https://pubmed.ncbi.nlm.nih.gov/42970649/",
+  "note": "2026-11-02 · online journal publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Minghao Chen, Ying Fang, Miao Meng and colleagues",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/42970649/"
+  }
+ },
+ "244-neucyber-beinao-2": {
+  "primaryOrganization": "11-neucyber-beinao-1-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | CIBR and NeuCyber NeuroTech |"
+  ],
+  "source": "https://cibr.ac.cn/detail/cibrNewsnews/ff140b62476942e9bfa1c6642a65e983",
+  "note": "2024-04-25 · public demonstration. 2026-12-24 · program update.",
+  "relatedOrganizations": []
+ },
+ "245-rishena-cns": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Rishena Medical · Changzhou |"
+  ],
+  "source": "https://www.rishena.com/portal/article/index/id/127.html",
+  "note": "2025-08-04 · original manufacturer announcement. 2026-08-04 · specifications republished.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Rishena Medical · Changzhou",
+   "url": "https://www.rishena.com/portal/article/index/id/127.html"
+  }
+ },
+ "246-uneeg-episight-subq": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | UNEEG medical |"
+  ],
+  "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253607.pdf#page=6",
+  "note": "2026-06-11 · FDA 510(k) K253607. Subcutaneous platform published in 2019.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "UNEEG medical",
+   "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253607.pdf#page=6"
+  }
+ },
+ "247-bciflex-macro-micro-seeg": {
+  "primaryOrganization": "72-zhiran-medical-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | BCIFlex Medical Technology / Beijing Zhiran |"
+  ],
+  "source": "https://www.bciflex.com/Product",
+  "note": "2026-05-21 · review-path report. Clinical research reported since 2024.",
+  "relatedOrganizations": []
+ },
+ "248-epiminder-minder": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Epiminder |"
+  ],
+  "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf26/K262318.pdf#page=5",
+  "note": "2026-10-29 · FDA K262318. Earlier De Novo DEN240062.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Epiminder",
+   "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf26/K262318.pdf#page=5"
+  }
+ },
+ "249-neurosoft-soft-ecog": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Neurosoft Bioelectronics · UMC Utrecht |"
+  ],
+  "source": "https://www.neurosoft-bio.com/onlinepr/20250227-64electrodes",
+  "note": "2026-03-10 · paper online. 64-channel human use announced 2025-02-27.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Neurosoft Bioelectronics · UMC Utrecht",
+   "url": "https://www.neurosoft-bio.com/onlinepr/20250227-64electrodes"
+  }
+ },
+ "250-newronika-alphadbs": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Newronika |"
+  ],
+  "source": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full",
+  "note": "2026-07-13 · CE announcement. ADVENT implantation 2026-09-21.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Newronika",
+   "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full"
+  }
+ },
+ "251-barium-titanate-cantilever": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Xi’an Jiaotong University |"
+  ],
+  "source": "https://doi.org/10.1002/advs.75833",
+  "note": "2026-05-25 · paper online",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Xi’an Jiaotong University",
+   "url": "https://doi.org/10.1002/advs.75833"
+  }
+ },
+ "252-ucl-selective-vagus-stimulator": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University College London, Rutkovskis et al. |"
+  ],
+  "source": "https://www.biorxiv.org/content/10.64898/2026.04.10.717669v1",
+  "note": "2026-04 · preprint, journal Oct 8",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University College London, Rutkovskis et al.",
+   "url": "https://www.biorxiv.org/content/10.64898/2026.04.10.717669v1"
+  }
+ },
+ "253-cambridge-pudendal-nerve-cuff": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University of Cambridge and Houston Methodist |"
+  ],
+  "source": "https://doi.org/10.1126/science.aee0655",
+  "note": "2026-12-24 · Science paper",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University of Cambridge and Houston Methodist",
+   "url": "https://doi.org/10.1126/science.aee0655"
+  }
+ },
+ "254-seed-inductive-stimulator": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | NYU Abu Dhabi and Cleveland Clinic Abu Dhabi |"
+  ],
+  "source": "https://doi.org/10.1126/sciadv.aeg1437",
+  "note": "2026-06-12 · Science Advances paper",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "NYU Abu Dhabi and Cleveland Clinic Abu Dhabi",
+   "url": "https://doi.org/10.1126/sciadv.aeg1437"
+  }
+ },
+ "255-vni-carotid-ultrasound-implant": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Columbia University and MIT, Stanton et al. |"
+  ],
+  "source": "https://www.biorxiv.org/content/10.64898/2026.06.07.730604v1",
+  "note": "2026-06-11 · preprint",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Columbia University and MIT, Stanton et al.",
+   "url": "https://www.biorxiv.org/content/10.64898/2026.06.07.730604v1"
+  }
+ },
+ "256-magnesium-plla-nerve-scaffold": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Peking University People’s Hospital and collaborators |"
+  ],
+  "source": "https://doi.org/10.1002/adhm.71935",
+  "note": "2026-11-15 · paper online",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Peking University People’s Hospital and collaborators",
+   "url": "https://doi.org/10.1002/adhm.71935"
+  }
+ },
+ "257-nyxoah-genio-2954": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Nyxoah |"
+  ],
+  "source": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P240024",
+  "note": "2026-05-12 · US launch report",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Nyxoah",
+   "url": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P240024"
+  }
+ },
+ "258-opennerve-parylene-cuff": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | USC Biomedical Microsystems Laboratory and OpenNerve |"
+  ],
+  "source": "https://opennerve.org/components/parylene-cuff/",
+  "note": "2026-11 · IEEE research article, prior design in 2025",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "USC Biomedical Microsystems Laboratory and OpenNerve",
+   "url": "https://opennerve.org/components/parylene-cuff/"
+  }
+ },
+ "259-tiny-tissue-coupled-stimulator": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University of Florida and Harvard University |"
+  ],
+  "source": "https://doi.org/10.1002/advs.76915",
+  "note": "2026-08-05 · journal publication, preprint Nov 2025",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University of Florida and Harvard University",
+   "url": "https://doi.org/10.1002/advs.76915"
+  }
+ },
+ "260-livanova-aura6000": {
+  "primaryOrganization": "37-livanova-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | LivaNova |"
+  ],
+  "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250013B.pdf",
+  "note": "2026-03-18 · FDA approval",
+  "relatedOrganizations": []
+ },
+ "261-fudan-adhesive-spinal-electrode": {
+  "primaryOrganization": "75-fudan-university-neural-interface-groups",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Fudan University and Huadong Hospital, Tang et al. |"
+  ],
+  "source": "https://doi.org/10.1016/j.mtbio.2026.103018",
+  "note": "2026-03-12 · paper online",
+  "relatedOrganizations": []
+ },
+ "262-modular-bionic-interface-hd64": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Modular Bionics · Brown University and collaborators |"
+  ],
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/",
+  "note": "2026-02-24 · preprint. 2026-07-14 · journal article",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Modular Bionics · Brown University and collaborators",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/"
+  }
+ },
+ "263-piezo-gel-vertebral-implant": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Penghao Liu, Qing Cai, Wanru Duan and colleagues |"
+  ],
+  "source": "https://doi.org/10.1126/sciadv.aeg0515",
+  "note": "2026-08-05 · paper online",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Penghao Liu, Qing Cai, Wanru Duan and colleagues",
+   "url": "https://doi.org/10.1126/sciadv.aeg0515"
+  }
+ },
+ "264-flex-isms-spinal-array": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University of Alberta and Chalmers University of Technology |"
+  ],
+  "source": "https://doi.org/10.64898/2026.02.23.707511",
+  "note": "2026-02-24 · bioRxiv preprint",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University of Alberta and Chalmers University of Technology",
+   "url": "https://doi.org/10.64898/2026.02.23.707511"
+  }
+ },
+ "265-alberta-wireless-microwire-isms": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University of Alberta, Mirkiani et al. |"
+  ],
+  "source": "https://www.nature.com/articles/s41598-026-42212-9",
+  "note": "2026-03-24 · journal article, earlier abstract Nov 2023",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University of Alberta, Mirkiani et al.",
+   "url": "https://www.nature.com/articles/s41598-026-42212-9"
+  }
+ },
+ "266-vcs-ni-spinal-interface": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | POSTECH and collaborators |"
+  ],
+  "source": "https://www.nature.com/articles/s41528-026-00557-1",
+  "note": "2026-03-04 · journal publication, preprint Dec 20, 2025",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "POSTECH and collaborators",
+   "url": "https://www.nature.com/articles/s41528-026-00557-1"
+  }
+ },
+ "267-near-infrared-epiretinal-array": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Yonsei University, Institute for Basic Science and Kyung Hee University, South Korea |"
+  ],
+  "source": "https://www.nature.com/articles/s41928-026-01601-8",
+  "note": "2026-04-13 · Nature Electronics publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Yonsei University, Institute for Basic Science and Kyung Hee University, South Korea",
+   "url": "https://www.nature.com/articles/s41928-026-01601-8"
+  }
+ },
+ "268-pedot-spirulina-subretinal-hydrogel": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Changchun Yu and colleagues, Wenzhou Medical University |"
+  ],
+  "source": "https://pubmed.ncbi.nlm.nih.gov/42753577/",
+  "note": "2026-09-11 · online publication. Print issue dated March 2027.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Changchun Yu and colleagues, Wenzhou Medical University",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/42753577/"
+  }
+ },
+ "269-zno-agbis2-subretinal-nanoassembly": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Koç University and Institut de la Vision, Paris |"
+  ],
+  "source": "https://doi.org/10.1126/sciadv.aea7001",
+  "note": "2026-01-21 · Science Advances publication",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Koç University and Institut de la Vision, Paris",
+   "url": "https://doi.org/10.1126/sciadv.aea7001"
+  }
+ },
+ "270-cas-envision-cortical-prosthesis": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Shenzhen CAS-Envision Medical Technology |"
+  ],
+  "source": "https://www.cas-envision.com/products/220/",
+  "note": "2026-05-08 · company description. Earlier development documented.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Shenzhen CAS-Envision Medical Technology",
+   "url": "https://www.cas-envision.com/products/220/"
+  }
+ },
+ "271-nanochap-e-bci": {
+  "primaryOrganization": "92-nanochap-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Nanochap Electronics (暖芯迦), Hangzhou |"
+  ],
+  "source": "https://nanochap.com/product/1.html",
+  "note": "2026-05 · first trial implant. Geometry reported 2026-07-22.",
+  "relatedOrganizations": []
+ },
+ "272-icvp-wireless-floating-arrays": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Illinois Institute of Technology and Rush University Medical Center |"
+  ],
+  "source": "https://www.iit.edu/news/third-successful-implantation-wireless-visual-prosthesis-brain-implant-advances-frontier-artificial",
+  "note": "2026-05-07 · third implantation announced. First case reported 2022-02-16.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Illinois Institute of Technology and Rush University Medical Center",
+   "url": "https://www.iit.edu/news/third-successful-implantation-wireless-visual-prosthesis-brain-implant-advances-frontier-artificial"
+  }
+ },
+ "273-pyrolytic-carbon-retinal-array": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Aarhus University, DTU and collaborators |"
+  ],
+  "source": "https://doi.org/10.21203/rs.3.rs-7829870/v1",
+  "note": "2026-08-25 · journal publication. Preprint 2025-10-27.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Aarhus University, DTU and collaborators",
+   "url": "https://doi.org/10.21203/rs.3.rs-7829870/v1"
+  }
+ },
+ "274-nanochap-v-bci": {
+  "primaryOrganization": "92-nanochap-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Nanochap Electronics (暖芯迦), Hangzhou |"
+  ],
+  "source": "https://nanochap.com/product/2.html",
+  "note": "2026-09-02 · animal program reported. First unveiling unverified.",
+  "relatedOrganizations": []
+ },
+ "275-envoy-acclaim": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | Envoy Medical |"
+  ],
+  "source": "https://www.mdpi.com/2077-0383/12/18/5875",
+  "note": "2026-12-17 · pivotal trial follow-up. Surgical design published in 2023.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "Envoy Medical",
+   "url": "https://www.mdpi.com/2077-0383/12/18/5875"
+  }
+ },
+ "276-auditory-nerve-implant-an-usa": {
+  "primaryOrganization": "04-blackrock-neurotech-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Hannover and University of Minnesota teams with Blackrock Neurotech and MED-EL |"
+  ],
+  "source": "https://ini-hannover.de/en/institute/news/world-first-ini-hannover-auditory-nerve-implant",
+  "note": "2026-08-26 · permanent implantation. Design published 2025-10-24.",
+  "relatedOrganizations": [
+   {
+    "slug": "65-med-el-company-brief",
+    "role": "collaborator"
+   }
+  ]
+ },
+ "277-chreef-optical-cochlear-implant": {
+  "primaryOrganization": null,
+  "status": "unassigned",
+  "identityEvidence": [
+   "| Developer | University Medical Center Göttingen and University of Freiburg |"
+  ],
+  "source": "https://doi.org/10.1038/s44321-026-00541-2",
+  "note": "2026-10-22 · journal publication, following a 2026 preprint.",
+  "relatedOrganizations": [],
+  "developer": {
+   "name": "University Medical Center Göttingen and University of Freiburg",
+   "url": "https://doi.org/10.1038/s44321-026-00541-2"
+  }
+ },
+ "278-cochlear-tici-third-generation": {
+  "primaryOrganization": "36-cochlear-corporation-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | Cochlear Limited |"
+  ],
+  "source": "https://www.cochlear.com/us/en/corporate/media-center/media-releases/2026/cochlear-reaches-more-than-1-million-hours-of-patient-experience-across-its-fully-implantable-hearing-technology-research-programme",
+  "note": "2026-11-13 · manufacturer clinical update. Third generation dates to 2024.",
+  "relatedOrganizations": []
+ },
+ "279-med-el-tici-unico-mi2000": {
+  "primaryOrganization": "65-med-el-company-brief",
+  "status": "assigned",
+  "identityEvidence": [
+   "| Developer | MED-EL, Innsbruck |"
+  ],
+  "source": "https://www.medel.com/hearing-solutions/tici/",
+  "note": "2026-09-29 · European launch. Earlier TICI surgery announced in 2020.",
+  "relatedOrganizations": []
  }
 }

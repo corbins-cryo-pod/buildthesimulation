@@ -42,6 +42,8 @@ const designs = defineCollection({
     description: z.string().optional(),
 
     // Device metadata (matches the DEVICE_TEMPLATE.md). Optional for now.
+    developer: z.string().optional(),
+    developerKind: z.enum(["Lab", "Company"]).optional(),
     device_id: z.string().optional(), // internal key for photos and models; not shown on the site. The displayed code is built in src/lib/device-code.js
     interface_class: z
       .enum(["intracortical", "ecog", "seeg", "endovascular", "pni", "dbs", "scs", "cochlear", "retinal", "brainstem", "sensing", "other"])

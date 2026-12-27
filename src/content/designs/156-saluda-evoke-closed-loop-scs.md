@@ -2,25 +2,25 @@
 title: "Saluda Evoke closed-loop SCS"
 order: 156
 pubDate: 2026-10-08
-updatedDate: 2026-11-13
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0007"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-13
-description: "FDA-approved closed-loop spinal cord stimulator that records ECAPs through two 12-contact leads, approved February 2022. Values come from the FDA summary of safety and effectiveness."
+last_updated: 2026-12-27
+description: "Evoke senses evoked compound action potentials during spinal stimulation. Two percutaneous leads and the CAP24 surgical paddle each provide 24 epidural contacts in different layouts."
 modality: "Other"
 website: "https://www.fda.gov/medical-devices/recently-approved-devices/evoke-spinal-cord-stimulation-scs-system-p190002"
 axis: ["spinal-cord"]
 function: ["recording", "stimulation", "bidirectional"]
 regulatory: "fda-approved"
 origin: "Australia"
-tags: ["spinal cord stimulation", "closed loop", "ECAP"]
+tags: ["spinal cord stimulation", "closed loop", "ECAP", "CAP24", "surgical paddle"]
 draft: false
 ---
 
 # Saluda Evoke closed-loop SCS
 
-The Saluda Evoke System records evoked compound action potentials from the spinal cord after every pulse. This sheet comes from the FDA summary for PMA P190002, with clinical results from the peer-reviewed EVOKE reports.
+The Saluda Evoke System measures evoked compound action potentials (ECAPs) after each stimulation pulse. The original system uses two cylindrical leads. The CAP24 surgical lead puts the same total number of electrodes on a single paddle. Dimensions and trial outcomes below refer to the original system unless labeled CAP24.
 
 Company brief: [Saluda Medical Pty Ltd](/companies/57-saluda-medical-company-brief/). The EVOKE pivotal trial (NCT02924129) page covers the registry record and the peer-reviewed results behind the PMA.
 
@@ -28,14 +28,14 @@ Company brief: [Saluda Medical Pty Ltd](/companies/57-saluda-medical-company-bri
 
 | Field | Value and source scope |
 | --- | --- |
-| Device | Saluda Medical Evoke SCS System: Closed Loop Stimulator (CLS), external closed loop stimulator, 12-contact percutaneous leads, Clinical Interface, Pocket Console and charger [1][2] |
+| Device | Saluda Evoke SCS System with implantable closed-loop stimulator (CLS), external stimulator, Clinical Interface, Pocket Console, charger and either percutaneous leads [1, 2] or a CAP24 surgical paddle [7–10] |
 | Manufacturer | Saluda Medical Pty Ltd, Artarmon, New South Wales, Australia [1][2] |
 | Interface class | Rechargeable 25-channel SCS pulse generator that records evoked compound action potentials and runs in closed-loop or open-loop mode [2] |
 | Origin | Commercial FDA-approved device, PMA P190002 [1] |
 | First demonstrated |  |
 | First human implant |  |
 | Species studied |  |
-| Regulatory status | PMA P190002 approved February 28, 2022, with no panel recommendation. The SSED states it was approved in Europe and not yet marketed in the United States at the time of the summary [1][2] |
+| Regulatory status | FDA PMA P190002 approved February 28, 2022 [1, 2]. CAP24 approved June 29, 2026 under supplement P190002/S039 [7]. |
 | Function | Measures ECAPs after every stimulation pulse and adjusts stimulation to a target ECAP in closed-loop mode, or delivers fixed output in open-loop mode [2] |
 | Target tissue | Dorsal column spinal cord fibers via epidural leads [2] |
 
@@ -43,10 +43,10 @@ Company brief: [Saluda Medical Pty Ltd](/companies/57-saluda-medical-company-bri
 
 | Field | Value and source scope |
 | --- | --- |
-| Interface type | Percutaneous leads introduced through an epidural needle; ECAPs are measured on the non-stimulating contacts [2] |
-| Array layout | Two 12-contact leads; 80 mm electrode span [2] |
-| Electrode count | 12 electrodes per lead; the CLS connects to two leads (24 epidural electrodes) plus the case [2] |
-| Pitch | 4 mm edge-to-edge spacing [2] |
+| Interface type | Epidural electrodes for stimulation and ECAP sensing. Original leads pass through an epidural needle [2]. CAP24 uses surgical paddle placement [7, 10]. |
+| Array layout | Original configuration, two cylindrical leads with an 80 mm electrode span each [2]. CAP24, one paddle with three columns [10]. |
+| Electrode count | Original, 12 contacts per lead for 24 epidural electrodes plus the case [2]. CAP24, 24 electrodes on the paddle [10]. Independent channel count for the paddle is unverified. |
+| Pitch | Cylindrical leads have a 4 mm edge-to-edge gap [2]. CAP24 center-to-center spacing is undisclosed in the cited announcement. |
 | Electrode lengths | Lead length 60 or 90 cm [2] |
 | Shank width and thickness | Lead diameter 1.32 mm [2] |
 | Tip and exposed site geometry |  |
@@ -65,7 +65,7 @@ Company brief: [Saluda Medical Pty Ltd](/companies/57-saluda-medical-company-bri
 | Noise floor or SNR |  |
 | Recording modality | ECAPs recorded on non-stimulating contacts after each stimulation pulse; the CLS case may be used for recording only [2] |
 | Sampling rate |  |
-| Stimulation capability | 25 channels; symmetrical rectangular biphasic or triphasic pulses; 10-1500 Hz open loop and 10-250 Hz closed loop; bipolar or multipolar paths [2] |
+| Stimulation capability | Original system, 25 channels; symmetrical rectangular biphasic or triphasic pulses; 10-1500 Hz open loop and 10-250 Hz closed loop; bipolar or multipolar paths [2] |
 | Charge injection limit |  |
 | Reference and ground |  |
 
@@ -131,7 +131,7 @@ Company brief: [Saluda Medical Pty Ltd](/companies/57-saluda-medical-company-bri
 
 ## Version boundary
 
-The sheet describes the CLS and lead specifications as they appear in the 2022 SSED. Later supplements, if any, were not reviewed.
+Saluda reported the first US CAP24 procedures in July 2026 and commercial release on October 6 [8]. The [CAP24 device identifier](https://accessgudid.nlm.nih.gov/devices/09352307001756) distinguishes the paddle from the leads in the EVOKE trial. The 1.32 mm lead diameter, 60 or 90 cm lengths and cylindrical contact surface area belong to the percutaneous leads. The model retains that geometry.
 
 ## References
 
@@ -141,3 +141,7 @@ The sheet describes the CLS and lead specifications as they appear in the 2022 S
 4. [Mekhail N, Levy RM, Deer TR, et al., EVOKE primary report, The Lancet Neurology 2020;19(2):123-134](https://pubmed.ncbi.nlm.nih.gov/31870766/). Peer reviewed; PMID 31870766.
 5. [Mekhail N, et al., EVOKE 24-month durability analysis, JAMA Neurology 2022](https://pubmed.ncbi.nlm.nih.gov/34998276/). Peer reviewed; PMID 34998276; open access PMC8742908.
 6. [Mekhail N, et al., EVOKE 36-month results, Regional Anesthesia and Pain Medicine 2024](https://pubmed.ncbi.nlm.nih.gov/37640452/). Peer reviewed; PMID 37640452.
+7. [FDA, PMA P190002/S039](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?ID=P190002S039).
+8. [Saluda Medical, CAP24 commercial release, October 6, 2026](https://www.prnewswire.com/news-releases/saluda-medical-expands-access-to-first-and-only-fda-approved-closed-loop-surgical-paddle-lead-with-full-us-commercial-release-of-cap24-302899997.html).
+9. [AccessGUDID, CAP24](https://accessgudid.nlm.nih.gov/devices/09352307001756).
+10. [Saluda Medical, CAP24 geometry and approval](https://www.biospace.com/press-releases/saluda-medical-receives-u-s-fda-approval-for-new-cap24-surgical-paddle-lead).

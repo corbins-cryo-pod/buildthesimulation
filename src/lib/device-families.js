@@ -6,7 +6,7 @@ export const deviceFamilies = [
     107: 'Optical branch: electrical recording plus waveguides and 28 optical emitters.',
     104: 'Quad Base: four shanks, 1,536 simultaneous channels, 384 per shank.',
     83: 'Ultra: 6,144 small, densely packed sites, with 384 simultaneous recording channels.',
-    85: 'NHP: 45-mm shank, thicker mechanics and 4,416 selectable sites for deep primate access.',
+    85: 'NHP Long · 45 mm shank with 4,416 selectable sites. Used in macaques and acute human recordings.',
     36: 'Production 2.0 NP2013: one 12-bit standard base with 384 full-band channels across four shanks.',
     88: '2.0 alpha: aligned dense sites, one/four-shank options and 384 channels per probe.',
     4: '1.0 baseline: 960 selectable sites and 384 simultaneous channels.'

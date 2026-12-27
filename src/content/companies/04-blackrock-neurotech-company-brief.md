@@ -2,7 +2,7 @@
 title: "Blackrock Neurotech (company brief)"
 order: 4
 pubDate: 2026-02-02
-updatedDate: 2026-11-28
+updatedDate: 2026-12-27
 lastVerified: 2026-11-28
 description: "Blackrock Neurotech’s Utah Array and NeuroPort systems, human research and the MoveAgain clinical program."
 region: "American"
@@ -72,3 +72,9 @@ Blackrock’s current direction combines long-term human implant experience, a b
 ## Late November 2026 updates (reviewed Nov 28, 2026)
 
 - *Twenty-year human durability evaluation (Nature Medicine, Nov 26, 2026, peer-reviewed):* A post hoc analysis of the BrainGate and BrainGate2 pilot trials - 20 Utah-type arrays in 14 participants enrolled 2004-2019, across 2,289 recording sessions - found arrays recorded neural spiking waveforms on 35.6% of electrodes on average, with a modest 7-percentage-point average yield decline between the first and last three months of recording, over durations up to 7.3 years. 11 of 14 arrays maintained meaningful movement decoding throughout participation, and three high-performing arrays reached better than 70% of able-bodied mouse-control accuracy. The authors describe it as the first systematic assessment of array longevity, decoding accuracy and day-to-day stability for these arrays; yield varied widely between participants. This is the most direct published evidence so far for the longevity question above. Source: <https://www.nature.com/articles/s41591-026-04530-3>
+
+### Device entries
+
+- [Auditory Nerve Implant · AN-USA](/devices/276-auditory-nerve-implant-an-usa/)
+
+The auditory nerve array has fifteen shanks, twelve wired for stimulation.

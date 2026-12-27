@@ -2999,7 +2999,7 @@
     ]
   },
   "181-stairmed-wrs02-256-channel-wireless-bci": {
-    "configuration": "WRS02 second-generation wireless intracortical BCI; do not substitute acute uFINE or WRS01 specifications.",
+    "configuration": "WRS02 at the December 2025 announcement. The November 2026 Shanghai report assigns the 256-channel count to WRS01.",
     "claims": [
       {
         "field": "recordingChannels",
@@ -3011,9 +3011,14 @@
             "title": "CEBSIT · WRS01 report and WRS02 upgrade",
             "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
             "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          },
+          {
+            "title": "Shanghai municipal government · 26 November 2026",
+            "url": "https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html"
           }
         ],
-        "note": "Generation named at the research team’s announcement; individual channel pitch, sample rate and contact map not specified there."
+        "plot": false,
+        "note": "WRS02 launch claim. Concurrent acquisition is unverified. Shanghai’s November 2026 account calls the 256-channel system WRS01."
       },
       {
         "field": "Recording modality",
@@ -3029,6 +3034,10 @@
             "title": "CEBSIT · WRS01 report and WRS02 upgrade",
             "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
             "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          },
+          {
+            "title": "Shanghai municipal government · 26 November 2026",
+            "url": "https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html"
           }
         ]
       }
@@ -3040,7 +3049,7 @@
       },
       {
         "name": "Wireless acquisition electronics",
-        "role": "Acquire the second-generation system’s 256 channels."
+        "role": "The 2025 announcement specifies 256 channels. Simultaneous readout remains unconfirmed."
       },
       {
         "name": "External decoding and control equipment",
@@ -3050,12 +3059,16 @@
     "tradeoffs": [
       {
         "title": "Upgrade does not imply identical internals",
-        "detail": "The 256-channel count belongs to WRS02. It cannot be used to infer that a WRS01, the acute uFINE test arrays or the DBS platform shares its architecture.",
+        "detail": "The 2025 and 2026 accounts use different model names for 256 channels. The count alone cannot establish whether the wireless implants share a design. The acute uFINE arrays are documented separately.",
         "sources": [
           {
             "title": "CEBSIT · WRS01 report and WRS02 upgrade",
             "url": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
             "locator": "Research-centre-hosted report distinguishes WRS01 patient demonstration from WRS02 launch"
+          },
+          {
+            "title": "Shanghai municipal government · 26 November 2026",
+            "url": "https://www.shanghai.gov.cn/nw15343/20261126/729b11e5e6524b4d84d28e4eb5fcec20.html"
           },
           {
             "title": "StairMed · WRS02 product unveiling (Chinese)",

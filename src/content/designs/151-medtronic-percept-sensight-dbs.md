@@ -2,11 +2,11 @@
 title: "Medtronic Percept and SenSight DBS"
 order: 151
 pubDate: 2026-10-08
-updatedDate: 2026-10-08
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0002"
 interface_class: "dbs"
 status: "human"
-last_updated: 2026-10-08
+last_updated: 2026-12-27
 description: "FDA-approved deep brain stimulation family with sensing-enabled Percept neurostimulators and 8-contact SenSight directional leads. Values are scoped to the FDA record, Medtronic labeling and an independent technical report."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S482B.pdf"
@@ -15,7 +15,7 @@ function: ["recording", "stimulation", "bidirectional"]
 form: ["probe"]
 regulatory: "fda-approved"
 origin: "US"
-tags: ["deep brain stimulation", "Medtronic", "directional lead"]
+tags: ["deep brain stimulation", "Medtronic", "directional lead", "BrainSense", "adaptive DBS"]
 draft: false
 ---
 
@@ -37,7 +37,7 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 | First human implant |  |
 | Species studied |  |
 | Regulatory status | PMA P960009. Percept PC approved June 24, 2020 (S361); Percept RC B35300 approved January 8, 2024 (S438); SenSight lead kits May 25, 2021 (S391) [1]. Not an FDA clearance of any individual research result |
-| Function | Stimulation and, in the Percept PC, wireless recording of local field potentials from the implanted site [2][5] |
+| Function | Electrical stimulation and local field potential sensing [2, 5]. Percept PC and RC support optional BrainSense adaptive DBS for eligible people with Parkinson’s disease [6, 7]. |
 | Target tissue | STN or GPi (Parkinson's disease), VIM thalamus (tremor), ANT thalamus (epilepsy), GPi (dystonia, HDE history) [1][3] |
 
 ## Geometry and architecture
@@ -132,6 +132,8 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 
 ## Version boundary
 
+On February 20, 2025, [FDA supplement P960009/S478](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478A.pdf) approved optional adaptive programming for eligible Parkinson’s disease cases. The system can adjust stimulation in response to sensed activity. The approval applies to programming and does not establish a change in SenSight contact geometry [6, 7].
+
 The newest approval in the SSED component list is Percept RC (S438, January 8, 2024). Specifications that Medtronic and the technical report give for the Percept PC are labeled as such. The November 22, 2025 SSED read here concerns the dystonia indication and does not report Percept-specific channel counts.
 
 ## References
@@ -141,3 +143,5 @@ The newest approval in the SSED component list is Percept RC (S438, January 8, 2
 3. [Medtronic Percept PC clinician page](https://www.medtronic.com/en-us/healthcare-professionals/products/neurological/deep-brain-stimulation/electrical-stimulation-systems/percept-pc-neurostimulator.html).
 4. [Medtronic press release, June 25, 2020](https://news.medtronic.com/2020-06-25-FDA-Approves-First-Of-Its-Kind-Percept-TM-PC-Neurostimulator-with-BrainSense-TM-Technology).
 5. [Thenaisie et al., J Neural Eng 2021, Percept PC sensing](https://infoscience.epfl.ch/bitstreams/146a61e0-afda-41d5-a49e-1cfc4c42630a/download).
+6. [FDA, adaptive DBS approval letter](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478A.pdf#page=1).
+7. [FDA, adaptive programming and indications](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478C.pdf#page=38).

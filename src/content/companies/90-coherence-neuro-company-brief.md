@@ -2,7 +2,7 @@
 title: "Coherence Neuro (company brief)"
 order: 90
 pubDate: 2026-10-24
-updatedDate: 2026-10-24
+updatedDate: 2026-12-27
 lastVerified: 2026-10-24
 description: "Coherence Neuro (San Francisco): startup developing an implantable device to detect and treat brain tumors; $45M round co-led by the OpenAI Startup Fund and Founders Fund, reported October 2026."
 region: "American"
@@ -24,7 +24,7 @@ Coherence Neuro (San Francisco) is developing an implant intended to detect and 
 
 ### First human recordings (reported)
 
-Between late May and late June 2026, three people undergoing brain-tumor removal at the Royal Melbourne Hospital had a thin, flexible electrode film laid on the brain surface for about half an hour during surgery; it recorded electrical activity around the tumor and was then removed. This was intraoperative recording only, not a chronic implant. Reporting: <https://insidebci.com/market/2026-10-22-coherence-neuro-45-million-openai-startup-fund-founders-fund-brain-tumour-implant/>
+The intraoperative study used the [Coherence Neuro CIPHER](/devices/223-coherence-cipher/). Between late May and late June 2026, three people undergoing brain-tumor removal at the Royal Melbourne Hospital had a thin, flexible electrode film laid on the brain surface for about half an hour during surgery; it recorded electrical activity around the tumor and was then removed. This was intraoperative recording only, not a chronic implant. Reporting: <https://insidebci.com/market/2026-10-22-coherence-neuro-45-million-openai-startup-fund-founders-fund-brain-tumour-implant/>
 
 Per the same coverage, the company plans a longer-term trial in glioblastoma patients with a device left implanted; the device is described as intended to be placed during routine tumor-removal surgery.
 

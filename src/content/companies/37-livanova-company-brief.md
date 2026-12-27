@@ -2,7 +2,7 @@
 title: "LivaNova (company brief)"
 order: 37
 pubDate: 2026-10-06
-updatedDate: 2026-10-12
+updatedDate: 2026-12-27
 lastVerified: 2026-10-12
 description: "The applicant of record on the FDA's VNS Therapy System approval, the vagus nerve stimulator first approved for epilepsy in 1997 under Cyberonics."
 region: "American"
@@ -37,6 +37,7 @@ LivaNova USA, Inc. is the applicant listed on the FDA premarket approval record 
 
 ### Device entries
 
+- [LivaNova aura6000](/devices/260-livanova-aura6000/)
 - [LivaNova VNS Therapy SenTiva](/devices/157-livanova-vns-therapy-sentiva/)
 
 ### Limits

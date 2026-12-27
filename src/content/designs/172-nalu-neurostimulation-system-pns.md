@@ -2,11 +2,11 @@
 title: "Nalu neurostimulation system PNS"
 order: 172
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-27
 device_id: "BTSD-FDA-0023"
 interface_class: "pni"
 status: "human"
-last_updated: 2026-11-30
+last_updated: 2026-12-27
 description: "Battery-free Nalu peripheral nerve stimulation system with a wearable power disc and eight-contact lead. Postmarket COMFORT trial evidence is distinct from 510(k) clearance."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf"
@@ -14,7 +14,7 @@ axis: ["peripheral-nerve"]
 function: ["stimulation"]
 regulatory: "fda-cleared"
 origin: "US"
-tags: ["peripheral nerve stimulation", "wireless"]
+tags: ["peripheral nerve stimulation", "wireless", "Boston Scientific"]
 draft: false
 ---
 
@@ -29,7 +29,7 @@ Company brief: [Nalu Medical, Inc.](/companies/67-nalu-medical-company-brief/).
 | Field | Value and source scope |
 | --- | --- |
 | Device | Nalu Neurostimulation System for Peripheral Nerve Stimulation: miniature implanted pulse generator, leads, externally worn Therapy Disc, trial system, clinician programmer and patient remote [1] |
-| Manufacturer | Nalu Medical, Inc., Carlsbad, California [1] |
+| Manufacturer | Nalu Medical, Inc., Carlsbad, California, as listed in the FDA record [1]. Boston Scientific confirmed its acquisition of Nalu Medical in a March 19, 2026 account [6]. |
 | Interface class | Wirelessly powered implanted peripheral nerve stimulator with lead electrodes [1] |
 | Origin | Commercial FDA-cleared device; 510(k) K183579 [1] |
 | First demonstrated |  |
@@ -140,3 +140,4 @@ Description is from K183579 (2019). K232415 (decision August 21, 2024) is the la
 3. FDA 510(k) summary within K183579 (Nalu Medical), substantial equivalence comparison table, subject device column. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf)
 4. [Nalu MRI Safety Information, MA-000105 Rev A](https://nalumed.com/wp-content/uploads/2024/11/MA-000105-Rev-A.pdf). Manufacturer document; the sheet's intro (1.5 T) and conditions table (1.5 T or 3.0 T) differ, both shown.
 5. [COMFORT randomized study, three- and six-month results, Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12303579/).
+6. [Boston Scientific, acquisition of Nalu Medical, March 19, 2026](https://news.bostonscientific.com/nalu-medical-acquisition-chronic-peripheral-nerve-pain).

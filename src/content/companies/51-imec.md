@@ -2,7 +2,7 @@
 title: "IMEC"
 order: 51
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-27
 region: "European"
 kind: "Lab"
 sizeRank: 117
@@ -26,3 +26,9 @@ The [2026 Neuropixels Opto prototype](/devices/107-neuropixels-opto-photonic-pro
 
 - [2026 paper and author information](https://www.nature.com/articles/s41592-026-03076-z).
 - [UCL Neuropixels Opto program page](https://www.ucl.ac.uk/brain-sciences/neuropixels/neuropixels-opto).
+
+### Device entries
+
+- [Ghent soft optical waveguide](/devices/234-ghent-soft-optical-waveguide/)
+
+The passive waveguide carries light to a deep target.

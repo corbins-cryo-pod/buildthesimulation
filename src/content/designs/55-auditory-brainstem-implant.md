@@ -2,7 +2,7 @@
 title: "Auditory brainstem implant (ABI)"
 order: 55
 pubDate: 2026-10-06
-updatedDate: 2026-10-11
+updatedDate: 2026-12-27
 device_id: "BTSD-ACAD-0034"
 interface_class: "brainstem"
 status: "human"
@@ -11,6 +11,9 @@ description: "A paddle electrode array placed on the cochlear nucleus of the bra
 modality: "Other"
 successRank: 55
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6438789/"
+axis: ["brainstem"]
+function: ["stimulation"]
+form: ["array"]
 tags: ["auditory", "cochlear nucleus"]
 draft: false
 ---
