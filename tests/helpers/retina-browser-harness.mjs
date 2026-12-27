@@ -180,6 +180,9 @@ export async function verifyRetinaBrowser(mode = "electrical") {
     await until(() => evaluate(`document.getElementById('vision-lab')?.vision?.ready`));
     assert.equal(await evaluate('location.pathname'), '/simulations/retinal-implant/');
     assert.equal(await evaluate(`document.querySelectorAll('[data-retina-lab], #arrays').length`), 0);
+    if (mode === 'photovoltaic') {
+      await until(() => evaluate(`document.getElementById('vision-lab').vision.device.panel?.snapshot()?.mode === 'prima'`));
+    }
     await click('.vl-index a[href="#rd-lab"]');
     await until(() => evaluate(`document.querySelector('#rd-status')?.textContent.startsWith('Complete')`));
     assert.deepEqual(await evaluate(`['source', 'palette'].map(id=>document.getElementById('rd-'+id).value)`), ['surf', 'mono']);

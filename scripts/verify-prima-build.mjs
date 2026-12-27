@@ -11,7 +11,7 @@ assert.doesNotMatch(html, /astro-island|data-prima-lab/);
 const unified=read('dist/simulations/retinal-implant/index.html');
 assert.match(unified,/id="vl-implant"/);
 assert.doesNotMatch(unified,/data-retina-lab/);
-assert.match(read('dist/assets/vision-lab/v1/main.js'),/photovoltaic:'prima'/);
+assert.equal(read('dist/assets/vision-lab/v1/main.js'), read('public/assets/vision-lab/v1/main.js'));
 assert.match(methods, /ProViSim v2\.0\.0/);
 assert.match(methods, /homogeneous.*half-space/);
 assert.match(methods, /noncompact spatial tails/);
