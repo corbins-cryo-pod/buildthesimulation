@@ -35,6 +35,26 @@ The clearest specifications appear for a few seconds in [Neuralink’s June 2025
 
 The process, electrical and timing entries come from small labels in the public video preview. A chip data sheet would be needed to verify the operating limits. None of these numbers specifies a stimulation protocol for a person.
 
+### Identity
+
+<details>
+<summary>Program, intended use and regulatory status</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Device | [Blindsight visual prosthesis](https://neuralink.com/trials/visual-prosthesis/) |
+| Manufacturer | Neuralink |
+| Interface class | Intracortical visual prosthesis |
+| Origin | United States |
+| First demonstrated | [November 2022](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6260s) for the macaque eye movement demonstration. The S2 presentation followed in June 2025. |
+| First human implant | Awaiting authorization according to the [22 December 2026 statement](https://x.com/elonmusk/status/2135451845967634938). |
+| Species studied | Rhesus macaque |
+| Regulatory status | [FDA Breakthrough Device designation](https://neuralink.com/updates/neuralink-receives-breakthrough-device-designation-for-blindsight/), September 2024. Investigational. |
+| Function | Bypass the eyes and optic nerves by evoking visual sensations electrically. |
+| Target tissue | Occipital visual cortex, including the banks of the calcarine sulcus. |
+
+</details>
+
 ### A channel budget
 
 If each of 1,680 outputs drove a different site once per frame, 30 frames per second would require **50,400 site updates per second**. An illustrative eight-bit intensity per output would take 403,200 bits/s before addressing, error correction or timing. An encoder that sends only changes could use less bandwidth. The example says nothing about how many pulses an output delivers between updates.
@@ -47,11 +67,47 @@ The [paired electron micrographs at 47:00](https://www.youtube.com/watch?v=FASMe
 
 A photograph can establish the direction of that change. Perspective, magnification and the small scale text make a numerical area ratio unreliable here. The contact pitch, film thickness, trace width, number of metal layers, tip shape and contacts per thread remain unverified. The [N1 assembly](/devices/02-neuralink-n1/#implant-assembly) documents a different device.
 
+<details>
+<summary>Thread dimensions, contact surfaces and placement</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Interface type | Flexible penetrating leads carrying multiple contacts. |
+| Array layout | [Micrographs](https://www.youtube.com/watch?v=FASMejN_5gs&t=2820s) show contacts distributed along a thread. The three-dimensional layout across threads remains unknown. |
+| Electrode count | The chip supports 1,680 stimulation channels. Neuralink has not specified contacts per thread or total contacts per implant. |
+| Pitch | No verified distance between stimulation sites. The [patent example](#where-the-published-dimensions-belong) describes a separate design. |
+| Electrode lengths | The talk describes reaching buried cortex without giving a lead length or an insertion depth. |
+| Shank width and thickness | The leads resemble ribbons. A transverse section with calibrated dimensions would establish width and thickness. |
+| Tip and exposed site geometry | Larger openings are visible on the stimulation thread. The distal loop in the 3D drawing is illustrative. |
+| Contact coating | Neuralink patents list several surface treatments. The Blindsight coating remains unidentified. |
+| Insulation | The thread insulates traces between exposed sites. Film composition and thickness remain unknown. |
+| Insertion method | [Neuralink describes robotic placement](https://www.youtube.com/watch?v=YreDYmXTYi4&t=5901s). The talk gives no final clinical targeting plan. |
+| Anchoring and fixation | The company has yet to show how the visual implant attaches to bone or how it relieves strain on the leads. |
+
+</details>
+
 ### Electrode and channel physics
 
 For a rectangular current phase of amplitude *I* and duration *t*, the delivered charge is *Q = It*. Its average geometric charge density is *Q/A*, where *A* is the exposed area. Doubling that area halves the average at fixed charge. Current can still concentrate at the edges, and the microscopic surface area depends on the coating.
 
 The driver must supply enough voltage to cover both the resistive drop through tissue and the changing voltage across the electrode interface. A larger contact can ease that constraint. To evaluate it quantitatively would require voltage transients, a reference potential, a return geometry and measurements of residual charge. A photograph cannot supply those data. [Cogan’s review](https://doi.org/10.1146/annurev.bioeng.10.061807.160518) describes how electrode materials and waveforms affect charge injection.
+
+<details>
+<summary>Electrical measurements and recording channels</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Exposed site area | The presenter describes a larger stimulation contact. No calibrated area is available for the model. |
+| Electrode material | The slides leave the conductor and tissue-facing finish unspecified. |
+| Impedance (with measurement frequency) | Neuralink describes a reduction in impedance. It gives neither a value in ohms nor a test frequency for this thread. |
+| Noise floor or SNR | The S2 slide gives no input noise spectrum or signal-to-noise measurement. |
+| Recording modality | [S2](https://www.youtube.com/watch?v=FASMejN_5gs&t=2790s) provides 16 high dynamic range recording channels. Artifact recovery remains unreported. |
+| Sampling rate | No per-channel recording rate appears on the S2 slide. |
+| Stimulation capability | 1,680 stimulation channels per S2 chip. The simultaneous channel limit is unknown. |
+| Charge injection limit | The slide lists output ranges. A reversible charge limit would also require the contact material, area and waveform. |
+| Reference and ground | The stimulation return and recording reference connections remain unspecified. |
+
+</details>
 
 ## Tissue interface and bioresponse
 
@@ -60,6 +116,22 @@ The left visual cortex represents the right half of the field, and vice versa. I
 A millimeter of cortex near the occipital pole can represent a much smaller visual angle than a millimeter farther forward. This difference, called **cortical magnification**, makes a uniform spacing in tissue look uneven in visual space. Two contacts can also sit close across a fold while lying far apart along the cortical sheet.
 
 An anatomical plan would need to locate vessels, the gray matter ribbon and the direction of each bank. A separate functional map would assign a visual location to each usable contact. Stable positions alone would still leave questions about tissue reaction, changes in threshold, coating wear and stability of the percept. The public Blindsight material gives no longitudinal distributions for those measurements.
+
+<details>
+<summary>What is known about the tissue response</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Target tissue | Gray matter along the visual cortical sheet. The layer reached by each site remains unknown. |
+| Insertion trauma and BBB disruption | The threads penetrate tissue. No Blindsight-specific measurement of blood–brain barrier leakage was found. |
+| Vascular disruption risk | Vessels constrain the approach to a buried bank. The public films give no vessel injury rate. |
+| Micromotion sensitivity | A flexible lead can bend as tissue moves. Displacement relative to individual contacts has yet to be quantified. |
+| Gliosis and encapsulation | No time course of the glial response around these stimulation threads was available. |
+| Neuron loss near sites | No density measurements as a function of distance from a Blindsight contact were available. |
+| Foreign-body response mitigation | The leads are thin and flexible. Evidence that either property reduces chronic inflammation in this device is still needed. |
+| Typical failure modes | Changes in impedance, loss of contact and drift in phosphene location are potential problems to measure. Their incidence is unknown. |
+
+</details>
 
 ## System architecture
 
@@ -71,6 +143,24 @@ An anatomical plan would need to locate vessels, the gray matter ribbon and the 
 | Transmission | The proposed wireless link carries visual information to the implant. Packet format, compression, buffering, refresh rate and total delay are unknown. |
 | Output | Stimulation circuitry delivers current through the selected sites. The path back through a return electrode matters as much as the active contact. The 2025 slides leave the return layout and the scheduling of neighboring channels open. |
 | Observation | The observer can report a spot by pointing, drawing or choosing a target. The result can be compared with the predicted location and used to revise the map. |
+
+<details>
+<summary>Power, telemetry, packaging and surgery</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Onboard electronics | Custom S2 stimulator with recording circuitry and an Arm Cortex-M23. |
+| Data path | Camera → image processor → wireless link → implant → cortical contacts. |
+| Telemetry bandwidth | The [channel budget](#a-channel-budget) gives an illustrative payload. No measured radio throughput is available. |
+| Sampling rate | The camera frame rate and the stimulation update rate remain unspecified. |
+| Power | No public power budget separates the radio, digital processing and output drivers. |
+| Thermal management | Average dissipation, peak temperature and duty-cycle limits remain unknown. |
+| Packaging and hermeticity | A seal drawing, feedthrough layout and leak-test data for Blindsight have yet to appear. |
+| MRI compatibility | No verified MR conditions for an implanted Blindsight system. Preoperative imaging cannot establish compatibility. |
+| Surgical complexity | The team proposes reaching visual areas buried in cortical folds. Procedure duration and the number of approaches remain open. |
+| Output connectors | Wireless external communication. The internal connection from each die to the flexible leads is undisclosed. |
+
+</details>
 
 ### How do you calibrate a person who cannot see the target?
 
@@ -93,11 +183,54 @@ Another team developed [NEUmap](https://doi.org/10.1016/j.brs.2025.103019). It e
 | 22 December 2026 | [Elon Musk wrote](https://x.com/elonmusk/status/2135451845967634938) that the device was ready for a first human implant and still awaiting FDA authorization. He also described five years of work in monkeys. The statement supplies no individual follow-up records. |
 | 27 December 2026 | Neuralink’s [registry](https://neuralink.com/trials/visual-prosthesis/) invites interest in future studies. Searches of ClinicalTrials.gov for [Blindsight](https://clinicaltrials.gov/search?term=Blindsight) and [Neuralink](https://clinicaltrials.gov/search?term=Neuralink) yielded no verifiable human Blindsight outcomes. The company’s motor implant trials address a different question. |
 
+<details>
+<summary>Participants, follow-up and trial records</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Human subjects | No verified human outcome in the sources reviewed through 27 December 2026. |
+| Preclinical cohort | Two rhesus macaques in the [2022 presentation](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6024s). The team shows one animal doing the gaze task. |
+| Follow-up duration | The December statement refers to five years of work. Individual implant lifetimes cannot be inferred from elapsed program time. |
+| Indications | Blindness where cortical stimulation might bypass damage to the eyes or optic nerves. Eligibility will depend on the study protocol. |
+| Trials and registries | [Patient registry for future studies](https://neuralink.com/trials/visual-prosthesis/). A registry of interested volunteers gives no enrollment count. |
+| Primary outcomes | The animal experiment measures eye movement toward a cued location. No human primary endpoint was verified. |
+| Key limitations | The sighted animals could fixate a visible target. People without light perception would need a different calibration procedure. |
+
+</details>
+
 ### Performance envelope
 
 Three measurements would make a visual result interpretable. **Coverage** asks where on a visual field chart a person can reliably detect a light. **Discrimination** asks how often a person can separate two locations or identify the order of two flashes. **Recognition** asks whether that person can identify an unfamiliar object, read a letter or navigate a new room with the system on and off.
 
 A useful report would give the number of people tested, the contacts available at each visit, accuracy against chance, the time allowed to scan and how performance changed over months. No verified Blindsight acuity, field width, reading speed or percentage of independently distinguishable contacts was available for this review.
+
+<details>
+<summary>Yield, longevity and adverse events</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Acute yield | The fraction of implanted contacts that initially elicit a repeatable visual response remains unknown. |
+| Chronic yield | The number of usable contacts at follow-up has yet to be reported. |
+| Stability over time | Repeated maps of threshold and perceived position would reveal drift. No longitudinal Blindsight map was available. |
+| Longevity | No verified distribution of device service life or lead survival. |
+| Revision and explant experience | No human Blindsight revision or removal series was available. |
+| Adverse events | No human event rate can be calculated from the available evidence. Absence of reports cannot establish safety. |
+| Notable demonstrations | [Receptive field mapping](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6080s) and [gaze shifts after stimulation](https://www.youtube.com/watch?v=YreDYmXTYi4&t=6260s). The 2025 letters illustrate proposed calibration. |
+
+</details>
+
+### Engineering tradeoffs
+
+<details>
+<summary>Coverage, selectivity and scaling</summary>
+
+| Field | Evidence and limits |
+| --- | --- |
+| Strengths | Intracortical leads could reach buried visual representations and bypass a damaged optic nerve. |
+| Limitations | Each observer needs a map. Eye movements, missing sites and overlapping lights can change the apparent scene. |
+| Scaling constraints | More outputs increase the burden on wiring, power, scheduling and calibration. Distinct percepts depend on where stimulation recruits neurons. |
+
+</details>
 
 ## Patents
 
