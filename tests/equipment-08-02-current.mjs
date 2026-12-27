@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {Group,Matrix4,Vector3} from '../public/vendor/three/three.module.js';
+import * as THost from '../public/vendor/three/three.module.js';
+const {Group,Matrix4,Vector3}=THost;
+import {createNativeRig} from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
 import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
@@ -270,4 +272,70 @@ test('station lease permits one cooperating writer, then explicit transfer',asyn
  assert.equal(journal.write(journal.initial).ok,true);
  assert.equal(storage.getItem(STORAGE_KEY),won);
  successor.release();
+});
+
+test('injected rig shares host primitives, metric drag in rotated parent frame, and owned-only cleanup',()=>{
+ const html=readFileSync(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
+ const bytes=embeddedModel(html),v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const doc=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+v.getUint32(12,true))));
+ const nodes=doc.nodes.map(n=>{
+  const o=new Group();o.name=n.name??'';
+  if(n.matrix){new Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);}
+  else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);}
+  return o;
+ });
+ doc.nodes.forEach((n,i)=>{for(const j of n.children??[])nodes[i].add(nodes[j]);});
+ const root=new Group();for(const j of doc.scenes[doc.scene??0].nodes)root.add(nodes[j]);
+
+ const {Scene,Raycaster,Mesh,BoxGeometry,MeshBasicMaterial}=THost;
+ const world=new Scene(),desk=new Group();world.add(desk);desk.add(root);
+ desk.position.set(4.1,.9,-5.6);desk.rotation.y=Math.PI/3;root.rotation.y=-Math.PI/9;
+ world.updateMatrixWorld(true);
+ const native=createNativeRig(THost,root);
+ assert.equal(native.root,root);
+ assert.ok(native.payload instanceof THost.Group);
+ const mm=native.parts.mouse;
+ root.updateWorldMatrix(true,true);
+ const m=root.worldToLocal(mm.getWorldPosition(new Vector3()));
+ // The input rays travel vertically in local instrument coordinates. Host
+ // supports desk translation and independent anchor yaw. Both paths must
+ // yield identical stage-micrometer deltas and 6:1 modeled reduction.
+ const rayAt=(dx,dz)=>{
+  const x=m.clone().add(new Vector3(dx,.07,dz)),end=x.clone().add(new Vector3(0,-1,0));
+  const start=root.localToWorld(x),direction=root.localToWorld(end).sub(start).normalize();
+  return new Raycaster(start,direction);
+ };
+ const drag=native.beginMouseDrag(rayAt(0,0),[0,0]);assert.ok(drag);
+ const delta=native.mouseDragStep(rayAt(.0006,-.0012),drag,[0,0]);assert.deepEqual(delta,[100,200]);
+ const s0=state(),s1={...s0,offset:delta};native.advance(s0,0);root.updateWorldMatrix(true,true);
+ const o0=root.worldToLocal(native.parts.origin.getWorldPosition(new Vector3())),m0=root.worldToLocal(mm.getWorldPosition(new Vector3()));
+ native.advance(s1,10000);root.updateWorldMatrix(true,true);
+ const o1=root.worldToLocal(native.parts.origin.getWorldPosition(new Vector3())),m1=root.worldToLocal(mm.getWorldPosition(new Vector3()));
+ assert.ok(Math.abs((o1.x-o0.x)*1e6-100)<1e-7);
+ assert.ok(Math.abs((o1.z-o0.z)*1e6+200)<1e-7);
+ assert.ok(Math.abs(m1.distanceTo(m0)/o1.distanceTo(o0)-6)<1e-7);
+ const parked=native.beginMouseDrag(rayAt(0,0),[6998.9,-6998.9]);
+ const stop=native.mouseDragStep(rayAt(.01,.01),parked,[6998.9,-6998.9]);
+ assert.equal(6998.9+stop[0],7000);assert.equal(-6998.9+stop[1],-7000);
+ assert.equal(native.mouseDragStep(rayAt(0,0),drag,[NaN,0]),null);
+ // Actual analytical accepted payload rendered at physical scale inside
+ // the instrument source-node hierarchy without renderer/canvas.
+ const c=completed().device;
+ native.advance(c,20000);assert.equal(native.payload.parent,native.parts.origin);
+ assert.equal(native.payload.children.filter(n=>n.material?.metalness===.42).length,5);
+ const bounds=new THost.Box3().setFromObject(native.payload);
+ assert.ok(bounds.getSize(new Vector3()).length()<.008,'Never magnify physical payload to match old 50× teaching model');
+ // Borrowed asset material/geometry stay owned by host; test occlusion
+ // using a controlled pair of simple surfaces, separate from actual GLB
+ // browser geometry/ray coverage.
+ const donor=new Mesh(new BoxGeometry(.03,.02,.03),new MeshBasicMaterial());
+ native.parts.power.add(donor);world.updateMatrixWorld(true);
+ const p0=donor.getWorldPosition(new Vector3()),cam=p0.clone().add(new Vector3(0,1,0));
+ const rr=new Raycaster(cam,p0.clone().sub(cam).normalize());
+ assert.equal(native.pick(rr)?.surface,'Power_Rocker');
+ const block=new Mesh(new BoxGeometry(.06,.02,.06),new MeshBasicMaterial());block.position.copy(p0).add(new Vector3(0,.15,0));world.add(block);world.updateMatrixWorld(true);
+ assert.equal(native.pick(rr,[block]),null);
+ let disposed=false;donor.geometry.addEventListener('dispose',()=>disposed=true);
+ native.dispose();assert.equal(disposed,false);assert.equal(native.payload.parent,null);
+ assert.equal(native.pick(rr),null);native.dispose();
 });

@@ -97,6 +97,7 @@ with sync_playwright() as w:
   assert page.locator('#archives option').count()==1
   assert download(page,'archive-export')['revision']==1
   checks.append('Reload retained exact assembly; mounted replacement refused; archived original run export restored')
+  page.close()
   p2=watch(browser.new_page(viewport={'width':390,'height':830},has_touch=True,is_mobile=True,color_scheme='dark',accept_downloads=True),errs)
   p2.goto(URL);ready(p2)
   p2.locator('#import').set_input_files({'name':'run.json','mimeType':'application/json','buffer':json.dumps(session).encode()})
@@ -105,16 +106,19 @@ with sync_playwright() as w:
   assert p2.evaluate('document.documentElement.scrollWidth===innerWidth')
   p2.screenshot(path=OUT/'mobile.png',full_page=True)
   checks.append('Mobile 390px/dark imported portable workpiece with exact accepted assembly and no horizontal overflow')
+  p2.close()
   # Separate browser profile: interrupted first contact never becomes a link.
-  p3=watch(browser.new_page(viewport={'width':1180,'height':900}),errs);p3.goto(URL);ready(p3)
+  p3=watch(browser.new_page(viewport={'width':1180,'height':900}),errs)
+  p3.add_init_script("window.testPageShowPersisted=null;window.addEventListener('pageshow',e=>{window.testPageShowPersisted=e.persisted;});")
+  p3.goto(URL);ready(p3)
   click(p3,'power');click(p3,'mount');action(p3,'aim-a','reset');action(p3,'semi','search1');action(p3,'semi','loop')
   assert p3.evaluate('wedgeAudit().pending&&wedgeAudit().revision===0')
   p3.reload();ready(p3,'reset');assert p3.evaluate('!wedgeAudit().pending&&wedgeAudit().revision===0')
   # Trusted pointercapture loss after a real mouse press must cancel rather
   # than treating the subsequent physical mouse-up as a bonding release.
-  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'); window.testPointer={captured:null,lost:false}; c.addEventListener('pointerdown',e=>{window.testPointer.captured=e.pointerId;},{capture:true}); c.addEventListener('lostpointercapture',e=>{window.testPointer.lost=e.isTrusted;});}""")
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'); window.testPointer={captured:null,downTrusted:false,lost:false}; window.addEventListener('pointerdown',e=>{if(e.target===c){window.testPointer.captured=e.pointerId;window.testPointer.downTrusted=e.isTrusted;}},{capture:true}); c.addEventListener('lostpointercapture',e=>{window.testPointer.lost=e.isTrusted;});}""")
   pt=begin_physical_hold(p3)
-  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'),id=window.testPointer.captured;if(!c.hasPointerCapture(id))throw Error('Physical press did not capture pointer');c.releasePointerCapture(id);}""")
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'),id=window.testPointer.captured;if(!window.testPointer.downTrusted||!c.hasPointerCapture(id))throw Error('Trusted physical press did not capture pointer');c.releasePointerCapture(id);}""")
   p3.mouse.move(pt['x']+1,pt['y']+1);p3.wait_for_function('window.testPointer.lost')
   ready(p3,'reset');p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
   # A second tab cannot take the station lease even before an actual write.
@@ -136,11 +140,25 @@ with sync_playwright() as w:
   p4.reload();ready(p4);assert p4.evaluate('wedgeAudit().leaseOwner')
   assert download(p4,'run-export')==page_before
   p3.go_back();ready(p3);assert not p3.evaluate('wedgeAudit().leaseOwner')
+  p3.wait_for_function("typeof window.testPageShowPersisted==='boolean'")
+  back_cached=p3.evaluate('window.testPageShowPersisted')
   a=download(p3,'run-export');click(p3,'semi');assert download(p3,'run-export')==a
   p4.close();p3.reload();ready(p3);assert p3.evaluate('wedgeAudit().leaseOwner')
   checks.append('Trusted pointer capture loss and actual window blur prevent any tentative bond from committing')
-  checks.append('Exclusive same-origin editor lease rejects other writer, preserves inspect/export, releases on page navigation and permits handoff; cached/reloaded previous page cannot mutate')
+  checks.append('Exclusive same-origin editor lease rejects other writer, preserves inspect/export, releases on page navigation and permits handoff; previous page cannot mutate; pageshow.persisted='+str(back_cached))
   checks.append('Mid-cycle reload raises head and cancels pending contact')
+  p3.close()
+  # API absence must fail closed without suppressing detailed model inspection
+  # or the portable run export. A separate context does not share the lease.
+  p5=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
+  p5.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined,configurable:true})")
+  p5.goto(URL);ready(p5)
+  assert not p5.evaluate('wedgeAudit().leaseOwner')
+  assert 'inspection and export only' in p5.locator('#status').inner_text().lower()
+  old=download(p5,'run-export')
+  click(p5,'power');assert download(p5,'run-export')==old
+  assert p5.evaluate('wedgeAudit().revision===0&&wedgeAudit().storageBlocked')
+  checks.append('Actual Chromium API-disabled context remains detailed-model inspection/export-only; cannot mutate')
   assert not errs,errs
  except Exception:
   for i,p in enumerate([p for c in browser.contexts for p in c.pages]):
