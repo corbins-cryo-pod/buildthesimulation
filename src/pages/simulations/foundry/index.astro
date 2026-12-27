@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/equipment.css';
+import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
 const labs = [
   {id:'01',name:'Utah Array',link:'/simulations/utah-array-fabrication/',kind:'Silicon geometry and isolation',desc:'Carry a 10 × 10 workpiece through modeled dicing, glass fill, shaping and inspection. The final routing is symbolic, not an electrical recording.'},
   {id:'02',name:'Neuropixels 1.0',link:'/simulations/neuropixels-foundry/',kind:'Active CMOS · Reference process',desc:'Use modeled lithography, deposition, polishing and etching, then see how a blocked via at a physical site changes synthetic AP and LFP recordings across bank selections.'},
@@ -20,31 +21,81 @@ const labs = [
   {id:"16",name:"Utah and Slant geometry",link:"/simulations/utah-slant-compare/",kind:"Bulk silicon · Cut geometry",desc:"Compare a flat array with a measured slant envelope and modeled length gradients. Inspect ideal dicing, isolation and continuity as separate checks."},
   {id:"17",name:"Transparent graphene stacks",link:"/simulations/graphene-stack-compare/",kind:"Transfer and direct-growth references",desc:"Compare distinct published transparent graphene routes and trace how layer identity changes the optical and electrical checks. Neither route is an INBRAIN replica."},
 ];
+const tools = labs.filter(l => l.link.startsWith('/simulations/foundry/'));
+const workshops = labs.filter(l => !tools.includes(l));
 ---
-<Layout pageTitle="Device foundry" subtitle="" description="Explore interactive virtual fabrication workflows for silicon probes, flexible ECoG arrays and a self-closing peripheral cuff.">
+<Layout pageTitle="Device Foundry" subtitle="" description="Choose a neural interface to fabricate in the workbench or Crystal Palace. Look up manufacturing evidence, instruments and earlier workshops.">
   <article class="equipment eq-sheet foundry">
-    <nav class="eq-nav" aria-label="Simulation resources"><a href="/simulations/microfabrication/">Four-contact array simulator</a><a href="/simulations/foundry/specimen/">Crystal Palace specimen review</a><a href="/simulations/foundry/atlas/">Manufacturing workflow atlas</a><a href="/simulations/equipment/">Equipment register</a><a href="/simulations/">All simulations</a></nav>
-    <p class="eq-lede">Choose <b>Play workflow</b> to follow a workpiece through fabrication, assembly and inspection. Each step shows the machine settings and rotatable 3D views before and after processing. Where loading is unverified, the model uses a labelled fixture or fit check.</p>
-    <section class="atlas-entry" aria-label="Palace probe line">
-      <div><p class="eq-meta">Crystal Palace · Desktop and WebXR</p><h2>Probe fabrication</h2><p>Compare mask changes, broken traces and connector tests across 29 configurations. <a href="/simulations/foundry/physics-guide/">Read the instrument manual →</a></p></div>
-      <a href="/simulations/crystal-palace/?route=probes&amp;probe=03">Take the 64D route →</a>
-      <a href="/simulations/foundry/bench/?probe=03">Workbench only →</a>
+    <nav class="eq-nav" aria-label="Foundry resources">
+      <a href="/simulations/foundry/physics-guide/">Instrument manual</a>
+      <a href="/simulations/foundry/specimen/">Specimen review</a>
+      <a href="/simulations/microfabrication/">Four-contact array simulator</a>
+      <a href="/simulations/">All simulations</a>
+    </nav>
+    <section data-probe-runtime={probeRuntime} id="foundry-route">
+      <h2>Fabricate a device</h2>
+      <p>Follow one workpiece from station to station. Change a process setting, inspect the result and check which channels still conduct.</p>
+      <div class="choices">
+        <label hidden>Device and configuration<select></select></label>
+        <a data-bench href="/simulations/foundry/bench/?probe=03">Open workbench →</a>
+        <a data-palace href="/simulations/crystal-palace/?route=probes&amp;probe=03">Enter Crystal Palace →</a>
+      </div>
+      <p data-status aria-live="polite">The links open the Masmanidis 64D. You can change devices in the workbench.</p>
     </section>
-    <section class="atlas-entry" aria-label="Manufacturing workflow atlas">
-      <div><h2>Manufacturing workflow atlas</h2><p>Compare process routes for a device and replay each transfer in 3D. The atlas marks steps that use registered equipment, need an outside facility or lack public documentation.</p></div>
-      <a href="/simulations/foundry/atlas/">Open the Atlas →</a>
+    <div class="references">
+      <section>
+        <h2><a href="/simulations/foundry/atlas/">Manufacturing workflow atlas →</a></h2>
+        <p>Look up a device to see which steps have published sources, which are reconstructed and where the manufacturing record ends.</p>
+      </section>
+      <section>
+        <h2><a href="/simulations/equipment/">Equipment register →</a></h2>
+        <p>Find a machine by room or process. Check its specifications, manuals, 3D models and revision history.</p>
+      </section>
+    </div>
+    <section>
+      <h2>Process checks</h2>
+      {tools.map(l => <p><a href={l.link}>{l.name} →</a> {l.id === '08' ? 'Check whether a machine can accept the workpiece.' : 'Check whether the output of one step meets the requirements of the next.'}</p>)}
     </section>
-    <ul class="lab-grid" aria-label="Foundry workspaces">{labs.map(l=><li><p class="eq-meta">{l.id} · {l.kind}</p><h2>{l.name}</h2><p>{l.desc}</p><a href={l.link} aria-label={'Open ' + l.name + ' lab'}>Open lab →</a>{!['08','14'].includes(l.id) && <a href={'/simulations/crystal-palace/?route=probes&probe='+l.id}>Build in the Palace →</a>}</li>)}</ul>
-    <p class="limits"><strong>Scope.</strong> These are teaching simulations. Each lab distinguishes published geometry and process information from modeled parameters, synthetic data, and fictional inspection thresholds. They are not operating instructions or calibrated manufacturing replicas.</p>
+    <details id="workshops">
+      <summary>Earlier virtual workshops ({workshops.length})</summary>
+      <p>These standalone simulations have their own controls and examples. Work on a specimen in the workbench or Crystal Palace to carry it between instruments.</p>
+      <ul>{workshops.map(l => <li><a href={l.link}>{l.name} →</a><span>{l.desc}</span></li>)}</ul>
+    </details>
+    <p class="eq-meta">These teaching models use simulated measurements and inspection limits. They are not operating instructions.</p>
   </article>
 </Layout>
+<script is:inline type="module">
+  const panel = document.querySelector('#foundry-route');
+  try {
+    const {lines} = await import(panel.dataset.probeRuntime + 'probe-catalog.js');
+    const select = panel.querySelector('select');
+    for (const line of lines) select.add(new Option(line.label, line.key));
+    select.value = '03';
+    function update() {
+      const line = lines[select.selectedIndex];
+      const key = encodeURIComponent(line.key);
+      panel.querySelector('[data-bench]').href = '/simulations/foundry/bench/?probe=' + key;
+      panel.querySelector('[data-palace]').href = '/simulations/crystal-palace/?route=probes&probe=' + key;
+      panel.querySelector('[data-status]').textContent = line.total + ' steps · ' + line.steps[0].title + ' → ' + line.steps.at(-1).title;
+    }
+    update();
+    select.addEventListener('change', update);
+    select.closest('label').hidden = false;
+  } catch (error) {
+    console.warn('Foundry configuration list unavailable', error);
+  }
+</script>
 <style>
-  .atlas-entry { border-block-start:1px solid var(--rule); padding:1rem 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
-  .atlas-entry h2 { margin:.1rem 0; } .atlas-entry p { max-width:65ch; margin:.25rem 0; }
-  .lab-grid { list-style:none; margin:1.4rem 0 1.6rem; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem 2rem; }
-  .lab-grid li { border-block-start:1px solid var(--rule); padding:1rem 0; display:flex; flex-direction:column; min-width:0; }
-  .lab-grid h2 { margin:.1rem 0 .4rem; font-size:1.38rem; }
-  .lab-grid a { margin-top:auto; text-underline-offset:.2rem; }
-  .limits { max-width:75ch; padding-top:1rem; border-top:1px solid var(--rule); }
-  @media(max-width:820px){.lab-grid{grid-template-columns:1fr}}
+  section, details { padding:1.25rem 0; border-bottom:1px solid var(--border); }
+  h2, summary { margin:0; font-size:1.45rem; font-weight:bold; }
+  summary { cursor:pointer; }
+  p { margin:.55rem 0; max-width:72ch; }
+  a { color:inherit; text-underline-offset:.2em; }
+  .choices { display:flex; align-items:baseline; flex-wrap:wrap; gap:1rem 2rem; margin:1.25rem 0 .7rem; }
+  label { min-width:0; max-width:100%; }
+  select { display:block; margin-top:.4rem; font:1.05rem var(--font-body,serif); color:inherit; background:transparent; padding:.55rem; max-width:100%; border:1px solid currentColor; }
+  .references, li { display:grid; grid-template-columns:1fr 1fr; column-gap:2.5rem; }
+  ul { list-style:none; padding:0; }
+  li { grid-template-columns:1fr 2fr; border-top:1px solid var(--border); padding:.8rem 0; }
+  @media(max-width:760px){.references,li{grid-template-columns:1fr;row-gap:.4rem}.choices{align-items:start;flex-direction:column}}
 </style>

@@ -132,7 +132,7 @@ export const simulationIndexGroups = [
       {
         title: "Device Foundry",
         href: "/simulations/foundry/",
-        desc: "Choose a device such as a Utah array or nerve cuff and follow its fabrication, assembly and inspection."
+        desc: "Build a device in the workbench or Crystal Palace, compare manufacturing routes and look up equipment."
       }
     ]
   },
