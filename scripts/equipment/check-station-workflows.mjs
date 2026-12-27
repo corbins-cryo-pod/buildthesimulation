@@ -114,7 +114,45 @@ export async function verify(reloaded){
       room.command('reset');check(await room.command('reset')===true,'retry failed');
       check((await previousRuns('09-06')).length===afterFailure.length,'identical retry created a duplicate archive');
       check(!state().signal.output,'retry did not install new run');
-      return {restored:true,archived:snapshots.length,archiveAbortRetained:true,downloadVerified:true,blockedRaces:true,quotaRetry:true};
+      // Escape and the actual route Exit control cannot be trapped behind
+      // an archive. An abandoned deferred archive must not complete a reset
+      // after the operator makes a fresh attempt or leaves the workbench.
+      room.start('signal',1);tick();
+      const third=open('09-06');third.querySelector('button[aria-label="Output 1"]').click();tick();room.save();
+      check(state()?.signal.output,'third run not active');
+      const retained=localStorage.getItem(pilotKey),escapePosition=at;
+      let finishEscape,finishExit;
+      waitArchive=new Promise(resolve=>{finishEscape=resolve;});
+      room.command('reset');const escaping=room.command('reset');
+      room.command('cancel');
+      check(room.active&&!room.holding&&at===escapePosition&&localStorage.getItem(pilotKey)===retained,'Escape failed to cancel delayed archive safely');
+      waitArchive=new Promise(resolve=>{finishExit=resolve;});
+      room.command('reset');const exiting=room.command('reset');
+      check(room.holding,'new retry blocked by abandoned archive');
+      finishEscape();
+      check(await escaping===false&&room.holding,'old archive completion changed new ticket');
+      q('[data-route=exit]').click();
+      check(!room.active&&localStorage.getItem(pilotKey)===retained,'Exit failed to retain active bytes');
+      finishExit();waitArchive=null;
+      check(await exiting===false&&!room.active&&localStorage.getItem(pilotKey)===retained,'exited workbench installed a late replacement');
+
+      // Invoke the production pagehide handoff with persisted lifecycle
+      // events, then resume in the same document. This is a deterministic
+      // emulation of the BFCache lifecycle, not an assertion Chrome used BFCache.
+      room.start('signal',1);tick();room.save();check(state()?.signal.output,'retained run not restored after Exit');
+      const hideRaw=localStorage.getItem(pilotKey),hidePosition=at;
+      let finishHide;
+      waitArchive=new Promise(resolve=>{finishHide=resolve;});
+      room.command('reset');const hiding=room.command('reset');
+      const checkpoint=()=>{room.cancelReset();room.pauseProbe();if(room.active)room.save();};
+      window.addEventListener('pagehide',checkpoint,{once:true});
+      window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      check(room.active&&!room.holding&&at===hidePosition&&localStorage.getItem(pilotKey)===hideRaw,'persisted pagehide failed to retain state');
+      finishHide();waitArchive=null;
+      check(await hiding===false&&at===hidePosition&&localStorage.getItem(pilotKey)===hideRaw,'hidden archive installed replacement on return');
+      check(state()?.signal.output,'active generator lost after persisted hide/show');
+      return {restored:true,archived:snapshots.length,archiveAbortRetained:true,downloadVerified:true,blockedRaces:true,quotaRetry:true,escapeExitRetained:true,persistedLifecycleRetained:true,retainedRaw:hideRaw};
     }
     panel.querySelector('nav button:last-child').click();tick();
     check(housing==='09-06','no housing');

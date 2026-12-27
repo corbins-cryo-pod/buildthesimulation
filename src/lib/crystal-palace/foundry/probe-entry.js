@@ -243,6 +243,6 @@ export async function openBench(host){
     closed=true;renderer.setAnimationLoop(null);controller.abort();observer.disconnect();
     grab.dispose();room.save();room.dispose();instruments.dispose();disposeModel(scene);scene.environment?.dispose();renderer.dispose();
   }
-  on(window,'pagehide',e=>{room.pauseProbe();room.save();if(!e.persisted)dispose();});
+  on(window,'pagehide',e=>{room.cancelReset();room.pauseProbe();room.save();if(!e.persisted)dispose();});
   on(document,'astro:before-swap',dispose);
 }

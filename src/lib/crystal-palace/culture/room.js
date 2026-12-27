@@ -257,9 +257,15 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     for(const key of holds.keys())release(key,null,true);
     triggers.clear();fingers.clear();pending=null;
   }
+  function cancelReset(){
+    if(!pilot?.resetting)return false;
+    pilot.cancelReset();
+    tell('Run replacement canceled · current run retained',5);
+    return true;
+  }
   function end(){
     if(!route)return;
-    panel?.hide();pilot?.cancelReset();cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
+    panel?.hide();cancelReset();cancel();save();pilot?.end();setAccess(false);displays.hide();route=null;root.visible=false;
     bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
   }
   let hydration;
@@ -401,7 +407,13 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   function command(action){
     if(!route)return;
     if(action==='runExport')return downloadRun();
-    if(pilot?.resetting)return tell('Archiving previous run · please wait');
+    if(pilot?.resetting){
+      // Exiting or Escape must never be trapped behind a slow archive.
+      // Leaving explicitly invalidates the old ticket before any live save.
+      if(action==='exit'){end();return false;}
+      if(action==='cancel'){cancelReset();cancel();displays.hide();save();return false;}
+      return tell('Archiving previous run · please wait');
+    }
     refreshPlan();
     const {eye,direction}=view();
     if(panel&&action==='controls'&&pilot&&!isProbe(route)){
@@ -731,7 +743,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
   }
   return {
-    openProbe,
+    openProbe,cancelReset,
     pauseProbe(){if(isProbe(route)&&!pilot?.resetting)probeRoom.pause();},
     probeReport:()=>isProbe(route)?probeRoom.report():null,
     start(id='culture',step=0){

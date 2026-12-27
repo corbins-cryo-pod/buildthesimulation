@@ -160,3 +160,20 @@ test('an in-place Phase IV reset operates on a detached state and preserves earl
   assert.equal(after.lab.run,before.lab.run+1);
   assert.deepEqual(after.wafers,before.wafers);
 });
+
+test('Escape cancels the transaction without leaving the route and a retry can leave before old archive settles',async t=>{
+  let finishOld,finishNew,calls=0;
+  const old=new Promise(resolve=>{finishOld=resolve;}),fresh=new Promise(resolve=>{finishNew=resolve;});
+  const {room,click,step,state,covered,note}=fixture(t,false,1.62,'signal',pilot.restore,pilot.pilotKey,undefined,
+    ()=>[old,fresh][calls++]);
+  room.start('signal',1);step();click('Control · output');assert.ok(state().signal.output);
+  const raw=localStorage.getItem(pilot.pilotKey);
+  room.command('reset');const first=room.command('reset');room.command('cancel');
+  assert.equal(room.active,true);assert.equal(room.holding,false);
+  assert.match(note(),/replacement canceled/);assert.equal(localStorage.getItem(pilot.pilotKey),raw);
+  room.command('reset');const retry=room.command('reset');assert.equal(calls,2);assert.equal(room.holding,true);
+  finishOld(1);assert.equal(await first,false);assert.equal(room.holding,true);
+  room.command('exit');assert.equal(room.active,false);assert.equal(covered.size,0);
+  finishNew(2);assert.equal(await retry,false);assert.equal(localStorage.getItem(pilot.pilotKey),raw);
+  room.start('signal',1);step();assert.ok(state().signal.output);
+});

@@ -35,18 +35,21 @@ test('archive rejection cannot call replacement even when ordinary active storag
   assert.equal(await gate.run(),true);assert.equal(stored,'fresh');assert.equal(replacementAttempts,1);
 });
 
-test('external exit invalidates delayed installation and allows a subsequent attempt',async()=>{
-  const waiting=deferred();let commits=0,archives=0;
+test('external exit invalidates delayed installation; a new retry can start before old archive settles',async()=>{
+  const old=deferred(),next=deferred();let commits=0,archives=0;
   const gate=resetTransaction({
     capture:()=>({serial:'one'}),
-    archive:async()=>{archives++;await waiting.promise;},
+    archive:async()=>{await [old,next][archives++].promise;},
     commit(){commits++;return true;}
   });
   const first=gate.run();gate.invalidate();
   assert.equal(gate.pending,false);
-  waiting.resolve();
-  assert.equal(await first,false);assert.equal(commits,0);assert.equal(archives,1);
-  assert.equal(await gate.run(),true);assert.equal(commits,1);assert.equal(archives,2);
+  const retry=gate.run();assert.notEqual(first,retry);assert.equal(gate.pending,true);
+  old.resolve();
+  assert.equal(await first,false);assert.equal(commits,0);assert.equal(archives,2);
+  assert.equal(gate.pending,true,'old completion cannot clear new pending ticket');
+  next.resolve();
+  assert.equal(await retry,true);assert.equal(commits,1);assert.equal(gate.pending,false);
 });
 
 test('replacement write failure returns false after archive; caller can retry the frozen state',async()=>{

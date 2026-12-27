@@ -18,12 +18,17 @@ export function resetTransaction({capture,archive,commit,onFailure}){
         // comparison, replacement write and installation of the new state.
         return commit(frozen)===true;
       }catch(error){
-        if(!attempt.cancelled)onFailure?.(error,frozen);
+        if(!attempt.cancelled)try{onFailure?.(error,frozen);}catch(reportError){console.warn('Could not display reset failure',reportError);}
         return false;
       }
     })().finally(()=>{if(ticket===attempt)ticket=null;});
     return attempt.promise;
   }
-  return {run,invalidate(){if(ticket)ticket.cancelled=true;},
+  return {run,invalidate(){
+      // A canceled archive may still finish in IndexedDB, but it must never
+      // install its replacement or prevent an explicit retry on re-entry.
+      // The old completion cannot clear a newer ticket's pending flag.
+      if(ticket){ticket.cancelled=true;ticket=null;}
+    },
     get pending(){return !!ticket&&!ticket.cancelled;}};
 }
