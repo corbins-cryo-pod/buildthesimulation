@@ -56,6 +56,17 @@ with tempfile.TemporaryDirectory() as directory:
             for reloaded in [False, True]:
                 page.reload()
                 result = page.evaluate("async r=>(await import('/workflows.js')).verify(r)", reloaded)
+                retained = result.pop('retainedRaw', None)
+                if retained is not None:
+                    # Actual browser navigation/back in the isolated profile.
+                    # The JS fixture separately injects persisted lifecycle
+                    # events to guarantee that the cancellation path runs.
+                    page.goto('about:blank')
+                    page.go_back()
+                    if page.evaluate("localStorage.getItem('palace.pilot.1')") != retained:
+                        raise RuntimeError('Browser Back lost the retained active run')
+                    result['browserBackRetained'] = True
+                    page.evaluate("async()=>{window.fixture=await import('/check.js');}")
                 print('Workflow check', json.dumps(result), flush=True)
         for device in args.ids or ([] if args.sessions or args.workflows else ids):
             try:

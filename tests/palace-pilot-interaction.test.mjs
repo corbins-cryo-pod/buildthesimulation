@@ -100,8 +100,8 @@ for(const height of [1.16,1.62])test('tracked grips, twist, drop and loss at '+h
   room.start('culture');step();assert.equal(room.pilotActive,false);
 });
 
-test('the isolated coupon changes the scope load without reading cached metrology',t=>{
-  const {room,click,step,state,note}=fixture(t);
+test('the isolated coupon changes the scope load without reading cached metrology',async t=>{
+  const {room,click,step,state,note,archives}=fixture(t);
   click('Grip · blank','next','Socket · chamber','Control · door','Control · duration','Control · deposit');
   step(24);click('Control · door','Grip · blank');
   room.command(6);step();click('Socket · shunt');
@@ -123,7 +123,9 @@ test('the isolated coupon changes the scope load without reading cached metrolog
   assert.equal(readSignal(sig,['plugB'],strip).live,false);
   click('Grip · blank');room.command('cancel');step();
   assert.ok(Math.abs(witnessLoad(state().film).ohms-5)<1e-9);
-  room.command('map');step();room.command('reset');step();room.command('reset');step();
+  room.command('map');step();room.command('reset');step();assert.equal(await room.command('reset'),true);step();
+  assert.equal(archives.length,1);
+  assert.equal(restore(JSON.parse(archives[0].raw)).signal.output,true);
   assert.equal(state().film.locations.blank,'rackB');
   assert.equal(state().signal.output,false);
 });

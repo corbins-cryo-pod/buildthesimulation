@@ -12,7 +12,15 @@ export function sharedRack(readOther){
     const next=restoreSignal(signal);
     if(next&&valid(n)>revision){latest=next;revision=n;}
   }
+  function stage(bench){
+    const signal=restoreSignal(bench.signal);
+    if(!signal)throw Error('Invalid signal rack');
+    const next=revision+Number(!latest||physical(signal)!==physical(latest));
+    // No rack state changes until the active experiment has been written.
+    return {revision:next,commit(){latest=signal;revision=next;return next;}};
+  }
   return {
+    stage,
     enter(key,bench,local,connect){
       if(!latest){
         accept(bench.signal,local);
@@ -24,12 +32,6 @@ export function sharedRack(readOther){
       bench.signal.phase=latest.phase;
       return revision;
     },
-    publish(bench){
-      const signal=restoreSignal(bench.signal);
-      if(!signal)throw Error('Invalid signal rack');
-      if(!latest||physical(signal)!==physical(latest))revision++;
-      latest=signal;
-      return revision;
-    }
+    publish(bench){return stage(bench).commit();}
   };
 }

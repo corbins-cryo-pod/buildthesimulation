@@ -859,7 +859,7 @@ export default function initPalaceVR(root) {
   listen(document,'visibilitychange',()=>{
     if(document.hidden&&!renderer.xr.isPresenting) culture?.pauseProbe();
   });
-  listen(window,'pagehide',()=>{culture?.pauseProbe();if(culture?.active)culture.save();});
+  listen(window,'pagehide',()=>{culture?.cancelReset?.();culture?.pauseProbe();if(culture?.active)culture.save();});
   let dragId=null, lastX=0, lastY=0;
   listen(canvas,'pointerdown',e => {
     if (!ready || e.button!==0 || dragId!==null) return;
