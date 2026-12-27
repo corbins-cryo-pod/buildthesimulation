@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {Group,Matrix4,Vector3} from '../public/vendor/three/three.module.js';
+import {bindMechanism,RESET_M} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
+import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY} from '../public/equipment-prototypes/08-02/current/session.mjs';
+import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
+import {run,state} from '../public/equipment-prototypes/08-02/current/device.mjs';
+import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
+import {embeddedModel,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
+
+function control(s){let now=0;return (type,extra={},ok=true,dt=1000)=>{
+ const r=advanceSession(s.current,{type,...extra,now:now+=dt});s.current=r.session;
+ assert.equal(r.ok,ok,r.notice);return r;};}
+function cycle(s,go,height,ok){go('height',{value:height});go('aim',{index:0});go('press');go('release');
+ assert.equal(s.current.device.assembly.pending!==null,true);go('aim',{index:1});go('press');go('release',{},ok);}
+function completed(){
+ const s={current:createSession()},go=control(s);go('power');go('mount');
+ cycle(s,go,120,false);assert.equal(s.current.device.assembly.revision,0);
+ cycle(s,go,160,true);return s.current;
+}
+function mem(){
+ const values=new Map();
+ return {get length(){return values.size;},key:i=>[...values.keys()][i]??null,
+  getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),values};
+}
+
+test('frozen detailed asset preserves exact bytes and mechanic landmarks',()=>{
+ const html=readFileSync(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
+ const bytes=embeddedModel(html);
+ assert.equal(bytes.length,MODEL_BYTES);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),MODEL_SHA256);
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ assert.equal(v.getUint32(0,true),0x46546c67);assert.equal(v.getUint32(8,true),MODEL_BYTES);
+ const gltf=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+v.getUint32(12,true))));
+ const names=new Set(gltf.nodes.map(n=>n.name));for(const name of REQUIRED_NODES)assert.ok(names.has(name),name);
+ assert.equal(gltf.nodes.length,151);
+ let tris=0,n=0;for(const mesh of gltf.meshes)for(const primitive of mesh.primitives){
+  n++;assert.equal(primitive.mode??4,4);tris+=gltf.accessors[primitive.indices??primitive.attributes.POSITION].count/3;
+ }
+ assert.equal(n,107);assert.equal(tris,48749);
+});
+
+test('blocked 120 µm and valid 160 µm pair, ordered revision and exact run recovery',()=>{
+ const original=completed(),receipt=assemblyReceipt(original);
+ assert.equal(receipt.revision,1);assert.equal(receipt.bonds.length,1);
+ assert.equal(receipt.connectivity.measuredElectricalContinuity,false);
+ assert.ok(Math.abs(receipt.bonds[0].gapUm-26.10)<1e-8);
+ assert.ok(Math.abs(receipt.bonds[0].lengthUm-602.27747)<1e-4);
+ const rejected=original.events.find(e=>e.assessment?.issues.includes('COLLISION'));
+ assert.ok(rejected);assert.ok(Math.abs(rejected.assessment.gapUm+12.30)<1e-8);
+ const recovered=restoreSession(JSON.parse(JSON.stringify(snapshotSession(original))));
+ assert.deepEqual(assemblyReceipt(recovered),receipt);
+ assert.deepEqual(snapshotSession(recovered),snapshotSession(original));
+});
+
+test('interrupted cycle is canceled on reload without fabricated bond',()=>{
+ const s={current:createSession()},go=control(s);go('power');go('mount');go('aim',{index:0});go('press');go('release');
+ assert.equal(s.current.device.phase,'loop');
+ const restored=restoreSession(snapshotSession(s.current));
+ assert.equal(restored.device.phase,'reset');assert.equal(restored.device.assembly.pending,null);
+ assert.equal(restored.device.assembly.revision,0);assert.equal(restored.events.at(-1).action,'recovery-cancel');
+ assert.equal(restored.events.at(-1).revisionAfter,0);
+});
+
+test('corrupted operations cannot gain fake connectivity or alias identity',()=>{
+ const a=snapshotSession(completed());
+ const bad=fn=>{const q=JSON.parse(JSON.stringify(a));fn(q);assert.throws(()=>restoreSession(q));};
+ bad(q=>q.sampleId='unrelated');
+ bad(q=>q.revision=0);
+ bad(q=>q.operations[0].loopHeightUm=120);
+ bad(q=>q.orientationWitnesses[0].holderAngleDeg=0);
+ bad(q=>q.events.pop());
+ bad(q=>q.setup.offset=[null,0]);
+ bad(q=>q.events[0].revisionAfter=1);
+ const tampered={...a,connectivity:{edges:[{fromPadId:'fake',toPadId:'false'}]}};
+ assert.equal(assemblyReceipt(restoreSession(tampered)).connectivity.edges.length,1);
+});
+
+test('invalid fine jog/time/index inputs never corrupt stage offset',()=>{
+ const s0=state(),s1=run(s0,{type:'power',now:0}).state,s=run(s1,{type:'mount',now:1000}).state;
+ for(const a of [{type:'jog',step:[NaN,0]},{type:'jog',step:[0,Infinity]},{type:'aim',index:4},{type:'aim',index:0,now:NaN}]){
+  const r=run(s,a);assert.equal(r.ok,false);assert.deepEqual(r.state.offset,s.offset);
+ }
+});
+
+test('storage failure or stale concurrent write cannot silently replace sample',()=>{
+ const storage=mem(),store=createSessionStore(storage),s=completed();
+ assert.equal(store.write(s).ok,true);
+ const newer=createSession({...createExample(),sampleId:'new-article'});
+ assert.equal(store.replace(s,newer).ok,false,'seat remains occupied');
+ const current={current:s};control(current)('mount',{},true,100000);
+ assert.equal(store.write(current.current).ok,true);
+ const old=storage.getItem(STORAGE_KEY),write=storage.setItem;
+ storage.setItem=(k,v)=>{if(k.includes('.archive.'))throw Error('archive quota');write(k,v);};
+ assert.equal(store.replace(current.current,newer).ok,false);assert.equal(storage.getItem(STORAGE_KEY),old);
+ storage.setItem=write;
+ assert.equal(store.replace(current.current,newer).ok,true);
+ assert.equal(store.archives().length,1);
+ assert.deepEqual(assemblyReceipt(restoreSession(store.archive(store.archives()[0].id))),assemblyReceipt(current.current));
+ const nextWriter=createSessionStore(storage);assert.equal(nextWriter.write(newer).ok,true);
+ storage.setItem(STORAGE_KEY,'corrupt-or-stale');
+ assert.equal(nextWriter.write(newer).ok,false);assert.equal(storage.getItem(STORAGE_KEY),'corrupt-or-stale');
+});
+
+test('older revision of the same identity is refused even after removing coupon',()=>{
+ const storage=mem(),journal=createSessionStore(storage),s={current:completed()};
+ control(s)('mount',{},true,100000);assert.equal(journal.write(s.current).ok,true);
+ assert.equal(journal.replace(s.current,createSession()).ok,false);
+ assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).revision,1);
+});
+
+test('all 64 source reticle pad openings reject teaching ribbon, both connector faces',()=>{
+ for(const face of ['top','bottom'])for(let channel=1;channel<=64;channel++){
+  const r=assess64D(channel,face);assert.equal(r.channel,channel);assert.equal(r.face,face);
+  assert.ok(Math.abs(r.openingUm[0]-169.340)<1e-6);assert.ok(Math.abs(r.openingUm[1]-60.963)<1e-6);
+  assert.deepEqual(r.footprintUm,[150,127]);assert.equal(r.orientationIndependentFailure,true);
+  assert.equal(r.operationQualified,false);assert.equal(r.boardOpeningVerified,false);
+  assert.equal(r.allowed,'dry registration only');assert.ok(Number.isInteger(r.connectorPin));
+ }
+ assert.throws(()=>assess64D(65));assert.throws(()=>assess64D(1,'back'));
+});
+test('actual GLB hierarchy binds metric stage, specimen, mouse and rotary head without renderer',()=>{
+ const html=readFileSync(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
+ const bytes=embeddedModel(html),v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const doc=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+v.getUint32(12,true))));
+ const nodes=doc.nodes.map(n=>{
+  const o=new Group();o.name=n.name??'';
+  if(n.matrix){new Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);}
+  else{if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);}
+  return o;
+ });
+ doc.nodes.forEach((n,i)=>{for(const j of n.children??[])nodes[i].add(nodes[j]);});
+ const root=new Group();for(const j of doc.scenes[doc.scene??0].nodes)root.add(nodes[j]);
+ const mechanism=bindMechanism(root),parts=mechanism.parts;
+ const world=n=>n.getWorldPosition(new Vector3());
+ const initial=state(),advance=(s,t)=>{mechanism.advance(s,t);root.updateMatrixWorld(true);};
+ advance(initial,0);
+ assert.equal(mechanism.actualH,RESET_M);
+ const a=world(parts.origin),b=world(parts.tip),m=world(parts.mouse);
+ advance({...initial,offset:[7000,-7000]},10000);
+ const da=world(parts.origin).sub(a),db=world(parts.tip).sub(b),dm=world(parts.mouse).sub(m);
+ assert.ok(Math.abs(da.length()-Math.hypot(.007,.007))<1e-7);
+ assert.ok(db.length()<1e-9,'stage motion must not translate the bond head');
+ assert.ok(Math.abs(dm.length()/da.length()-6)<1e-6,'modeled nominal Multi Mouse reduction');
+ const before=world(parts.origin);
+ const searching={...initial,offset:[7000,-7000],phase:'search1'};
+ advance(searching,10020);assert.equal(mechanism.motionReady(searching),false);
+ advance(searching,12000);assert.equal(mechanism.motionReady(searching),true);
+ assert.ok(world(parts.origin).distanceTo(before)<1e-9,'rocking head must not move specimen');
+ assert.ok(Math.abs(mechanism.actualH-.00009)<1e-10);
+});

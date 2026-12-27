@@ -1,0 +1,192 @@
+{
+  "instrument": "08-02 K&S 4523D, vertical ribbon",
+  "scope": "Envelope and flange are manufacturer nominal. Other pose tests verify software geometry, not independent metrology or actual bond performance.",
+  "native_editable_mesh_or_curve_objects": 381,
+  "web_bytes": 2761576,
+  "web_named_nodes": 151,
+  "web_draw_primitives": 107,
+  "web_triangles": 48749,
+  "motion_nodes": [
+    "Clamp_Jaw_Movable",
+    "Feed_Spool",
+    "Gross_Workholder",
+    "Manual_Z_Trigger",
+    "Multi_Mouse",
+    "Optics_Cluster",
+    "Power_Rocker",
+    "Semi_Auto_Trigger",
+    "Stage_XY",
+    "Stitch_Trigger",
+    "Tool_Lifter",
+    "Tool_Tip",
+    "Tool_Z",
+    "Work_Origin",
+    "Workholder"
+  ],
+  "checks": [
+    {
+      "test": "Native W, D, H (manufacturer manual pp. 1-5 and 1-6)",
+      "expected": [
+        680,
+        700,
+        530
+      ],
+      "actual": [
+        680.00000715,
+        699.99998808,
+        530.00003099
+      ],
+      "unit": "mm",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Contact marker equals specimen top XY origin",
+      "expected": [
+        0
+      ],
+      "actual": [
+        0.0
+      ],
+      "unit": "\u00b5m",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Mount seat lies one virtual substrate depth under bond plane",
+      "expected": [
+        230
+      ],
+      "actual": [
+        230.01432419
+      ],
+      "unit": "\u00b5m",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Rigid pivot: lift and operator-forward arc drift (drift is authored)",
+      "expected": [
+        6.6,
+        2.5511208858970678
+      ],
+      "actual": [
+        6.60000741,
+        2.5511235
+      ],
+      "unit": "mm",
+      "tolerance": 0.001,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Moving head leaves specimen and workholder stationary",
+      "expected": [
+        0
+      ],
+      "actual": [
+        0.0
+      ],
+      "unit": "\u00b5m",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Rigid pivot: lift and operator-forward arc drift (drift is authored)",
+      "expected": [
+        12.7,
+        4.617528482150412
+      ],
+      "actual": [
+        12.69999146,
+        4.61752713
+      ],
+      "unit": "mm",
+      "tolerance": 0.001,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Moving head leaves specimen and workholder stationary",
+      "expected": [
+        0
+      ],
+      "actual": [
+        0.0
+      ],
+      "unit": "\u00b5m",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Fine-stage boundary moves specimen; tip remains fixed",
+      "expected": [
+        -7.0,
+        7.0,
+        0
+      ],
+      "actual": [
+        -7.00000022,
+        6.99999928,
+        0.0
+      ],
+      "unit": "mm",
+      "tolerance": 0.001,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Fine-stage boundary moves specimen; tip remains fixed",
+      "expected": [
+        7.0,
+        -7.0,
+        0
+      ],
+      "actual": [
+        7.00000022,
+        -6.99999928,
+        0.0
+      ],
+      "unit": "mm",
+      "tolerance": 0.001,
+      "outcome": "PASS"
+    },
+    {
+      "test": "2-inch ribbon spool outside diameter",
+      "expected": [
+        50.8
+      ],
+      "actual": [
+        50.79999996
+      ],
+      "unit": "mm",
+      "tolerance": 0.01,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Reimported GLB nominal W, D, H",
+      "expected": [
+        680,
+        700,
+        530
+      ],
+      "actual": [
+        680.00000715,
+        699.99998808,
+        530.0000906
+      ],
+      "unit": "mm",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    },
+    {
+      "test": "Reimported glTF neutral tip and specimen coincide",
+      "expected": [
+        0
+      ],
+      "actual": [
+        0.0
+      ],
+      "unit": "\u00b5m",
+      "tolerance": 0.1,
+      "outcome": "PASS"
+    }
+  ]
+}
