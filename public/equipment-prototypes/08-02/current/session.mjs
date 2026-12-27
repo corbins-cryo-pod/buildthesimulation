@@ -1,8 +1,9 @@
 // 08-02 canonical custody and recovery layer. All mechanical actions still go
 // through the source-backed 4523D reducer. Saves hold settings, never trust
 // client-supplied wire geometry, and never resume a lowered/interrupted head.
-import {state,run,feedError,FEED_TOL_DEG,STOCK,panelOf,defaultPanel} from './device.mjs';
+import {state,run,feedError,FEED_TOL_DEG,STOCK,panelOf,defaultPanel,isManualPhase} from './device.mjs';
 import {createExample,beginBond,finishBond,cancelBond,exportAssembly} from './engine.mjs';
+import {pointEnvelope} from './pivot-clearance.mjs';
 
 export const SESSION_SCHEMA='bts.ks4523d-session.v2';
 export const STATION_ID='08-02';
@@ -12,9 +13,9 @@ export const MAX_EVENTS=4096;
 // specimen, unmount and one crash-recovery cancellation. Ordinary commands
 // cannot consume this space.
 const RESERVE=4;
-const actions=new Set(['power','mount','ids','rotate','height','loopDelta','searchDelta','channelStep','manualMode','resetHeight','areaLight','loadClamp','panelReset','aim','jog','trial','press','release','cancel','recovery-cancel']);
+const actions=new Set(['power','mount','ids','rotate','height','loopDelta','searchDelta','channelStep','manualMode','manualStart','manualMove','manualContact','manualRelease','stitchRequest','stitchConfirm','stitchEscape','resetHeight','areaLight','loadClamp','panelReset','aim','jog','trial','press','release','cancel','recovery-cancel']);
 const copy=x=>JSON.parse(JSON.stringify(x));
-const panelSnapshot=x=>{const p=panelOf(x);return {mode:p.mode,searchUm:[...p.searchUm],channel:p.channel,resetHigh:p.resetHigh,light:p.light,clampOpen:p.clampOpen};};
+const panelSnapshot=x=>{const p=panelOf(x);return {mode:p.mode,searchUm:[...p.searchUm],channel:p.channel,resetHigh:p.resetHigh,light:p.light,clampOpen:p.clampOpen,stitchCount:p.stitchCount??0,stitchPending:p.stitchPending??false};};
 const finite=(x,lo,hi)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi;
 const requireThat=(yes,message)=>{if(!yes)throw Error(message);};
 const bounded=(x,n)=>typeof x==='string'&&x.length<=n;
@@ -36,16 +37,16 @@ function actionRecord(a){
  const now=a.now===undefined?0:number(a.now);
  const q={type:a.type,now:now!==null&&now>=0?now:null};
  if(a.type==='ids'){q.from=string(a.from);q.to=string(a.to);}
- if(['rotate','height'].includes(a.type))q.value=number(a.value);
+ if(['rotate','height','manualMove'].includes(a.type))q.value=number(a.value);
  if(a.type==='loopDelta'||a.type==='searchDelta')q.deltaUm=number(a.deltaUm);
  if(a.type==='channelStep')q.delta=number(a.delta);
  if(a.type==='aim')q.index=number(a.index);
  if(a.type==='jog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
- if(a.type==='release'&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
+ if(['release','manualContact','press','manualStart','aim','jog','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
  return q;
 }
 function neededForParking(d,a){
- return ['cancel','panelReset'].includes(a.type)&&d.phase!=='reset' ||
+ return ['cancel','panelReset'].includes(a.type)&&d.phase!=='reset' || a.type==='manualRelease'&&isManualPhase(d.phase) ||
   a.type==='mount'&&d.mounted&&d.phase==='reset' ||
   a.type==='power'&&d.mounted&&!d.power&&d.phase==='reset';
 }
@@ -63,7 +64,7 @@ function lastFiniteClock(events,epoch){
  return 0;
 }
 function assessment(r,a,d){
- return r.state.result&&r.state.result!==d.result&&['trial','release'].includes(a.type)?{assessment:{kind:'simulated',
+ return r.state.result&&r.state.result!==d.result&&['trial','release','manualContact'].includes(a.type)?{assessment:{kind:'simulated',
    gapUm:r.state.result.gapUm,issues:r.state.result.issues.map(x=>x.code)}}:{};
 }
 function eventFor(d,r,a,epoch){
@@ -72,7 +73,7 @@ function eventFor(d,r,a,epoch){
    revisionAfter:r.state.assembly.revision,notice:String(r.notice??'').slice(0,500),...assessment(r,a,d)};
 }
 function safeReset(d){
- return {...d,assembly:cancelBond(d.assembly),phase:'reset',panel:{...panelOf(d),channel:d.phase==='reset'?panelOf(d).channel:0},searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
+ return {...d,assembly:cancelBond(d.assembly),phase:'reset',panel:{...panelOf(d),channel:d.phase==='reset'?panelOf(d).channel:0},manualDemand:0,manualReadyAt:0,stageEnvelope:pointEnvelope(d.offset),searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
   lastContact:false,result:null,receipt:d.assembly.bonds.at(-1)??null};
 }
 function recoveryFor(d,epoch){
@@ -103,7 +104,7 @@ export function snapshotSession(session){
    operations:d.assembly.bonds.map(stableSettings),
    orientationWitnesses:copy(d.witnesses),
    setup:{power:d.power,mounted:d.mounted,ids:[...d.ids],turnDeg:d.turnDeg,offset:[...d.offset],
-     apex:d.apex,phase:d.phase,panel:panelSnapshot(d)},
+     apex:d.apex,phase:d.phase,panel:panelSnapshot(d),manualDemand:d.manualDemand??0},
    events:copy(session.events)};
 }
 
@@ -133,6 +134,13 @@ function readEvents(events,d,finalRevision){
    const r=run(device,a);
    requireThat(i<MAX_EVENTS-RESERVE||r.ok,'Rejected parking action consumed reserved capacity.');
    expected=eventFor(device,r,a,e.epoch);device=r.state;
+   // Earlier candidate v2 histories can contain these exact truthful at-the-
+   // time mode notices. Accept only this narrowly identified wording drift;
+   // all state, payload, outcome, revision and assessment checks remain.
+   if(a.type==='press'&&expected.notice==='Manual Z mode is selected. Use the progressive Manual Z control, not Semi Auto.'&&
+      e.notice==='Manual Z mode is selected. Actual progressive contact is not yet modeled.')expected.notice=e.notice;
+   if(a.type==='manualMode'&&expected.notice==='Manual Z mode selected. Use the progressive side button; Semi Auto is disabled.'&&
+      e.notice==='Manual Z mode selected. Progressive contact is not yet modeled; Semi Auto is disabled.')expected.notice=e.notice;
   }
   if(e.epoch>epoch&&e.action==='recovery-cancel')lastNow=0;
   epoch=e.epoch;
@@ -180,17 +188,19 @@ export function restoreSession(saved){
  requireThat(q&&typeof q.power==='boolean'&&typeof q.mounted==='boolean'&&idsValid(q.ids,d)&&
   finite(q.turnDeg,0,359.999999999999999)&&Array.isArray(q.offset)&&q.offset.length===2&&
   q.offset.every(v=>finite(v,-7000,7000))&&finite(q.apex,70,400)&&
-  ['reset','search1','search2','loop'].includes(q.phase),'Invalid restored setup.');
+  (['reset','search1','search2','loop'].includes(q.phase)||isManualPhase(q.phase))&&
+  (q.manualDemand===undefined||finite(q.manualDemand,0,1)),'Invalid restored setup.');
  // Version 2 previously stored only the fixed two-pad Semi Auto panel.
  // Normalize those snapshots from their own phase; new program fields must
  // be explicitly valid and must exactly follow the recorded control events.
- const panel=q.panel===undefined?defaultPanel(q.phase):q.panel;
- requireThat(panel&&['semi','manual'].includes(panel.mode)&&[0,1].includes(panel.channel)&&
-  Array.isArray(panel.searchUm)&&panel.searchUm.length===2&&panel.searchUm.every(v=>Number.isInteger(v)&&v>=75&&v<=100&&(v-75)%5===0)&&
+ const panel=q.panel===undefined?defaultPanel(q.phase):q.panel&&{...q.panel,stitchCount:q.panel.stitchCount===undefined?0:q.panel.stitchCount,stitchPending:q.panel.stitchPending===undefined?false:q.panel.stitchPending};
+ requireThat(panel&&['semi','manual'].includes(panel.mode)&&Number.isSafeInteger(panel.stitchCount)&&panel.stitchCount>=0&&panel.stitchCount<=4&&
+  typeof panel.stitchPending==='boolean'&&Number.isSafeInteger(panel.channel)&&panel.channel>=0&&panel.channel<2+panel.stitchCount&&
+  Array.isArray(panel.searchUm)&&panel.searchUm.length===2+panel.stitchCount&&panel.searchUm.every(v=>Number.isInteger(v)&&v>=75&&v<=100&&(v-75)%5===0)&&
   ['resetHigh','light','clampOpen'].every(k=>typeof panel[k]==='boolean'),'Invalid restored virtual program settings.');
  const replay=readEvents(saved.events,d,saved.revision);
  const rd=replay.device;
- const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase,panel:panelSnapshot(x)});
+ const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase,panel:panelSnapshot(x),manualDemand:x.manualDemand??0});
  requireThat(JSON.stringify(setupOf(rd))===JSON.stringify(setupOf({...q,panel})),
   'Restored setup does not follow the saved control events.');
  requireThat(JSON.stringify(exportAssembly(rd.assembly))===JSON.stringify(exportAssembly(assembly))&&
@@ -234,12 +244,12 @@ export async function acquireEditorLease(locks,key=STORAGE_KEY){
 // well to detect unexpected non-cooperating writes; neither archive failure
 // nor an observed stale editor may silently clear the active sample.
 export function createSessionStore(storage,key=STORAGE_KEY,canWrite=()=>true){
- let previous=null,blocked=false,initial=createSession(),notice='';
+ let previous=null,blocked=false,recoveryRaw=null,initial=createSession(),notice='';
  try{
   requireThat(storage,'Browser storage unavailable.');
   previous=storage.getItem(key);
   if(previous!==null)initial=restoreSession(JSON.parse(previous));
- }catch(e){blocked=true;notice='Saved run could not be recovered: '+e.message+'. Existing storage was not overwritten.';}
+ }catch(e){blocked=true;recoveryRaw=previous;notice='Saved run cannot be replayed by this verification revision: '+e.message+'. Existing storage was not overwritten. '+(recoveryRaw!==null?'Use Download retained raw save; no saved workpiece is loaded.':'Inspection only.');}
  const stored=()=>storage?.getItem(key)??null;
  function write(next){
   try{
@@ -287,7 +297,7 @@ export function createSessionStore(storage,key=STORAGE_KEY,canWrite=()=>true){
   requireThat(archives().some(row=>row.id===id),'Choose a recorded run.');
   const raw=storage.getItem(id);return snapshotSession(restoreSession(JSON.parse(raw)));
  }
- return {initial,notice,write,replace,archives,archive,isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
+ return {initial,notice,recoveryBlocked:recoveryRaw!==null,recoveryRaw:()=>recoveryRaw,write,replace,archives,archive,isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
 }
 
 // The view adopts a new accepted physical state only after durable commit.

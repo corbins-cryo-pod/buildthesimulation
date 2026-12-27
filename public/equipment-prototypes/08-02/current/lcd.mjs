@@ -11,10 +11,11 @@ const row=text=>String(text).toUpperCase().slice(0,LCD_COLUMNS).padEnd(LCD_COLUM
 export function lcdRows(s){
  if(!s.power)return Array.from({length:LCD_ROWS},()=>row(''));
  const panel=panelOf(s),channel='B'+(activeChannel(s)+1),mode=panel.mode==='manual'?'MANUAL Z':'SEMI AUTO';
- const phase={reset:'RESET '+(panel.resetHigh?'HIGH':'LOW'),search1:'SEARCH1',loop:'LOOP',search2:'SEARCH2'}[s.phase]??'UNKNOWN';
+ const phase={reset:'RESET '+(panel.resetHigh?'HIGH':'LOW'),search1:'SEARCH1',loop:'LOOP',search2:'SEARCH2',manualApproach1:'MANUAL 1',manualApproach2:'MANUAL 2',manualContact1:'TOUCH 1',manualContact2:'TOUCH 2'}[s.phase]??'UNKNOWN';
+ const bottom=panel.stitchPending?'STITCH? ENTER OR ESC':panel.stitchCount?'STITCH '+panel.stitchCount+'  NO RUN':phase.padEnd(10,' ')+' R'+String(s.assembly.revision).slice(-8);
  const setting=(name,value)=>name+' '+String(value).padStart(8,' ')+' UM';
  return [row(channel+'  '+mode+'  SIM'),row(setting('SEARCH',searchHeight(s))),
-   row(setting('LOOP  ',s.apex)),row(phase.padEnd(10,' ')+' R'+String(s.assembly.revision).slice(-8))];
+   row(setting('LOOP  ',s.apex)),row(bottom)];
 }
 export function lcdDisplay(T,parent){
  if(!parent?.isObject3D)throw Error('Missing 4523D Digital Control display.');

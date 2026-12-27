@@ -1,5 +1,5 @@
 import {createExample} from './engine.mjs';
-import {pad,projected,searchHeight,panelOf,feedError,FEED_TOL_DEG} from './device.mjs';
+import {pad,projected,searchHeight,panelOf,isManualPhase,feedError,FEED_TOL_DEG} from './device.mjs';
 import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
@@ -13,10 +13,11 @@ let session=journal.initial,s=session.device,g,notice=journal.notice||lease.noti
 let storageBlocked=!!journal.notice||!lease.held();
 let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
 const profile=$('profile');
-function file(name,value){
- const href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
+function rawFile(name,raw){
+ const href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
  const a=document.createElement('a');a.href=href;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
 }
+function file(name,value){rawFile(name,JSON.stringify(value,null,2)+'\n');}
 function paintProfile(){
  const c=profile.getContext('2d'),w=profile.width,h=profile.height;
  const colors=getComputedStyle(document.documentElement);const paper=colors.getPropertyValue('--scene-panel').trim()||'#232321',ink=colors.getPropertyValue('--scene-text').trim()||'#eee5d5';
@@ -60,13 +61,17 @@ function paint(){
  const I=s.assembly.input;
  $('power').setAttribute('aria-pressed',String(s.power));$('mount').setAttribute('aria-pressed',String(s.mounted));
  $('mount').textContent=s.mounted?'Remove coupon':'Seat coupon';
- $('sample').textContent=I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
- $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad'}[s.phase];
- $('semi').textContent=s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
+ $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
+ $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad',manualApproach1:'Manual Z · first progressive descent',manualApproach2:'Manual Z · second progressive descent',manualContact1:'Manual Z · first contact held; back off to loop',manualContact2:'Manual Z · accepted second contact held; back off to reset'}[s.phase];
+ $('semi').textContent=panelOf(s).mode==='manual'?'Semi Auto disabled in MANUAL mode':s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
+ const manual=isManualPhase(s.phase);$('manual-controls').hidden=panelOf(s).mode!=='manual';
+ $('manual-start').disabled=manual;$('manual-pressure').disabled=!manual;$('manual-pressure').value=Math.round((s.manualDemand??0)*100);
+ $('manual-return').disabled=!manual;$('manual-pressure-value').textContent=Math.round((s.manualDemand??0)*100)+'%';
  $('status').textContent=notice;$('status').classList.toggle('error',!ok);
  $('persistence').textContent=persistence;
  $('run-count').textContent=session.events.length+' recorded control outcomes';
- $('export').disabled=s.assembly.bonds.length===0;
+ $('export').disabled=journal.recoveryBlocked||s.assembly.bonds.length===0;
+ $('run-export').disabled=journal.recoveryBlocked;$('raw-recovery-export').hidden=!journal.recoveryBlocked;
  $('apex').value=s.apex;$('turn').value=s.turnDeg;
  const f=feedError(s);
  $('feed').textContent=Math.abs(f)<=FEED_TOL_DEG?'Feed alignment: ready':'Feed alignment: '+Math.abs(f).toFixed(0)+'° off; rotate the ordered pads.';
@@ -89,7 +94,9 @@ function act(a){
  if(a.type==='unsupported'){notice=a.notice||'This physical control is identified but not yet modeled.';ok=false;paint();return false;}
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
- const r=applyDurably(session,{...a,now:performance.now(),poseReady:a.type==='release'?g.motionReady(s):undefined},journal);
+ const poseReady=a.type==='release'?g.motionReady(s):a.type==='manualContact'?g.manualContactReady(s):
+  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):['aim','jog'].includes(a.type)?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
+ const r=applyDurably(session,{...a,now:performance.now(),poseReady},journal);
  session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
  storageBlocked=r.blocked;paint();return ok;
 }
@@ -104,6 +111,9 @@ function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'E
 B('load-example',()=>replace(createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)})));
 for(const [i,k] of ['aim-a','aim-b'].entries())B(k,()=>act({type:'aim',index:i}));
 B('semi',()=>act({type:s.phase.startsWith('search')?'release':'press'}));
+B('manual-start',()=>g?.accessibleManualStart());
+$('manual-pressure').oninput=e=>g?.accessibleManualMove(e.target.valueAsNumber/100);
+B('manual-return',()=>g?.accessibleManualRelease());
 for(const b of document.querySelectorAll('[data-jog]'))b.onclick=()=>act({type:'jog',step:b.dataset.jog.split(',').map(Number)});
 B('rotate90',()=>act({type:'rotate90'}));
 $('turn').onchange=e=>act({type:'rotate',value:e.target.valueAsNumber});
@@ -116,7 +126,8 @@ $('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;
  catch(e){notice='Pad map not loaded: '+e.message;ok=false;paint();}finally{e.target.value='';}
 };
 B('export',()=>file('08-02-wedge-assembly.json',assemblyReceipt(session)));
-B('run-export',()=>file('08-02-workpiece-run.json',snapshotSession(session)));
+B('run-export',()=>{if(!journal.recoveryBlocked)file('08-02-workpiece-run.json',snapshotSession(session));});
+B('raw-recovery-export',()=>{const raw=journal.recoveryRaw();if(raw!==null)rawFile('08-02-retained-original.json',raw);});
 B('archive-export',()=>{try{file('08-02-archived-run.json',journal.archive($('archives').value));}catch(e){notice=e.message;ok=false;paint();}});
 refreshArchive();
 for(let channel=1;channel<=64;channel++)$('compat-channel').append(new Option('Channel '+channel,String(channel)));
@@ -149,7 +160,8 @@ paint();
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  window.wedgeControlPoint=type=>g.controlPoint(type);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt),now:performance.now(),revision:s.assembly.revision,apex:s.apex,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:s.assembly.input.sampleId,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,manualDemand:s.manualDemand??0,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

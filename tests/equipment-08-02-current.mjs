@@ -10,8 +10,9 @@ import {lcdRows,LCD_COLUMNS,LCD_ROWS} from '../public/equipment-prototypes/08-02
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
 import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
-import {run,state,panelOf,searchHeight,resetHeight} from '../public/equipment-prototypes/08-02/current/device.mjs';
+import {run,state,panelOf,searchHeight,resetHeight,manualHeight} from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {RIGHT_PANEL_ROLES} from '../public/equipment-prototypes/08-02/current/right-panel.mjs';
+import {sweptPivotObstruction,pivotForwardUm,pointEnvelope,extendEnvelope} from '../public/equipment-prototypes/08-02/current/pivot-clearance.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
 import {embeddedModel,detailedModel,requiredSourceNode,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 
@@ -310,6 +311,11 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
   return new Raycaster(start,direction);
  };
  const drag=native.beginMouseDrag(rayAt(0,0),[0,0]);assert.ok(drag);
+ const button=root.worldToLocal(native.physicalControl('manualZ').getWorldPosition(new Vector3()));
+ const thumbRay=dx=>{const v=button.clone().add(new Vector3(dx,.04,0)),end=v.clone().add(new Vector3(0,-1,0));const begin=root.localToWorld(v);return new Raycaster(begin,root.localToWorld(end).sub(begin).normalize());};
+ const thumb=native.beginManualDrag(thumbRay(0));assert.ok(thumb);
+ assert.equal(native.manualDragDemand(thumbRay(.0144),thumb),.8);assert.equal(native.manualDragDemand(thumbRay(.018),thumb),1);
+ assert.equal(native.manualDragDemand(thumbRay(-.01),thumb),0);
  const delta=native.mouseDragStep(rayAt(.0006,-.0012),drag,[0,0]);assert.deepEqual(delta,[100,200]);
  const s0=state(),s1={...s0,offset:delta};native.advance(s0,0);root.updateWorldMatrix(true,true);
  const o0=root.worldToLocal(native.parts.origin.getWorldPosition(new Vector3())),m0=root.worldToLocal(mm.getWorldPosition(new Vector3()));
@@ -438,7 +444,7 @@ test('per-channel Search keys, actual settle guard, and replay without changing 
  assert.throws(()=>restoreSession(bad),/setup does not follow/);
 });
 test('held search cannot be lowered into an authored nearby keepout',()=>{
- const input={...createExample(),sampleId:'search-height-guard',keepouts:[{id:'close-block',minUm:[40,-20],maxUm:[60,20],topUm:87}]};
+ const input={...createExample(),sampleId:'search-height-guard',keepouts:[{id:'close-block',minUm:[40,-20],maxUm:[60,20],topUm:65}]};
  const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});go('press');
  assert.equal(searchHeight(q.current.device),90);
  go('searchDelta',{deltaUm:-5},false);assert.equal(searchHeight(q.current.device),90);assert.equal(q.current.device.phase,'search1');
@@ -447,7 +453,7 @@ test('held search cannot be lowered into an authored nearby keepout',()=>{
 test('Manual selection and wire-loading clamp cannot alias Semi Auto; reset/lighting settings persist',()=>{
  const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});
  go('manualMode');assert.equal(panelOf(q.current.device).mode,'manual');
- assert.equal(go('press',{},false).notice,'Manual Z mode is selected. Actual progressive contact is not yet modeled.');
+ assert.equal(go('press',{},false).notice,'Manual Z mode is selected. Use the progressive Manual Z control, not Semi Auto.');
  assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.pending,null);
  go('manualMode');go('loadClamp');assert.equal(panelOf(q.current.device).clampOpen,true);
  go('press',{},false);assert.equal(q.current.device.phase,'reset');go('loadClamp');
@@ -483,8 +489,118 @@ test('production GLTFLoader validates exact authored LCD name after sanitization
   }});
   const lcd=requiredSourceNode(scene,'20 x 4 LCD glass');
   assert.equal(lcd.name,'20_x_4_LCD_glass');assert.equal(lcd.userData.name,'20 x 4 LCD glass');
-  const native=createNativeRig(THost,scene);native.advance(completed().device,0);native.dispose();
+  const native=createNativeRig(THost,scene);const manualNeutral=native.parts.manual.position.x;
+  const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});go('manualMode');go('manualStart');go('manualMove',{value:1});
+  assert.equal(native.manualContactReady(q.current.device),false);
+  const bad={...q.current.device,offset:[q.current.device.offset[0]+80,q.current.device.offset[1]]};
+  native.advance(bad,0);native.advance(bad,2000);assert.equal(native.manualContactReady(bad),false,'Settled head alone cannot substitute for actual rendered pad alignment');
+  native.advance(q.current.device,4000);native.advance(q.current.device,6000);
+  assert.equal(native.manualContactReady(q.current.device),true,'Actual loaded tool tip must physically intersect selected first pad before contact');
+  go('manualContact',{poseReady:native.manualContactReady(q.current.device)});go('manualRelease');go('aim',{index:1});go('manualStart');go('manualMove',{value:1});
+  native.advance(q.current.device,8000);native.advance(q.current.device,10000);
+  assert.equal(native.manualContactReady(q.current.device),true,'Actual loaded tool tip must physically intersect selected second pad');
+  go('manualContact',{poseReady:native.manualContactReady(q.current.device)});assert.equal(q.current.device.assembly.revision,1);go('manualRelease');
+  native.dispose();assert.equal(native.parts.manual.position.x,manualNeutral);
   const duplicate=lcd.clone();scene.add(duplicate);
   assert.throws(()=>requiredSourceNode(scene,'20 x 4 LCD glass'),/Ambiguous/);
  }finally{hooks.deregister();}
+});
+
+test('progressive Manual Z records contact only under continued held demand and actual pose gate; release alone never bonds',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});go('manualMode');
+ go('manualStart');go('manualMove',{value:.6});go('manualRelease');
+ assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.pending,null);
+ go('manualStart');go('manualMove',{value:.8});
+ assert.ok(Math.abs(manualHeight(q.current.device)-90)<1e-8);
+ go('manualContact',{poseReady:true},false);assert.equal(q.current.device.phase,'manualApproach1');
+ go('manualMove',{value:1});go('manualContact',{poseReady:true},false,1);
+ go('manualContact',{poseReady:false},false);
+ go('manualContact',{poseReady:true});
+ assert.equal(q.current.device.phase,'manualContact1');assert.equal(q.current.device.assembly.revision,0);assert.ok(q.current.device.assembly.pending);
+ go('manualMove',{value:.5});go('manualMove',{value:.6},false);
+ go('manualRelease');assert.equal(q.current.device.phase,'loop');assert.ok(q.current.device.assembly.pending);
+ go('aim',{index:1});go('manualStart');go('manualMove',{value:.7});go('manualRelease');
+ assert.equal(q.current.device.phase,'loop');assert.ok(q.current.device.assembly.pending);
+ go('manualStart');go('manualMove',{value:1});go('manualContact',{poseReady:true});
+ assert.equal(q.current.device.phase,'manualContact2');assert.equal(q.current.device.assembly.revision,1);
+ const accepted=assemblyReceipt(q.current);
+ go('manualContact',{poseReady:true},false);
+ const recovered=restoreSession(snapshotSession(q.current));assert.equal(recovered.device.phase,'reset');
+ assert.deepEqual(assemblyReceipt(recovered),accepted);
+ go('cancel');assert.equal(q.current.device.phase,'reset');assert.deepEqual(assemblyReceipt(q.current),accepted);
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+});
+test('negative progressive Manual Z ribbon cannot create an edge; confirmed stitch schedule cannot be misrepresented as execution',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('height',{value:120});go('manualMode');
+ go('aim',{index:0});go('manualStart');go('manualMove',{value:1});go('manualContact',{poseReady:true});go('manualRelease');
+ go('aim',{index:1});go('manualStart');go('manualMove',{value:1});go('manualContact',{poseReady:true},false);
+ assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.revision,0);
+ go('manualMode');go('stitchRequest',{},false);go('channelStep',{delta:1});go('searchDelta',{deltaUm:-5});
+ go('stitchRequest');assert.equal(panelOf(q.current.device).stitchPending,true);assert.equal(panelOf(q.current.device).stitchCount,0);
+ go('stitchEscape');assert.equal(panelOf(q.current.device).stitchPending,false);
+ for(let i=1;i<=4;i++){go('stitchRequest');go('stitchConfirm');assert.equal(panelOf(q.current.device).stitchCount,i);assert.equal(panelOf(q.current.device).channel,i+1);assert.equal(panelOf(q.current.device).searchUm.at(-1),85);}
+ go('stitchRequest',{},false);
+ go('press',{},false);go('manualMode');go('manualStart',{},false);
+ assert.equal(q.current.device.assembly.revision,0);
+ const a=snapshotSession(q.current),restored=restoreSession(a);assert.equal(panelOf(restored.device).stitchCount,4);
+ for(let i=4;i>0;i--)go('stitchEscape');
+ assert.deepEqual(panelOf(q.current.device).searchUm,[90,85]);assert.equal(panelOf(q.current.device).stitchCount,0);
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+});
+test('older mode-guard notices are retained exactly in deterministic v2 replay',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('manualMode');go('press',{},false);
+ const old=snapshotSession(q.current);delete old.setup.manualDemand;delete old.setup.panel.stitchCount;delete old.setup.panel.stitchPending;
+ old.events.find(e=>e.action==='manualMode').notice='Manual Z mode selected. Progressive contact is not yet modeled; Semi Auto is disabled.';
+ old.events.find(e=>e.action==='press').notice='Manual Z mode is selected. Actual progressive contact is not yet modeled.';
+ const recovered=restoreSession(old);assert.equal(panelOf(recovered.device).mode,'manual');assert.equal(recovered.device.assembly.revision,0);
+ assert.deepEqual(recovered.events,old.events);
+});
+test('old exact-touch/nearby clearance is not accepted by stricter authored rotary envelope',()=>{
+ const input={...createExample(),sampleId:'search-touch-guard',keepouts:[{id:'close-block',minUm:[40,-20],maxUm:[60,20],topUm:85}]};
+ const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});go('press',{},false);
+ assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.revision,0);
+});
+
+test('actual authored rotary pivot sweep rejects endpoint-clear approach and its reverse lift',()=>{
+ const input={...createExample(),sampleId:'pivot-sweep-qa',keepouts:[{id:'arc-block',minUm:[-210,-30],maxUm:[-110,30],topUm:500}]};
+ assert.ok(Math.abs(pivotForwardUm(500)-204.841)<1);assert.equal(pivotForwardUm(0),0);
+ const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});
+ const a=sweptPivotObstruction(q.current.device,90,6600),b=sweptPivotObstruction(q.current.device,6600,90);
+ assert.equal(a.id,'arc-block');assert.deepEqual(b,a);
+ go('press',{},false);assert.equal(q.current.device.phase,'reset');
+ go('manualMode');go('manualStart');go('manualMove',{value:.3});go('manualMove',{value:.8},false);
+ assert.equal(q.current.device.manualDemand,.3);assert.equal(q.current.device.assembly.pending,null);
+ go('manualRelease');assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.revision,0);
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+});
+test('touchdown sweep from an admitted search rejects before physical contact; no tentative connection',()=>{
+ const input={...createExample(),sampleId:'touchdown-barrier',keepouts:[{id:'small-barrier',minUm:[-40,-20],maxUm:[-20,20],topUm:40}]};
+ const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});go('press');
+ const r=go('release',{poseReady:true},false);assert.match(r.notice,/rotary touchdown/i);
+ assert.equal(q.current.device.phase,'reset');assert.equal(q.current.device.assembly.pending,null);assert.equal(q.current.device.assembly.revision,0);
+});
+test('low loop stage movement must clear all possible in-flight targets and safe parking corridor',()=>{
+ const input={...createExample(),sampleId:'loop-stage-arc',keepouts:[{id:'mid-height',minUm:[220,-30],maxUm:[290,30],topUm:450}]};
+ const q={current:createSession(input)},go=control(q);go('power');go('mount');go('aim',{index:0});go('press');go('release');
+ assert.equal(q.current.device.phase,'loop');const previous=q.current.device.offset;
+ go('aim',{index:1},false);assert.deepEqual(q.current.device.offset,previous);assert.ok(q.current.device.assembly.pending);
+ const envelope=extendEnvelope(pointEnvelope(previous),[previous[0],previous[1]-500]);
+ assert.ok(sweptPivotObstruction(q.current.device,410,6600,envelope));
+ go('cancel');assert.equal(q.current.device.assembly.revision,0);
+});
+test('new actual stage/head-ready witness blocks an unverified browser lowering or jog',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('mount');go('aim',{index:0});
+ go('press',{poseReady:false},false);assert.equal(q.current.device.phase,'reset');
+ go('press',{poseReady:true});go('jog',{step:[10,0],poseReady:false},false);assert.equal(q.current.device.phase,'search1');go('cancel');
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+});
+test('old exact-touch save that fails stricter replay is retained byte-exact and explicitly recoverable',()=>{
+ const raw=readFileSync(new URL('./fixtures/equipment-08-02-legacy-touch-v2.json',import.meta.url),'utf8'),old=JSON.parse(raw);
+ assert.equal(old.sampleId,'old-exact-touch');
+ assert.throws(()=>restoreSession(old));
+ const storage=mem();storage.setItem(STORAGE_KEY,raw);
+ const journal=createSessionStore(storage);
+ assert.equal(journal.recoveryBlocked,true);assert.equal(journal.recoveryRaw(),raw);
+ assert.match(journal.notice,/Download retained raw save/);assert.equal(journal.write(journal.initial).ok,false);
+ assert.equal(storage.getItem(STORAGE_KEY),raw);
 });

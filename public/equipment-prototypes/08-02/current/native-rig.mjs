@@ -50,7 +50,7 @@ export function createNativeRig(T,root){
  validateMetricRoot(root);
  const part=name=>{const o=root.getObjectByName(name);if(!o)throw Error('Missing physical control '+name);return o;};
  const loopPlus=part('Key_LOOP_PLUS'),loopMinus=part('Key_LOOP_MINUS'),lcdParent=part('Digital_Control');
- const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL');
+ const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL'),enterKey=part('Key_ENTER'),escapeKey=part('Key_ESC');
  const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger'),right=part('Temperature_Panel'),lampMount=part('Spotlight');
  const mechanism=bindMechanism(root);
  const {origin,semi,mouse,power}=mechanism.parts;
@@ -84,6 +84,10 @@ export function createNativeRig(T,root){
  registerAction(keyUp,{type:'channelStep',delta:-1,surface:keyUp.name});
  registerAction(keyDown,{type:'channelStep',delta:1,surface:keyDown.name});
  registerAction(modeKey,{type:'manualMode',surface:modeKey.name});
+ registerAction(manual,{type:'manualZ',surface:manual.name});
+ registerAction(stitch,{type:'stitchRequest',surface:stitch.name});
+ registerAction(enterKey,{type:'stitchConfirm',surface:enterKey.name});
+ registerAction(escapeKey,{type:'stitchEscape',surface:escapeKey.name});
  const rightControls=rightPanel(T,right,registerAction);
  const manualLed=new T.Mesh(new T.CircleGeometry(.0009,16),new T.MeshBasicMaterial({color:0x303a2e,toneMapped:false}));
  manualLed.name='Virtual MANUAL mode indicator';manualLed.rotation.x=-Math.PI/2;manualLed.position.set(.008,.0012,.0035);modeKey.add(manualLed);
@@ -100,26 +104,24 @@ export function createNativeRig(T,root){
  // Identified but not yet modeled actions must not fall through to a
  // function on an enclosing mesh (e.g. Stitch or Manual Z -> mouse drag).
  const unsupported=(o,message)=>{if(o)registerAction(o,{type:'unsupported',surface:o.name,notice:message});};
- unsupported(stitch,'STITCH programs extra bond channels and requires ENTER. This two-contact fixture does not yet model stitch schedules.');
- unsupported(manual,'MANUAL Z is a progressive head control. This fixture currently models Semi Auto only.');
- const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,keyUp,keyDown,modeKey]);
+ const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,keyUp,keyDown,modeKey,enterKey,escapeKey]);
  root.traverse(o=>{
   if(o.name.startsWith('Key_')&&!supportedKeys.has(o)&&!o.name.includes(' • '))
-   unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, two-channel screen navigation and mode selection are supported.');
+   unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, channel navigation, Stitch confirmation/escape and mode selection are supported.');
  });
  for(const [name,notice] of [['Tool_Lifter','Tool-lifter movement is identified but not yet modeled.'],['Focus_Knob_L','Physical optical focus is identified but not calibrated or modeled.'],['Focus_Knob_R','Physical optical focus is identified but not calibrated or modeled.'],['Gross_Workholder','The gross slide is identified but not yet modeled. Use supported fine movement.']])
   unsupported(root.getObjectByName(name),notice);
  // Artificially small visual key travel is not an OEM displacement spec.
  // Each physical press has its own transient animation and never modifies
  // the underlying saved operation. Both rejected and accepted presses move.
- const keyPose=new Map([...supportedKeys].map(node=>[node,{y:node.position.y,until:0}]));
+ const keyPose=new Map([...supportedKeys,stitch].map(node=>[node,{y:node.position.y,until:0}]));
  function pulseSurface(action,now){
   if(!Number.isFinite(now)||!action?.surface)return;
   for(const [node,p] of keyPose)if(node.name===action.surface)p.until=now+160;
   rightControls.pulse(action,now);
  }
  const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,searchPlus,searchMinus,
-  keyUp,keyDown,mode:modeKey,stitch,manualZ:manual})[type]??rightControls.get(type);
+  keyUp,keyDown,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual})[type]??rightControls.get(type);
  function pick(ray,occluders=[]){
   if(disposed)return null;
   validateMetricRoot(root);
@@ -142,6 +144,27 @@ export function createNativeRig(T,root){
   validateMetricRoot(root);
   inverse.copy(root.matrixWorld).invert();
   return ray.ray.clone().applyMatrix4(inverse);
+ }
+ // Desktop input represents progressive thumb pressure as a normalized
+ // machine-local drag toward the Multi Mouse body. The 18 mm input span
+ // and 2.8 mm rendered button movement are teaching mappings, not an OEM
+ // measurement. A controller can supply normalized analog pressure instead.
+ function beginManualDrag(ray){
+  if(disposed)return null;
+  const local=localRay(ray),center=manual.getWorldPosition(mouseLocal).applyMatrix4(inverse);
+  const plane=new T.Plane(new T.Vector3(0,1,0),-center.y),start=local.intersectPlane(plane,new T.Vector3());
+  return start?{plane,startX:start.x,startZ:start.z}:null;
+ }
+ // Non-mutating projection of input travel, used by actual browser ray
+ // tests. Operator events still go through real pointer capture and drag.
+ function manualDragTarget(ray,demand){
+  const start=beginManualDrag(ray);if(!start||!Number.isFinite(demand)||demand<0||demand>1)return null;
+  return root.localToWorld(new T.Vector3(start.startX+.018*demand,-start.plane.constant,start.startZ));
+ }
+ function manualDragDemand(ray,drag){
+  if(disposed||!drag)return null;
+  const point=localRay(ray).intersectPlane(drag.plane,new T.Vector3());
+  return point?Math.round(Math.max(0,Math.min(1,(point.x-drag.startX)/.018))*20)/20:null;
  }
  function beginMouseDrag(ray,offset){
   if(disposed||!Array.isArray(offset)||offset.length!==2||offset.some(x=>!Number.isFinite(x)))return null;
@@ -204,5 +227,5 @@ export function createNativeRig(T,root){
   // Donor mesh/material or externally registered controls are host-owned.
  }
  activeRoots.add(root);
- return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,advance,motionReady:mechanism.motionReady,dispose};
+ return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,advance,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
 }

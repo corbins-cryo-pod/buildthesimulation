@@ -11,6 +11,7 @@ on:
       - 'public/styles/theme.css'
       - 'scripts/equipment-models/08-02/**'
       - 'tests/equipment-08-02-*.mjs'
+      - 'tests/fixtures/equipment-08-02-*.json'
       - '.github/workflows/equipment-08-02-browser.yml'
   push:
     branches: [main, equipment/rebuild-08-02-reference]
@@ -24,6 +25,7 @@ on:
       - 'public/styles/theme.css'
       - 'scripts/equipment-models/08-02/**'
       - 'tests/equipment-08-02-*.mjs'
+      - 'tests/fixtures/equipment-08-02-*.json'
       - '.github/workflows/equipment-08-02-browser.yml'
   workflow_dispatch:
 permissions:
@@ -57,15 +59,19 @@ jobs:
           test -x "$chrome"
           "$chrome" --version
           echo "WORKSHOP_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
       - name: Verify station through its built entry point
         env:
           BTS_PUBLIC: ${{ github.workspace }}/dist
           BTS_QA_OUT: ${{ runner.temp }}
+          BTS_HEADFUL: '1'
         shell: bash
         run: |
           set -o pipefail
           mkdir -p "$BTS_QA_OUT/bts-08-02-browser"
-          python scripts/equipment-models/08-02/test-browser.py 2>&1 | tee "$BTS_QA_OUT/bts-08-02-browser/browser.log"
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-browser.py 2>&1 | tee "$BTS_QA_OUT/bts-08-02-browser/browser.log"
       - name: Preserve station browser verification artifacts
         if: always()
         uses: actions/upload-artifact@v4

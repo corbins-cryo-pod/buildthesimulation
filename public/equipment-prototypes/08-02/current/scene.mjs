@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {detailedModel} from './model-asset.mjs';
 import {createNativeRig} from './native-rig.mjs';
+import {isManualPhase,isManualApproach} from './device.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
@@ -37,6 +38,7 @@ export async function buildScene(host,get,act,profile){
   plateWriters.push(()=>write(last));write(text);return [o,write];
  }
  const board=new T.Group();board.position.set(-.55,1.38,.12);board.rotation.y=.20;scene.add(board);
+ plate('PRACTICE CONTROLS · ALTERNATES',.39,.042,board,0,.19,0);
  const [statusPlate,updateStatus]=plate('',.39,.074,board,0,.12,0);
  const p3=new T.Mesh(new T.PlaneGeometry(.38,.132),new T.MeshBasicMaterial({map:plan,side:T.DoubleSide,toneMapped:false}));p3.position.set(0,-.26,0);board.add(p3);
  const controls=[
@@ -47,7 +49,6 @@ export async function buildScene(host,get,act,profile){
  ];
  controls.forEach(([label,a],i)=>{const [o]=plate(label,.187,.046,board, i%2?.097:-.097,.04-.05*Math.floor(i/2),0);machine.registerAction(o,a);panelHandles.push(o);});
  window.addEventListener('bts:themechange',()=>plateWriters.forEach(write=>write()));document.fonts?.ready.then(()=>plateWriters.forEach(write=>write()));
- const [back]=plate('SEMI AUTO',.085,.024,bts,.28,.144,.32);machine.registerAction(back,{type:'gesture'});panelHandles.push(back);
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
  const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
@@ -60,7 +61,26 @@ export async function buildScene(host,get,act,profile){
  };
  new ResizeObserver(resize).observe(host);resize();view('front');
  const pick=()=>machine.pick(ray,[board,bench]);
- let seen=null,drag=null;
+ let seen=null,drag=null,manualInput=null;
+ function startManual(input){
+  if(manualInput||seen!==null)return false;
+  if(!act({type:'manualStart'}))return false;
+  manualInput={...input,requested:0,contactAttempted:false};return true;
+ }
+ function changeManual(value){
+  if(!manualInput||!isManualPhase(get().phase)||!Number.isFinite(value))return false;
+  value=Math.round(Math.max(0,Math.min(1,value))*20)/20;
+  if(value===manualInput.requested)return false;
+  manualInput.requested=value;manualInput.contactAttempted=false;
+  return value!==get().manualDemand&&act({type:'manualMove',value});
+ }
+ function endManual(cancel=false){
+  if(!manualInput)return false;
+  const input=manualInput;manualInput=null;
+  if(input.kind==='pointer')orbit.enabled=!renderer.xr.isPresenting;
+  if(!isManualPhase(get().phase))return false;
+  return act({type:cancel?'cancel':'manualRelease'});
+ }
  function worldPoint(o){
   camera.updateMatrixWorld(true);const p=o.getWorldPosition(new T.Vector3()).project(camera),b=renderer.domElement.getBoundingClientRect();
   return {x:b.left+b.width*(1+p.x)/2,y:b.top+b.height*(1-p.y)/2};
@@ -92,28 +112,45 @@ export async function buildScene(host,get,act,profile){
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const a=renderer.domElement.getBoundingClientRect();
   p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));ray.setFromCamera(p2,camera);return pick();
  }
+ function manualPressurePoint(pt,demand){
+  if(getDesktopAction({clientX:pt.x,clientY:pt.y})?.surface!=='Manual_Z_Trigger')return null;
+  const target=machine.manualDragTarget(ray,demand);if(!target)return null;
+  const p=target.project(camera),b=renderer.domElement.getBoundingClientRect();
+  return {x:b.left+b.width*(1+p.x)/2,y:b.top+b.height*(1-p.y)/2};
+ }
  const pointer=renderer.domElement;
  pointer.addEventListener('pointerdown',e=>{
   const a=getDesktopAction(e);if(!a)return; e.stopImmediatePropagation();pointer.setPointerCapture(e.pointerId);
-  if(a.type==='gesture'){if(act({type:'press'}))seen=e.pointerId;}
-  else if(a.type==='mouseDrag'){
+  if(a.type==='gesture'){if(!manualInput&&act({type:'press'}))seen=e.pointerId;}
+  else if(a.type==='manualZ'){
+   const start=machine.beginManualDrag(ray);
+   if(start&&startManual({kind:'pointer',id:e.pointerId,start}))orbit.enabled=false;
+  }else if(a.type==='mouseDrag'){
    // Translate the real Multi Mouse along its plane; 6:1 physical ratio.
    const start=machine.beginMouseDrag(ray,get().offset);
    if(start){drag={id:e.pointerId,start};orbit.enabled=false;}
   }else{machine.pulseSurface(a,performance.now());act(a);}
  },true);
  pointer.addEventListener('pointermove',e=>{
-  if(drag?.id!==e.pointerId)return;
+  const hand=manualInput?.kind==='pointer'&&manualInput.id===e.pointerId;
+  if(!hand&&drag?.id!==e.pointerId)return;
   const a=pointer.getBoundingClientRect();p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));
   ray.setFromCamera(p2,camera);
+  if(hand){const demand=machine.manualDragDemand(ray,manualInput.start);if(demand!==null)changeManual(demand);return;}
   const step=machine.mouseDragStep(ray,drag.start,get().offset);
   if(step?.some(v=>Math.abs(v)>1e-10))act({type:'jog',step});
  });
  function releaseDrag(e){if(drag?.id===e.pointerId){drag=null;orbit.enabled=!renderer.xr.isPresenting;}}
- pointer.addEventListener('pointerup',e=>{releaseDrag(e);if(seen===e.pointerId){seen=null;act({type:'release'});}});
- pointer.addEventListener('pointercancel',e=>{releaseDrag(e);if(seen===e.pointerId){seen=null;act({type:'cancel'});}});
- pointer.addEventListener('lostpointercapture',e=>{releaseDrag(e);if(seen===e.pointerId){seen=null;act({type:'cancel'});}});
- function abortDesktop(){drag=null;orbit.enabled=!renderer.xr.isPresenting;if(seen!==null||get().phase!=='reset'){seen=null;act({type:'cancel'});}}
+ const manualPointer=e=>manualInput?.kind==='pointer'&&manualInput.id===e.pointerId;
+ pointer.addEventListener('pointerup',e=>{releaseDrag(e);if(manualPointer(e))endManual();if(seen===e.pointerId){seen=null;act({type:'release'});}});
+ pointer.addEventListener('pointercancel',e=>{releaseDrag(e);if(manualPointer(e))endManual(true);if(seen===e.pointerId){seen=null;act({type:'cancel'});}});
+ pointer.addEventListener('lostpointercapture',e=>{releaseDrag(e);if(manualPointer(e))endManual(true);if(seen===e.pointerId){seen=null;act({type:'cancel'});}});
+ function abortDesktop(){
+  if(renderer.xr.isPresenting)return;
+  drag=null;orbit.enabled=true;
+  if(manualInput)endManual(true);
+  if(seen!==null||get().phase!=='reset'){seen=null;act({type:'cancel'});}
+ }
  window.addEventListener('blur',abortDesktop);document.addEventListener('visibilitychange',()=>{if(document.hidden)abortDesktop();});
  const rig=new T.Group();rig.position.set(0,0,1.02);scene.add(rig);
  let activeSession=null,lastRef=null,xrHeld=null;const controller=new T.Vector3(),rotation=new T.Matrix4();
@@ -123,7 +160,7 @@ export async function buildScene(host,get,act,profile){
    ray.set(controller,new T.Vector3(0,0,-1).transformDirection(rotation));return pick();
   }catch{return null;}
  };
- function abortXR(){if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
+ function abortXR(){if(manualInput?.kind==='xr')endManual(true);if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
  async function enter(){
   const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
   scene.updateMatrixWorld(true);rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();orbit.enabled=false;
@@ -131,22 +168,56 @@ export async function buildScene(host,get,act,profile){
   const ref=renderer.xr.getReferenceSpace();activeSession=session;lastRef=ref;
   const live=e=>session.visibilityState==='visible'&&Array.from(session.inputSources).includes(e.inputSource);
   ref?.addEventListener('reset',abortXR);
-  session.addEventListener('selectstart',e=>{if(live(e)&&!xrHeld&&xrPick(e,ref)?.type==='gesture'&&act({type:'press'}))xrHeld=e.inputSource;});
-  session.addEventListener('select',e=>{
-   if(xrHeld===e.inputSource){if(live(e)){xrHeld=null;act({type:'release'});}else abortXR();return;}
-   if(!live(e))return;const a=xrPick(e,ref);if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'){machine.pulseSurface(a,performance.now());act(a);}
+  session.addEventListener('selectstart',e=>{
+   if(!live(e)||xrHeld||manualInput)return;
+   const a=xrPick(e,ref);
+   if(a?.type==='gesture'&&act({type:'press'}))xrHeld=e.inputSource;
+   if(a?.type==='manualZ'){
+    const analog=e.inputSource.gamepad?.buttons?.[0]?.value;
+    if(e.inputSource.hand||!Number.isFinite(analog)){act({type:'unsupported',notice:'Manual Z analog input uses a tracked XR controller trigger or desktop pressure control. Tracked-hand pressure is not yet implemented.'});return;}
+    startManual({kind:'xr',source:e.inputSource});
+   }
   });
-  session.addEventListener('selectend',e=>{if(xrHeld===e.inputSource)abortXR();});
+  session.addEventListener('select',e=>{
+   if(manualInput?.kind==='xr'&&manualInput.source===e.inputSource)return;
+   if(xrHeld===e.inputSource){if(live(e)){xrHeld=null;act({type:'release'});}else abortXR();return;}
+   if(!live(e))return;const a=xrPick(e,ref);if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'&&a.type!=='manualZ'){machine.pulseSurface(a,performance.now());act(a);}
+  });
+  session.addEventListener('selectend',e=>{
+   if(manualInput?.kind==='xr'&&manualInput.source===e.inputSource){
+    let tracked=false;try{tracked=live(e)&&!!e.frame.getPose(e.inputSource.targetRaySpace,ref);}catch{}
+    endManual(!tracked);return;
+   }
+   if(xrHeld===e.inputSource)abortXR();
+  });
   session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible')abortXR();});
-  session.addEventListener('inputsourceschange',()=>{if(xrHeld&&!Array.from(session.inputSources).includes(xrHeld))abortXR();});
+  session.addEventListener('inputsourceschange',()=>{const inputs=Array.from(session.inputSources);if(xrHeld&&!inputs.includes(xrHeld)||manualInput?.kind==='xr'&&!inputs.includes(manualInput.source))abortXR();});
   session.addEventListener('end',()=>{ref?.removeEventListener('reset',abortXR);abortXR();activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('front');},{once:true});
  }
  renderer.setAnimationLoop((t,frame)=>{
-  const s=get();if(frame&&xrHeld&&activeSession&&lastRef){try{if(!frame.getPose(xrHeld.targetRaySpace,lastRef))abortXR();}catch{abortXR();}}
-  machine.advance(s,t);if(!renderer.xr.isPresenting)orbit.update();
-  renderer.render(scene,camera);
+  if(frame&&xrHeld&&activeSession&&lastRef){try{if(!frame.getPose(xrHeld.targetRaySpace,lastRef))abortXR();}catch{abortXR();}}
+  if(manualInput?.kind==='xr'){
+   const source=manualInput.source;let tracked=false;
+   try{tracked=!!frame&&activeSession?.visibilityState==='visible'&&Array.from(activeSession.inputSources).includes(source)&&!!frame.getPose(source.targetRaySpace,lastRef);}catch{}
+   const value=source.gamepad?.buttons?.[0]?.value;
+   if(!tracked||!Number.isFinite(value))abortXR();else changeManual(value);
+  }
+  if(manualInput&&manualInput.kind!=='xr'&&document.hidden)abortDesktop();
+  let s=get();
+  if(manualInput&&!isManualPhase(s.phase)){manualInput=null;if(!renderer.xr.isPresenting)orbit.enabled=true;}
+  machine.advance(s,t);
+  // Commit only while the same deliberate input is still held at full
+  // pressure and the actual rendered tip is at the selected target. A
+  // release or lost input clears this condition before any later frame.
+  if(manualInput&&!manualInput.contactAttempted&&isManualApproach(s.phase)&&s.manualDemand===1&&
+     performance.now()>=Math.max(s.manualReadyAt,s.stageReadyAt)&&machine.manualContactReady(s)){
+   manualInput.contactAttempted=true;act({type:'manualContact'});s=get();
+  }
+  if(!renderer.xr.isPresenting)orbit.update();renderer.render(scene,camera);
  });
  const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;};
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lcdRows:machine.lcd.rows(),areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,sync,enter,audit,controlPoint,motionReady:machine.motionReady};
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,lcdRows:machine.lcd.rows(),areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ return {view,sync,enter,audit,controlPoint,manualPressurePoint,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+  accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
+  accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
 }
