@@ -5823,6 +5823,18 @@
         ]
       },
       {
+        "field": "Pixel geometry",
+        "value": "The preprint describes 1,755 small pixels and 65 large pixels on separate arrays. Each pixel pairs a central electrode with an annular return. The 40 µm pixels have 50 µm pitch. The 200 µm pixels have 250 µm pitch. The larger carbon pillar tapers from 50 ± 2 µm to 40 ± 1 µm. Its return ring is 15 µm wide.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "2025 preprint",
+            "url": "https://doi.org/10.21203/rs.3.rs-7829870/v1",
+            "locator": "Figure 1 and fabrication results"
+          }
+        ]
+      },
+      {
         "field": "Demonstrated evidence",
         "value": "Ex vivo electrophysiology in mouse and pig retina. The pig experiments tested raised carbon contacts. The study did not assess vision in implanted animals.",
         "status": "reported",
@@ -6260,6 +6272,18 @@
           {
             "title": "Experimental setup",
             "url": "https://www.biorxiv.org/content/10.64898/2026.05.15.725096v4.full.pdf#page=1"
+          }
+        ]
+      },
+      {
+        "field": "Emitter geometry",
+        "value": "Each LED measures 220 µm across the carrier and 270 µm along it. The full carrier dimensions are undisclosed.",
+        "status": "reported",
+        "sources": [
+          {
+            "title": "Journal paper",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2",
+            "locator": "Figure 1B"
           }
         ]
       },

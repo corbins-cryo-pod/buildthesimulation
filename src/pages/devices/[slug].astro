@@ -21,7 +21,7 @@ import { getDevicePhoto, getDevicePhotoReference } from "../../lib/device-photos
 import { buildDeviceCodes } from "../../lib/device-code.js";
 import NeuropixelsEngineering from "../../components/NeuropixelsEngineering.astro";
 import RegistryInstrumentPlate from "../../components/RegistryInstrumentPlate.astro";
-import { hasPlate } from "../../lib/registry-plate/records.js";
+import { hasPlate, getPlateRecord, dedicatedPoster } from "../../lib/registry-plate/records.js";
 import { AXIS, resolveFacets } from "../../lib/device-facets.js";
 import { registryEvidence } from "../../lib/device-evidence-index";
 import DevicePhotoGallery from "../../components/DevicePhotoGallery.astro";
@@ -57,6 +57,8 @@ const placement = evidence?.claims?.find(c => /^(Target tissue|Anatomical placem
 const facets = resolveFacets(entry.data);
 const target = facets.axis.map(value => AXIS.find(([key]) => key === value)?.[1]).filter(value => value && value !== 'Other').join(' / ');
 const photo = getDevicePhoto(entry.data.device_id);
+const plate = getPlateRecord(entry.data.device_id);
+const illustration = !photo && !isParkinsons && dedicatedPoster(entry.data.device_id);
 const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
@@ -96,6 +98,17 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
 
     {isParkinsons && <ScienceParkinsons />}
     {photo && <DevicePhotoGallery photo={photo} title={titleNoPrefix} deviceId={entry.data.device_id} />}
+    {illustration && plate && <figure class="model-illustration">
+      <a href={illustration} aria-label={`Enlarge the illustration of ${titleNoPrefix}`}>
+        <img src={illustration} alt={`${plate.name}. ${plate.scope}`} fetchpriority="high" />
+      </a>
+      <figcaption>
+        <div><strong>{plate.external ? "External device" : "Model illustration"}{plate.unscaled ? " · unscaled" : ""}</strong>
+          <a href="#instrument-plate">Inspect in 3D ↓</a></div>
+        <p>{plate.scope}</p>
+        {plate.study && <p><em>{plate.assumptions}</em></p>}
+      </figcaption>
+    </figure>}
     {photoReference && <aside class="photoReference" aria-label="Implant photograph reference">
       <p><a href={`/devices/${photoReference.slug}/#implant-photographs`}>See implant photographs: {photoReference.title} →</a></p>
       <p>{photoReference.note}</p>
@@ -202,6 +215,13 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
   .chapters {margin:1rem 0;padding:.75rem 0;border-bottom:1px solid var(--border)}
   .pd-intro {font-size:1.07em;line-height:1.52;margin:14px 0;}
   .kicker a,.sheetControl a {color:inherit;}
+  .model-illustration { margin: 1.5rem 0; border-block: 1px solid var(--border); }
+  .model-illustration > a { display: block; cursor: zoom-in; }
+  .model-illustration img { width: 100%; height: clamp(210px, 45vw, 410px); display: block; object-fit: contain; }
+  .model-illustration figcaption { border-top: 1px solid var(--border); padding: .7rem 0 1rem; font-size: .96rem; line-height: 1.5; }
+  .model-illustration figcaption div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem 1rem; }
+  .model-illustration figcaption p { margin:.3rem 0 0; }
+  .model-illustration figcaption a { color:inherit; text-underline-offset:.18em; }
   .photoReference { margin: 20px 0; padding: 14px 18px; border-inline-start: 1px solid var(--border); }
   .photoReference p { margin: 0; font-size: 14px; line-height: 1.6; }
   .photoReference p + p { margin-top: 8px; color: var(--muted); }

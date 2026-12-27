@@ -105,7 +105,7 @@ function modelInfo(entry: DeviceEntry) {
   return {
     name: plate.name,
     scope: plate.scope,
-    kind: geometryLabel(model) ?? entry.interface_class ?? "Reference geometry",
+    kind: plate.external ? "External device · unscaled" : plate.unscaled ? "Unscaled diagram" : geometryLabel(model) ?? entry.interface_class ?? "Reference geometry",
     measurement: model?.specs?.[1]?.join(" · ") ?? "",
     dimensions: model?.specs?.flat().join(" ") ?? plate.documented ?? "",
   };
@@ -317,6 +317,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
         <div class="topRight">
           {!gallery && <label class="model-filter"><input type="checkbox" checked={modelsOnly} onChange={(e) => setModelsOnly((e.target as HTMLInputElement).checked)} /> Has a 3D model</label>}
 
+          <label class="model-filter"><input type="checkbox" checked={photosOnly} onChange={(e) => setPhotosOnly((e.target as HTMLInputElement).checked)} /> Has image gallery</label>
           <label class="model-filter"><input type="checkbox" checked={recordingsOnly} onChange={(e) => setRecordingsOnly((e.target as HTMLInputElement).checked)} /> Has measured recordings</label>
 
           <label class="model-filter"><input type="checkbox" checked={fabricationOnly} onChange={(e) => setFabricationOnly((e.target as HTMLInputElement).checked)} /> Fabrication study</label>
@@ -384,7 +385,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
 
         <div class="results">
           {gallery ? <>
-            <p class="gallery-note">Each model shows a single configuration. Open it for dimensions, reconstruction limits and available downloads. <a href="/devices/04-neuropixels-probe/#engineering-model">Neuropixels 1.0 drawings, STEP and GLB →</a></p>
+            <p class="gallery-note">Each view covers one version or component. Unscaled diagrams show how the parts relate. Open the device sheet for the reported dimensions and reconstruction notes. <a href="/devices/04-neuropixels-probe/#engineering-model">Neuropixels 1.0 drawings, STEP and GLB →</a></p>
             <div class="grid model-grid">
               {filtered.map(e => {
                 if (!e.model) return null;
@@ -392,7 +393,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
                 return (
                   <article key={e.slug} class="item model-card">
                     <a class="primaryEntry" href={viewer}>
-                      {e.modelPreview ? <div class="model-preview"><img src={e.modelPreview} loading="lazy" decoding="async" width="720" height="460" alt={`Reference geometry for ${e.model.name}`} /></div>
+                      {e.modelPreview ? <div class="model-preview"><img src={e.modelPreview} loading="lazy" decoding="async" width="720" height="460" alt={`${e.model.kind} · ${e.model.name}`} /></div>
                         : <div class="model-textplate">Interactive geometry</div>}
                       <div class="familyLabel">{e.model.kind}</div>
                       <h3 class="itemTitle">{e.model.name}</h3>
@@ -412,8 +413,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
             {browseGroups.flatMap(group => group.cards).map(({family, entries, representative: e}: any) => {
               const pictured = getPicturedEntry(entries, e);
               const poster = dedicatedPoster(e.device_id);
+              const plate = getPlateRecord(e.device_id);
+              const caption = plate?.external ? "External device · unscaled" : plate?.unscaled ? "3D diagram · unscaled" : "3D reconstruction";
               return (
-              <article key={family?.id ?? e.slug} class={`item familyCard ${pictured ? 'has-photo' : ''}`}>
+              <article key={family?.id ?? e.slug} class={`item familyCard ${pictured || poster ? 'has-photo' : ''}`}>
                 {pictured ? <figure class="catalog-photo">
                   <a class="catalog-photo-image" href={`/devices/${pictured.slug}/`} aria-label={`View images and specifications of ${pictured.title}`}>
                     <img src={pictured.photo.thumbnail} srcSet={pictured.photo.width > pictured.photo.thumbnailWidth ? `${pictured.photo.thumbnail} ${pictured.photo.thumbnailWidth}w, ${pictured.photo.src} ${pictured.photo.width}w` : undefined} sizes="(max-width: 900px) calc(100vw - 84px), 360px" width={pictured.photo.width} height={pictured.photo.height} loading="lazy" decoding="async" alt={pictured.photo.alt} />
@@ -427,10 +430,10 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
                   {pictured.slug !== e.slug && <p class="pictured-version">Pictured: <a href={`/devices/${pictured.slug}/`}>{pictured.title}</a>. Other family versions differ.</p>}
                 </figure> : poster ? <figure class="catalog-photo">
                   <a class="catalog-photo-image" href={`/devices/${e.slug}/#instrument-plate`} aria-label={`Open the 3D model of ${e.title}`}>
-                    <img src={poster} width="720" height="460" loading="lazy" decoding="async" alt={`3D reconstruction of ${e.title}`} />
+                    <img src={poster} width="720" height="460" loading="lazy" decoding="async" alt={`${caption} · ${e.title}`} />
                     <span class="photo-hover" aria-hidden="true">Explore the model →</span>
                   </a>
-                  <figcaption><span>3D reconstruction</span><span class="photo-record">{e.code}</span></figcaption>
+                  <figcaption><span>{caption}</span><span class="photo-record">{e.code}</span></figcaption>
                 </figure> : <div class="catalog-reference">
                   <span>{e.developer || AXIS.filter(([value]) => e._axisSet.has(value)).map(([, name]) => name).join(" · ") || "Specifications"}</span>
                   <span class="photo-record">{e.code}</span>
@@ -449,7 +452,7 @@ export default function DevicesDirectory(props: { entries: DeviceEntry[]; galler
                   {e.status && <span class="badge">{toTitleCase(e.status)} evidence</span>}
                 </div>
                 {pictured && <details class="catalog-photo-credit">
-                  <summary>Photo credit</summary>
+                  <summary>Image credit</summary>
                   <p>{pictured.photo.credit} · <a href={pictured.photo.sourceUrl} target="_blank" rel="noopener noreferrer">{pictured.photo.sourceLabel}</a> · <a href={pictured.photo.licenseUrl} target="_blank" rel="noopener noreferrer">{pictured.photo.license}</a>. {pictured.photo.changes}</p>
                 </details>}
                 {family && entries.length > 1 && <details class="familyHistory">

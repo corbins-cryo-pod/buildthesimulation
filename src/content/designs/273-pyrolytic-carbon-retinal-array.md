@@ -40,9 +40,9 @@ Silicon photovoltaic pixels drive pyrolytic-carbon contacts. The researchers tes
 | Field | Value and source scope |
 | --- | --- |
 | Array layout | Each pixel contains one silicon p–n junction. A three-dimensional version places carbon pillars above the silicon surface. |
-| Physical contacts or emitters | Undisclosed |
-| Contact pitch | Undisclosed |
-| Dimensions | Two pixel sizes, 40 µm and 200 µm. |
+| Physical contacts or emitters | The preprint describes 1,755 small pixels and 65 large pixels on separate arrays. Each pixel pairs a central electrode with an annular return. |
+| Contact pitch | The 40 µm pixels have 50 µm pitch. The 200 µm pixels have 250 µm pitch. |
+| Dimensions | The larger carbon pillar tapers from 50 ± 2 µm to 40 ± 1 µm. Its return ring is 15 µm wide. |
 | Materials | Single-junction silicon photovoltaic cells with pyrolytic-carbon electrodes. The study also tested gold controls. |
 
 ## Signal path and power
@@ -55,7 +55,7 @@ Silicon photovoltaic pixels drive pyrolytic-carbon contacts. The researchers tes
 
 ## Interpretation
 
-The 40 µm and 200 µm values describe pixel sizes. The measured open-circuit voltage gives an upper bound before the electrode and tissue draw current.
+The preprint reports a pillar height of 26 ± 5 µm after pyrolysis. It describes 35 µm pillars in the pig experiment. The model uses the fabrication measurement. The measured open-circuit voltage gives an upper bound before the electrode and tissue draw current.
 
 ## Sources
 

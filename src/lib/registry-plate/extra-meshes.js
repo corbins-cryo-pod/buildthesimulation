@@ -11,9 +11,12 @@ import {make as makeBisc} from './bisc.js';
 import * as T from 'three';
 import {createPrimaGeometry} from '../prima/geometry.mjs';
 
-// All input geometry is in millimetres. Deliberately separate visual estimates
+import {buildStudy} from './studies.js';
+
+// Scaled geometry uses millimetres. Deliberately separate visual estimates
 // (registered in records.js) from the source dimensions and field solver.
 export function makeExtra(record) {
+ if(record.study)return buildStudy(record.study);
  if(record.conceptual)return makeSymbolIndex(T,record);
  if(atlas[record.id])return makeAtlas(T,record);
  if(seriesA[record.id])return makeA(T,record);

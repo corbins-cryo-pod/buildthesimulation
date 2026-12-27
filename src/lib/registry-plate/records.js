@@ -1,4 +1,5 @@
 // Model index, not a field-solver parameter table. A crop is never a complete implant.
+import {studies} from './study-records.js';
 import {records as atlas} from './atlas-2026.js';
 import {records as seriesA} from './implant-a.js';
 import {records as seriesE} from './implant-e.js';
@@ -11,7 +12,7 @@ import { getDeviceModel } from '../devices/catalog.js';
 
 const primary = (label, url) => ({label,url});
 const extras = {
- [bisc.id]:bisc,...atlas,...special,...sensory,...seriesC,...seriesA,...seriesE,...seriesB,
+ [bisc.id]:bisc,...studies,...atlas,...special,...sensory,...seriesC,...seriesA,...seriesE,...seriesB,
   'BTSD-STUP-0004': {
     kind:'prima', name:'PRIMA · photovoltaic implant', scope:'378-pixel subretinal implant; optical projector and retina are outside the model.',
     documented:'2 × 2 mm silicon implant, 30 µm thick. The 378 photovoltaic pixels are nominally 100 µm across.',
@@ -55,6 +56,12 @@ const extras = {
 };
 // The Parkinson’s viewer couples its own mesh to a time-dependent cell and territory view.
 const dedicated = {
+  'BTSD-ACAD-0022': {
+    id:'BTSD-ACAD-0022', kind:'blindsight', name:'Neuralink Blindsight', unscaled:true,
+    scope:'Unscaled views of the cortical fold, flexible thread layers and S2 chip outputs.',
+    sources:[primary('Neuralink visual prosthesis program','https://neuralink.com/trials/visual-prosthesis/')],
+    poster:'/images/devices/btsd-blindsight.webp',
+  },
   'BTSD-IMBCI-00SCBH-03': {
     id:'BTSD-IMBCI-00SCBH-03', kind:'biohybrid-mesh', name:'Science biohybrid implant for Parkinson’s disease',
     scope:'Rotatable 0.5 mm mesh segment, graft neuron and proposed putamen territories. Includes a dopamine timing experiment and GLB export.',
@@ -62,7 +69,7 @@ const dedicated = {
     poster:'/models/registry-plates/BTSD-IMBCI-00SCBH-03.webp',
   },
 };
-export const dedicatedPoster = id => dedicated[id]?.poster ?? (atlas[id] ? `/models/registry-plates/${id}.webp` : null);
+export const dedicatedPoster = id => dedicated[id]?.poster ?? (hasPlate(id) ? `/models/registry-plates/${id}.webp` : null);
 export const extraPlateRecords = extras;
 export const hasPlate = id => Boolean(dedicated[id] || extras[id] || getDeviceModel(id) || id === 'BTSD-ACAD-0015');
 export function getPlateRecord(id) {

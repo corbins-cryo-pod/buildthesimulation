@@ -26,7 +26,7 @@ for(const dir of ['neuropixels-engineering','dbs-leads']){
 for(const name of await fs.readdir(root+'/src/content/designs')){
  if(!name.endsWith('.md'))continue;
  const raw=(await fs.readFile(root+'/src/content/designs/'+name,'utf8')).split('---')[1]||'',id=raw.match(/^device_id:\s*["']?([^"'\s]+)/m)?.[1];
- const rec=getPlateRecord(id);if(!rec||/^draft:\s*true/m.test(raw))continue;
+ const rec=getPlateRecord(id);if(!rec?.parts||/^draft:\s*true/m.test(raw))continue;
  const dir=out+'/devices/'+name.slice(0,-3);await fs.mkdir(dir,{recursive:true});
  const acts=['home','front','side','in','out','labels','expand','context','focus','isolate','explode','clear'];
  await fs.writeFile(dir+'/index.html',`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="/plate.css"><style>body{background:#302e29;margin:0}#instrument-plate{width:866px;margin:0 auto}</style><body><section id="instrument-plate" class="reg-instrument" data-plate-id="${esc(id)}" data-plate-model="yes"><p class="reg-name" data-record-name>${esc(rec.name)}</p><div class="reg-stage" data-stage><div class="reg-canvas" data-canvas></div><svg class="reg-lines" data-lines></svg><div class="reg-pins" data-pins></div><div data-start class="reg-start"><button data-load>Open</button></div><div class="reg-scale" data-scale><span></span><small></small></div></div><p data-status></p><div data-controls hidden>${acts.map(a=>'<button data-act="'+a+'">'+a+'</button>').join('')}</div><div data-inspector hidden><p data-readout></p></div>${rec.parts.map(([key,n,d])=>'<button data-part="'+esc(key)+'"><b>'+esc(n)+'</b><small>'+esc(d)+'</small></button>').join('')}</section><script type="module" src="/js/open.js"></script></body></html>`);

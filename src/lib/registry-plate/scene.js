@@ -47,7 +47,7 @@ export async function createScene(el,record,status){
    p.group.position.set(0,0,0);if(!exploded)continue;
    let factor=(i/(parts.length-1)-.5)*.60;const spread=Math.max(...size.toArray());
    if(record.kind==='bisc')p.group.position.z=(layers[p.id]??0)*spread*.13;
-   else if(['surface-grid','rice-ecog','nanochap-retinal','prima','argus','edura','net50','dust','stimdust','laminate','orion','neurocam','npx-assembly'].includes(record.kind))p.group.position.z=factor*spread*.65;
+   else if(record.flat||['surface-grid','rice-ecog','nanochap-retinal','prima','argus','edura','net50','dust','stimdust','laminate','orion','neurocam','npx-assembly'].includes(record.kind))p.group.position.z=factor*spread*.65;
    else p.group.position.x=factor*spread*.76;
   }
   root.updateMatrixWorld(true);q('[data-act=explode]')?.setAttribute('aria-pressed',String(exploded));
@@ -92,8 +92,10 @@ export async function createScene(el,record,status){
    if(['neuropixels','planar-probe','ultra'].includes(record.kind))dir=[.25,-1,.12];
    if(record.kind==='npx-assembly'){dir=[.23,-.22,1];up=[0,1,0];}
    if(['surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi','chip-envelope'].includes(record.kind)){dir=[.4,-.8,1.65];up=[0,1,0];}
+   if([159,253,258,260].includes(record.study))dir=[1.56,-.54,1.25];
+   if(record.flat){dir=[.32,-.61,1.33];up=[0,1,0];}
    if(record.kind==='flex-isms')dir=[.16,-1,.75];
-   if(mode==='front'){dir=['npx-assembly','surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi'].includes(record.kind)?[0,0,1]:[0,-1,0];up=dir[2]?[0,1,0]:[0,0,1];}
+   if(mode==='front'){dir=record.flat||['npx-assembly','surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi'].includes(record.kind)?[0,0,1]:[0,-1,0];up=dir[2]?[0,1,0]:[0,0,1];}
    if(mode==='side'){dir=[1,0,0];up=record.kind==='npx-assembly'?[0,1,0]:[0,0,1];}
    if(keep){dir=camera.position.clone().sub(orbit.target).normalize().toArray();up=camera.up.toArray();}
    const pose=fitModelView({min:box.min.toArray(),max:box.max.toArray()},dir,up,camera.aspect,1.36);

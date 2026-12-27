@@ -1,5 +1,5 @@
 {
-  "description": "Actual local 3D viewer. For very thin probes, the main view is a contact-neighborhood crop with the whole model in the inset. Other entries show the whole modeled structure and, where present, a magnified feature. No shared scale. No tissue or electrical field rendered. Photos, anatomy and dimensions are not inferred from these previews.",
+  "description": "Previews of the local interactive models. The studies include unscaled diagrams and cropped components. Insets magnify individual features at a different scale. See the device sheet for dimensions, evidence and omissions.",
   "records": [
     {
       "id": "BTSD-0001",
@@ -623,6 +623,860 @@
       "framing": "Whole structure; optional feature inset",
       "source": "https://pubmed.ncbi.nlm.nih.gov/32249038/",
       "file": "BTSD-STUP-0004.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-00SCBH-02",
+      "name": "Science neuronal-embedded electronic biohybrid interface (architecture concept)",
+      "framing": "Living electrode concept · unscaled",
+      "source": "https://science.xyz/technologies/biohybrid/",
+      "file": "BTSD-IMBCI-00SCBH-02.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0002",
+      "name": "Syringe-injectable mesh electronics",
+      "framing": "Syringe mesh, brain sample 4",
+      "source": "https://www.nature.com/articles/nnano.2015.115",
+      "file": "BTSD-ACAD-0002.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0009",
+      "name": "Injectable micro-LED optoelectronics (wireless optogenetics)",
+      "framing": "Deep optoelectronic probe · unscaled",
+      "source": "https://doi.org/10.1126/science.1232437",
+      "file": "BTSD-ACAD-0009.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0013",
+      "name": "Dobelle cortical visual prosthesis",
+      "framing": "Dobelle contact neighborhood",
+      "source": "https://www.centropiaggio.unipi.it/sites/default/files/course/material/papers_visual_prostheses.pdf",
+      "file": "BTSD-ACAD-0013.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0014",
+      "name": "Wise Silicon Microprobe",
+      "framing": "Wise single recording tip",
+      "source": "https://escholarship.org/content/qt5374x0rj/qt5374x0rj.pdf",
+      "file": "BTSD-ACAD-0014.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0021",
+      "name": "Precision Layer 7 Cortical Interface",
+      "framing": "Layer 7 research grid",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242618.pdf",
+      "file": "BTSD-ACAD-0021.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0024",
+      "name": "Beinao-1 (CIBR, NeuCyber)",
+      "framing": "Beinao-1 matrix detail · unscaled",
+      "source": "https://cibr.ac.cn/detail/researchAchievementpaper/502920626c2840769036d322c8aefab4",
+      "file": "BTSD-ACAD-0024.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0043",
+      "name": "NeuroRoots (independent flexible electrode tendrils)",
+      "framing": "NeuroRoots fan · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/",
+      "file": "BTSD-ACAD-0043.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0045",
+      "name": "Sewn Polymer Electrode Array",
+      "framing": "Sewn thread array · unscaled",
+      "source": "https://doi.org/10.1101/578542",
+      "file": "BTSD-ACAD-0045.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0046",
+      "name": "Modular polymer probe system (UCSF and Lawrence Livermore)",
+      "framing": "Four-shank polymer probe · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6326834/",
+      "file": "BTSD-ACAD-0046.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0052",
+      "name": "PtNRGrid Recording and Display System",
+      "framing": "Single-color recording and display stack · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/",
+      "file": "BTSD-ACAD-0052.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0053",
+      "name": "CMU Multimodal Neurochemical Probe",
+      "framing": "Rat barrel cortex probe · magnified inset",
+      "source": "https://doi.org/10.1038/s41378-024-00685-6",
+      "file": "BTSD-ACAD-0053.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0055",
+      "name": "NeuroString stretchable neurochemical sensor (Stanford)",
+      "framing": "NeuroString brain configuration · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210986/",
+      "file": "BTSD-ACAD-0055.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0059",
+      "name": "Flex2Chip flexible-array CMOS interface",
+      "framing": "Acute mouse Flex2Chip array · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10246892/",
+      "file": "BTSD-ACAD-0059.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0060",
+      "name": "Ultra-Flexible Tentacle Electrodes (UFTE)",
+      "framing": "Four tentacle bundles · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11156863/",
+      "file": "BTSD-ACAD-0060.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0061",
+      "name": "Argo microwire-CMOS recording system",
+      "framing": "Argo rat bundle",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8607496/",
+      "file": "BTSD-ACAD-0061.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0062",
+      "name": "Stanford microwire-CMOS bundles, 2020",
+      "framing": "Stanford mouse bundle · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083623/",
+      "file": "BTSD-ACAD-0062.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0063",
+      "name": "StimNET ultraflexible stimulation thread",
+      "framing": "StimNET contact row · magnified inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10592461/",
+      "file": "BTSD-ACAD-0063.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0064",
+      "name": "µSEEG flexible stylet-guided depth electrode",
+      "framing": "Short 64-site µSEEG ribbon · magnified inset",
+      "source": "https://www.nature.com/articles/s41467-023-43727-9",
+      "file": "BTSD-ACAD-0064.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0065",
+      "name": "Neurotassel elastocapillary filament arrays",
+      "framing": "Neurotassel, 16 sites · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6436924/",
+      "file": "BTSD-ACAD-0065.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0069",
+      "name": "CHIME glass-gold microwire CMOS interface, 2020",
+      "framing": "CHIME wire ends · unscaled",
+      "source": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full",
+      "file": "BTSD-ACAD-0069.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0074",
+      "name": "Endocisternal Magnetoelectric Interface",
+      "framing": "Endocisternal catheter section · unscaled",
+      "source": "https://www.nature.com/articles/s41551-024-01281-9",
+      "file": "BTSD-ACAD-0074.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0076",
+      "name": "PUF-addressed ME multisite stimulator, 2021-2022",
+      "framing": "Addressable magnetoelectric receiver",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9581110/",
+      "file": "BTSD-ACAD-0076.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0077",
+      "name": "MagNI current-controlled ME implant, 2020",
+      "framing": "MagNI transducer",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8712272/",
+      "file": "BTSD-ACAD-0077.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0082",
+      "name": "SCOPe subdural CMOS optical probe",
+      "framing": "SCOPe optical die",
+      "source": "https://www.nature.com/articles/s41928-024-01209-w",
+      "file": "BTSD-ACAD-0082.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0084",
+      "name": "MIT thermally drawn multimodal polymer fiber, 2015",
+      "framing": "Thermally drawn fiber, design I · unscaled",
+      "source": "https://www.nature.com/articles/nbt.3093",
+      "file": "BTSD-ACAD-0084.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0085",
+      "name": "MIT thermally drawn tin multielectrode fiber, 2015",
+      "framing": "Tin fiber section",
+      "source": "https://www.nature.com/articles/nbt.3093/figures/3",
+      "file": "BTSD-ACAD-0085.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0086",
+      "name": "MIT graphite-polymer multifunctional fiber, 2017",
+      "framing": "Graphite composite fiber",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374019/",
+      "file": "BTSD-ACAD-0086.webp"
+    },
+    {
+      "id": "BTSD-FDA-0010",
+      "name": "SetPoint vagus nerve stimulation for rheumatoid arthritis",
+      "framing": "Leadless cervical assembly · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10935935/",
+      "file": "BTSD-FDA-0010.webp"
+    },
+    {
+      "id": "BTSD-FDA-0011",
+      "name": "Axonics sacral neuromodulation",
+      "framing": "Axonics lead tip",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/P180046B.pdf",
+      "file": "BTSD-FDA-0011.webp"
+    },
+    {
+      "id": "BTSD-FDA-0015",
+      "name": "SPR SPRINT percutaneous PNS",
+      "framing": "SPRINT fine wire · unscaled · magnified inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223306.pdf",
+      "file": "BTSD-FDA-0015.webp"
+    },
+    {
+      "id": "BTSD-FDA-0023",
+      "name": "Nalu neurostimulation system PNS",
+      "framing": "Nalu distal lead · magnified inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K183579.pdf",
+      "file": "BTSD-FDA-0023.webp"
+    },
+    {
+      "id": "BTSD-FDA-0024",
+      "name": "Bioness StimRouter PNS",
+      "framing": "StimRouter lead segments · unscaled",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211965.pdf",
+      "file": "BTSD-FDA-0024.webp"
+    },
+    {
+      "id": "BTSD-STUP-0001",
+      "name": "Axoft Fleuron ultrasoft neural probe",
+      "framing": "Fleuron rat probe detail",
+      "source": "https://www.medrxiv.org/content/10.1101/2025.04.24.25326126v3.full.pdf",
+      "file": "BTSD-STUP-0001.webp"
+    },
+    {
+      "id": "BTSD-STUP-0002",
+      "name": "Motif DOT magnetoelectric brain stimulator",
+      "framing": "Research DOT package",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11014439/",
+      "file": "BTSD-STUP-0002.webp"
+    },
+    {
+      "id": "BTSD-STUP-0005",
+      "name": "StairMed WRS ultra-flexible wireless BCI",
+      "framing": "uFINE research shanks · unscaled",
+      "source": "https://www.nature.com/articles/s41467-026-71443-7",
+      "file": "BTSD-STUP-0005.webp"
+    },
+    {
+      "id": "BTSD-STUP-0006",
+      "name": "NeuroXess 256-channel flexible ECoG BCI",
+      "framing": "NeuroXess surface field",
+      "source": "https://doi.org/10.1126/sciadv.adz9968",
+      "file": "BTSD-STUP-0006.webp"
+    },
+    {
+      "id": "BTSD-STUP-0007",
+      "name": "NeuroXess Triple-F fully implanted subdural BCI",
+      "framing": "Triple-F cortical interface · unscaled",
+      "source": "https://en.neuroxess.com/clinical-medicine/",
+      "file": "BTSD-STUP-0007.webp"
+    },
+    {
+      "id": "BTSD-STUP-0008",
+      "name": "StairMed WRS02 256-channel wireless BCI",
+      "framing": "WRS02 electrode fan · unscaled",
+      "source": "https://www.ion.ac.cn/xwen/mtsm/2019n/202512/t20251219_8030522.html",
+      "file": "BTSD-STUP-0008.webp"
+    },
+    {
+      "id": "BTSD-STUP-0009",
+      "name": "Shenfu Jianxing brain-spine interface (Fudan)",
+      "framing": "Brain–spine pair and paddle · unscaled",
+      "source": "https://shmc.fudan.edu.cn/news/2025/0305/c1893a144340/page.htm",
+      "file": "BTSD-STUP-0009.webp"
+    },
+    {
+      "id": "BTSD-STUP-0010",
+      "name": "Mindtrix cortical visual reconstruction system",
+      "framing": "Mindtrix cortical sheet · unscaled",
+      "source": "https://www.mindtrix.cn/technology",
+      "file": "BTSD-STUP-0010.webp"
+    },
+    {
+      "id": "BTSD-STUP-0011",
+      "name": "Zhiran 128-channel flexible BCI (LEAP trial)",
+      "framing": "Zhiran flexible depth interface · unscaled",
+      "source": "https://kjj.gz.gov.cn/xydt/content/post_10582974.html",
+      "file": "BTSD-STUP-0011.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0088",
+      "name": "SIMIT mosquito-mouthpart bionic neural probe (128-channel flexible array)",
+      "framing": "Mosquito-inspired probe",
+      "source": "https://doi.org/10.1038/s41378-023-00565-5",
+      "file": "BTSD-ACAD-0088.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0089",
+      "name": "SIMIT silk-enabled intraventricular interface (IVI)",
+      "framing": "Unfolded silk scaffold · unscaled",
+      "source": "https://doi.org/10.1038/s41467-025-64397-9",
+      "file": "BTSD-ACAD-0089.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0091",
+      "name": "Nankai / Rongyuan interventional (stent-electrode) BCI",
+      "framing": "Endovascular carrier · unscaled",
+      "source": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
+      "file": "BTSD-ACAD-0091.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0093",
+      "name": "SIAT NeuroWorm movable fibre electrode",
+      "framing": "NeuroWorm fiber · unscaled · magnified inset",
+      "source": "https://doi.org/10.1038/s41586-025-09344-w",
+      "file": "BTSD-ACAD-0093.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0095",
+      "name": "Tsinghua SIGS all-organic CHIP hydrogel ECoG array",
+      "framing": "Organic surface array · unscaled",
+      "source": "https://doi.org/10.1073/pnas.2532840123",
+      "file": "BTSD-ACAD-0095.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0096",
+      "name": "SIAT liquid-crystal MXene/PEDOT:PSS fibre electrode",
+      "framing": "Liquid-crystal MXene fiber",
+      "source": "https://doi.org/10.1002/adfm.202424236",
+      "file": "BTSD-ACAD-0096.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0097",
+      "name": "CIBR umbrella-type stretchable electrode array (USEs probe)",
+      "framing": "Umbrella array, dense variant · unscaled",
+      "source": "https://doi.org/10.1038/s41467-026-77145-4",
+      "file": "BTSD-ACAD-0097.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0098",
+      "name": "AIR-CAS MultiTransm dual-mode MEA (dopamine plus electrophysiology)",
+      "framing": "MultiTransm paired shanks",
+      "source": "https://doi.org/10.34133/research.0944",
+      "file": "BTSD-ACAD-0098.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0101",
+      "name": "CIBR kirigami microelectrode array (ki-MEA) for primate brain",
+      "framing": "Kirigami macaque array · unscaled",
+      "source": "https://doi.org/10.1038/s41928-025-01560-6",
+      "file": "BTSD-ACAD-0101.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0102",
+      "name": "SIAT laser-induced graphene multimodal physiological-electrophysiological electrodes",
+      "framing": "IntE-LIG implant detail · unscaled",
+      "source": "https://doi.org/10.1002/adfm.202531604",
+      "file": "BTSD-ACAD-0102.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0103",
+      "name": "Semi CAS silicon microneedle array with local de-insulation",
+      "framing": "Silicon needle array · unscaled",
+      "source": "https://doi.org/10.1038/s41378-025-00922-6",
+      "file": "BTSD-ACAD-0103.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0104",
+      "name": "SIAT ferroelectric bioelectronic interface (FBI) for vagus nerve",
+      "framing": "Ferroelectric stripe detail",
+      "source": "https://doi.org/10.1002/adma.73023",
+      "file": "BTSD-ACAD-0104.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0106",
+      "name": "SINANO neuron-scale all-hydrogel fibre electrode array",
+      "framing": "Hydrogel filament array · unscaled",
+      "source": "https://doi.org/10.1016/j.matt.2026.102798",
+      "file": "BTSD-ACAD-0106.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0107",
+      "name": "SJTU implantable nanoscale neural probe (INNP) for in vivo intracellular recording",
+      "framing": "Nanoscale sensor tip · unscaled",
+      "source": "https://news.sjtu.edu.cn/jdzh/20260209/219729.html",
+      "file": "BTSD-ACAD-0107.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0108",
+      "name": "SJTU opto-electrophysiology nanotube probe with total-internal-reflection layer",
+      "framing": "Optical nanofiber tip · unscaled",
+      "source": "https://doi.org/10.1021/acsnano.4c07379",
+      "file": "BTSD-ACAD-0108.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0109",
+      "name": "Fudan MRI-compatible PEDOT:PSS fiber electrode (MFE)",
+      "framing": "MRI-compatible PEDOT fibers · unscaled",
+      "source": "https://doi.org/10.1093/nsr/nwag325",
+      "file": "BTSD-ACAD-0109.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0110",
+      "name": "TU Delft transfer-free multilayer graphene MEA (DBI2 TS4)",
+      "framing": "Delft graphene grid",
+      "source": "https://doi.org/10.1002/advs.202517524",
+      "file": "BTSD-ACAD-0110.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0011",
+      "name": "CorTec Brain Interchange closed-loop BCI system",
+      "framing": "Brain Interchange mat · unscaled",
+      "source": "https://www.braininitiative.nih.gov/sites/default/files/documents/2019-10_cortec_product_information_braininterchange_508c.pdf",
+      "file": "BTSD-IMBCI-0011.webp"
+    },
+    {
+      "id": "BTSD-IMBCI-0012",
+      "name": "ABILITY Neurotech fully implantable communication BCI",
+      "framing": "ABILITY four-array layout · unscaled",
+      "source": "https://abilityneuro.com/clinical-trial/",
+      "file": "BTSD-IMBCI-0012.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0111",
+      "name": "Bridge Neurotech non-invasive fUSI BCI system",
+      "framing": "External ultrasound concept · unscaled",
+      "source": "https://www.bridgeneurotech.com/approach",
+      "file": "BTSD-ACAD-0111.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0113",
+      "name": "UPenn engineered axonal tract living electrodes",
+      "framing": "Engineered axon tract · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10670819/",
+      "file": "BTSD-ACAD-0113.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0114",
+      "name": "UPenn micro-TENN living neural network constructs",
+      "framing": "Rat micro-TENN · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4652241/",
+      "file": "BTSD-ACAD-0114.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0115",
+      "name": "Innervace tissue-engineered nigrostriatal pathway",
+      "framing": "Dopaminergic pathway · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9692781/",
+      "file": "BTSD-ACAD-0115.webp"
+    },
+    {
+      "id": "BTSD-ACAD-0116",
+      "name": "Axonova Medical tissue-engineered nerve graft",
+      "framing": "Peripheral nerve graft · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9635828/",
+      "file": "BTSD-ACAD-0116.webp"
+    },
+    {
+      "id": "BTSD-FDA-0025",
+      "name": "ONWARD ARC-EX transcutaneous spinal stimulation",
+      "framing": "External cervical stimulation · unscaled",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf",
+      "file": "BTSD-FDA-0025.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0222",
+      "name": "FUTRUE 512-electrode μECoG array",
+      "framing": "FUTRUE cortical sheet · unscaled",
+      "source": "https://www.presseportal.de/en/pm/179988/6247193",
+      "file": "BTSD-ATLAS-0222.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0223",
+      "name": "Coherence Neuro CIPHER",
+      "framing": "CIPHER film detail · unscaled",
+      "source": "https://www.coherenceneuro.com/article/coherence-neuro-has-started-its-first-clinical-study",
+      "file": "BTSD-ATLAS-0223.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0224",
+      "name": "Carbon Cybernetics Array",
+      "framing": "Carbon Cybernetics recording array",
+      "source": "https://www.biorxiv.org/content/10.64898/2026.01.06.696090v1.full",
+      "file": "BTSD-ATLAS-0224.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0225",
+      "name": "Conformal bumped ECoG web",
+      "framing": "Bumped ECoG web",
+      "source": "https://www.nature.com/articles/s41378-026-01180-w",
+      "file": "BTSD-ATLAS-0225.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0226",
+      "name": "Differential TMR magnetrode",
+      "framing": "Differential TMR probe · magnified inset",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13545272/",
+      "file": "BTSD-ATLAS-0226.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0227",
+      "name": "FLOATES passive microwire",
+      "framing": "FLOATES conductor · magnified inset",
+      "source": "https://doi.org/10.1016/j.brs.2026.103096",
+      "file": "BTSD-ATLAS-0227.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0228",
+      "name": "Transverse sinus stimulation array",
+      "framing": "Transverse sinus stent, flat",
+      "source": "https://iopscience.iop.org/article/10.1088/1741-2552/ae998c",
+      "file": "BTSD-ATLAS-0228.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0229",
+      "name": "Meijo microLED–ECoG sheet",
+      "framing": "Meijo optical and recording strip · unscaled · magnified inset",
+      "source": "https://doi.org/10.35848/1882-0786/ae5ebe",
+      "file": "BTSD-ATLAS-0229.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0230",
+      "name": "PINS G108R and L305 directional lead",
+      "framing": "PINS G108R generator",
+      "source": "https://www.pinsmedical.com/nd.jsp?id=264",
+      "file": "BTSD-ATLAS-0230.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0231",
+      "name": "EPFL hydrogel-coated depth probe",
+      "framing": "Hydrogel-coated depth probe · magnified inset",
+      "source": "https://doi.org/10.1021/acsabm.6c00412",
+      "file": "BTSD-ATLAS-0231.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0232",
+      "name": "Injectable conductive hydrogel for DBS",
+      "framing": "Injectable conductor · unscaled",
+      "source": "https://www.nature.com/articles/s41467-026-69226-1",
+      "file": "BTSD-ATLAS-0232.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0233",
+      "name": "Laser-patterned platinum foil ECoG array",
+      "framing": "Laser-cut foil grid",
+      "source": "https://www.nature.com/articles/s41528-026-00681-y",
+      "file": "BTSD-ATLAS-0233.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0234",
+      "name": "Ghent soft optical waveguide",
+      "framing": "Multimode guide cross section",
+      "source": "https://doi.org/10.1002/adhm.72017",
+      "file": "BTSD-ATLAS-0234.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0235",
+      "name": "DIXI MICRODEEP PIXEL depth electrodes",
+      "framing": "D08-15PIX depth lead · unscaled · magnified inset",
+      "source": "https://diximedical.com/en-us/solutions/microdeep-pixel",
+      "file": "BTSD-ATLAS-0235.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0236",
+      "name": "Purdue neuroendoscopic DBS catheter",
+      "framing": "Endoscope-compatible catheter",
+      "source": "https://link.springer.com/article/10.1007/s10544-026-00804-2",
+      "file": "BTSD-ATLAS-0236.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0237",
+      "name": "RAPIDO optofluidic implant",
+      "framing": "RAPIDO optofluidic probes",
+      "source": "https://doi.org/10.1126/sciadv.aee8648",
+      "file": "BTSD-ATLAS-0237.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0238",
+      "name": "Thermoformed helical neural probe",
+      "framing": "Thermoformed recording spring · unscaled",
+      "source": "https://www.sciencedirect.com/science/article/pii/S0956566326006196",
+      "file": "BTSD-ATLAS-0238.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0239",
+      "name": "Transparent Smart Dura",
+      "framing": "Transparent Smart Dura detail",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13639829/",
+      "file": "BTSD-ATLAS-0239.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0240",
+      "name": "UIBS intracranial stimulator",
+      "framing": "UIBS receiver stack · unscaled",
+      "source": "https://doi.org/10.1109/TBME.2026.3692815",
+      "file": "BTSD-ATLAS-0240.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0241",
+      "name": "Ultrasound-powered extendable DBS probe",
+      "framing": "Extendable ultrasound probe · unscaled",
+      "source": "https://www.sciencedirect.com/science/article/abs/pii/S2211285526009158",
+      "file": "BTSD-ATLAS-0241.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0242",
+      "name": "WE-DBS ultrasonic stimulation stent",
+      "framing": "WE-DBS stent segment · unscaled",
+      "source": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/admt.202502462",
+      "file": "BTSD-ATLAS-0242.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0243",
+      "name": "Wireless neurochemical and field potential readout",
+      "framing": "Voltammetry configuration · unscaled",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/42970649/",
+      "file": "BTSD-ATLAS-0243.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0244",
+      "name": "Beinao-2 NeuCyber Array",
+      "framing": "Beinao-2 microwire groups · unscaled",
+      "source": "https://cibr.ac.cn/detail/cibrNewsnews/ff140b62476942e9bfa1c6642a65e983",
+      "file": "BTSD-ATLAS-0244.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0245",
+      "name": "Rishena CNS sensing DBS system",
+      "framing": "Rishena directional lead · unscaled",
+      "source": "https://www.rishena.com/portal/article/index/id/127.html",
+      "file": "BTSD-ATLAS-0245.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0246",
+      "name": "UNEEG EpiSight SubQ",
+      "framing": "EpiSight shared-reference lead · magnified inset",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253607.pdf#page=6",
+      "file": "BTSD-ATLAS-0246.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0247",
+      "name": "BCIFlex macro–micro SEEG electrode",
+      "framing": "BCIFlex hybrid depth lead · unscaled",
+      "source": "https://www.bciflex.com/Product",
+      "file": "BTSD-ATLAS-0247.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0248",
+      "name": "Epiminder Minder subgaleal EEG",
+      "framing": "Minder subgaleal lead · unscaled",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf26/K262318.pdf#page=5",
+      "file": "BTSD-ATLAS-0248.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0249",
+      "name": "Neurosoft SOFT ECoG epilepsy grid",
+      "framing": "SOFT ECoG section · unscaled",
+      "source": "https://www.neurosoft-bio.com/onlinepr/20250227-64electrodes",
+      "file": "BTSD-ATLAS-0249.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0250",
+      "name": "Newronika αDBS",
+      "framing": "AlphaDBS generator with extensions · unscaled",
+      "source": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full",
+      "file": "BTSD-ATLAS-0250.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0251",
+      "name": "Barium titanate cantilever stimulator",
+      "framing": "Barium titanate cantilever",
+      "source": "https://doi.org/10.1002/advs.75833",
+      "file": "BTSD-ATLAS-0251.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0252",
+      "name": "UCL wireless selective vagus stimulator",
+      "framing": "Selective vagus cuff, unrolled",
+      "source": "https://www.biorxiv.org/content/10.64898/2026.04.10.717669v1",
+      "file": "BTSD-ATLAS-0252.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0253",
+      "name": "Cambridge pudendal nerve cuff",
+      "framing": "Pudendal cuff · unscaled",
+      "source": "https://doi.org/10.1126/science.aee0655",
+      "file": "BTSD-ATLAS-0253.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0254",
+      "name": "SEED injectable nerve stimulator",
+      "framing": "SEED double helix",
+      "source": "https://doi.org/10.1126/sciadv.aeg1437",
+      "file": "BTSD-ATLAS-0254.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0255",
+      "name": "VNI endovascular carotid stimulator",
+      "framing": "Carotid receiver",
+      "source": "https://www.biorxiv.org/content/10.64898/2026.06.07.730604v1",
+      "file": "BTSD-ATLAS-0255.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0256",
+      "name": "Magnesium–PLLA nerve repair scaffold",
+      "framing": "Mg–PLLA nerve bridge · unscaled",
+      "source": "https://doi.org/10.1002/adhm.71935",
+      "file": "BTSD-ATLAS-0256.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0257",
+      "name": "Nyxoah Genio 2.1 · model 2954",
+      "framing": "Genio 2.1 saddle · unscaled",
+      "source": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P240024",
+      "file": "BTSD-ATLAS-0257.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0258",
+      "name": "OpenNerve submillimeter Parylene cuff",
+      "framing": "OpenNerve cuff detail · unscaled",
+      "source": "https://opennerve.org/components/parylene-cuff/",
+      "file": "BTSD-ATLAS-0258.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0259",
+      "name": "TINY tissue-coupled nerve stimulator",
+      "framing": "TINY receiver strip · magnified inset",
+      "source": "https://doi.org/10.1002/advs.76915",
+      "file": "BTSD-ATLAS-0259.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0260",
+      "name": "LivaNova aura6000",
+      "framing": "aura6000 cuff",
+      "source": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250013B.pdf",
+      "file": "BTSD-ATLAS-0260.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0261",
+      "name": "Fudan adhesive spinal electrode",
+      "framing": "Adhesive spinal tip",
+      "source": "https://doi.org/10.1016/j.mtbio.2026.103018",
+      "file": "BTSD-ATLAS-0261.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0262",
+      "name": "Modular Bionic Interface with HD64",
+      "framing": "HD64 active paddle · unscaled",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/",
+      "file": "BTSD-ATLAS-0262.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0263",
+      "name": "Piezo Gel vertebral implant",
+      "framing": "Piezo Gel material detail · unscaled",
+      "source": "https://doi.org/10.1126/sciadv.aeg0515",
+      "file": "BTSD-ATLAS-0263.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0265",
+      "name": "Alberta wireless microwire ISMS",
+      "framing": "Alberta bilateral microwires · magnified inset",
+      "source": "https://www.nature.com/articles/s41598-026-42212-9",
+      "file": "BTSD-ATLAS-0265.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0266",
+      "name": "VCS-NI variable-compliance spinal interface",
+      "framing": "VCS-NI transverse recording strip · unscaled",
+      "source": "https://www.nature.com/articles/s41528-026-00557-1",
+      "file": "BTSD-ATLAS-0266.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0267",
+      "name": "Near-infrared epiretinal array",
+      "framing": "Near-infrared pixel matrix · unscaled",
+      "source": "https://www.nature.com/articles/s41928-026-01601-8",
+      "file": "BTSD-ATLAS-0267.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0268",
+      "name": "PEDOT–Spirulina subretinal hydrogel",
+      "framing": "Photosynthetic retinal gel · unscaled",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/42753577/",
+      "file": "BTSD-ATLAS-0268.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0269",
+      "name": "ZnO–AgBiS₂ photovoltaic retinal interface",
+      "framing": "Sensitized nanowire film · unscaled",
+      "source": "https://doi.org/10.1126/sciadv.aea7001",
+      "file": "BTSD-ATLAS-0269.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0270",
+      "name": "CAS-Envision cortical visual prosthesis",
+      "framing": "CAS-Envision signal path · unscaled",
+      "source": "https://www.cas-envision.com/products/220/",
+      "file": "BTSD-ATLAS-0270.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0272",
+      "name": "ICVP wireless floating microelectrode arrays",
+      "framing": "Single WFMA module",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9393423/",
+      "file": "BTSD-ATLAS-0272.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0273",
+      "name": "Pyrolytic-carbon photovoltaic retinal arrays",
+      "framing": "Carbon pillar array",
+      "source": "https://doi.org/10.21203/rs.3.rs-7829870/v1",
+      "file": "BTSD-ATLAS-0273.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0274",
+      "name": "Nanochap V-BCI cortical implant",
+      "framing": "Nanochap visual cortex system · unscaled",
+      "source": "https://nanochap.com/product/2.html",
+      "file": "BTSD-ATLAS-0274.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0275",
+      "name": "Envoy Acclaim cochlear implant",
+      "framing": "Acclaim initial configuration · unscaled",
+      "source": "https://www.mdpi.com/2077-0383/12/18/5875",
+      "file": "BTSD-ATLAS-0275.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0277",
+      "name": "ChReef optical cochlear implant",
+      "framing": "ChReef optical strip · magnified inset",
+      "source": "https://doi.org/10.1038/s44321-026-00541-2",
+      "file": "BTSD-ATLAS-0277.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0278",
+      "name": "Cochlear TICI · third generation",
+      "framing": "Third-generation Cochlear TICI · unscaled",
+      "source": "https://www.cochlear.com/us/en/corporate/media-center/media-releases/2026/cochlear-reaches-more-than-1-million-hours-of-patient-experience-across-its-fully-implantable-hearing-technology-research-programme",
+      "file": "BTSD-ATLAS-0278.webp"
+    },
+    {
+      "id": "BTSD-ATLAS-0279",
+      "name": "MED-EL TICI UNICO · Mi2000",
+      "framing": "UNICO implant envelopes",
+      "source": "https://www.medel.com/hearing-solutions/tici/",
+      "file": "BTSD-ATLAS-0279.webp"
     }
   ]
 }

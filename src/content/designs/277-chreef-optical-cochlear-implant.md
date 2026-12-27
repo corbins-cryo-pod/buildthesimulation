@@ -42,7 +42,7 @@ Green LEDs on a flexible carrier deliver light at different positions along the 
 | Array layout | A slender polyimide carrier supports a row of emitters. The study compared five- and ten-emitter insertions. |
 | Physical contacts or emitters | Five or ten intracochlear LEDs emitting at 527 nm. No electrical stimulation contacts. |
 | Contact pitch | 300 or 400 µm between emitters, depending on the array. |
-| Dimensions | Undisclosed |
+| Dimensions | Each LED measures 220 µm across the carrier and 270 µm along it. The full carrier dimensions are undisclosed. |
 | Materials | Green LEDs mounted on a polyimide substrate. |
 
 ## Signal path and power
