@@ -1,9 +1,9 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import UnifiedRetinaLaboratory from '../../../components/UnifiedRetinaLaboratory.jsx';
+import RetinalImplantTrials from '../../../components/RetinalImplantTrials.astro';
 import '../../../styles/company-brief.css';
 import '../../../styles/vision-laboratory.css';
-const chapters=[['vision','Visual pathway'],['fields','Stimulation'],['surgery','Implantation'],['arrays','Whole arrays'],['evidence','Evidence']];
+const chapters=[['vision','Visual pathway'],['fields','Stimulation'],['surgery','Implantation'],['rd-lab','Implant trials']];
 const base='/assets/vision-lab/v1/';
 ---
 <Layout pageTitle="Vision Laboratory" documentTitle="Vision Laboratory · Retina Laboratory" description="Trace an image into the eye, inspect individual retinal cells and ganglion axons, and compare epiretinal, photovoltaic and optical stimulation." wide={true} compactHeader={true}>
@@ -30,7 +30,7 @@ const base='/assets/vision-lab/v1/';
     <div id="workbench" class="vl-bench">
       <div class="vl-heading">
         <h2>Visual pathway</h2>
-        <div class="vl-tools"><a class="vl-trials" href="/simulations/retinal-implant/design/">Implant trials ↗</a><button data-vaction="gallery" class="vl-ink">Images &amp; video</button><button data-vaction="tour" id="tour-action">Follow light</button><button data-vaction="expand" title="Use the whole window" id="expand-action">Expand ↗</button></div>
+        <div class="vl-tools"><a class="vl-trials" href="#rd-lab">Implant trials ↓</a><button data-vaction="gallery" class="vl-ink">Images &amp; video</button><button data-vaction="tour" id="tour-action">Follow light</button><button data-vaction="expand" title="Use the whole window" id="expand-action">Expand ↗</button></div>
       </div>
       <div class="vl-experiment" id="experiment">
         <div class="vl-controls">
@@ -64,7 +64,7 @@ const base='/assets/vision-lab/v1/';
     </div>
   </section>
   <section class="vl-section" id="fields">
-    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button><a class="vl-trials" id="rd-send" href="/simulations/retinal-implant/design/">Test this frame on seven chips →</a></div></div>
+    <div class="vl-heading"><h2>Stimulation</h2><div class="vl-tools"><button data-vaction="apply">Use current image</button><button data-vaction="gallery">Change source</button><button data-vaction="field-method">Equations</button><a class="vl-trials" id="rd-send" href="#bench">Test this frame on seven chips ↓</a></div></div>
     <p class="vl-lede">Change the contact position or retinal gap to compare the extracellular field with each cell’s voltage response.</p>
     <div id="vl-implant"></div>
   </section>
@@ -73,39 +73,13 @@ const base='/assets/vision-lab/v1/';
     <p class="vl-lede">Select an implant site to see its position relative to the retinal layers.</p>
     <div id="vl-surgery"></div>
   </section>
-  <section class="vl-section" id="arrays">
-    <div class="vl-heading"><h2>Whole arrays</h2><a href="/simulations/retinal-implant/methods/">Array models &amp; validation →</a></div>
-    <p class="vl-lede">The small left-eye segment covers less than one degree. Use the wider right-eye model to test full arrays, disease settings, cable dynamics and perceptual baselines.</p>
-    <UnifiedRetinaLaboratory integrated client:load />
-  </section>
-  <section class="vl-section" id="evidence">
-    <div class="vl-heading"><h2>Evidence &amp; limits</h2><button class="vl-btn" data-vaction="audit">Model audit →</button></div>
-    <div class="vl-columns">
-      <div><h3>Where the measurements enter</h3><p>Human cell tracings, retinal thickness, regional densities and recordings constrain this reconstruction. The 34,502 connections and individual cell positions are inferred. Recordings and electron micrographs come from different preparations.</p><button data-vaction="data">Explore the human studies →</button></div>
-      <div><h3>Where tracking ends</h3><p>Every ganglion axon ends at a section within the retinal nerve fiber layer. The optic nerve and thalamic relay are anatomical illustrations. The V1 map locates visual fields on an estimated cortical chart. It cannot identify individual cortical neurons.</p><button data-vaction="brain">See the thalamic relay →</button></div>
-      <div><h3>Testing the model</h3><p>Explore the responses to two spot sizes at 432 sites and test the decoder on 128 new locations per size. Results describe one deterministic simulation. The implant comparisons cannot predict a patient’s vision, a surgical outcome or a safe electrical dose.</p><button data-vaction="decode">Decode a spot →</button></div>
-    </div>
-    <div class="vl-references">
-      <a href="/devices/165-argus-ii-retinal-prosthesis/">Argus II device brief</a>
-      <a href="/devices/177-science-prima-subretinal-photovoltaic-implant/">PRIMA device brief</a>
-      <a href="/simulations/retinal-implant/prima/methods/">Photovoltaic methods</a>
-      <a href="#vision">Back to the specimen ↑</a>
-    </div>
-  </section>
   <dialog id="vl-dialog" aria-labelledby="vl-title"><div class="vl-dhead"><h2 id="vl-title"></h2><button id="vl-close">Close ×</button></div><div id="vl-content"></div></dialog>
   <dialog id="vl-media" aria-label="Images and video"></dialog>
   <dialog id="vl-preview" aria-label="Stimulated cells in three dimensions"></dialog>
 </div>
+<RetinalImplantTrials />
 <script>
   const el = document.querySelector('#vision-lab') as HTMLElement;
-  document.querySelector('#rd-send')?.addEventListener('click', event => {
-    const frame = document.getElementById('tiny-input') as HTMLCanvasElement;
-    if (!frame || !(el as any)?.vision?.ready || (event as MouseEvent).metaKey || (event as MouseEvent).ctrlKey) return;
-    try {
-      sessionStorage.setItem('bts-vision-still', frame.toDataURL('image/png'));
-      (event.currentTarget as HTMLAnchorElement).href='/simulations/retinal-implant/design/?scene=laboratory#bench';
-    } catch { /* Storage may be disabled. Keep the ordinary gallery link. */ }
-  });
   if (el) {
     (el as any).loadThree = () => import('three');
   }

@@ -1,5 +1,5 @@
 // The eye, specimen, pathway panels and stimulus monitors use one graph, trial,
-// time axis and input. The whole-array reference has its own published coordinate frame.
+// time axis and input. Implant trials accept a snapshot of this input.
 import './common/eye.js'
 import './phys/engine.js'
 import './phys/relay.js'
@@ -51,7 +51,7 @@ export async function init(el) {
    if(!loading.hidden)loading.querySelector('span').textContent=e.message||String(e)
  }
  const anchor=id=>{
-   const target=$(id)
+   const target=document.getElementById(id)
    if(target)target.scrollIntoView({block:'start'})
  }
  const jump=name=>{
@@ -64,10 +64,13 @@ export async function init(el) {
     if(!value)anchor('vision')
     else b.scrollTop=0
  }
+ $('workbench').querySelector('a[href="#rd-lab"]').addEventListener('click',event=>{
+   if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&$('workbench').classList.contains('expanded'))expand(false)
+ })
  const nav=el.querySelectorAll('.vl-index a')
  const updateIndex=()=>{
    let here='vision'
-   nav.forEach(a=>{const s=$(a.hash.slice(1));if(s.getBoundingClientRect().top<window.innerHeight*.38)here=s.id})
+   nav.forEach(a=>{const s=document.getElementById(a.hash.slice(1));if(s.getBoundingClientRect().top<window.innerHeight*.38)here=s.id})
    for(let a of nav)if(a.hash==='#'+here)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')
  }
  window.addEventListener('scroll',updateIndex,{passive:true});updateIndex()
@@ -484,7 +487,11 @@ export async function init(el) {
  activate('Together')
  solve({...P.defaults})
  requestAnimationFrame(frame)
- if(query.has('technology')&&!location.hash)jump('arrays')
+ const legacyMode=new Map([['electrical','argus'],['photovoltaic','prima'],['optogenetic','opto'],['hybrid','hybrid']]).get(query.get('technology'))
+ if(legacyMode&&!location.hash&&!query.has('interface')){
+   device.fields(legacyMode)
+   jump('fields')
+ }
  if(byName(query.get('view')))focus=query.get('view')
  if(['argus','prima','supra','hybrid','opto'].includes(query.get('interface'))){
     const key=query.get('interface')

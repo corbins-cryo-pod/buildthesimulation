@@ -1,4 +1,4 @@
-// Bridges between the near-foveal specimen, stimulation studies and whole arrays.
+// Bridges between the near-foveal specimen, stimulation studies and implant trials.
 // A frozen image is sent explicitly so playback never silently changes a field.
 export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,choose,seek,name,onPulse,onFrame}){
  let data,available,panel,surgery,mode='prima',fieldsJob,routeJob,stage,frame,pending=null
@@ -13,7 +13,7 @@ export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,cho
  wait(hf,'Preparing retinal interfaces…');wait(hs,'Loading the anatomical plates…')
  const block=document.createElement('div')
  block.className='vl-frozen';block.hidden=true
- block.innerHTML='<div><b></b><small>Fixed luminance · 270 × 160 µm · image rows run toward increasing y</small></div><button>Update from trial</button><button>Send to whole array ↓</button>'
+ block.innerHTML='<div><b></b><small>Fixed luminance · 270 × 160 µm · image rows run toward increasing y</small></div><button>Update from trial</button><button>Send to implant trials ↓</button>'
  hf.before(block)
  const draw=()=>{
    const a=new Float32Array(270*160)
@@ -21,7 +21,7 @@ export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,cho
      const v=sample(175.5+i%270,(i/270|0)-79.5)
      a[i]=v
    }
-   frame={label:name(),sample:(x,y)=>x>=175&&x<445&&y>=-80&&y<80?a[Math.floor(x-175)+270*Math.floor(y+80)]:0}
+   frame={label:name(),image:onFrame().toDataURL(),sample:(x,y)=>x>=175&&x<445&&y>=-80&&y<80?a[Math.floor(x-175)+270*Math.floor(y+80)]:0}
    block.querySelector('b').textContent=frame.label;block.hidden=false
    return frame
  }
@@ -63,11 +63,18 @@ export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,cho
    if(chapter==='surgery')route(k)
    jump(chapter)
  }
- const transfer=async(key,existing=false)=>{
-   await ready
-   const detail={mode:key||'prima',...(existing&&frame?frame:draw())}
-   window.visionPendingArray=detail
-   window.dispatchEvent(new CustomEvent('vision:array',{detail}));jump('arrays')
+ const transfer=image=>{
+   const trials=document.getElementById('rd-lab')
+   // The first handoff can precede the lazy initialization of the bench.
+   trials.visionFrame=image
+   trials.dispatchEvent(new Event('vision-frame'))
+   if(location.hash==='#bench')document.getElementById('bench').scrollIntoView()
+   else location.hash='bench'
+ }
+ $('rd-send').onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!data)return
+   e.preventDefault()
+   transfer(onFrame().toDataURL())
  }
  const apply=async()=>{
    await ready;const f=draw();jump('fields')
@@ -77,9 +84,7 @@ export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,cho
  }
  const b=block.querySelectorAll('button')
  b[0].onclick=apply
- b[1].onclick=()=>transfer(mode,true)
- window.addEventListener('vision:goto',e=>goTo(e.detail.chapter,e.detail.mode))
- window.addEventListener('vision:request-frame',e=>transfer(e.detail.mode))
+ b[1].onclick=()=>transfer(frame.image)
  const io=new IntersectionObserver(entries=>{
    for(let e of entries)if(e.isIntersecting){
      if(e.target===hf)fields()
@@ -88,5 +93,5 @@ export function interfaces({el,$,show,close,jump,sample,url,openDoc,error,go,cho
    }
  },{rootMargin:'380px'})
  io.observe(hf);io.observe(hs)
- return {ready(d){if(!data){data=d;available()}},update(){},get panel(){return panel},get surgery(){return surgery},apply,fields,route,transfer}
+ return {ready(d){if(!data){data=d;available()}},update(){},get panel(){return panel},get surgery(){return surgery},apply,fields,route}
 }

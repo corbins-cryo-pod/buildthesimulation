@@ -112,11 +112,21 @@ export async function setup({spec,cases},state,select){
  let saved=''
  const param=new URL(location.href).searchParams.get('scene')
  try{if(param==='laboratory'){ saved=sessionStorage.getItem('bts-vision-still')||'';sessionStorage.removeItem('bts-vision-still')}}catch{}
- if(saved.startsWith('data:image/png;base64,')){
-  items.push({id:'laboratory',title:'Laboratory frame',kind:'image'})
-  $('source').append(new Option('Laboratory frame','laboratory'))
+ function addFrame(image){
+  saved=image
+  if(!items.some(v=>v.id==='laboratory')){
+   items.push({id:'laboratory',title:'Laboratory frame',kind:'image'})
+   $('source').append(new Option('Laboratory frame','laboratory'))
+  }
+  $('source').value='laboratory'
  }
- $('source').value=items.find(v=>v.id===param)?.id||'approach'
+ if(saved.startsWith('data:image/png;base64,'))addFrame(saved)
+ $('source').value=items.find(v=>v.id===param)?.id||'surf'
+ if($('lab').visionFrame)addFrame($('lab').visionFrame)
+ $('lab').addEventListener('vision-frame',()=>{
+  addFrame($('lab').visionFrame)
+  run().catch(e=>error(e,key))
+ })
  const info=$('reader'),timeline=$('timeline')
  function probe(){
   if(!focus||!pack[current])return

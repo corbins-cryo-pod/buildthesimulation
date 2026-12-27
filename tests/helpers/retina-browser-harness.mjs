@@ -51,6 +51,8 @@ export async function verifyRetinaBrowser(mode = "electrical") {
     [
       "node_modules/astro/astro.js",
       "dev",
+      "--config",
+      "tests/helpers/retina-fixture.config.mjs",
       "--host",
       "127.0.0.1",
       "--port",
@@ -175,7 +177,19 @@ export async function verifyRetinaBrowser(mode = "electrical") {
       mobile: false,
     });
     await command("Page.navigate", { url });
-    // Enter the array chapter to trigger its on-demand solver and GPU context.
+    await until(() => evaluate(`document.getElementById('vision-lab')?.vision?.ready`));
+    assert.equal(await evaluate('location.pathname'), '/simulations/retinal-implant/');
+    assert.equal(await evaluate(`document.querySelectorAll('[data-retina-lab], #arrays').length`), 0);
+    await click('.vl-index a[href="#rd-lab"]');
+    await until(() => evaluate(`document.querySelector('#rd-status')?.textContent.startsWith('Complete')`));
+    assert.deepEqual(await evaluate(`['source', 'palette'].map(id=>document.getElementById('rd-'+id).value)`), ['surf', 'mono']);
+    assert.equal(await evaluate(`document.querySelector('#rd-ends').textContent`), '0 to +9 mV');
+    await capture(mode + '-implant-trials.png');
+    await click('#rd-send');
+    await until(() => evaluate(`document.querySelector('#rd-source').value === 'laboratory' && document.querySelector('#rd-status').textContent.startsWith('Complete')`));
+
+    // Run the original array solver checks only in the isolated test fixture.
+    await command("Page.navigate", { url: origin + '/__test/retina-array/?technology=' + mode });
     await until(() => evaluate(
       `(() => {const lab = document.querySelector('[data-retina-lab]'); if(!lab) return false; lab.scrollIntoView({block:'start'}); return true;})()`,
     ));
@@ -196,7 +210,7 @@ export async function verifyRetinaBrowser(mode = "electrical") {
     } else assert.equal(initial.fieldPoints, 3721);
     assert.equal(
       await evaluate(`location.pathname`),
-      "/simulations/retinal-implant/",
+      "/__test/retina-array/",
     );
     await until(() => evaluate(`!!document.querySelector('.rtl-webgl')`));
     assert.equal(

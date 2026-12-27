@@ -66,12 +66,7 @@ export const simulationIndexGroups = [
       {
         title: "Vision Laboratory",
         href: "/simulations/retinal-implant/",
-        desc: "Trace light through the eye and 8,701 retinal neurons. Compare implant placement, electric fields and ganglion output in the unified Retina Laboratory."
-      },
-      {
-        title: "Retinal Implant Trials",
-        href: "/simulations/retinal-implant/design/",
-        desc: "Test seven photovoltaic chips on a shared video. Inspect electric fields, neural responses, masks and fabrication tradeoffs."
+        desc: "Trace light through the eye and 8,701 retinal neurons. Compare implant placement, then test seven photovoltaic chips on the same video."
       },
       {
         title: "Cochlear Implant Laboratory",

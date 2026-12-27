@@ -105,7 +105,8 @@ export async function start(){
  const align=()=>{
   if(!target)return
   const top=target.getBoundingClientRect().top
-  if(Math.abs(top-nav.offsetHeight-3)>1)window.scrollBy({top:top-nav.offsetHeight-3,behavior:'instant'})
+  const offset=target===$('lab')?0:nav.offsetHeight+3
+  if(Math.abs(top-offset)>1)window.scrollBy({top:top-offset,behavior:'instant'})
   track()
  }
  const observer=new ResizeObserver(()=>align())
@@ -115,9 +116,9 @@ export async function start(){
  }
  function go(hash){
   release()
-  target=sec.find(s=>'#'+s.id===hash)
+  target=hash==='#rd-lab'?$('lab'):sec.find(s=>'#'+s.id===hash)
   if(!target)return
-  for(const el of [$('lab'),nav,...sec])observer.observe(el)
+  for(const el of [document.getElementById('vision-lab'),$('lab'),nav,...sec])if(el)observer.observe(el)
   requestAnimationFrame(align)
  }
  for(const ev of ['touchstart','wheel','pointerdown','keydown'])window.addEventListener(ev,release,{passive:true})
