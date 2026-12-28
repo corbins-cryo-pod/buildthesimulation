@@ -1,0 +1,76 @@
+name: Evidence-only 08-02 corrected archive publication and legacy teaching controls
+on:
+  push:
+    branches: ['equipment/qa-08-02-archive-publication-4c']
+    paths:
+      - 'scripts/equipment-08-02-archive-publication.mjs'
+      - 'scripts/technical-publication.mjs'
+      - 'tests/equipment-08-02-archive-publication.mjs'
+      - 'scripts/equipment-models/08-02/test-archive-publication.py'
+      - '.github/workflows/verify-08-02-archive-publication.yml'
+permissions:
+  contents: read
+jobs:
+  archive:
+    name: Actual full build and headful Chrome159 archive observation (not release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BTS_HEADFUL: '1'
+    steps:
+      - name: Initialize evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/archive-08-02-publication"
+          mkdir -p "$out"
+          echo "BTS_QA_OUT=$out" >> "$GITHUB_ENV"
+          printf '%s\n' "${{ github.sha }}" > "$out/head-sha.txt"
+          printf '%s\n' '{"verified":false,"status":"not-attempted","scope":"Corrected built archived web edition only; no external source access, deployment, physical device or Quest."}' > "$out/result.json"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Exact original archive and actual publication functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum scripts/equipment-08-02-archive-publication.mjs scripts/technical-publication.mjs tests/equipment-08-02-archive-publication.mjs scripts/equipment-models/08-02/test-archive-publication.py public/equipment-prototypes/08-02/index.html | tee "$BTS_QA_OUT/source-sha256.txt"
+          node --test tests/equipment-08-02-archive-publication.mjs tests/equipment-prototypes-release.mjs tests/technical-publication.mjs tests/viewer-theme.mjs 2>&1 | tee "$BTS_QA_OUT/source-tests.log"
+          python scripts/equipment-models/08-02/test-archive-publication.py --pure 2>&1 | tee "$BTS_QA_OUT/pure.log"
+      - name: Build entire production website
+        run: npm run build --ignore-scripts
+      - name: Prepare real headful system Chrome 159
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 pillow==11.3.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          grep -Eq 'Chrome 159\.|Chromium 159\.' "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Actual loopback corrected archive and original teaching controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/equipment-prototypes/08-02/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/equipment-prototypes/08-02/ >/dev/null
+          timeout --signal=TERM --kill-after=30s 25m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-archive-publication.py --base http://127.0.0.1:4321 --repo . --dist dist --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve actual and partial/failed evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-08-02-publication
+          path: ${{ runner.temp }}/archive-08-02-publication
+          if-no-files-found: warn
+          retention-days: 14
