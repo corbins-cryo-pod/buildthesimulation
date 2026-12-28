@@ -12,15 +12,17 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 parser=argparse.ArgumentParser()
 parser.add_argument("--base",default="http://127.0.0.1:4321")
 parser.add_argument("--artifacts",default="/tmp/bts-native-wedge-palace-qa")
+parser.add_argument("--restore-observation",action="store_true",help="Separate post-core observation of explicit scenery restoration")
 args=parser.parse_args()
 origin=args.base.rstrip("/")
 artifact=Path(args.artifacts);artifact.mkdir(parents=True,exist_ok=True)
-route=origin+"/simulations/crystal-palace/?route=bond&stop=4&wedgeQA=1"
+route=origin+"/simulations/crystal-palace/?route=bond&stop=4&graphics=fast&wedgeQA=1"
 chrome=os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
 if not chrome:
     raise RuntimeError("System Chrome is required for this production-browser gate.")
@@ -29,7 +31,8 @@ DESKTOP_VIEWPORT={"width":1100,"height":800}
 context_recoveries=0
 class PalaceContextLost(RuntimeError):
     pass
-print("Native Palace actual desktop viewport",DESKTOP_VIEWPORT,"; separate narrow-screen continuation at 390×844",flush=True)
+print("Native Palace explicit public Fast Bond route; desktop viewport",DESKTOP_VIEWPORT,
+      "; separate narrow-screen continuation at 390×844. Balanced software rendering not claimed.",flush=True)
 # Build a replay-valid canonical Phase III run via the actual state machine.
 # This is not a forged storage object, and does not claim browser execution of prior stops.
 seed_script=r"""
@@ -48,10 +51,12 @@ parent=json.loads(seed)["assembly"]
 
 def context_intact(page):
     state=page.evaluate("""()=>({losses:window.wedgePalaceContextLost,
-      interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true})""")
+      interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+      stageInert:document.querySelector('.palace-stage')?.inert===true})""")
     if state["interrupted"] or state.get("losses",0)>0:
         raise PalaceContextLost("Actual Palace context loss on this document.")
     assert state.get("losses")==0,"Missing actual canvas context-loss telemetry"
+    assert state["stageInert"] is False,"Healthy native route must not be inert"
 
 def wait_ready(page,mode):
     result=page.wait_for_function("""mode=>{
@@ -72,6 +77,30 @@ def wait_ready(page,mode):
 def audit(page):
     return page.locator("[data-wedge-audit]").evaluate("e=>JSON.parse(e.dataset.wedgeAudit)")
 def stage(page): return page.locator(".palace-stage > canvas").first
+def render_observation(page):
+    return page.locator("[data-wedge-render]").evaluate("e=>JSON.parse(e.dataset.wedgeRender)")
+
+def fast_evidence(page,label):
+    page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-render]');if(!e)return false;
+      const r=JSON.parse(e.dataset.wedgeRender);
+      return r.profile==='fast'&&r.scenery==='deferred'&&r.assets.includes('palace')&&r.assets.includes('machines')&&r.calls>0&&r.triangles>0;}""",timeout=180_000)
+    r=render_observation(page)
+    paths=page_requests[id(page)]
+    assert set(r["assets"])=={"palace","machines"} and r["lightingLoaded"] is False,r
+    assert r["geometries"]>0 and r["nearbyDetail"]>0,r
+    assert any(p.endswith("/palace-detail.glb") for p in paths),paths
+    assert any(p.endswith("/machines-grab.glb") for p in paths),paths
+    assert any(p.endswith("/equipment-prototypes/08-02/current/native-rig.mjs") for p in paths),paths
+    assert any(p=="/equipment-prototypes/08-02/" for p in paths),paths
+    assert not any(p.endswith("/forest-detail.glb") or p.endswith("/hall-reflections.hdr") or "jungle-canopy." in p for p in paths),paths
+    expect(page.locator(".palace-scenery")).to_be_visible()
+    expect(page.locator(".palace-scenery")).to_contain_text("Load garden and reflections")
+    context_intact(page)
+    result={"render":r,"native":audit(page)["custody"],"requests":sorted(set(paths))}
+    (artifact/f"fast-{label}.json").write_text(json.dumps(result,indent=2))
+    print("FAST RENDER OBSERVATION",label,json.dumps(r),flush=True)
+    return result
+
 def point(page,key):
     page.wait_for_function("""key=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;return !!JSON.parse(e.dataset.wedgeAudit)?.controls?.[key]}""",arg=key)
     pos=audit(page)["controls"][key]
@@ -126,6 +155,8 @@ def initial_route(page,mode):
             raise
         context_recoveries+=1
         dump_failure(page,"startup-context-loss")
+        lock=page.evaluate("""()=>{const s=document.querySelector('.palace-stage'),p=document.querySelector('.palace-status');return {inert:s?.inert===true,statusOutside:s&&p?!s.contains(p):false};}""")
+        assert lock["inert"] and lock["statusOutside"],lock
         print("Observed startup context loss; one reported reload of the same full route from clean state.",flush=True)
         saved=page.evaluate("JSON.parse(localStorage.getItem('bts.instrument.08-02.session.v2')||'null')")
         assert saved is None or (saved["revision"]==0 and not saved["events"])
@@ -153,7 +184,10 @@ def save(page,mode):
 # Keep failures observable even when the first readiness gate throws before
 # any success screenshot or final page-error assertion can execute.
 diagnostic_events=[]
+page_requests={}
 def watch(page):
+    page_requests[id(page)]=[]
+    page.on("request",lambda req:page_requests[id(page)].append(urlsplit(req.url).path))
     page.add_init_script("""window.wedgePalaceContextLost=0;
       window.addEventListener('webglcontextlost',e=>{if(e.target.matches?.('.palace-stage > canvas'))window.wedgePalaceContextLost++;},true);""")
     page.on("pageerror",lambda err:diagnostic_events.append({"kind":"pageerror","message":str(err)}))
@@ -163,7 +197,8 @@ def watch(page):
 
 def dump_failure(page,label="failure"):
     import traceback
-    evidence={"events":diagnostic_events,"exception":traceback.format_exc()}
+    evidence={"events":diagnostic_events,"exception":traceback.format_exc(),
+        "requests":sorted(set(page_requests.get(id(page),[])))}
     # Write basic failures first, even if the renderer is too sick to report
     # state or produce a screenshot after the readiness timeout.
     (artifact/f"{label}-state.json").write_text(json.dumps(evidence,indent=2))
@@ -176,7 +211,10 @@ def dump_failure(page,label="failure"):
                   className:e.className,text:e.innerText?.slice(0,5000)};};
               const c=node('.palace-stage > canvas');
               return {url:location.href,ready:document.readyState,documentHidden:document.hidden,title:document.title,
-                contextLosses:window.wedgePalaceContextLost??null,audit:node('[data-wedge-audit]')?.dataset.wedgeAudit??null,status:state('.palace-status'),
+                contextLosses:window.wedgePalaceContextLost??null,stageInert:node('.palace-stage')?.inert??null,
+                statusOutsideStage:node('.palace-stage')&&node('.palace-status')?!node('.palace-stage').contains(node('.palace-status')):null,
+                audit:node('[data-wedge-audit]')?.dataset.wedgeAudit??null,
+                render:node('[data-wedge-render]')?.dataset.wedgeRender??null,status:state('.palace-status'),
                 shared:state('[data-world-status]'),loading:state('.palace-loading'),route:state('.culture-strip'),
                 routeTitle:state('.culture-strip b'),routeSubtitle:state('.culture-strip span'),
                 construction:state('.palace-construction-enter'),target:node('.palace-target select')?.value,
@@ -199,86 +237,135 @@ with sync_playwright() as pw:
         args=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
     page=None
     try:
-        desktop=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
-        page=desktop.new_page();watch(page);page.set_default_timeout(180_000)
-        errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-        page.add_init_script("""window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
-        window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
-        initial_route(page,"coupon");stage(page).scroll_into_view_if_needed()
-        point(page,"power")
-        page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
-        page.screenshot(path=str(artifact/"metric-seat.png"))
-        physical(page,"power")
-        page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
-        panel(page,["Seat inert coupon"])
-        pose(page,"headReady","reset")
-        aim(page,0,"reset")
-        # Actual trusted pointer capture is interrupted, not an artificial
-        # positive release. The geometry must remain at revision zero.
-        x,y=point(page,"semi");page.mouse.move(x,y);page.mouse.down();phase(page,"search1")
-        page.wait_for_function("""()=>{const c=document.querySelector('.palace-stage > canvas');return c?.hasPointerCapture(window.wedgePointerId)}""")
-        page.evaluate("""()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)""")
-        page.mouse.move(x+1,y+1);page.wait_for_function("()=>window.wedgeLostCapture===true")
-        phase(page,"reset");page.mouse.up();revision(page,0)
-        pose(page,"headReady","reset")
-        aim(page,0,"reset")
-        actual_release(page,"search1","loop",0)
-        pose(page,"headReady","loop")
-        # The real route controls receive DOM focus to align the second pad.
-        # Preserve its released mouse owner, verify this accepted aim, and
-        # wait for the real search2 mechanism while the actual pointer is held.
-        aim(page,1,"loop")
-        assert audit(page)["pose"]["cycleOwner"]=="mouse"
-        actual_release(page,"search2","reset",1)
-        data=save(page,"coupon");assert data["isolatedFromPhaseIII"] and len(data["couponSession"]["operations"])==1
-        page.screenshot(path=str(artifact/"inert-coupon-accepted.png"))
-        page.locator('.culture-strip [data-route="next"]').click()
-        page.wait_for_function("()=>new URL(location.href).searchParams.get('stop')==='5'")
-        page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
-        page.locator('.culture-strip [data-route="back"]').click();wait_ready(page,"coupon");revision(page,1)
-        context_intact(page)
-        page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
-        assert not errors,errors
-        context_intact(page)
-        desktop.close()
+        if args.restore_observation:
+            # Separate fresh context, no coupon/Phase III mutations. This
+            # observation runs only after the required core gate has saved
+            # its evidence. Actual software graphics interruption is an
+            # explicit non-verification, never an inferred restored garden.
+            observation=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce")
+            page=observation.new_page();watch(page);page.set_default_timeout(180_000)
+            initial_route(page,"coupon")
+            fast_evidence(page,"before-restoration")
+            page.locator(".palace-scenery").click()
+            state=page.wait_for_function("""()=>{const r=document.querySelector('[data-wedge-render]')?.dataset.wedgeRender;
+              if(window.wedgePalaceContextLost>0||document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted'))return 'contextlost';
+              if(!r)return false;const q=JSON.parse(r);
+              if(q.scenery==='failed')return 'failed';
+              return q.scenery==='loaded'&&q.assets.includes('forest')&&q.lightingLoaded?'restored':false;}""",timeout=180_000).json_value()
+            paths=page_requests[id(page)]
+            status={"outcome":state,"verified":False,"requests":sorted(set(paths)),
+                "hdrRequested":any(p.endswith("/hall-reflections.hdr") for p in paths),
+                "forestRequested":any(p.endswith("/forest-detail.glb") for p in paths),
+                "lastRender":page.locator("[data-wedge-render]").evaluate("e=>JSON.parse(e.dataset.wedgeRender)") if page.locator("[data-wedge-render]").count() else None}
+            (artifact/"restoration-status.json").write_text(json.dumps(status,indent=2))
+            print("SEPARATE SCENERY RESTORATION OBSERVATION",json.dumps(status),flush=True)
+            if state!="restored":
+                raise RuntimeError("Full scenery restoration not verified: "+state)
+            assert status["hdrRequested"] and status["forestRequested"],status
+            context_intact(page)
+            page.screenshot(path=str(artifact/"explicit-restoration.png"))
+            context_intact(page)
+            status["verified"]=True
+            (artifact/"restoration-status.json").write_text(json.dumps(status,indent=2))
+            observation.close();browser.close()
+        else:
+            desktop=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
+            page=desktop.new_page();watch(page);page.set_default_timeout(180_000)
+            errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+            page.add_init_script("""window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
+            window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
+            initial_route(page,"coupon");stage(page).scroll_into_view_if_needed()
+            point(page,"power")
+            page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+            page.screenshot(path=str(artifact/"metric-seat.png"))
+            fast_evidence(page,"desktop-entry")
+            physical(page,"power")
+            page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
+            panel(page,["Seat inert coupon"])
+            pose(page,"headReady","reset")
+            aim(page,0,"reset")
+            # Actual trusted pointer capture is interrupted, not an artificial
+            # positive release. The geometry must remain at revision zero.
+            x,y=point(page,"semi");page.mouse.move(x,y);page.mouse.down();phase(page,"search1")
+            page.wait_for_function("""()=>{const c=document.querySelector('.palace-stage > canvas');return c?.hasPointerCapture(window.wedgePointerId)}""")
+            page.evaluate("""()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)""")
+            page.mouse.move(x+1,y+1);page.wait_for_function("()=>window.wedgeLostCapture===true")
+            phase(page,"reset");page.mouse.up();revision(page,0)
+            pose(page,"headReady","reset")
+            aim(page,0,"reset")
+            actual_release(page,"search1","loop",0)
+            pose(page,"headReady","loop")
+            # The real route controls receive DOM focus to align the second pad.
+            # Preserve its released mouse owner, verify this accepted aim, and
+            # wait for the real search2 mechanism while the actual pointer is held.
+            aim(page,1,"loop")
+            assert audit(page)["pose"]["cycleOwner"]=="mouse"
+            actual_release(page,"search2","reset",1)
+            data=save(page,"coupon");assert data["isolatedFromPhaseIII"] and len(data["couponSession"]["operations"])==1
+            page.screenshot(path=str(artifact/"inert-coupon-accepted.png"))
+            page.locator('.culture-strip [data-route="next"]').click()
+            page.wait_for_function("()=>new URL(location.href).searchParams.get('stop')==='5'")
+            page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
+            page.locator('.culture-strip [data-route="back"]').click();wait_ready(page,"coupon");revision(page,1)
+            context_intact(page)
+            page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
+            fast_evidence(page,"desktop-reload")
+            assert not errors,errors
+            context_intact(page)
+            desktop.close()
 
-        dry=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
-        dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem('palace.foundry.1'))localStorage.setItem('palace.foundry.1',"+json.dumps(seed)+");")
-        page=dry.new_page();watch(page);page.set_default_timeout(180_000);errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-        q=initial_route(page,"phase-dry")
-        assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
-        assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
-        stage(page).scroll_into_view_if_needed()
-        panel(page,["Select modeled die P1","Select package N1"])
-        page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
-        physical(page,"semi",hold=1200)
-        data=save(page,"phase-dry");w=data["dryWitness"]
-        assert w["selectedPad"]=="P1" and w["terminal"]=="N1" and w["orientationIndependentFailure"]
-        assert w["openingUm"]==[70,70] and w["footprintUm"]==[150,127] and not w["operationQualified"]
-        assert not w["bondCreated"] and w["conductiveEdge"] is None
-        page.screenshot(path=str(artifact/"actual-carrier-refused.png"))
-        # Compare the actual replayed package, not ancillary visit/clock metadata.
-        state=lambda:page.evaluate("JSON.parse(localStorage.getItem('palace.foundry.1')).assembly")
-        before=state();assert before["serial"]==parent["serial"] and before["rev"]==parent["rev"] and before["bonds"]==parent["bonds"]
-        page.locator('.culture-strip [data-route="wedgeComparator"]').click()
-        page.wait_for_function("()=>new URL(location.href).searchParams.get('wedge')==='legacy'")
-        expect(page.locator(".culture-strip b")).to_contain_text("LEGACY TEACHING / isolated run")
-        page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
-        page.wait_for_function("()=>!!localStorage.getItem('palace.foundry.wedge-legacy.1')")
-        assert state()==before
-        page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
-        page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
-        assert state()==before
-        page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
-        expect(stage(page)).to_be_visible()
-        expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
-        page.screenshot(path=str(artifact/"metric-narrow.png"))
-        assert not errors,errors
-        context_intact(page)
-        dry.close();browser.close()
-    except Exception:
+            dry=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
+            dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem('palace.foundry.1'))localStorage.setItem('palace.foundry.1',"+json.dumps(seed)+");")
+            page=dry.new_page();watch(page);page.set_default_timeout(180_000);errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+            q=initial_route(page,"phase-dry")
+            assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
+            assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
+            stage(page).scroll_into_view_if_needed()
+            fast_evidence(page,"dry-entry")
+            panel(page,["Select modeled die P1","Select package N1"])
+            page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
+            physical(page,"semi",hold=1200)
+            data=save(page,"phase-dry");w=data["dryWitness"]
+            assert w["selectedPad"]=="P1" and w["terminal"]=="N1" and w["orientationIndependentFailure"]
+            assert w["openingUm"]==[70,70] and w["footprintUm"]==[150,127] and not w["operationQualified"]
+            assert not w["bondCreated"] and w["conductiveEdge"] is None
+            page.screenshot(path=str(artifact/"actual-carrier-refused.png"))
+            # Compare the actual replayed package, not ancillary visit/clock metadata.
+            state=lambda:page.evaluate("JSON.parse(localStorage.getItem('palace.foundry.1')).assembly")
+            before=state();assert before["serial"]==parent["serial"] and before["rev"]==parent["rev"] and before["bonds"]==parent["bonds"]
+            page.locator('.culture-strip [data-route="wedgeComparator"]').click()
+            page.wait_for_function("()=>new URL(location.href).searchParams.get('wedge')==='legacy'")
+            expect(page.locator(".culture-strip b")).to_contain_text("LEGACY TEACHING / isolated run")
+            page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
+            page.wait_for_function("()=>!!localStorage.getItem('palace.foundry.wedge-legacy.1')")
+            assert state()==before
+            page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
+            page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
+            assert state()==before
+            page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
+            expect(stage(page)).to_be_visible()
+            expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
+            fast_evidence(page,"narrow")
+            page.screenshot(path=str(artifact/"metric-narrow.png"))
+            assert not errors,errors
+            context_intact(page)
+            dry.close();browser.close()
+    except Exception as err:
+        if args.restore_observation:
+            path=artifact/"restoration-status.json"
+            status=json.loads(path.read_text()) if path.exists() else {"outcome":"not-verified"}
+            if status.get("outcome")=="restored":
+                status["outcome"]="restoration-observed-but-not-verified-stable"
+            status.update({"verified":False,"error":str(err),
+                "requests":sorted(set(page_requests.get(id(page),[])))})
+            path.write_text(json.dumps(status,indent=2))
         dump_failure(page)
         raise
 
-(artifact/"run-summary.json").write_text(json.dumps({"desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},"reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1"},indent=2))
-print("Production Palace native 08-02 physical ray, custody, dry refusal, route travel, reload and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
+if not args.restore_observation:
+    (artifact/"run-summary.json").write_text(json.dumps({"profile":"public Fast Bond & seal; balanced software explicitly unverified",
+        "desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},
+        "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1"},indent=2))
+    print("Production Palace native 08-02 Fast route physical ray, custody, dry refusal, route travel, reload and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
+else:
+    print("Separate actual explicit scenery restoration verified in this software-rendered context.")

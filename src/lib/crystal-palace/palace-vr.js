@@ -1,6 +1,6 @@
 import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
-import {createPalaceStartup, recoverProbeGraphics} from './palace-startup.js';
+import {createPalaceStartup, recoverProbeGraphics, resumeNativeAfterPageShow, showInterruptedPalace} from './palace-startup.js';
 import { createBenchReflections } from './palace-bench-reflections.js';
 import { monsteraGeometry, monsteraOutlines } from './exterior-monstera.js';
 import { loadCanopyAtlas, applyCanopyAtlas } from './exterior-compression.js';
@@ -148,7 +148,7 @@ function disposeModel(object) {
 export default function initPalaceVR(root) {
   if (!root) return () => {};
   if (instances.has(root)) return instances.get(root);
-  let closed = false;
+  let closed = false, graphicsInterrupted=false;
   const abort = new AbortController();
   const listen = (target, event, handler, options = {}) =>
     target.addEventListener(event, handler, { ...options, signal: abort.signal });
@@ -166,13 +166,13 @@ export default function initPalaceVR(root) {
   const patchButton = root.querySelector('.palace-patch-panel');
   targetMenu.value = 'parts';
   const resetEquipment = root.querySelector('.palace-reset');
-  const announce = message => { if (!closed) root.querySelector('.palace-status').textContent = message; };
+  const announce = message => { if (!closed&&!graphicsInterrupted) root.querySelector('.palace-status').textContent = message; };
 
   const buildButton=root.querySelector(".palace-construction-enter");
   const commandButton=root.querySelector(".palace-command-enter");
   const firstParams=new URL(location.href).searchParams;
   const startup = createPalaceStartup(firstParams, {
-    model: fetchModel, lighting: loadReflections, stopped: () => closed, onScenery: syncScenery,
+    model: fetchModel, lighting: loadReflections, stopped: () => closed||graphicsInterrupted, onScenery: syncScenery,
     report: (id,error) => console.warn('Palace ' + id,error),
   });
   const researchButton=root.querySelector('.palace-research-enter');
@@ -246,7 +246,7 @@ export default function initPalaceVR(root) {
     listen(window,'pagehide',e=>{if(!e.persisted)disposeFallback();});
     return disposeFallback;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startup.direct ? 1 : 1.6));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startup.deferred ? 1 : 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.xr.enabled = true;
@@ -260,7 +260,7 @@ export default function initPalaceVR(root) {
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
   const nativeWedgeQA=new URL(location.href).searchParams.get('wedgeQA')==='1';
-  let nextWedgeQA=0;
+  let nextWedgeQA=0,nextWedgeRenderQA=0;
   function openReference(ray,camera) {
     // A trigger press on a cabinet or an empty row of its operator panel
     // must not open the handbook behind it. Inspect explicitly switches views.
@@ -330,7 +330,7 @@ export default function initPalaceVR(root) {
     else renderer.render(scene,camera);
   }
   if (firstParams.get('graphics') === 'cinematic') setPerformance('cinematic');
-  else if (startup.direct) setPerformance('fast');
+  else if (startup.deferred) setPerformance('fast');
   const allDeviceDetail={desktop:false,vr:false};
   const detailContext=()=>renderer.xr.isPresenting?'vr':'desktop';
   const hologramButton=root.querySelector('.palace-hologram-open');
@@ -612,9 +612,10 @@ export default function initPalaceVR(root) {
               u.searchParams.delete('route');u.searchParams.delete('stop');
               if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
             }
+            if(startup.fastBond&&id!=='bond'&&u.searchParams.get('graphics')==='fast')u.searchParams.delete('graphics');
             history.replaceState(history.state,'',u);
             root.dispatchEvent(new CustomEvent('palace:route'));
-            if(id!=='probes') void startup.restore();
+            if(startup.restoreOnRoute(id)) void startup.restore();
           }});
         equipmentTargets.visitMoved((id,bounds,delta)=>culture.moveStation(id,delta));
       }catch(error){
@@ -1062,7 +1063,7 @@ export default function initPalaceVR(root) {
   });
   listen(document,'visibilitychange',()=>{if(!document.hidden) worldSession.tick();});
   listen(window,'pageshow',()=>worldSession.tick());
-  listen(window,'pageshow',event=>{if(event.persisted)instruments.resumeNative();});
+  listen(window,'pageshow',event=>resumeNativeAfterPageShow(event,graphicsInterrupted,()=>instruments.resumeNative()));
   listen(window,'pagehide',instruments.checkpoint);
   listen(document,'visibilitychange',()=>{if(document.hidden)instruments.checkpoint();});
   // Keep comparison runs isolated from the shared layout and its clock.
@@ -1182,7 +1183,13 @@ export default function initPalaceVR(root) {
       }
       if(key.startsWith('performance:')){
         setPerformance(key.slice(12));
-        if(performanceMode!=='fast') void startup.restore({retry:true});
+        if(performanceMode!=='fast'){
+          if(startup.fastBond){
+            const u=new URL(location.href);
+            if(u.searchParams.get('graphics')==='fast'){u.searchParams.delete('graphics');history.replaceState(history.state,'',u);}
+          }
+          void startup.restore({retry:true});
+        }
         const notes = {fast:'Fast mode enabled with stronger foveation.', balanced:'Balanced performance restored.',
           cinematic:'Cinematic lighting enabled on desktop.'};
         return {note:notes[performanceMode]};
@@ -1616,7 +1623,7 @@ export default function initPalaceVR(root) {
   renderer.setAnimationLoop((time,frame)=>{
     // Avoid drawing the lobby and requesting nearby detail meshes for a
     // position the operator never visits while the probe station imports.
-    if(closed || (openingProbe && !renderer.xr.isPresenting))return;
+    if(closed||graphicsInterrupted||(openingProbe&&!renderer.xr.isPresenting))return;
     const elapsed=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.5);
     const dt=Math.min(elapsed,.05);
     lastFrameTime=time;
@@ -1726,6 +1733,15 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if (benchmark) renderer.info.reset();
     renderPalace();
+    if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
+      nextWedgeRenderQA=time+1000;
+      // Actual post-render observations, not an estimated GPU byte count.
+      const info=renderer.info;
+      root.dataset.wedgeRender=JSON.stringify({profile:performanceMode,scenery:startup.scenery,
+        assets:[...loaded],lightingLoaded:!!reflectionMap,calls:info.render.calls,triangles:info.render.triangles,
+        geometries:info.memory.geometries,textures:info.memory.textures,
+        drawingBuffer:[canvas.width,canvas.height],nearbyDetail:workingDetail?.visibleCount??0});
+    }
     benchmark?.record(time,performanceMode,workingDetail?.visibleCount ?? 0);
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
@@ -1739,11 +1755,12 @@ export default function initPalaceVR(root) {
   };
   let reflectionMap, floorLight, parquetTexture;
   async function loadReflections() {
-    if (reflectionMap) return;
+    if (reflectionMap||closed||graphicsInterrupted) return;
     const response = await fetch(new URL('hall-reflections.hdr', base), {signal: abort.signal});
     if (!response.ok) throw new Error('Could not load the hall lighting');
-    const {data, width, height, type} = new HDRLoader().parse(await response.arrayBuffer());
-    if (closed) return;
+    const bytes=await response.arrayBuffer();
+    if (closed||graphicsInterrupted) return;
+    const {data, width, height, type} = new HDRLoader().parse(bytes);
     reflectionMap = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, type);
     reflectionMap.colorSpace = THREE.LinearSRGBColorSpace;
     reflectionMap.mapping = THREE.EquirectangularReflectionMapping;
@@ -1755,20 +1772,23 @@ export default function initPalaceVR(root) {
   }
   const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
   async function fetchModel(id) {
-    if(loaded.has(id))return;
+    if(loaded.has(id)||closed||graphicsInterrupted)return;
     const url=new URL(configured[id]||modelFiles[id],base);
     const response=await fetch(url,{signal:abort.signal});
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
+    if(closed||graphicsInterrupted)return;
     const canopyImage = id === 'forest' ? loadCanopyAtlas(renderer,abort.signal) : null;
-    const gltf=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
-    if(closed){disposeModel(gltf.scene);return;}
+    const bytes=await response.arrayBuffer();
+    if(closed||graphicsInterrupted)return;
+    const gltf=await loader.parseAsync(bytes,new URL('.',url).href);
+    if(closed||graphicsInterrupted){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
     if (id === 'palace') {
       parquetTexture = await loadPalaceParquet(base).catch(error => {
         console.warn('Palace parquet texture; keeping original floor finish',error);
         return null;
       });
-      if(closed){parquetTexture?.dispose();disposeModel(gltf.scene);return;}
+      if(closed||graphicsInterrupted){parquetTexture?.dispose();disposeModel(gltf.scene);return;}
       updateAtriumDoors = createAtriumDoors(gltf.scene);
       finishOuterBalcony(gltf.scene,roomLayout.balconyY);
       setIronworkFinish = createIronworkFinish(gltf.scene);
@@ -1795,7 +1815,7 @@ export default function initPalaceVR(root) {
       // The embedded image remains usable while the headset or desktop
       // atlas arrives. Its alpha silhouette also feeds the cached shadow.
       canopyImage.then(atlas => {
-        if (!closed && applyCanopyAtlas(gltf.scene,atlas)) daylight.invalidateShadows();
+        if (!closed&&!graphicsInterrupted&&applyCanopyAtlas(gltf.scene,atlas)) daylight.invalidateShadows();
       });
       let refinedExterior;
       try {
@@ -1878,11 +1898,12 @@ export default function initPalaceVR(root) {
   }
   listen(sceneryButton,'click',()=>startup.restore({retry:true}));
   async function load(){
+    if(closed||graphicsInterrupted)return;
     retry.hidden=true;announce('Loading the palace and walkable floor…');
     try{
       if(!nav) {
         const {layout,footprints} = await loadNavigationData(base);
-        if (closed) return;
+        if (closed||graphicsInterrupted) return;
         const roomFootprints = {...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
         const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
         revisedStationRows=benches.revisedFootprints.stations;
@@ -1904,10 +1925,12 @@ export default function initPalaceVR(root) {
         research?.refresh();
         targets.attachTables(furniture);
         nav = originalNav = navigation;
-        if(!initialProjection || !await hologram.show(initialProjection.id,()=>!closed,initialProjection)){
-          await hologram.show('room');
+        const startupCurrent=()=>!closed&&!graphicsInterrupted;
+        if(!initialProjection || !await hologram.show(initialProjection.id,startupCurrent,initialProjection)){
+          if(!startupCurrent())return;
+          await hologram.show('room',startupCurrent);
         }
-        if(closed)return;
+        if(!startupCurrent())return;
         for (const point of [workbenchView,workstationView,nav.spawn]){
           for(const lateral of [.52,-.52,.8,-.8,0]){
             const x=point.x+Math.cos(point.yaw)*lateral,z=point.z-Math.sin(point.yaw)*lateral;
@@ -1944,7 +1967,7 @@ export default function initPalaceVR(root) {
             daylight.invalidateShadows();syncButtons();
           }});
       }
-      await fetchModel('palace'); if(closed)return;
+      await fetchModel('palace'); if(closed||graphicsInterrupted)return;
       if(!placeMenu.options.length){
         destinations.push(...nav.landmarks);
         function addGroup(label, points) {
@@ -1977,9 +2000,10 @@ export default function initPalaceVR(root) {
         placeMenu.value = String(locationIndex);
         place(null,start);
       }
-      announce(startup.direct ? 'Loading the probe station and instruments…' : 'Loading the laboratory and forest…');
+      announce(startup.direct?'Loading the probe station and instruments…':startup.fastBond?
+        'Fast route: loading the actual laboratory and instruments; garden and reflections deferred…':'Loading the laboratory and forest…');
       const missing = await startup.initial();
-      if(closed)return;
+      if(closed||graphicsInterrupted)return;
       if(loaded.has('machines')&&!placeMenu.querySelector('optgroup[label="Instrument register"]')) {
         const group=document.createElement('optgroup');group.label='Instrument register';
         for(const point of instruments.catalog()){
@@ -1991,14 +2015,19 @@ export default function initPalaceVR(root) {
         if(!study && id?.startsWith('instrument-'))jumpTo(destinations.findIndex(p=>p.id===id));
       }
       await openingWorld;
-      if(closed)return;
+      if(closed||graphicsInterrupted)return;
       ready = startup.ready(loaded);
       if (ready && startup.direct) {
         openingProbe = true;
         try { await startRoute('probes'); }
         finally { openingProbe = false; }
-        if (closed) return;
+        if (closed||graphicsInterrupted) return;
         sceneryButton.hidden = false;
+      }
+      if(ready&&startup.fastBond){
+        sceneryButton.hidden=false;sceneryButton.disabled=false;
+        sceneryButton.textContent='Fast route · Load garden and reflections';
+        sceneryButton.title='The Palace and working instruments are loaded. Select to add the deferred garden and hall reflections.';
       }
       if (ready) avatar.prepare();
       if (ready && !startup.direct && !study && firstParams.has('route')) {
@@ -2015,6 +2044,8 @@ export default function initPalaceVR(root) {
         retry.hidden=false;
       }else if(startup.direct){
         announce('Fast graphics enabled. Leave the probe route to load the garden and reflections.');
+      }else if(startup.fastBond){
+        announce('Fast Bond & seal: actual laboratory and full nearby instruments. Garden and hall reflections are deferred until you select Load garden and reflections, change graphics, or leave this route.');
       }else if(directFields){
         announce(hologram.selected?.fields ? projectedLabel()+' · Use Holograms → Field controls to adjust the probe.' : 'Field model unavailable. Retry in Holograms.');
       }else if(directAnatomy && !hologram.selected?.anatomy){
@@ -2025,7 +2056,7 @@ export default function initPalaceVR(root) {
         announce(renderer.xr.isPresenting?'VR session active.':xrAvailable?'Ready to walk. Select Enter VR to use your headset.':'Ready to walk. Open this page in Meta Quest Browser to enter VR.');
       }
     }catch(error){
-      if(closed)return;
+      if(closed||graphicsInterrupted)return;
       console.warn('Palace walkthrough',error);announce('The walkthrough could not load. Check your connection and retry.');retry.hidden=false;
     }
   }
@@ -2057,19 +2088,25 @@ export default function initPalaceVR(root) {
     disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
   };
   listen(canvas,'webglcontextlost',()=>{
-    if (closed) return;
+    if (closed||graphicsInterrupted) return;
+    graphicsInterrupted=true;
     // The physical input loses its rendered witness immediately. Preserve
     // accepted history but cancel the unfinished native contact before the
     // existing interrupted-graphics screen; never resume it on restore.
     culture?.cancelNative();
+    instruments.nativeWedge?.suspendNavigation();
+    workingDetail?.update(performance.now(),eyePosition,false);
     ready = false;
+    retry.hidden=true;sceneryButton.disabled=true;
     const current = new URL(location.href);
     if (startup.direct || current.searchParams.get('route') === 'probes') {
       recoverProbeGraphics(root,current,culture,dispose);
       return;
     }
     referencePanel.close();loadingScreen.hidden=false;syncButtons();
-    announce('The graphics context was interrupted. Reload this page to restart the walkthrough.');
+    // Persistent recovery notice: subsequent asynchronous load/route status
+    // cannot erase it, and this document never resumes an interrupted rig.
+    showInterruptedPalace(stage,root.querySelector('.palace-status'),current);
   });
   instances.set(root,dispose);
   listen(document,'astro:before-swap',dispose);

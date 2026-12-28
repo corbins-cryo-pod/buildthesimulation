@@ -23,6 +23,7 @@ import {createWorkingDetail} from '../src/lib/crystal-palace/working-detail.js';
 import {createNativeWedgeDetail} from '../src/lib/crystal-palace/native-wedge-host.js';
 import {createNativeWedgeRoute} from '../src/lib/crystal-palace/native-wedge-route.js';
 import {createCultureRoom} from '../src/lib/crystal-palace/culture/room.js';
+import {resumeNativeAfterPageShow} from '../src/lib/crystal-palace/palace-startup.js';
 import {createBench,restore} from '../src/lib/crystal-palace/foundry/model.js';
 import * as asset from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 import * as rigApi from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
@@ -601,5 +602,44 @@ test('released same desktop cycle survives only visible routed setup focus, whil
   room.cancelNative(); // an already parked accepted operation is retained
   assert.deepEqual(h.report().operations,accepted.operations);
   assert.equal(h.report().revision,accepted.revision);
+  room.end();
+});
+
+test('graphics interruption withdraws a pending native remount and releases its editor without mutating accepted history',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,ready,storage,locks,advanceClock,camera}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  assert.ok(h.press(owner,'mouse',rayTo(h,'power','Power_Rocker')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(700);
+  for(const index of [0,1]){
+    assert.ok(h.action(owner,{type:'aim',index}).ok);advance(700);
+    assert.ok(h.press(owner,'mouse',rayTo(h,'gesture','Semi_Auto_Trigger')));advance(800);
+    assert.ok(h.release(owner,'mouse'));advance(700);
+  }
+  assert.equal(h.report().revision,1);
+  const accepted=storage.getItem(sessionApi.STORAGE_KEY);assert.equal(JSON.parse(accepted).revision,1);
+  manager.suspendNavigation();await new Promise(resolve=>setTimeout(resolve,0));
+  const gate=locks.delayNext();
+  manager.resumeNavigation();await gate.entered;
+  // Same APIs and order as the real webglcontextlost handler. The context
+  // fails before the delayed local lease callback arrives. Its document is
+  // interrupted; no update may reactivate it merely because the lock settles.
+  room.cancelNative();manager.suspendNavigation();
+  detail.update(0,camera.position,false);
+  assert.equal(manager.suspended,true);assert.equal(manager.ready,false);
+  gate.allow();await new Promise(resolve=>setTimeout(resolve,0));
+  const competing=await sessionApi.acquireEditorLease(locks);
+  assert.ok(competing.held(),'Another editor can acquire after graphics interruption');
+  t.after(()=>competing.release());
+  assert.equal(resumeNativeAfterPageShow({persisted:true},true,()=>manager.resumeNavigation()),false);
+  assert.equal(manager.suspended,true);assert.equal(manager.ready,false);
+  assert.equal(detail.get('08-02'),h);assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);
+  room.update(.033,false,[]);detail.update(500,camera.position,false);
+  assert.equal(manager.ready,false);assert.equal(manager.report(),null);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),accepted,'The late callback cannot mutate the prior accepted bond');
+  assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').filter(node=>node.visible).length,0);
   room.end();
 });
