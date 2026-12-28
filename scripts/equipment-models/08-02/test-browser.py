@@ -1,7 +1,7 @@
 """Run against the candidate's real static entry point, Chromium WebGL software rendering.
 No physical headset or real hardware test is implied."""
 from pathlib import Path
-import os, json, http.server, threading, tempfile
+import os, json, http.server, threading, tempfile, time
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[3]
 PUBLIC=Path(os.environ.get('BTS_PUBLIC',ROOT/'public'))
@@ -115,11 +115,54 @@ with sync_playwright() as w:
   # Real rendered readiness, then prove static desktop can stop presenting
   # identical expensive frames without stopping its acquisition/simulation
   # frame callbacks. This is draw cadence, not a hardware FPS claim.
+  # A fixed sleep alone cannot prove that Chrome actually scheduled a
+  # window frame (a prior runner returned the same healthy counters after
+  # 550ms). Keep a genuine minimum idle interval, then require observed
+  # continued station skips AND independently observed native window RAF,
+  # without a changed draw count, dirty/lost graphics or silent retry.
+  page.bring_to_front()
+  page.evaluate("()=>document.fonts.ready.then(()=>true)");ready(page)
   page.wait_for_function('wedgeAudit().scene.render.skipped>3')
-  idle0=page.evaluate('wedgeAudit().scene.render')
-  page.wait_for_timeout(550);idle1=page.evaluate('wedgeAudit().scene.render')
-  assert idle1['frames']==idle0['frames'] and idle1['skipped']>idle0['skipped'] and idle1['finalPainted'],(idle0,idle1)
-  print('Idle desktop actual render telemetry:',json.dumps({'before':idle0,'after':idle1}),flush=True)
+  page.evaluate("""()=>{window.btsIdleRafCount=0;const tick=()=>{window.btsIdleRafCount++;
+    window.btsIdleRafHandle=requestAnimationFrame(tick);};window.btsIdleRafHandle=requestAnimationFrame(tick);}""")
+  idle_sample="""()=>{const canvas=document.querySelector('#scene canvas'),gl=canvas?.getContext('webgl2');
+    return {render:wedgeAudit().scene.render,raf:window.btsIdleRafCount,visibility:document.visibilityState,
+      hidden:document.hidden,focused:document.hasFocus(),fonts:document.fonts.status,actualContextAvailable:!!gl,
+      actualContextLost:gl?gl.isContextLost():null};}"""
+  idle_started=None;idle_before=None;idle_last=None;idle_samples=[]
+  try:
+   idle_before=page.evaluate(idle_sample);idle0=idle_before['render']
+   # Measure at least 550ms AFTER the actual baseline was returned, not
+   # time spent waiting for the baseline browser evaluation itself.
+   idle_started=time.monotonic();idle_deadline=idle_started+10;idle_last=idle_before
+   while time.monotonic()<=idle_deadline:
+    render=idle_last['render'];elapsed=time.monotonic()-idle_started
+    idle_samples.append({'elapsed':elapsed,**idle_last,'pageErrors':list(errs)})
+    if (render['frames']!=idle0['frames'] or render.get('finalPainted') is not True or render.get('graphicsLost') is not False or
+        render.get('pendingDraw') is not False or idle_last.get('actualContextAvailable') is not True or
+        idle_last.get('actualContextLost') is not False or idle_last.get('visibility')!='visible' or idle_last.get('hidden') is not False or
+        idle_last.get('fonts')!='loaded' or errs or render['skipped']<idle0['skipped'] or
+        type(idle_last.get('raf')) is not int or idle_last['raf']<idle_before['raf'] or
+        len(idle_samples)>1 and (render['skipped']<idle_samples[-2]['render']['skipped'] or idle_last['raf']<idle_samples[-2]['raf'])):
+     raise AssertionError('Actual idle source changed, lost graphics/visibility, or invalidated rendered evidence during sampling')
+    if .550<=elapsed<=10 and render['skipped']>idle0['skipped'] and idle_last['raf']>idle_before['raf']:break
+    if time.monotonic()>=idle_deadline:raise AssertionError('Actual idle callback progress not demonstrated')
+    page.wait_for_timeout(min(150,max(1,round((idle_deadline-time.monotonic())*1000))))
+    idle_last=page.evaluate(idle_sample)
+   else:
+    raise AssertionError('Actual idle callback progress not demonstrated within 10 seconds')
+   idle1=idle_last['render']
+   assert idle1['frames']==idle0['frames'] and idle1['skipped']>idle0['skipped'] and idle1['finalPainted'],(idle0,idle1)
+   print('Idle desktop actual render telemetry:',json.dumps({'before':idle0,'after':idle1,'elapsedSeconds':time.monotonic()-idle_started,
+     'windowRAFBefore':idle_before['raf'],'windowRAFAfter':idle_last['raf'],'visibilityBefore':idle_before['visibility'],
+     'visibilityAfter':idle_last['visibility'],'focusBefore':idle_before['focused'],'focusAfter':idle_last['focused'],
+     'pageErrors':list(errs),'samples':idle_samples}),flush=True)
+  except Exception:
+   print('Idle desktop actual render evidence failure:',json.dumps({'before':idle_before,'last':idle_last,
+     'elapsedSeconds':time.monotonic()-idle_started if idle_started is not None else None,'pageErrors':list(errs),'samples':idle_samples}),flush=True)
+   raise
+  finally:
+   page.evaluate("()=>cancelAnimationFrame(window.btsIdleRafHandle)")
   checks.append('Actual renderer draws first settled source frame, then skips identical desktop draws while simulation callbacks continue; camera/theme/physical actions produce fresh rendered witnesses')
   assert page.evaluate('wedgeAudit().leaseOwner'),page.locator('#status').inner_text()
   tag_oblique=page.evaluate('wedgeInventoryWitness()');assert tag_oblique['visibleSamples']==9 and tag_oblique['widthCSS']>=40,tag_oblique
