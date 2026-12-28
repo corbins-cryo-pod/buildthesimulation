@@ -68,8 +68,13 @@ def visitor_ui(page):
 visitor_expected={'status':'Guest visit · Your changes stay in this visit.','signInHidden':False,'signOutHidden':True,
                   'retryHidden':True,'useDraftHidden':True,'useSharedHidden':True,'ownerDraftKeys':[]}
 code=Path(os.environ['IWER_BUNDLE']).read_text()+r''';
-globalThis.questEmu=new IWER.XRDevice(IWER.metaQuest3);
+// IWER defaults to a mono desktop preview (right-eye viewport width 0).
+// Explicitly request its documented stereo emulation option before runtime
+// install/session. No library patch, artificial viewport or renderer call.
+globalThis.questEmu=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:true});
+globalThis.qaStereoConfig={requested:true,beforeInstall:questEmu.stereoEnabled};
 questEmu.installRuntime({forceInstall:true});
+qaStereoConfig.afterInstall=questEmu.stereoEnabled;
 const req=navigator.xr.requestSession.bind(navigator.xr);
 globalThis.xrEvents=[];globalThis.xrSessions=[];const sourceIds=new WeakMap();let nextSource=0;
 navigator.xr.requestSession=async(...a)=>{
@@ -282,7 +287,10 @@ navigator.xr.requestSession=async(...args)=>{
    try{
      const layer=session.renderState.baseLayer,pose=qaCardRef&&frame.getViewerPose(qaCardRef);
      if(layer&&pose&&layer.context===globalThis.qaRendererContext&&frame.session===session){
-       seen={serial:++serial,time,session:xrSessions.indexOf(session),views:pose.views.map(v=>{
+       const gl=layer.context;
+       seen={serial:++serial,time,session:xrSessions.indexOf(session),
+         stereoEnabled:questEmu.stereoEnabled,framebuffer:[layer.framebufferWidth,layer.framebufferHeight],
+         drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],views:pose.views.map(v=>{
          const vp=layer.getViewport(v);
          return {eye:v.eye,viewport:[vp.x,vp.y,vp.width,vp.height],projection:Array.from(v.projectionMatrix),transform:Array.from(v.transform.matrix)};
        }),draws:[]};
@@ -310,6 +318,10 @@ navigator.xr.requestSession=async(...args)=>{
          seen.canvasConnected=qaRendererCanvas.isConnected;
          seen.sameContext=layerIdentity(session,gl);
          seen.contextLost=gl.isContextLost();
+         const currentLayer=session.renderState.baseLayer;
+         seen.stereoAfterFrame=questEmu.stereoEnabled;
+         seen.framebufferAfter=currentLayer?[currentLayer.framebufferWidth,currentLayer.framebufferHeight]:null;
+         seen.drawingBufferAfter=[gl.drawingBufferWidth,gl.drawingBufferHeight];
          qaCardFrames.push(seen);if(qaCardFrames.length>24)qaCardFrames.shift();
        }catch(err){qaCardObserverErrors.push({name:'completed-frame',message:String(err)});}
      }
@@ -408,6 +420,22 @@ def placement(q,installed,raw_value,allow_unseeded=False):
         if not isinstance(stored_program,dict) or any(k not in screen or k not in stored_program or not json_equal(screen[k],stored_program[k]) for k in ('config','cursor','view','dialog','slot','sourceSlot')):return False
     if installed:return near(w.get('row'),INST_ROW) and w.get('mode')=='installed-owner' and w.get('tableId')=='custom:25'
     return near(w.get('row'),TEMP_ROW) and 'mode' not in w and 'tableId' not in w
+def stereo_viewports(f,views):
+    # The public IWER device option, declared layer dimensions and actual
+    # WebGL buffer must agree before/after the same frame. In this pinned
+    # non-host emulator the two viewports occupy separate equal half-widths
+    # of the actual framebuffer. Never infer a second eye from a mono view.
+    if f.get('stereoEnabled') is not True or f.get('stereoAfterFrame') is not True:return False
+    size=f.get('framebuffer')
+    if not isinstance(size,list) or len(size)!=2 or not all(type(v) is int and v>0 for v in size):return False
+    if not all(json_equal(f.get(k),size) for k in ('drawingBuffer','framebufferAfter','drawingBufferAfter')):return False
+    by_eye={v.get('eye'):v.get('viewport') for v in views}
+    if set(by_eye)!={'left','right'}:return False
+    left,right=by_eye['left'],by_eye['right']
+    if not all(finite_list(v,4) and all(type(x) is int for x in v) for v in (left,right)):return False
+    width,height=size
+    return (left[0:2]==[0,0] and right[0:2]==[left[2],0] and left[2]>0 and right[2]==left[2]
+            and left[2]+right[2]==width and left[3]==right[3]==height)
 def frame_match(f,installed,expected_raw=None,after=0,allow_unseeded=False,after_time=0):
     try:return _frame_match(f,installed,expected_raw,after,allow_unseeded,after_time)
     except (TypeError,ValueError,AttributeError,KeyError,IndexError):return False
@@ -424,6 +452,7 @@ def _frame_match(f,installed,expected_raw=None,after=0,allow_unseeded=False,afte
     if not isinstance(views,list) or len(views)!=2 or {v.get('eye') for v in views}!={'left','right'}:return False
     if any(not finite_list(v.get('projection'),16) or not finite_list(v.get('transform'),16) or
            not finite_list(v.get('viewport'),4) or min(v['viewport'][2:])<=0 for v in views) or views[0]['viewport']==views[1]['viewport']:return False
+    if not stereo_viewports(f,views):return False
     tag=tag_model(INST_ROW if installed else TEMP_ROW);caption='Use temporary visit' if installed else 'Use installed owner'
     draws=f.get('draws',[])
     cards=[d for d in draws if d.get('kind')=='card'];tags=[d for d in draws if d.get('kind')=='tag']
@@ -499,6 +528,8 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:console_errors.append({'message':m.text,'location':m.location}) if m.type=='error' else None)
     page.add_init_script(script=code);save('result.json',result)
+    stereo_witness={}
+    save('stereo-config.json',stereo_witness)
     try:
         page.goto(url,wait_until='domcontentloaded')
         wait(page,lambda q:q.get('ready') and not q['pose']['readonly'] and near(q['custody']['placement']['row'],INST_ROW),False)
@@ -512,7 +543,14 @@ with sync_playwright() as pw:
           });
           return {connected:c.isConnected,contextIdentity:gl.canvas===c,healthy:!gl.isContextLost(),frameClearDefault:questEmu.frameClearEnabled===true};}""")
         assert initial and all(initial.values())
-        enter(page);first=ready_frame(page,True,allow_unseeded=True);initial_route_base=page.evaluate('qaRouteTransitions.length')
+        stereo_witness['constructor']=page.evaluate('qaStereoConfig')
+        stereo_witness['beforeSession']=page.evaluate('questEmu.stereoEnabled')
+        save('stereo-config.json',stereo_witness)
+        assert json_equal(stereo_witness['constructor'],{'requested':True,'beforeInstall':True,'afterInstall':True}) and stereo_witness['beforeSession'] is True,stereo_witness
+        enter(page)
+        stereo_witness['afterEnter']=page.evaluate('questEmu.stereoEnabled')
+        save('stereo-config.json',stereo_witness);assert stereo_witness['afterEnter'] is True,stereo_witness
+        first=ready_frame(page,True,allow_unseeded=True);initial_route_base=page.evaluate('qaRouteTransitions.length')
         save('initial-installed-drawn.json',first);page.screenshot(path=str(out/'initial-installed-xr.png'))
         # Seed a real editable activeRun + bank through actual named source
         # physical controller rays. No journal storage write or fake coupon.
@@ -591,6 +629,8 @@ with sync_playwright() as pw:
         # after ending XR. No desktop placement change.
         page.evaluate('qaXRSession.end()')
         page.wait_for_function("document.querySelector('.palace-vr-enter').textContent==='Enter VR'")
+        stereo_witness['afterEnd']=page.evaluate('questEmu.stereoEnabled')
+        save('stereo-config.json',stereo_witness);assert stereo_witness['afterEnd'] is True,stereo_witness
         q=wait(page,lambda q:q.get('ready') and near(q['custody']['placement']['row'],INST_ROW) and not q['pose']['readonly'],False)
         deadline=time.monotonic()+180;render=None
         while time.monotonic()<deadline:
@@ -610,10 +650,12 @@ with sync_playwright() as pw:
         assert [(r['kind'],r['url'],r['method'],r['status'],r['fulfilled'],r['hasCookie'],r['hasAuthorization']) for r in fixture['handled']]==[('visitor-world',world_url,'GET',200,True,False,False)]
         assert fixture['responses']==[{'url':world_url,'method':'GET','status':200}]
         save('desktop-after-xr.json',{'audit':q,'render':render,'raw':held_raw})
-        result.update({'verified':True,'installedToTemporary':True,'temporaryToInstalled':True,'endOnlyRefused':True,'foreignPromptRefused':True,'staleSourceRefused':True,'rawSha256':hashlib.sha256(held_raw.encode()).hexdigest(),'bankRevision':1,'couponRevision':0,'scope':result['scope']+'; no accepted bond in this separate fixture'})
+        result.update({'verified':True,'stereoEmulation':True,'installedToTemporary':True,'temporaryToInstalled':True,'endOnlyRefused':True,'foreignPromptRefused':True,'staleSourceRefused':True,'rawSha256':hashlib.sha256(held_raw.encode()).hexdigest(),'bankRevision':1,'couponRevision':0,'scope':result['scope']+'; no accepted bond in this separate fixture'})
         save('result.json',result)
     finally:
         try:
+            stereo_witness['finalObserved']=page.evaluate('globalThis.questEmu?.stereoEnabled??null')
+            save('stereo-config.json',stereo_witness)
             save('events.json',page.evaluate('xrEvents'));save('raw-events.json',page.evaluate('qaCardRaw'))
             save('last-rendered-frames.json',page.evaluate('qaCardFrames.slice(-4)'))
             save('route-transitions.json',page.evaluate('qaRouteTransitions'));save('context-events-retained.json',page.evaluate('globalThis.qaCardContextWitness?.events??null'));save('observer-errors.json',page.evaluate('qaCardObserverErrors'));save('browser-error-events.json',page.evaluate('qaBrowserErrorEvents'));save('page-errors.json',errors);save('console-errors.json',console_errors);save('visitor-fixture.json',fixture)

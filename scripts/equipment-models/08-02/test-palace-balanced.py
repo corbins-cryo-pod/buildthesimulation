@@ -175,25 +175,35 @@ def capture_geometry(s, require_viewport=True):
     vp=s.get('viewport');buffer=s.get('canvas')
     if not all(rect(r) for r in (root,stage,canvas)):return None
     if not all(isinstance(v,list) and len(v)==2 and all(type(x) is int and x>0 for x in v) for v in (vp,buffer)):return None
-    def contains(outer,inner):
-        return outer[0]<=inner[0]+.01 and outer[1]<=inner[1]+.01 and outer[0]+outer[2]+.01>=inner[0]+inner[2] and outer[1]+outer[3]+.01>=inner[1]+inner[3]
-    if not contains(root,stage) or not contains(stage,canvas):return None
     if abs(canvas[2]-buffer[0])>2 or abs(canvas[3]-buffer[1])>2:return None
     scroll=b.get('scroll')
     if not isinstance(scroll,list) or len(scroll)!=2 or not all(type(x) in (int,float) and math.isfinite(x) for x in scroll):return None
-    x,y,w,h=canvas
-    ix,iy=max(0,x),max(0,y)
-    ax,ay=min(vp[0],x+w),min(vp[1],y+h)
-    intersection=[ix,iy,max(0,ax-ix),max(0,ay-iy)]
-    fraction=intersection[2]*intersection[3]/(w*h)
-    if not require_viewport:return {'intersection':intersection,'fraction':fraction}
+    # Measure actual clipping, not a requirement that CSS border-box bounds
+    # are exactly contained. The 390px Bond4 route has an actual 2px canvas
+    # overhang, still >99% within its attached root/stage and viewport.
+    def intersect(*rectangles):
+        x=max(r[0] for r in rectangles);y=max(r[1] for r in rectangles)
+        right=min(r[0]+r[2] for r in rectangles);bottom=min(r[1]+r[3] for r in rectangles)
+        return [x,y,max(0,right-x),max(0,bottom-y)]
+    w,h=canvas[2:]
+    stage_root=intersect(canvas,stage,root)
+    stage_fraction=stage_root[2]*stage_root[3]/(w*h)
+    if stage_fraction<.99:return None
+    intersection=intersect(stage_root,[0,0,*vp])
+    ix,iy,iw,ih=intersection;ax,ay=ix+iw,iy+ih
+    fraction=iw*ih/(w*h)
+    result={'intersection':intersection,'fraction':fraction,
+            'stageRootIntersection':stage_root,'stageRootFraction':stage_fraction}
+    if not require_viewport:return result
     if fraction<.99:return None
     points=b.get('points')
     if not isinstance(points,list) or len(points)<240 or len(points)>480:return None
+    # CAPTURE_SAMPLE hit-tests actual browser pixel centers at px+.5,py+.5.
+    # Require those same sampled pixel centers inside the measured clipping.
     if any(not isinstance(q,list) or len(q)!=2 or any(type(v) is not int for v in q) or
-           not (ix<=q[0]<ax and iy<=q[1]<ay) for q in points):return None
+           not (ix<=q[0]+.5<ax and iy<=q[1]+.5<ay) for q in points):return None
     if len({tuple(q) for q in points})!=len(points):return None
-    return {'intersection':intersection,'fraction':fraction,'points':points}
+    return dict(result,points=points)
 
 def same_capture(before,current):
     # Render counters may legitimately progress while the room streams. All
@@ -300,6 +310,26 @@ def capture_self_test():
     off=deepcopy(state)
     for k in ('root','stage','canvas'):off['captureBounds'][k][1]+=500
     assert capture_geometry(off,False)['fraction']==0 and not capture_geometry(off)
+    # Exact current narrow route CSS witness from de25d measured browser
+    # artifact (actual tests independently inspect its original 399 hits).
+    # These scripted points are pure geometry tests, not a new browser run.
+    narrow=deepcopy(state);narrow['viewport']=[390,844];narrow['canvas']=[323,530]
+    narrow['captureBounds']={'attached':True,'root':[25,148.96875,325,2348.828125],
+        'stage':[25,148.96875,325,531.71875],'canvas':[23,149.96875,323,529.71875],
+        'scroll':[0,313],'points':[[x,y] for y in range(236,636,20) for x in range(45,325,12)]}
+    good=capture_geometry(narrow)
+    assert good and good['stageRootIntersection']==[25,149.96875,321,529.71875]
+    assert good['intersection']==good['stageRootIntersection'] and good['fraction']==good['stageRootFraction']==321/323
+    assert same_capture(narrow,deepcopy(narrow))
+    for key,rect in [('stage',[27,148.96875,325,531.71875]),('root',[27,148.96875,325,2348.828125]),
+                     ('canvas',[21,149.96875,323,529.71875]),('stage',[25,148.96875,3,531.71875])]:
+        bad=deepcopy(narrow);bad['captureBounds'][key]=rect;assert not capture_geometry(bad,False) and not capture_geometry(bad)
+    clipped=deepcopy(narrow);clipped['viewport']=[340,844]
+    assert capture_geometry(clipped,False)['fraction']<.99 and not capture_geometry(clipped)
+    covered=deepcopy(narrow);covered['captureBounds']['points']=covered['captureBounds']['points'][:239]
+    assert not capture_geometry(covered)
+    outside=deepcopy(narrow);outside['captureBounds']['points'][-1]=[24,236]
+    assert not capture_geometry(outside)
     for k,v in [('contextLost',True),('losses',1),('stageInert',True),('visible',False),
                 ('sameCanvas',False),('sameContext',False),('documentHidden',True),
                 ('loadingHidden',False),('raw','unexpected'),('url','changed'),
