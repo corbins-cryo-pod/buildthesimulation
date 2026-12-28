@@ -125,6 +125,7 @@ function act(a){
  if(a.type!=='cancel'&&g&&!g.checkGraphicsAvailable())return false;
  if(storageBlocked||!lease.held()){notice=lease.notice||'This editor is frozen because its lease or browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
+ if(g.sourceActive()){notice='Return to the instrument before operating it. This is the read-only source demonstration.';ok=false;paint();return false;}
  if(a.type==='unsupported'){notice=a.notice||'This physical control is identified but not yet modeled.';ok=false;paint();return false;}
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
@@ -153,6 +154,7 @@ function replacementReady(){
  if(startupFailure){notice='Detailed machine startup failed. Export this retained snapshot or reload before changing specimens.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before changing specimens.';ok=false;paint();return false;}
  if(!g.checkGraphicsAvailable())return false;
+ if(g.sourceActive()){notice='Return to the instrument before changing specimens. Source demonstration is read-only.';ok=false;paint();return false;}
  if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  return true;
 }
@@ -208,13 +210,52 @@ $('archives').onchange=checkSelectedArchive;
 B('archive-export',()=>{try{file('08-02-archived-run.json',journal.archive($('archives').value));}catch(e){checkSelectedArchive();notice='Archive cannot be exported as a verified run. Use the explicitly labeled raw archive download.';ok=false;paint();}});
 B('archive-raw-export',()=>{try{reportRawEncoding(rawFile('08-02-retained-archive-original.json',journal.archiveRaw($('archives').value)));}catch(e){notice=e.message;ok=false;paint();}});
 refreshArchive();
-for(let channel=1;channel<=64;channel++)$('compat-channel').append(new Option('Channel '+channel,String(channel)));
-function assess(){const r=assess64D(Number($('compat-channel').value),$('compat-face').value);
+for(let channel=1;channel<=64;channel++){for(const id of ['compat-channel','source-channel'])$(id).append(new Option('Channel '+channel,String(channel)));}
+function assess(syncSource=true){const r=assess64D(Number($('compat-channel').value),$('compat-face').value);
  const b=r.boardNominal,n=b.nominalTrace,h=r.registrationHypothesis,w=r.roundWireComparator;
  $('compat-result').textContent='Die channel '+r.channel+' · author connector channel '+r.connectorPin+' · Intan acquisition channel '+r.amplifierZero+' (zero-based). Source die opening '+r.openingUm.map(x=>x.toFixed(3)).join(' × ')+' µm; teaching ribbon footprint '+r.footprintUm.join(' × ')+' µm. '+r.conclusion+' Dry registration only.';
  $('compat-board').textContent=b.landingId+' · source D17 copper landing '+b.copperSizeUm.join(' × ')+' µm (fully exposed); common mask opening '+b.maskOpening.sizeUm.join(' × ')+' µm. Gerber region '+n.sourceRegion+' reaches same-side connector row '+n.connectorRow+' and its nominal registered via drill. D11/D12 land coordinates match both faces, not the entire trace polygons. Manufacturer pin orientation and measured continuity remain unverified. The teaching ribbon cannot fit the intended D17 landing. The installed Foundry board mesh remains illustrative.';
- $('compat-round').textContent='*Inferred symmetric registration: '+h.planSpanUm.toFixed(3)+' µm planar span; actual mounted contact heights and delta-Z unknown.* *Assumed round-wire imprint '+w.assumedImprintUm.join(' × ')+' µm: centered transverse clearance '+w.centeredTransverseClearancePerSideUm.toFixed(2)+' µm per side, '+w.centeredClearanceAtFeedTolerancePerSideUm.toFixed(3)+' µm at ±'+w.feedToleranceDeg+'°.* Generic coupon alignment tolerances do not qualify this landing. OEM alternative '+w.oemAlternative.manufacturerPart+' has a source-listed physical tool width '+w.oemAlternative.sourceFootWidthUm+' µm, distinct from the assumed imprint. Round stock is not enabled; tool clearance, actual deformation and process validation remain unknown.';}
+ $('compat-round').textContent='*Inferred symmetric registration: '+h.planSpanUm.toFixed(3)+' µm planar span; actual mounted contact heights and delta-Z unknown.* *Assumed round-wire imprint '+w.assumedImprintUm.join(' × ')+' µm: centered transverse clearance '+w.centeredTransverseClearancePerSideUm.toFixed(2)+' µm per side, '+w.centeredClearanceAtFeedTolerancePerSideUm.toFixed(3)+' µm at ±'+w.feedToleranceDeg+'°.* Generic coupon alignment tolerances do not qualify this landing. OEM alternative '+w.oemAlternative.manufacturerPart+' has a source-listed physical tool width '+w.oemAlternative.sourceFootWidthUm+' µm, distinct from the assumed imprint. Round stock is not enabled; tool clearance, actual deformation and process validation remain unknown.';
+ if(syncSource&&g?.sourceActive()){g.sourceSelect(r.channel,r.face);$('source-pick').textContent='Choose exposed copper or a drill-opening plane in the drawing. Former source-ray results are cleared.';paintSource();}}
 $('compat-channel').onchange=assess;$('compat-face').onchange=assess;assess();
+function paintSource(){
+ const a=g?.audit().sourceInspection,active=!!a;
+ $('source-tools').hidden=!active;$('source-view-note').hidden=!active;
+ if(graphicsLost&&g?.sourceActive()){$('source-view-note').textContent='SOURCE DESIGN · Graphics context lost. Rendering is frozen; reload before further inspection.';$('source-view-note').hidden=false;}
+ $('source-open').disabled=active||!!startupFailure||graphicsLost||!g;$('source-open-top').disabled=$('source-open').disabled;
+ $('source-close').hidden=!active;
+ const buttons=document.querySelectorAll('[data-source-view]');
+ for(const b of buttons)b.setAttribute('aria-pressed',String(active&&a.mode===b.dataset.sourceView));
+ if(!active)return;
+ $('source-channel').value=String(a.channel);$('source-face').value=a.face;
+ $('source-top-mask').checked=a.topMask;$('source-bottom-mask').checked=a.bottomMask;$('source-drills').checked=a.drillOnly;
+ $('source-view-note').textContent='SOURCE DESIGN · READ-ONLY · '+a.mode.toUpperCase()+' · '+a.fit.fieldWidthMm.toFixed(3)+' × '+a.fit.fieldHeightMm.toFixed(3)+' mm geometric field. Native metric board; not this instrument’s specimen, an actual seat, or a bonded assembly.';
+ $('source-map').textContent='Ch '+a.channel+' · '+a.face+' author connector map · '+a.pair.physicalLandingId+' · nominal plane span '+a.pair.planSpanUm.toFixed(3)+' µm. Viewed layer: '+a.fit.viewedLayer+'. Actual mount and delta-Z unknown.';
+}
+function sourcePick(p){
+ if(!p){$('source-pick').textContent='No exposed source copper or nominal drill opening was selected on that ray.';paintSource();return;}
+ if(p.channel!==null){$('compat-channel').value=String(p.channel);assess(false);}
+ $('source-pick').textContent=p.kind==='source-dry-drill-opening'
+  ?'Nominal drill opening '+p.sourceDrillId+' · '+p.diameterUm+' µm diameter · '+p.layer+' opening plane. Source void only; no plating or electrical evidence.'
+  :p.selectedLayer+' · '+p.selectedSourceRole+' · '+(p.selectedSourceRegion?'region '+p.selectedSourceRegion:'flash '+p.selectedSourceFlashOrdinal)+' · '+(p.channel===null?'unassigned copper, net unknown':'source channel '+p.channel)+'. Not a bond or measured continuity.';
+ paintSource();
+}
+function openSource(){
+ if(!g){$('source-pick').textContent='Wait for the checked detailed instrument.';$('compat-source-status').textContent=$('source-pick').textContent;return;}
+ const r=g.openSource(Number($('compat-channel').value),$('compat-face').value);$('source-pick').textContent=r.notice;$('compat-source-status').textContent=r.notice;paintSource();
+ if(r.ok)$('scene').scrollIntoView({block:'start',behavior:'auto'});
+}
+function closeSource(){
+ if(g?.closeSource()){$('source-pick').textContent='Returned to the instrument. No workpiece or program changes.';$('compat-source-status').textContent=$('source-pick').textContent;paintSource();}
+}
+B('source-open',openSource);B('source-open-top',openSource);B('source-close',closeSource);
+ $('source-channel').onchange=e=>{$('compat-channel').value=e.target.value;assess();};
+ $('source-face').onchange=e=>{$('compat-face').value=e.target.value;assess();};
+function sourceLayerChanged(){$('source-pick').textContent='Choose exposed source geometry in this view.';paintSource();}
+for(const b of document.querySelectorAll('[data-source-view]'))b.onclick=()=>{if(g?.sourceView(b.dataset.sourceView))sourceLayerChanged();};
+for(const layer of ['top','bottom'])$('source-'+layer+'-mask').onchange=e=>{if(g?.sourceMask(layer,e.target.checked))sourceLayerChanged();};
+$('source-drills').onchange=e=>{if(g?.sourceDrill(e.target.checked))sourceLayerChanged();};
+paintSource();
 window.addEventListener('storage',e=>{
  if((e.key===STORAGE_KEY||e.key===null)&&!journal.isCurrent()){
   storageBlocked=true;session=abortForStorage(session,performance.now());s=session.device;
@@ -242,7 +283,7 @@ function freezeAfterGraphicsLoss(){
  lease.release();storageBlocked=true;ok=false;
  notice=durable?'Graphics context lost. Tentative contact canceled; accepted links retained in the parked journal. Reload for a fresh graphics/editor session.':'Graphics context lost. Previous durable run retained; reload will conservatively recover any interrupted contact. No new accepted link.';
  persistence='Graphics and input frozen; inspection/export of the retained workpiece remains available. No automatic re-arm.';
- paint();
+ paint();paintSource();
 }
 // A failed startup is not the loss of an already running machine. It
 // never substitutes a simplified model, and must not strand the station
@@ -266,8 +307,8 @@ function freezeAfterStartupFailure(error){
  persistence='Input frozen after startup failure. This page no longer owns the instrument editor.';
  for(const b of document.querySelectorAll('[data-view]'))b.disabled=true;
  $('practice-panel').disabled=true;$('vr').disabled=true;$('vr').textContent='VR unavailable';
- for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph','wedgeInventoryWitness'])delete window[name];
- window.wedgeAudit=audit;paint();
+ for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph','wedgeInventoryWitness','wedgeSourcePoint'])delete window[name];
+ window.wedgeAudit=audit;paint();paintSource();
 }
 window.addEventListener('pagehide',()=>{
  if(lease.held()&&!storageBlocked&&s.phase!=='reset'){
@@ -282,11 +323,12 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act
 window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
 (async()=>{try{
- g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss);g.setProgramMemory(state=>journal.programInfo(programScreen(state,panelOf(state)).slot));$('loading').remove();paint();
- for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
+ g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss,sourcePick,paintSource);g.setProgramMemory(state=>journal.programInfo(programScreen(state,panelOf(state)).slot));$('loading').remove();paint();
+ for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{if(g.sourceActive())closeSource();g.view(b.dataset.view);};
  B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeInventoryWitness=()=>g.inventoryWitness();
+ window.wedgeSourcePoint=(kind,id)=>g.sourcePoint(kind,id);paintSource();
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);

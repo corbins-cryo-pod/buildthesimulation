@@ -154,6 +154,64 @@ with sync_playwright() as w:
   click(page,'compat-round-toggle')
   assert page.evaluate(state_witness)==before_dry
   checks.append('Exact nominal 64D dry source landing/trace and separate author connector/acquisition mapping in the actual read-only page; ribbon refusal and unknown mounted heights retained, inert round-tool comparator cannot change workpiece or durable journal')
+  # Actual source design geometry shares the one existing WebGL canvas.
+  # It is an explicit desktop reference view, not the canonical sample.
+  page.evaluate("window.originalSourceCanvas=document.querySelector('#scene canvas');window.originalSourceGL=originalSourceCanvas.getContext('webgl2')")
+  click(page,'source-open')
+  page.wait_for_function("wedgeAudit().scene?.render.sourceFinalPainted&&wedgeAudit().scene.sourceInspection.active")
+  assert page.evaluate("document.querySelectorAll('#scene canvas').length===1&&originalSourceCanvas===document.querySelector('#scene canvas')&&originalSourceGL===originalSourceCanvas.getContext('webgl2')")
+  assert page.evaluate("!wedgeAudit().scene.render.finalPainted&&wedgeAudit().scene.sourceInspection.unitScale.every(x=>x===1)&&wedgeAudit().scene.sourceInspection.actualRegisteredPose===null&&!wedgeAudit().scene.sourceInspection.operationQualified")
+  assert 'SOURCE DESIGN · READ-ONLY' in page.locator('#source-view-note').inner_text()
+  page.locator('#scene').scroll_into_view_if_needed();page.locator('#scene').screenshot(path=OUT/'64d-source-top.png')
+  def source_view(name):
+   page.locator('[data-source-view="'+name+'"]').click()
+   page.wait_for_function("name=>wedgeAudit().scene.sourceInspection.mode===name&&wedgeAudit().scene.render.sourceFinalPainted",arg=name)
+  def source_ray(kind,id):
+   page.locator('#scene').scroll_into_view_if_needed()
+   pt=page.evaluate("q=>wedgeSourcePoint(q.kind,q.id)",{'kind':kind,'id':id})
+   assert pt,(kind,id,page.evaluate('wedgeAudit().scene.sourceInspection'))
+   page.mouse.click(pt['x'],pt['y'])
+  source_view('landing')
+  source_ray('landing',63)
+  assert page.locator('#compat-channel').input_value()=='63' and page.locator('#source-channel').input_value()=='63'
+  assert page.evaluate("wedgeAudit().scene.sourceInspection.lastPick.channel===63&&wedgeAudit().scene.sourceInspection.lastPick.face==='bottom'&&wedgeAudit().scene.sourceInspection.lastPick.selectedLayer==='top'&&wedgeAudit().scene.sourceInspection.lastPick.selectedSourceRole==='D17 intended landing'")
+  assert 'D17 intended landing' in page.locator('#source-pick').inner_text()
+  page.wait_for_function("wedgeAudit().scene.render.sourceFinalPainted")
+  page.locator('#scene').screenshot(path=OUT/'64d-source-landing.png')
+  source_view('oblique');page.locator('#scene').screenshot(path=OUT/'64d-source-oblique.png')
+  source_view('bottom');page.locator('#scene').screenshot(path=OUT/'64d-source-bottom.png')
+  page.locator('#source-bottom-mask').uncheck()
+  assert not page.evaluate('wedgeAudit().scene.sourceInspection.bottomMask')
+  page.locator('#source-bottom-mask').check()
+  source_view('connector');source_ray('connector',63)
+  assert page.evaluate("wedgeAudit().scene.sourceInspection.lastPick.selectedLayer==='bottom'&&wedgeAudit().scene.sourceInspection.lastPick.selectedSourceRole==='D11 connector land'&&wedgeAudit().scene.sourceInspection.lastPick.channel===63")
+  page.wait_for_function("wedgeAudit().scene.render.sourceFinalPainted");page.locator('#scene').screenshot(path=OUT/'64d-source-connector.png')
+  source_view('top');page.locator('#source-drills').check()
+  page.wait_for_function("wedgeAudit().scene.render.sourceFinalPainted&&wedgeAudit().scene.sourceInspection.drillOnly")
+  source_ray('drill','T02@65')
+  assert 'T02@65' in page.locator('#source-pick').inner_text() and 'no plating or electrical evidence' in page.locator('#source-pick').inner_text()
+  assert page.evaluate("wedgeAudit().scene.sourceInspection.lastPick.channel===null&&wedgeAudit().scene.sourceInspection.lastPick.bondCreated===false")
+  page.wait_for_function("wedgeAudit().scene.render.sourceFinalPainted");page.locator('#scene').screenshot(path=OUT/'64d-source-drills.png')
+  page.locator('#source-drills').uncheck()
+  page.locator('[data-theme-toggle]').click();page.wait_for_function("document.documentElement.dataset.theme==='dark'&&wedgeAudit().scene.render.sourceFinalPainted")
+  page.locator('#scene').scroll_into_view_if_needed();page.locator('#scene').screenshot(path=OUT/'64d-source-dark.png')
+  page.locator('[data-theme-toggle]').click();page.wait_for_function("document.documentElement.dataset.theme!=='dark'&&wedgeAudit().scene.render.sourceFinalPainted")
+  # No view-only selection or deliberately attempted machine/program/specimen
+  # action may mutate the exact current journal, even while the editor owns it.
+  page.evaluate("document.querySelector('#power').click();document.querySelector('#load-example').click();document.querySelector('[data-program-key=save]').click();document.querySelector('#trial').click()")
+  assert 'read-only source demonstration' in page.locator('#status').inner_text()
+  assert page.evaluate(state_witness)==before_dry
+  assert page.evaluate("wedgeControlPoint('power')===null&&wedgeLCDGlyph(0,0)===null&&!wedgeInventoryWitness().available")
+  # Narrow-screen actual frame and correct source field refit, same canvas.
+  page.set_viewport_size({'width':390,'height':844})
+  page.wait_for_function("wedgeAudit().scene.render.sourceFinalPainted&&wedgeAudit().scene.sourceInspection.fit.fieldWidthMm<wedgeAudit().scene.sourceInspection.fit.fieldHeightMm")
+  page.locator('#scene').scroll_into_view_if_needed();page.locator('#scene').screenshot(path=OUT/'64d-source-mobile.png')
+  assert page.evaluate(state_witness)==before_dry
+  page.set_viewport_size({'width':1300,'height':985})
+  click(page,'source-close');ready(page,'reset')
+  assert page.evaluate("wedgeAudit().scene.sourceInspection===null&&wedgeSourcePoint('landing',1)===null&&originalSourceCanvas===document.querySelector('#scene canvas')&&originalSourceGL===originalSourceCanvas.getContext('webgl2')")
+  assert page.evaluate(state_witness)==before_dry
+  checks.append('Same existing WebGL canvas/context renders actual metric source PCB/reticle design at top, oblique, bottom, landing and connector scale. Actual source-surface D17/D11 rays and T02 nominal drill void, mask and viewport controls, consistent author-map selectors, unavailable hidden instrument witnesses and exact blocked machine/program/specimen mutations. Return to same parked machine and journal; no source seat or bond claim.')
   # The independently latched physical Tool Lifter works even unpowered.
   initial_lifter=page.evaluate('wedgeAudit().scene.lifterQuaternion')
   show_view(page,'lifter');physical_click(page,'toolLifter')
@@ -197,6 +255,21 @@ with sync_playwright() as w:
   q=page.evaluate('wedgeAudit().scene.optics')
   assert 5.79<q['fieldDiameterMm']<36.5 and q['viewObstructed'] and q['firstOpaqueSurface'],q
   page.screenshot(path=OUT/'geometric-objective.png')
+  # Return to the same actually rendered scope; its visible disclosure
+  # must not vanish just because its source-derived text does not change.
+  ready(page,'reset')
+  scope_text=page.locator('#scope-view-note').inner_text()
+  scope_pose=page.evaluate('wedgeAudit().scene.scopeCameraPose')
+  scope_run_before=page.evaluate(state_witness)
+  click(page,'source-open-top')
+  page.wait_for_function("wedgeAudit().scene.sourceInspection.active&&wedgeAudit().scene.render.sourceFinalPainted&&!document.getElementById('source-view-note').hidden")
+  assert page.evaluate("wedgeAudit().scene.scopeActive&&wedgeAudit().scene.scopeCameraPose===null&&document.getElementById('scope-view-note').hidden")
+  click(page,'source-close');ready(page,'reset')
+  page.wait_for_function("wedgeAudit().scene.scopeActive&&!document.getElementById('scope-view-note').hidden&&wedgeAudit().scene.scopeCameraPose!==null")
+  assert page.locator('#scope-view-note').inner_text()==scope_text
+  assert page.evaluate('wedgeAudit().scene.scopeCameraPose')==scope_pose
+  assert page.evaluate(state_witness)==scope_run_before
+  page.locator('#scene').scroll_into_view_if_needed();page.screenshot(path=OUT/'geometric-objective-return.png')
   optic_run=download(page,'run-export');saved_optics=optic_run['setup']['optics']
   assert any(e['action']=='scopeLock' and e['ok'] and e['payload'].get('poseReady') is True for e in optic_run['events'])
   assert any(e['action']=='scopeSet' and e['ok'] and e['payload'].get('field')=='pitchDeg' and e['payload'].get('poseReady') is True for e in optic_run['events'])
@@ -320,6 +393,10 @@ with sync_playwright() as w:
   page.locator('[data-view=front]').evaluate('(e)=>e.focus({preventScroll:true})');page.keyboard.press('Enter')
   assert page.evaluate("wedgeAudit().scene.viewName==='threeQuarter'&&wedgeAudit().scene.physicalInput==='fine'")
   assert 'release the physical control before changing camera' in page.locator('#status').inner_text().lower()
+  held_source=page.evaluate(state_witness)
+  page.evaluate("document.querySelector('#source-open-top').click()")
+  assert page.evaluate("wedgeAudit().scene.sourceInspection===null&&wedgeAudit().scene.physicalInput==='fine'") and page.evaluate(state_witness)==held_source
+  assert 'parked, visibly settled desktop instrument' in page.locator('#source-pick').inner_text()
   page.mouse.move(pt['x']+22,pt['y']-7,steps=4);page.mouse.up();ready(page)
   moved=page.evaluate('wedgeAudit().scene.stage')
   assert moved!=initial,'Real mouse drag did not translate the stage'
@@ -802,4 +879,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','64d-source-dry-comparison.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png','startup-source-failure.png','startup-late-failure.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','64d-source-dry-comparison.png','64d-source-top.png','64d-source-landing.png','64d-source-oblique.png','64d-source-bottom.png','64d-source-connector.png','64d-source-drills.png','64d-source-dark.png','64d-source-mobile.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','geometric-objective-return.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png','startup-source-failure.png','startup-late-failure.png']]},indent=2))

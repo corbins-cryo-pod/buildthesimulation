@@ -6,11 +6,12 @@ import {fitPerspective,hasPhysicalCameraInput,cameraInputPolicy,viewportChangeRe
 import {studioReflection} from './studio-light.mjs';
 import {createRenderGate,liveSceneWitness} from './render-gate.mjs';
 import {createStartupScope,disposeOwnedGraph} from './startup-resources.mjs';
+import {createSourceInspection} from './pcb-inspection.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
 const box=(w,h,d,c)=>new T.Mesh(new T.BoxGeometry(w,h,d),c);
-export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
+export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{},onSourcePick=()=>{},onSourceView=()=>{}){
  const life=createStartupScope(),materials=new Set(),textures=new Set();
  try{
  // Fail source retrieval, checksum or model validation before allocating
@@ -19,10 +20,11 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
  life.defer(61,'unattached detailed source',()=>{if(!bts.parent)disposeOwnedGraph(bts);});
  const scene=new T.Scene(),dark=()=>document.documentElement.dataset.theme==='dark',gate=createRenderGate();
  life.defer(60,'owned standalone graph',()=>disposeOwnedGraph(scene,{materials,textures}));
- let sceneReady=false;
+ let sceneReady=false,sourceInspection=null,xrRequestPending=false;
+ const sourceActive=()=>sourceInspection?.isActive()===true;
  const invalidate=(tail=0)=>gate.invalidate(performance.now(),tail);
  const floorFinish=mk(dark()?0x302f2d:0xe8dfce);materials.add(floorFinish);
- const theme=()=>{const c=dark()?0x302f2d:0xe8dfce;scene.background=new T.Color(c);floorFinish.color.set(c);invalidate();};
+ const theme=()=>{const c=dark()?0x302f2d:0xe8dfce;scene.background=new T.Color(c);floorFinish.color.set(c);sourceInspection?.theme(dark());invalidate();};
  theme();life.listen(window,'bts:themechange',theme);
  const camera=new T.PerspectiveCamera(42,1,.00016,24),scopeCamera=new T.OrthographicCamera();
  let activePreset='threeQuarter',manualCamera=false,fitWitness=null,contactWitness=null,macroReadout='',boardRequested=false,lastViewport=null,resizeCancels=0,rayGeometryCancels=0;
@@ -121,8 +123,40 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   if(pointerProjectionValid(acquisition,camera,renderer.domElement.getBoundingClientRect()))return true;
   rayGeometryCancels++;abortDesktop();return false;
  }
+ function openSource(channel,face){
+  if(!checkGraphicsAvailable())return {ok:false,notice:'Graphics view unavailable. Reload before source inspection.'};
+  if(renderer.xr.isPresenting||xrRequestPending||activeSession||physicalHeld()||manualInput||get().phase!=='reset'||!machine.cyclePoseReady(get()))
+   return {ok:false,notice:'Return to the parked, visibly settled desktop instrument before opening the source demonstration.'};
+  try{
+   if(!sourceInspection){const view=createSourceInspection(T,scene,{onPick:onSourcePick,invalidate});sourceInspection=view;life.defer(75,'nominal source inspection',()=>view.dispose());}
+   if(!sourceInspection.setSelection(channel,face))return {ok:false,notice:'Select a valid source channel and connector face.'};
+   const rect=host.getBoundingClientRect();sourceInspection.viewport(rect.width,rect.height);sourceInspection.theme(dark());
+   sourceInspection.setActive(true);orbit.enabled=false;renderer.domElement.setAttribute('aria-label','Read-only nominal 64D PCB and reticle source geometry. Select exposed copper or a nominal drill opening.');
+   for(const id of ['scope-view-note','macro-view-note']){const note=document.getElementById(id);if(note)note.hidden=true;}
+   invalidate();return {ok:true,notice:'Source demonstration only. Machine input is inactive; no workpiece or program changes.'};
+  }catch(error){sourceInspection?.setActive(false);orbit.enabled=!scopeActive;invalidate();return {ok:false,notice:'Source demonstration unavailable: '+error.message};}
+ }
+ function closeSource(){
+  if(!checkGraphicsAvailable()||!sourceActive())return false;
+  sourceInspection.setActive(false);renderer.domElement.setAttribute('aria-label','Interactive 3D wedge bonder. Hold the right-hand Semi Auto control.');
+  orbit.enabled=!scopeActive;const b=host.getBoundingClientRect();
+  if(b.width>0&&b.height>0){camera.aspect=b.width/b.height;camera.updateProjectionMatrix();if(!manualCamera&&!scopeActive&&(exteriorFit[activePreset]||componentFit[activePreset]))view(activePreset);}
+  invalidate();return true;
+ }
+ function withSource(fn){return checkGraphicsAvailable()&&sourceActive()?fn(sourceInspection):false;}
+ function sourcePoint(kind,id){
+  return liveSceneWitness(checkGraphicsAvailable,()=>{
+   if(!sourceActive()||!renderAudit().sourceFinalPainted)return null;const point=sourceInspection.witnessPoint(kind,id),rect=renderer.domElement.getBoundingClientRect();
+   if(!point||!(rect.width>0&&rect.height>0))return null;
+   return {x:rect.left+rect.width*(1+point.x)/2,y:rect.top+rect.height*(1-point.y)/2};
+  })();
+ }
+ function renderAudit(){
+  const a=gate.audit(get(),machine.cyclePoseReady(get())),source=sourceActive();
+  return {...a,viewKind:source?'source-demonstration':'instrument',sourceFinalPainted:source&&a.finalPainted,finalPainted:!source&&a.finalPainted};
+ }
  function view(name){
-  if(!checkGraphicsAvailable()||renderer.xr.isPresenting||!['scope','contact'].includes(name)&&!exteriorFit[name]&&!componentFit[name]&&!resetPose[name])return false;
+  if(sourceActive()||!checkGraphicsAvailable()||renderer.xr.isPresenting||!['scope','contact'].includes(name)&&!exteriorFit[name]&&!componentFit[name]&&!resetPose[name])return false;
   if(physicalHeld()&&!checkAcquisition())return false;
   const policy=cameraInputPolicy(name,get().phase,physicalInputState());
   if(!policy.allowed){act({type:'unsupported',notice:'Release the physical control before changing camera.'});return false;}
@@ -149,6 +183,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   invalidate();const b=host.getBoundingClientRect();
   if(!frozenManualContact()&&viewportChangeRequiresCancel(lastViewport,[b.width,b.height],physicalInputState())){resizeCancels++;abortDesktop();}
   lastViewport=[b.width,b.height];if(!(b.width>0&&b.height>0))return;renderer.setSize(b.width,b.height,false);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();updateBoard();
+  if(sourceActive()){sourceInspection.viewport(b.width,b.height);onSourceView();return;}
   if(!manualCamera&&!scopeActive&&(exteriorFit[activePreset]||componentFit[activePreset]))view(activePreset);
  };
  const viewportObserver=new ResizeObserver(resize);life.defer(85,'viewport observer',()=>viewportObserver.disconnect());viewportObserver.observe(host);resize();view('threeQuarter');
@@ -201,7 +236,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   return null;
  }
  function getDesktopAction(e){
-  if(!checkGraphicsAvailable()||scopeActive||renderer.xr.isPresenting)return null;
+  if(!checkGraphicsAvailable()||sourceActive()||scopeActive||renderer.xr.isPresenting)return null;
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const a=renderer.domElement.getBoundingClientRect();
   p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));ray.setFromCamera(p2,camera);return pick();
  }
@@ -226,6 +261,12 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
  const pointer=renderer.domElement;
  life.listen(pointer,'pointerdown',e=>{
   if(!checkGraphicsAvailable()||physicalHeld()){e.stopImmediatePropagation();return;}
+  if(sourceActive()){
+   e.stopImmediatePropagation();
+   const rect=renderer.domElement.getBoundingClientRect();
+   if(e.button===0&&rect.width>0&&rect.height>0&&renderAudit().sourceFinalPainted)sourceInspection.pickNDC(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
+   return;
+  }
   const a=getDesktopAction(e);if(!a)return;
   const projection=capturePointerProjection(camera,pointer.getBoundingClientRect());
   e.stopImmediatePropagation();pointer.setPointerCapture(e.pointerId);
@@ -282,7 +323,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
  function abortDesktop(){
   if(renderer.xr.isPresenting)return;
   const captured=[drag?.id,seen,manualInput?.kind==='pointer'?manualInput.id:null].filter(Number.isFinite);
-  drag=null;acquisition=null;orbit.enabled=!scopeActive;
+  drag=null;acquisition=null;orbit.enabled=!scopeActive&&!sourceActive();
   if(manualInput)endManual(true);
   if(seen!==null||get().phase!=='reset'){seen=null;act({type:'cancel'});}
   for(const id of captured)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
@@ -309,6 +350,11 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
  const xrPick=(e,ref)=>trackedRay(e.frame,e.inputSource,ref)?pick():null;
  function abortXR(){xrOptics=null;if(manualInput?.kind==='xr')endManual(true);if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
  async function enter(){
+  if(sourceActive())throw Error('Return to the normal instrument before entering VR.');
+  if(xrRequestPending)throw Error('An XR request is already in progress.');
+  xrRequestPending=true;try{return await enterXR();}finally{xrRequestPending=false;}
+ }
+ async function enterXR(){
   if(!checkGraphicsAvailable())throw Error('Graphics context was lost. Reload this station before entering VR.');
   if(physicalHeld())abortDesktop();
   scopeActive=false;const note=document.getElementById('scope-view-note');if(note)note.hidden=true;const macro=document.getElementById('macro-view-note');if(macro)macro.hidden=true;
@@ -391,9 +437,10 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    manualInput.contactAttempted=true;act({type:'manualContact'});s=get();
   }
   let cameraChanged=false;
-  if(!renderer.xr.isPresenting&&!physicalHeld()&&!scopeActive)cameraChanged=orbit.update();
+  if(!renderer.xr.isPresenting&&!physicalHeld()&&!scopeActive&&!sourceActive())cameraChanged=orbit.update();
   const draw=gate.shouldDraw(t,{xr:renderer.xr.isPresenting,cameraChanged});
   if(!draw)return;
+  if(sourceActive()&&!renderer.xr.isPresenting){drawActual(advanced,t,settled,sourceInspection.camera);return;}
   if(scopeActive&&!renderer.xr.isPresenting){
    const rect=host.getBoundingClientRect(),witness=changed||t-scopeWitnessAt>170;
    const r=machine.optics.geometry(s,tip,scopeCamera,rect.width/Math.max(rect.height,1),{visibility:witness});
@@ -401,7 +448,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    const note=document.getElementById('scope-view-note');
    const obstruction=scopeWitness?.viewObstructed?' · SOURCE SIGHTLINE BLOCKED by '+scopeWitness.firstOpaqueSurface:'';
    const words='GEOMETRIC OBJECTIVE VIEW · '+r.fieldDiameterMm.toFixed(2)+' mm reference field width · modeled focus-plane error '+r.focusErrorMm.toFixed(2)+' mm · tip axis offset '+r.lateralTargetErrorMm.toFixed(2)+' mm'+obstruction+'. Actual geometry occlusion retained; no measured optical resolution or calibrated stereo image.';
-   if(note&&words!==scopeReadout){note.textContent=words;note.hidden=false;scopeReadout=words;}
+   if(note){if(words!==scopeReadout){note.textContent=words;scopeReadout=words;}note.hidden=false;}
    drawActual(advanced,t,settled,scopeCamera);
   }else{if(!renderer.xr.isPresenting&&activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();drawActual(advanced,t,settled,camera);}
  });
@@ -416,7 +463,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   machine.restoreParkedPose(state,performance.now());invalidate(1000);
  }
  const inventoryWitness=liveSceneWitness(checkGraphicsAvailable,()=>{
-  if(scopeActive||renderer.xr.isPresenting)return {available:false};
+  if(sourceActive()||scopeActive||renderer.xr.isPresenting)return {available:false};
   const tag=machine.identity,rect=renderer.domElement.getBoundingClientRect();
   bts.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
   const [x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4],points=[];
@@ -433,9 +480,11 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   }
   return {available:true,label:'08-02 / K&S 4523D',visibleSamples,samples:9,widthCSS:Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),heightCSS:Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]))};
  },()=>({available:false}));
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:gate.audit(get(),machine.cyclePoseReady(get())),lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,togglePractice,sync,enter,audit,inventoryWitness,checkGraphicsAvailable,lcdGlyph:liveSceneWitness(checkGraphicsAvailable,machine.lcd.glyphAt),dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
-  accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,scopeCameraPose:scopeActive&&!sourceActive()?{position:scopeCamera.position.toArray(),quaternion:scopeCamera.quaternion.toArray(),planes:[scopeCamera.left,scopeCamera.right,scopeCamera.top,scopeCamera.bottom,scopeCamera.near,scopeCamera.far]}:null,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:renderAudit(),sourceInspection:sourceActive()&&checkGraphicsAvailable()?sourceInspection.audit():null,lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ return {view,togglePractice:()=>sourceActive()?false:togglePractice(),sync,enter,audit,inventoryWitness,checkGraphicsAvailable,
+  sourceActive,openSource,closeSource,sourceSelect:(ch,face)=>withSource(v=>v.setSelection(ch,face)),sourceView:value=>withSource(v=>v.setView(value)),sourceMask:(face,value)=>withSource(v=>v.setMask(face,value)),sourceDrill:value=>withSource(v=>v.setDrillOnly(value)),sourcePoint,
+  lcdGlyph:liveSceneWitness(checkGraphicsAvailable,(...args)=>sourceActive()?null:machine.lcd.glyphAt(...args)),dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+  accessibleManualStart:()=>!sourceActive()&&startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
  }catch(error){
   const failures=life.dispose(),e=error instanceof Error?error:new Error(String(error));
