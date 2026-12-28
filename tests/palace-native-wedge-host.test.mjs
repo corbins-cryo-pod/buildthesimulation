@@ -31,6 +31,7 @@ import * as asset from '../public/equipment-prototypes/08-02/current/model-asset
 import * as rigApi from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
 import * as sessionApi from '../public/equipment-prototypes/08-02/current/session.mjs';
 import * as rawRecovery from '../public/equipment-prototypes/08-02/current/raw-recovery.mjs';
+import * as deviceApi from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
 
 const room={...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
@@ -176,7 +177,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   let time=0,disposed=0;
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),
     disposeModel(group){disposed++;group.traverse(o=>{o.geometry?.dispose();if(o.material)o.material.dispose();});},
-    base:new URL('https://example.test/models/'),nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery}})});
+    base:new URL('https://example.test/models/'),nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi}})});
   t.after(()=>detail.dispose());
   const first=Symbol('bond-route'),mounted=await detail.claimNative('08-02',first,{mode:'coupon',placement});
   assert.equal(mounted.ok,true);assert.equal(mounted.readonly,false);
@@ -327,7 +328,7 @@ async function routeFixture(t,actual,roomNav=nav){
   let time=0,feet,note='',xr=false;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery}})});
+    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
@@ -615,6 +616,163 @@ test('released same desktop cycle survives only visible routed setup focus, whil
   room.cancelNative(); // an already parked accepted operation is retained
   assert.deepEqual(h.report().operations,accepted.operations);
   assert.equal(h.report().revision,accepted.revision);
+  room.end();
+});
+
+test('actual native gross and rotary control rays move only the coupon holder; collision, loss and dry carrier remain honest',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,storage,step,ready,advanceClock}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const screenRay=key=>{
+    const p=room.nativeWedgeAudit(camera)?.controls?.[key];
+    assert.ok(p,'Actual routed '+key+' surface must be selectable');
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;
+  };
+  const targetRay=(ray,target)=>new T.Raycaster(ray.ray.origin.clone(),target.clone().sub(ray.ray.origin).normalize(),.001,4);
+  const event={pointerId:1,clientX:100,clientY:100},dragEvent={...event,clientX:130,clientY:115};
+  const routePress=ray=>assert.ok(room.pointer('down',event,ray),'Physical input owns the actual routed ray');
+  const routeMove=ray=>assert.ok(room.pointer('move',dragEvent,ray),'Move follows the reserved actual ray');
+  const routeUp=ray=>assert.ok(room.pointer('up',dragEvent,ray),'Release routed reservation');
+  assert.ok(h.press(owner,'mouse',rayTo(h,'power','Power_Rocker')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(700);
+  const holder=h.rig.parts.holder,gross=h.rig.parts.gross,stage=h.rig.parts.stage,origin=h.rig.parts.origin;
+  const base=gross.position.clone(),stage0=stage.position.clone(),holder0=holder.quaternion.clone();
+  const origin0=origin.getWorldPosition(new T.Vector3());
+  let ray=screenRay('gross');
+  const moveTarget=h.rig.grossDragTarget(ray,h.report().setup.grossOffset,[5000,0]);assert.ok(moveTarget);
+  const targetNdc=moveTarget.clone().project(camera),qaTarget=room.nativeWedgeAudit(camera).dragTargets.grossPlus5;
+  assert.ok(qaTarget);close(qaTarget[0],(targetNdc.x+1)/2,1e-6);close(qaTarget[1],(1-targetNdc.y)/2,1e-6);
+  const moveRay=targetRay(ray,moveTarget);
+  routePress(ray);assert.equal(h.poseWitness().holding,'mouse');
+  assert.ok(manager.press('other-controller',ray,[]));assert.equal(manager.move('other-controller',moveRay),false);
+  routeMove(moveRay);
+  assert.deepEqual(h.report().setup.grossOffset,[5000,0]);
+  assert.deepEqual(h.report().setup.offset,[0,0]);assert.equal(h.report().revision,0);
+  // Tracked loss parks only the physical drag; already accepted typed
+  // coarse displacement is not undone or turned into a bond.
+  assert.ok(room.pointer('cancel',dragEvent,moveRay));advance(1000);
+  assert.equal(h.poseWitness().holding,null);
+  assert.deepEqual(h.report().setup.grossOffset,[5000,0]);assert.equal(h.report().revision,0);
+  close(gross.position.x-base.x,.005,1e-7);close(gross.position.z-base.z,0,1e-7);
+  assert.ok(stage.position.distanceTo(stage0)<1e-7);
+  const moved=origin.getWorldPosition(new T.Vector3()).sub(origin0);
+  close(moved.length(),.005,1e-7);close(moved.x,.005*Math.cos(row[4]),1e-7);close(moved.z,-.005*Math.sin(row[4]),1e-7);
+  assert.equal(JSON.parse(storage.getItem(sessionApi.STORAGE_KEY)).setup.grossOffset[0],5000);
+  // An actual held movement toward an authored captive screw is refused by
+  // the exact conservative sweep; no target or geometry changes.
+  ray=screenRay('gross');
+  const blocked=h.rig.grossDragTarget(ray,h.report().setup.grossOffset,[35000,21000]);assert.ok(blocked);
+  routePress(ray);const blockedRay=targetRay(ray,blocked);routeMove(blockedRay);
+  const refusedEvents=h.report().events.length;
+  // A settled, identical blocked ray can remain held over many real
+  // workbench updates; it must not burn the run journal's reserve or log cap.
+  for(let i=0;i<50;i++){routeMove(blockedRay);step(1);}
+  assert.equal(h.report().events.length,refusedEvents);
+  assert.deepEqual(h.report().setup.grossOffset,[5000,0]);
+  // A genuinely different blocked target is independently evaluated, not
+  // suppressed merely because the previous demand was refused.
+  const otherBlocked=h.rig.grossDragTarget(ray,h.report().setup.grossOffset,[36000,21000]);
+  assert.ok(otherBlocked);const otherBlockedRay=targetRay(ray,otherBlocked);
+  routeMove(otherBlockedRay);assert.equal(h.report().events.length,refusedEvents+1);
+  routeUp(otherBlockedRay);advance(1000);
+  assert.deepEqual(h.report().setup.grossOffset,[5000,0]);assert.equal(h.report().events.at(-1).action,'grossJog');
+  assert.equal(h.report().events.at(-1).ok,false);assert.match(h.notice,/captive table screw/);
+  close(gross.position.x-base.x,.005,1e-7);close(gross.position.z-base.z,0,1e-7);
+  // Actual-backed rotary collar grip, not an unrelated invisible hit plate.
+  ray=screenRay('collar');const rotateTarget=h.rig.rotateDragTarget(ray,h.report().setup.turnDeg,35);assert.ok(rotateTarget);
+  const collarNdc=rotateTarget.clone().project(camera),qaCollar=room.nativeWedgeAudit(camera).dragTargets.collarPlus35;
+  assert.ok(qaCollar);close(qaCollar[0],(collarNdc.x+1)/2,1e-6);close(qaCollar[1],(1-collarNdc.y)/2,1e-6);
+  const rotateRay=targetRay(ray,rotateTarget);routePress(ray);routeMove(rotateRay);routeUp(rotateRay);advance(1000);
+  assert.equal(h.report().setup.turnDeg,125);assert.deepEqual(h.report().setup.grossOffset,[5000,0]);
+  assert.deepEqual(h.report().setup.offset,[0,0]);close(holder.quaternion.angleTo(holder0),35*Math.PI/180,.00006);
+  assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(1000);
+  assert.equal(h.report().setup.mounted,false);assert.equal(manager.canSeatCarrier().ok,false);
+  assert.equal(h.poseWitness().neutralHolder,false);
+  const pickNamed=name=>{
+    const object=scene.getObjectByName(name);assert.ok(object,name);
+    const projected=object.getWorldPosition(new T.Vector3()).project(camera);
+    const ray=new T.Raycaster();ray.setFromCamera(projected,camera);
+    assert.ok(room.pointer('down',event,ray),name);room.pointer('up',event,ray);step(5);
+  };
+  room.command('next');step(5);pickNamed('Grip · pkg');assert.equal(room.holding,true);
+  room.command('back');step(5);await ready();
+  // Cannot seat a real carrier by silently moving it to a displaced coupon
+  // holder. Explicit dry mode restores its independent neutral registration.
+  assert.equal(manager.canSeatCarrier().ok,false);
+  room.command('wedgeMode');await ready();
+  assert.equal(manager.mode,'phase-dry');assert.equal(room.holding,true);
+  assert.equal(detail.get('08-02'),h);assert.equal(h.poseWitness().neutralHolder,true);
+  close(gross.position.distanceTo(base),0);close(holder.quaternion.angleTo(holder0),0);
+  pickNamed('Socket · 08-02');assert.equal(room.holding,false);
+  const saved=restore(JSON.parse(storage.getItem('palace.foundry.1')));
+  assert.equal(saved.locations.pkg,'08-02');assert.equal(saved.assembly.serial,actual.assembly.serial);
+  assert.equal(saved.assembly.rev,actual.assembly.rev);assert.deepEqual(saved.assembly.bonds,actual.assembly.bonds);
+  const dryBefore=JSON.stringify(h.report()),dryOrigin=origin.getWorldPosition(new T.Vector3());
+  assert.deepEqual(room.nativeWedgeAudit(camera).dragTargets,{},'No dry carrier motion target is advertised');
+  // The raw native-only projection can be geometrically valid yet sit
+  // behind the real nearer transfer grip. The actual QA route must never
+  // advertise that ray as the gross surface.
+  const rawGross=manager.projected(camera,[]).controls.gross;
+  const safeGross=room.nativeWedgeAudit(camera).controls.gross;
+  assert.ok(rawGross&&safeGross);assert.notDeepEqual(safeGross,rawGross);
+  const rawRay=new T.Raycaster();rawRay.setFromCamera(new T.Vector2(rawGross[0]*2-1,1-rawGross[1]*2),camera);
+  const grip=scene.getObjectByName('Metric transfer grip · pkg'),gripHit=rawRay.intersectObject(grip,false)[0],nativeHit=manager.pick(rawRay);
+  assert.ok(gripHit&&nativeHit&&gripHit.distance<nativeHit.distance,'Real transfer grip wins over raw native-only ray');
+  for(const [i,key] of ['gross','collar'].entries()){
+    ray=screenRay(key);routePress(ray);room.pointer('up',event,ray);advance(1000);
+    assert.deepEqual(h.poseWitness().dryMotionRefusal,{count:i+1,action:key==='gross'?'grossDrag':'rotateDrag'});
+    assert.equal(h.poseWitness().holding,null);assert.equal(room.holding,false);
+    assert.match(h.notice,/Gross and rotary motion are not qualified/);
+    close(origin.getWorldPosition(new T.Vector3()).distanceTo(dryOrigin),0);
+  }
+  assert.equal(JSON.stringify(h.report()),dryBefore);assert.equal(h.report().bondCreated,false);
+  room.end();
+});
+
+test('native gross acquisition restores exact historically settled pose across same-root competing editor without an unrecorded sweep',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,ready,storage,locks}=await routeFixture(t,actual);
+  const fixture=JSON.parse(await readFile(new URL('./fixtures/equipment-08-02-gross-restore-v2.json',import.meta.url),'utf8'));
+  const a=sessionApi.restoreSession(fixture.A),b=sessionApi.restoreSession(fixture.B);
+  storage.setItem(sessionApi.STORAGE_KEY,JSON.stringify(sessionApi.snapshotSession(a)));
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),gross=h.rig.parts.gross,stage=h.rig.parts.stage,holder=h.rig.parts.holder;
+  assert.equal(h.report().sampleId,'gross-restore-A');assert.deepEqual(h.report().setup.grossOffset,[50000,-30000]);
+  const neutralGross=gross.position.clone().sub(new T.Vector3(.05,0,.03));
+  const neutralStage=stage.position.clone(),neutralHolder=holder.quaternion.clone();
+  manager.suspendNavigation();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const external=await sessionApi.acquireEditorLease(locks);assert.ok(external.held());
+  const journal=sessionApi.createSessionStore(storage,sessionApi.STORAGE_KEY,external.held);
+  assert.equal(sessionApi.snapshotSession(journal.initial).sampleId,fixture.A.sampleId);
+  assert.ok(journal.replace(journal.initial,b).ok);
+  // Observe the *atomic* parked rebind itself, before any later scene tick
+  // can conceal interpolation from A or neutral through an invalid sweep.
+  const original=h.rig.restoreParkedPose,observed=[];
+  h.rig.restoreParkedPose=(state,time)=>{
+    original(state,time);
+    observed.push({sampleId:state.assembly.input.sampleId,gross:gross.position.clone(),stage:stage.position.clone(),holder:holder.quaternion.clone(),ready:h.rig.stagePoseReady(state)});
+  };
+  manager.resumeNavigation();await ready();
+  assert.equal(detail.get('08-02'),h);assert.equal(h.readonly,true);
+  assert.equal(h.report().sampleId,'gross-restore-B');assert.equal(observed.length,1);
+  const actualB=observed[0];
+  assert.equal(actualB.sampleId,fixture.B.sampleId);assert.equal(actualB.ready,true);
+  close(actualB.gross.distanceTo(neutralGross.clone().add(new T.Vector3(.01,0,-.044))),0,1e-8);
+  close(actualB.stage.distanceTo(neutralStage.clone().add(new T.Vector3(.0012,0,.003))),0,1e-8);
+  close(actualB.holder.angleTo(neutralHolder),Math.PI/4,1e-8);
+  assert.equal(manager.canSeatCarrier().ok,false);
+  assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
+  external.release();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(h.readonly,true);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();
+  assert.equal(detail.get('08-02'),h);assert.equal(h.readonly,false);
+  assert.equal(h.report().sampleId,'gross-restore-B');assert.equal(observed.at(-1).ready,true);
+  assert.deepEqual(h.report().setup.grossOffset,[10000,44000]);assert.equal(h.report().setup.turnDeg,135);
   room.end();
 });
 

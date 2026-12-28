@@ -1,5 +1,5 @@
 import {createExample} from './engine.mjs';
-import {pad,projected,searchHeight,panelOf,isManualPhase,feedError,FEED_TOL_DEG} from './device.mjs';
+import {pad,projected,searchHeight,panelOf,isManualPhase,grossOffsetOf,feedError,FEED_TOL_DEG} from './device.mjs';
 import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
@@ -76,6 +76,7 @@ function paint(){
  $('export').disabled=journal.recoveryBlocked||s.assembly.bonds.length===0;
  $('run-export').disabled=journal.recoveryBlocked;$('raw-recovery-export').hidden=!journal.recoveryBlocked;
  $('apex').value=s.apex;$('turn').value=s.turnDeg;
+ const coarse=grossOffsetOf(s);$('gross-readout').textContent='Gross holder · X '+(coarse[0]/1000).toFixed(1)+' mm / Y '+(coarse[1]/1000).toFixed(1)+' mm';
  const f=feedError(s);
  $('feed').textContent=Math.abs(f)<=FEED_TOL_DEG?'Feed alignment: ready':'Feed alignment: '+Math.abs(f).toFixed(0)+'° off; rotate the ordered pads.';
  
@@ -98,8 +99,8 @@ function act(a){
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
  const poseReady=a.type==='release'?g.motionReady(s):a.type==='manualContact'?g.manualContactReady(s):
-  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):['aim','jog'].includes(a.type)?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
- const r=applyDurably(session,{...a,now:performance.now(),poseReady},journal);
+  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):['aim','jog','grossJog','rotate'].includes(a.type)?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
+ const r=applyDurably(session,{...a,now:performance.now(),poseReady,...(a.type==='grossJog'?{grossPoseReady:g.grossPoseReady(s)}:{})},journal);
  session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
  storageBlocked=r.blocked;paint();return ok;
 }
@@ -117,8 +118,16 @@ function refreshArchive(){const e=$('archives'),rows=journal.archives();
 }
 function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
- if(r.ok){session=next;s=session.device;persistence='Saved in this browser.';refreshArchive();}
- paint();return r.ok;
+ if(r.ok){
+  session=next;s=session.device;persistence='Saved in this browser.';
+  // Successful durable replacement/restore changes the historical parked
+  // configuration, not the current physical actuation path. Snap the same
+  // rig before the next frame. A refused save never changes the old pose.
+  try{g?.restoreParkedPose(s);notice+=' Verified parked pose restored without an unrecorded motion.';}
+  catch(e){storageBlocked=true;ok=false;notice='New run saved, but the instrument view needs a reload: '+e.message;}
+  refreshArchive();
+ }
+ paint();return r.ok&&ok;
 }
 B('load-example',()=>replace(createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)})));
 for(const [i,k] of ['aim-a','aim-b'].entries())B(k,()=>act({type:'aim',index:i}));
@@ -128,6 +137,8 @@ $('manual-pressure').oninput=e=>g?.accessibleManualMove(e.target.valueAsNumber/1
 B('manual-return',()=>g?.accessibleManualRelease());
 for(const b of document.querySelectorAll('[data-jog]'))b.onclick=()=>act({type:'jog',step:b.dataset.jog.split(',').map(Number)});
 B('rotate90',()=>act({type:'rotate90'}));
+B('gross-home',()=>act({type:'grossJog',step:grossOffsetOf(s).map(v=>-v)}));
+for(const b of document.querySelectorAll('[data-gross]'))b.onclick=()=>act({type:'grossJog',step:b.dataset.gross.split(',').map(Number)});
 $('turn').onchange=e=>act({type:'rotate',value:e.target.valueAsNumber});
 $('apex').onchange=e=>act({type:'height',value:e.target.valueAsNumber});
 for(const k of ['from','to'])$(k).onchange=()=>act({type:'ids',from:$('from').value,to:$('to').value});
@@ -176,7 +187,8 @@ paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,manualDemand:s.manualDemand??0,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

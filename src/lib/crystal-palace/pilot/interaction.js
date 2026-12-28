@@ -747,7 +747,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     nativeWedgeReport(){return nativeActive()?nativeWedge.report():null;},
     nativeWedgeExportFile(){return nativeActive()?nativeWedge.exportFile():null;},
     nativeWedgeMode(mode){return nativeActive()?nativeWedge.switchMode(mode):{ok:false,message:'Metric route not active.'};},
-    nativeWedgeAudit(camera){return nativeActive()?nativeWedge.projected(camera,nativeOccluders()):null;},
+    nativeWedgeAudit(camera){return nativeActive()?nativeWedge.projected(camera,nativeOccluders(),ray=>pick('mouse',ray)):null;},
     cancelReset:()=>resetGate.invalidate(),recoverySnapshot:()=>currentRaw(),
     stationPanel,inventory:()=>model.inventory?.(bench,busy()),
     experiment:()=>bench,

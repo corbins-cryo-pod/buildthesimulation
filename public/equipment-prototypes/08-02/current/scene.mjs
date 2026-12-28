@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {detailedModel} from './model-asset.mjs';
 import {createNativeRig} from './native-rig.mjs';
-import {isManualPhase,isManualApproach} from './device.mjs';
+import {isManualPhase,isManualApproach,grossOffsetOf} from './device.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
@@ -51,7 +51,7 @@ export async function buildScene(host,get,act,profile){
  window.addEventListener('bts:themechange',()=>plateWriters.forEach(write=>write()));document.fonts?.ready.then(()=>plateWriters.forEach(write=>write()));
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
- const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[0,1.18,-1.15],[0,1.12,0]],rearOblique:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
+ const resetPose={front:[[.87,1.56,1.03],[0,1.14,0]],rear:[[0,1.18,-1.15],[0,1.12,0]],rearOblique:[[-.55,1.58,-1.15],[0,1.12,0]],side:[[1.20,1.43,0],[0,1.14,0]],controls:[[-.44,1.40,.55],[-.19,1.03,.111]],display:[[-.18,1.14,.31],[-.184,1.043,.044]],rightPanel:[[.40,1.26,.40],[.21,1.045,.045]],fixture:[[.10,1.32,.48],[0,1.015,.164]],work:[[.035,1.156,.29],[0,1.055,.164]],micro:[[.0033,1.0576,.1679],[0,1.055,.164]]};
  function view(name){
   const [a,b]=resetPose[name];camera.position.set(...a);orbit.target.set(...b);orbit.update();camera.updateMatrixWorld(true);
  }
@@ -119,6 +119,12 @@ export async function buildScene(host,get,act,profile){
   const p=target.project(camera),b=renderer.domElement.getBoundingClientRect();
   return {x:b.left+b.width*(1+p.x)/2,y:b.top+b.height*(1-p.y)/2};
  }
+ function fixturePoint(pt,kind,value){
+  const picked=getDesktopAction({clientX:pt.x,clientY:pt.y});if(picked?.type!==kind)return null;
+  const target=kind==='grossDrag'?machine.grossDragTarget(ray,grossOffsetOf(get()),value):kind==='rotateDrag'?machine.rotateDragTarget(ray,get().turnDeg,value):null;
+  if(!target)return null;const p=target.project(camera),b=renderer.domElement.getBoundingClientRect();
+  return {x:b.left+b.width*(1+p.x)/2,y:b.top+b.height*(1-p.y)/2};
+ }
  const pointer=renderer.domElement;
  pointer.addEventListener('pointerdown',e=>{
   const a=getDesktopAction(e);if(!a)return; e.stopImmediatePropagation();pointer.setPointerCapture(e.pointerId);
@@ -129,7 +135,10 @@ export async function buildScene(host,get,act,profile){
   }else if(a.type==='mouseDrag'){
    // Translate the real Multi Mouse along its plane; 6:1 physical ratio.
    const start=machine.beginMouseDrag(ray,get().offset);
-   if(start){drag={id:e.pointerId,start};orbit.enabled=false;}
+   if(start){drag={id:e.pointerId,start,kind:'fine'};orbit.enabled=false;}
+  }else if(a.type==='grossDrag'||a.type==='rotateDrag'){
+   const start=a.type==='grossDrag'?machine.beginGrossDrag(ray,grossOffsetOf(get())):machine.beginRotateDrag(ray,get().turnDeg);
+   if(start){drag={id:e.pointerId,start,kind:a.type};orbit.enabled=false;}
   }else{machine.pulseSurface(a,performance.now());act(a);}
  },true);
  pointer.addEventListener('pointermove',e=>{
@@ -138,8 +147,13 @@ export async function buildScene(host,get,act,profile){
   const a=pointer.getBoundingClientRect();p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));
   ray.setFromCamera(p2,camera);
   if(hand){const demand=machine.manualDragDemand(ray,manualInput.start);if(demand!==null)changeManual(demand);return;}
-  const step=machine.mouseDragStep(ray,drag.start,get().offset);
-  if(step?.some(v=>Math.abs(v)>1e-10))act({type:'jog',step});
+  if(drag.kind==='grossDrag'){
+   const step=machine.grossDragStep(ray,drag.start,grossOffsetOf(get()),get().offset);if(step?.some(v=>Math.abs(v)>1e-8))act({type:'grossJog',step});
+  }else if(drag.kind==='rotateDrag'){
+   const value=machine.rotateDragValue(ray,drag.start);if(value!==null&&value!==get().turnDeg)act({type:'rotate',value});
+  }else{
+   const step=machine.mouseDragStep(ray,drag.start,get().offset);if(step?.some(v=>Math.abs(v)>1e-10))act({type:'jog',step});
+  }
  });
  function releaseDrag(e){if(drag?.id===e.pointerId){drag=null;orbit.enabled=!renderer.xr.isPresenting;}}
  const manualPointer=e=>manualInput?.kind==='pointer'&&manualInput.id===e.pointerId;
@@ -182,7 +196,8 @@ export async function buildScene(host,get,act,profile){
   session.addEventListener('select',e=>{
    if(manualInput?.kind==='xr'&&manualInput.source===e.inputSource)return;
    if(xrHeld===e.inputSource){if(live(e)){xrHeld=null;act({type:'release'});}else abortXR();return;}
-   if(!live(e))return;const a=xrPick(e,ref);if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'&&a.type!=='manualZ'){machine.pulseSurface(a,performance.now());act(a);}
+   if(!live(e))return;const a=xrPick(e,ref);if(a&&['grossDrag','rotateDrag'].includes(a.type)){act({type:'unsupported',notice:'Direct gross/rotary grab is currently desktop modeled; tracked XR drag is not yet verified.'});return;}
+   if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'&&a.type!=='manualZ'){machine.pulseSurface(a,performance.now());act(a);}
   });
   session.addEventListener('selectend',e=>{
    if(manualInput?.kind==='xr'&&manualInput.source===e.inputSource){
@@ -217,8 +232,17 @@ export async function buildScene(host,get,act,profile){
   if(!renderer.xr.isPresenting)orbit.update();renderer.render(scene,camera);
  });
  const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;};
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,lcdRows:machine.lcd.rows(),areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,sync,enter,audit,controlPoint,manualPressurePoint,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+ function restoreParkedPose(state){
+  // Retire any old transient input lease. Imported/new sample state is a
+  // historical parked pose, not a command to move through the old machine.
+  const captured=[drag?.id,seen,manualInput?.kind==='pointer'?manualInput.id:null].filter(Number.isFinite);
+  drag=null;seen=null;manualInput=null;xrHeld=null;
+  for(const id of captured)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
+  orbit.enabled=!renderer.xr.isPresenting;
+  machine.restoreParkedPose(state,performance.now());
+ }
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,lcdRows:machine.lcd.rows(),areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ return {view,sync,enter,audit,controlPoint,manualPressurePoint,fixturePoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
   accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
 }

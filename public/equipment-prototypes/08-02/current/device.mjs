@@ -1,7 +1,19 @@
 import {createExample,createAssembly,beginBond,finishBond,cancelBond,previewBond,exportAssembly} from './engine.mjs';
-import {pointEnvelope,extendEnvelope,sweptPivotClear} from './pivot-clearance.mjs';
+import {totalOffset,pointEnvelope,extendEnvelope,sweptPivotClear} from './pivot-clearance.mjs';
+import {grossSweep} from './fixture-clearance.mjs';
 export const STOCK='ribbon-25x127', SEARCH_UM=90, FEED_TOL_DEG=8;
 export const LOW_RESET_UM=6600,HIGH_RESET_UM=12700,LOOP_TOOL_CLEARANCE_UM=250;
+// OEM nominal gross travel is 140mm; the authored 215mm table and 88mm
+// base flange only prove full support for a centered displacement <=63.5mm.
+// Deliberately retain a 3.5mm support margin and use a radial 60mm limit.
+// The complete authored rotating holder has a 70.945mm radius including
+// side fasteners, and the rigid front fascia/active LCD lies <=46mm
+// forward of the machine origin. With neutral holder z164mm, a separate
+// conservative rearward total-center stop of 44mm retains ≥3mm clearance.
+// A visible source service wire is an unqualified flexible facsimile; no
+// cable routing/snag claim is made.
+export const GROSS_SUPPORT_RADIUS_UM=60000,MAX_REARWARD_OFFSET_UM=44000,PAYLOAD_YAW_DEG=90;
+export const grossOffsetOf=s=>s.grossOffset??[0,0];
 export const isManualApproach=phase=>['manualApproach1','manualApproach2'].includes(phase);
 export const isManualContact=phase=>['manualContact1','manualContact2'].includes(phase);
 export const isManualPhase=phase=>isManualApproach(phase)||isManualContact(phase);
@@ -37,12 +49,12 @@ export const state=(spec=createExample())=>{
  const ctr=input.pads[0].centerUm.slice(0,2).map((_,i)=>(Math.min(...input.pads.map(p=>p.centerUm[i]))+Math.max(...input.pads.map(p=>p.centerUm[i])))/2);
  if(input.pads.some(p=>Math.abs(p.centerUm[2])>1e-9||p.centerUm.slice(0,2).some((v,i)=>Math.abs(v-ctr[i])+p.sizeUm[i]/2>1800)))throw Error('Use flat pads within the virtual 3.6 mm aiming area.');
  if(input.keepouts.some(o=>o.minUm.some((v,i)=>Math.abs(v-ctr[i])>1900)||o.maxUm.some((v,i)=>Math.abs(v-ctr[i])>1900)||o.topUm<0||o.topUm>500))throw Error('A keep-out exceeds the virtual holder envelope.');
- return {assembly,ids:[ids[0],ids[1]],ctr,panel:defaultPanel(),power:false,mounted:false,turnDeg:90,witnesses:[],phase:'reset',offset:[0,0],stageEnvelope:[0,0,0,0],apex:160,result:null,receipt:null,stamp:0,stageReadyAt:0,searchReadyAt:0,headReadyAt:0,manualDemand:0,manualReadyAt:0,lastContact:false};
+ return {assembly,ids:[ids[0],ids[1]],ctr,panel:defaultPanel(),power:false,mounted:false,turnDeg:90,witnesses:[],phase:'reset',offset:[0,0],grossOffset:[0,0],grossHull:[[0,0]],stageEnvelope:[0,0,0,0],apex:160,result:null,receipt:null,stamp:0,stageReadyAt:0,searchReadyAt:0,headReadyAt:0,manualDemand:0,manualReadyAt:0,lastContact:false};
 };
 const punch=(s,patch={},notice='')=>({state:{...s,...patch,stamp:s.stamp+1},notice,ok:true});
 const fail=(s,notice)=>({state:s,notice,ok:false});
 export function settings(s){return {fromPadId:s.ids[0],toPadId:s.ids[1],loopHeightUm:s.apex,stockId:STOCK};}
-export const projected=s=>s.ctr.map((v,i)=>v-rotate(s.offset,-s.turnDeg)[i]);
+export const projected=s=>s.ctr.map((v,i)=>v-rotate(totalOffset(s),-s.turnDeg)[i]);
 export function feedError(s){
  const [a,b]=s.ids.map(id=>pad(s,id)),v=rotate([b.centerUm[0]-a.centerUm[0],b.centerUm[1]-a.centerUm[1]],s.turnDeg);
  return Math.atan2(-v[0],v[1])*180/Math.PI;
@@ -58,21 +70,22 @@ const centered=s=>{const p=expected(s);return projected(s).every((v,i)=>Math.abs
 // commanded targets until the next settled descent begins. Exponential
 // stage interpolation stays within their hull; never treat an unsettled
 // target as the exact actual position at the next substep.
-const parkingClear=(s,height,box=pointEnvelope(s.offset))=>sweptPivotClear(s,height,resetHeight(s),box);
-const nextStageEnvelope=(s,q)=>s.phase==='reset'?pointEnvelope(q):extendEnvelope(s.stageEnvelope??pointEnvelope(s.offset),q);
+const parkingClear=(s,height,box=pointEnvelope(totalOffset(s)))=>sweptPivotClear(s,height,resetHeight(s),box);
+const nextStageEnvelope=(s,q)=>{const gross=grossOffsetOf(s),total=q.map((v,i)=>v+gross[i]);return s.phase==='reset'?pointEnvelope(total):extendEnvelope(s.stageEnvelope??pointEnvelope(totalOffset(s)),total);};
 export function run(s,a){
  const now=a?.now===undefined?0:a.now;
  try{
   if(!a||typeof a.type!=='string'||!Number.isFinite(now)||now<0)return fail(s,'Invalid virtual control or clock.');
   if(a.type==='jog'&&(!Array.isArray(a.step)||a.step.length!==2||a.step.some(x=>!Number.isFinite(x)||Math.abs(x)>14000)))return fail(s,'Invalid fine-stage jog.');
+  if(a.type==='grossJog'&&(!Array.isArray(a.step)||a.step.length!==2||a.step.some(x=>!Number.isFinite(x)||Math.abs(x)>2*GROSS_SUPPORT_RADIUS_UM)||a.grossPoseReady!==undefined&&typeof a.grossPoseReady!=='boolean'))return fail(s,'Invalid gross workholder motion.');
   if(a.type==='aim'&&![0,1].includes(a.index))return fail(s,'Choose the first or second pad.');
-  if(['release','manualContact','press','manualStart','aim','jog','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined&&typeof a.poseReady!=='boolean')return fail(s,'Invalid pose confirmation.');
+  if(['release','manualContact','press','manualStart','aim','jog','grossJog','rotate','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined&&typeof a.poseReady!=='boolean')return fail(s,'Invalid pose confirmation.');
   switch(a.type){
    case 'replace':return punch(s,state(a.input),'Pad map loaded; seat its coupon.');
    case 'power':if(locked(s))return fail(s,'Cancel the cycle before changing power.');return punch(s,{power:!s.power,...(s.power&&panelOf(s).stitchPending?{panel:panelPatch(s,{stitchPending:false})}:{})},s.power?'Virtual panel off.':'Virtual panel on. Seat the inert coupon.');
    case 'mount':
     if(!s.power||locked(s)||now<s.headReadyAt)return fail(s,'Power on and return the raised head to reset before moving the coupon.');
-    return punch(s,{mounted:!s.mounted,offset:[0,0],stageEnvelope:[0,0,0,0],phase:'reset',result:null},s.mounted?'Coupon removed; accepted links remain in its assembly.':'Coupon seated. Align the first pad.');
+    return punch(s,{mounted:!s.mounted,offset:[0,0],stageEnvelope:pointEnvelope(grossOffsetOf(s)),phase:'reset',result:null},s.mounted?'Coupon removed; accepted links remain in its assembly.':'Coupon seated. Align the first pad.');
    case 'channelStep':{
     if(!s.power||locked(s)||![1,-1].includes(a.delta))return fail(s,'Select a bond-channel screen while powered and at reset.');
     const p=panelOf(s);if(p.stitchPending)return fail(s,'Confirm or escape the pending Stitch schedule edit.');
@@ -105,7 +118,7 @@ export function run(s,a){
     const channel=activeChannel(s),p=panelOf(s),value=p.searchUm[channel]+a.deltaUm;
     if(value<75||value>100)return fail(s,'This virtual search fixture supports 75–100 µm.');
     const held=s.phase.startsWith('search');
-    if(held&&(a.poseReady===false||now<Math.max(s.searchReadyAt,s.stageReadyAt)||!parkingClear(s,value,s.stageEnvelope??pointEnvelope(s.offset))))
+    if(held&&(a.poseReady===false||now<Math.max(s.searchReadyAt,s.stageReadyAt)||!parkingClear(s,value,s.stageEnvelope??pointEnvelope(totalOffset(s)))))
      return fail(s,'Settle the stage and clear the authored search region before changing a held search height.');
     const searchUm=[...p.searchUm];searchUm[channel]=value;
     return punch(s,{panel:panelPatch(s,{searchUm,channel}),...(held?{searchReadyAt:now+320}:{})},
@@ -139,11 +152,20 @@ export function run(s,a){
     if(locked(s))return fail(s,'Finish or cancel the cycle before switching pads.');
     if(![a.from,a.to].every(id=>pad(s,id))||a.from===a.to)return fail(s,'Choose two different pads.');
     return punch(s,{ids:[a.from,a.to],result:null},'Pad pair selected.');
+   case 'grossJog':{
+    if(!s.power||locked(s)||a.poseReady===false||now<s.headReadyAt)return fail(s,'Power on and park the raised head before moving the gross workholder.');
+    const q=grossOffsetOf(s).map((v,i)=>v+a.step[i]);
+    if(Math.hypot(...q)>GROSS_SUPPORT_RADIUS_UM+1e-8)return fail(s,'This authored table/holder supports a 60 mm radial coarse position only; do not extend its base beyond the table.');
+    if(q[1]>MAX_REARWARD_OFFSET_UM+1e-8||q[1]+s.offset[1]>MAX_REARWARD_OFFSET_UM+1e-8)return fail(s,'Authored rear cabinet clearance stops the combined coarse/fine holder center at 44 mm rearward.');
+    const sweep=grossSweep(grossOffsetOf(s),q,s.grossHull??[grossOffsetOf(s)],a.grossPoseReady===true);
+    if(sweep.obstruction)return fail(s,'Authored flange sweep meets the '+sweep.obstruction.id+'. Choose a clear gross route around the captive table screws.');
+    return punch(s,{grossOffset:q,grossHull:sweep.hull,stageEnvelope:pointEnvelope(q.map((v,i)=>v+s.offset[i])),result:null,stageReadyAt:now+600},'Gross workholder positioned (1:1 coarse motion; fine mouse unchanged).');
+   }
    case 'rotate':{
-    if(!ready(s)||locked(s)||now<s.headReadyAt)return fail(s,'Rotate a seated coupon only with the head at reset.');
+    if(!ready(s)||locked(s)||a.poseReady===false||now<s.headReadyAt)return fail(s,'Rotate a seated coupon only with the head at reset.');
     if(!Number.isFinite(a.value)||Math.abs(a.value)>360)return fail(s,'Use a holder angle from −360° to +360°.');
     const turn=(a.value%360+360)%360;
-    return punch(s,{turnDeg:turn,offset:[0,0],stageEnvelope:[0,0,0,0],result:null,stageReadyAt:now+230},'Coupon rotated. Reposition the first pad.');
+    return punch(s,{turnDeg:turn,offset:[0,0],stageEnvelope:pointEnvelope(grossOffsetOf(s)),result:null,stageReadyAt:now+230},'Coupon rotated. Reposition the first pad.');
    }
    case 'height':case 'loopDelta':{
     // The OEM dedicated loop keys are also usable during operation; this
@@ -162,7 +184,9 @@ export function run(s,a){
     if(now<s.headReadyAt||a.poseReady===false)return fail(s,'Wait for the head to settle before moving the stage.');
     if(isManualContact(s.phase)||isManualApproach(s.phase)&&(now<s.manualReadyAt||manualHeight(s)<searchHeight(s)-1e-8))
      return fail(s,'Lift the progressive Manual Z control to a settled search waypoint before moving the stage.');
-    const q=a.type==='jog'?s.offset.map((v,i)=>v+a.step[i]):rotate(s.ctr.map((v,i)=>v-pad(s,s.ids[a.index]).centerUm[i]),s.turnDeg);
+    const q=a.type==='jog'?s.offset.map((v,i)=>v+a.step[i]):rotate(s.ctr.map((v,i)=>v-pad(s,s.ids[a.index]).centerUm[i]),s.turnDeg).map((v,i)=>v-grossOffsetOf(s)[i]);
+    if(a.type==='aim'&&q.some(x=>Math.abs(x)>7000)&&Math.hypot(...grossOffsetOf(s))>0)return fail(s,'Selected pad is beyond the fine stage from this coarse position. Center the gross workholder first.');
+    if(q[1]+grossOffsetOf(s)[1]>MAX_REARWARD_OFFSET_UM+1e-8)return fail(s,'Authored rear cabinet clearance stops the combined coarse/fine holder center at 44 mm rearward.');
     const stageEnvelope=nextStageEnvelope(s,q);
     if(q.some(x=>Math.abs(x)>7000)||!parkingClear(s,headTargetUm(s),stageEnvelope))return fail(s,'Lift the wedge or move with the raised head; the search-height path enters a keep-out.');
     return punch(s,{offset:q,stageEnvelope,stageReadyAt:now+230},'Fine stage positioned.');
@@ -179,7 +203,7 @@ export function run(s,a){
     if(Math.abs(feedError(s))>FEED_TOL_DEG)return fail(s,'Rotate the coupon into its selected feed direction before manual bonding.');
     const phase=s.phase==='loop'?'manualApproach2':'manualApproach1';
     if(!parkingClear(s,headTargetUm(s)))return fail(s,'The rotary wedge is not clear of the parking corridor.');
-    return punch(s,{phase,panel:panelPatch(s,{channel:activeChannel(s,phase)}),stageEnvelope:pointEnvelope(s.offset),manualDemand:0,manualReadyAt:now,lastContact:false},'Manual Z held. Apply progressive pressure to approach the pad.');
+    return punch(s,{phase,panel:panelPatch(s,{channel:activeChannel(s,phase)}),stageEnvelope:pointEnvelope(totalOffset(s)),manualDemand:0,manualReadyAt:now,lastContact:false},'Manual Z held. Apply progressive pressure to approach the pad.');
    }
    case 'manualMove':{
     if(!isManualPhase(s.phase)||!ready(s)||panelOf(s).mode!=='manual'||!Number.isFinite(a.value)||a.value<0||a.value>1)
@@ -190,7 +214,7 @@ export function run(s,a){
     if(isManualApproach(s.phase)&&a.value>s.manualDemand){
      if(now<s.stageReadyAt)return fail(s,'Settle the stage before descending.');
      if(height<searchHeight(s)-1e-8&&(a.poseReady===false||!centered(s)))return fail(s,'Fine-align the pad at the search waypoint before continuing the press.');
-     if(!parkingClear(s,Math.max(0,height),s.stageEnvelope??pointEnvelope(s.offset)))return fail(s,'Progressive descent or parking lift enters the authored rotary wedge keep-out envelope.');
+     if(!parkingClear(s,Math.max(0,height),s.stageEnvelope??pointEnvelope(totalOffset(s))))return fail(s,'Progressive descent or parking lift enters the authored rotary wedge keep-out envelope.');
     }
     return punch(s,{manualDemand:a.value,manualReadyAt:now+(a.value===1?520:320)},'Manual Z pressure '+Math.round(a.value*100)+'%.');
    }
@@ -199,7 +223,7 @@ export function run(s,a){
     // rendered touchdown. A release alone can never create a bond.
     if(!ready(s)||panelOf(s).mode!=='manual'||panelOf(s).clampOpen||!isManualApproach(s.phase)||s.manualDemand!==1)
      return fail(s,'Continue the held Manual Z press to the touchdown position.');
-    if(now<Math.max(s.manualReadyAt,s.stageReadyAt)||a.poseReady!==true||!centered(s)||!parkingClear(s,0,s.stageEnvelope??pointEnvelope(s.offset)))
+    if(now<Math.max(s.manualReadyAt,s.stageReadyAt)||a.poseReady!==true||!centered(s)||!parkingClear(s,0,s.stageEnvelope??pointEnvelope(totalOffset(s))))
      return fail(s,'Wait for the actual Manual Z touchdown and selected pad alignment.');
     if(activeChannel(s)===0){
      const assembly=beginBond(s.assembly,settings(s));
@@ -225,7 +249,7 @@ export function run(s,a){
     if(Math.abs(feedError(s))>FEED_TOL_DEG)return fail(s,'Rotate the coupon: first → second must face the feed line, not crosswise or reversed.');
     const phase=s.phase==='loop'?'search2':'search1',channel=activeChannel(s,phase);
     if(!parkingClear(s,searchHeight(s,phase)))return fail(s,'Search would lower the wedge into the keep-out. Move the stage to an unobstructed pad.');
-    return punch(s,{phase,panel:panelPatch(s,{channel}),stageEnvelope:pointEnvelope(s.offset),lastContact:false,searchReadyAt:now+320},'At search height. Fine-align, then release the Multi Mouse.');
+    return punch(s,{phase,panel:panelPatch(s,{channel}),stageEnvelope:pointEnvelope(totalOffset(s)),lastContact:false,searchReadyAt:now+320},'At search height. Fine-align, then release the Multi Mouse.');
    }
    case 'release':{
     if(!s.phase.startsWith('search'))return fail(s,'Hold the Semi Auto control at search before releasing.');
@@ -237,7 +261,7 @@ export function run(s,a){
      const resumed=s.phase==='search2'?'loop':'reset';
      return {...punch(s,{phase:resumed,panel:panelPatch(s,{channel:resumed==='loop'?1:0}),headReadyAt:now+400},'Pad not centered. Reposition and try again.'),ok:false};
     }
-    if(!parkingClear(s,0,pointEnvelope(s.offset))){const phase=s.phase==='search2'?'loop':'reset';
+    if(!parkingClear(s,0,pointEnvelope(totalOffset(s)))){const phase=s.phase==='search2'?'loop':'reset';
      return {...punch(s,{phase,panel:panelPatch(s,{channel:phase==='loop'?1:0}),lastContact:false,headReadyAt:now+410},'Rotary touchdown or parking lift would enter the authored wedge keep-out envelope. No contact performed.'),ok:false};
     }
     if(s.phase==='search1'){

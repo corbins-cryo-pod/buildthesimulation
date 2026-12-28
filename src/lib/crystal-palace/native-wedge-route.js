@@ -94,6 +94,8 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     if(handle.readonly)return denied('The metric editor is read-only. Park the other editor or use dry inspection only.');
     if(handle.holding!==null||handle.cycleOwner!==null)return denied('Park the active wedge input first.');
     if(mode==='coupon'&&handle.report()?.setup?.mounted)return denied('Remove the independent inert coupon before seating the Phase III carrier.');
+    if(!handle.poseWitness()?.neutralHolder)
+      return denied('Park the gross/fine holder at its neutral settled dry registration, or switch to the actual carrier dry mode before seating.');
     return {ok:true,message:'Dry carrier holder'};
   }
   function canLiftCarrier(){
@@ -179,6 +181,10 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       button('wedge-aim-a','Align first coupon pad',()=>setup({type:'aim',index:0}));
       button('wedge-aim-b','Align second coupon pad',()=>setup({type:'aim',index:1}));
       button('wedge-rotate','Rotate coupon to 90°',()=>setup({type:'rotate',value:90}));
+      button('wedge-gross-home','Home coarse holder (if clear)',()=>{
+        const offset=handle?.report()?.setup?.grossOffset;
+        if(Array.isArray(offset)&&offset.some(v=>v!==0))setup({type:'grossJog',step:offset.map(v=>-v)});
+      });
       button('wedge-trial','Evaluate virtual clearance',()=>setup({type:'trial'}));
       button('wedge-cancel','Cancel unfinished operation',()=>{cancel();});
       button('wedge-dry','Inspect actual carrier (dry only)',()=>switchMode('phase-dry'));
@@ -213,24 +219,48 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   }
   // QA-only projected screen locations, not a synthetic control API. It
   // samples actual named geometry and consults the same nearest-hit path.
-  function projected(camera,occluders=[]){
+  function projected(camera,occluders=[],select=null){
     if(!handle||!operating)return null;
     camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
-    const result={};
+    const result={},dragTargets={};
+    const setup=mode==='coupon'?handle.report()?.setup:null;
+    const projectTarget=(key,target)=>{
+      if(!target)return;
+      const p=target.project(camera);
+      if(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1)
+        dragTargets[key]=[(p.x+1)/2,(1-p.y)/2];
+    };
     for(const [key,name,type] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
-      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode']]){
+      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag']]){
       const object=handle.group.getObjectByName(name);if(!object)continue;
       const box=new Box3().setFromObject(object),at=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
       outer:for(const x of [0,-.35,.35,-.49,.49])for(const y of [0,-.35,.35,-.49,.49])for(const z of [0,-.35,.35]){
         const p=at.clone().add(new Vector3(x*size.x,y*size.y,z*size.z));
         const ray=new Raycaster(eye,p.clone().sub(eye).normalize(),.035,2.3);
-        if(pick(ray,occluders)?.action.type!==type)continue;
+        // The opt-in projection must describe the same whole-workbench
+        // nearest hit a real pointer would receive, including a carrier grip
+        // or other routed tool ahead of the native instrument surface.
+        const hit=select?select(ray):pick(ray,occluders);
+        if(hit?.kind!=='native-control'||hit.action?.type!==type)continue;
         const ndc=p.project(camera);if(Math.abs(ndc.x)>=1||Math.abs(ndc.y)>=1)continue;
-        result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];break outer;
+        result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];
+        // Read-only actual physical drag destinations from the exact rig
+        // plane. These are screen coordinates for a real pointer path,
+        // never a command or a synthetic state change.
+        if(setup&&key==='gross'){
+          projectTarget('grossPlus5',handle.rig.grossDragTarget(ray,setup.grossOffset,[5000,0]));
+          projectTarget('grossPlus15',handle.rig.grossDragTarget(ray,setup.grossOffset,[15000,0]));
+          projectTarget('grossSweepProbe35x21',handle.rig.grossDragTarget(ray,setup.grossOffset,[35000,21000]));
+          projectTarget('grossHome',handle.rig.grossDragTarget(ray,setup.grossOffset,setup.grossOffset.map(v=>-v)));
+        }else if(setup&&key==='collar'){
+          projectTarget('collarPlus35',handle.rig.rotateDragTarget(ray,setup.turnDeg,35));
+          projectTarget('collarMinus35',handle.rig.rotateDragTarget(ray,setup.turnDeg,-35));
+        }
+        break outer;
       }
     }
     const pose=handle.poseWitness();
-    return {controls:result,custody:report(),pose,ready:!!handle.anchor.visible};
+    return {controls:result,dragTargets,custody:report(),pose,ready:!!handle.anchor.visible};
   }
   return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},

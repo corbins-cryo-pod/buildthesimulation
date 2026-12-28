@@ -11,6 +11,7 @@ const FOOT_RADIUS_UM=Math.hypot(75,63.5);
 const TAPER=[[0,18,65],[280,92,105],[1100,210,185],[6400,785,785]];
 const rotate=([x,y],angle)=>{const t=angle*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return [c*x-s*y,s*x+c*y];};
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+export const totalOffset=s=>[s.offset[0]+(s.grossOffset?.[0]??0),s.offset[1]+(s.grossOffset?.[1]??0)];
 export const pointEnvelope=q=>[q[0],q[1],q[0],q[1]];
 export const extendEnvelope=(box,q)=>[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])];
 export function pivotForwardUm(h){
@@ -49,7 +50,7 @@ function overlaps(points,box){
 // covers the lateral shift of relevant taper sections in this band. The
 // separate 6µm head-plan margin bounds ≤12µm settled vertical error: the
 // maximum authored forward displacement gradient is 61000/148000 (~0.412).
-export function sweptPivotObstruction(s,fromHeight,toHeight,offsetBox=pointEnvelope(s.offset)){
+export function sweptPivotObstruction(s,fromHeight,toHeight,offsetBox=pointEnvelope(totalOffset(s))){
  if(!Number.isFinite(fromHeight)||!Number.isFinite(toHeight)||fromHeight<0||toHeight<0||
    !Array.isArray(offsetBox)||offsetBox.length!==4||offsetBox.some(v=>!Number.isFinite(v))||
    offsetBox[0]>offsetBox[2]||offsetBox[1]>offsetBox[3])return {id:'invalid motion envelope'};

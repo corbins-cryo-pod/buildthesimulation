@@ -1,9 +1,9 @@
 // 08-02 canonical custody and recovery layer. All mechanical actions still go
 // through the source-backed 4523D reducer. Saves hold settings, never trust
 // client-supplied wire geometry, and never resume a lowered/interrupted head.
-import {state,run,feedError,FEED_TOL_DEG,STOCK,panelOf,defaultPanel,isManualPhase} from './device.mjs';
+import {state,run,feedError,FEED_TOL_DEG,STOCK,panelOf,defaultPanel,isManualPhase,grossOffsetOf,GROSS_SUPPORT_RADIUS_UM,MAX_REARWARD_OFFSET_UM} from './device.mjs';
 import {createExample,beginBond,finishBond,cancelBond,exportAssembly} from './engine.mjs';
-import {pointEnvelope} from './pivot-clearance.mjs';
+import {pointEnvelope,totalOffset} from './pivot-clearance.mjs';
 
 export const SESSION_SCHEMA='bts.ks4523d-session.v2';
 export const STATION_ID='08-02';
@@ -13,7 +13,7 @@ export const MAX_EVENTS=4096;
 // specimen, unmount and one crash-recovery cancellation. Ordinary commands
 // cannot consume this space.
 const RESERVE=4;
-const actions=new Set(['power','mount','ids','rotate','height','loopDelta','searchDelta','channelStep','manualMode','manualStart','manualMove','manualContact','manualRelease','stitchRequest','stitchConfirm','stitchEscape','resetHeight','areaLight','loadClamp','panelReset','aim','jog','trial','press','release','cancel','recovery-cancel']);
+const actions=new Set(['power','mount','ids','rotate','height','loopDelta','searchDelta','channelStep','manualMode','manualStart','manualMove','manualContact','manualRelease','stitchRequest','stitchConfirm','stitchEscape','resetHeight','areaLight','loadClamp','panelReset','aim','jog','grossJog','trial','press','release','cancel','recovery-cancel']);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const panelSnapshot=x=>{const p=panelOf(x);return {mode:p.mode,searchUm:[...p.searchUm],channel:p.channel,resetHigh:p.resetHigh,light:p.light,clampOpen:p.clampOpen,stitchCount:p.stitchCount??0,stitchPending:p.stitchPending??false};};
 const finite=(x,lo,hi)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi;
@@ -41,8 +41,9 @@ function actionRecord(a){
  if(a.type==='loopDelta'||a.type==='searchDelta')q.deltaUm=number(a.deltaUm);
  if(a.type==='channelStep')q.delta=number(a.delta);
  if(a.type==='aim')q.index=number(a.index);
- if(a.type==='jog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
- if(['release','manualContact','press','manualStart','aim','jog','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
+ if(a.type==='jog'||a.type==='grossJog')q.step=Array.isArray(a.step)&&a.step.length===2?a.step.map(number):null;
+ if(a.type==='grossJog'&&a.grossPoseReady!==undefined)q.grossPoseReady=typeof a.grossPoseReady==='boolean'?a.grossPoseReady:null;
+ if(['release','manualContact','press','manualStart','aim','jog','grossJog','rotate','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined)q.poseReady=typeof a.poseReady==='boolean'?a.poseReady:null;
  return q;
 }
 function neededForParking(d,a){
@@ -70,10 +71,10 @@ function assessment(r,a,d){
 function eventFor(d,r,a,epoch){
  return {sampleId:d.assembly.input.sampleId,action:a.type,epoch,payload:a,ok:r.ok===true,
    phaseBefore:d.phase,phaseAfter:r.state.phase,revisionBefore:d.assembly.revision,
-   revisionAfter:r.state.assembly.revision,notice:String(r.notice??'').slice(0,500),...assessment(r,a,d)};
+   revisionAfter:r.state.assembly.revision,notice:String(r.notice??'').slice(0,500),...assessment(r,a,d),...(a.type==='grossJog'&&r.ok?{grossSweep:{hull:copy(r.state.grossHull)}}:{})};
 }
 function safeReset(d){
- return {...d,assembly:cancelBond(d.assembly),phase:'reset',panel:{...panelOf(d),channel:d.phase==='reset'?panelOf(d).channel:0},manualDemand:0,manualReadyAt:0,stageEnvelope:pointEnvelope(d.offset),searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
+ return {...d,assembly:cancelBond(d.assembly),phase:'reset',panel:{...panelOf(d),channel:d.phase==='reset'?panelOf(d).channel:0},manualDemand:0,manualReadyAt:0,grossHull:[[...grossOffsetOf(d)]],stageEnvelope:pointEnvelope(totalOffset(d)),searchReadyAt:0,stageReadyAt:0,headReadyAt:0,
   lastContact:false,result:null,receipt:d.assembly.bonds.at(-1)??null};
 }
 function recoveryFor(d,epoch){
@@ -103,7 +104,7 @@ export function snapshotSession(session){
    revision:d.assembly.revision,padMap:copy(d.assembly.input),
    operations:d.assembly.bonds.map(stableSettings),
    orientationWitnesses:copy(d.witnesses),
-   setup:{power:d.power,mounted:d.mounted,ids:[...d.ids],turnDeg:d.turnDeg,offset:[...d.offset],
+   setup:{power:d.power,mounted:d.mounted,ids:[...d.ids],turnDeg:d.turnDeg,offset:[...d.offset],grossOffset:[...grossOffsetOf(d)],
      apex:d.apex,phase:d.phase,panel:panelSnapshot(d),manualDemand:d.manualDemand??0},
    events:copy(session.events)};
 }
@@ -149,7 +150,7 @@ function readEvents(events,d,finalRevision){
   // that a user performed the corresponding real-world action.
   const actual={index:i+1,sampleId:e.sampleId,action:e.action,epoch:e.epoch,payload:e.payload,ok:e.ok,
    phaseBefore:e.phaseBefore,phaseAfter:e.phaseAfter,revisionBefore:e.revisionBefore,revisionAfter:e.revisionAfter,
-   notice:e.notice,...(e.assessment?{assessment:e.assessment}:{})};
+   notice:e.notice,...(e.assessment?{assessment:e.assessment}:{}),...(e.grossSweep?{grossSweep:e.grossSweep}:{})};
   const canonical={index:i+1,...expected};
   requireThat(JSON.stringify(actual)===JSON.stringify(canonical),'Run log replay differs at event '+(i+1)+'.');
   checked.push(canonical);
@@ -187,7 +188,8 @@ export function restoreSession(saved){
  const q=saved.setup;
  requireThat(q&&typeof q.power==='boolean'&&typeof q.mounted==='boolean'&&idsValid(q.ids,d)&&
   finite(q.turnDeg,0,359.999999999999999)&&Array.isArray(q.offset)&&q.offset.length===2&&
-  q.offset.every(v=>finite(v,-7000,7000))&&finite(q.apex,70,400)&&
+  q.offset.every(v=>finite(v,-7000,7000))&&
+  (q.grossOffset===undefined||Array.isArray(q.grossOffset)&&q.grossOffset.length===2&&q.grossOffset.every(v=>Number.isFinite(v))&&Math.hypot(...q.grossOffset)<=GROSS_SUPPORT_RADIUS_UM+1e-8&&q.grossOffset[1]<=MAX_REARWARD_OFFSET_UM+1e-8&&q.grossOffset[1]+q.offset[1]<=MAX_REARWARD_OFFSET_UM+1e-8)&&finite(q.apex,70,400)&&
   (['reset','search1','search2','loop'].includes(q.phase)||isManualPhase(q.phase))&&
   (q.manualDemand===undefined||finite(q.manualDemand,0,1)),'Invalid restored setup.');
  // Version 2 previously stored only the fixed two-pad Semi Auto panel.
@@ -200,7 +202,7 @@ export function restoreSession(saved){
   ['resetHigh','light','clampOpen'].every(k=>typeof panel[k]==='boolean'),'Invalid restored virtual program settings.');
  const replay=readEvents(saved.events,d,saved.revision);
  const rd=replay.device;
- const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],apex:x.apex,phase:x.phase,panel:panelSnapshot(x),manualDemand:x.manualDemand??0});
+ const setupOf=x=>({power:x.power,mounted:x.mounted,ids:[...x.ids],turnDeg:x.turnDeg,offset:[...x.offset],grossOffset:[...grossOffsetOf(x)],apex:x.apex,phase:x.phase,panel:panelSnapshot(x),manualDemand:x.manualDemand??0});
  requireThat(JSON.stringify(setupOf(rd))===JSON.stringify(setupOf({...q,panel})),
   'Restored setup does not follow the saved control events.');
  requireThat(JSON.stringify(exportAssembly(rd.assembly))===JSON.stringify(exportAssembly(assembly))&&

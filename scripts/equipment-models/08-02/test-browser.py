@@ -42,6 +42,14 @@ def begin_physical_hold(p):
  p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,'search1')
  p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-wedgeAudit().panel.searchUm[0]*1e-6)<=.00002',timeout=30000)
  return pt
+def fixture_drag(p,kind,value):
+ p.locator('[data-view=fixture]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("kind=>wedgeControlPoint(kind)",kind);assert pt,'No visible physically witnessed '+kind+' surface'
+ target=p.evaluate("q=>wedgeFixturePoint(q.pt,q.kind,q.value)",{'pt':pt,'kind':kind,'value':value})
+ assert target,'Could not project actual fixture drag'
+ assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt)
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down()
+ p.mouse.move(target['x'],target['y'],steps=14);p.mouse.up();ready(p)
 def manual_press_start(p,aim,phase,demand):
  action(p,aim);p.locator('[data-view=front]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
  pt=p.evaluate("wedgeControlPoint('manualZ')");assert pt,'No visible physical Manual Z control'
@@ -138,6 +146,38 @@ with sync_playwright() as w:
   page.mouse.move(pt['x'],pt['y']);page.mouse.down();page.mouse.move(pt['x']+22,pt['y']-7,steps=4);page.mouse.up();ready(page)
   moved=page.evaluate('wedgeAudit().scene.stage')
   assert moved!=initial,'Real mouse drag did not translate the stage'
+  # Actual coarse holder separate from the fine table/mouse. The source
+  # support/clearance limits are tested numerically; the direct browser
+  # input uses the actual donor surface and its local metric drag plane.
+  fine=page.evaluate('wedgeAudit().offset');mouse_before=page.evaluate('wedgeAudit().scene.mouse')
+  fixture_drag(page,'grossDrag',[10000,0])
+  page.wait_for_function('Math.abs(wedgeAudit().grossOffset[0]-10000)<=500')
+  assert page.evaluate('wedgeAudit().offset')==fine
+  mouse_after=page.evaluate('wedgeAudit().scene.mouse')
+  assert max(abs(x-y) for x,y in zip(mouse_before,mouse_after))<.00005
+  page.screenshot(path=OUT/'gross.png')
+  click(page,'aim-a');assert 'coarse position' in page.locator('#status').inner_text().lower()
+  click(page,'gross-home');ready(page);assert page.evaluate('wedgeAudit().grossOffset.join()===\'0,0\'')
+  # A fully supported flange still cannot slide over the actual authored
+  # protruding table screws. Continued real +X drag stops before contact;
+  # the forward azimuth is separately reachable at full supported radius.
+  fixture_drag(page,'grossDrag',[60000,0])
+  blocked=page.evaluate('wedgeAudit().grossOffset')
+  assert 0<blocked[0]<30000 and 'captive table screw' in page.locator('#status').inner_text().lower(),blocked
+  click(page,'gross-home');ready(page)
+  fixture_drag(page,'grossDrag',[0,-61000])
+  page.wait_for_function('Math.abs(wedgeAudit().grossOffset[1]+60000)<1e-6')
+  page.screenshot(path=OUT/'gross-forward.png')
+  click(page,'gross-home');ready(page);assert page.evaluate('wedgeAudit().grossOffset.join()===\'0,0\'')
+  before_holder=page.evaluate('wedgeAudit().scene.holderQuaternion')
+  fixture_drag(page,'rotateDrag',45)
+  actual_turn=page.evaluate('wedgeAudit().turnDeg');assert abs(actual_turn-135)<=1,actual_turn
+  assert page.evaluate('wedgeAudit().scene.holderQuaternion')!=before_holder
+  page.screenshot(path=OUT/'rotary-fixture.png')
+  fixture_drag(page,'rotateDrag',90-actual_turn)
+  assert abs(page.evaluate('wedgeAudit().turnDeg')-90)<=1
+  if page.evaluate('wedgeAudit().turnDeg')!=90:set_input(page,'turn',90)
+  page.locator('[data-view=front]').click()
   # Theme should redraw the actual viewer without changing article state.
   page.locator('[data-theme-toggle]').click()
   assert page.evaluate("document.documentElement.dataset.theme==='dark'")
@@ -146,7 +186,7 @@ with sync_playwright() as w:
   for view in ['rear','side','micro']:
    page.locator('[data-view='+view+']').click();page.screenshot(path=OUT/(view+'.png'))
    if view=='rear':
-    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp']:
+    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp','grossDrag','rotateDrag']:
      assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
   # The elevated diagonal rear view actually exposes the edge of the
   # front keypad. Do not block a genuine visible control merely because
@@ -183,7 +223,8 @@ with sync_playwright() as w:
   assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
   checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
   checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
-  checks.append('Centered direct rear occludes all 18 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
+  checks.append('Actual supported gross 1:1 drag, captive-screw-blocked lateral route vs reachable forward 60mm, independently witnessed physical rotary collar, fine stage/mouse unchanged, unreachable fine aim refuses, recenter and actual rotation restore')
+  checks.append('Centered direct rear occludes all 20 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -237,6 +278,30 @@ with sync_playwright() as w:
   pm.reload();ready(pm,'reset');assert download(pm,'export')==accepted_manual
   checks.append('Actual side-button progressive drag: partial release no bond; 120µm rejected; deliberate 160µm first/second contacts at settled real rendered tip commit one edge before release; trusted capture loss preserves accepted, reload exact')
   pm.close()
+  # Same loaded machine, two independently valid historical fixture poses.
+  # Direct A->B interpolation is known to cross a real source captive screw.
+  # Import/replace is a durable historical restore, never an operation.
+  fixture_runs=json.loads((ROOT/'tests/fixtures/equipment-08-02-gross-restore-v2.json').read_text())
+  pg=watch(browser.new_page(viewport={'width':1180,'height':900},accept_downloads=True),errs);pg.goto(URL);ready(pg)
+  def import_pose(saved):
+   pg.locator('#import').set_input_files({'name':'pose.json','mimeType':'application/json','buffer':json.dumps(saved).encode()})
+   pg.wait_for_function('id=>wedgeAudit().sampleId===id',arg=saved['sampleId'])
+   ready(pg,'reset')
+  def watch_pose(target):
+   pg.evaluate("""target=>{window.poseSamples=[];let n=0;function f(){const a=window.wedgeAudit?.();if(a?.sampleId===target)window.poseSamples.push({gross:a.scene.gross,stage:a.scene.stage,ready:a.scene.cyclePoseReady});if(window.poseSamples.length<10&&n++<600)requestAnimationFrame(f);}requestAnimationFrame(f);}""",target)
+  import_pose(fixture_runs['A']);assert pg.evaluate('wedgeAudit().grossOffset.join()===\'50000,-30000\'')
+  watch_pose('gross-restore-B');import_pose(fixture_runs['B'])
+  pg.wait_for_function('window.poseSamples.length>=10')
+  for pose in pg.evaluate('window.poseSamples'):
+   assert abs(pose['gross'][0]-.010)<1e-7 and abs(pose['gross'][2]+.044)<1e-7,pose
+   assert abs(pose['stage'][0]-.0012)<1e-7 and abs(pose['stage'][2]-.167)<1e-7 and pose['ready'],pose
+  assert 'without an unrecorded motion' in pg.locator('#status').inner_text().lower()
+  click(pg,'mount');ready(pg);watch_pose('gross-restore-A');import_pose(fixture_runs['A'])
+  pg.wait_for_function('window.poseSamples.length>=10')
+  for pose in pg.evaluate('window.poseSamples'):
+   assert abs(pose['gross'][0]-.050)<1e-7 and abs(pose['gross'][2]-.030)<1e-7 and pose['ready'],pose
+  checks.append('Same loaded rig imports verified divergent coarse/fine/yaw snapshots and restores exact parked poses atomically on each observed frame; no interpolated screw crossing')
+  pg.close()
   # Separate browser profile: interrupted first contact never becomes a link.
   ctx3=browser.new_context(viewport={'width':1180,'height':900},accept_downloads=True)
   p3=watch(ctx3.new_page(),errs)
@@ -352,4 +417,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))

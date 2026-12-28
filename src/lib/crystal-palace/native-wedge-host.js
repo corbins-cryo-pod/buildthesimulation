@@ -7,8 +7,8 @@ const route='/equipment-prototypes/08-02/current/';
 export async function loadNativeWedgeModules(origin=globalThis.location?.origin){
   if(!origin)throw Error('Supply the browser origin for the station modules.');
   const load=name=>import(/* @vite-ignore */ new URL(route+name,origin).href);
-  const [asset,rig,session,raw]=await Promise.all([load('model-asset.mjs'),load('native-rig.mjs'),load('session.mjs'),load('raw-recovery.mjs')]);
-  return {asset,rig,session,raw};
+  const [asset,rig,session,raw,device]=await Promise.all([load('model-asset.mjs'),load('native-rig.mjs'),load('session.mjs'),load('raw-recovery.mjs'),load('device.mjs')]);
+  return {asset,rig,session,raw,device};
 }
 const closeEnough=(a,b)=>Math.abs(a-b)<1e-5;
 const finiteRow=row=>Array.isArray(row)&&row.length===7&&row.every(Number.isFinite)&&
@@ -44,7 +44,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     rig.parts.origin.add(dry);
     const bounds=new T.Box3(),pickBounds=new T.Box3();
     let installed=station,owner=null,lease=null,journal=null,session=null,claim=null,hold=null,cycleOwner=null;
-    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='';
+    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null;
     const say=value=>{notice=value;announce(value);};
     const fail=value=>{say(value);return {ok:false,notice:value};};
     function align(matrix,offset){
@@ -109,9 +109,9 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       const poseReady=action.type==='release'?rig.motionReady(d):
         action.type==='manualContact'?rig.manualContactReady(d):
         ['press','manualStart'].includes(action.type)?rig.cyclePoseReady(d):
-        ['aim','jog'].includes(action.type)?rig.headMotionReady(d):
+        ['aim','jog','grossJog','rotate'].includes(action.type)?rig.headMotionReady(d):
         ['manualMove','searchDelta'].includes(action.type)?rig.stagePoseReady(d):undefined;
-      const cmd={...action,now:now(),poseReady};
+      const cmd={...action,now:now(),poseReady,...(action.type==='grossJog'?{grossPoseReady:rig.grossPoseReady(d)}:{})};
       let result;
       if(claim.mode==='phase-dry'){
         // Do not write this incompatible real specimen into the coupon
@@ -148,7 +148,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         return fail(options?.placement?.reason||'Safe metric operating placement is required. The installed owner pose is retained, not silently moved.');
       if(options.mode==='phase-dry'&&typeof options.bench!=='function')
         return fail('Dry witness needs the actual Phase III carrier state.');
-      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;
+      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;
       placeRoute(options.placement.row);
       // The previous owner may have withdrawn this exact scene's claim while
       // Web Locks is still settling its callback. Do not mistake that known
@@ -181,7 +181,10 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         session=api.session.createSession();
         readonly=!lease.held();dryRefresh();
       }
-      rig.advance(session.device,now());updateBounds();invalidateShadows?.();
+      // Lease/replay has selected a parked historical state. Rebind the
+      // same rig directly to that accepted pose; ordinary live commands
+      // still animate. Do not interpolate an unrecorded gross sweep.
+      rig.restoreParkedPose(session.device,now());updateBounds();invalidateShadows?.();
       return {ok:true,readonly,notice};
     }
     function releaseOwner(token,reason='Station owner released.'){
@@ -191,7 +194,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       readonly=true;hold=null;cycleOwner=null;dryKey='';dryWitness=null;discardMeshGroup(dry);
       // Restore the exact neutral rig without rebinding a moved donor.
       // A subsequent owner obtains a fresh typed session, not a stale pose.
-      rig.mechanism.restoreNeutral();rig.advance(api.session.createSession().device,now());
+      rig.restoreParkedPose(api.session.createSession().device,now());
       if(installed)place(installed);
       invalidateShadows?.();return true;
     }
@@ -225,6 +228,12 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(hold){fail('Release the active 08-02 input first.');return true;}
       if(cycleOwner!==null&&cycleOwner!==key){fail('The first contact is owned by another input. Cancel before changing hands.');return true;}
       if(action.type==='unsupported'){fail(action.notice);return true;}
+      if(claim.mode==='phase-dry'&&['grossDrag','rotateDrag'].includes(action.type)){
+        // Ephemeral read-only physical refusal witness for the opt-in QA
+        // audit. It is not a reducer action, journal event or carrier change.
+        dryMotionRefusal={count:(dryMotionRefusal?.count??0)+1,action:action.type};
+        fail('Actual carrier is registered at the neutral dry holder. Gross and rotary motion are not qualified for this carrier.');return true;
+      }
       if(claim.mode==='phase-dry'&&['gesture','mouseDrag','manualZ'].includes(action.type)){
         dryRefresh();fail(dryWitness.reason);return true;
       }
@@ -238,6 +247,15 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }else if(action.type==='mouseDrag'){
         const drag=rig.beginMouseDrag(ray,session.device.offset);
         if(drag)hold={key,kind:'drag',drag};
+      }else if(action.type==='grossDrag'||action.type==='rotateDrag'){
+        const d=session.device;
+        if(!d.power||d.phase!=='reset'||now()<d.headReadyAt||!rig.headMotionReady(d)||
+            action.type==='rotateDrag'&&!d.mounted){
+          fail('Park the raised head with power on, and seat the coupon before rotating. No coarse or rotary motion during an active cycle.');return true;
+        }
+        const drag=action.type==='grossDrag'?rig.beginGrossDrag(ray,api.device.grossOffsetOf(d)):
+          rig.beginRotateDrag(ray,d.turnDeg);
+        if(drag)hold={key,kind:action.type,drag,lastDemand:null};
       }else{
         rig.pulseSurface(action,now());apply(action);
       }
@@ -251,6 +269,26 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
           hold.requested=demand;hold.contactAttempted=false;
           if(demand!==session.device.manualDemand)apply({type:'manualMove',value:demand});
         }
+        return true;
+      }
+      if(hold.kind==='grossDrag'){
+        const d=session.device,current=api.device.grossOffsetOf(d),step=rig.grossDragStep(ray,hold.drag,current,d.offset);
+        if(!step?.some(v=>Math.abs(v)>1e-8))return true;
+        // Workbench tracks the same held ray each frame. Re-evaluate a new
+        // physical target or changed actual settled witness, but an unchanged
+        // refused target must not fill the typed custody log at frame rate.
+        const fingerprint=JSON.stringify([current,step,d.grossHull,d.phase,
+          rig.grossPoseReady(d),rig.headMotionReady(d),now()>=d.headReadyAt]);
+        if(hold.lastDemand===fingerprint)return true;
+        hold.lastDemand=fingerprint;apply({type:'grossJog',step});
+        return true;
+      }
+      if(hold.kind==='rotateDrag'){
+        const value=rig.rotateDragValue(ray,hold.drag),d=session.device;
+        if(value===null||value===d.turnDeg)return true;
+        const fingerprint=JSON.stringify([d.turnDeg,value,d.phase,rig.headMotionReady(d),now()>=d.headReadyAt]);
+        if(hold.lastDemand===fingerprint)return true;
+        hold.lastDemand=fingerprint;apply({type:'rotate',value});
         return true;
       }
       if(hold.kind!=='drag')return false;
@@ -272,7 +310,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(hold)return fail('Release the physical control before changing setup.');
       // The same typed reducer services accessible setup (coupon seat, pad
       // selection, rotate and aim). Unknown commands are refused by reducer.
-      if(!['mount','ids','rotate','aim','height','trial','cancel'].includes(command?.type))
+      if(!['mount','ids','rotate','grossJog','aim','height','trial','cancel'].includes(command?.type))
         return fail('Use a named physical control for this operation.');
       return apply(command);
     }
@@ -302,13 +340,17 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       poseWitness(){
         if(!session)return null;
         const d=session.device,t=now(),search=d.phase.startsWith('search');
-        return {phase:d.phase,visible:anchor.visible,readonly,
+        const stageReady=t>=d.stageReadyAt&&rig.stagePoseReady(d);
+        const headReady=t>=d.headReadyAt&&rig.headMotionReady(d);
+        const gross=api.device.grossOffsetOf(d),neutralHolder=d.phase==='reset'&&stageReady&&headReady&&
+          gross.every(v=>v===0)&&d.offset.every(v=>v===0)&&d.turnDeg===90;
+        return {phase:d.phase,visible:anchor.visible,readonly,stageReady,grossReady:rig.grossPoseReady(d),neutralHolder,
           holding:hold?.key==='mouse'?'mouse':hold?'tracked':null,
           cycleOwner:cycleOwner==='mouse'?'mouse':cycleOwner!==null?'tracked':null,
-          headReady:t>=d.headReadyAt&&rig.headMotionReady(d),
+          headReady,
           cycleReady:['reset','loop'].includes(d.phase)&&t>=Math.max(d.headReadyAt,d.stageReadyAt)&&rig.cyclePoseReady(d),
           releaseReady:search&&t>=Math.max(d.searchReadyAt,d.stageReadyAt)&&rig.motionReady(d),
-          notice};
+          dryMotionRefusal:dryMotionRefusal?{...dryMotionRefusal}:null,notice};
       },
       encodeRecovery(){if(!journal?.recoveryBlocked)return null;
         return api.raw.encodeRawRecovery('08-02-retained-raw.json',journal.recoveryRaw());},

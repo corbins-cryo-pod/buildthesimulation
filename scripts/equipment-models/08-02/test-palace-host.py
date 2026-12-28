@@ -218,6 +218,92 @@ def actual_release(page,search,after,value):
     page.mouse.up()
     phase(page,after);revision(page,value)
 
+def coupon(page):
+    return audit(page)["custody"]["couponSession"]
+
+def physical_drag_coords(page,start_key,target_key):
+    page.wait_for_function("""a=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;
+      const q=JSON.parse(e.dataset.wedgeAudit);return !!q?.controls?.[a.start]&&!!q?.dragTargets?.[a.target];}""",
+      arg={"start":start_key,"target":target_key},timeout=180_000)
+    q=audit(page);box=stage(page).bounding_box();assert box
+    def xy(point):
+        return box["x"]+point[0]*box["width"],box["y"]+point[1]*box["height"]
+    context_intact(page)
+    return xy(q["controls"][start_key]),xy(q["dragTargets"][target_key])
+
+def begin_actual_drag(page,start_key,target_key):
+    start,target=physical_drag_coords(page,start_key,target_key)
+    page.mouse.move(*start);page.mouse.down()
+    pose(page,"headReady","reset","mouse")
+    page.mouse.move(*target)
+    return target
+
+def gross_browser_exhibit(page):
+    # The 15 mm nominal horizontal target is intentionally bigger than the
+    # exact local 5 mm test to account for a desktop pixel's angular step.
+    # Record the actual commanded offset; no screen-pixel OEM accuracy claim.
+    before=len(coupon(page)["events"])
+    target=begin_actual_drag(page,"gross","grossPlus15")
+    page.wait_for_function("""n=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession;
+      return q?.events.slice(n).some(e=>e.action==='grossJog'&&e.ok)&&Math.abs(q.setup.grossOffset[0]-15000)<=2200&&Math.abs(q.setup.grossOffset[1])<=1700;}""",
+      arg=before,timeout=180_000)
+    moved=coupon(page)["setup"]["grossOffset"]
+    assert coupon(page)["setup"]["offset"]==[0,0],coupon(page)["setup"]
+    # Actually lose native pointer capture while the coarse drag is still
+    # reserved. Its already-durable accepted coarse displacement is retained.
+    page.wait_for_function("""()=>document.querySelector('.palace-stage > canvas')?.hasPointerCapture(window.wedgePointerId)""")
+    page.evaluate("""()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)""")
+    page.mouse.move(target[0]+1,target[1]+1)
+    page.wait_for_function("()=>window.wedgeLostCapture===true")
+    page.mouse.up();pose(page,"stageReady","reset")
+    assert coupon(page)["setup"]["grossOffset"]==moved and coupon(page)["revision"]==0
+    before=len(coupon(page)["events"])
+    blocked_target=begin_actual_drag(page,"gross","grossSweepProbe35x21")
+    page.wait_for_function("""n=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.events.slice(n)
+      .some(e=>e.action==='grossJog'&&!e.ok&&e.notice.includes('captive table screw'))""",arg=before,timeout=180_000)
+    blocked_events=len(coupon(page)["events"])
+    # The same blocked demand remains physically held across at least two
+    # fresh 300ms scene telemetry samples, not two RAF from one cached value.
+    # MutationObserver receives the actual QA attribute update even when its
+    # deliberately deduplicated serialized state remains byte-identical.
+    page.evaluate("""()=>{const root=document.querySelector('[data-wedge-audit]');
+      window.wedgeFreshAuditCount=0;window.wedgeFreshAuditObserver?.disconnect();
+      window.wedgeFreshAuditObserver=new MutationObserver(records=>{
+        window.wedgeFreshAuditCount+=records.filter(r=>r.attributeName==='data-wedge-audit').length;});
+      window.wedgeFreshAuditObserver.observe(root,{attributes:true,attributeFilter:['data-wedge-audit']});}""")
+    try:
+        page.wait_for_function("""()=>{const c=document.querySelector('.palace-stage > canvas'),e=document.querySelector('[data-wedge-audit]');
+          return window.wedgeFreshAuditCount>=2&&c?.hasPointerCapture(window.wedgePointerId)&&
+            !!e&&JSON.parse(e.dataset.wedgeAudit)?.pose?.holding==='mouse';}""",polling=250,timeout=180_000)
+    finally:
+        page.evaluate("()=>window.wedgeFreshAuditObserver?.disconnect()")
+    context_intact(page)
+    assert len(coupon(page)["events"])==blocked_events and coupon(page)["setup"]["grossOffset"]==moved
+    page.mouse.up();pose(page,"stageReady","reset")
+    before=len(coupon(page)["events"])
+    begin_actual_drag(page,"collar","collarPlus35")
+    page.wait_for_function("""n=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession;
+      return q?.events.slice(n).some(e=>e.action==='rotate'&&e.ok)&&Math.abs(q.setup.turnDeg-125)<=4;}""",arg=before,timeout=180_000)
+    page.mouse.up();pose(page,"stageReady","reset")
+    parked=save(page,"coupon");assert parked["couponSession"]["setup"]["grossOffset"]==moved
+    assert parked["couponSession"]["setup"]["offset"]==[0,0] and parked["couponSession"]["revision"]==0
+    (artifact/"gross-nonneutral-before-reload.json").write_text(json.dumps(parked,indent=2))
+    context_intact(page);page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon")
+    fast_evidence(page,"gross-nonneutral-reload","coupon")
+    pose(page,"stageReady","reset")
+    restored=coupon(page)
+    assert restored["setup"]==parked["couponSession"]["setup"],restored
+    assert restored["sampleId"]==parked["couponSession"]["sampleId"] and restored["events"]==parked["couponSession"]["events"]
+    (artifact/"gross-nonneutral-after-reload.json").write_text(json.dumps(restored,indent=2))
+    # Return to the exact neutral registration through the same typed
+    # coarse-home and rotary controls before aiming a bond. No snap or
+    # direct assignment of a live motion, and the normal bond gate follows.
+    panel(page,["Home coarse holder (if clear)"]);pose(page,"stageReady","reset")
+    assert coupon(page)["setup"]["grossOffset"]==[0,0]
+    panel(page,["Rotate coupon to 90°"]);pose(page,"stageReady","reset")
+    assert coupon(page)["setup"]["turnDeg"]==90 and audit(page)["pose"]["neutralHolder"]
+    context_intact(page)
+
 def initial_route(page,mode):
     global context_recoveries
     page.goto(route,wait_until="domcontentloaded")
@@ -359,6 +445,7 @@ with sync_playwright() as pw:
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
             panel(page,["Seat inert coupon"])
             pose(page,"headReady","reset")
+            gross_browser_exhibit(page)
             aim(page,0,"reset")
             # Actual trusted pointer capture is interrupted, not an artificial
             # positive release. The geometry must remain at revision zero.
@@ -398,6 +485,14 @@ with sync_playwright() as pw:
             assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
             stage(page).scroll_into_view_if_needed()
             fast_evidence(page,"dry-entry","phase-dry")
+            assert q.get("dragTargets",{})=={} and q["pose"]["neutralHolder"]
+            for count,key in enumerate(["gross","collar"],1):
+                physical(page,key)
+                page.wait_for_function("""a=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit);
+                  return q?.pose?.notice.includes('Gross and rotary motion are not qualified')&&q.pose.neutralHolder&&
+                    q.pose.dryMotionRefusal?.count===a.count&&q.pose.dryMotionRefusal?.action===a.action&&q.custody.dryWitness.parent!==null;}""",
+                    arg={"count":count,"action":"grossDrag" if key=="gross" else "rotateDrag"})
+                assert audit(page)["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
             panel(page,["Select modeled die P1","Select package N1"])
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
             physical(page,"semi",hold=1200)
@@ -442,6 +537,6 @@ if not args.restore_observation:
     (artifact/"run-summary.json").write_text(json.dumps({"profile":"public Fast Bond & seal; balanced software explicitly unverified",
         "desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},
         "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1"},indent=2))
-    print("Production Palace native 08-02 Fast route physical ray, custody, dry refusal, route travel, reload and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
+    print("Production Palace native 08-02 Fast route physical coarse/collar, held loss, blocked sweep, nonneutral reload, bond/custody, dry refusal, route travel and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
 else:
     print("Separate actual explicit scenery restoration verified in this software-rendered context.")

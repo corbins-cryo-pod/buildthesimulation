@@ -10,10 +10,11 @@ import {lcdRows,LCD_COLUMNS,LCD_ROWS} from '../public/equipment-prototypes/08-02
 import {bindMechanism,RESET_M,LOOP_CLEARANCE_UM} from '../public/equipment-prototypes/08-02/current/mechanism.mjs';
 import {createSession,advanceSession,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,STORAGE_KEY,MAX_EVENTS,applyDurably,acquireEditorLease} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createExample,STOCKS} from '../public/equipment-prototypes/08-02/current/engine.mjs';
-import {run,state,panelOf,searchHeight,resetHeight,manualHeight} from '../public/equipment-prototypes/08-02/current/device.mjs';
+import {run,state,panelOf,searchHeight,resetHeight,manualHeight,projected,grossOffsetOf,feedError,GROSS_SUPPORT_RADIUS_UM,MAX_REARWARD_OFFSET_UM} from '../public/equipment-prototypes/08-02/current/device.mjs';
 import {RIGHT_PANEL_ROLES} from '../public/equipment-prototypes/08-02/current/right-panel.mjs';
 import {encodeRawRecovery} from '../public/equipment-prototypes/08-02/current/raw-recovery.mjs';
-import {sweptPivotObstruction,pivotForwardUm,pointEnvelope,extendEnvelope} from '../public/equipment-prototypes/08-02/current/pivot-clearance.mjs';
+import {sweptPivotObstruction,pivotForwardUm,pointEnvelope,extendEnvelope,totalOffset} from '../public/equipment-prototypes/08-02/current/pivot-clearance.mjs';
+import {grossSweep,TABLE_SCREW_CENTERS,TABLE_SCREW_EXCLUSION_UM} from '../public/equipment-prototypes/08-02/current/fixture-clearance.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
 import {embeddedModel,detailedModel,requiredSourceNode,MODEL_SHA256,MODEL_BYTES,REQUIRED_NODES} from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 
@@ -317,6 +318,18 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  const thumb=native.beginManualDrag(thumbRay(0));assert.ok(thumb);
  assert.equal(native.manualDragDemand(thumbRay(.0144),thumb),.8);assert.equal(native.manualDragDemand(thumbRay(.018),thumb),1);
  assert.equal(native.manualDragDemand(thumbRay(-.01),thumb),0);
+ // Independent machine-local coarse drag (1:1) and physical rotary collar
+ // plane under nonzero parent/model yaw. Fine mouse must not move.
+ const center=root.worldToLocal(native.parts.holder.getWorldPosition(new Vector3()));
+ const fixtureRay=(dx,dz,h=.10)=>{const v=center.clone().add(new Vector3(dx,h,dz)),end=v.clone().add(new Vector3(0,-1,0));const begin=root.localToWorld(v);return new Raycaster(begin,root.localToWorld(end).sub(begin).normalize());};
+ const coarseStart=native.beginGrossDrag(fixtureRay(.060,0),[0,0]);assert.ok(coarseStart);
+ assert.deepEqual(native.grossDragStep(fixtureRay(.070,.005),coarseStart,[0,0]),[10000,-5000]);
+ const stopGross=native.grossDragStep(fixtureRay(.14,.08),coarseStart,[0,0]);assert.ok(Math.abs(Math.hypot(...stopGross)-60000)<1e-6);
+ const rearStop=native.grossDragStep(fixtureRay(.060,-.060),coarseStart,[0,0],[0,7000]);
+ assert.equal(rearStop[1],MAX_REARWARD_OFFSET_UM-7000);
+ const turnStart=native.beginRotateDrag(fixtureRay(.057,0),90);assert.ok(turnStart);
+ assert.equal(native.rotateDragValue(fixtureRay(0,-.057),turnStart),180);
+ assert.equal(native.rotateDragValue(fixtureRay(.057,0),turnStart),90);
  const delta=native.mouseDragStep(rayAt(.0006,-.0012),drag,[0,0]);assert.deepEqual(delta,[100,200]);
  const s0=state(),s1={...s0,offset:delta};native.advance(s0,0);root.updateWorldMatrix(true,true);
  const o0=root.worldToLocal(native.parts.origin.getWorldPosition(new Vector3())),m0=root.worldToLocal(mm.getWorldPosition(new Vector3()));
@@ -502,6 +515,96 @@ test('production GLTFLoader validates exact authored LCD name after sanitization
   assert.equal(native.manualContactReady(q.current.device),true,'Actual loaded tool tip must physically intersect selected second pad');
   go('manualContact',{poseReady:native.manualContactReady(q.current.device)});assert.equal(q.current.device.assembly.revision,1);go('manualRelease');
   native.dispose();assert.equal(native.parts.manual.position.x,manualNeutral);
+  // Reuse the exact same authored donor for a displaced/rotated fixture.
+  const machine=createNativeRig(THost,scene),table=requiredSourceNode(scene,'Floating work table'),base=requiredSourceNode(scene,'Adjustable holder base flange');
+  scene.updateMatrixWorld(true);let maxRadius=0;
+  machine.parts.holder.traverse(o=>{if(!o.isMesh||o.material?.visible===false)return;const attr=o.geometry.attributes.position,v=new Vector3();for(let i=0;i<attr.count;i++){v.fromBufferAttribute(attr,i);o.localToWorld(v);machine.parts.holder.worldToLocal(v);maxRadius=Math.max(maxRadius,Math.hypot(v.x,v.z));}});
+  assert.ok(Math.abs(maxRadius-.0709454)<.00002,'Actual holder includes side-fastener radial overhang');
+  const front=requiredSourceNode(scene,'20 x 4 LCD glass');const fbox=new THost.Box3().setFromObject(front);
+  assert.ok(fbox.max.z<.046);assert.ok(.164-.044-.071-.046>=.003-1e-9);
+  const ts=new THost.Box3().setFromObject(table).getSize(new Vector3()),bs=new THost.Box3().setFromObject(base).getSize(new Vector3());
+  assert.ok(Math.abs(ts.x-.215)<.0001&&Math.abs(bs.x-.088)<.0001,'Recovered source support diameters');
+  // Inferred collar hit region requires a genuine nearby opaque holder
+  // source-witness. Check actual full mesh rays (not substitute groups).
+  let positive=0,emptyBlocked=0;const grip=machine.physicalControl('rotateDrag');
+  const under=(node,parent)=>{for(let o=node;o;o=o.parent)if(o===parent)return true;return false;};
+  for(const [pos,target] of [[[.10,.42,.48],[0,.115,.164]],[[.035,.256,.29],[0,.155,.164]]]){
+   const camera=new THost.PerspectiveCamera(42,1.23,.00016,24);camera.position.set(...pos);camera.lookAt(...target);camera.updateMatrixWorld(true);
+   const ray=new THost.Raycaster(),bbox=new THost.Box3().setFromObject(grip),corners=[];
+   for(const x of [bbox.min.x,bbox.max.x])for(const y of [bbox.min.y,bbox.max.y])for(const z of [bbox.min.z,bbox.max.z])corners.push(new Vector3(x,y,z).project(camera));
+   const loX=Math.max(-1,Math.min(...corners.map(v=>v.x))),hiX=Math.min(1,Math.max(...corners.map(v=>v.x))),loY=Math.max(-1,Math.min(...corners.map(v=>v.y))),hiY=Math.min(1,Math.max(...corners.map(v=>v.y)));
+   for(let i=0;i<=12;i++)for(let j=0;j<=12;j++){
+    ray.setFromCamera(new THost.Vector2(loX+(hiX-loX)*i/12,loY+(hiY-loY)*j/12),camera);const hits=ray.intersectObject(scene,true),first=hits[0];
+    if(!first||!under(first.object,grip))continue;
+    const visible=hits.slice(1).find(h=>h.object.material?.visible!==false),ok=visible&&under(visible.object,machine.parts.holder)&&!under(visible.object,grip)&&visible.distance-first.distance<=.004;
+    if(machine.pick(ray)?.surface===grip.name){assert.ok(ok,'Visible collar grip requires near opaque donor witness');positive++;}
+    else if(!ok)emptyBlocked++;
+   }
+  }
+  assert.ok(positive>0&&emptyBlocked>0,'Real visible grip and empty-air negative both exercised');
+  // Actual source captive screw surface lies above the flange support
+  // plane and inside the flange disk at the formerly proposed +60mm X.
+  // Do not move the actual model through this counterexample.
+  let screwWitness=0;machine.parts.stage.traverse(o=>{if(!o.isMesh||under(o,machine.parts.gross))return;
+   const attr=o.geometry.attributes.position,v=new Vector3();for(let i=0;i<attr.count;i++){
+    v.fromBufferAttribute(attr,i);o.localToWorld(v);machine.parts.stage.worldToLocal(v);
+    if(Math.hypot(v.x-.069,v.z+.021)<.003&&v.y>.0041&&v.y<.009&&Math.hypot(v.x-.060,v.z)<.044)screwWitness++;
+   }});
+  assert.ok(screwWitness>0,'Real authored protruding captive screw enters formerly proposed +60mm X flange disk');
+  let k={current:createSession()},g=control(k);g('power');machine.advance(k.current.device,0);machine.advance(k.current.device,1000);
+  g('grossJog',{step:[60000,0],grossPoseReady:true},false);assert.deepEqual(grossOffsetOf(k.current.device),[0,0]);
+  g('grossJog',{step:[0,-60000],grossPoseReady:true});machine.advance(k.current.device,2000);machine.advance(k.current.device,4000);scene.updateMatrixWorld(true);
+  const bcenter=new THost.Box3().setFromObject(base).getCenter(new Vector3()),tcenter=new THost.Box3().setFromObject(table).getCenter(new Vector3());
+  assert.ok(Math.abs(Math.hypot(bcenter.x-tcenter.x,bcenter.z-tcenter.z)-.06)<1e-7);
+  assert.ok(Math.hypot(bcenter.x-tcenter.x,bcenter.z-tcenter.z)+bs.x/2<ts.x/2);
+  // Return center, move a small coarse offset, rotate physical holder to a
+  // diagonal pad pair, and use fine alignment to cancel gross translation.
+  g('grossJog',{step:[0,60000],grossPoseReady:true});machine.advance(k.current.device,6000);machine.advance(k.current.device,8000);
+  machine.dispose();
+  const angled={...createExample(),sampleId:'gross-rotary-contact',pads:[{id:'PAD-A',netId:'SENSE-1',centerUm:[-150,-200,0],sizeUm:[250,250]},{id:'PAD-B',netId:'SENSE-1',centerUm:[350,250,0],sizeUm:[250,250]}],keepouts:[]};
+  k={current:createSession(angled)};g=control(k);g('power');g('grossJog',{step:[3000,-1000]});g('mount');
+  g('rotate',{value:90-Math.atan2(450,500)*180/Math.PI});assert.ok(Math.abs(feedError(k.current.device))<1e-7);
+  g('aim',{index:0});assert.ok(Math.hypot(...totalOffset(k.current.device))<400);g('manualMode');g('manualStart');g('manualMove',{value:1});
+  const rotated=createNativeRig(THost,scene);rotated.advance(k.current.device,0);rotated.advance(k.current.device,2000);
+  assert.ok(rotated.mechanism.actualH<.000003&&rotated.manualContactReady(k.current.device),'Rotated physical holder + compensated gross must hit actual first pad');
+  const holderTurn=rotated.parts.holder.quaternion.angleTo(new THost.Quaternion());assert.ok(holderTurn>.2);
+  g('manualContact',{poseReady:rotated.manualContactReady(k.current.device)});g('manualRelease');g('aim',{index:1});g('manualStart');g('manualMove',{value:1});
+  rotated.advance(k.current.device,4000);rotated.advance(k.current.device,6000);
+  assert.ok(rotated.manualContactReady(k.current.device),'Rotated physical holder + compensated gross must hit actual second pad');
+  g('manualContact',{poseReady:true});assert.equal(k.current.device.assembly.revision,1);g('manualRelease');
+  const receipt=assemblyReceipt(k.current);assert.deepEqual(assemblyReceipt(restoreSession(snapshotSession(k.current))),receipt);
+  rotated.dispose();assert.equal(rotated.parts.gross.position.x,0);assert.equal(rotated.parts.holder.quaternion.angleTo(new THost.Quaternion()),0);
+  // Rebinding a validated historical coarse endpoint initializes the
+  // pose directly, rather than inventing travel across captive screws.
+  const historical={current:createSession()},gh=control(historical);gh('power');gh('grossJog',{step:[50000,-30000],grossPoseReady:true});
+  gh('grossJog',{step:[-50000,30000],grossPoseReady:true});gh('grossJog',{step:[10000,44000],grossPoseReady:true});
+  const restored=restoreSession(snapshotSession(historical.current)),rebased=createNativeRig(THost,scene);
+  rebased.advance(restored.device,0);
+  assert.ok(Math.abs(rebased.parts.gross.position.x-.010)<1e-9&&Math.abs(rebased.parts.gross.position.z+.044)<1e-9,'Restored exact endpoint shown immediately, no fictional coarse move');
+  rebased.dispose();
+  // Same-loaded-rig replacement is a separate hazard: old A and new B
+  // are individually reachable, but directly interpolating A->B collides.
+  const old={current:createSession({...createExample(),sampleId:'gross-restore-A'})},goA=control(old);
+  goA('power');goA('grossJog',{step:[50000,-30000],grossPoseReady:true});
+  const fresh={current:createSession({...createExample(),sampleId:'gross-restore-B'})},goB=control(fresh);
+  goB('power');goB('grossJog',{step:[10000,44000],grossPoseReady:true});goB('mount');goB('rotate',{value:135});goB('jog',{step:[1200,-3000]});
+  assert.ok(grossSweep(grossOffsetOf(old.current.device),grossOffsetOf(fresh.current.device)).obstruction);
+  const savedB=restoreSession(snapshotSession(fresh.current)),same=createNativeRig(THost,scene);
+  same.restoreParkedPose(old.current.device,0);const storeMemory=mem(),journal=createSessionStore(storeMemory);
+  assert.equal(journal.write(old.current).ok,true);const prior=storeMemory.getItem(STORAGE_KEY),write=storeMemory.setItem;
+  storeMemory.setItem=(k,v)=>{if(k===STORAGE_KEY)throw Error('active quota fault');write(k,v);};
+  assert.equal(journal.replace(old.current,savedB).ok,false);
+  assert.equal(storeMemory.getItem(STORAGE_KEY),prior);assert.ok(Math.abs(same.parts.gross.position.x-.050)<1e-9&&Math.abs(same.parts.gross.position.z-.030)<1e-9);
+  storeMemory.setItem=write;await new Promise(r=>setTimeout(r,2));
+  assert.equal(journal.replace(old.current,savedB).ok,true);
+  same.restoreParkedPose(savedB.device,5000);
+  for(let frame=0;frame<20;frame++){
+   same.advance(savedB.device,5000+(frame+1)*16);assert.ok(Math.abs(same.parts.gross.position.x-.010)<1e-9&&Math.abs(same.parts.gross.position.z+.044)<1e-9);
+   assert.ok(Math.abs(same.parts.stage.position.x-.0012)<1e-9&&Math.abs(same.parts.stage.position.z-.167)<1e-8);
+   assert.ok(same.cyclePoseReady(savedB.device),'Stored gross/fine/yaw/head restored atomically');
+  }
+  assert.throws(()=>same.restoreParkedPose({...savedB.device,phase:'search1'},5500),/verified parked/);
+  same.dispose();
   const duplicate=lcd.clone();scene.add(duplicate);
   assert.throws(()=>requiredSourceNode(scene,'20 x 4 LCD glass'),/Ambiguous/);
  }finally{hooks.deregister();}
@@ -635,4 +738,51 @@ test('raw recovery preserves normal UTF-8 and arbitrary unpaired UTF-16 code uni
  const journal=createSessionStore(storage);
  assert.equal(journal.archiveStatus(key).valid,false);assert.deepEqual(encodeRawRecovery('archive.json',journal.archiveRaw(key)).bytes,raw.bytes);
  assert.equal(storage.getItem(key),malformed);
+});
+
+test('gross support is radial, independent of fine staging, reset-only and durable',()=>{
+ const q={current:createSession()},go=control(q);go('grossJog',{step:[1000,0]},false);go('power');
+ go('grossJog',{step:[60000,0]},false);go('grossJog',{step:[-60000,0]},false);
+ go('grossJog',{step:[0,-60000]});assert.equal(Math.hypot(...grossOffsetOf(q.current.device)),GROSS_SUPPORT_RADIUS_UM);
+ go('grossJog',{step:[0,-100]},false);assert.deepEqual(q.current.device.offset,[0,0]);
+ go('mount');go('aim',{index:0},false);assert.deepEqual(grossOffsetOf(q.current.device),[0,-60000]);
+ go('grossJog',{step:[0,55000]});go('aim',{index:0});
+ assert.ok(Math.abs(projected(q.current.device)[0]-q.current.device.assembly.input.pads[0].centerUm[0])<1e-9);
+ assert.deepEqual(grossOffsetOf(q.current.device),[0,-5000]);
+ go('press');go('grossJog',{step:[1000,0]},false);go('cancel');
+ const restored=restoreSession(snapshotSession(q.current));assert.deepEqual(grossOffsetOf(restored.device),[0,-5000]);
+ const tampered=snapshotSession(q.current);tampered.setup.grossOffset=[60000,60000];assert.throws(()=>restoreSession(tampered));
+ const legacy=snapshotSession(completed());delete legacy.setup.grossOffset;assert.deepEqual(grossOffsetOf(restoreSession(legacy).device),[0,0]);
+});
+
+test('separate authored rear cabinet stop covers combined fine+gross and remains reset-safe',()=>{
+ const q={current:createSession()},go=control(q);go('power');go('grossJog',{step:[0,MAX_REARWARD_OFFSET_UM]});
+ go('grossJog',{step:[0,1]},false);go('mount');go('jog',{step:[0,100]},false);
+ go('grossJog',{step:[0,-5000]});go('jog',{step:[0,5000]});
+ assert.equal(totalOffset(q.current.device)[1],MAX_REARWARD_OFFSET_UM);
+ go('jog',{step:[0,10]},false);
+ go('rotate',{value:135});assert.equal(totalOffset(q.current.device)[1],MAX_REARWARD_OFFSET_UM-5000);
+ assert.doesNotThrow(()=>restoreSession(snapshotSession(q.current)));
+ const bad=snapshotSession(q.current);bad.setup.grossOffset=[0,MAX_REARWARD_OFFSET_UM+1];
+ assert.throws(()=>restoreSession(bad));
+});
+
+test('source captive screw sweep rejects both X endpoints and clear-endpoint crossing, including in-flight command hull',()=>{
+ assert.deepEqual(TABLE_SCREW_CENTERS,[[-69000,21000],[69000,21000]]);
+ assert.equal(TABLE_SCREW_EXCLUSION_UM,47250);
+ const origin=[0,0],a=[50000,-30000],b=[10000,44000];
+ assert.ok(grossSweep(origin,[60000,0]).obstruction);assert.ok(grossSweep(origin,[-60000,0]).obstruction);
+ assert.equal(grossSweep(origin,[0,-60000]).obstruction,null);
+ assert.equal(grossSweep(origin,a).obstruction,null);assert.equal(grossSweep(origin,b).obstruction,null);
+ assert.ok(grossSweep(a,b).obstruction);assert.ok(grossSweep(b,a).obstruction);
+ const q={current:createSession()},go=control(q);go('power');
+ go('grossJog',{step:a,grossPoseReady:true});go('grossJog',{step:[b[0]-a[0],b[1]-a[1]],grossPoseReady:true},false);
+ go('grossJog',{step:a.map(x=>-x),grossPoseReady:true});
+ go('grossJog',{step:b,grossPoseReady:false},false); // commanded origin clear, actual body still somewhere in A→origin
+ assert.deepEqual(grossOffsetOf(q.current.device),origin);
+ go('grossJog',{step:b,grossPoseReady:true});
+ const saved=snapshotSession(q.current);assert.equal(saved.events.filter(e=>e.grossSweep).length,3);
+ const recovered=restoreSession(saved);assert.deepEqual(grossOffsetOf(recovered.device),b);
+ const tampered=JSON.parse(JSON.stringify(saved));tampered.events.find(e=>e.grossSweep).grossSweep.hull=[[60000,0]];
+ assert.throws(()=>restoreSession(tampered),/replay differs/);
 });
