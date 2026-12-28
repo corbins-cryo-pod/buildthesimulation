@@ -266,3 +266,53 @@
     flex:1 1 0;min-width:0;max-width:100%;box-sizing:border-box;
   }
 }
+
+/* When the existing instrument pane is explicitly visible, retain its
+    existing route Controls toggle and give the physical machine more space.
+    A focused alternate route action defers collapse, including on resize. */
+@media (max-width:480px) {
+  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) {
+    left:auto;right:4px;width:auto;display:flex;min-height:44px;max-height:none;overflow:visible;
+  }
+  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) > :not([data-route=controls]) {
+    display:none;
+  }
+  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) > button[data-route=controls] {
+    min-width:44px;min-height:44px;
+  }
+}
+
+/* Select the existing compact route grid by actual stage content width
+   within the bounded touch/desktop viewport band. Above it the old row stays. */
+@media (min-width:481px) and (max-width:720px) {
+  [data-palace-vr] > .palace-stage:not(.palace-study) {
+    container-name:palace-route;container-type:inline-size;
+  }
+  @container palace-route (max-width:620px) {
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip:not([hidden]) {
+      left:4px;right:4px;top:4px;width:auto;transform:none;
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+      max-height:min(42%,15rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div {
+      grid-column:1/-1;grid-row:1;min-width:0;padding:7px 8px;order:0;
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div > :is(b,span) {
+      white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip button {
+      min-width:44px;min-height:44px;padding:6px 8px;white-space:normal;
+      overflow-wrap:anywhere;border:0;border-top:1px solid #758476;border-right:1px solid #758476;
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > :is([data-route=cycle],[data-device-link]):not([hidden]) {
+      display:block;
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive:not([hidden]) {
+      grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive [data-route=automatic] {min-width:44px;}
+    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive output {
+      grid-column:1/-1;overflow-wrap:anywhere;
+    }
+  }
+}

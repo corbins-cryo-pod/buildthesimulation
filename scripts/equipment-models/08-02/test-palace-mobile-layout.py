@@ -3,7 +3,7 @@ import argparse, json, os, runpy, shutil, time, traceback, hashlib
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qsl
 
-WIDTHS=(320,360,390,414,480,481,620,621,1100)
+WIDTHS=(320,360,390,414,480,481,620,621,687,688,720,721,1100)
 MEASURE=r"""()=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),
  bar=stage?.querySelector(':scope > .culture-strip'),canvas=stage?.querySelector(':scope > canvas');
  const rect=e=>{if(!e)return null;const q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom];};
@@ -16,9 +16,10 @@ MEASURE=r"""()=>{const root=document.querySelector('[data-palace-vr]'),stage=roo
    label:e.textContent.trim(),aria:e.getAttribute('aria-label'),rect:r,textRects,display:s.display,whiteSpace:s.whiteSpace,
    overflowX:s.overflowX,overflowY:s.overflowY,client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight,e.scrollLeft,e.scrollTop],
    hit:hit===e||e.contains(hit)};};
- const metric=e=>e?{rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight,e.scrollLeft,e.scrollTop],
-  display:getComputedStyle(e).display,grid:getComputedStyle(e).gridTemplateColumns,
-  overflowX:getComputedStyle(e).overflowX,overflowY:getComputedStyle(e).overflowY}:null;
+ const metric=e=>{if(!e)return null;const s=getComputedStyle(e),b=e.getBoundingClientRect(),px=k=>parseFloat(s[k])||0;
+  return {rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight,e.scrollLeft,e.scrollTop],
+  display:s.display,grid:s.gridTemplateColumns,overflowX:s.overflowX,overflowY:s.overflowY,
+  contentWidth:b.width-px('borderLeftWidth')-px('borderRightWidth')-px('paddingLeft')-px('paddingRight'),containerType:s.containerType,containerName:s.containerName};};
  return {viewport:[innerWidth,innerHeight],page:{client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,x:scrollX},
   root:metric(root),stage:metric(stage),canvas:metric(canvas),bar:metric(bar),
   title:bar?.querySelector('div')?item(bar.querySelector('div')):null,
@@ -50,6 +51,52 @@ CHECK_BUTTON=r"""e=>{const r=e.getBoundingClientRect(),range=document.createRang
    hidden:!!e.closest('[hidden]'),disabled:e.disabled??false,shown:e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden',
    scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,
    pageX:scrollX,pageWidth:document.documentElement.scrollWidth,pageClient:document.documentElement.clientWidth,stageX:stage?.scrollLeft??null};}"""
+
+PANE_WITNESS=r"""()=>{const stage=document.querySelector('.palace-stage'),bar=stage.querySelector(':scope > .culture-strip'),pane=stage.querySelector(':scope > .palace-workflow-panel'),canvas=stage.querySelector(':scope > canvas');
+ const rect=e=>{if(!e)return null;const q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom];};
+ const shown=e=>!!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden';
+ const actions=Array.from(bar.querySelectorAll(':scope > button'),e=>({id:e.dataset.route,eligible:!e.hidden,shown:shown(e),disabled:e.disabled,rect:rect(e)}));
+ const a=document.activeElement,active=a===canvas?'canvas':a?.closest('.culture-strip')?'route:'+a.dataset.route:a?.closest('.palace-workflow-panel')?'pane:'+(a.getAttribute('aria-label')??a.textContent.trim()):'other';
+ const r=rect(canvas),b=rect(bar),p=rect(pane),points=[],root=stage.closest('[data-palace-vr]'),sr=rect(stage),rr=rect(root);
+ const x1=Math.max(0,r[0],sr[0]+stage.clientLeft,rr[0]+root.clientLeft),
+   x2=Math.min(document.documentElement.clientWidth,r[2],sr[0]+stage.clientLeft+stage.clientWidth,rr[0]+root.clientLeft+root.clientWidth);
+ if(shown(pane)&&r&&b&&p){
+   const y1=Math.max(0,r[1],b[3]),y2=Math.min(document.documentElement.clientHeight,r[3],p[1]);
+   if(x2>x1&&y2>y1)for(const [u,v] of [[.25,.25],[.5,.5],[.75,.75],[.25,.75],[.75,.25]]){
+     const x=x1+(x2-x1)*u,y=y1+(y2-y1)*v;points.push({x,y,canvas:document.elementFromPoint(x,y)===canvas});
+   }
+ }
+ const check=(""" + CHECK_BUTTON + r""");
+ const toggle=bar.querySelector(':scope > button[data-route="controls"]');
+ const focusedRoute=a?.closest('.culture-strip')&&a!==toggle?check(a):null;
+ return {actions,active,pane:shown(pane),paneRect:p,barRect:b,canvasRect:r,canvasVisibleX:[x1,x2],points,
+  toggle:check(toggle),focusedRoute,url:location.href,routeTitle:bar.querySelector('b')?.textContent??null,
+  iframeCount:document.querySelectorAll('iframe[data-instrument="08-02"]').length,
+  viewport:[document.documentElement.clientWidth,document.documentElement.clientHeight]};}"""
+
+def toggle_ok(q):
+    x=q['toggle'];r=x['rect'];actions=[a for a in q['actions'] if a['id']=='controls']
+    return (len(actions)==1 and actions[0]['eligible'] is True and actions[0]['shown'] is True and actions[0]['disabled'] is False
+        and actions[0]['rect']==r and label_ok(x) and x['disabled'] is False and r[2]-r[0]>=43 and r[3]-r[1]>=43
+        and x['scrollWidth']<=x['clientWidth']+1 and x['scrollHeight']<=x['clientHeight']+1)
+
+def horizontal_canvas_ok(q):
+    c=q['canvasRect'];x=q['canvasVisibleX']
+    return c[2]>c[0] and 0<=x[0]<x[1]<=q['viewport'][0] and x[1]-x[0]>=.99*(c[2]-c[0]) and c[0]<=x[0]<x[1]<=c[2]
+
+def collapsed_ok(q,expected):
+    a=q['actions'];c=q['canvasRect'];b=q['barRect'];p=q['paneRect']
+    if not q['pane'] or not all(isinstance(x,list) and len(x)==4 for x in (c,b,p)):return False
+    if [x['id'] for x in a if x['eligible']]!=expected or [x['id'] for x in a if x['shown']]!=['controls']:return False
+    control=next(x for x in a if x['id']=='controls')
+    if control['disabled'] or control['rect'][2]-control['rect'][0]<43 or control['rect'][3]-control['rect'][1]<43:return False
+    top=max(0,c[1],b[3]);bottom=min(q['viewport'][1],c[3],p[1])
+    return (toggle_ok(q) and horizontal_canvas_ok(q) and bottom-top>=.35*(c[3]-c[1]) and len(q['points'])==5
+      and len({(x['x'],x['y']) for x in q['points']})==5
+      and all(x['canvas'] is True and top<=x['y']<=bottom and max(0,c[0])<=x['x']<=min(c[2],q['viewport'][0]) for x in q['points']))
+
+def expanded_ok(q,expected):
+    return toggle_ok(q) and horizontal_canvas_ok(q) and [x['id'] for x in q['actions'] if x['eligible']]==expected and [x['id'] for x in q['actions'] if x['shown']]==expected
 
 def contained(a,b,eps=1):
     return len(a)==len(b)==4 and a[0]>=b[0]-eps and a[1]>=b[1]-eps and a[2]<=b[2]+eps and a[3]<=b[3]+eps
@@ -92,6 +139,9 @@ def pure():
     # Exact scoped source delta on the evidence branch, not a claim of
     # real CSS layout at the new boundary. Preserve all prior CSS bytes.
     css=(Path(__file__).resolve().parents[3]/'src/lib/crystal-palace/palace-vr.css').read_bytes()
+    polish_css=b'\n/* When the existing instrument pane is explicitly visible, retain its\n    existing route Controls toggle and give the physical machine more space.\n    A focused alternate route action defers collapse, including on resize. */\n@media (max-width:480px) {\n  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) {\n    left:auto;right:4px;width:auto;display:flex;min-height:44px;max-height:none;overflow:visible;\n  }\n  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) > :not([data-route=controls]) {\n    display:none;\n  }\n  [data-palace-vr] > .palace-stage.route-active:not(.palace-study):has(> .palace-workflow-panel:not([hidden])) > .culture-strip:not([hidden]):has(> button[data-route=controls]:not([hidden])):not(:has(:focus:not([data-route=controls]))) > button[data-route=controls] {\n    min-width:44px;min-height:44px;\n  }\n}\n\n/* Select the existing compact route grid by actual stage content width\n   within the bounded touch/desktop viewport band. Above it the old row stays. */\n@media (min-width:481px) and (max-width:720px) {\n  [data-palace-vr] > .palace-stage:not(.palace-study) {\n    container-name:palace-route;container-type:inline-size;\n  }\n  @container palace-route (max-width:620px) {\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip:not([hidden]) {\n      left:4px;right:4px;top:4px;width:auto;transform:none;\n      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;\n      max-height:min(42%,15rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div {\n      grid-column:1/-1;grid-row:1;min-width:0;padding:7px 8px;order:0;\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div > :is(b,span) {\n      white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip button {\n      min-width:44px;min-height:44px;padding:6px 8px;white-space:normal;\n      overflow-wrap:anywhere;border:0;border-top:1px solid #758476;border-right:1px solid #758476;\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > :is([data-route=cycle],[data-device-link]):not([hidden]) {\n      display:block;\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive:not([hidden]) {\n      grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));\n    }\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive [data-route=automatic] {min-width:44px;}\n    [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive output {\n      grid-column:1/-1;overflow-wrap:anywhere;\n    }\n  }\n}\n'
+    assert css.endswith(polish_css)
+    css=css[:-len(polish_css)]
     appended_css=b'\n/* Inherited compact toolbar breakpoint: contain only below-canvas labels\n   and their selects; preserve their horizontal flex row and the route grid\n   remains narrow-screen only. */\n@media (min-width:481px) and (max-width:620px) {\n  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions > :is(.palace-destination,.palace-target) {\n    flex:1 1 100%;min-width:0;max-width:100%;\n  }\n  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions > :is(.palace-destination,.palace-target) > select {\n    flex:1 1 0;min-width:0;max-width:100%;box-sizing:border-box;\n  }\n}\n'
     assert css.endswith(appended_css)
     assert hashlib.sha256(css[:-len(appended_css)]).hexdigest()=='c58ca195ac13ceb938b3bd6eb9ebd9de6978aeb2ffe95bcd47b522a54a6861f2'
@@ -312,6 +362,31 @@ def pure():
                   'points':[{**v,'y':v['y']+dy} for v in q['points']]}
         assert button_ok(centered),width
         assert not button_ok({**centered,'points':[{**v,'matches':False} if i==4 else v for i,v in enumerate(centered['points'])]}),width
+    # Current measured 390 layout with a 22px gap must fail the new geometric
+    # witness. A hypothetical compact toggle geometry is a unit fixture only.
+    ids=['back','controls','exit']
+    old={'pane':True,'canvasRect':[26,218.96875,349,748.6875],
+         'barRect':[30,222.96875,345,445.4375],'paneRect':[32,467.234375,343,742.6875],
+         'viewport':[375,844],'actions':[{'id':i,'eligible':True,'shown':i=='controls',
+            'disabled':False,'rect':[270,223,340,269]} for i in ids],
+         'canvasVisibleX':[26,349],
+         'toggle':{**good,'rect':[270,223,340,269],'clip':[270,223,340,269],
+            'textRects':[[280,235,330,251]],'points':[{'x':x,'y':y,'matches':True} for x,y in [(305,246),(284,232),(326,232),(284,260),(326,260)]],
+            'clientWidth':68,'scrollWidth':68,'clientHeight':44,'scrollHeight':44},
+         'points':[{'x':75+i*30,'y':450,'canvas':True} for i in range(5)]}
+    assert not collapsed_ok(old,ids)
+    compact={**old,'barRect':[270,223,340,269],
+        'points':[{'x':75+i*30,'y':310+i*20,'canvas':True} for i in range(5)]}
+    assert collapsed_ok(compact,ids)
+    assert not collapsed_ok({**compact,'points':[dict(x,canvas=False) if i==2 else x for i,x in enumerate(compact['points'])]},ids)
+    assert not collapsed_ok({**compact,'actions':[dict(x,shown=True) for x in compact['actions']]},ids)
+    assert expanded_ok({**compact,'actions':[dict(x,shown=True) for x in compact['actions']]},ids)
+    assert not collapsed_ok({**compact,'canvasVisibleX':[130,140]},ids)
+    assert not collapsed_ok({**compact,'toggle':{**compact['toggle'],'points':[dict(v,matches=False) for v in compact['toggle']['points']]}},ids)
+    assert not collapsed_ok({**compact,'toggle':{**compact['toggle'],'clip':[270,223,340,268]}},ids)
+    assert not collapsed_ok({**compact,'canvasRect':[-315,0,10,530],'canvasVisibleX':[0,10]},ids)
+    assert not collapsed_ok({**compact,'canvasRect':[-315,0,10,530],'canvasVisibleX':[-315,10]},ids)
+    assert not collapsed_ok({**compact,'actions':[dict(a,rect=[800,0,844,44]) if a['id']=='controls' else a for a in compact['actions']]},ids)
     print('Pure layout predicates passed; no actual browser or visual claim.')
 
 def main(a):
@@ -410,12 +485,23 @@ def main(a):
             def native(s):return ready(s) and s['url']==url+'?route=bond&stop=4' and s['controlVisible'] and s['exportVisible'] and 'metric 4523D / temporary visit' in (s['routeTitle'] or '') and not s['iframeCount']
             stage('native-editor',lambda s:native(s) and page.locator('.culture-strip [data-route="wedgeProgramExport"]').is_visible())
             route=measure('native');screenshot('native');assert horizontal_ok(route),route
-            assert route['bar']['display']==('grid' if width<=480 else 'flex'),route
+            stage_width=route['stage']['contentWidth']
+            assert isinstance(stage_width,(int,float)) and stage_width>0
+            if 481<=width<=720:
+                assert route['stage']['containerType']=='inline-size' and route['stage']['containerName']=='palace-route',route
+            else:
+                assert route['stage']['containerType']=='normal' and route['stage']['containerName']=='none',route
+            compact_route=width<=480 or 481<=width<=720 and stage_width<=620
+            if width<=480 or width>720:
+                assert route['bar']['display']==('grid' if width<=480 else 'flex'),route
+            assert route['bar']['display']==('grid' if compact_route else 'flex'),route
+            result['routeLayoutScope']={'actualStageContentWidth':stage_width,'containerType':route['stage']['containerType'],'compact':compact_route}
             assert all(not x['shown'] for x in route['actions'] if not x['eligible']),route
-            if width>480:result['desktopScope']='Inherited flex and page/stage horizontal geometry only; not every desktop toolbar label or touch target qualified.'
-            if 480<width<=620:result['belowCanvasScope']='New compact destination/target label and select containment only; route toolbar stays inherited flex, no all-controls touch qualification.'
-            elif width>620:result['belowCanvasScope']='Inherited below-canvas layout and route toolbar; geometry-only boundary observation.'
-            if width<=480:
+            if width>480 and not compact_route:result['desktopScope']='Inherited flex and page/stage horizontal geometry only; not every desktop toolbar label or touch target qualified.'
+            if 480<width<=620:result['belowCanvasScope']='Compact destination/target labels and select containment; route grid checked only when actual stage content width <=620, pane geometry only.'
+            elif 621<=width<=720:result['belowCanvasScope']='Inherited below-canvas layout; route grid checked only when actual stage content width <=620, pane geometry only.'
+            elif width>720:result['belowCanvasScope']='Inherited below-canvas layout and route toolbar; geometry-only boundary observation.'
+            if compact_route:
                 assert all(x['shown'] for x in route['actions'] if x['eligible']),route
                 visible=[x for x in route['actions'] if x['shown']]
                 assert all(not overlap(x['rect'],y['rect']) for i,x in enumerate(visible) for y in visible[i+1:]),route
@@ -425,11 +511,51 @@ def main(a):
                 title=page.locator('.culture-strip > div').first;title.evaluate("e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})")
                 title_obs=title.evaluate(CHECK_BUTTON);result['controls']['route-title']=title_obs;save();assert label_ok(title_obs),title_obs
                 check_buttons('.culture-strip > button:not([hidden]), .culture-strip > .probe-drive:not([hidden]) button:not([hidden])','route')
-            page.locator('.culture-strip [data-route="controls"]').click(timeout=300000)
+            toggle=page.locator('.culture-strip [data-route="controls"]')
+            route_ids=[x['id'] for x in route['actions'] if x['eligible']]
+            toggle.click(timeout=300000)
             page.get_by_role('button',name='Seat inert coupon',exact=True).wait_for(state='visible',timeout=300000)
             pane=measure('controls-open');screenshot('controls-open');assert horizontal_ok(pane),pane
-            if width<=480:check_buttons('.palace-workflow-panel button:not([hidden])','workflow')
+            def pane_witness(label,expanded=False):
+                if expanded:
+                    # One normal scroll to inspect the now-expanded existing
+                    # toggle; keep the actual focus established by the action.
+                    toggle.evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+                q=page.evaluate(PANE_WITNESS);s=state()
+                result.setdefault('paneWitnesses',{})[label]={'layout':q,'state':s};save();clean(s)
+                assert q['url']==s['url']==url+'?route=bond&stop=4' and q['routeTitle']==s['routeTitle'] and 'metric 4523D / temporary visit' in q['routeTitle'],q
+                assert q['iframeCount']==s['iframeCount']==0 and s['controlVisible'] is True
+                assert s['exportVisible'] is expanded and toggle_ok(q) and horizontal_canvas_ok(q),q
+                return q
+            if width<=480:
+                q=pane_witness('opened');assert collapsed_ok(q,route_ids) and q['active']=='canvas',q
+                # The source click deliberately returns focus to the actual
+                # canvas. Establish the keyboard starting point explicitly;
+                # only the following real Tab/Shift-Tab are keyboard evidence.
+                result['keyboardFocusScope']='Existing Controls received programmatic focus once after actual opening; subsequent Tab and Shift-Tab are real key events.'
+                toggle.evaluate("e=>e.focus({preventScroll:true})")
+                q=pane_witness('keyboard-start');assert collapsed_ok(q,route_ids) and q['active']=='route:controls',q
+                page.keyboard.press('Tab');q=pane_witness('tab-close');assert collapsed_ok(q,route_ids) and q['active']=='pane:Close instrument controls',q
+                page.keyboard.press('Shift+Tab');q=pane_witness('shift-tab-toggle');assert collapsed_ok(q,route_ids) and q['active']=='route:controls',q
+                if width==390:
+                    # Actual normal viewport resize: a different focused route
+                    # action must stay visible when the small CSS rule returns.
+                    page.set_viewport_size({'width':721,'height':844})
+                    other=page.locator('.culture-strip [data-route="wedgeExport"]')
+                    other.evaluate("e=>e.focus({preventScroll:true})")
+                    page.set_viewport_size(viewport)
+                    q=pane_witness('resize-deferred',expanded=True);assert q['pane'] and expanded_ok(q,route_ids) and q['active']=='route:wedgeExport' and label_ok(q['focusedRoute']),q
+                    toggle.evaluate("e=>e.focus({preventScroll:true})")
+                    q=pane_witness('resize-safe-collapse');assert collapsed_ok(q,route_ids) and q['active']=='route:controls',q
+                check_buttons('.palace-workflow-panel button:not([hidden])','workflow')
+                toggle.click(timeout=300000)
+                q=pane_witness('toggle-closed',expanded=True);assert not q['pane'] and expanded_ok(q,route_ids) and q['active']=='canvas',q
+                toggle.click(timeout=300000)
+                q=pane_witness('toggle-reopened');assert collapsed_ok(q,route_ids) and q['active']=='canvas',q
             page.get_by_role('button',name='Close instrument controls',exact=True).click(timeout=300000)
+            if width<=480:
+                q=pane_witness('pane-closed',expanded=True);assert not q['pane'] and expanded_ok(q,route_ids) and q['active']=='canvas',q
+                screenshot('controls-closed')
             first=export('native-entry-custody')
             garden=select.locator('optgroup[label="Garden paths"] option').filter(has_text='Garden · fern bank').get_attribute('value');assert garden
             select.select_option(value=garden,timeout=300000);stage('garden',lambda s:ready(s) and s['status']=='At Garden · fern bank.' and not s['controlVisible'])
