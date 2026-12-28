@@ -64,6 +64,86 @@ def source_row(q,raw):
       d=q['custody'];v=q['pose'];r=literal(raw)
       return q['ready'] is True and v['visible'] is True and v['readonly'] is False and d['modelSha256']==SOURCE and d['mode']=='coupon' and d['placement']['mode']=='installed-owner' and d['placement']['tableId']=='custom:25' and d['placement']['row']==ROW and r['schema']=='bts.ks4523d.station.v1' and same(r['activeRun'],d['couponSession']) and type(r['activeRun']['revision']) is int and r['activeRun']['revision']==1 and len(r['activeRun']['operations'])==1 and type(r['programBank']['revision']) is int and r['programBank']['revision']==1 and type(d['program']['memory']['count']) is int and d['program']['memory']['count']==1
     except (KeyError,TypeError,ValueError):return False
+def xr_mirror_visible(s):
+    # The existing Palace route intentionally hides the desktop strip in XR;
+    # IWER reparents the real renderer out of the old desktop selector.
+    # Geometric viewport inclusion only, not rendered or headset pixels.
+    try:
+      r=s['renderer']['mirrorRect'];v=s['view'];q=r['rect']
+      if s['visible'] is not False or s['rect'] is not None or s['same'] is not False:return False
+      if v!=BUFFER or r['display']=='none' or r['visibility']!='visible' or not arr(q,4) or q[2:]!=BUFFER:return False
+      x,y,w,h=q;visibleW=max(0,min(v[0],x+w)-max(0,x));visibleH=max(0,min(v[1],y+h)-max(0,y))
+      return visibleW*visibleH>=.99*w*h
+    except (KeyError,TypeError,ValueError,IndexError):return False
+def installed_source_audit(a,raw):
+    return source_row(a,raw) and same(a['custody']['placement']['row'],ROW)
+def xr_current_source_visible(s):
+    # WedgeAudit is *desktop-only*, and stale throughout XR. The actual
+    # current projected XR audit is wedgeXrAudit, sampled naturally.
+    try:return xr_mirror_visible(s) and installed_source_audit(s['xrAudit'],s['raw'])
+    except (KeyError,TypeError,ValueError):return False
+def xr_scope_current(q):
+    try:
+      c=q['scope']
+      return q['scopeReady'] is True and q['armObserved'] is True and q['sameRendererContext'] is True and c['phase']=='armed' and c['armed'] is True and c['rawSourceCurrent'] is True and c['stereoCurrent'] is True and all(x['nonphysical'] is True and all(x[k] is False for k in ('clearanceCurrent','completeScene','renderedVisibilityVerified','inputAuthority','operationQualified','physicalHeadsetVerified','handTrackingVerified')) for x in (q,c))
+    except (KeyError,TypeError,ValueError):return False
+def xr_active_plane(q):
+    # Geometry/material/matrix fields are emitted by the actual private
+    # presentation state only when fixedCurrent() verifies its live grant.
+    # Texture version may legitimately change while content becomes ready.
+    try:
+      p=q['panelState'];o=q['observation']
+      if not xr_scope_current(q) or q['privateEpochAvailable'] is not False or p['mode']!='virtual' or p['visible'] is not True or p['nonphysical'] is not True or not all(p[k] is False for k in ('clearanceCurrent','inputAuthority','operationQualified')) or not near(p['matrixWorld'],desktop.matrix(ROW,True),1e-9):return None
+      if not all(type(p[k]) is int and p[k]>0 for k in ('nodeId','geometryId','materialId','textureId','textureVersion')):return None
+      if o is None:
+        # Immediately after actual successful source select; subsequent
+        # content readiness and actual two-eye draws remain independent gates.
+        if q['pane'] is not None or type(q['paneDraws']) is not int or q['paneDraws']!=0:return None
+      elif o['kind']!='virtual-reference-presentation' or o['panelIdentityCurrent'] is not True or o['nonphysical'] is not True or not all(o[k] is False for k in ('geometryValid','clearanceCurrent','completeScene','renderedVisibilityVerified','inputAuthority','operationQualified')) or type(o['valid']) is not bool or o['contentReady'] is not o['valid'] or o['reason']!=('virtual-content-ready' if o['valid'] else 'virtual-content-pending'):return None
+      return {k:p[k] for k in ('nodeId','geometryId','materialId','textureId','matrixWorld')}
+    except (KeyError,TypeError,ValueError):return None
+def xr_closed_plane(q,identity):
+    try:
+      p=q['closedPanel']
+      return identity is not None and q['panelState'] is None and p['mode']=='static-closed' and p['visible'] is False and p['nonphysical'] is True and all(p[k] is False for k in ('clearanceCurrent','inputAuthority','operationQualified')) and all(type(p[k]) is int and p[k]==identity[k] for k in ('nodeId','textureId'))
+    except (KeyError,TypeError,ValueError):return False
+def xr_fresh_raw(previous,current):
+    try:
+      z,off=literal(previous),literal(current);a,b=z['activeRun'],off['activeRun']
+      return z['schema']==off['schema']=='bts.ks4523d.station.v1' and same(off['programBank'],z['programBank']) and all(same(b[k],a[k]) for k in ('padMap','operations','orientationWitnesses','programWitnesses')) and b['setup']['power'] is False and a['setup']['power'] is True and b['sampleId']==a['sampleId'] and type(b['revision']) is int and b['revision']==1 and same(b['events'][:-1],a['events']) and b['events'][-1]['action']=='power'
+    except (KeyError,TypeError,ValueError,IndexError):return False
+def xr_phase_status(s,prior,held,last,identity):
+    # A phase change can precede the *next* existing 1s XR audit publication.
+    # Only a proven preceding typed literal/phase may wait; never treat the
+    # desktop audit or a previous phase's audit as a positive current result.
+    try:
+      lease=prior['lease']
+      if not isinstance(lease,list) or len(lease)!=1 or lease[0]['name']!=KEY or lease[0]['mode']!='exclusive' or not isinstance(lease[0]['clientId'],str) or not lease[0]['clientId']:return 'invalid',identity
+      if not xr_mirror_visible(s) or not installed_source_audit(prior['audit'],prior['raw']) or not same(held,lease):return 'invalid',identity
+      q=s['qa'];phase=q['phase'];a=s['xrAudit'];raw=s['raw'];before=last['phase'];previous=last['raw'];seed=prior['raw']
+      if phase not in {None:('setup',),'setup':('setup','armed'),'armed':('armed','active'),'active':('active','closed'),'closed':('closed','complete'),'complete':('complete',)}.get(before,()):return 'invalid',identity
+      if phase in ('setup','armed'):
+        if phase=='armed' and not xr_scope_current(q):return 'invalid',identity
+        return ('ready' if raw==seed and installed_source_audit(a,raw) else 'invalid'),identity
+      if phase=='active':
+        current=xr_active_plane(q)
+        if raw!=seed or previous!=seed or not current or identity is not None and not same(identity,current):return 'invalid',identity
+        if a is None:return 'ready',current
+        if before=='armed' and installed_source_audit(a,seed):return 'pending',current
+        return 'invalid',identity
+      if phase=='closed':
+        if raw!=seed or previous!=seed or not xr_scope_current(q) or q['privateEpochAvailable'] is not True or not xr_closed_plane(q,identity):return 'invalid',identity
+        if installed_source_audit(a,raw):return 'ready',identity
+        if before=='active' and a is None:return 'pending',identity
+        return 'invalid',identity
+      if phase=='complete':
+        e=q['edges'][-1]
+        if q['sameRendererContext'] is not True or q['privateEpochAvailable'] is not False or not xr_closed_plane(q,identity) or e['kind']!='fresh-power' or e['phase']!='select' or e['dispatcherHandled'] is not True or not xr_fresh_raw(seed,raw):return 'invalid',identity
+        if before=='complete' and raw!=previous:return 'invalid',identity
+        if installed_source_audit(a,raw):return 'ready',identity
+        if before=='closed' and previous==seed and installed_source_audit(a,seed):return 'pending',identity
+      return 'invalid',identity
+    except (KeyError,TypeError,ValueError,IndexError):return 'invalid',identity
 def stereo_frame(f,raw,url):
     try:
       return type(f['serial']) is int and f['serial']>0 and finite(f['time']) and f['framebuffer']==f['drawingBuffer']==f['framebufferAfter']==BUFFER and f['viewChanged'] is False and f['sameCanvasContext'] is True and f['originalStageSelectorAbsent'] is True and f['stereo'] is True and f['sessionVisible'] is True and f['contextLost'] is False and f['raw']==raw and f['url']==url and arr(f['viewer'],16) and len(f['views'])==2 and all(v['eye']==name and v['viewport']==vp and all(type(x) is int for x in v['viewport']) and arr(v['projection'],16) and arr(v['transform'],16) for v,name,vp in zip(f['views'],('left','right'),VPS)) and f['views'][0]['transform']!=f['views'][1]['transform'] and arr(f['app']['rigWorld'],16)
@@ -275,8 +355,64 @@ def pure():
     point=apply(enclosure,[.149+(.261-.149)*.3,.031+(.061-.031)*.6,.35,1])[:3]
     zraw=json.dumps({'schema':'bts.ks4523d.station.v1','activeRun':{'revision':1,'operations':[{}]},'programBank':{'revision':1}})
     fakeaudit={'ready':True,'pose':{'visible':True,'readonly':False},'custody':{'modelSha256':SOURCE,'mode':'coupon','placement':{'mode':'installed-owner','tableId':'custom:25','row':ROW},'couponSession':literal(zraw)['activeRun'],'program':{'memory':{'count':1}}}}
+    # Both exact failed c1f50 artifacts observed this real mirror rectangle
+    # and hidden desktop fields; only the embedded raw/audit below are the
+    # existing synthetic pure typed-source fixture, not actual browser data.
+    visibility={'audit':fakeaudit,'xrAudit':fakeaudit,'raw':zraw,'visible':False,'rect':None,'same':False,'view':BUFFER,
+      'renderer':{'mirrorRect':{'rect':[-7.5,0,1600,1200],'display':'block','visibility':'visible'}}}
+    assert xr_current_source_visible(visibility)
+    for mutation in (lambda r:r.update(visible=True),lambda r:r.update(rect=[0,0,1600,1200]),lambda r:r.update(same=True),
+      lambda r:r['xrAudit']['pose'].update(visible=False),lambda r:r['xrAudit']['pose'].update(readonly=True),
+      lambda r:r['xrAudit']['custody']['placement'].update(row=[0]*7),lambda r:r['xrAudit']['custody']['placement'].update(mode='temporary'),
+      lambda r:r['xrAudit']['custody'].update(modelSha256='other'),lambda r:r.update(raw='{}'),lambda r:r.update(view=[1600,1199]),
+      lambda r:r['renderer']['mirrorRect'].update(display='none'),lambda r:r['renderer']['mirrorRect'].update(visibility='hidden'),
+      lambda r:r['renderer']['mirrorRect'].update(rect=[-1600,0,1600,1200]),lambda r:r['renderer']['mirrorRect'].update(rect=[-17,0,1600,1200]),
+      lambda r:r['renderer']['mirrorRect'].update(rect=[0,0,1,1200]),lambda r:r['renderer']['mirrorRect'].update(rect=[0,0,1600,float('nan')])):
+        bad=copy.deepcopy(visibility);mutation(bad);assert not xr_current_source_visible(bad)
+
     td={k:copy.deepcopy(v) for k,v in d.items() if k not in ('typography','closePointRef','nonClosePointRef')}
     td.update(matrixWorld=tag,texturePixels=[1024,324],sourceEnclosureMatrixWorld=enclosure,aimPointWorldM=point,aimPointRef=point,printUV=[.3,.6],eyes=[])
+    # Pure current/private phase shape: source/retained raw and closure
+    # matchers are real functions; XR plane/phase observations are synthetic.
+    zr=literal(zraw);zrun=zr['activeRun'];zrun.update(setup={'power':True},sampleId='unit-r1',padMap={},orientationWitnesses=[],programWitnesses=[],events=[{'action':'accept'}])
+    seed=json.dumps(zr);pa=copy.deepcopy(fakeaudit);pa['custody']['couponSession']=zrun
+    lease=[{'name':KEY,'mode':'exclusive','clientId':'unit-owner'}]
+    prior={'raw':seed,'audit':pa,'lease':lease}
+    limits={'nonphysical':True,**{k:False for k in ('clearanceCurrent','completeScene','renderedVisibilityVerified','inputAuthority','operationQualified','physicalHeadsetVerified','handTrackingVerified')}}
+    qa={**limits,'phase':'armed','scopeReady':True,'armObserved':True,'sameRendererContext':True,'privateEpochAvailable':False,'scope':{**limits,'phase':'armed','armed':True,'rawSourceCurrent':True,'stereoCurrent':True}}
+    state={**visibility,'raw':seed,'xrAudit':pa,'audit':{'stale':'desktop deliberately ignored'},'qa':qa}
+    last={'phase':'setup','raw':seed}
+    assert xr_phase_status(state,prior,lease,last,None)==('ready',None)
+    plane={'mode':'virtual','visible':True,'nodeId':3,'geometryId':4,'materialId':5,'textureId':6,'textureVersion':3,'matrixWorld':desktop.matrix(ROW,True),'nonphysical':True,'clearanceCurrent':False,'inputAuthority':False,'operationQualified':False}
+    active={**state,'qa':{**qa,'phase':'active','panelState':plane,'observation':None,'pane':None,'paneDraws':0}}
+    last={'phase':'armed','raw':seed}
+    pending,identity=xr_phase_status(active,prior,lease,last,None);assert pending=='pending' and identity
+    actual_active={**active,'xrAudit':None};assert xr_phase_status(actual_active,prior,lease,last,identity)==('ready',identity)
+    last={'phase':'active','raw':seed}
+    obs={'kind':'virtual-reference-presentation','valid':True,'contentReady':True,'panelIdentityCurrent':True,'geometryValid':False,'nonphysical':True,'clearanceCurrent':False,'completeScene':False,'renderedVisibilityVerified':False,'inputAuthority':False,'operationQualified':False,'reason':'virtual-content-ready'}
+    ready={**actual_active,'qa':{**actual_active['qa'],'observation':obs,'paneDraws':1}}
+    assert xr_phase_status(ready,prior,lease,last,identity)==('ready',identity)
+    for mutation in (lambda r:r.update(raw=seed+' '),lambda r:r.update(xrAudit=pa),lambda r:r['qa']['scope'].update(rawSourceCurrent=False),
+        lambda r:r['qa']['panelState'].update(nodeId=99),lambda r:r['qa']['panelState'].update(textureId=99),lambda r:r['qa']['panelState'].update(matrixWorld=[0]*16),
+        lambda r:r['qa']['panelState'].update(visible=False),lambda r:r['qa'].update(observation=None),lambda r:r['qa']['observation'].update(geometryValid=True),
+        lambda r:r['qa']['observation'].update(valid=False),lambda r:r.pop('xrAudit'),lambda r:r['qa'].update(privateEpochAvailable=True)):
+      bad=copy.deepcopy(ready);mutation(bad);assert xr_phase_status(bad,prior,lease,last,identity)[0]=='invalid'
+    assert xr_phase_status(ready,prior,[],last,identity)[0]=='invalid'
+    assert xr_phase_status(ready,{**prior,'lease':[]},[],last,identity)[0]=='invalid'
+    closedPanel={'mode':'static-closed','visible':False,'nodeId':3,'textureId':6,'nonphysical':True,'clearanceCurrent':False,'inputAuthority':False,'operationQualified':False}
+    closed={**ready,'qa':{**ready['qa'],'phase':'closed','panelState':None,'closedPanel':closedPanel,'privateEpochAvailable':True}}
+    assert xr_phase_status(closed,prior,lease,last,identity)[0]=='pending'
+    closed={**closed,'xrAudit':pa};assert xr_phase_status(closed,prior,lease,last,identity)[0]=='ready'
+    last={'phase':'closed','raw':seed}
+    assert xr_phase_status({**closed,'xrAudit':None},prior,lease,last,identity)[0]=='invalid'
+    zoff=copy.deepcopy(zr);zoff['activeRun']['setup']['power']=False;zoff['activeRun']['events'].append({'action':'power'});off=json.dumps(zoff)
+    offAudit=copy.deepcopy(pa);offAudit['custody']['couponSession']=zoff['activeRun']
+    complete={**closed,'raw':off,'qa':{**closed['qa'],'phase':'complete','privateEpochAvailable':False,'edges':[{'kind':'fresh-power','phase':'select','dispatcherHandled':True}]}}
+    assert xr_phase_status(complete,prior,lease,last,identity)[0]=='pending'
+    assert xr_phase_status({**complete,'xrAudit':offAudit},prior,lease,last,identity)[0]=='ready'
+    assert xr_phase_status({**complete,'raw':seed},prior,lease,last,identity)[0]=='invalid'
+    assert xr_phase_status({**complete,'xrAudit':None},prior,lease,last,identity)[0]=='invalid'
+    assert xr_phase_status({**complete,'xrAudit':pa},prior,lease,{'phase':'complete','raw':off},identity)[0]=='invalid'
     tf={**f,'raw':zraw,'audit':fakeaudit,'app':{'rigWorld':rig,'phase':'armed','tag':td},'views':[],'draws':[]}
     for i,name in enumerate(('left','right')):
       eye=tag.copy();eye[12:15]=[point[j]+.9*tag[8+j]+(i-.5)*.063*tag[j] for j in range(3)]
@@ -420,8 +556,22 @@ def run(args):
           return s
         def desktop_healthy(s):
           common(s);assert s['loss']==[] and s['lost'] is False and s['same'] and s['visible'] and 'INSTALLED owner 4523D' in s['title'];return s
+        phaseWitness={'phase':None,'raw':None};presentationIdentity=None
+        def xr_health(s,allow_pending=False):
+          nonlocal presentationIdentity
+          common(s);a=s['renderer'];assert s['sessionVisible'] is True and s['stereo'] is True and a['retained'] is True and a['connected'] is True and a['same'] is True and a['baseLayerSame'] is True and a['contextLost'] is False and a['buffer']==BUFFER and s['contextEvents']==[] and xr_mirror_visible(s) and 'INSTALLED owner 4523D' in s['title']
+          # Actual immutable prior literal/owner observed at seed, real lock
+          # query for each current observation, not inferred from UI flags.
+          held=locks();prior={'raw':raw,'audit':audit(seeded),'lease':lease}
+          status,identity=xr_phase_status(s,prior,held,phaseWitness,presentationIdentity)
+          result.setdefault('xrPhaseObservations',[]).append({'phase':qa(s).get('phase'),'previousPhase':phaseWitness['phase'],'status':status,
+            'currentAuditNull':s.get('xrAudit') is None,'actualLease':held,'presentationIdentity':identity,'rawSha256Utf16LE':hashlib.sha256(s['raw'].encode('utf-16le')).hexdigest() if isinstance(s.get('raw'),str) else None})
+          assert status=='ready' or allow_pending and status=='pending',status
+          if identity is not None:presentationIdentity=identity
+          if status=='ready':phaseWitness.update(phase=qa(s)['phase'],raw=s['raw'])
+          return s,status
         def xr_healthy(s):
-          common(s);a=s['renderer'];assert s['sessionVisible'] is True and s['stereo'] is True and a['retained'] is True and a['connected'] is True and a['same'] is True and a['baseLayerSame'] is True and a['contextLost'] is False and a['buffer']==BUFFER and s['contextEvents']==[] and s['visible'] and 'INSTALLED owner 4523D' in s['title'];return s
+          return xr_health(s)[0]
         def wait(label,pred,seconds=180,vr=False,loss=False):
           end=time.monotonic()+seconds;last=None
           while time.monotonic()<end:
@@ -430,7 +580,9 @@ def run(args):
             if not loss and (last['renderer']['contextLost'] is True or last['contextEvents']):raise AssertionError(('graphics interrupted',label))
             if pred(last) and time.monotonic()<=end:
               if loss:return last
-              return xr_healthy(last) if vr else desktop_healthy(last)
+              if not vr:return desktop_healthy(last)
+              checked,status=xr_health(last,allow_pending=True)
+              if status=='ready' and time.monotonic()<=end:return checked
             p.wait_for_timeout(150)
           result['last']=last;save();raise AssertionError('timed out '+label)
         def ready(s):
@@ -497,7 +649,7 @@ def run(args):
           try:
             cmd=p.evaluate('a=>qaVirtualXREdge(a)',[hand,button,value,cancel]);returned=time.monotonic();rec.update(command=cmd,issued=issued,returned=returned,deadline=deadline);save();assert cmd and returned<=deadline
             def observe():
-              s=xr_healthy(read());received=time.monotonic()
+              s,phase_status=xr_health(read(),allow_pending=True);received=time.monotonic()
               current={'now':s['browserNow'],'timeOrigin':s['timeOrigin']}
               candidates=[x for x in s['buttons'] if x['hand']==hand and x['handTracking'] is False]
               assert len(candidates)==1 and candidates[0]['profile']==PROFILE
@@ -507,8 +659,12 @@ def run(args):
                 for g,x in candidates:
                   if x['buttons'][6]['pressed'] is bool(value) and x['buttons'][6]['value']==value:thumb_frame={'serial':g['serial'],'returnedAt':g['returnedAt'],'source':x['id'],'pressed':x['buttons'][6]['pressed'],'value':x['buttons'][6]['value']}
               sample={**current,'healthy':s['renderer']['contextLost'] is False,'visible':s['sessionVisible'],'source':source['id'],'events':s['rawEvents'][cmd['rawStart']:],'thumbFrame':thumb_frame}
-              status=edge_match(cmd,sample,expected,ray,viewer,issued,returned,received,deadline)
-              rec['samples'].append({'received':received,'status':status,'sample':sample});save();assert status in ('waiting','complete'),status
+              raw_status=edge_match(cmd,sample,expected,ray,viewer,issued,returned,received,deadline)
+              # Preserve actual raw observations even during an explicitly
+              # recognized previous-phase audit publication lag. Completion
+              # still requires the current audit within the same deadline.
+              status='waiting' if raw_status=='complete' and phase_status=='pending' else raw_status
+              rec['samples'].append({'received':received,'status':status,'rawStatus':raw_status,'phaseAuditStatus':phase_status,'sample':sample});save();assert status in ('waiting','complete'),status
               return status,s, sample
             while True:
               status,s,samp=observe()
