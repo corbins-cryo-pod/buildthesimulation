@@ -120,14 +120,14 @@
   },
   "sources": [
     {
-      "title": "K&S 4523D manufacturer manual (P/N 94500-000D-000-01, model specifications)",
-      "url": "https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf#page=25",
-      "scope": "Manufacturer model dimensions, travel and configuration evidence; not an as-built measurement."
+      "title": "Manufacturer access portal · K&S 4523D manual (P/N 94500-000D-000-01 Rev 03/02, model specifications)",
+      "url": "https://www.kns.com/software/",
+      "scope": "Manufacturer model dimensions, travel and configuration evidence; not an as-built measurement. Licensed reading copy unavailable; specific manual availability via portal unverified."
     },
     {
-      "title": "K&S 4523D operator manual (Semi Auto sequence and Manual Z)",
-      "url": "https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf#page=97",
-      "scope": "Primary sequence and control mapping."
+      "title": "Manufacturer access portal · K&S 4523D manual (Semi Auto and Manual Z)",
+      "url": "https://www.kns.com/software/",
+      "scope": "Primary sequence and control mapping. Licensed reading copy unavailable; specific manual availability via portal unverified."
     },
     {
       "title": "KTH installed 4523D",
