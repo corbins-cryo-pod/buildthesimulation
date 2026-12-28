@@ -13,6 +13,29 @@ ROW=[9.26,2.0217,.34,.35,-0.11920999999999982,1.4300000000000002,.9]; SOURCE='50
 OEM='https://www.kns.com/software/'; KTH='https://www.nanophys.kth.se/nanolab/bonder/bonder.html'
 VIEW={'width':1100,'height':800}
 def finite(x):return type(x) in (int,float) and math.isfinite(x)
+def look_candidates(rect,view,dx):
+    # Lower field geometry only; actual DOM hit-testing is still mandatory.
+    if not isinstance(rect,list) or len(rect)!=4 or not all(finite(x) for x in rect) or min(rect[2:])<=0 or not isinstance(view,list) or len(view)!=2 or not all(type(x) is int and x>0 for x in view) or type(dx) is not int or not 2<=abs(dx)<450:return []
+    x,y,w,h=rect;out=[]
+    for fy in (.93,.89,.85,.81):
+      for fx in (.72,.66,.82,.58,.9):
+        a=[x+w*fx,y+h*fy];b=[a[0]+dx,a[1]];mid=[(a[0]+b[0])/2,a[1]]
+        if all(max(x+15,15)<q[0]<min(x+w-15,view[0]-15) and max(y+15,15)<q[1]<min(y+h-15,view[1]-15) for q in (a,mid,b)):out.append([a,mid,b])
+    return out
+def intended_look_events(events,start,end):
+    downs=[(i,e) for i,e in enumerate(events) if e.get('type')=='pointerdown']
+    ups=[(i,e) for i,e in enumerate(events) if e.get('type')=='pointerup']
+    if len(downs)!=1 or len(ups)!=1 or downs[0][0]>=ups[0][0]:return False
+    i,a=downs[0];j,b=ups[0]
+    def point(e,p):return all(finite(e.get(k)) and abs(e[k]-v)<=2 for k,v in zip(('x','y'),p))
+    if not all(e.get('trusted') is True and e.get('canvas') is True and e.get('button')==0 and e.get('primary') is True for e in (a,b)) or type(a.get('pointerId')) is not int or a['pointerId']!=b.get('pointerId') or not point(a,start) or not point(b,end):return False
+    moves=[e for e in events[i+1:j] if e.get('type')=='pointermove']
+    return len(moves)==1 and moves[0].get('trusted') is True and moves[0].get('canvas') is True and moves[0].get('primary') is True and moves[0].get('pointerId')==a['pointerId'] and moves[0].get('buttons')==1 and point(moves[0],end)
+def camera_yaw(w):
+    return math.atan2(w[8],w[10])
+def camera_yaw_delta(before,after):
+    yw=camera_yaw(after)-camera_yaw(before)
+    return math.atan2(math.sin(yw),math.cos(yw))
 def diagnostics_clear(result):
     return isinstance(result,dict) and isinstance(result.get('errors'),list) and isinstance(result.get('warnings'),list) and result['errors']==[] and result['warnings']==[]
 def project(p,w,m):
@@ -67,13 +90,34 @@ def pure():
     diag={'errors':[],'warnings':[]};assert diagnostics_clear(diag)
     diag['warnings'].append({'console':'late warning'});assert not diagnostics_clear(diag)
     for bad in ({'errors':[]},{'errors':[],'warnings':None},{'errors':[{}],'warnings':[]},{'errors':[],'warnings':[{}]}):assert not diagnostics_clear(bad)
-    print('Pure authored projection/crop, strict hypothetical receipt and warning checks passed (no render).')
+    # Actual failed artifact geometry; lower candidates avoid the known
+    # toolbar band but require live DOM hit-tests before any real movement.
+    candidates=look_candidates([26,117.484375,1033,566],[1100,800],-147)
+    assert candidates and all(p[1]>198 for path in candidates for p in path)
+    assert look_candidates([26,117.484375,80,566],[1100,800],-147)==[]
+    assert look_candidates([26,117.484375,1033,566],[1100,800],True)==[]
+    start,_,end=candidates[0]
+    ev=[{'type':'pointerdown','trusted':True,'canvas':True,'button':0,'primary':True,'pointerId':7,'x':start[0],'y':start[1]},
+        {'type':'pointermove','trusted':True,'canvas':True,'buttons':1,'primary':True,'pointerId':7,'x':end[0],'y':end[1]},
+        {'type':'pointerup','trusted':True,'canvas':True,'button':0,'primary':True,'pointerId':7,'x':end[0],'y':end[1]}]
+    assert intended_look_events(ev,start,end)
+    for i,k,val in ((0,'canvas',False),(1,'buttons',0),(1,'trusted',False),(2,'pointerId',8),(2,'x',end[0]+8)):
+      bad=deepcopy(ev);bad[i][k]=val;assert not intended_look_events(bad,start,end)
+    assert not intended_look_events([ev[0],ev[2]],start,end)
+    assert not intended_look_events([ev[0],ev[1],ev[1],ev[2]],start,end)
+    # Runtime-shaped cameraWorld matrices, including the signed wrap.
+    def view_yaw(a):return [math.cos(a),0,-math.sin(a),0,0,1,0,0,math.sin(a),0,math.cos(a),0,8.5,1.7,2.4,1]
+    before=view_yaw(.7);after=view_yaw(.7+.441)
+    assert abs(camera_yaw(before)-.7)<1e-12 and abs(camera_yaw_delta(before,after)-.441)<1e-12
+    assert abs(camera_yaw_delta(view_yaw(3.1),view_yaw(-3.0))-(2*math.pi-6.1))<1e-12
+    assert abs(camera_yaw_delta(view_yaw(-3.1),view_yaw(3.0))+(2*math.pi-6.1))<1e-12
+    print('Pure authored projection/crop, strict receipt, diagnostics and bounded ordinary-look checks passed (no render).')
 INIT=r"""(()=>{
  const writes=[],events=[],loss=[];let c0=null,g0=null;
  for(const kind of ['setItem','removeItem','clear']){
   const original=Storage.prototype[kind];Storage.prototype[kind]=function(...a){const x=Reflect.apply(original,this,a);if(this===localStorage)writes.push({kind,key:kind==='clear'?null:String(a[0]),time:performance.now()});return x;};
  }
- for(const type of ['pointerdown','pointerup','click','keydown'])window.addEventListener(type,e=>events.push({type,trusted:e.isTrusted,canvas:e.target?.matches?.('.palace-stage > canvas')===true,route:e.target?.closest?.('[data-route]')?.dataset.route??null,tag:e.target?.tagName??null,label:e.target?.closest?.('button')?.getAttribute('aria-label')??e.target?.closest?.('button')?.textContent?.trim()??null,button:e.button??null,x:e.clientX??null,y:e.clientY??null,code:e.code??null,time:performance.now()}),true);
+ for(const type of ['pointerdown','pointermove','pointerup','click','keydown'])window.addEventListener(type,e=>events.push({type,trusted:e.isTrusted,canvas:e.target?.matches?.('.palace-stage > canvas')===true,route:e.target?.closest?.('[data-route]')?.dataset.route??null,tag:e.target?.tagName??null,label:e.target?.closest?.('button')?.getAttribute('aria-label')??e.target?.closest?.('button')?.textContent?.trim()??null,button:e.button??null,buttons:e.buttons??null,pointerId:e.pointerId??null,primary:e.isPrimary??null,x:e.clientX??null,y:e.clientY??null,code:e.code??null,time:performance.now()}),true);
  document.addEventListener('webglcontextlost',e=>{if(e.target?.matches?.('.palace-stage > canvas'))loss.push({trusted:e.isTrusted,time:performance.now()});},true);
  globalThis.activeReferenceEvidenceRead=()=>{
   const root=document.querySelector('[data-wedge-reference-audit]'),c=document.querySelector('.palace-stage > canvas');
@@ -174,10 +218,33 @@ def run(a):
         v=status()['view'];assert v and status()['outerEligible'];w=v['cameraWorld'];t=matrix(ROW)[12:15];eye=w[12:15]
         delta=math.atan2(math.sin(math.atan2(eye[0]-t[0],eye[2]-t[2])-math.atan2(w[8],w[10])),math.cos(math.atan2(eye[0]-t[0],eye[2]-t[2])-math.atan2(w[8],w[10])))
         dx=round(-delta*.55/.003)
+        expected=None
         if abs(dx)>=2:
-          r=seeded['rect'];start=(r[0]+r[2]*.72,r[1]+r[3]*.09);end=(start[0]+dx,start[1]);assert r[0]+15<end[0]<r[0]+r[2]-15 and abs(dx)<450
-          act('one ordinary deliberate look',lambda:(p.mouse.move(*start),p.mouse.down(),p.mouse.move(*end,steps=12),p.mouse.up()),lambda e:trusted_canvas(e,'pointerdown',start) and trusted_canvas(e,'pointerup',end))
-        oriented=wait('actual current source tag + QA outer readiness',lambda s:ready(s) and audit(s).get('sourceTagView',{}).get('visible')==9 and status()['outerEligible'])
+          prelook=healthy(read());paths=look_candidates(prelook['rect'],prelook['view'],dx);assert paths
+          # Live exact canvas and current DOM ownership of both endpoints
+          # and path midpoint, before issuing any genuine pointer action.
+          plan=p.evaluate("""a=>{const c=document.querySelector('.palace-stage > canvas'),r=c?.getBoundingClientRect(),actual=r?[r.left,r.top,r.width,r.height]:null;
+           if(!c?.isConnected||!actual||actual.some((v,i)=>v!==a.rect[i]))return null;
+           const overlays=[...document.querySelectorAll('.culture-strip,.palace-workflow-panel')].filter(e=>!e.hidden).map(e=>{const q=e.getBoundingClientRect();return [q.left,q.top,q.width,q.height]});
+           const sampled=a.paths.map(path=>({path,hits:path.map(([x,y])=>{const hit=document.elementFromPoint(x,y);return {canvas:hit===c,tag:hit?.tagName??null,route:hit?.closest?.('[data-route]')?.dataset.route??null};})}));
+           const selected=sampled.find(q=>q.hits.every(h=>h.canvas===true));return {rect:actual,overlays,sampled,selected:selected??null};}""",{'rect':prelook['rect'],'paths':paths})
+          result['lookPlan']=plan;save();assert plan and plan['selected'],'No actual unobstructed DOM canvas path; look not attempted'
+          start,_,end=plan['selected']['path'];assert all(h['canvas'] is True for h in plan['selected']['hits'])
+          act('one ordinary deliberate look',lambda:(p.mouse.move(*start),p.mouse.down(),p.mouse.move(*end,steps=1),p.mouse.up()),lambda e:intended_look_events(e,start,end))
+          actual_events=result['actions'][-1]['events'];down=next(e for e in actual_events if e['type']=='pointerdown');up=next(e for e in actual_events if e['type']=='pointerup')
+          expected=-.003*(up['x']-down['x']);result['lookMotion']={'expectedYawDeltaRad':expected,'before':v,'after':None};save()
+          assert healthy(read())['raw']==raw
+        def actual_look_state():
+          current=status();observed=current['view']
+          if expected is None:return current['outerEligible']
+          if not observed:return False
+          actual=camera_yaw_delta(w,observed['cameraWorld'])
+          result['lookMotion'].update(actualYawDeltaRad=actual,after=observed)
+          return current['outerEligible'] and abs(actual-expected)<1e-8 and all(abs(observed['cameraWorld'][i]-w[i])<1e-8 for i in (12,13,14))
+        # Same original bounded readiness wait, no new motion, retry or
+        # timeout; wait for the actual ordinary rendered camera update.
+        oriented=wait('actual current source tag + exact ordinary look + QA outer readiness',lambda s:ready(s) and audit(s).get('sourceTagView',{}).get('visible')==9 and actual_look_state())
+        save()
         assert oriented['raw']==raw and audit(oriented).get('controls',{}).get('power');v=status()['view'];assert box(corners(matrix(ROW),.50,.50*1240/1800,v['cameraWorld'],v['cameraProjection']),oriented['rect'],oriented['view'])
         def locks():return p.evaluate("async()=>{const q=await navigator.locks.query();return q.held.filter(x=>x.name==='bts.instrument.08-02.session.v2');}")
         lease=locks();assert len(lease)==1 and lease[0]['mode']=='exclusive'
