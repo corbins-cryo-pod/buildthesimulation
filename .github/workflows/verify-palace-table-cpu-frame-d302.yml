@@ -12,6 +12,7 @@ on:
       - 'src/lib/crystal-palace/palace-submitted-frame-qa.js'
       - 'src/lib/crystal-palace/palace-vr.js'
       - 'tests/palace-native-render-frame-observation.test.mjs'
+      - 'tests/palace-table-initial-driver-seed.test.mjs'
       - 'scripts/equipment-models/08-02/test-palace-submitted-frame.py'
       - '.github/workflows/verify-palace-table-cpu-frame-d302.yml'
 permissions:
@@ -51,8 +52,8 @@ jobs:
         run: |
           set -euo pipefail
           node -e "if(require('./node_modules/three/package.json').version!=='0.182.0')throw Error('Unexpected Three version')"
-          sha256sum src/lib/crystal-palace/native-render-frame-observation.js src/lib/crystal-palace/table-model.js src/lib/crystal-palace/palace-finishes.js src/lib/crystal-palace/palace-probes.js src/lib/crystal-palace/palace-lamps.js src/lib/crystal-palace/floor-lighting.js src/lib/crystal-palace/palace-table-cpu-frame-diagnostic.js src/lib/crystal-palace/palace-submitted-frame-qa.js src/lib/crystal-palace/palace-vr.js tests/palace-native-render-frame-observation.test.mjs scripts/equipment-models/08-02/test-palace-submitted-frame.py | tee "$BTS_QA_OUT/source-sha256.txt"
-          node --test tests/palace-native-render-frame-observation.test.mjs 2>&1 | tee "$BTS_QA_OUT/fixture-tests.log"
+          sha256sum src/lib/crystal-palace/native-render-frame-observation.js src/lib/crystal-palace/table-model.js src/lib/crystal-palace/palace-finishes.js src/lib/crystal-palace/palace-probes.js src/lib/crystal-palace/palace-lamps.js src/lib/crystal-palace/floor-lighting.js src/lib/crystal-palace/palace-table-cpu-frame-diagnostic.js src/lib/crystal-palace/palace-submitted-frame-qa.js src/lib/crystal-palace/palace-vr.js tests/palace-native-render-frame-observation.test.mjs tests/palace-table-initial-driver-seed.test.mjs scripts/equipment-models/08-02/test-palace-submitted-frame.py | tee "$BTS_QA_OUT/source-sha256.txt"
+          node --test tests/palace-native-render-frame-observation.test.mjs tests/palace-table-initial-driver-seed.test.mjs tests/crystal-palace-approved-layout.test.mjs 2>&1 | tee "$BTS_QA_OUT/fixture-tests.log"
           python scripts/equipment-models/08-02/test-palace-submitted-frame.py --pure --table-diagnostic 2>&1 | tee "$BTS_QA_OUT/browser-pure-predicates.log"
       - run: npm run build --ignore-scripts
       - name: Bundle exact IWER 2.9.0 stereo emulator

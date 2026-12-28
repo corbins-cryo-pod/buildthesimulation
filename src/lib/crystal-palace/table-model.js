@@ -647,6 +647,10 @@ export function createTableModel(layout) {
   }
   tableFinishOwners.set(group,Object.freeze({observe:observeFinish,capture:captureFinishSources,
     captured:(mesh,material,receipt,compile,key)=>observeFinish(mesh,material,{receipt,compile,key})}));
+  // The initial rows above already use these exact authored world matrices.
+  // Start the motion comparison from that state, not identity; an actual
+  // subsequent drawer/lamp/parent movement still marks its rows normally.
+  for(const {object,last} of moving) last.copy(object.matrixWorld);
   // Actual articulated lamp heads are the sources of the world-space task field.
   const lampPositions=heads.map((head,i)=>({id:'bench-lamp-'+i,x:0,y:0,z:0,dx:0,dy:-1,dz:0,power:3.4,range:2.8,angle:.93,penumbra:.64}));
   const origin=new Vector3(),direction=new Vector3();
