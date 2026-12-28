@@ -1,6 +1,7 @@
 // A single geometric source: the exact 2026-11-27 source-backed GLB.
 // Keep the released self-contained historical page byte-for-byte intact.
 // Read the embedded bytes as data; never execute or adopt the old page.
+import {disposeOwnedGraph} from './startup-resources.mjs';
 export const MODEL_SHA256='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c';
 export const MODEL_BYTES=2761576;
 export const MODEL_SOURCE='/equipment-prototypes/08-02/';
@@ -32,6 +33,6 @@ export async function detailedModel(loader,{fetchAsset=globalThis.fetch}={}){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
  if(hash!==MODEL_SHA256)throw Error('Detailed model checksum changed; no fallback model is permitted.');
  const scene=(await loader.parseAsync(bytes.buffer,MODEL_SOURCE)).scene;
- for(const name of named)requiredSourceNode(scene,name);
- return scene;
+ try{for(const name of named)requiredSourceNode(scene,name);return scene;}
+ catch(error){try{disposeOwnedGraph(scene);}catch(cleanup){error.assetDisposal=cleanup.message;}throw error;}
 }

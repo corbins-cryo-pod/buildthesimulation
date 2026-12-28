@@ -388,7 +388,11 @@ with sync_playwright() as w:
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
   assert download(page,'export')==original
   click(page,'load-example');assert 'remove the coupon' in page.locator('#status').inner_text().lower()
-  click(page,'mount');ready(page);click(page,'load-example');ready(page)
+  click(page,'mount');ready(page)
+  unmounted_station_raw=page.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")
+  unmounted_session=download(page,'run-export')
+  assert not unmounted_session['setup']['mounted'] and unmounted_session['revision']==1
+  click(page,'load-example');ready(page)
   assert page.evaluate('wedgeAudit().accepted===0')
   assert page.evaluate('wedgeAudit().programMemory.count===1&&wedgeAudit().programMemory.revision===1&&wedgeAudit().program.config.wires[0].channels[0].powerHundredth===1')
   assert page.locator('#archives option').count()==1
@@ -624,6 +628,82 @@ with sync_playwright() as w:
    assert px.evaluate("wedgeAudit().scene.render.finalPainted&&wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
    print('Storage unavailable detailed inspection:',reason,flush=True);px.close()
   checks.append('Actual Chromium throwing localStorage getter and getItem preserve detailed neutral inspection, unavailable bank/no fictitious slots, frozen controls and explicit portable unsaved example export')
+  # Startup failure is distinct from actual context loss in a running
+  # instrument. Source retrieval genuinely responds 503 in this controlled
+  # browser route; no substitute or partial renderer may stand in for it.
+  fc=browser.new_context(viewport={'width':1080,'height':900},accept_downloads=True)
+  pf=watch(fc.new_page(),errs);requests=[]
+  pf.add_init_script("localStorage.setItem('bts.instrument.08-02.session.v2',"+json.dumps(unmounted_station_raw)+");")
+  # Hold the actual source fetch until the existing UI controls are wired.
+  # Because this accepted specimen is UNSEATED, its handoff would normally
+  # be legal after initialization. Delayed refusal is not the mount guard.
+  pf.route('**/equipment-prototypes/08-02/',lambda route:requests.append(route))
+  pf.goto(URL,wait_until='domcontentloaded')
+  pf.wait_for_function("typeof document.getElementById('load-example').onclick==='function'&&!window.wedgeAudit")
+  for _ in range(100):
+   if requests:break
+   pf.wait_for_timeout(50)
+  assert len(requests)==1 and pf.locator('#scene canvas').count()==0
+  click(pf,'load-example')
+  assert 'wait for the checked detailed instrument model' in pf.locator('#status').inner_text().lower()
+  pre_import=json.loads((ROOT/'public/equipment-prototypes/08-02/current/example-pad-map.json').read_text());pre_import['sampleId']='pre-ready-handoff-refused'
+  pf.locator('#import').set_input_files({'name':'pre-ready-handoff.json','mimeType':'application/json','buffer':json.dumps(pre_import).encode()})
+  pf.wait_for_function("document.getElementById('import').value===''")
+  assert 'wait for the checked detailed instrument model' in pf.locator('#status').inner_text().lower()
+  assert pf.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==unmounted_station_raw
+  assert pf.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('bts.instrument.08-02.session.v2.archive.')).length===0")
+  assert download(pf,'export')==original and download(pf,'run-export')==unmounted_session
+  requests[0].fulfill(status=503,content_type='text/plain',body='controlled unavailable source')
+  def startup_failed(p,match):
+   p.wait_for_function("m=>!!window.wedgeAudit&&wedgeAudit().startupFailure?.includes(m)&&wedgeAudit().storageBlocked&&!wedgeAudit().leaseOwner&&wedgeAudit().scene===null",arg=match,timeout=45000)
+   assert p.locator('#scene canvas').count()==0 and p.locator('#vr').is_disabled() and p.locator('[data-view=front]').is_disabled()
+   assert not p.evaluate('wedgeAudit().graphicsLost') and p.evaluate('wedgeAudit().startupCleanup.length===0')
+   assert 'machine view unavailable' in p.locator('#loading').inner_text().lower()
+  startup_failed(pf,'Detailed original asset unavailable (503)')
+  assert len(requests)==1 and pf.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==unmounted_station_raw
+  assert pf.evaluate("wedgeAudit().revision===1&&wedgeAudit().programMemory.revision===1&&!wedgeAudit().unsavedInspection")
+  assert download(pf,'export')==original and download(pf,'run-export')==unmounted_session
+  click(pf,'power');assert pf.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==unmounted_station_raw
+  pf.screenshot(path=OUT/'startup-source-failure.png')
+  # The original failed page stays open. It does not own the lifetime lock.
+  fresh=watch(fc.new_page(),errs);fresh.goto(URL);ready(fresh,'reset')
+  assert fresh.evaluate("wedgeAudit().leaseOwner&&!wedgeAudit().startupFailure&&wedgeAudit().revision===1&&wedgeAudit().programMemory.revision===1")
+  assert download(fresh,'export')==original
+  action(fresh,'power','reset');assert fresh.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")!=unmounted_station_raw
+  assert pf.evaluate("wedgeAudit().storageBlocked&&!wedgeAudit().leaseOwner&&wedgeAudit().revision===1")
+  print('Actual source-startup failure and successor:',json.dumps({'requests':[r.request.url for r in requests],'preReadyBytesRetained':True,'failedLease':pf.evaluate('wedgeAudit().leaseOwner'),'successorLease':fresh.evaluate('wedgeAudit().leaseOwner'),'retainedRevision':pf.evaluate('wedgeAudit().revision')}),flush=True)
+  fc.close()
+  # A late real browser dependency failure after renderer/rig/canvas were
+  # actually created must dispose rather than strand that context. The
+  # injected ResizeObserver constructor fails explicitly after capturing
+  # the real canvas/context, not a synthetic contextlost event.
+  late=browser.new_context(viewport={'width':1080,'height':900},accept_downloads=True)
+  plf=watch(late.new_page(),errs)
+  plf.add_init_script("""Object.defineProperty(window,'ResizeObserver',{configurable:true,value:class{constructor(){const canvas=document.querySelector('#scene canvas'),gl=canvas?.getContext('webgl2');window.startupResourceProof={canvas,gl,initiallyLive:!!gl&&!gl.isContextLost()};throw new DOMException('Controlled viewport observer unavailable','NotSupportedError');}}})""")
+  plf.goto(URL);startup_failed(plf,'Controlled viewport observer unavailable')
+  plf.wait_for_function('window.startupResourceProof?.initiallyLive&&window.startupResourceProof.gl.isContextLost()&&!window.startupResourceProof.canvas.isConnected')
+  assert plf.evaluate("wedgeAudit().unsavedInspection&&wedgeAudit().revision===0&&localStorage.getItem('bts.instrument.08-02.session.v2')===null")
+  assert 'unsaved neutral example' in plf.locator('#sample').inner_text().lower()
+  unsaved=download(plf,'run-export');assert unsaved['revision']==0 and unsaved['setup']['power'] is False
+  click(plf,'power');assert download(plf,'run-export')==unsaved
+  plf.screenshot(path=OUT/'startup-late-failure.png')
+  fresh=watch(late.new_page(),errs);fresh.goto(URL);ready(fresh,'reset');assert fresh.evaluate('wedgeAudit().leaseOwner')
+  print('Actual late-startup disposal:',json.dumps(plf.evaluate("()=>({initiallyLive:startupResourceProof.initiallyLive,contextLost:startupResourceProof.gl.isContextLost(),canvasDetached:!startupResourceProof.canvas.isConnected,cleanup:wedgeAudit().startupCleanup,lease:wedgeAudit().leaseOwner})")),flush=True)
+  late.close()
+  # An incompatible raw stored specimen remains byte-exact, even when
+  # detailed source initialization itself is also unavailable.
+  rawfail=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
+  rawbytes='malformed startup-only historical bytes\n'
+  rawfail.add_init_script("localStorage.setItem('bts.instrument.08-02.session.v2',"+json.dumps(rawbytes)+");")
+  rawfail.route('**/equipment-prototypes/08-02/',lambda route:route.fulfill(status=503,content_type='text/plain',body='controlled unavailable source'))
+  rawfail.goto(URL);startup_failed(rawfail,'Detailed original asset unavailable (503)')
+  assert rawfail.evaluate("wedgeAudit().recoveryBlocked&&wedgeAudit().sampleId===null&&wedgeAudit().programMemory===null")
+  assert rawfail.locator('#run-export').is_disabled() and rawfail.locator('#raw-recovery-export').is_visible()
+  with rawfail.expect_download() as recovered_raw:click(rawfail,'raw-recovery-export')
+  assert Path(recovered_raw.value.path()).read_bytes()==rawbytes.encode('utf-8')
+  assert rawfail.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==rawbytes
+  rawfail.close()
+  checks.append('Delayed real source fetch refuses pre-ready new specimen/import on an otherwise unseated accepted workpiece, then controlled HTTP503 preserves exact bytes, no archive and verified export, freezes and releases editor for live same-origin successor; late viewport initialization failure retires actual allocated WebGL context/canvas with explicit unsaved example export; malformed historical retained raw exact recovery remains available, distinct from running-context loss')
   # Fixture was produced by 3fa226f's prior v2 replay implementation.
   # It records a descent that new conservative physical verification must
   # refuse, but original durable custody must remain accessible byte-for-byte.
@@ -668,4 +748,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png','startup-source-failure.png','startup-late-failure.png']]},indent=2))

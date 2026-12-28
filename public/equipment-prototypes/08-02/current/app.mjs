@@ -17,9 +17,10 @@ const journal=createSessionStore(storage,STORAGE_KEY,lease.held);
 // owned. Keep the neutral example and its explicit portable export available.
 if(journal.programUnavailable&&!journal.recoveryBlocked)lease.release();
 let session=journal.initial,s=session.device,g,notice=journal.notice||lease.notice||'Power on, then seat the example coupon.',ok=!journal.notice&&!lease.notice,optionKey='';
-let storageBlocked=!!journal.notice||!lease.held(),graphicsLost=false;
+let storageBlocked=!!journal.notice||!lease.held(),graphicsLost=false,startupFailure=null,startupCleanup=[];
 let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
 const profile=$('profile');
+const unsavedInspection=()=>!journal.recoveryBlocked&&(journal.programUnavailable||!!startupFailure&&!journal.hasSavedRun());
 function rawFile(name,raw){
  const out=encodeRawRecovery(name,raw);
  const href=URL.createObjectURL(new Blob([out.bytes],{type:out.type}));
@@ -84,7 +85,7 @@ function paint(){
  $('program-bank-export').disabled=journal.programUnavailable;$('program-bank-preview').disabled=journal.programUnavailable;
  $('power').setAttribute('aria-pressed',String(s.power));$('mount').setAttribute('aria-pressed',String(s.mounted));
  $('mount').textContent=s.mounted?'Remove coupon':'Seat coupon';
- $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':journal.programUnavailable?'Browser storage unavailable. Unsaved neutral example inspection only; portable example export available.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
+ $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':unsavedInspection()?(journal.programUnavailable?'Browser storage unavailable. ':'Detailed machine startup failed. ')+'Unsaved neutral example inspection only; portable example export available.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
  $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad',manualApproach1:'Manual Z · first progressive descent',manualApproach2:'Manual Z · second progressive descent',manualContact1:'Manual Z · first contact held; back off to loop',manualContact2:'Manual Z · accepted second contact held; back off to reset'}[s.phase];
  if(toolLiftedOf(s))$('phase').textContent='Manual Tool Lifter · head protected';
  $('semi').textContent=toolLiftedOf(s)?'Lower Tool Lifter before bonding':panelOf(s).mode==='manual'?'Semi Auto disabled in MANUAL mode':s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
@@ -117,6 +118,7 @@ function paint(){
  paintProfile();g?.sync(s,$('phase').textContent);
 }
 function act(a){
+ if(startupFailure){notice='Detailed machine startup failed. This page is read-only; export this retained snapshot or reload for a fresh instrument/editor.';ok=false;paint();return false;}
  // WebGL loss is observable synchronously before the native loss event or
  // next animation frame. Every non-cancellation mutation preflights the
  // actual context. The loss handler may still durably cancel its own hold.
@@ -147,7 +149,16 @@ function refreshArchive(){const e=$('archives'),rows=journal.archives();
  e.replaceChildren(...rows.map((r,i)=>new Option(r.sampleId!==null&&r.revision!==null?r.sampleId+' · r'+r.revision:'Unidentified historical archive '+(i+1)+' · raw recovery',r.id)));
  checkSelectedArchive();
 }
-function replace(next){if(g&&!g.checkGraphicsAvailable())return false;if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+function replacementReady(){
+ if(startupFailure){notice='Detailed machine startup failed. Export this retained snapshot or reload before changing specimens.';ok=false;paint();return false;}
+ if(!g){notice='Wait for the checked detailed instrument model before changing specimens.';ok=false;paint();return false;}
+ if(!g.checkGraphicsAvailable())return false;
+ if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+ return true;
+}
+function replace(next){
+ // Recheck after asynchronous import parsing, as well as at acquisition.
+ if(!replacementReady())return false;
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){
   session=r.session??next;s=session.device;persistence='Saved in this browser.';
@@ -160,7 +171,7 @@ function replace(next){if(g&&!g.checkGraphicsAvailable())return false;if(storage
  }
  paint();return r.ok&&ok;
 }
-B('load-example',()=>replace(adoptWorkingProgram(session,createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)}))));
+B('load-example',()=>{if(replacementReady())replace(adoptWorkingProgram(session,createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)})));});
 for(const [i,k] of ['aim-a','aim-b'].entries())B(k,()=>act({type:'aim',index:i}));
 B('semi',()=>act({type:s.phase.startsWith('search')?'release':'press'}));
 B('manual-start',()=>g?.accessibleManualStart());
@@ -175,6 +186,7 @@ $('apex').onchange=e=>act({type:'height',value:e.target.valueAsNumber});
 for(const k of ['from','to'])$(k).onchange=()=>act({type:'ids',from:$('from').value,to:$('to').value});
 $('example-link').onclick=e=>{e.preventDefault();file('example-pad-map.json',createExample());};
 $('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;
+ if(!replacementReady()){e.target.value='';return;}
  try{if(f.size>6_000_000)throw Error('Workpiece JSON must be below 6 MB.');
   const q=JSON.parse(await f.text());if(q.schema===SESSION_SCHEMA)replace(restoreSession(q));else replace(adoptWorkingProgram(session,createSession(q)));}
  catch(e){notice='Pad map not loaded: '+e.message;ok=false;paint();}finally{e.target.value='';}
@@ -229,6 +241,31 @@ function freezeAfterGraphicsLoss(){
  persistence='Graphics and input frozen; inspection/export of the retained workpiece remains available. No automatic re-arm.';
  paint();
 }
+// A failed startup is not the loss of an already running machine. It
+// never substitutes a simplified model, and must not strand the station
+// lock while the owner inspects or downloads retained bytes.
+const audit=()=>({leaseOwner:lease.held(),storageBlocked,graphicsLost,startupFailure,startupCleanup:[...startupCleanup],phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},program:programScreen(s,panelOf(s)),programMemory:journal.programInfo(programScreen(s,panelOf(s)).slot),programMemoryUnavailable:journal.programUnavailable,unsavedInspection:unsavedInspection(),pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g?.audit()??null});
+function freezeAfterStartupFailure(error){
+ if(startupFailure)return;
+ startupFailure=error?.message??String(error);
+ const failedScene=g;g=null;
+ if(s.phase!=='reset'){
+  if(lease.held()&&!storageBlocked){const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);session=r.session;s=session.device;}
+  else{session=abortForStorage(session,performance.now());s=session.device;}
+ }
+ lease.release();storageBlocked=true;ok=false;
+ startupCleanup=[...(error?.startupCleanup??[])];
+ if(error?.assetDisposal)startupCleanup.push({resource:'unvalidated source',message:error.assetDisposal});
+ if(failedScene)try{startupCleanup.push(...(failedScene.dispose?.()??[]));}catch(e){startupCleanup.push({resource:'initialized scene',message:e.message});}
+ let loading=$('loading');if(!loading){loading=document.createElement('p');loading.id='loading';$('scene').append(loading);}
+ loading.textContent='Machine view unavailable: '+startupFailure;
+ notice='Detailed machine startup failed. Editor lease released; no substitute instrument or new accepted link. '+(journal.recoveryBlocked?'Download the exact retained raw save.':journal.hasSavedRun()?'Retained workpiece inspection/export is available.':'Unsaved neutral example inspection and export are available.')+' Reload for a fresh instrument.';
+ persistence='Input frozen after startup failure. This page no longer owns the instrument editor.';
+ for(const b of document.querySelectorAll('[data-view]'))b.disabled=true;
+ $('practice-panel').disabled=true;$('vr').disabled=true;$('vr').textContent='VR unavailable';
+ for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint'])delete window[name];
+ window.wedgeAudit=audit;paint();
+}
 window.addEventListener('pagehide',()=>{
  if(lease.held()&&!storageBlocked&&s.phase!=='reset'){
   const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);
@@ -249,9 +286,9 @@ paint();
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,graphicsLost,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},program:programScreen(s,panelOf(s)),programMemory:journal.programInfo(programScreen(s,panelOf(s)).slot),programMemoryUnavailable:journal.programUnavailable,unsavedInspection:journal.programUnavailable&&!journal.recoveryBlocked,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=audit;
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));
  }
-}catch(e){$('loading').textContent='Machine view unavailable: '+e.message;}})();
+}catch(e){freezeAfterStartupFailure(e);}})();

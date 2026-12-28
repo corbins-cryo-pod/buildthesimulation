@@ -5,23 +5,34 @@ import {isManualPhase,isManualApproach,grossOffsetOf,opticsOf,pad,activeChannel}
 import {fitPerspective,hasPhysicalCameraInput,cameraInputPolicy,viewportChangeRequiresCancel,capturePointerProjection,pointerProjectionValid,pointerNDC} from './metric-camera.mjs';
 import {studioReflection} from './studio-light.mjs';
 import {createRenderGate} from './render-gate.mjs';
+import {createStartupScope,disposeOwnedGraph} from './startup-resources.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
-const base=mk(0x9a9184),steel=mk(0x595a56);
 const box=(w,h,d,c)=>new T.Mesh(new T.BoxGeometry(w,h,d),c);
 export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
+ const life=createStartupScope(),materials=new Set(),textures=new Set();
+ try{
+ // Fail source retrieval, checksum or model validation before allocating
+ // a renderer, listeners, scene input or any visible canvas.
+ const bts=await detailedModel(new GLTFLoader());
+ life.defer(61,'unattached detailed source',()=>{if(!bts.parent)disposeOwnedGraph(bts);});
  const scene=new T.Scene(),dark=()=>document.documentElement.dataset.theme==='dark',gate=createRenderGate();
+ life.defer(60,'owned standalone graph',()=>disposeOwnedGraph(scene,{materials,textures}));
  let sceneReady=false;
  const invalidate=(tail=0)=>gate.invalidate(performance.now(),tail);
- const floorFinish=mk(dark()?0x302f2d:0xe8dfce);
+ const floorFinish=mk(dark()?0x302f2d:0xe8dfce);materials.add(floorFinish);
  const theme=()=>{const c=dark()?0x302f2d:0xe8dfce;scene.background=new T.Color(c);floorFinish.color.set(c);invalidate();};
- theme();window.addEventListener('bts:themechange',theme);
+ theme();life.listen(window,'bts:themechange',theme);
  const camera=new T.PerspectiveCamera(42,1,.00016,24),scopeCamera=new T.OrthographicCamera();
  let activePreset='threeQuarter',manualCamera=false,fitWitness=null,contactWitness=null,macroReadout='',boardRequested=false,lastViewport=null,resizeCancels=0,rayGeometryCancels=0;
  let seen=null,drag=null,manualInput=null,acquisition=null;
  let scopeActive=false,scopeReadout='',scopeWitnessAt=-Infinity,scopeWitness=null;
  const renderer=new T.WebGLRenderer({antialias:true});
+ life.defer(100,'renderer animation',()=>renderer.setAnimationLoop(null));
+ life.defer(43,'renderer',()=>renderer.dispose());
+ life.defer(42,'graphics context',()=>renderer.forceContextLoss());
+ life.defer(41,'renderer canvas',()=>renderer.domElement.remove());
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.append(renderer.domElement);renderer.domElement.setAttribute('aria-label','Interactive 3D wedge bonder. Hold the right-hand Semi Auto control.');
@@ -33,32 +44,32 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   finally{try{onGraphicsLost();}finally{renderer.setAnimationLoop(null);if(sceneReady&&activeSession)activeSession.end().catch(()=>{});}}
   return true;
  }
- renderer.domElement.addEventListener('webglcontextlost',handleGraphicsLoss);
- function checkGraphicsAvailable(){if(gate.lost)return false;if(renderer.getContext().isContextLost()){handleGraphicsLoss();return false;}return true;}
- const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1.14,0);
+ life.listen(renderer.domElement,'webglcontextlost',handleGraphicsLoss);
+ function checkGraphicsAvailable(){if(life.closed||gate.lost)return false;if(renderer.getContext().isContextLost()){handleGraphicsLoss();return false;}return true;}
+ const orbit=new OrbitControls(camera,renderer.domElement);life.defer(80,'orbit input',()=>orbit.dispose());orbit.enableDamping=true;orbit.target.set(0,1.14,0);
  orbit.addEventListener('start',()=>{manualCamera=true;invalidate();});
  orbit.addEventListener('change',()=>invalidate());
- const environment=studioReflection(T,renderer);scene.environment=environment.texture;scene.environmentIntensity=.72;
+ const environment=studioReflection(T,renderer);life.defer(50,'studio reflection',()=>environment.dispose());scene.environment=environment.texture;scene.environmentIntensity=.72;
  scene.add(new T.HemisphereLight(0xfff8e9,0x918d84,.70));
  const key=new T.DirectionalLight(0xfff3dd,2.05);key.position.set(-1.4,2.6,1.7);key.target.position.set(0,1.13,0);scene.add(key,key.target);key.castShadow=true;
  key.shadow.camera.left=-1.2;key.shadow.camera.right=1.2;key.shadow.camera.top=1.2;key.shadow.camera.bottom=-1.2;key.shadow.camera.near=.25;key.shadow.camera.far=5.5;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00008;key.shadow.normalBias=.0004;
  for(const [p,n,c] of [[[1.9,2.2,.9],.73,0xf1f6ff],[[.15,2.5,-1.7],.82,0xfffaf0]]){const l=new T.DirectionalLight(c,n);l.position.set(...p);l.target.position.set(0,1.13,0);scene.add(l,l.target);}
+ const base=mk(0x9a9184),steel=mk(0x595a56);materials.add(base);materials.add(steel);
  const bench=box(1.45,.06,.97,base);bench.position.y=.87;bench.receiveShadow=true;bench.castShadow=true;scene.add(bench);
  for(const x of [-.65,.65])for(const z of [-.36,.36]){const leg=box(.05,.86,.05,steel);leg.position.set(x,.43,z);leg.castShadow=true;leg.receiveShadow=true;scene.add(leg);}
  const floor=box(12,.04,12,floorFinish);floor.position.y=-.022;floor.receiveShadow=true;scene.add(floor);
- const bts=await detailedModel(new GLTFLoader());
  bts.position.set(0,.90,0);scene.add(bts);
  let readProgramMemory=()=>null;
- const machine=createNativeRig(T,bts,{programMemory:s=>readProgramMemory(s)}),{mechanism,hitArea}=machine;
+ const machine=createNativeRig(T,bts,{programMemory:s=>readProgramMemory(s)}),{mechanism,hitArea}=machine;life.defer(70,'native donor rig',()=>machine.dispose());
  bts.traverse(o=>{if(o.isMesh&&o.material?.visible!==false){o.castShadow=true;o.receiveShadow=true;}});
  
  const {stage,tip,semi,mouse,jaw,power}=machine.parts;
  const panelHandles=[];
- const plan=new T.CanvasTexture(profile);plan.colorSpace=T.SRGBColorSpace;
+ const plan=new T.CanvasTexture(profile);textures.add(plan);plan.colorSpace=T.SRGBColorSpace;
  const plateWriters=[];
  function plate(text,w,h,parent,x,y,z){
   const a=document.createElement('canvas');a.width=480;a.height=112;const g=a.getContext('2d');
-  const t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;
+  const t=new T.CanvasTexture(a);textures.add(t);t.colorSpace=T.SRGBColorSpace;
   const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,side:T.FrontSide,toneMapped:false}));o.position.set(x,y,z);parent.add(o);
   let last=text;
   const write=value=>{last=value;const mode=dark();g.fillStyle=mode?'#262523':'#f5f1e6';g.fillRect(0,0,480,112);g.strokeStyle=mode?'#d5c4a5':'#292720';g.lineWidth=4;g.strokeRect(3,3,474,106);g.fillStyle=mode?'#eee5d5':'#111111';g.font='700 34px Twentieth Century, TeX Gyre Schola, Arial';g.textBaseline='middle';g.textAlign='center';g.fillText(last,240,56,452);t.needsUpdate=true;invalidate();};
@@ -77,7 +88,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   ['Check clearance',{type:'trial'}],['120 / 160 µm',{type:'toggleHeight'}],['Rotate coupon +90°',{type:'rotate90'}]
  ];
  controls.forEach(([label,a],i)=>{const [o]=plate(label,.187,.046,board, i%2?.097:-.097,.04-.05*Math.floor(i/2),0);machine.registerAction(o,a);panelHandles.push(o);});
- window.addEventListener('bts:themechange',()=>plateWriters.forEach(write=>write()));document.fonts?.ready.then(()=>plateWriters.forEach(write=>write()));
+ life.listen(window,'bts:themechange',()=>plateWriters.forEach(write=>write()));document.fonts?.ready.then(()=>{if(!life.closed)plateWriters.forEach(write=>write());});
  const ray=new T.Raycaster(),p2=new T.Vector2();
  panelHandles.push(hitArea,power,mouse);
  const exteriorFit={front:[0,0,1],threeQuarter:[.87,.42,1.03],rear:[0,0,-1],side:[1,0,0]};
@@ -140,7 +151,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   lastViewport=[b.width,b.height];if(!(b.width>0&&b.height>0))return;renderer.setSize(b.width,b.height,false);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();updateBoard();
   if(!manualCamera&&!scopeActive&&(exteriorFit[activePreset]||componentFit[activePreset]))view(activePreset);
  };
- new ResizeObserver(resize).observe(host);resize();view('threeQuarter');
+ const viewportObserver=new ResizeObserver(resize);life.defer(85,'viewport observer',()=>viewportObserver.disconnect());viewportObserver.observe(host);resize();view('threeQuarter');
  const pick=()=>machine.pick(ray,[board,bench]);
  function startManual(input){
   if(manualInput||seen!==null)return false;
@@ -213,7 +224,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   return {x:b.left+b.width*(1+p.x)/2,y:b.top+b.height*(1-p.y)/2};
  }
  const pointer=renderer.domElement;
- pointer.addEventListener('pointerdown',e=>{
+ life.listen(pointer,'pointerdown',e=>{
   if(!checkGraphicsAvailable()||physicalHeld()){e.stopImmediatePropagation();return;}
   const a=getDesktopAction(e);if(!a)return;
   const projection=capturePointerProjection(camera,pointer.getBoundingClientRect());
@@ -235,8 +246,8 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    if(start){drag={id:e.pointerId,start,kind:a.type};orbit.enabled=false;}
   }else{machine.pulseSurface(a,performance.now());invalidate(220);act(a);}
   if(physicalHeld()){acquisition=projection;orbit.enabled=false;checkAcquisition();}
- },true);
- pointer.addEventListener('pointermove',e=>{
+ },{capture:true});
+ life.listen(pointer,'pointermove',e=>{
   const hand=manualInput?.kind==='pointer'&&manualInput.id===e.pointerId;
   if(!hand&&drag?.id!==e.pointerId)return;
   if(!checkGraphicsAvailable())return;
@@ -265,9 +276,9 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   if(seen===e.pointerId){seen=null;act({type:cancel?'cancel':'release'});}
   if(!physicalHeld()){acquisition=null;orbit.enabled=!renderer.xr.isPresenting&&!scopeActive;}
  }
- pointer.addEventListener('pointerup',e=>finishPointer(e));
- pointer.addEventListener('pointercancel',e=>finishPointer(e,true));
- pointer.addEventListener('lostpointercapture',e=>finishPointer(e,true));
+ life.listen(pointer,'pointerup',e=>finishPointer(e));
+ life.listen(pointer,'pointercancel',e=>finishPointer(e,true));
+ life.listen(pointer,'lostpointercapture',e=>finishPointer(e,true));
  function abortDesktop(){
   if(renderer.xr.isPresenting)return;
   const captured=[drag?.id,seen,manualInput?.kind==='pointer'?manualInput.id:null].filter(Number.isFinite);
@@ -276,9 +287,19 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   if(seen!==null||get().phase!=='reset'){seen=null;act({type:'cancel'});}
   for(const id of captured)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
  }
- window.addEventListener('blur',abortDesktop);document.addEventListener('visibilitychange',()=>{if(document.hidden)abortDesktop();});
+ life.listen(window,'blur',abortDesktop);life.listen(document,'visibilitychange',()=>{if(document.hidden)abortDesktop();});
+ // The app parks custody before releasing an initialized scene after a
+ // startup handoff error. Tear down local acquisition without dispatching
+ // another release/contact; listeners are aborted first by the scope.
+ life.defer(90,'physical acquisition',()=>{
+  const titles=[drag?.id,seen,manualInput?.kind==='pointer'?manualInput.id:null].filter(Number.isFinite);
+  drag=null;seen=null;manualInput=null;acquisition=null;
+  for(const id of titles)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
+ });
  const rig=new T.Group();rig.position.set(0,0,1.02);scene.add(rig);
- let activeSession=null,lastRef=null,xrHeld=null,xrOptics=null;const controller=new T.Vector3(),rotation=new T.Matrix4();
+ let activeSession=null,lastRef=null,xrHeld=null,xrOptics=null;
+ life.defer(89,'XR acquisition',()=>{xrHeld=null;xrOptics=null;lastRef?.removeEventListener('reset',abortXR);if(activeSession)activeSession.end().catch(()=>{});activeSession=null;lastRef=null;});
+ const controller=new T.Vector3(),rotation=new T.Matrix4();
  const trackedRay=(frame,source,ref)=>{
   try{const p=frame.getPose(source.targetRaySpace,ref);if(!p)return false;
    rig.updateWorldMatrix(true,false);scene.updateMatrixWorld(true);rotation.fromArray(p.transform.matrix).premultiply(rig.matrixWorld);controller.setFromMatrixPosition(rotation);
@@ -330,8 +351,9 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   });
   session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible')abortXR();});
   session.addEventListener('inputsourceschange',()=>{const inputs=Array.from(session.inputSources);if(xrHeld&&!inputs.includes(xrHeld)||xrOptics&&!inputs.includes(xrOptics.source)||manualInput?.kind==='xr'&&!inputs.includes(manualInput.source))abortXR();});
-  session.addEventListener('end',()=>{ref?.removeEventListener('reset',abortXR);abortXR();activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('threeQuarter');},{once:true});
+  session.addEventListener('end',()=>{ref?.removeEventListener('reset',abortXR);if(life.closed)return;abortXR();activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('threeQuarter');},{once:true});
  }
+ if(!checkGraphicsAvailable())throw Error('Graphics context lost during detailed instrument startup.');
  sceneReady=true;
  function drawActual(advanced,time,poseReady,activeCamera){
   if(!checkGraphicsAvailable())return;
@@ -394,7 +416,11 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   machine.restoreParkedPose(state,performance.now());invalidate(1000);
  }
  const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:gate.audit(get(),machine.cyclePoseReady(get())),lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,togglePractice,sync,enter,audit,checkGraphicsAvailable,setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+ return {view,togglePractice,sync,enter,audit,checkGraphicsAvailable,dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
   accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
+ }catch(error){
+  const failures=life.dispose(),e=error instanceof Error?error:new Error(String(error));
+  e.startupCleanup=failures;throw e;
+ }
 }

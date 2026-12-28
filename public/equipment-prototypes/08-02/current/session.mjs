@@ -466,7 +466,7 @@ export function createSessionStore(storage,key=STORAGE_KEY,canWrite=()=>true){
   try{archive(id);return {valid:true,notice:'Archived run replays under current verification.'};}
   catch(e){return {valid:false,notice:'Archive blocked by current verification: '+e.message+'. Original bytes retained; use Download selected raw archive.'};}
  }
- return {initial,notice,programUnavailable:blocked,recoveryBlocked:recoveryRaw!==null,recoveryRaw:()=>recoveryRaw,matchesCurrent,commitAction,write,replace,archives,archive,archiveRaw,archiveStatus,programInfo,programBank,programPreview,prepareProgramAction,writePrepared,isWritable:()=>{try{return canWrite()&&!blocked&&stored()===previous;}catch{return false;}},isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
+ return {initial,notice,hasSavedRun:()=>!blocked&&previous!==null,programUnavailable:blocked,recoveryBlocked:recoveryRaw!==null,recoveryRaw:()=>recoveryRaw,matchesCurrent,commitAction,write,replace,archives,archive,archiveRaw,archiveStatus,programInfo,programBank,programPreview,prepareProgramAction,writePrepared,isWritable:()=>{try{return canWrite()&&!blocked&&stored()===previous;}catch{return false;}},isCurrent:()=>{try{return !blocked&&stored()===previous;}catch{return false;}}};
 }
 
 // The view adopts a new accepted physical state only after durable commit.
