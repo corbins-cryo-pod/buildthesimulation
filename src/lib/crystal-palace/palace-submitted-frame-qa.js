@@ -87,13 +87,14 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    try{
      const contract=observer.complete(token);
      if(!contract.ok||invocation.beforeCount!==1||invocation.afterCount!==1){
-       failure('actual-callback-contract-refused',{phase,time,contract,beforeCount:invocation.beforeCount,afterCount:invocation.afterCount});return value;
+       failure('actual-callback-contract-refused',{phase,time,contract,beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,
+         beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,diagnostics:observer.diagnostics()});return value;
      }
      const session=phase==='xr'?renderer.xr.getSession():null,reference=phase==='xr'?renderer.xr.getReferenceSpace():null;
      const inputSources=session?Array.from(session.inputSources??[]).map(s=>({id:identify(s),handedness:s.handedness,
        targetRayMode:s.targetRayMode,hand:!!s.hand})):null;
      const record={phase,time,completedAt:performance.now(),contract,sourceCallbacksObserved:true,
-       beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,
+       beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,diagnostics:observer.diagnostics(),
        renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),
        actualCamera:identify(invocation.actualCamera),userCamera:identify(camera),rig:identify(rig),renderTarget:identify(invocation.target),
        session:identify(session),reference:identify(reference),frame:phase==='xr'?identify(frame):null,

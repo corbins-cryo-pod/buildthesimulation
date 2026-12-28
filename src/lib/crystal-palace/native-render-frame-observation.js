@@ -7,7 +7,14 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
   const receipt=(ok,reason,fields={})=>Object.freeze({kind:'normal-render-submission-observation',scope,ok,reason,
     actualBrowserVerified:false,renderedSourceVerified:false,completeScene:false,pixelVisibilityVerified:false,
     claimVerified:false,inputAuthority:false,operationQualified:false,stereoCoverageVerified:false,...fields});
-  let active=null,last=null,serial=0;
+  let active=null,last=null,serial=0,trace=[];
+  // Diagnostic only: retain the original guard's first refused category
+  // and already-read source metadata rather than replacing a failed
+  // callback with a generic footer reason. Never consult it for acceptance.
+  const note=(stage,category,fields={})=>{if(trace.length<32)trace.push(Object.freeze({stage,category,...fields}));};
+  const renderCounters=()=>({frame:renderer?.info?.render?.frame??null,calls:renderer?.info?.render?.calls??null});
+  const diagnostics=()=>Object.freeze(trace.slice());
+  const refusedSample=(stage,category,fields={})=>{note(stage,category,fields);return null;};
   const finite=v=>typeof v==='number'&&Number.isFinite(v);
   const list=(v,n)=>{if(!v||v.length!==n)return null;const a=[];for(let i=0;i<n;i++){if(!finite(v[i]))return null;a.push(v[i]);}return a;};
   const exact=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -46,38 +53,57 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
   };
   const infoFrame=()=>renderer?.info?.render?.frame;
   const rawHealthy=s=>renderer?.getContext?.()===s.gl&&s.gl?.isContextLost?.()===false;
-  const snapshotCamera=c=>{
-    if(!c?.isCamera)return null;
+  const snapshotCamera=(c,stage='current-observation',label='camera')=>{
+    const no=(why,fields)=>refusedSample(stage,label+'-'+why,fields);
+    if(!c?.isCamera)return no('identity-invalid');
     const w=matrix(c.matrixWorld),wi=matrix(c.matrixWorldInverse),p=matrix(c.projectionMatrix),pi=matrix(c.projectionMatrixInverse),mask=layers(c);
-    if(!rigid(w)||!invertible(p)||!wi||!pi||mask===null||!near(w.clone().invert().elements,wi.elements)||
-      !near(p.clone().invert().elements,pi.elements))return null;
+    if(!rigid(w))return no('world-not-rigid',{world:w?.elements?.slice()??null});
+    if(!invertible(p))return no('projection-not-invertible',{projection:p?.elements?.slice()??null});
+    if(!wi)return no('world-inverse-invalid');
+    if(!pi)return no('projection-inverse-invalid');
+    if(mask===null)return no('layer-mask-invalid');
+    if(!near(w.clone().invert().elements,wi.elements))return no('world-inverse-differ',{world:w.elements.slice(),inverse:wi.elements.slice()});
+    if(!near(p.clone().invert().elements,pi.elements))return no('projection-inverse-differ',{projection:p.elements.slice(),inverse:pi.elements.slice()});
     return {world:w.elements.slice(),inverse:wi.elements.slice(),projection:p.elements.slice(),projectionInverse:pi.elements.slice(),layers:mask};
   };
   const cameraEqual=(a,b)=>!!a&&!!b&&a.layers===b.layers&&['world','inverse','projection','projectionInverse'].every(k=>exact(a[k],b[k]));
-  function sample(s,actualCamera){
-    if(!rawHealthy(s)||renderer.xr!==s.xr||renderer.getRenderTarget()!==s.target||camera.parent!==rig||!rig.children.includes(camera))return null;
+  function sample(s,actualCamera,stage='current-observation'){
+    const no=(category,fields)=>refusedSample(stage,category,fields);
+    if(!rawHealthy(s))return no('raw-context-unavailable');
+    if(renderer.xr!==s.xr)return no('xr-manager-changed');
+    if(renderer.getRenderTarget()!==s.target)return no('render-target-changed');
+    if(camera.parent!==rig||!rig.children.includes(camera))return no('camera-rig-parent-changed');
     const currentRig=world(rig),actualRig=matrix(rig.matrixWorld);
-    if(!rigid(currentRig)||!actualRig||!near(currentRig.elements,actualRig.elements))return null;
+    if(!rigid(currentRig)||!actualRig||!near(currentRig.elements,actualRig.elements))return no('rig-world-incoherent',{currentRig:currentRig?.elements?.slice()??null,actualRig:actualRig?.elements?.slice()??null});
     const sourceMask=layers(camera);
-    if(sourceMask===null||sourceMask!==s.sourceMask)return null;
-    if(s.xr.isPresenting!==s.presenting)return null;
+    if(sourceMask===null||sourceMask!==s.sourceMask)return no('source-camera-layer-changed',{sourceMask,expected:s.sourceMask});
+    if(s.xr.isPresenting!==s.presenting)return no('xr-presentation-changed');
     if(!s.presenting){
-      if(s.xr.getSession()!==null||s.xr.getFrame()!==null||s.target!==null||actualCamera!==camera||camera.isArrayCamera)return null;
-      const desktop=snapshotCamera(camera),local=world(camera),buffer=dimensions(s.gl.drawingBufferWidth,s.gl.drawingBufferHeight);
+      if(s.xr.getSession()!==null)return no('desktop-session-present');
+      if(s.xr.getFrame()!==null)return no('desktop-frame-present');
+      if(s.target!==null)return no('desktop-target-present');
+      if(actualCamera!==camera||camera.isArrayCamera)return no('desktop-camera-identity');
+      const desktop=snapshotCamera(camera,stage,'desktop-camera'),local=world(camera),buffer=dimensions(s.gl.drawingBufferWidth,s.gl.drawingBufferHeight);
       const vp=viewport(renderer.getCurrentViewport(new T.Vector4()),buffer);
-      if(!desktop||!local||!near(local.elements,desktop.world)||!vp)return null;
+      if(!desktop)return no('desktop-camera-world-projection-inverse-or-layer-invalid');
+      if(!local||!near(local.elements,desktop.world))return no('desktop-camera-world-incoherent',{local:local?.elements?.slice()??null,world:desktop.world});
+      if(!vp)return no('desktop-viewport-invalid',{buffer});
       return {actualCamera,rig:currentRig.elements.slice(),sourceMask,target:s.target,buffer,
         views:[{eye:'desktop',camera,viewport:vp,...desktop}],array:null,layerKind:'desktop'};
     }
-    if(s.xr.enabled!==true||s.xr.getSession()!==s.session||s.session.visibilityState!=='visible'||s.xr.getReferenceSpace()!==s.reference||
-      s.xr.getFrame()!==s.frame||s.frame.session!==s.session||s.xr.getCamera()!==actualCamera||!actualCamera?.isArrayCamera||
-      !Array.isArray(actualCamera.cameras)||actualCamera.cameras.length!==2||actualCamera.cameras[0]===actualCamera.cameras[1]||s.xr.getBaseLayer()!==s.layer)return null;
+    if(s.xr.enabled!==true)return no('xr-disabled');
+    if(s.xr.getSession()!==s.session||s.session.visibilityState!=='visible')return no('xr-session-or-visibility-changed');
+    if(s.xr.getReferenceSpace()!==s.reference)return no('xr-reference-changed');
+    if(s.xr.getFrame()!==s.frame||s.frame.session!==s.session)return no('xr-frame-changed');
+    if(s.xr.getCamera()!==actualCamera||!actualCamera?.isArrayCamera)return no('xr-array-camera-identity');
+    if(!Array.isArray(actualCamera.cameras)||actualCamera.cameras.length!==2||actualCamera.cameras[0]===actualCamera.cameras[1])return no('xr-eye-camera-count-or-identity');
+    if(s.xr.getBaseLayer()!==s.layer)return no('xr-layer-identity-changed');
     const pose=s.frame.getViewerPose(s.reference);
-    if(!pose||!Array.isArray(pose.views)||pose.views.length!==2||pose.views[0]?.eye!=='left'||pose.views[1]?.eye!=='right')return null;
-    const array=snapshotCamera(actualCamera),mask=sourceMask|0b110;
-    if(!array||array.layers!==mask)return null;
+    if(!pose||!Array.isArray(pose.views)||pose.views.length!==2||pose.views[0]?.eye!=='left'||pose.views[1]?.eye!=='right')return no('xr-view-pose-or-eye-order');
+    const array=snapshotCamera(actualCamera,stage,'xr-array-camera'),mask=sourceMask|0b110;
+    if(!array||array.layers!==mask)return no('xr-array-camera-world-projection-inverse-or-layer',{expectedMask:mask,actualMask:array?.layers??null});
     const targetBounds=dimensions(s.target?.width,s.target?.height);
-    if(!s.target?.isWebGLRenderTarget||!targetBounds)return null;
+    if(!s.target?.isWebGLRenderTarget||!targetBounds)return no('xr-render-target-dimensions',{targetBounds});
     // Exact Three r182 WebXRManager source: baseLayer.getViewport or
     // current actual projection-layer binding's getViewSubImage viewport.
     // The latter metadata-only path requires the layer already be active
@@ -88,18 +114,23 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
       readViewport=v=>s.layer.getViewport(v);
     }else if(Array.from(s.session.renderState?.layers??[]).includes(s.layer)&&typeof s.xr.getBinding==='function'){
       layerKind='projection-layer';layerBounds=dimensions(s.layer.textureWidth,s.layer.textureHeight);
-      binding=s.xr.getBinding();if(!binding||typeof binding.getViewSubImage!=='function')return null;
+      binding=s.xr.getBinding();if(!binding||typeof binding.getViewSubImage!=='function')return no('xr-projection-layer-binding');
       readViewport=v=>binding.getViewSubImage(s.layer,v)?.viewport; // metadata only, no texture reads
-    }else return null;
-    if(!layerBounds||!exact(layerBounds,targetBounds))return null;
+    }else return no('xr-render-state-layer-unavailable');
+    if(!layerBounds||!exact(layerBounds,targetBounds))return no('xr-target-layer-dimensions-differ',{layerKind,layerBounds,targetBounds});
     const views=[];
     for(let i=0;i<2;i++){
       const view=pose.views[i],eye=actualCamera.cameras[i],rawMatrix=matrix(view.transform?.matrix),rawProjection=matrix(view.projectionMatrix);
-      const current=snapshotCamera(eye),rawViewport=viewport(readViewport(view),targetBounds),eyeViewport=viewport(eye.viewport,targetBounds);
+      const current=snapshotCamera(eye,stage,'xr-eye-'+i+'-camera'),rawViewport=viewport(readViewport(view),targetBounds),eyeViewport=viewport(eye.viewport,targetBounds);
       const expectedMask=mask&(i===0?0b011:0b101);
-      if(!rigid(rawMatrix)||!invertible(rawProjection)||!current||current.layers!==expectedMask||!rawViewport||
-        !exact(rawViewport,eyeViewport)||!near(currentRig.clone().multiply(rawMatrix).elements,current.world)||
-        !near(rawProjection.elements,current.projection))return null;
+      const eyeIndex=i;
+      if(!rigid(rawMatrix))return no('xr-raw-eye-transform',{eyeIndex});
+      if(!invertible(rawProjection))return no('xr-raw-eye-projection',{eyeIndex});
+      if(!current)return no('xr-eye-camera-world-projection-inverse-invalid',{eyeIndex});
+      if(current.layers!==expectedMask)return no('xr-eye-camera-layer',{eyeIndex,expectedMask,actualMask:current.layers});
+      if(!rawViewport||!exact(rawViewport,eyeViewport))return no('xr-eye-viewport-differ',{eyeIndex,rawViewport,eyeViewport,targetBounds});
+      if(!near(currentRig.clone().multiply(rawMatrix).elements,current.world))return no('xr-eye-world-differ',{eyeIndex,rawTransform:rawMatrix.elements.slice(),world:current.world,rig:currentRig.elements.slice()});
+      if(!near(rawProjection.elements,current.projection))return no('xr-eye-projection-differ',{eyeIndex,rawProjection:rawProjection.elements.slice(),projection:current.projection});
       views.push({eye:view.eye,camera:eye,viewport:eyeViewport,rawTransform:rawMatrix.elements.slice(),
         rawProjection:rawProjection.elements.slice(),...current});
     }
@@ -110,7 +141,7 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
     if(layerKind==='base-layer'){
       const [a,b]=views.map(v=>v.viewport);
       if(Math.min(a[0]+a[2],b[0]+b[2])>Math.max(a[0],b[0])&&
-         Math.min(a[1]+a[3],b[1]+b[3])>Math.max(a[1],b[1]))return null;
+         Math.min(a[1]+a[3],b[1]+b[3])>Math.max(a[1],b[1]))return no('xr-base-layer-viewports-overlap',{viewports:[a,b]});
     }
     return {actualCamera,rig:currentRig.elements.slice(),sourceMask,target:s.target,buffer:targetBounds,array,views,binding,layerKind};
   }
@@ -122,10 +153,23 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
           (v.rawTransform===q.rawTransform||exact(v.rawTransform,q.rawTransform))&&(v.rawProjection===q.rawProjection||exact(v.rawProjection,q.rawProjection));
       });
   }
-  const fail=reason=>{active=null;last=null;return receipt(false,reason);};
+  function sampleDifference(a,b,stage){
+    if(!a||!b)return; // sample() already retained its first refusal.
+    for(const k of ['actualCamera','target','binding','layerKind','sourceMask'])if(a[k]!==b[k]){note(stage,'snapshot-'+k+'-changed');return;}
+    for(const k of ['rig','buffer'])if(!exact(a[k],b[k])){note(stage,'snapshot-'+k+'-changed',{before:a[k],after:b[k]});return;}
+    if(a.array!==b.array&&!cameraEqual(a.array,b.array)){note(stage,'snapshot-array-camera-changed');return;}
+    if(a.views.length!==b.views.length){note(stage,'snapshot-view-count-changed');return;}
+    for(let i=0;i<a.views.length;i++){
+      const v=a.views[i],q=b.views[i];
+      for(const k of ['eye','camera','layers'])if(v[k]!==q[k]){note(stage,'snapshot-view-'+k+'-changed',{eyeIndex:i});return;}
+      for(const k of ['viewport','world','inverse','projection','projectionInverse','rawTransform','rawProjection'])if(v[k]!==q[k]&&!exact(v[k],q[k])){note(stage,'snapshot-view-'+k+'-changed',{eyeIndex:i,before:v[k]??null,after:q[k]??null});return;}
+    }
+    note(stage,'snapshot-other-change');
+  }
+  const fail=reason=>{note('failure',reason);active=null;last=null;return receipt(false,reason);};
   function begin({mode,inspection,cinematic,reflection,frame=null,time}={}){
     if(active)return fail('nested-outer-invocation');
-    last=null;
+    last=null;trace=[];
     try{
       if(mode!=='normal-direct'||inspection!==false||cinematic!==false||reflection!==false||!finite(time)||
         !scene?.isScene||scene.parent!==null||!rig?.isObject3D||camera.parent!==rig||!renderer?.isWebGLRenderer||
@@ -135,6 +179,7 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
       const gl=renderer.getContext(),target=renderer.getRenderTarget(),sourceMask=layers(camera);
       const s={token:Object.freeze({kind:'local-render-invocation',serial:++serial}),xr,presenting,gl,target,sourceMask,frame,time,
         startFrame:infoFrame(),phase:'begun',session:null,reference:null,layer:null};
+      note('start','outer-invocation',{...renderCounters(),startFrame:s.startFrame,presenting});
       if(sourceMask===null||!rawHealthy(s))return receipt(false,'render-graphics-unavailable');
       if(presenting){
         s.session=xr.getSession();s.reference=xr.getReferenceSpace();s.layer=xr.getBaseLayer();
@@ -147,27 +192,30 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
   function before(token,actualRenderer,actualScene,actualCamera,actualTarget){
     const s=active;
     try{
+      note('before','actual-callback',{...renderCounters(),startFrame:s?.startFrame??null,active:!!s,phase:s?.phase??null,tokenMatches:!!s&&token===s.token,rendererMatches:actualRenderer===renderer,sceneMatches:actualScene===scene,targetMatches:!!s&&actualTarget===s.target});
       if(!s||token!==s.token||s.phase!=='begun'||actualRenderer!==renderer||actualScene!==scene||actualTarget!==s.target||
         infoFrame()!==s.startFrame)return fail('incorrect-before-render-callback');
-      const q=sample(s,actualCamera);if(!q)return fail('before-render-source-unavailable');
+      const q=sample(s,actualCamera,'before');if(!q)return fail('before-render-source-unavailable');
       s.before=q;s.phase='before';return receipt(false,'await-completed-render');
     }catch{return fail('before-render-source-unavailable');}
   }
   function after(token,actualRenderer,actualScene,actualCamera){
     const s=active;
     try{
+      note('after','actual-callback',{...renderCounters(),startFrame:s?.startFrame??null,active:!!s,phase:s?.phase??null,tokenMatches:!!s&&token===s.token,rendererMatches:actualRenderer===renderer,sceneMatches:actualScene===scene,cameraMatches:!!s?.before&&actualCamera===s.before.actualCamera});
       if(!s||token!==s.token||s.phase!=='before'||actualRenderer!==renderer||actualScene!==scene||
         actualCamera!==s.before.actualCamera||infoFrame()!==s.startFrame+1)return fail('incorrect-after-render-callback');
-      const q=sample(s,actualCamera);if(!same(s.before,q))return fail('after-render-source-changed');
+      const q=sample(s,actualCamera,'after');if(!same(s.before,q)){sampleDifference(s.before,q,'after');return fail('after-render-source-changed');}
       s.after=q;s.phase='after';return receipt(false,'await-render-return');
     }catch{return fail('after-render-source-unavailable');}
   }
   function complete(token){
     const s=active;
     try{
+      note('return','outer-render-return',{...renderCounters(),startFrame:s?.startFrame??null,active:!!s,phase:s?.phase??null,tokenMatches:!!s&&token===s.token});
       if(!s||token!==s.token||s.phase!=='after'||infoFrame()!==s.startFrame+1||
         !positive(renderer.info.render.calls))return fail('render-footer-incomplete');
-      const q=sample(s,s.after.actualCamera);if(!same(s.after,q))return fail('render-footer-source-changed');
+      const q=sample(s,s.after.actualCamera,'return');if(!same(s.after,q)){sampleDifference(s.after,q,'return');return fail('render-footer-source-changed');}
       const views=q.views.map(v=>Object.freeze({eye:v.eye,viewport:Object.freeze(v.viewport.slice()),layers:v.layers,
         matrixWorld:Object.freeze(v.world.slice()),projectionMatrix:Object.freeze(v.projection.slice())}));
       const result=receipt(true,'synthetic-complete-submission-callback-protocol',{epoch:s.token.serial,
@@ -192,5 +240,5 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
     last=null;return invalid();
   }
   function abort(){return fail('render-invocation-aborted');}
-  return Object.freeze({begin,before,after,complete,observeCurrent,abort});
+  return Object.freeze({begin,before,after,complete,observeCurrent,abort,diagnostics});
 }

@@ -165,3 +165,26 @@ test('isolated actual-source QA wrapper fixture uses one existing normal render 
     assert.equal(JSON.parse(root.dataset.submittedFrameQa).failures[0].reason,'actual-render-threw');failed.dispose();
   }finally{if(d)Object.defineProperty(globalThis,'localStorage',d);else delete globalThis.localStorage;}
 });
+
+test('diagnostic-only callback trace preserves exact refusal and prior counter/source category through generic footer',()=>{
+  const f=fixture(),token=f.start();f.renderer.info.render.frame+=2;
+  assert.equal(f.before(token).reason,'incorrect-before-render-callback');
+  f.footer();assert.equal(f.after(token).reason,'incorrect-after-render-callback');
+  assert.equal(f.observe.complete(token).reason,'render-footer-incomplete');
+  const trace=f.observe.diagnostics();assert.deepEqual(trace.filter(x=>['start','before','after','return'].includes(x.stage)).map(x=>[x.stage,x.frame,x.calls]),[['start',5,0],['before',7,0],['after',8,5],['return',8,5]]);
+  assert.equal(trace.find(x=>x.stage==='before').startFrame,5);assert.equal(trace.find(x=>x.stage==='after').active,false);
+  assert.equal(trace.find(x=>x.stage==='failure').category,'incorrect-before-render-callback');
+  const cases=[
+    [x=>x.gl.lost=true,'raw-context-unavailable'],[x=>x.xr.reference={},'xr-reference-changed'],[x=>x.xr.session={},'xr-session-or-visibility-changed'],
+    [x=>x.xr.layer={},'xr-layer-identity-changed'],[x=>x.rig.position.z+=.02,'rig-world-incoherent'],
+    [x=>x.rawViews[1].rawViewport.x+=1,'xr-eye-viewport-differ'],[x=>x.rawViews[1].projectionMatrix[0]*=1.2,'xr-eye-projection-differ'],
+    [x=>x.rawViews[1].transform.matrix[12]+=.03,'xr-eye-world-differ'],[x=>x.renderer.target=new T.WebGLRenderTarget(2000,1000),'render-target-changed']
+  ];
+  for(const [mutate,expected] of cases){const x=fixture(true),t=x.start();mutate(x);assert.equal(x.before(t).reason,'before-render-source-unavailable');x.footer();assert.equal(x.after(t).ok,false);assert.equal(x.observe.complete(t).reason,'render-footer-incomplete');
+    assert.equal(x.observe.diagnostics().find(q=>q.stage==='before'&&q.category!=='actual-callback')?.category,expected);}
+  const x=fixture(),t=x.start();assert.equal(x.before(t).reason,'await-completed-render');x.footer();x.viewport.set(1,0,1099,800);
+  assert.equal(x.after(t).reason,'after-render-source-changed');assert.equal(x.observe.complete(t).reason,'render-footer-incomplete');
+  assert.equal(x.observe.diagnostics().find(q=>q.stage==='after'&&q.category!=='actual-callback').category,'snapshot-view-viewport-changed');
+  const ok=fixture(true),receipt=ok.finish();assert.equal(receipt.ok,true);assert.deepEqual(ok.observe.diagnostics().map(q=>q.stage),['start','before','after','return']);
+  assert.equal(receipt.inputAuthority,false);assert.equal(receipt.actualBrowserVerified,false);
+});
