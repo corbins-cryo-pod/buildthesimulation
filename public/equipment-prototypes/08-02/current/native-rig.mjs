@@ -4,7 +4,7 @@
 // The caller owns anchor transforms and the donor's loaded geometry.
 import {bindMechanism} from './mechanism.mjs';
 import {bindOptics} from './optics-rig.mjs';
-import {requiredSourceNode} from './model-asset.mjs';
+import {requiredSourceNode,isVerifiedDetailedModelRoot,isVerifiedManualCap} from './model-asset.mjs';
 import {opticsOf,validOptics} from './accessories.mjs';
 import {lcdDisplay} from './lcd.mjs';
 import {rightPanel} from './right-panel.mjs';
@@ -178,6 +178,34 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   return null;
  }
 
+ // Optional source-only direct-hand fixture observation. No normal input
+ // invokes this observer. Only the checksum-validated actual parsed root,
+ // original Manual Z ownership, and visible donor triangle may qualify.
+ let directManualSource=null;
+ function manualHandSource(){
+  if(disposed||!isVerifiedDetailedModelRoot(root)||!activeRoots.has(root))return null;
+  let slider;try{validateMetricRoot(root);slider=requiredSourceNode(root,'Black thumb slider');}catch{return null;}
+  if(!isVerifiedManualCap(root,manual,slider)||!visibleObject(slider)||!opaque(slider)||
+     slider.geometry?.attributes?.position?.count!==277||slider.geometry?.index?.count!==564||
+     registered.get(manual)?.type!=='manualZ')return null;
+  if(!directManualSource){
+   const contact=(ray,fixture=[])=>{
+    if(!manualHandSource())return null;
+    if(pick(ray,fixture)?.surface!=='Manual_Z_Trigger')return null;
+    const first=ray.intersectObjects([root,...fixture],true).find(hit=>visibleObject(hit.object)&&
+      hit.object.isMesh&&opaque(hit.object));
+    if(first?.object!==slider||!first.face||!Number.isInteger(first.faceIndex))return null;
+    return Object.freeze({object:slider,faceIndex:first.faceIndex,point:first.point.clone(),
+      normal:first.face.normal.clone().transformDirection(slider.matrixWorld)});
+   };
+   directManualSource=Object.freeze({slider,view:Object.freeze({root,manual,slider,contact})});
+  }
+  const q=directManualSource;
+  if(q.slider!==slider)return null;
+  // Expose no writable source geometry baseline or registration map.
+  return q.view;
+ }
+
  // Record and transform drag in *instrument-local* meters. The model may
  // be translated/yawed by the host. Ray.applyMatrix4 preserves direction
  // under that transform; no world-X/Z or unscaled screen-pixel shortcuts.
@@ -326,5 +354,5 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   // Donor mesh/material or externally registered controls are host-owned.
  }
  activeRoots.add(root);
- return {root,mechanism,optics,keypadAppearance,identity,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+ return {root,mechanism,optics,keypadAppearance,identity,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,manualHandSource,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
 }

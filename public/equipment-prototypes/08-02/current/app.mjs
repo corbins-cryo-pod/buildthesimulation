@@ -7,7 +7,10 @@ import {buildScene} from './scene.mjs';
 import {encodeRawRecovery} from './raw-recovery.mjs';
 import {programScreen} from './program-controls.mjs';
 import {channelCount} from './program.mjs';
+import {directHandEvidenceURL} from './direct-manual-xr-qa.mjs';
 const $=id=>document.getElementById(id);
+const directHandQA=directHandEvidenceURL(globalThis.location?.href),directHandOwner={};
+let directHandDispatch=false;
 let storage;try{storage=localStorage;}catch{}
 // Acquire the station's lifetime exclusive lease before reading its current
 // saved sample. A second tab may inspect/export but cannot originate changes.
@@ -118,6 +121,11 @@ function paint(){
  paintProfile();g?.sync(s,$('phase').textContent);
 }
 function act(a){
+ // Only the explicit evidence adapter drives this special hand session.
+ // Existing actual aim-B after the first release and ordinary cancel stay
+ // available. Queryless desktop/controller/other routes are unchanged.
+ if(directHandQA&&g?.directHandActive()&&!directHandDispatch&&
+    !(g.directHandSessionActive()&&(a.type==='cancel'||a.type==='aim'&&a.index===1&&s.phase==='loop')))return false;
  if(startupFailure){notice='Detailed machine startup failed. This page is read-only; export this retained snapshot or reload for a fresh instrument/editor.';ok=false;paint();return false;}
  // WebGL loss is observable synchronously before the native loss event or
  // next animation frame. Every non-cancellation mutation preflights the
@@ -150,6 +158,7 @@ function refreshArchive(){const e=$('archives'),rows=journal.archives();
  checkSelectedArchive();
 }
 function replacementReady(){
+ if(directHandQA&&g?.directHandActive())return false;
  if(startupFailure){notice='Detailed machine startup failed. Export this retained snapshot or reload before changing specimens.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before changing specimens.';ok=false;paint();return false;}
  if(!g.checkGraphicsAvailable())return false;
@@ -263,7 +272,7 @@ function freezeAfterStartupFailure(error){
  persistence='Input frozen after startup failure. This page no longer owns the instrument editor.';
  for(const b of document.querySelectorAll('[data-view]'))b.disabled=true;
  $('practice-panel').disabled=true;$('vr').disabled=true;$('vr').textContent='VR unavailable';
- for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph','wedgeInventoryWitness'])delete window[name];
+ for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph','wedgeInventoryWitness','wedgeDirectHandQA'])delete window[name];
  window.wedgeAudit=audit;paint();
 }
 window.addEventListener('pagehide',()=>{
@@ -279,7 +288,11 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act
 window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
 (async()=>{try{
- g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss);g.setProgramMemory(state=>journal.programInfo(programScreen(state,panelOf(state)).slot));$('loading').remove();paint();
+ const directQA=directHandQA?{
+  admission:()=>({owner:directHandOwner,lease,journal,run:session,editable:!startupFailure&&!graphicsLost&&!storageBlocked}),
+  dispatch:a=>{directHandDispatch=true;try{return act(a);}finally{directHandDispatch=false;}}
+ }:null;
+ g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss,directQA);g.setProgramMemory(state=>journal.programInfo(programScreen(state,panelOf(state)).slot));$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
@@ -289,6 +302,7 @@ paint();
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);
  window.wedgeLCDGlyph=(row,column)=>g.lcdGlyph(row,column);
  window.wedgeAudit=audit;
+ if(directHandQA)window.wedgeDirectHandQA=full=>g?.directHandAudit(full)??null;
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

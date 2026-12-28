@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {detailedModel} from './model-asset.mjs';
+import {detailedModel,createDetailedStockLoader} from './model-asset.mjs';
+import {createDirectHandXRQA,createDirectHandEntryGuard,currentDirectHandSession} from './direct-manual-xr-qa.mjs';
 import {createNativeRig} from './native-rig.mjs';
 import {isManualPhase,isManualApproach,grossOffsetOf,opticsOf,pad,activeChannel} from './device.mjs';
 import {fitPerspective,hasPhysicalCameraInput,cameraInputPolicy,viewportChangeRequiresCancel,capturePointerProjection,pointerProjectionValid,pointerNDC} from './metric-camera.mjs';
@@ -10,12 +11,12 @@ import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
 const box=(w,h,d,c)=>new T.Mesh(new T.BoxGeometry(w,h,d),c);
-export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
+export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{},directQA=null){
  const life=createStartupScope(),materials=new Set(),textures=new Set();
  try{
  // Fail source retrieval, checksum or model validation before allocating
  // a renderer, listeners, scene input or any visible canvas.
- const bts=await detailedModel(new GLTFLoader());
+ const bts=await detailedModel(directQA?await createDetailedStockLoader():new GLTFLoader());
  life.defer(61,'unattached detailed source',()=>{if(!bts.parent)disposeOwnedGraph(bts);});
  const scene=new T.Scene(),dark=()=>document.documentElement.dataset.theme==='dark',gate=createRenderGate();
  life.defer(60,'owned standalone graph',()=>disposeOwnedGraph(scene,{materials,textures}));
@@ -201,7 +202,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   return null;
  }
  function getDesktopAction(e){
-  if(!checkGraphicsAvailable()||scopeActive||renderer.xr.isPresenting)return null;
+  if(!checkGraphicsAvailable()||scopeActive||renderer.xr.isPresenting||handEntry?.hasPending())return null;
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const a=renderer.domElement.getBoundingClientRect();
   p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));ray.setFromCamera(p2,camera);return pick();
  }
@@ -298,6 +299,19 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
  });
  const rig=new T.Group();rig.position.set(0,0,1.02);scene.add(rig);
  let activeSession=null,lastRef=null,xrHeld=null,xrOptics=null;
+ const handQA=directQA?createDirectHandXRQA(T,{machine,scene,get,dispatch:directQA.dispatch,
+  admission:()=>{
+   const a=directQA.admission();rig.updateWorldMatrix(true,false);
+   return {...a,active:currentDirectHandSession(renderer.xr,activeSession,lastRef)&&!life.closed,
+    graphicsHealthy:!gate.lost&&!renderer.getContext().isContextLost()&&a.editable===true,
+    xrSession:activeSession,reference:lastRef,rigWorld:rig.matrixWorld.clone()};
+  }}):null;
+ const handEntry=handQA?createDirectHandEntryGuard(()=>{
+  const source=machine.manualHandSource();scene.updateMatrixWorld(true);
+  return {admission:directQA.admission(),source:source?.root===bts&&bts.parent===scene?source:null,
+   root:bts,rootWorld:bts.matrixWorld.toArray(),graphicsHealthy:checkGraphicsAvailable(),
+   parked:machine.cyclePoseReady(get()),inputClear:!manualInput&&seen===null&&!drag&&!acquisition&&!xrHeld&&!xrOptics};
+ }):null;
  life.defer(89,'XR acquisition',()=>{xrHeld=null;xrOptics=null;lastRef?.removeEventListener('reset',abortXR);if(activeSession)activeSession.end().catch(()=>{});activeSession=null;lastRef=null;});
  const controller=new T.Vector3(),rotation=new T.Matrix4();
  const trackedRay=(frame,source,ref)=>{
@@ -307,19 +321,44 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   }catch{return false;}
  };
  const xrPick=(e,ref)=>trackedRay(e.frame,e.inputSource,ref)?pick():null;
- function abortXR(){xrOptics=null;if(manualInput?.kind==='xr')endManual(true);if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
+ function abortXR(event){if(handQA){handQA.retire('actual-XR-lifecycle-'+(event?.type??'cancel'));return;}xrOptics=null;if(manualInput?.kind==='xr')endManual(true);if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
  async function enter(){
   if(!checkGraphicsAvailable())throw Error('Graphics context was lost. Reload this station before entering VR.');
+  const handReceipt=handEntry&&!activeSession&&!renderer.xr.isPresenting?handEntry.begin():null;
+  if(handEntry&&!handReceipt)throw Error('Park the current source and release other inputs before entering this loopback XRHand evidence session.');
+  try{
   if(physicalHeld())abortDesktop();
   scopeActive=false;const note=document.getElementById('scope-view-note');if(note)note.hidden=true;const macro=document.getElementById('macro-view-note');if(macro)macro.hidden=true;
-  const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
+  const session=await navigator.xr.requestSession('immersive-vr',directQA?
+   {requiredFeatures:['local-floor','hand-tracking']}:{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
   if(!checkGraphicsAvailable()){await session.end().catch(()=>{});throw Error('Graphics context was lost during XR request. Reload before entering VR.');}
+  if(handEntry&&!handEntry.current(handReceipt)){await session.end().catch(()=>{});throw Error('The parked source, editor, or input changed during the XRHand request. No hand session admitted.');}
   scene.updateMatrixWorld(true);rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();orbit.enabled=false;
-  try{await renderer.xr.setSession(session);if(!checkGraphicsAvailable())throw Error('Graphics context was lost while connecting XR. Reload before entering VR.');updateBoard();}catch(e){scene.attach(camera);orbit.enabled=!gate.lost;if(!gate.lost)view('threeQuarter');await session.end().catch(()=>{});throw e;}
-  const ref=renderer.xr.getReferenceSpace();activeSession=session;lastRef=ref;
+  let admittedHandReference=null;
+  try{
+   await renderer.xr.setSession(session);if(!checkGraphicsAvailable())throw Error('Graphics context was lost while connecting XR. Reload before entering VR.');
+   if(handEntry){
+    admittedHandReference=renderer.xr.getReferenceSpace();
+    if(!handEntry.current(handReceipt)||!currentDirectHandSession(renderer.xr,session,admittedHandReference))
+     throw Error('The parked source, editor, XR session, or reference changed while connecting XRHand. No hand session admitted.');
+   }
+   updateBoard();
+  }catch(e){
+   if(handEntry){
+    // No app XR source listeners/owner have been installed. End this
+    // rejected QA session only, then restore the old desktop view. If
+    // ending fails and the renderer is still presenting, the QA input
+    // interlock remains closed, not repurposed into ordinary controls.
+    await session.end().catch(()=>{});scene.attach(camera);orbit.enabled=!gate.lost&&!renderer.xr.isPresenting;
+    if(!gate.lost&&!renderer.xr.isPresenting){resize();view('threeQuarter');}
+   }else{scene.attach(camera);orbit.enabled=!gate.lost;if(!gate.lost)view('threeQuarter');await session.end().catch(()=>{});}
+   throw e;
+  }
+  const ref=handEntry?admittedHandReference:renderer.xr.getReferenceSpace();activeSession=session;lastRef=ref;
   const live=e=>checkGraphicsAvailable()&&session.visibilityState==='visible'&&Array.from(session.inputSources).includes(e.inputSource);
   ref?.addEventListener('reset',abortXR);
   session.addEventListener('selectstart',e=>{
+   if(handQA){handQA.raw('selectstart',e);return;}
    if(!live(e)||xrHeld||manualInput||xrOptics)return;
    const a=xrPick(e,ref);
    if(a?.type==='gesture'&&act({type:'press'}))xrHeld=e.inputSource;
@@ -333,6 +372,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    }
   });
   session.addEventListener('select',e=>{
+   if(handQA){handQA.raw('select',e);return;}
    if(xrOptics?.source===e.inputSource||manualInput?.kind==='xr'&&manualInput.source===e.inputSource)return;
    if(xrHeld===e.inputSource){if(live(e)){xrHeld=null;act({type:'release'});}else abortXR();return;}
    if(!live(e))return;const a=xrPick(e,ref);
@@ -342,6 +382,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    if(a&&a.type!=='gesture'&&a.type!=='mouseDrag'&&a.type!=='manualZ'){machine.pulseSurface(a,performance.now());act(a);}
   });
   session.addEventListener('selectend',e=>{
+   if(handQA){handQA.raw('selectend',e);return;}
    if(xrOptics?.source===e.inputSource){xrOptics=null;return;}
    if(manualInput?.kind==='xr'&&manualInput.source===e.inputSource){
     let tracked=false;try{tracked=live(e)&&!!e.frame.getPose(e.inputSource.targetRaySpace,ref);}catch{}
@@ -349,19 +390,22 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    }
    if(xrHeld===e.inputSource)abortXR();
   });
-  session.addEventListener('visibilitychange',()=>{if(session.visibilityState!=='visible')abortXR();});
-  session.addEventListener('inputsourceschange',()=>{const inputs=Array.from(session.inputSources);if(xrHeld&&!inputs.includes(xrHeld)||xrOptics&&!inputs.includes(xrOptics.source)||manualInput?.kind==='xr'&&!inputs.includes(manualInput.source))abortXR();});
-  session.addEventListener('end',()=>{ref?.removeEventListener('reset',abortXR);if(life.closed)return;abortXR();activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('threeQuarter');},{once:true});
+  session.addEventListener('visibilitychange',event=>{if(session.visibilityState!=='visible')abortXR(event);});
+  session.addEventListener('inputsourceschange',()=>{if(handQA){handQA.sourceChanged();return;}const inputs=Array.from(session.inputSources);if(xrHeld&&!inputs.includes(xrHeld)||xrOptics&&!inputs.includes(xrOptics.source)||manualInput?.kind==='xr'&&!inputs.includes(manualInput.source))abortXR();});
+  session.addEventListener('end',event=>{ref?.removeEventListener('reset',abortXR);if(life.closed)return;abortXR(event);activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('threeQuarter');},{once:true});
+  }finally{if(handReceipt)handEntry.finish(handReceipt);}
  }
  if(!checkGraphicsAvailable())throw Error('Graphics context lost during detailed instrument startup.');
  sceneReady=true;
  function drawActual(advanced,time,poseReady,activeCamera){
   if(!checkGraphicsAvailable())return;
   renderer.render(scene,activeCamera);
-  if(checkGraphicsAvailable())gate.drawn(advanced,time,poseReady);
+  if(checkGraphicsAvailable()){gate.drawn(advanced,time,poseReady);return true;}
+  return false;
  }
  if(!gate.lost)renderer.setAnimationLoop((t,frame)=>{
   if(!checkGraphicsAvailable())return;
+  if(handQA&&activeSession)handQA.prepare(frame,t);
   if(frame&&xrHeld&&activeSession&&lastRef){try{if(!frame.getPose(xrHeld.targetRaySpace,lastRef))abortXR();}catch{abortXR();}}
   if(manualInput?.kind==='xr'){
    const source=manualInput.source;let tracked=false;
@@ -380,6 +424,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   let s=get();
   if(manualInput&&!isManualPhase(s.phase)){if(manualInput.kind==='pointer'){const id=manualInput.id;manualInput=null;acquisition=null;if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);}else manualInput=null;if(!renderer.xr.isPresenting)orbit.enabled=!scopeActive;}
   const advanced=s;machine.advance(advanced,t);
+  if(handQA&&activeSession){handQA.afterAdvance(frame);s=get();}
   const settled=machine.cyclePoseReady(advanced),changed=gate.observe(advanced,t,settled);
   if(changed||!settled||gate.motionTail(t)){renderer.shadowMap.needsUpdate=true;}
   // Commit only while the same deliberate input is still held at full
@@ -403,13 +448,14 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
    const words='GEOMETRIC OBJECTIVE VIEW · '+r.fieldDiameterMm.toFixed(2)+' mm reference field width · modeled focus-plane error '+r.focusErrorMm.toFixed(2)+' mm · tip axis offset '+r.lateralTargetErrorMm.toFixed(2)+' mm'+obstruction+'. Actual geometry occlusion retained; no measured optical resolution or calibrated stereo image.';
    if(note&&words!==scopeReadout){note.textContent=words;note.hidden=false;scopeReadout=words;}
    drawActual(advanced,t,settled,scopeCamera);
-  }else{if(!renderer.xr.isPresenting&&activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();drawActual(advanced,t,settled,camera);}
+  }else{if(!renderer.xr.isPresenting&&activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();const drawn=drawActual(advanced,t,settled,camera);if(handQA&&activeSession)handQA.afterDraw(frame,drawn,advanced);}
  });
  const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;invalidate(220);};
  function restoreParkedPose(state){
   // Retire any old transient input lease. Imported/new sample state is a
   // historical parked pose, not a command to move through the old machine.
   const captured=[drag?.id,seen,manualInput?.kind==='pointer'?manualInput.id:null].filter(Number.isFinite);
+  if(handQA)handQA.retire('parked-replacement');
   drag=null;seen=null;manualInput=null;acquisition=null;xrHeld=null;xrOptics=null;
   for(const id of captured)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
   orbit.enabled=!renderer.xr.isPresenting&&!scopeActive;
@@ -434,7 +480,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   return {available:true,label:'08-02 / K&S 4523D',visibleSamples,samples:9,widthCSS:Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),heightCSS:Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]))};
  },()=>({available:false}));
  const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:gate.audit(get(),machine.cyclePoseReady(get())),lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,togglePractice,sync,enter,audit,inventoryWitness,checkGraphicsAvailable,lcdGlyph:liveSceneWitness(checkGraphicsAvailable,machine.lcd.glyphAt),dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+ return {view,togglePractice,sync,enter,audit,directHandActive:()=>!!handQA&&(handEntry.hasPending()||renderer.xr.isPresenting||handQA.active()),directHandSessionActive:()=>handQA?.active()??false,directHandAudit:full=>handQA?.audit(full)??null,inventoryWitness,checkGraphicsAvailable,lcdGlyph:liveSceneWitness(checkGraphicsAvailable,machine.lcd.glyphAt),dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
   accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
  }catch(error){
