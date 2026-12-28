@@ -26,7 +26,15 @@ window.requestAnimationFrame=function(callback){return raf.call(this,function(ti
 });};
 window.addEventListener('webglcontextlost',e=>{if(e.isTrusted&&e.target.matches?.('.palace-stage > canvas'))qaRefLosses.push(performance.now());},true);
 for(const type of ['pointerdown','keydown'])window.addEventListener(type,e=>{
- if(e.target.matches?.('.palace-stage > canvas'))qaRefInputs.push({type,trusted:e.isTrusted,active:navigator.userActivation.isActive,code:e.code??null,button:e.button??null,primary:e.isPrimary??null,time:performance.now()});
+ if(e.target.matches?.('.palace-stage > canvas')){
+  const last=qaRefFrames.at(-1),box=e.target.getBoundingClientRect(),pointer=type==='pointerdown';
+  qaRefInputs.push({type,trusted:e.isTrusted,active:navigator.userActivation.isActive,code:e.code??null,button:e.button??null,primary:e.isPrimary??null,
+   time:performance.now(),timeOrigin:performance.timeOrigin,focused:document.activeElement===e.target,
+   point:pointer?[e.clientX,e.clientY]:null,hitCanvas:pointer?document.elementFromPoint(e.clientX,e.clientY)===e.target:null,
+   rect:[box.x,box.y,box.width,box.height],latestPaint:qaRefLatestPaint,
+   frame:last?{serial:last.serial,header:last.header,actualRAF:last.actualRAF,modelView:last.modelView,projection:last.projection,
+    viewport:last.viewport,drawingBuffer:last.drawingBuffer}:null});
+ }
 },true);
 const fill=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(text,...args){
@@ -67,11 +75,12 @@ hook('drawElements',(gl,a)=>{
  qaRefFrames.push(row);if(qaRefFrames.length>128)qaRefFrames.shift();
 });
 """
-READ=r"""key=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),c=stage?.querySelector(':scope > canvas'),gl=c?.getContext('webgl2');
+READ=r"""arg=>{const key=typeof arg==='string'?arg:arg.key,point=typeof arg==='string'?null:arg.point;const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),c=stage?.querySelector(':scope > canvas'),gl=c?.getContext('webgl2');
  if(c&&gl&&!window.qaRefRenderer)window.qaRefRenderer={c,gl};
  const q=window.qaRefRenderer,p=c?.getBoundingClientRect(),read=k=>{try{return root?.dataset[k]?JSON.parse(root.dataset[k]):null}catch{return null}};
  const allStorage=Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]);
- return {url:location.href,raw:localStorage.getItem(key),storage:allStorage,
+ return {url:location.href,raw:localStorage.getItem(key),storage:allStorage,browserNow:performance.now(),timeOrigin:performance.timeOrigin,
+  hitCanvas:point?document.elementFromPoint(point[0],point[1])===c:null,
   losses:qaRefLosses,loss:gl?.isContextLost()??null,inert:stage?.inert??null,sameCanvas:!!q&&q.c===c,sameContext:!!q&&q.gl===gl,
   canvasConnected:c?.isConnected??null,documentHidden:document.hidden,loadingHidden:stage?.querySelector('.palace-loading')?.hidden??null,
   rect:p?[p.x,p.y,p.width,p.height]:null,buffer:c?[c.width,c.height]:null,viewport:[innerWidth,innerHeight],
@@ -101,6 +110,51 @@ def paint_matches(draw,header,expected):
     return (isinstance(draw,dict) and draw.get('header')==header and type(draw.get('serial')) is int and draw['serial']>0
         and isinstance(draw.get('actualRAF'),dict) and type(draw['actualRAF'].get('serial')) is int and draw['actualRAF']['serial']>0
         and target(draw,900,620) is not None and all(any(t.get('text')==v for t in draw.get('text',[])) for v in expected))
+# Compare the exact actually drawn source plane, not a stale screenshot.
+# A later RAF may be healthy but must use identical projection, pose, texture
+# paint serial and framebuffer. All observation is read-only.
+def draw_identity(draw):
+    if not isinstance(draw,dict) or target(draw,900,620) is None:return None
+    return {k:draw[k] for k in ('serial','header','modelView','projection','viewport','drawingBuffer')}
+
+def same_draw(a,b):
+    x,y=draw_identity(a),draw_identity(b)
+    return x is not None and y is not None and json.dumps(x,sort_keys=True)==json.dumps(y,sort_keys=True) and (
+        type(a.get('actualRAF',{}).get('serial')) is int and type(b.get('actualRAF',{}).get('serial')) is int
+        and b['actualRAF']['serial']>=a['actualRAF']['serial'])
+
+def prepared_point(state,draw,x,y,pos):
+    f=target(draw,x,y);rect=state.get('rect')
+    return (f is not None and isinstance(rect,list) and len(rect)==4 and all(numeric(v) for v in rect)
+        and rect[2]>0 and rect[3]>0 and state.get('hitCanvas') is True
+        and len(pos)==2 and all(numeric(v) for v in pos)
+        and all(abs(a-b)<=1e-7 for a,b in zip(pos,[rect[0]+rect[2]*f[0],rect[1]+rect[3]*f[1]])))
+
+def popup_budget_ok(t):
+    names=['armMonotonic','commandStartedMonotonic','commandReturnedMonotonic','popupObservedMonotonic','requestMonotonic','pageCreatedMonotonic']
+    if not all(numeric(t.get(k)) for k in names) or not numeric(t.get('deadlineMonotonic')):return False
+    a,c,d,p,r,e=[t[k] for k in names];end=t['deadlineMonotonic']
+    return (abs(end-a-30)<=1e-7 and a<=c<=d<=p<=end and c<=r<=end and c<=e<=end)
+
+def popup_input_ok(event,prepared,kind):
+    before=prepared['before'];draw=prepared['draw'];identity=draw_identity(draw)
+    frame=event.get('frame');paint=event.get('latestPaint')
+    if not (identity and isinstance(frame,dict) and isinstance(paint,dict)
+        and event.get('type')==kind and event.get('trusted') is True and event.get('active') is True
+        and numeric(event.get('time')) and numeric(before.get('browserNow')) and event['time']>=before['browserNow']
+        and numeric(event.get('timeOrigin')) and event['timeOrigin']==before.get('timeOrigin')
+        and json.dumps({k:frame.get(k) for k in identity},sort_keys=True)==json.dumps(identity,sort_keys=True)
+        and paint.get('serial')==identity['serial'] and paint.get('header')==identity['header']
+        and type(frame.get('actualRAF',{}).get('serial')) is int and frame['actualRAF']['serial']>=draw['actualRAF']['serial']
+        and event.get('rect')==before.get('rect')):return False
+    if kind=='keydown':return event.get('code')=='Enter' and event.get('focused') is True
+    point=event.get('point');pos=prepared.get('pos')
+    # Browser reports integral CSS client coordinates; at most one pixel
+    # quantization on each axis, in addition to exact source action/URL.
+    return (event.get('button')==0 and event.get('primary') is True and event.get('hitCanvas') is True
+        and isinstance(point,list) and len(point)==2 and pos is not None
+        and all(numeric(v) and abs(v-w)<=1 for v,w in zip(point,pos)))
+
 def baseline_contract():
     return runpy.run_path(str(Path(__file__).with_name('test-palace-balanced.py')))
 
@@ -219,6 +273,29 @@ def pure():
     for key,value in [('profile','balanced'),('scenery','loaded'),('lightingLoaded',True),('calls',True),('assets',['palace','forest']),('nearbyDetail',0)]:
         assert not installed({**q,'render':{**q['render'],key:value}},prior),key
     a=deepcopy(q);a['render']['native']['controls']['power'][0]=.42;assert not installed(a,prior)
+    # Constructed timing/identity negatives, not a new actual browser run.
+    before={'browserNow':100,'timeOrigin':1000,'rect':[20,30,1000,600],'hitCanvas':True}
+    pos=[520,330];prepared={'before':before,'draw':d,'pos':pos}
+    assert prepared_point(before,d,900,620,pos) and same_draw(d,d)
+    assert not prepared_point({**before,'hitCanvas':False},d,900,620,pos)
+    assert not prepared_point({**before,'rect':[20,31,1000,600]},d,900,620,pos)
+    assert not same_draw(d,{**d,'serial':2})
+    frame={**draw_identity(d),'actualRAF':{'serial':3}}
+    event={'type':'pointerdown','trusted':True,'active':True,'time':101,'timeOrigin':1000,
+        'frame':frame,'latestPaint':{'serial':1,'header':d['header']},'rect':before['rect'],'point':pos,'button':0,'primary':True,'hitCanvas':True}
+    assert popup_input_ok(event,prepared,'pointerdown')
+    for change in [{'trusted':False},{'active':False},{'time':99},{'timeOrigin':2000},{'hitCanvas':False},{'point':[522,330]},
+        {'latestPaint':{'serial':2,'header':d['header']}},{'frame':{**frame,'actualRAF':{'serial':1}}},
+        {'frame':{**frame,'modelView':[0]*16}},{'rect':[20,31,1000,600]}]:
+        assert not popup_input_ok({**event,**change},prepared,'pointerdown'),change
+    key={**event,'type':'keydown','code':'Enter','focused':True}
+    assert popup_input_ok(key,prepared,'keydown') and not popup_input_ok({**key,'focused':False},prepared,'keydown')
+    timing={'armMonotonic':10,'deadlineMonotonic':40,'commandStartedMonotonic':11,'commandReturnedMonotonic':21,
+        'popupObservedMonotonic':22,'requestMonotonic':20,'pageCreatedMonotonic':21}
+    assert popup_budget_ok(timing)
+    for change in [{'deadlineMonotonic':41},{'popupObservedMonotonic':40.001},{'requestMonotonic':41},
+                   {'pageCreatedMonotonic':41},{'commandReturnedMonotonic':41},{'commandStartedMonotonic':9},{'requestMonotonic':None}]:
+        assert not popup_budget_ok({**timing,**change}),change
     print('Pure actual-draw projection and strict installed-neutral predicates passed; no actual browser claim.')
 
 def main(a):
@@ -227,19 +304,19 @@ def main(a):
     origin=a.base.rstrip('/');assert prior['safe_origin'](origin)
     url=origin+'/simulations/crystal-palace/?route=bond&stop=4&graphics=fast&wedgeQA=1&wedgePlacement=installed'
     world=origin+'/api/palace/world';out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
-    result={'verified':False,'scope':'Actual explicit Fast installed entry only to identify static owner; then route ended, actual physical Inspect. No active-rig handbook, real media, Quest, performance or operation.','states':{},'actions':[],'requests':[],'external':[],'fixture':[],'errors':[],'warnings':[],'pageEvents':[],'responses':[],'failedRequests':[]}
+    result={'verified':False,'scope':'Actual explicit Fast installed entry only to identify static owner; then route ended, actual physical Inspect. No active-rig handbook, real media, Quest, performance or operation.','states':{},'actions':[],'requests':[],'external':[],'fixture':[],'errors':[],'warnings':[],'pageEvents':[],'responses':[],'failedRequests':[],'popupTimings':[]}
     def save():(out/'result.json').write_text(json.dumps(result,indent=2))
     save()
     chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium');assert chrome and os.environ.get('BTS_HEADFUL')=='1'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
         c=b.new_context(viewport={'width':1100,'height':800},device_scale_factor=1,service_workers='block')
-        armed=None
+        armed=None;armedDeadline=None
         def attach_page(p):
             # Context-level creation listener installed before the first page;
             # includes every popup, even before expected navigation completes.
-            result['pageEvents'].append({'kind':'created','url':p.url})
-            p.on('close',lambda:result['pageEvents'].append({'kind':'closed','url':p.url}))
+            result['pageEvents'].append({'kind':'created','url':p.url,'atMonotonic':time.monotonic()})
+            p.on('close',lambda:result['pageEvents'].append({'kind':'closed','url':p.url,'atMonotonic':time.monotonic()}))
         def failed(r):
             row={'url':r.url,'method':r.method,'failure':r.failure}
             result['failedRequests'].append(row);result['errors'].append({'kind':'requestfailed',**row})
@@ -261,16 +338,16 @@ def main(a):
                 status,body=prior['guest_response'](req.method,u,world,headers);result['fixture'].append({'method':req.method,'url':u,'status':status,'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))})
                 r.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body));return
             if u.startswith(origin+'/') and req.method=='GET':r.continue_();return
-            row={'url':u,'method':req.method,'navigation':req.is_navigation_request(),'resourceType':req.resource_type,'armed':armed,'referer':headers.get('referer'),'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))}
+            row={'url':u,'method':req.method,'navigation':req.is_navigation_request(),'resourceType':req.resource_type,'armed':armed,'atMonotonic':time.monotonic(),'deadlineMonotonic':armedDeadline,'referer':headers.get('referer'),'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))}
             result['external'].append(row);save()
-            if armed and urldefrag(u)[0]==urldefrag(armed)[0] and req.method=='GET' and req.is_navigation_request() and req.resource_type=='document' and not row['referer'] and not row['cookie'] and not row['authorization']:
+            if armed and armedDeadline is not None and row['atMonotonic']<=armedDeadline and urldefrag(u)[0]==urldefrag(armed)[0] and req.method=='GET' and req.is_navigation_request() and req.resource_type=='document' and not row['referer'] and not row['cookie'] and not row['authorization']:
                 # Deliberate real popup navigation intercepted before actual network.
                 r.fulfill(status=200,content_type='text/html',headers={'Cache-Control':'no-store'},body='<!doctype html><title>Inert intercepted source</title><link rel="icon" href="data:,"><p>QA intercept: no external request sent.</p>');return
             r.abort('blockedbyclient')
         c.route('**/*',route)
         page.add_init_script(OBSERVER)
         started=time.monotonic();bound=False
-        def state():return page.evaluate(READ,KEY)
+        def state(point=None):return page.evaluate(READ,KEY if point is None else {'key':KEY,'point':point})
         def clean(q):
             assert not result['errors'] and not q['observerErrors'] and not q['losses'] and q['loss'] is False and q['inert'] is False and q['documentHidden'] is False,q
             assert q['raw'] is None and q['iframeCount']==0 and q['guest']==prior['GUEST']['status'],q
@@ -297,34 +374,66 @@ def main(a):
         def draw_wait(label,header,expected,after=0):
             q=wait(label,lambda q:paint_matches(latest_draw(q),header,expected) and latest_draw(q)['serial']>after)
             return latest_draw(q)
-        def click_draw(draw,x,y,kind):
+        def prepare_draw(draw,x,y,kind):
             before=state();clean(before);latest=latest_draw(before)
             assert latest and latest['serial']==draw['serial'] and latest['header']==draw['header'] and latest['actualRAF']['serial']>=draw['actualRAF']['serial'],(kind,draw,latest)
             draw=latest;f=target(draw,x,y);assert f,(kind,draw)
             pos=pixel(f);result['actions'].append({'kind':kind,'paintSerial':draw['serial'],'actualRAF':draw['actualRAF'],'uvPixels':[x,y],'actualScreen':f,'pixel':pos});save()
-            page.mouse.click(*pos)
+            return {'draw':draw,'pos':pos,'uv':[x,y]}
+        def click_draw(draw,x,y,kind):
+            prepared=prepare_draw(draw,x,y,kind)
+            page.mouse.click(*prepared['pos'])
+        def prepare_source_pointer(draw,x,y,kind):
+            # All potentially slow read-only geometry/DOM work is outside the
+            # actual 30s action budget. Recheck once, not a retry/fallback.
+            prepared=prepare_draw(draw,x,y,kind)
+            before=state(prepared['pos']);clean(before);latest=latest_draw(before)
+            assert same_draw(prepared['draw'],latest) and prepared_point(before,latest,x,y,prepared['pos'])
+            return {**prepared,'draw':latest,'before':before}
+        def prepare_source_keyboard(draw,header,expected):
+            before=state();clean(before);latest=latest_draw(before)
+            assert before['focused'] is True and same_draw(draw,latest) and paint_matches(latest,header,expected)
+            return {'draw':latest,'before':before}
         def text_anchor(draw,value):
             rows=[t for t in draw['text'] if t['text']==value];assert len(rows)==1,(value,rows);return rows[0]
         def click_tab(draw,value):
             t=text_anchor(draw,value);click_draw(draw,t['x']+130,t['y']-12,'tab:'+value)
         def click_row(draw,value):
             t=text_anchor(draw,value);click_draw(draw,t['x']+200,t['y']-24,'row:'+value)
-        def popup_action(expected,action,kind):
-            nonlocal armed
-            before=state();clean(before);count=len(result['external']);n=len(before['inputs']);armed=expected
+        def popup_action(expected,prepared,action,kind):
+            nonlocal armed,armedDeadline
+            # Prepared state and actual paint/position were captured outside
+            # the popup timer. The ONLY command within it is one genuine
+            # pointer click or Enter, never an extra JS/DOM action.
+            before=prepared['before'];clean(before);count=len(result['external']);n=len(before['inputs']);pageCount=len(result['pageEvents'])
+            timing={'expected':expected,'kind':kind,'budgetSeconds':30,'preparedBrowserNow':before['browserNow'],
+                'timeOrigin':before['timeOrigin'],'paintSerial':prepared['draw']['serial'],
+                'actualRAF':prepared['draw']['actualRAF'],'preparedPos':prepared.get('pos'),'verified':False}
+            result['popupTimings'].append(timing);save()
+            start=time.monotonic();armed=expected;armedDeadline=start+30
+            timing.update(armMonotonic=start,deadlineMonotonic=armedDeadline)
             try:
-                with c.expect_page(timeout=30000) as pop:action()
-                tab=pop.value;tab.wait_for_load_state('domcontentloaded',timeout=30000)
+                with c.expect_page(timeout=30000) as pop:
+                    timing['commandStartedMonotonic']=time.monotonic();action();timing['commandReturnedMonotonic']=time.monotonic()
+                tab=pop.value;timing['popupObservedMonotonic']=time.monotonic()
+                tab.wait_for_load_state('domcontentloaded',timeout=30000)
                 assert tab.url==expected,(tab.url,expected)
                 assert tab.evaluate('()=>window.opener===null && document.title==="Inert intercepted source"')
                 assert len(result['external'])==count+1 and result['external'][-1]['armed']==expected
                 assert urldefrag(result['external'][-1]['url'])[0]==urldefrag(expected)[0]
+                created=[e for e in result['pageEvents'][pageCount:] if e['kind']=='created']
+                assert len(created)==1,created
+                timing['pageCreatedMonotonic']=created[0]['atMonotonic'];timing['requestMonotonic']=result['external'][-1]['atMonotonic']
+                assert popup_budget_ok(timing),timing
                 result['actions'].append({'kind':kind,'expected':expected,'actualTab':tab.url,'openerNull':True,'intercepted':True});save()
                 tab.close();page.bring_to_front()
-            finally:armed=None
+            finally:
+                armed=None;armedDeadline=None;timing['disarmedMonotonic']=time.monotonic();save()
             q=state();clean(q);events=q['inputs'][n:]
             matched=[e for e in events if e['type']==kind and e['trusted'] is True and e['active'] is True]
             assert len(matched)==1 and (matched[0]['button']==0 and matched[0]['primary'] is True if kind=='pointerdown' else matched[0]['code']=='Enter'),events
+            assert popup_input_ok(matched[0],prepared,kind),(matched,prepared)
+            timing['actualInput']=matched[0];timing['verified']=True;save()
             assert len(c.pages)==1 and not result['failedRequests']
             assert q['storage']==before['storage'] and q['url']==before['url'] and not q['routeVisible']
         try:
@@ -357,7 +466,8 @@ def main(a):
             assert not result['external'];shot('04-photo-link-only')
             # Actual source button in rendered plane; trusted pointer activation.
             t=text_anchor(photo,'Open source (separate tab)')
-            popup_action(KTH,lambda:click_draw(photo,t['x']+280,t['y']-16,'KTH source pointer'),'pointerdown')
+            prepared=prepare_source_pointer(photo,t['x']+280,t['y']-16,'KTH source pointer')
+            popup_action(KTH,prepared,lambda:page.mouse.click(*prepared['pos']),'pointerdown')
             p=draw_wait('actual-photo-source-status',header,[KTH,'Link only · no local image or handbook copy'],photo['serial'])
             click_tab(p,'Back');lst=draw_wait('actual-photo-list-return',header,['Photos','Documentation'],p['serial'])
             click_tab(lst,'Documentation')
@@ -374,7 +484,12 @@ def main(a):
             click_draw(manual,1550,900,'blank panel keyboard focus')
             assert state()['focused'] is True
             for _ in range(3):page.keyboard.press('ArrowRight')
-            popup_action(OEM+'#page=25',lambda:page.keyboard.press('Enter'),'keydown')
+            # Existing three keyboard moves changed the same painted
+            # reference panel. Wait for that actual draw, before arming.
+            expected=[OEM+'#page=25','Link only · no local image or handbook copy','Open source (separate tab)']
+            keyed=draw_wait('actual-manual-keyboard-source-draw',header,expected,manual['serial'])
+            prepared=prepare_source_keyboard(keyed,header,expected)
+            popup_action(OEM+'#page=25',prepared,lambda:page.keyboard.press('Enter'),'keydown')
             p=draw_wait('actual-manual-source-status',header,[OEM+'#page=25','Link only · no local image or handbook copy'],manual['serial'])
             page.keyboard.press('Escape')
             q=wait('actual-reference-close',lambda q:'Reference closed.' in q['status'] and q['focused'] is True)
@@ -410,6 +525,7 @@ def main(a):
             assert not any(t['text']=='Open source (separate tab)' for t in g['text']);shot('07-existing-generic-reference')
             page.keyboard.press('Escape');q=wait('actual-generic-close',lambda q:'Reference closed.' in q['status'] and q['focused'] is True)
             assert q['storage']==static_storage and q['url']==static_url and not q['routeVisible'] and q['audit'] is None
+            assert len(result['popupTimings'])==2 and all(t['verified'] is True for t in result['popupTimings'])
             assert len(result['external'])==2 and result['fixture']==[{'method':'GET','url':world,'status':200,'cookie':False,'authorization':False}]
             assert not [r for r in result['requests'] if '/equipment-reference/crystal-palace/08-02-' in r['url']]
             assert all(r['method']=='GET' and (r['url'].startswith(origin+'/') or urldefrag(r['url'])[0] in (KTH,OEM)) for r in result['requests'])
