@@ -280,7 +280,7 @@ test('station lease permits one cooperating writer, then explicit transfer',asyn
  successor.release();
 });
 
-test('injected rig shares host primitives, metric drag in rotated parent frame, and owned-only cleanup',()=>{
+test('injected rig shares host primitives, metric drag in rotated parent frame, and owned-only cleanup',async()=>{
  const html=readFileSync(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
  const bytes=embeddedModel(html),v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const doc=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+v.getUint32(12,true))));
@@ -293,6 +293,14 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  doc.nodes.forEach((n,i)=>{for(const j of n.children??[])nodes[i].add(nodes[j]);});
  const root=new Group();for(const j of doc.scenes[doc.scene??0].nodes)root.add(nodes[j]);
 
+ const href=new URL('../public/vendor/three/three.module.js',import.meta.url).href;
+ const hooks=registerHooks({resolve(spec,ctx,next){return next(spec==='/vendor/three/three.module.js'?href:spec,ctx);}});
+ try{
+  const {GLTFLoader}=await import('../public/simulations/foundry/cleanroom-gltf.js');
+  const source=await detailedModel(new GLTFLoader(),{fetchAsset:async()=>({ok:true,text:async()=>html})});
+  const fake=root.getObjectByName('Optics_Cluster'),parent=fake.parent;fake.removeFromParent();
+  parent.add(requiredSourceNode(source,'Optics_Cluster'));
+ }finally{hooks.deregister();}
  const {Scene,Raycaster,Mesh,BoxGeometry,MeshBasicMaterial}=THost;
  const world=new Scene(),desk=new Group();world.add(desk);desk.add(root);
  desk.position.set(4.1,.9,-5.6);desk.rotation.y=Math.PI/3;root.rotation.y=-Math.PI/9;

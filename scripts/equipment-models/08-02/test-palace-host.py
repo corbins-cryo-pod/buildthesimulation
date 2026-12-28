@@ -304,6 +304,248 @@ def gross_browser_exhibit(page):
     assert coupon(page)["setup"]["turnDeg"]==90 and audit(page)["pose"]["neutralHolder"]
     context_intact(page)
 
+
+def optical_coords(page,key):
+    destination=key+"Plus4"
+    page.wait_for_function("""a=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;
+      const q=JSON.parse(e.dataset.wedgeAudit);return q?.pose?.accessoryReady&&!!q.controls?.[a.key]&&!!q.opticalDragTargets?.[a.destination];}""",
+      arg={"key":key,"destination":destination},polling=250,timeout=180_000)
+    q=audit(page);box=stage(page).bounding_box();assert box
+    def xy(p):return box["x"]+p[0]*box["width"],box["y"]+p[1]*box["height"]
+    context_intact(page)
+    return xy(q["controls"][key]),xy(q["opticalDragTargets"][destination])
+
+def begin_optical_drag(page,key):
+    start,target=optical_coords(page,key)
+    page.mouse.move(*start);page.mouse.down()
+    pose(page,"accessoryReady","reset","mouse")
+    page.wait_for_function("()=>document.querySelector('.palace-stage > canvas')?.hasPointerCapture(window.wedgePointerId)",polling=250)
+    page.mouse.move(*target)
+    return target
+
+def verify_rendered_optics(page):
+    # Read actual source-node transforms sampled by the scene, not solely
+    # desired reducer settings. These are authored model ticks.
+    q=audit(page);settings=q["custody"]["accessories"]["settings"];r=q["pose"]["renderedAccessories"]
+    assert abs(r["focusCarriageMm"]-settings["focusTick"]*.5)<.002,r
+    assert all(abs(r["knobTurnDeg"][k]-abs(settings["focusTick"])*15)<.05 for k in ("focusLeft","focusRight")),r
+    assert all(abs(r["knobTurnDeg"][k]-settings["zoomTick"]*13.5)<.05 for k in ("zoomLeft","zoomRight")),r
+    assert abs(r["pitchDeg"]-settings["pitchDeg"])<.01 and abs(r["yawDeg"]-settings["yawDeg"])<.01,r
+    return r
+
+def wait_tool_state(page,protected):
+    page.wait_for_function("""want=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit),p=q?.pose,r=p?.renderedAccessories;
+      return p?.holding===null&&p.accessoryReady&&p.toolProtected===want&&q.custody.accessories.toolProtected===want&&
+        !!r&&Math.abs(r.lifterLeverTurnDeg-(want?12:0))<.06&&
+        (want?Math.abs(r.headHeightMm-15)<.02:Math.abs(r.headHeightMm-6.6)<.02);}""",arg=protected,polling=250,timeout=180_000)
+    context_intact(page)
+    return verify_rendered_optics(page)
+
+def wait_optical_setting(page,field,start,mode,before=None):
+    # Local scene tests verify exact four ticks on the source angular ray.
+    # The headful browser uses actual screen pixels and records the realized
+    # tick within a small bounded range, never claiming OEM optical accuracy.
+    page.wait_for_function("""a=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit),c=q?.custody;
+      const value=c?.accessories?.settings?.[a.field];
+      return q?.pose?.holding==='mouse'&&c?.mode===a.mode&&Number.isInteger(value)&&
+        value-a.start>=2&&value-a.start<=6&&
+        (a.before===null||c.couponSession?.events.slice(a.before).some(e=>e.action==='scopeSet'&&e.ok&&e.payload.field===a.field&&e.payload.value===value));}""",
+      arg={"field":field,"start":start,"mode":mode,"before":before},polling=250,timeout=180_000)
+    context_intact(page);verify_rendered_optics(page)
+    return audit(page)["custody"]["accessories"]["settings"][field]
+
+def fresh_native_samples(page):
+    # Actual telemetry updates are observable even if the typed state does
+    # not change. A cached attribute cannot establish absence of a late event.
+    page.evaluate("""()=>{const root=document.querySelector('[data-wedge-audit]');
+      window.wedgeFreshAuditCount=0;window.wedgeFreshAuditObserver?.disconnect();
+      window.wedgeFreshAuditObserver=new MutationObserver(records=>{
+        window.wedgeFreshAuditCount+=records.filter(r=>r.attributeName==='data-wedge-audit').length;});
+      window.wedgeFreshAuditObserver.observe(root,{attributes:true,attributeFilter:['data-wedge-audit']});}""")
+    try:
+        page.wait_for_function("()=>window.wedgeFreshAuditCount>=2",polling=250,timeout=180_000)
+    finally:
+        page.evaluate("()=>window.wedgeFreshAuditObserver?.disconnect()")
+    context_intact(page)
+
+def wait_objective_observation(page,mode,protected=False,obstructed=False):
+    page.wait_for_function("""a=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit),c=q?.custody,o=c?.accessories?.observation;
+      return c?.mode===a.mode&&!!o&&o.toolProtected===a.protected&&Number.isFinite(o.axialDistanceMm)&&
+        Number.isFinite(o.focusErrorMm)&&o.fieldDiameterMm>0&&(!a.obstructed||o.viewObstructed===true&&!!o.firstOpaqueSurface);}""",
+      arg={"mode":mode,"protected":protected,"obstructed":obstructed},polling=250,timeout=180_000)
+    context_intact(page);verify_rendered_optics(page)
+    return audit(page)["custody"]["accessories"]["observation"]
+
+def actual_optical_lease_roundtrip(page,parked):
+    # Use one full renderer and one lightweight same-origin real Web Locks
+    # peer. Never create a second heavy Palace renderer just to test custody.
+    # Exercise actual pagehide release, read-only inspection, competing
+    # editor withdrawal and explicit writable reload.
+    key="bts.instrument.08-02.session.v2";blank=origin+"/robots.txt"
+    original=page.evaluate("key=>localStorage.getItem(key)",key)
+    context_intact(page)
+    peer=page.context.new_page()
+    try:
+        peer.goto(blank,wait_until="domcontentloaded")
+        assert peer.evaluate("key=>navigator.locks.request(key,{mode:'exclusive',ifAvailable:true},lock=>!!lock)",key) is False
+        page.bring_to_front();context_intact(page)
+        page.goto(blank,wait_until="domcontentloaded")
+        peer.wait_for_function("async key=>!(await navigator.locks.query()).held.some(x=>x.name===key)",arg=key,polling=250,timeout=180_000)
+        acquired=peer.evaluate("""key=>new Promise(resolve=>{
+          navigator.locks.request(key,{mode:'exclusive',ifAvailable:true},lock=>{
+            if(!lock){resolve(false);return;}
+            const held=new Promise(done=>{window.wedgeQALeaseRelease=done;});resolve(true);return held;
+          }).catch(()=>resolve(false));
+        })""",key)
+        assert acquired is True
+        page.bring_to_front();page.goto(route,wait_until="domcontentloaded")
+        page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;
+          const q=JSON.parse(e.dataset.wedgeAudit);
+          return q?.ready&&q.custody?.mode==='coupon'&&q.pose?.visible===true&&q.pose.readonly===true;}""",polling=250,timeout=180_000)
+        context_intact(page);wait_tool_state(page,True)
+        assert coupon(page)==parked["couponSession"] and page.evaluate("key=>localStorage.getItem(key)",key)==original
+        physical(page,"ocularLeft")
+        observation=wait_objective_observation(page,"coupon",protected=True)
+        readonly=save(page,"coupon")
+        assert readonly["couponSession"]==parked["couponSession"] and readonly["accessories"]["observation"]==observation
+        physical(page,"toolLifter")
+        page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.pose?.notice.includes('Another editor owns this station')""",polling=250)
+        assert audit(page)["pose"]["readonly"] and audit(page)["pose"]["toolProtected"]
+        assert page.evaluate("key=>localStorage.getItem(key)",key)==original
+        (artifact/"optical-competing-editor-readonly.json").write_text(json.dumps(readonly,indent=2))
+        page.screenshot(path=str(artifact/"optical-readonly-inspection.png"))
+        peer.evaluate("()=>window.wedgeQALeaseRelease?.()")
+        peer.wait_for_function("async key=>!(await navigator.locks.query()).held.some(x=>x.name===key)",arg=key,polling=250,timeout=180_000)
+        fresh_native_samples(page)
+        assert audit(page)["pose"]["readonly"],"Competing editor release must not silently promote the parked inspector"
+    finally:
+        if not peer.is_closed():
+            peer.evaluate("()=>window.wedgeQALeaseRelease?.()")
+            peer.close()
+    page.bring_to_front();context_intact(page)
+    page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon")
+    fast_evidence(page,"optical-protected-reload","coupon");wait_tool_state(page,True)
+    assert page.evaluate("key=>localStorage.getItem(key)",key)==original
+
+def optical_browser_exhibit(page):
+    # Real physical focus drag and a deliberate camera zoom while captured.
+    # A changed camera must cancel before it can reinterpret the same
+    # screen-space pressure/knob demand. Accepted earlier movement remains.
+    pose(page,"accessoryReady","reset")
+    c=coupon(page);before=len(c["events"]);start=c["setup"]["optics"]["focusTick"]
+    target=begin_optical_drag(page,"focusLeft")
+    focus=wait_optical_setting(page,"focusTick",start,"coupon",before)
+    accepted=coupon(page);power_ray=audit(page)["controls"]["power"]
+    page.mouse.wheel(0,-120)
+    pose(page,"headReady","reset")
+    page.wait_for_function("""p=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit);
+      const a=q?.controls?.power;return !!a&&Math.hypot(a[0]-p[0],a[1]-p[1])>.001;}""",
+      arg=power_ray,polling=250,timeout=180_000)
+    page.mouse.move(target[0]+8,target[1]+8);fresh_native_samples(page)
+    assert coupon(page)==accepted and audit(page)["pose"]["holding"] is None
+    page.mouse.up();page.mouse.wheel(0,120);fresh_native_samples(page)
+    assert coupon(page)["setup"]["optics"]["focusTick"]==focus
+    # Actual capture at its current pose, then a changed full CSS viewport
+    # and drawing buffer. The old pointer path must be invalid.
+    before=coupon(page);start,stale_target=optical_coords(page,"focusLeft")
+    page.mouse.move(*start);page.mouse.down();pose(page,"accessoryReady","reset","mouse")
+    page.wait_for_function("()=>document.querySelector('.palace-stage > canvas')?.hasPointerCapture(window.wedgePointerId)",polling=250)
+    page.set_viewport_size({"width":1080,"height":780});pose(page,"headReady","reset")
+    page.mouse.move(*stale_target);fresh_native_samples(page);page.mouse.up()
+    assert coupon(page)==before and audit(page)["pose"]["holding"] is None
+    page.set_viewport_size(DESKTOP_VIEWPORT);fast_evidence(page,"optical-viewport-recovery","coupon")
+
+    # Use the actual exposed zoom knob and trusted capture loss; the last
+    # accepted optical tick is durable, and later mouse motion is ignored.
+    before=len(coupon(page)["events"]);start=coupon(page)["setup"]["optics"]["zoomTick"]
+    target=begin_optical_drag(page,"zoomLeft")
+    zoom=wait_optical_setting(page,"zoomTick",start,"coupon",before)
+    accepted=coupon(page)
+    page.evaluate("()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)")
+    page.mouse.move(target[0]+1,target[1]+1)
+    page.wait_for_function("()=>window.wedgeLostCapture===true",polling=250)
+    pose(page,"headReady","reset");page.mouse.up();fresh_native_samples(page)
+    assert coupon(page)==accepted and coupon(page)["setup"]["optics"]["zoomTick"]==zoom
+
+    # Typed pivot controls, actual locked refusal and neutral direct-axis
+    # source observation. No through-objective image is manufactured.
+    panel(page,["Toggle microscope pivot lock","Microscope pitch (virtual degree) increase",
+                "Microscope yaw (virtual degree) decrease","Toggle microscope pivot lock"])
+    page.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.pose?.optics;
+       return p?.pitchDeg===1&&p.yawDeg===-1&&p.pivotLocked===true;}""",polling=250)
+    verify_rendered_optics(page)
+    before=len(coupon(page)["events"])
+    panel(page,["Microscope pitch (virtual degree) increase"])
+    page.wait_for_function("""n=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.events.slice(n)
+       .some(e=>e.action==='scopeSet'&&!e.ok&&e.payload.field==='pitchDeg'&&e.notice.includes('pivot lock'))""",arg=before,polling=250)
+    assert coupon(page)["setup"]["optics"]["pitchDeg"]==1
+    panel(page,["Toggle microscope pivot lock","Microscope pitch (virtual degree) decrease",
+                "Microscope yaw (virtual degree) increase","Toggle microscope pivot lock"])
+    page.wait_for_function("""()=>{const p=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.pose?.optics;
+       return p?.pitchDeg===0&&p.yawDeg===0&&p.pivotLocked===true;}""",polling=250)
+    before=coupon(page);physical(page,"ocularLeft")
+    observation=wait_objective_observation(page,"coupon",obstructed=True)
+    expect(page.locator(".culture-strip span")).to_contain_text("central ray obstructed by")
+    assert "no calibrated optical image" in observation["model"] and coupon(page)==before
+    output=save(page,"coupon")
+    (artifact/"optical-coupon-observation.json").write_text(json.dumps(output,indent=2))
+    page.screenshot(path=str(artifact/"optical-coupon-observation.png"))
+
+    # Actual manual mechanical lever protects the head; neither physical
+    # bond input may commit while raised, regardless of power or mode.
+    physical(page,"toolLifter")
+    wait_tool_state(page,True)
+    assert audit(page)["pose"]["toolProtected"] and coupon(page)["setup"]["toolLifted"]
+    assert audit(page)["custody"]["accessories"]["observation"] is None
+    before=len(coupon(page)["events"])
+    physical(page,"semi")
+    page.wait_for_function("""n=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.events.slice(n)
+       .some(e=>e.action==='press'&&!e.ok&&e.notice.includes('Lower the manual Tool Lifter'))""",arg=before,polling=250)
+    physical(page,"mode")
+    page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.panel?.mode==='manual'""",polling=250)
+    before=len(coupon(page)["events"])
+    physical(page,"manual")
+    page.wait_for_function("""n=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.events.slice(n)
+       .some(e=>e.action==='manualStart'&&!e.ok&&e.notice.includes('Lower the manual Tool Lifter'))""",arg=before,polling=250)
+    physical(page,"mode")
+    page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.panel?.mode==='semi'""",polling=250)
+    parked=save(page,"coupon")
+    assert parked["couponSession"]["revision"]==0 and parked["couponSession"]["operations"]==[]
+    assert parked["couponSession"]["setup"]["toolLifted"] and parked["accessories"]["settings"]["focusTick"]==focus
+    (artifact/"optical-protected-before-reload.json").write_text(json.dumps(parked,indent=2))
+    page.screenshot(path=str(artifact/"optical-protected-lever.png"))
+    actual_optical_lease_roundtrip(page,parked)
+    restored=coupon(page)
+    assert restored==parked["couponSession"] and audit(page)["pose"]["toolProtected"]
+    assert audit(page)["custody"]["accessories"]["observation"] is None
+    (artifact/"optical-protected-after-reload.json").write_text(json.dumps(restored,indent=2))
+    physical(page,"toolLifter")
+    wait_tool_state(page,False)
+    assert not audit(page)["pose"]["toolProtected"] and coupon(page)["setup"]["optics"]==parked["couponSession"]["setup"]["optics"]
+    context_intact(page)
+
+def dry_optical_browser_exhibit(page):
+    # Dry accessories operate the same physical rig, but are local-only
+    # settings. Neither accepted coupon state nor canonical carrier changes.
+    original=page.evaluate("""()=>({assembly:JSON.parse(localStorage.getItem('palace.foundry.1')).assembly,journal:localStorage.getItem('bts.instrument.08-02.session.v2')})""")
+    start=audit(page)["custody"]["accessories"]["settings"]["focusTick"]
+    begin_optical_drag(page,"focusRight")
+    focus=wait_optical_setting(page,"focusTick",start,"phase-dry")
+    page.mouse.up();pose(page,"accessoryReady","reset")
+    panel(page,["Optical field zoom (virtual tick) increase"])
+    physical(page,"toolLifter");wait_tool_state(page,True)
+    assert audit(page)["pose"]["toolProtected"] and audit(page)["pose"]["neutralHolder"]
+    physical(page,"ocularRight")
+    observation=wait_objective_observation(page,"phase-dry",protected=True)
+    output=save(page,"phase-dry")
+    assert output["accessories"]["settings"]["focusTick"]==focus and output["accessories"]["observation"]==observation
+    assert "Local dry inspection settings only" in output["accessories"]["custody"]
+    assert output["dryWitness"]["parent"]["serial"]==parent["serial"] and not output["dryWitness"]["bondCreated"]
+    assert page.evaluate("""()=>({assembly:JSON.parse(localStorage.getItem('palace.foundry.1')).assembly,journal:localStorage.getItem('bts.instrument.08-02.session.v2')})""")==original
+    (artifact/"optical-dry-local-observation.json").write_text(json.dumps(output,indent=2))
+    page.screenshot(path=str(artifact/"optical-dry-inspection.png"))
+    context_intact(page)
+
 def initial_route(page,mode):
     global context_recoveries
     page.goto(route,wait_until="domcontentloaded")
@@ -446,6 +688,7 @@ with sync_playwright() as pw:
             panel(page,["Seat inert coupon"])
             pose(page,"headReady","reset")
             gross_browser_exhibit(page)
+            optical_browser_exhibit(page)
             aim(page,0,"reset")
             # Actual trusted pointer capture is interrupted, not an artificial
             # positive release. The geometry must remain at revision zero.
@@ -493,6 +736,7 @@ with sync_playwright() as pw:
                     q.pose.dryMotionRefusal?.count===a.count&&q.pose.dryMotionRefusal?.action===a.action&&q.custody.dryWitness.parent!==null;}""",
                     arg={"count":count,"action":"grossDrag" if key=="gross" else "rotateDrag"})
                 assert audit(page)["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
+            dry_optical_browser_exhibit(page)
             panel(page,["Select modeled die P1","Select package N1"])
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
             physical(page,"semi",hold=1200)
@@ -513,6 +757,8 @@ with sync_playwright() as pw:
             page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
             page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
             assert state()==before
+            returned=audit(page)["custody"]["accessories"]
+            assert returned["settings"]=={"focusTick":0,"zoomTick":0,"pitchDeg":0,"yawDeg":0,"pivotLocked":True} and not returned["toolProtected"] and returned["observation"] is None
             page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
             expect(stage(page)).to_be_visible()
             expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
@@ -537,6 +783,6 @@ if not args.restore_observation:
     (artifact/"run-summary.json").write_text(json.dumps({"profile":"public Fast Bond & seal; balanced software explicitly unverified",
         "desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},
         "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1"},indent=2))
-    print("Production Palace native 08-02 Fast route physical coarse/collar, held loss, blocked sweep, nonneutral reload, bond/custody, dry refusal, route travel and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
+    print("Production Palace native 08-02 Fast route physical coarse/collar and optical knobs/lever, held loss/view cancellation, blocked sweep, parked reload, bond/custody, dry inspection/refusal, route travel and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
 else:
     print("Separate actual explicit scenery restoration verified in this software-rendered context.")

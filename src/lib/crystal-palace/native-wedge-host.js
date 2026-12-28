@@ -39,12 +39,15 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     // static geometry batching, cabinet bevel replacements or setLive().
     prepareLighting?.(group);
     rig=api.rig.createNativeRig(T,group);
+    const opticKnobs=['focusLeft','focusRight','zoomLeft','zoomRight'];
+    const originalAccessoryPose=new Map(opticKnobs.map(key=>[key,rig.optics.controlFor(key).quaternion.clone()]));
+    const originalLeverPose=rig.parts.lifter.quaternion.clone();
     const dry=new T.Group(),dryMat=new T.MeshStandardMaterial({color:0xc4a25b,metalness:.52,roughness:.35});
     dry.name='08-02 · actual die-pad dry witness, no qualified bond';
     rig.parts.origin.add(dry);
     const bounds=new T.Box3(),pickBounds=new T.Box3();
     let installed=station,owner=null,lease=null,journal=null,session=null,claim=null,hold=null,cycleOwner=null;
-    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null;
+    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null,opticalObservation=null;
     const say=value=>{notice=value;announce(value);};
     const fail=value=>{say(value);return {ok:false,notice:value};};
     function align(matrix,offset){
@@ -88,7 +91,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       const key=JSON.stringify(next);
       if(key===dryKey)return;
       if(hold)cancel(null,'Carrier identity or registration changed; input canceled.');
-      dryKey=key;dryWitness=next;discardMeshGroup(dry);
+      dryKey=key;dryWitness=next;opticalObservation=null;discardMeshGroup(dry);
       // Render only the modeled wafer metal, at true micrometre dimensions.
       // Unknown package substrate outline, N landing aperture and elevation
       // are not invented; the current ribbon cannot fit these four pads.
@@ -101,30 +104,77 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }
       say(next.reason);
     }
+    const accessoryAction=type=>['toolLifter','scopeLock','scopeSet'].includes(type);
+    function accessoryParked(d){
+      const t=now();
+      // Optical and mechanical inspection at the installed native bench is
+      // a deliberately conservative parked-only subset of the standalone
+      // instrument. Never adjust the scope during a pending or held bond.
+      return d.phase==='reset'&&!d.assembly.pending&&cycleOwner===null&&
+        !claim?.selection?.()?.held?.includes('pkg')&&t>=Math.max(d.headReadyAt,d.stageReadyAt)&&
+        rig.headMotionReady(d)&&rig.stagePoseReady(d);
+    }
+    function renderedAccessories(){
+      // Actual source node transforms, not reducer values. These are
+      // authored virtual mechanism displacements, never OEM calibration.
+      const deg=180/Math.PI,e=new T.Euler().setFromQuaternion(rig.optics.pivot.quaternion,'YXZ');
+      return {focusCarriageMm:rig.optics.carrier.position.y*1000,pitchDeg:e.x*deg,yawDeg:e.y*deg,
+        knobTurnDeg:Object.fromEntries(opticKnobs.map(key=>[key,rig.optics.controlFor(key).quaternion.angleTo(originalAccessoryPose.get(key))*deg])),
+        lifterLeverTurnDeg:rig.parts.lifter.quaternion.angleTo(originalLeverPose)*deg,
+        headHeightMm:rig.mechanism.actualH*1000};
+    }
+    function inspectScope(){
+      if(!owner||!session||!anchor.visible||hold||!accessoryParked(session.device))
+        return fail('Park the actual head, holder and carrier before inspecting the microscope.');
+      const d=session.device;
+      // This is the actual source objective axis and the real rendered tip;
+      // never claim an unoccluded microscope image, calibrated field or
+      // stereo optics. No camera, canvas or second renderer is allocated.
+      const witness=rig.optics.geometry(d,rig.parts.tip,null,1,{visibility:true});
+      opticalObservation={schema:'bts.ks4523d-objective-geometry.v1',sampledAtMs:now(),
+        settings:{...api.device.opticsOf(d)},toolProtected:api.device.toolLiftedOf(d),
+        ...witness,model:'Authored objective-to-tip geometric ray; no calibrated optical image or through-objective Palace renderer.'};
+      say('Objective geometry: '+witness.fieldDiameterMm.toFixed(2)+' mm virtual field; '+
+        (witness.viewObstructed?'central ray obstructed by '+(witness.firstOpaqueSurface??'source geometry'):'central ray not obstructed in this authored pose')+
+        '. No through-objective image or optical calibration.');
+      return {ok:true,notice};
+    }
+    function accessories(){
+      if(!session)return null;
+      const d=session.device;
+      return {schema:'bts.palace-native-wedge-accessories.v1',settings:{...api.device.opticsOf(d)},toolProtected:api.device.toolLiftedOf(d),
+        custody:claim.mode==='coupon'?'Typed coupon station settings':'Local dry inspection settings only; not part of the coupon journal or Phase III assembly.',
+        view:'Source objective geometric inspection only; through-objective rendering and calibrated optics are not implemented in the Palace.',
+        observation:opticalObservation?structuredClone(opticalObservation):null};
+    }
     function apply(action){
       if(!owner||!session||readonly||!lease?.held())return fail(lease?.notice||'08-02 is read-only. Open the station with its editor lease.');
       if(action.type==='unsupported')return fail(action.notice||'This named control is not modeled.');
       const d=session.device;
+      if(accessoryAction(action.type)&&!accessoryParked(d))
+        return fail('Park the actual head, holder and carrier before using the microscope or manual Tool Lifter.');
       // Match the exact station reducer's geometric motion witnesses.
       const poseReady=action.type==='release'?rig.motionReady(d):
         action.type==='manualContact'?rig.manualContactReady(d):
         ['press','manualStart'].includes(action.type)?rig.cyclePoseReady(d):
-        ['aim','jog','grossJog','rotate'].includes(action.type)?rig.headMotionReady(d):
+        ['aim','jog','grossJog','rotate','toolLifter','scopeLock','scopeSet'].includes(action.type)?rig.headMotionReady(d):
         ['manualMove','searchDelta'].includes(action.type)?rig.stagePoseReady(d):undefined;
       const cmd={...action,now:now(),poseReady,...(action.type==='grossJog'?{grossPoseReady:rig.grossPoseReady(d)}:{})};
       let result;
       if(claim.mode==='phase-dry'){
         // Do not write this incompatible real specimen into the coupon
-        // journal. Power and loop-key teaching movement are reversible local
-        // setup witnesses; no press, second release, edge or revision.
-        if(!['power','loopDelta','cancel'].includes(action.type))
+        // journal. Power, loop-key and parked optics/lifter/light are
+        // ephemeral local fixture actions, never edits of the actual carrier.
+        // No fine/gross/rotary stage motion, press, contact, edge or revision.
+        if(!['power','loopDelta','cancel','toolLifter','scopeLock','scopeSet','areaLight'].includes(action.type))
           return fail(dryWitness?.reason||'This carrier is restricted to a dry geometric witness.');
         result=api.session.advanceSession(session,cmd);
       }else{
         result=api.session.applyDurably(session,cmd,journal);
         if(result.blocked)readonly=true;
       }
-      session=result.session;if(session.device.phase==='reset')cycleOwner=null;say(result.notice);
+      session=result.session;if(result.ok||result.blocked)opticalObservation=null;
+      if(session.device.phase==='reset')cycleOwner=null;say(result.notice);
       rig.advance(session.device,cmd.now);updateBounds();invalidateShadows?.();
       return result;
     }
@@ -148,7 +198,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         return fail(options?.placement?.reason||'Safe metric operating placement is required. The installed owner pose is retained, not silently moved.');
       if(options.mode==='phase-dry'&&typeof options.bench!=='function')
         return fail('Dry witness needs the actual Phase III carrier state.');
-      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;
+      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;opticalObservation=null;
       placeRoute(options.placement.row);
       // The previous owner may have withdrawn this exact scene's claim while
       // Web Locks is still settling its callback. Do not mistake that known
@@ -191,7 +241,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(owner!==token)return false;
       cancel(null,reason);
       lease?.release();owner=null;lease=null;journal=null;session=null;claim=null;
-      readonly=true;hold=null;cycleOwner=null;dryKey='';dryWitness=null;discardMeshGroup(dry);
+      readonly=true;hold=null;cycleOwner=null;dryKey='';dryWitness=null;opticalObservation=null;discardMeshGroup(dry);
       // Restore the exact neutral rig without rebinding a moved donor.
       // A subsequent owner obtains a fresh typed session, not a stale pose.
       rig.restoreParkedPose(api.session.createSession().device,now());
@@ -201,7 +251,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     function advance(time){
       if(disposed||!owner||!session)return;
       if(journal&&!journal.isCurrent()&&!readonly){
-        readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;
+        readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;opticalObservation=null;
         say('Station storage changed. Head parked; inspect or export before reload.');
       }
       if(claim.mode==='phase-dry')dryRefresh();
@@ -222,6 +272,9 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     function press(token,key,ray,occluders=[]){
       const action=pick(token,ray,occluders);
       if(!action)return false;
+      // Ocular inspection is a read-only observation, available on an
+      // already replayed parked model even when another tab owns the editor.
+      if(action.type==='scopeView'){inspectScope();return true;}
       if(readonly||!lease?.held()){fail(lease?.notice||'Read-only station.');return true;}
       // One physical reservation, not one per tool or input modality. A
       // second pointer/controller cannot steal or release an earlier press.
@@ -247,6 +300,14 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }else if(action.type==='mouseDrag'){
         const drag=rig.beginMouseDrag(ray,session.device.offset);
         if(drag)hold={key,kind:'drag',drag};
+      }else if(action.type==='opticsTurn'){
+        const d=session.device;
+        if(!accessoryParked(d)){
+          fail('Park the actual head, holder and carrier before turning the optical control.');return true;
+        }
+        const drag=rig.optics.beginTurn(action.control,ray,d);
+        if(drag)hold={key,kind:'optics',drag,lastDemand:null};
+        else fail('Turn the actual lateral knob around its source axis.');
       }else if(action.type==='grossDrag'||action.type==='rotateDrag'){
         const d=session.device;
         if(!d.power||d.phase!=='reset'||now()<d.headReadyAt||!rig.headMotionReady(d)||
@@ -269,6 +330,16 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
           hold.requested=demand;hold.contactAttempted=false;
           if(demand!==session.device.manualDemand)apply({type:'manualMove',value:demand});
         }
+        return true;
+      }
+      if(hold.kind==='optics'){
+        const d=session.device,field=hold.drag.key,value=rig.optics.turnValue(ray,hold.drag),opt=api.device.opticsOf(d);
+        if(value===null||value===opt[field])return true;
+        // As with coarse movement, an unchanged rejected optical demand
+        // cannot fill the durable event log at renderer frame rate.
+        const fingerprint=JSON.stringify([field,value,opt,d.phase,accessoryParked(d)]);
+        if(hold.lastDemand===fingerprint)return true;
+        hold.lastDemand=fingerprint;apply({type:'scopeSet',field,value});
         return true;
       }
       if(hold.kind==='grossDrag'){
@@ -308,11 +379,17 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     function action(token,command){
       if(owner!==token)return fail('08-02 owner mismatch.');
       if(hold)return fail('Release the physical control before changing setup.');
+      if(command?.type==='scopeView')return inspectScope();
       // The same typed reducer services accessible setup (coupon seat, pad
       // selection, rotate and aim). Unknown commands are refused by reducer.
-      if(!['mount','ids','rotate','grossJog','aim','height','trial','cancel'].includes(command?.type))
+      if(!['mount','ids','rotate','grossJog','aim','height','trial','cancel','toolLifter','scopeLock','scopeSet','areaLight'].includes(command?.type))
         return fail('Use a named physical control for this operation.');
       return apply(command);
+    }
+    function opticalDragTarget(ray,control,delta){
+      if(!owner||!session||readonly||!anchor.visible||!accessoryParked(session.device)||!Number.isInteger(delta))return null;
+      const drag=rig.optics.beginTurn(control,ray,session.device);
+      return drag?rig.optics.turnTarget(drag,drag.base+delta):null;
     }
     function dispose(){
       if(disposed)return;
@@ -327,7 +404,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return {draws,triangles};
     }
     if(station)place(station);
-    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,
+    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,
       reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
       get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
       get draws(){return cost().draws;},get triangles(){return cost().triangles;},
@@ -337,20 +414,20 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         return session?api.session.snapshotSession(session):null;},
       // Read-only actual mechanism witness for the opt-in browser route
       // acceptance. No advance, action, settle override or command is exposed.
-      poseWitness(){
+      poseWitness(qa=false){
         if(!session)return null;
         const d=session.device,t=now(),search=d.phase.startsWith('search');
         const stageReady=t>=d.stageReadyAt&&rig.stagePoseReady(d);
         const headReady=t>=d.headReadyAt&&rig.headMotionReady(d);
         const gross=api.device.grossOffsetOf(d),neutralHolder=d.phase==='reset'&&stageReady&&headReady&&
           gross.every(v=>v===0)&&d.offset.every(v=>v===0)&&d.turnDeg===90;
-        return {phase:d.phase,visible:anchor.visible,readonly,stageReady,grossReady:rig.grossPoseReady(d),neutralHolder,
+        return {phase:d.phase,visible:anchor.visible,readonly,stageReady,grossReady:rig.grossPoseReady(d),neutralHolder,toolProtected:api.device.toolLiftedOf(d),optics:{...api.device.opticsOf(d)},accessoryReady:accessoryParked(d),
           holding:hold?.key==='mouse'?'mouse':hold?'tracked':null,
           cycleOwner:cycleOwner==='mouse'?'mouse':cycleOwner!==null?'tracked':null,
           headReady,
           cycleReady:['reset','loop'].includes(d.phase)&&t>=Math.max(d.headReadyAt,d.stageReadyAt)&&rig.cyclePoseReady(d),
           releaseReady:search&&t>=Math.max(d.searchReadyAt,d.stageReadyAt)&&rig.motionReady(d),
-          dryMotionRefusal:dryMotionRefusal?{...dryMotionRefusal}:null,notice};
+          ...(qa?{renderedAccessories:renderedAccessories()}:{}),dryMotionRefusal:dryMotionRefusal?{...dryMotionRefusal}:null,notice};
       },
       encodeRecovery(){if(!journal?.recoveryBlocked)return null;
         return api.raw.encodeRawRecovery('08-02-retained-raw.json',journal.recoveryRaw());},

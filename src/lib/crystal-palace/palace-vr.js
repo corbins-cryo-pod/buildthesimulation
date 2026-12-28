@@ -1,4 +1,5 @@
 import {createNativeWedgeDetail} from './native-wedge-host.js';
+import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
 import {createPalaceStartup, recoverProbeGraphics, resumeNativeAfterPageShow, showInterruptedPalace} from './palace-startup.js';
 import { createBenchReflections } from './palace-bench-reflections.js';
@@ -293,6 +294,10 @@ export default function initPalaceVR(root) {
   const pilotButton=root.querySelector('.palace-pilot-enter');
   const cultureButton=root.querySelector('.palace-culture-enter');
   let culture=null, cultureLoad, openingProbe=false, pan=null, planPressed=false, routeChord=false;
+  const nativeDesktopView=createNativeDesktopViewGuard({canvas,camera,
+    locked:()=>document.pointerLockElement===canvas,
+    held:()=>!renderer.xr.isPresenting&&!!culture?.nativeInputHeld('mouse'),
+    cancel:()=>culture?.cancelNative('mouse')});
   let revisedControls=controlViewpoints, revisedStationRows={}, installedPlan=null, installedWalls=[], roomLayout;
   const originalProps=[];let originalMachines=null,buildChord=false,buildX=false,buildY=false,buildA=false,buildB=false,menuPressed=false,commandMenu,performanceMode='balanced';
   const studyId = firstParams.get('benchmark');
@@ -392,6 +397,7 @@ export default function initPalaceVR(root) {
   if(!study)try {const saved=localStorage.getItem('palace.posture');if(Object.hasOwn(heights,saved))posture=saved;}catch{}
   function effectivePosture(){return chairs.riding?'seated':posture;}
   function fitPosture(){
+    nativeDesktopView.interrupt();
     const target=heights[effectivePosture()];
     heightOffset=0;
     if(renderer.xr.isPresenting){
@@ -758,6 +764,7 @@ export default function initPalaceVR(root) {
   function move(side, forward, dt) {
     if (housingView&&!renderer.xr.isPresenting)return;
     if (commandMenu?.isOpen || referencePanel.isOpen || !feet || (!chairs.riding && !side && !forward)) return;
+    if(side||forward)nativeDesktopView.interrupt();
     if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
     const len = Math.hypot(side,forward);
     if (len>1) { side/=len; forward/=len; }
@@ -781,6 +788,7 @@ export default function initPalaceVR(root) {
   }
   function look(dx,dy) {
     if (housingView || renderer.xr.isPresenting || commandMenu?.isOpen || referencePanel.isOpen) return;
+    if(dx||dy)nativeDesktopView.interrupt();
     if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
     freeYaw-=dx*.003; pitch=clamp(pitch-dy*.003,-1.4,1.4);
     rig.rotation.y=freeYaw; camera.rotation.x=pitch;
@@ -810,6 +818,9 @@ export default function initPalaceVR(root) {
   listen(canvas, 'pointerdown', event => {
     clickedConsole = false;
     if (!ready || renderer.xr.isPresenting || event.button !== 0 || !event.isPrimary) return;
+    if(culture?.active&&canUseRoute()&&!nativeDesktopView.validate()){
+      clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;
+    }
     const bounds = canvas.getBoundingClientRect();
     if (document.pointerLockElement === canvas) consolePointer.set(0,0);
     else consolePointer.set(2*(event.clientX-bounds.left)/bounds.width-1, 1-2*(event.clientY-bounds.top)/bounds.height);
@@ -821,6 +832,7 @@ export default function initPalaceVR(root) {
     if(construction?.active){if(construction.click(referenceRay)){event.preventDefault();event.stopImmediatePropagation();}return;}
     if(culture?.active&&canUseRoute()&&culture.pointer('down',event,referenceRay)){
       clickedConsole=true;canvas.focus({preventScroll:true});
+      nativeDesktopView.begin();
       if(culture.holding)canvas.setPointerCapture(event.pointerId);
       event.preventDefault();event.stopImmediatePropagation();return;
     }
@@ -844,7 +856,11 @@ export default function initPalaceVR(root) {
   for(const [event,type] of [['pointermove','move'],['pointerup','up'],['pointercancel','cancel']]){
     listen(canvas,event,e=>{
       if(!culture?.active||!e.isPrimary||renderer.xr.isPresenting||!canUseRoute())return;
+      // Cancel before reprojecting a captured native input or accepting a
+      // release. A changed view must not deepen Manual Z or turn a knob.
+      if(!nativeDesktopView.validate()){e.preventDefault();e.stopImmediatePropagation();return;}
       if(culture.pointer(type,e,desktopPatchRay(e))){
+        nativeDesktopView.validate();
         e.preventDefault();e.stopImmediatePropagation();
       }
     },{capture:true});
@@ -860,6 +876,7 @@ export default function initPalaceVR(root) {
   listen(canvas,'wheel',e=>{
     if(!culture?.pilotActive||culture.mapOpen||renderer.xr.isPresenting||!canUseRoute())return;
     e.preventDefault();e.stopImmediatePropagation();
+    if(e.deltaY)nativeDesktopView.interrupt();
     camera.zoom=clamp(camera.zoom*Math.exp(-e.deltaY*.001),.85,2.8);camera.updateProjectionMatrix();
   },{capture:true,passive:false});
   listen(window,'blur',()=>{
@@ -884,7 +901,7 @@ export default function initPalaceVR(root) {
     if (e.pointerId!==dragId) return;
     look(e.clientX-lastX,e.clientY-lastY); lastX=e.clientX; lastY=e.clientY;
   });
-  listen(canvas,'lostpointercapture',()=>{if(culture?.nativeInputHeld('mouse'))culture.cancelNative('mouse');dragId=null;});
+  listen(canvas,'lostpointercapture',()=>{nativeDesktopView.interrupt();dragId=null;});
   listen(canvas,'dblclick',() => {
     if (ready && !clickedConsole && !referencePanel.isOpen && targetMenu.value!=='inspect' && !renderer.xr.isPresenting && canvas.requestPointerLock) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
@@ -903,6 +920,7 @@ export default function initPalaceVR(root) {
     const setupHandoff=!renderer.xr.isPresenting&&culture?.nativeWedgeActive&&canUseRoute()&&
       instruments.nativeWedge?.preserveSetupFocus(event,canvas,stage);
     if(!setupHandoff)culture?.cancelNative();
+    nativeDesktopView.clear();
     hologramPointer.cancel();chairs.stop();heldKeys.clear();heldTouches.clear();dragId=null;
   }
   listen(canvas,'blur',resetInput);listen(window,'blur',resetInput);listen(document,'visibilitychange',resetInput);
@@ -938,7 +956,10 @@ export default function initPalaceVR(root) {
   const resize=new ResizeObserver(()=>{
     if (renderer.xr.isPresenting) return;
     const w=stage.clientWidth,h=stage.clientHeight;
-    if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+    if(w&&h){
+      nativeDesktopView.interrupt();
+      renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+    }
   });
   resize.observe(stage);
   const syncWeatherActivity = () => {const active=!document.hidden && (isVisible || renderer.xr.isPresenting);storm.setActive(active);ambience.setActive(active);};
@@ -1724,6 +1745,10 @@ export default function initPalaceVR(root) {
               culture.cancelNative(item.controller);
           }
         }
+        // This frame's actual camera/viewport may have changed after input
+        // acquisition (including walking, posture easing, resize or zoom).
+        // Cancel before tracking the old screen ray or progressive contact.
+        if(!renderer.xr.isPresenting)nativeDesktopView.validate();
         culture.update(elapsed,canUseRoute(),controllers);
         if(nativeWedgeQA&&!renderer.xr.isPresenting&&(time>=nextWedgeQA||time>=nextWedgeRenderQA)){
           nextWedgeQA=time+300;

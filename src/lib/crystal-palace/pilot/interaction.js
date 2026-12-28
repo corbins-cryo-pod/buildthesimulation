@@ -707,7 +707,11 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     instruments.update(bench,held,dt,xr,overlay);
     if(showingHousing)stations[station].visible=false;
     const prefix=held.map(id=>names[id]).join(' + ');
-    const text=msg||[prefix,hover?.label,hint(bench,station,held)].filter(Boolean).join(' · ');
+    // Reuse the existing routed card/strip for the exact native operator
+    // message (including geometric optical obstruction). Do not repeat the
+    // obsolete teaching-bonder hint at the metric working station.
+    const nativeNotice=nativeActive()&&station==='08-02'?nativeWedge.notice:null;
+    const text=msg||[prefix,hover?.label,nativeNotice||hint(bench,station,held)].filter(Boolean).join(' · ');
     if(card.mesh.visible)drawCard(label,text);
     return text;
   }

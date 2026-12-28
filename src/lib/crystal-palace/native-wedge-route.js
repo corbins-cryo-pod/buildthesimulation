@@ -173,6 +173,12 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function panel(task){
     const controls=[];
     function button(key,label,run){controls.push({key,label,dial:false,run});}
+    function opticalDial(key,label,field){
+      controls.push({key,label,dial:true,run(dir){
+        const value=handle?.accessories()?.settings?.[field];
+        if(Number.isInteger(value))setup({type:'scopeSet',field,value:value+(dir===-1?-1:1)});
+      }});
+    }
     const report=handle?.report();
     if(!handle)return {id:ID,task:task+' · loading metric holder',controls,screens:[]};
     if(report?.recoveryBlocked)return {id:ID,task:task+' · retained raw save; inspection and export only',controls,screens:[]};
@@ -196,6 +202,16 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         button('wedge-terminal-'+i,'Select package N'+(i+1),()=>{choice.terminal=i;say('Selected terminal N'+(i+1));});
       }
     }
+    // The same actual source controls service both the independent coupon
+    // and the local-only dry inspection. No substitute camera/image exists.
+    button('wedge-lifter','Toggle manual Tool Lifter (parked)',()=>setup({type:'toolLifter'}));
+    opticalDial('wedge-focus','Common focus (virtual tick)','focusTick');
+    opticalDial('wedge-zoom','Optical field zoom (virtual tick)','zoomTick');
+    button('wedge-scope-lock','Toggle microscope pivot lock',()=>setup({type:'scopeLock'}));
+    opticalDial('wedge-scope-pitch','Microscope pitch (virtual degree)','pitchDeg');
+    opticalDial('wedge-scope-yaw','Microscope yaw (virtual degree)','yawDeg');
+    button('wedge-illumination','Toggle virtual area light',()=>setup({type:'areaLight'}));
+    button('wedge-scope-inspect','Inspect objective geometry (no optical image)',()=>setup({type:'scopeView'}));
     return {id:ID,task:task+' · '+fmt(mode)+' · installed pose has unresolved neighbor clearance',controls,screens:[]};
   }
   function report(){
@@ -204,6 +220,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {schema:'bts.palace-native-wedge-custody.v1',stationId:ID,stationKey:handle.anchor.userData.stationKey,
       modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row]},
       mode,isolatedFromPhaseIII:mode==='coupon',...(mode==='coupon'?(state?.recoveryBlocked?{recovery:state}:{couponSession:state}):{dryWitness:state}),
+      accessories:handle.accessories?.()??null,
       evidence:state?.recoveryBlocked?'Previous raw save retained. No saved workpiece or accepted state is loaded.':mode==='coupon'?'Inert virtual coupon. No measured assembly or evidence on the Phase III carrier.':
         'Actual Phase III identity, modeled metal and dry incompatibility. No conductive edge or changed revision.'};
   }
@@ -222,27 +239,47 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function projected(camera,occluders=[],select=null){
     if(!handle||!operating)return null;
     camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
-    const result={},dragTargets={};
-    const setup=mode==='coupon'?handle.report()?.setup:null;
-    const projectTarget=(key,target)=>{
+    const result={},dragTargets={},opticalDragTargets={};
+    const setup=mode==='coupon'?handle.report()?.setup:null,pose=handle.poseWitness(true);
+    const projectTarget=(key,target,collection=dragTargets)=>{
       if(!target)return;
       const p=target.project(camera);
       if(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1)
-        dragTargets[key]=[(p.x+1)/2,(1-p.y)/2];
+        collection[key]=[(p.x+1)/2,(1-p.y)/2];
     };
-    for(const [key,name,type] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
-      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag']]){
-      const object=handle.group.getObjectByName(name);if(!object)continue;
+    for(const [key,name,type,control] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
+      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag'],
+      ['toolLifter',null,'toolLifter'],['focusLeft',null,'opticsTurn','focusLeft'],['focusRight',null,'opticsTurn','focusRight'],
+      ['zoomLeft',null,'opticsTurn','zoomLeft'],['zoomRight',null,'opticsTurn','zoomRight'],
+      ['ocularLeft',null,'scopeView'],['ocularRight',null,'scopeView']]){
+      const object=name?handle.group.getObjectByName(name):handle.rig.physicalControl(key);if(!object)continue;
       const box=new Box3().setFromObject(object),at=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
-      outer:for(const x of [0,-.35,.35,-.49,.49])for(const y of [0,-.35,.35,-.49,.49])for(const z of [0,-.35,.35]){
+      // A lateral dial's center ray may hit the knob but not its turning
+      // plane at a useful radius. Prefer actual off-center surfaces.
+      const offsets=type==='opticsTurn'?[.35,-.35,.49,-.49,0]:[0,-.35,.35,-.49,.49];
+      outer:for(const x of offsets)for(const y of offsets)for(const z of [0,-.35,.35]){
         const p=at.clone().add(new Vector3(x*size.x,y*size.y,z*size.z));
         const ray=new Raycaster(eye,p.clone().sub(eye).normalize(),.035,2.3);
         // The opt-in projection must describe the same whole-workbench
         // nearest hit a real pointer would receive, including a carrier grip
         // or other routed tool ahead of the native instrument surface.
         const hit=select?select(ray):pick(ray,occluders);
-        if(hit?.kind!=='native-control'||hit.action?.type!==type)continue;
+        if(hit?.kind!=='native-control'||hit.action?.type!==type||
+           control&&hit.action?.control!==control||type==='scopeView'&&hit.action?.surface!==object.name)continue;
         const ndc=p.project(camera);if(Math.abs(ndc.x)>=1||Math.abs(ndc.y)>=1)continue;
+        if(type==='opticsTurn'&&pose?.accessoryReady&&!pose.readonly){
+          const candidate={};
+          projectTarget(key+'Plus4',handle.opticalDragTarget(ray,control,4),candidate);
+          projectTarget(key+'Minus4',handle.opticalDragTarget(ray,control,-4),candidate);
+          if(!Object.keys(candidate).length){
+            // Retain evidence of a visible knob even where the current view
+            // cannot project a useful angular drag. Continue sampling the
+            // actual surface; a side approach may still be necessary.
+            result[key]??=[(ndc.x+1)/2,(1-ndc.y)/2];
+            continue;
+          }
+          Object.assign(opticalDragTargets,candidate);
+        }
         result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];
         // Read-only actual physical drag destinations from the exact rig
         // plane. These are screen coordinates for a real pointer path,
@@ -259,10 +296,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         break outer;
       }
     }
-    const pose=handle.poseWitness();
-    return {controls:result,dragTargets,custody:report(),pose,ready:!!handle.anchor.visible};
+    return {controls:result,dragTargets,opticalDragTargets,custody:report(),pose,ready:!!handle.anchor.visible};
   }
   return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
-    get mode(){return mode;},get notice(){return notice;}};
+    get mode(){return mode;},get notice(){return handle?.notice??notice;}};
 }

@@ -1,6 +1,8 @@
 import {createExample,createAssembly,beginBond,finishBond,cancelBond,previewBond,exportAssembly} from './engine.mjs';
 import {totalOffset,pointEnvelope,extendEnvelope,sweptPivotClear} from './pivot-clearance.mjs';
 import {grossSweep} from './fixture-clearance.mjs';
+import {defaultOptics,opticsOf,validOptics,toolLiftedOf,TOOL_LIFTER_PROTECT_UM,minFocusTick} from './accessories.mjs';
+export {opticsOf,toolLiftedOf} from './accessories.mjs';
 export const STOCK='ribbon-25x127', SEARCH_UM=90, FEED_TOL_DEG=8;
 export const LOW_RESET_UM=6600,HIGH_RESET_UM=12700,LOOP_TOOL_CLEARANCE_UM=250;
 // OEM nominal gross travel is 140mm; the authored 215mm table and 88mm
@@ -26,6 +28,7 @@ export const panelOf=s=>s.panel??defaultPanel(s.phase);
 export const activeChannel=(s,phase=s.phase)=>['search1','manualApproach1','manualContact1'].includes(phase)?0:['search2','loop','manualApproach2','manualContact2'].includes(phase)?1:panelOf(s).channel;
 export const searchHeight=(s,phase=s.phase)=>panelOf(s).searchUm[activeChannel(s,phase)];
 export const resetHeight=s=>panelOf(s).resetHigh?HIGH_RESET_UM:LOW_RESET_UM;
+export const parkedHeight=s=>toolLiftedOf(s)?Math.max(resetHeight(s),TOOL_LIFTER_PROTECT_UM):resetHeight(s);
 // Normalized virtual thumb-button progression, not a calibrated LVDT
 // displacement or force law. The first 80% moves toward the program's
 // search waypoint; continuing press descends to touchdown. After a bond,
@@ -39,7 +42,7 @@ export function manualHeight(s){
  }
  return null;
 }
-export const headTargetUm=s=>isManualPhase(s.phase)?manualHeight(s):s.phase.startsWith('search')?searchHeight(s):s.phase==='loop'?LOOP_TOOL_CLEARANCE_UM+s.apex:resetHeight(s);
+export const headTargetUm=s=>isManualPhase(s.phase)?manualHeight(s):s.phase.startsWith('search')?searchHeight(s):s.phase==='loop'?LOOP_TOOL_CLEARANCE_UM+s.apex:parkedHeight(s);
 const panelPatch=(s,patch)=>({...panelOf(s),...patch});
 const rotate=(v,deg)=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return [c*v[0]-s*v[1],s*v[0]+c*v[1]];};
 const die=e=>e?.message??String(e);
@@ -49,7 +52,7 @@ export const state=(spec=createExample())=>{
  const ctr=input.pads[0].centerUm.slice(0,2).map((_,i)=>(Math.min(...input.pads.map(p=>p.centerUm[i]))+Math.max(...input.pads.map(p=>p.centerUm[i])))/2);
  if(input.pads.some(p=>Math.abs(p.centerUm[2])>1e-9||p.centerUm.slice(0,2).some((v,i)=>Math.abs(v-ctr[i])+p.sizeUm[i]/2>1800)))throw Error('Use flat pads within the virtual 3.6 mm aiming area.');
  if(input.keepouts.some(o=>o.minUm.some((v,i)=>Math.abs(v-ctr[i])>1900)||o.maxUm.some((v,i)=>Math.abs(v-ctr[i])>1900)||o.topUm<0||o.topUm>500))throw Error('A keep-out exceeds the virtual holder envelope.');
- return {assembly,ids:[ids[0],ids[1]],ctr,panel:defaultPanel(),power:false,mounted:false,turnDeg:90,witnesses:[],phase:'reset',offset:[0,0],grossOffset:[0,0],grossHull:[[0,0]],stageEnvelope:[0,0,0,0],apex:160,result:null,receipt:null,stamp:0,stageReadyAt:0,searchReadyAt:0,headReadyAt:0,manualDemand:0,manualReadyAt:0,lastContact:false};
+ return {assembly,ids:[ids[0],ids[1]],ctr,panel:defaultPanel(),optics:defaultOptics(),toolLifted:false,power:false,mounted:false,turnDeg:90,witnesses:[],phase:'reset',offset:[0,0],grossOffset:[0,0],grossHull:[[0,0]],stageEnvelope:[0,0,0,0],apex:160,result:null,receipt:null,stamp:0,stageReadyAt:0,searchReadyAt:0,headReadyAt:0,manualDemand:0,manualReadyAt:0,lastContact:false};
 };
 const punch=(s,patch={},notice='')=>({state:{...s,...patch,stamp:s.stamp+1},notice,ok:true});
 const fail=(s,notice)=>({state:s,notice,ok:false});
@@ -70,7 +73,7 @@ const centered=s=>{const p=expected(s);return projected(s).every((v,i)=>Math.abs
 // commanded targets until the next settled descent begins. Exponential
 // stage interpolation stays within their hull; never treat an unsettled
 // target as the exact actual position at the next substep.
-const parkingClear=(s,height,box=pointEnvelope(totalOffset(s)))=>sweptPivotClear(s,height,resetHeight(s),box);
+const parkingClear=(s,height,box=pointEnvelope(totalOffset(s)))=>sweptPivotClear(s,height,parkedHeight(s),box);
 const nextStageEnvelope=(s,q)=>{const gross=grossOffsetOf(s),total=q.map((v,i)=>v+gross[i]);return s.phase==='reset'?pointEnvelope(total):extendEnvelope(s.stageEnvelope??pointEnvelope(totalOffset(s)),total);};
 export function run(s,a){
  const now=a?.now===undefined?0:a.now;
@@ -79,13 +82,35 @@ export function run(s,a){
   if(a.type==='jog'&&(!Array.isArray(a.step)||a.step.length!==2||a.step.some(x=>!Number.isFinite(x)||Math.abs(x)>14000)))return fail(s,'Invalid fine-stage jog.');
   if(a.type==='grossJog'&&(!Array.isArray(a.step)||a.step.length!==2||a.step.some(x=>!Number.isFinite(x)||Math.abs(x)>2*GROSS_SUPPORT_RADIUS_UM)||a.grossPoseReady!==undefined&&typeof a.grossPoseReady!=='boolean'))return fail(s,'Invalid gross workholder motion.');
   if(a.type==='aim'&&![0,1].includes(a.index))return fail(s,'Choose the first or second pad.');
-  if(['release','manualContact','press','manualStart','aim','jog','grossJog','rotate','manualMove','searchDelta'].includes(a.type)&&a.poseReady!==undefined&&typeof a.poseReady!=='boolean')return fail(s,'Invalid pose confirmation.');
+  if(['release','manualContact','press','manualStart','aim','jog','grossJog','rotate','manualMove','searchDelta','toolLifter','scopeLock','scopeSet'].includes(a.type)&&a.poseReady!==undefined&&typeof a.poseReady!=='boolean')return fail(s,'Invalid pose confirmation.');
   switch(a.type){
    case 'replace':return punch(s,state(a.input),'Pad map loaded; seat its coupon.');
    case 'power':if(locked(s))return fail(s,'Cancel the cycle before changing power.');return punch(s,{power:!s.power,...(s.power&&panelOf(s).stitchPending?{panel:panelPatch(s,{stitchPending:false})}:{})},s.power?'Virtual panel off.':'Virtual panel on. Seat the inert coupon.');
    case 'mount':
     if(!s.power||locked(s)||now<s.headReadyAt)return fail(s,'Power on and return the raised head to reset before moving the coupon.');
     return punch(s,{mounted:!s.mounted,offset:[0,0],stageEnvelope:pointEnvelope(grossOffsetOf(s)),phase:'reset',result:null},s.mounted?'Coupon removed; accepted links remain in its assembly.':'Coupon seated. Align the first pad.');
+   case 'toolLifter':{
+    // A latched mechanical protecting lever, independent of powered
+    // high/low reset. Never change it with an active bond/held pressure.
+    if(locked(s)||s.assembly.pending||a.poseReady===false||now<s.headReadyAt)return fail(s,'Park the actual head before using the manual Tool Lifter.');
+    const toolLifted=!toolLiftedOf(s);
+    return punch(s,{toolLifted,headReadyAt:now+500},toolLifted?'Manual Tool Lifter raised; head protected, bonding inhibited (authored travel).':'Manual Tool Lifter lowered; head returns to its programmed reset height.');
+   }
+   case 'scopeLock':{
+    if(!['reset','loop'].includes(s.phase)||a.poseReady===false||now<s.headReadyAt)return fail(s,'Settle the actual head at reset or loop before changing the microscope pivot lock.');
+    const opt=opticsOf(s),pivotLocked=!opt.pivotLocked;
+    return punch(s,{optics:{...opt,pivotLocked}},pivotLocked?'Microscope pivot locked.':'Microscope pivot released for virtual alignment.');
+   }
+   case 'scopeSet':{
+    const opt=opticsOf(s),field=a.field;
+    if(!['focusTick','zoomTick','pitchDeg','yawDeg'].includes(field)||!Number.isInteger(a.value))return fail(s,'Choose a bounded virtual optical setting.');
+    if(['pitchDeg','yawDeg'].includes(field)&&(opt.pivotLocked||!['reset','loop'].includes(s.phase)||a.poseReady===false||now<s.headReadyAt))
+     return fail(s,'Release the microscope pivot lock with the head settled at reset or loop before changing alignment.');
+    const next={...opt,[field]:a.value};
+    if(!validOptics(next))return fail(s,'Authored optics/head clearance or virtual adjustment range exceeded. At this pitch the focus minimum is '+(minFocusTick(next.pitchDeg)*.5).toFixed(1)+' mm.');
+    if(next[field]===opt[field])return fail(s,'Virtual optical setting unchanged.');
+    return punch(s,{optics:next},field==='focusTick'?'Common focus changed (authored carriage travel).':field==='zoomTick'?'Virtual optical field changed (S6 comparator, not calibrated).':'Virtual microscope alignment changed.');
+   }
    case 'channelStep':{
     if(!s.power||locked(s)||![1,-1].includes(a.delta))return fail(s,'Select a bond-channel screen while powered and at reset.');
     const p=panelOf(s);if(p.stitchPending)return fail(s,'Confirm or escape the pending Stitch schedule edit.');
@@ -197,6 +222,7 @@ export function run(s,a){
     return punch(s,{result:previewBond(s.assembly,settings(s))},'Virtual route evaluated; the assembly is unchanged.');
    case 'manualStart':{
     if(!ready(s)||panelOf(s).mode!=='manual')return fail(s,'Power on, seat the coupon and select MANUAL mode first.');
+    if(toolLiftedOf(s))return fail(s,'Lower the manual Tool Lifter before bonding.');
     if(panelOf(s).stitchPending||panelOf(s).stitchCount)return fail(s,'Multi-contact Stitch execution is unavailable. Cancel the pending edit or remove extra channels for this two-contact fixture.');
     if(panelOf(s).clampOpen)return fail(s,'Close the wire-loading clamp before bonding.');
     if(!['reset','loop'].includes(s.phase)||a.poseReady===false||now<Math.max(s.headReadyAt,s.stageReadyAt))return fail(s,'Park the progressive control and settle the stage/head before pressing again.');
@@ -241,6 +267,7 @@ export function run(s,a){
    }
    case 'press':{
     if(!ready(s))return fail(s,'Power on and seat the coupon.');
+    if(toolLiftedOf(s))return fail(s,'Lower the manual Tool Lifter before bonding.');
     if(now<s.stageReadyAt||now<s.headReadyAt||a.poseReady===false)return fail(s,'Wait for the stage and head to settle.');
     if(!['reset','loop'].includes(s.phase))return fail(s,'The Semi Auto control is already held.');
     if(panelOf(s).mode!=='semi')return fail(s,'Manual Z mode is selected. Use the progressive Manual Z control, not Semi Auto.');

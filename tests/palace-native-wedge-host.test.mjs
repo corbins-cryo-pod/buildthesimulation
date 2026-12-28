@@ -26,6 +26,7 @@ import {createNativeWedgeDetail} from '../src/lib/crystal-palace/native-wedge-ho
 import {createNativeWedgeRoute} from '../src/lib/crystal-palace/native-wedge-route.js';
 import {createCultureRoom} from '../src/lib/crystal-palace/culture/room.js';
 import {resumeNativeAfterPageShow} from '../src/lib/crystal-palace/palace-startup.js';
+import {createNativeDesktopViewGuard} from '../src/lib/crystal-palace/native-wedge-input-view.js';
 import {createBench,restore} from '../src/lib/crystal-palace/foundry/model.js';
 import * as asset from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 import * as rigApi from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
@@ -930,5 +931,322 @@ test('equivalent authenticated pending claim keeps its owner; changed valid and 
   assert.notEqual(h.owner,revalidated);assert.equal(h.readonly,false);
   room.save();assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),before);
   assert.equal(manager.report().dryWitness.bondCreated,false);
+  room.end();
+});
+
+test('native optical knob rays, source obstruction, mechanical lifter and exact parked replay share the existing scene owner',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,storage,locks,step,ready}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner;
+  const at=p=>{const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;};
+  const e={pointerId:1,clientX:100,clientY:100},m={...e,clientY:180};
+  const snapshot=()=>h.report();
+  const optical=()=>manager.report().accessories;
+  const q=()=>room.nativeWedgeAudit(camera);
+  const click=key=>{
+    const p=q().controls[key];assert.ok(p,key+' actual route surface');
+    assert.ok(room.pointer('down',e,at(p)),key);
+    room.pointer('up',e,at(p));step(3);
+  };
+  const panel=(key,dir=1)=>{
+    const item=manager.panel('Metric 4523D').controls.find(c=>c.key===key);assert.ok(item,key);item.run(dir);step(3);
+  };
+  click('power');panel('wedge-seat');step(25);
+  const tilt0=h.rig.optics.pivot.quaternion.clone();
+  const lever0=h.rig.parts.lifter.quaternion.clone();
+  // The real route projection is constrained by its nearest physical hit;
+  // the exact down/drag/up path never calls the reducer from the test.
+  let audit=q(),start=at(audit.controls.focusLeft),target=at(audit.opticalDragTargets.focusLeftPlus4);
+  assert.equal(h.rig.pick(start).control,'focusLeft');
+  assert.ok(room.pointer('down',e,start));assert.equal(h.holding,'mouse');
+  const raw0=storage.getItem(sessionApi.STORAGE_KEY);
+  assert.ok(h.press(owner,'other-tracked-source',start));assert.equal(h.holding,'mouse');
+  assert.equal(h.move(owner,'other-tracked-source',target),false);
+  assert.equal(h.release(owner,'other-tracked-source'),false);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw0);
+  assert.ok(room.pointer('move',m,target));step(2);
+  assert.equal(snapshot().setup.optics.focusTick,4);
+  close(h.rig.optics.carrier.position.y,.002,1e-8);
+  const acceptedFocus=storage.getItem(sessionApi.STORAGE_KEY);
+  assert.ok(room.cancelNative('mouse'));assert.equal(h.holding,null);
+  assert.equal(room.pointer('move',m,start),true);step(3);room.pointer('up',e,start);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),acceptedFocus,'Loss retains the last durable optical adjustment, never reprojects it');
+  audit=q();start=at(audit.controls.zoomLeft);target=at(audit.opticalDragTargets.zoomLeftPlus4);
+  assert.equal(h.rig.pick(start).control,'zoomLeft');
+  assert.ok(room.pointer('down',e,start));assert.ok(room.pointer('move',m,target));step(2);
+  assert.equal(snapshot().setup.optics.zoomTick,4);
+  room.pointer('up',m,target);step(3);assert.equal(h.holding,null);
+  // Actual typed pivot lock and clearance: unchanged state on locked or
+  // authored-geometry rejection, actual source rotation when accepted.
+  assert.equal(h.action(owner,{type:'scopeSet',field:'pitchDeg',value:1}).ok,false);
+  assert.equal(snapshot().setup.optics.pitchDeg,0);
+  panel('wedge-scope-lock');panel('wedge-scope-pitch');panel('wedge-scope-yaw',-1);panel('wedge-scope-lock');
+  assert.deepEqual(snapshot().setup.optics,{focusTick:4,zoomTick:4,pitchDeg:1,yawDeg:-1,pivotLocked:true});
+  assert.ok(h.rig.optics.pivot.quaternion.angleTo(tilt0)>.01);
+  const rendered=q().pose.renderedAccessories;
+  close(rendered.focusCarriageMm,2);close(rendered.pitchDeg,1);close(rendered.yawDeg,-1);
+  for(const key of ['focusLeft','focusRight'])close(rendered.knobTurnDeg[key],60);
+  for(const key of ['zoomLeft','zoomRight'])close(rendered.knobTurnDeg[key],54);
+  assert.equal(h.poseWitness().renderedAccessories,undefined,'Additional geometry measurement is opt-in QA only');
+  // The physically visible ocular is a read-only objective-axis observation.
+  // At neutral/direct authored geometry obstruction is truthful; no image
+  // or calibration is inferred from GUI magnification.
+  click('ocularLeft');const observed=optical().observation;
+  assert.equal(observed.schema,'bts.ks4523d-objective-geometry.v1');
+  assert.equal(observed.toolProtected,false);
+  assert.ok(Number.isFinite(observed.focusErrorMm)&&observed.fieldDiameterMm>0);
+  assert.match(observed.model,/no calibrated optical image/);
+  assert.equal(snapshot().operations.length,0);
+  assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
+  // Restore the neutral direct-axis alignment with source typed settings.
+  panel('wedge-scope-lock');panel('wedge-scope-pitch',-1);panel('wedge-scope-yaw');panel('wedge-scope-lock');
+  assert.equal(optical().observation,null);
+  panel('wedge-scope-inspect');
+  assert.equal(optical().observation.viewObstructed,true);
+  assert.ok(optical().observation.firstOpaqueSurface);
+  assert.match(manager.notice,/central ray obstructed by/);
+  click('toolLifter');assert.equal(snapshot().setup.toolLifted,true);assert.equal(optical().observation,null);
+  assert.equal(h.poseWitness().headReady,false);
+  assert.equal(h.action(owner,{type:'scopeSet',field:'focusTick',value:5}).ok,false,'In-flight tool lift cannot change optics');
+  step(30);assert.ok(h.poseWitness().headReady);assert.ok(h.poseWitness().toolProtected);
+  close(h.rig.mechanism.actualH,.015,12e-6);
+  assert.ok(h.rig.parts.lifter.quaternion.angleTo(lever0)>.2);
+  close(q().pose.renderedAccessories.headHeightMm,15,.012);
+  close(q().pose.renderedAccessories.lifterLeverTurnDeg,12,.03);
+  click('semi');assert.equal(h.holding,null);assert.match(h.notice,/Lower the manual Tool Lifter/);
+  click('mode');click('manual');assert.equal(h.holding,null);assert.match(h.notice,/Lower the manual Tool Lifter/);
+  click('mode');assert.equal(snapshot().revision,0);assert.equal(snapshot().operations.length,0);
+  // The station owns accepted settings and actual articulated parked pose;
+  // re-acquisition updates the same root with no invented transit.
+  const accepted=snapshot(),acceptedBytes=storage.getItem(sessionApi.STORAGE_KEY);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();
+  assert.equal(detail.get('08-02'),h);
+  assert.notEqual(h.owner,owner);assert.deepEqual(h.report(),accepted);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),acceptedBytes);assert.equal(optical().observation,null);
+  assert.equal(h.poseWitness().toolProtected,true);close(h.rig.mechanism.actualH,.015,12e-6);
+  close(h.rig.optics.carrier.position.y,.002,1e-8);
+  const savedOptics={...h.report().setup.optics};
+  // Read-only geometry inspection is allowed on the exact visible parked
+  // save, not a mutation or a way to take a different tab's editor.
+  manager.suspendNavigation();await new Promise(resolve=>setTimeout(resolve,0));
+  const competitor=await sessionApi.acquireEditorLease(locks);assert.ok(competitor.held());
+  manager.resumeNavigation();await ready();assert.equal(h.readonly,true);
+  click('ocularLeft');assert.ok(optical().observation);assert.equal(optical().observation.toolProtected,true);
+  click('toolLifter');assert.equal(h.report().setup.toolLifted,true);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),acceptedBytes);
+  competitor.release();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(h.readonly,true);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();assert.equal(h.readonly,false);
+  assert.equal(optical().observation,null);
+  click('toolLifter');step(30);
+  assert.equal(h.poseWitness().toolProtected,false);close(h.rig.mechanism.actualH,.0066,12e-6);
+  assert.deepEqual(h.report().setup.optics,savedOptics);
+  assert.equal(h.report().revision,0);
+  // A pending first contact owns its released loop. Optical controls and
+  // the manual lifter must not be combined with that unfinished cycle.
+  panel('wedge-aim-a');step(25);
+  const currentOwner=h.owner,semiRay=rayTo(h,'gesture','Semi_Auto_Trigger');
+  assert.ok(h.press(currentOwner,'mouse',semiRay));step(25);
+  assert.ok(h.release(currentOwner,'mouse'));step(25);
+  assert.equal(h.report().setup.phase,'loop');assert.equal(h.cycleOwner,'mouse');
+  assert.equal(h.action(currentOwner,{type:'scopeSet',field:'focusTick',value:5}).ok,false);
+  assert.equal(h.action(currentOwner,{type:'toolLifter'}).ok,false);
+  assert.equal(h.report().setup.phase,'loop');assert.deepEqual(h.report().setup.optics,savedOptics);
+  assert.equal(h.report().revision,0);
+  room.cancelNative();room.end();
+});
+
+test('actual dry carrier accessory settings and geometric witness stay local, never change its identity or coupon journal',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  const {room,detail,scene,manager,camera,storage,step,ready}=await routeFixture(t,actual);
+  const historical=sessionApi.createSession();const oldBytes=JSON.stringify(sessionApi.snapshotSession(historical));
+  storage.setItem(sessionApi.STORAGE_KEY,oldBytes);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),e={pointerId:1,clientX:100,clientY:100},m={...e,clientY:170};
+  const canonical=JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly);
+  const initial=manager.report().dryWitness;
+  const at=p=>{const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;};
+  const q=()=>room.nativeWedgeAudit(camera);
+  const click=key=>{const p=q().controls[key];assert.ok(p,key);assert.ok(room.pointer('down',e,at(p)));room.pointer('up',e,at(p));step(4);};
+  const panel=(key,dir=1)=>{const item=manager.panel('Metric 4523D').controls.find(c=>c.key===key);assert.ok(item,key);item.run(dir);step(3);};
+  assert.deepEqual(q().dragTargets,{},'No phase-dry coarse or rotary command target');
+  let audit=q(),start=at(audit.controls.focusRight),target=at(audit.opticalDragTargets.focusRightPlus4);
+  assert.ok(room.pointer('down',e,start));assert.equal(h.holding,'mouse');
+  assert.ok(room.pointer('move',m,target));room.pointer('up',m,target);step(3);
+  assert.equal(manager.report().accessories.settings.focusTick,4);
+  panel('wedge-zoom');panel('wedge-scope-lock');panel('wedge-scope-yaw');panel('wedge-scope-lock');
+  click('toolLifter');step(30);assert.equal(h.poseWitness().toolProtected,true);
+  assert.equal(h.poseWitness().neutralHolder,true);
+  assert.equal(manager.canLiftCarrier().ok,true);
+  click('ocularRight');
+  const witness=manager.report();
+  assert.match(witness.accessories.custody,/Local dry inspection settings only/);
+  assert.equal(witness.accessories.observation.toolProtected,true);
+  assert.ok(Number.isFinite(witness.accessories.observation.axialDistanceMm));
+  assert.deepEqual(witness.dryWitness,initial);
+  const saved=JSON.parse(new TextDecoder().decode(manager.exportFile().bytes));
+  assert.deepEqual(saved.accessories,witness.accessories);
+  const owner=h.owner;
+  for(const key of ['semi','gross','collar','manual','mouse']){
+    click(key);assert.equal(h.holding,null);
+  }
+  assert.equal(h.action(owner,{type:'grossJog',step:[1000,0]}).ok,false);
+  assert.equal(h.action(owner,{type:'rotate',value:125}).ok,false);
+  assert.equal(h.action(owner,{type:'aim',index:0}).ok,false);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),oldBytes);
+  room.save();assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),canonical);
+  assert.equal(manager.report().dryWitness.bondCreated,false);
+  assert.equal(manager.report().dryWitness.conductiveEdge,null);
+  // Lifting this actual carrier clears the now stale inspection receipt,
+  // without reparenting or inventing an independent coupon specimen.
+  const grip=scene.getObjectByName('Metric transfer grip · pkg');assert.ok(grip);
+  const point=grip.getWorldPosition(new T.Vector3()).project(camera),ray=new T.Raycaster();ray.setFromCamera(point,camera);
+  assert.ok(room.pointer('down',e,ray));room.pointer('up',e,ray);step(4);
+  assert.equal(room.holding,true);assert.equal(manager.report().dryWitness.parent,null);
+  assert.equal(manager.report().accessories.observation,null);
+  assert.equal(h.action(owner,{type:'toolLifter'}).ok,false,'Actual held carrier must be parked before moving accessories');
+  room.command('next');step(4);
+  const slot=scene.getObjectByName('Socket · 08-03');assert.ok(slot);
+  const destination=slot.getWorldPosition(new T.Vector3()).project(camera),drop=new T.Raycaster();drop.setFromCamera(destination,camera);
+  assert.ok(room.pointer('down',e,drop));room.pointer('up',e,drop);step(4);assert.equal(room.holding,false);
+  room.save();const moved=restore(JSON.parse(storage.getItem('palace.foundry.1')));
+  assert.equal(moved.locations.pkg,'08-03');assert.equal(JSON.stringify(moved.assembly),canonical);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),oldBytes);
+  room.end();
+});
+
+test('actual native desktop view guard cancels an otherwise settled second Manual Z contact before any reprojected demand or edge',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,ready,advanceClock}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  assert.ok(h.press(owner,'mouse',rayTo(h,'power','Power_Rocker')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);
+  assert.ok(h.press(owner,'mouse',rayTo(h,'manualMode','Key_MANUAL')));
+  function full(){
+    const ray=rayTo(h,'manualZ','Manual_Z_Trigger');
+    assert.ok(h.press(owner,'mouse',ray));
+    const point=h.rig.manualDragTarget(ray,1),demand=new T.Raycaster(ray.ray.origin.clone(),point.sub(ray.ray.origin).normalize(),.001,4);
+    assert.ok(h.move(owner,'mouse',demand));assert.equal(h.report().setup.manualDemand,1);
+    return demand;
+  }
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(700);full();advance(800);
+  assert.equal(h.report().setup.phase,'manualContact1');
+  assert.ok(h.release(owner,'mouse'));advance(700);
+  assert.equal(h.report().setup.phase,'loop');
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(700);
+  const demand=full();assert.equal(h.report().setup.phase,'manualApproach2');
+  const contacts=h.report().events.filter(e=>e.action==='manualContact').length;
+  let rect={left:30,top:70,width:1033,height:566};
+  const canvas={width:1033,height:566,getBoundingClientRect:()=>rect};
+  let lock=false;
+  const guard=createNativeDesktopViewGuard({canvas,camera,locked:()=>lock,
+    held:()=>room.nativeInputHeld('mouse'),cancel:()=>room.cancelNative('mouse')});
+  assert.equal(guard.begin(),true);assert.equal(guard.validate(),true);
+  // The captured world plane must not be reinterpreted by a new view.
+  // The held second contact would settle on this frame if not withdrawn.
+  camera.zoom=1.2;camera.updateProjectionMatrix();advanceClock(1000);
+  // Even a repeated acquisition attempt while the same demand is held
+  // must validate the prior view rather than replace it.
+  assert.equal(guard.begin(),false);assert.equal(h.holding,null);
+  assert.equal(h.move(owner,'mouse',demand),false);
+  room.update(.033,true,[]);manager.refresh();
+  assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
+  assert.equal(h.report().setup.phase,'reset');
+  assert.equal(h.report().events.filter(e=>e.action==='manualContact').length,contacts);
+  assert.equal(h.report().events.at(-1).action,'cancel');
+  // A genuinely new physical hold after parking/no-hold receives its
+  // own current view, without restoring or completing the canceled edge.
+  const history=h.report().events;
+  assert.equal(guard.validate(),true);advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(700);
+  assert.ok(h.press(owner,'mouse',rayTo(h,'manualZ','Manual_Z_Trigger')));
+  assert.equal(guard.begin(),true);assert.equal(guard.validate(),true);
+  assert.ok(h.release(owner,'mouse'));assert.equal(guard.validate(),true);
+  assert.equal(h.report().revision,0);assert.deepEqual(h.report().events.slice(0,history.length),history);
+  room.end();
+});
+
+test('native capture basis rejects changed camera, CSS rect, buffer, pointer lock or invalid dimensions but ignores no active hold',()=>{
+  const camera=new T.PerspectiveCamera(66,1.5,.04,80);
+  let rect={left:30,top:70,width:1033,height:566},locked=false,held=false,canceled=0;
+  const canvas={width:1033,height:566,getBoundingClientRect:()=>rect};
+  const guard=createNativeDesktopViewGuard({canvas,camera,locked:()=>locked,held:()=>held,cancel:()=>{held=false;canceled++;}});
+  assert.equal(guard.validate(),true);assert.equal(canceled,0);
+  const reset=()=>{held=false;assert.equal(guard.validate(),true);
+    camera.position.set(0,0,0);camera.rotation.set(0,0,0);camera.zoom=1;camera.updateProjectionMatrix();
+    rect={left:30,top:70,width:1033,height:566};canvas.width=1033;canvas.height=566;locked=false;held=true;assert.ok(guard.begin());};
+  for(const mutate of [()=>{camera.position.x=.01;},()=>{camera.rotation.y=.1;},()=>{camera.zoom=1.1;camera.updateProjectionMatrix();},
+    ()=>{rect={...rect,left:31};},()=>{rect={...rect,top:71};},()=>{rect={...rect,width:1034};},()=>{rect={...rect,height:567};},
+    ()=>{canvas.width=1034;},()=>{canvas.height=567;},()=>{locked=true;},()=>{rect={...rect,width:0};}]){
+    reset();assert.equal(guard.validate(),true);const before=canceled;mutate();
+    assert.equal(guard.validate(),false);assert.equal(canceled,before+1);assert.equal(held,false);
+    assert.equal(guard.validate(),true);assert.equal(canceled,before+1);
+  }
+  reset();assert.equal(guard.begin(),true,'Repeat down with the same basis does not change ownership');
+  camera.zoom=1.2;camera.updateProjectionMatrix();assert.equal(guard.begin(),false,'Repeated down may not recapture a changed basis');
+  assert.equal(held,false);assert.equal(guard.validate(),true);
+  held=true;assert.equal(guard.begin(),true);assert.equal(guard.validate(),true);
+  reset();guard.clear();assert.equal(guard.validate(),false,'No acquired basis must not permit a held ray');
+  reset();guard.interrupt();assert.equal(held,false);
+  held=true;rect={...rect,width:0};assert.equal(guard.begin(),false);assert.equal(held,false);
+});
+
+test('actual native tracked optical ray loses ownership before another demand, and source accessory extremes stay within the metric support footprint',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,storage,step,ready,noop,setXR}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner,q=room.nativeWedgeAudit(camera);
+  const at=p=>{const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;};
+  const start=at(q.controls.focusLeft),target=at(q.opticalDragTargets.focusLeftPlus4);
+  const drag=h.rig.optics.beginTurn('focusLeft',start,{optics:h.report().setup.optics});
+  assert.ok(drag);
+  const controller=new T.Group(),line=new T.Group();controller.visible=true;line.material={color:{setHex:noop}};
+  function orient(ray){controller.position.copy(ray.ray.origin);controller.lookAt(controller.position.clone().sub(ray.ray.direction));controller.updateMatrixWorld(true);}
+  orient(start);
+  assert.ok(room.select(controller,start));assert.equal(h.holding,controller);
+  setXR(true);orient(target);
+  room.update(.033,true,[{controller,line,source:{},aiming:false}]);
+  assert.equal(h.report().setup.optics.focusTick,4);
+  const accepted=storage.getItem(sessionApi.STORAGE_KEY);
+  const next=h.rig.optics.turnTarget(drag,6);
+  const newRay=new T.Raycaster(start.ray.origin.clone(),next.sub(start.ray.origin).normalize(),.001,4);
+  orient(newRay);
+  const handSpace={visible:true,joints:{wrist:{visible:false},'index-finger-tip':{visible:true}}};
+  // Actual current tracked source loses its wrist before another angular
+  // target is submitted; the accepted earlier optical movement survives.
+  room.update(.033,true,[{controller,line,source:{hand:new Map()},handSpace,aiming:false}]);
+  assert.equal(h.holding,null);assert.equal(h.report().setup.optics.focusTick,4);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),accepted);
+  assert.equal(h.move(owner,controller,newRay),false);
+  setXR(false);
+  // Conservative source extreme: focus +6mm, pitch/yaw ±3°, mechanical
+  // head raised. Check actual visible vertex envelope in the rigid anchor
+  // frame (no world-AABB enlargement from route yaw; no mesh rescaling).
+  assert.ok(h.action(owner,{type:'scopeSet',field:'focusTick',value:12}).ok);
+  assert.ok(h.action(owner,{type:'scopeLock'}).ok);
+  assert.ok(h.action(owner,{type:'scopeSet',field:'pitchDeg',value:3}).ok);
+  assert.ok(h.action(owner,{type:'scopeSet',field:'yawDeg',value:3}).ok);
+  assert.ok(h.action(owner,{type:'toolLifter'}).ok);step(32);
+  const footprint=()=>{
+    scene.updateMatrixWorld(true);
+    const box=new T.Box3(),inverse=h.anchor.matrixWorld.clone().invert(),p=new T.Vector3();
+    h.group.traverseVisible(o=>{
+      if(!o.isMesh||![].concat(o.material).some(m=>m?.visible!==false))return;
+      const a=o.geometry?.attributes?.position;if(!a)return;
+      const matrix=inverse.clone().multiply(o.matrixWorld);
+      for(let i=0;i<a.count;i++)box.expandByPoint(p.fromBufferAttribute(a,i).applyMatrix4(matrix));
+    });
+    assert.ok(Number.isFinite(box.max.y)&&box.min.x>=-.34001&&box.max.x<=.34001&&box.min.z>=-.35001&&box.max.z<=.35001,
+      JSON.stringify({min:box.min.toArray(),max:box.max.toArray()}));
+    return box;
+  };
+  footprint();
+  assert.ok(h.action(owner,{type:'scopeSet',field:'yawDeg',value:-3}).ok);footprint();
+  assert.ok(h.action(owner,{type:'scopeSet',field:'pitchDeg',value:-3}).ok);
+  assert.ok(h.action(owner,{type:'scopeSet',field:'focusTick',value:-6}).ok);footprint();
+  assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
+  assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
   room.end();
 });

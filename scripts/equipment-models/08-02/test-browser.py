@@ -50,6 +50,21 @@ def fixture_drag(p,kind,value):
  assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt)
  p.mouse.move(pt['x'],pt['y']);p.mouse.down()
  p.mouse.move(target['x'],target['y'],steps=14);p.mouse.up();ready(p)
+def optical_drag(p,control,view,value):
+ p.locator('[data-view='+view+']').click();p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("kind=>wedgeControlPoint(kind)",control);assert pt,'No visible physical '+control+' knob'
+ target=p.evaluate("q=>wedgeOpticalPoint(q.pt,q.control,q.value)",{'pt':pt,'control':control,'value':value})
+ assert target,'Could not project actual source optical rotation'
+ assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt)
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down()
+ p.mouse.move(target['x'],target['y'],steps=12);p.mouse.up();ready(p)
+def optical_adjust(p,key,delta):
+ p.locator('[data-optics="'+key+','+str(delta)+'"]').click();ready(p)
+def exact_optical(p,key,value):
+ current=p.evaluate("key=>wedgeAudit().optics[key]",key)
+ assert abs(current-value)<=1,(key,current,value)
+ if current!=value:optical_adjust(p,key,1 if current<value else -1)
+ assert p.evaluate("key=>wedgeAudit().optics[key]",key)==value
 def manual_press_start(p,aim,phase,demand):
  action(p,aim);p.locator('[data-view=front]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
  pt=p.evaluate("wedgeControlPoint('manualZ')");assert pt,'No visible physical Manual Z control'
@@ -85,11 +100,60 @@ with sync_playwright() as w:
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
   page.locator('#compat-channel').select_option('64');page.locator('#compat-face').select_option('bottom')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
+  # The independently latched physical Tool Lifter works even unpowered.
+  initial_lifter=page.evaluate('wedgeAudit().scene.lifterQuaternion')
+  page.locator('[data-view=lifter]').click();physical_click(page,'toolLifter')
+  page.wait_for_function("wedgeAudit().toolLifted&&Math.abs(wedgeAudit().scene.tipLiftM-.015)<.00002")
+  assert page.locator('#power').get_attribute('aria-pressed')=='false'
+  assert page.evaluate('wedgeAudit().scene.lifterQuaternion')!=initial_lifter
+  page.screenshot(path=OUT/'manual-tool-lifter.png')
+  assert download(page,'run-export')['setup']['toolLifted'] is True
+  page.reload();ready(page,'reset')
+  assert page.evaluate('wedgeAudit().toolLifted&&Math.abs(wedgeAudit().scene.tipLiftM-.015)<.00002')
+  page.locator('[data-view=front]').click()
   # Physical power rocker on the original detailed mesh.
   page.locator('#scene canvas').scroll_into_view_if_needed()
   pt=page.evaluate("wedgeControlPoint('power')");assert pt,'No visible physical rocker hit'
   page.mouse.click(pt['x'],pt['y']);ready(page)
   assert page.locator('#power').get_attribute('aria-pressed')=='true','physical power rocker did not change state'
+  # Power changes the panel without moving an already-settled protected
+  # head; wait for the genuine next rendered LCD frame, not just ready().
+  page.wait_for_function("wedgeAudit().scene.lcdRows[3].includes('TOOL PROTECTED')")
+  page.locator('[data-view=display]').click();page.screenshot(path=OUT/'lifter-protected-lcd.png')
+  page.locator('[data-view=lifter]').click();physical_click(page,'toolLifter')
+  page.wait_for_function("!wedgeAudit().toolLifted&&Math.abs(wedgeAudit().scene.tipLiftM-.0066)<.00002")
+  # Both actual source focus knobs and corrected visible lateral zoom
+  # grips are physically ray-picked and rotated in the instrument frame.
+  f0=page.evaluate('wedgeAudit().scene.focusKnobQuaternion')
+  optical_drag(page,'focusLeft','opticsLeft',3);assert page.evaluate('wedgeAudit().optics.focusTick')>0;exact_optical(page,'focusTick',3)
+  assert page.evaluate('wedgeAudit().scene.focusKnobQuaternion')!=f0
+  optical_drag(page,'focusRight','opticsRight',5);exact_optical(page,'focusTick',5)
+  z0=page.evaluate('wedgeAudit().scene.zoomKnobQuaternion')
+  optical_drag(page,'zoomRight','opticsRight',4);assert page.evaluate('wedgeAudit().optics.zoomTick')>0;exact_optical(page,'zoomTick',4)
+  assert page.evaluate('wedgeAudit().scene.zoomKnobQuaternion')!=z0
+  optical_drag(page,'zoomLeft','opticsLeft',7);exact_optical(page,'zoomTick',7)
+  page.screenshot(path=OUT/'optics-left.png')
+  page.locator('[data-view=opticsRight]').click();page.screenshot(path=OUT/'optics-right.png')
+  optical_adjust(page,'pitchDeg',1);assert 'pivot lock' in page.locator('#status').inner_text().lower()
+  click(page,'scope-lock');ready(page);optical_adjust(page,'pitchDeg',1);optical_adjust(page,'pitchDeg',1)
+  assert page.evaluate('wedgeAudit().optics.pitchDeg===2&&!wedgeAudit().optics.pivotLocked')
+  page.locator('[data-view=opticsRight]').click();physical_click(page,'ocularRight')
+  page.wait_for_function("wedgeAudit().scene.scopeActive&&document.getElementById('scope-view-note').textContent.includes('GEOMETRIC OBJECTIVE VIEW')")
+  assert 'no measured optical resolution' in page.locator('#scope-view-note').inner_text().lower()
+  q=page.evaluate('wedgeAudit().scene.optics')
+  assert 5.79<q['fieldDiameterMm']<36.5 and q['viewObstructed'] and q['firstOpaqueSurface'],q
+  page.screenshot(path=OUT/'geometric-objective.png')
+  optic_run=download(page,'run-export');saved_optics=optic_run['setup']['optics']
+  assert any(e['action']=='scopeLock' and e['ok'] and e['payload'].get('poseReady') is True for e in optic_run['events'])
+  assert any(e['action']=='scopeSet' and e['ok'] and e['payload'].get('field')=='pitchDeg' and e['payload'].get('poseReady') is True for e in optic_run['events'])
+  page.reload();ready(page,'reset')
+  assert page.evaluate('wedgeAudit().optics')==saved_optics
+  assert page.evaluate('wedgeAudit().scene.focusKnobQuaternion')!=f0
+  assert page.evaluate('wedgeAudit().scene.zoomKnobQuaternion')!=z0
+  optical_adjust(page,'pitchDeg',-1);optical_adjust(page,'pitchDeg',-1);click(page,'scope-lock');ready(page)
+  optical_drag(page,'focusLeft','opticsLeft',0);exact_optical(page,'focusTick',0)
+  optical_drag(page,'zoomRight','opticsRight',0);exact_optical(page,'zoomTick',0)
+  assert page.evaluate("wedgeAudit().optics.focusTick===0&&wedgeAudit().optics.zoomTick===0&&wedgeAudit().optics.pitchDeg===0&&wedgeAudit().optics.pivotLocked")
   # The actual named LOOP keys operate the source-supported control, using
   # bounded teaching increments and the physical 20x4 LCD as a readout.
   page.locator('[data-view=controls]').click();physical_click(page,'loopMinus')
@@ -117,6 +181,13 @@ with sync_playwright() as w:
   assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
   page.locator('[data-view=controls]').click();physical_click(page,'escape');physical_click(page,'keyUp')
   assert page.evaluate('wedgeAudit().panel.stitchCount===0&&wedgeAudit().panel.channel===0')
+  page.locator('[data-view=lifter]').click();physical_click(page,'toolLifter')
+  click(page,'semi');assert 'lower the manual tool lifter' in page.locator('#status').inner_text().lower()
+  page.locator('[data-view=controls]').click();physical_click(page,'mode');click(page,'manual-start')
+  assert 'lower the manual tool lifter' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0&&!wedgeAudit().pending")
+  physical_click(page,'mode');page.locator('[data-view=lifter]').click();physical_click(page,'toolLifter')
+  assert not page.evaluate('wedgeAudit().toolLifted')
   # OEM right-panel positions are derived from Fig.4-3, not aliases for
   # virtual form buttons. The 12.7 mm high reset must actually raise the tip.
   page.locator('[data-view=rightPanel]').click();physical_click(page,'highReset')
@@ -186,7 +257,7 @@ with sync_playwright() as w:
   for view in ['rear','side','micro']:
    page.locator('[data-view='+view+']').click();page.screenshot(path=OUT/(view+'.png'))
    if view=='rear':
-    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp','grossDrag','rotateDrag']:
+    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp','grossDrag','rotateDrag','toolLifter','focusLeft','focusRight','zoomLeft','zoomRight','ocularLeft','ocularRight']:
      assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
   # The elevated diagonal rear view actually exposes the edge of the
   # front keypad. Do not block a genuine visible control merely because
@@ -221,10 +292,12 @@ with sync_playwright() as w:
   assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
   assert any(e['action']=='searchDelta' and e['ok'] for e in session['events'])
   assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
+  checks.append('Actual independently latched unpowered/powered Tool Lifter with inferred protection travel, physical lever/head motion, reload and both-mode inhibition; High/Low reset remains separate')
+  checks.append('Both actual focus knobs and source-documented visible lateral zoom grips use real angular rays; pivot lock, source-derived geometric objective view with true obstruction, durable optical state and restore')
   checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
   checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
   checks.append('Actual supported gross 1:1 drag, captive-screw-blocked lateral route vs reachable forward 60mm, independently witnessed physical rotary collar, fine stage/mouse unchanged, unreachable fine aim refuses, recenter and actual rotation restore')
-  checks.append('Centered direct rear occludes all 20 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
+  checks.append('Centered direct rear occludes all 27 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -417,4 +490,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
