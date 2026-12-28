@@ -12,7 +12,7 @@ let storage;try{storage=localStorage;}catch{}
 const lease=await acquireEditorLease(navigator.locks);
 const journal=createSessionStore(storage,STORAGE_KEY,lease.held);
 let session=journal.initial,s=session.device,g,notice=journal.notice||lease.notice||'Power on, then seat the example coupon.',ok=!journal.notice&&!lease.notice,optionKey='';
-let storageBlocked=!!journal.notice||!lease.held();
+let storageBlocked=!!journal.notice||!lease.held(),graphicsLost=false;
 let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
 const profile=$('profile');
 function rawFile(name,raw){
@@ -98,6 +98,10 @@ function paint(){
  paintProfile();g?.sync(s,$('phase').textContent);
 }
 function act(a){
+ // WebGL loss is observable synchronously before the native loss event or
+ // next animation frame. Every non-cancellation mutation preflights the
+ // actual context. The loss handler may still durably cancel its own hold.
+ if(a.type!=='cancel'&&g&&!g.checkGraphicsAvailable())return false;
  if(storageBlocked||!lease.held()){notice=lease.notice||'This editor is frozen because its lease or browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
  if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
  if(a.type==='unsupported'){notice=a.notice||'This physical control is identified but not yet modeled.';ok=false;paint();return false;}
@@ -105,6 +109,7 @@ function act(a){
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
  const poseReady=a.type==='release'?g.motionReady(s):a.type==='manualContact'?g.manualContactReady(s):
   ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):(['aim','jog','grossJog','rotate','toolLifter','scopeLock'].includes(a.type)||a.type==='scopeSet'&&['pitchDeg','yawDeg'].includes(a.field))?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
+ if(a.type!=='cancel'&&!g.checkGraphicsAvailable())return false;
  const r=applyDurably(session,{...a,now:performance.now(),poseReady,...(a.type==='grossJog'?{grossPoseReady:g.grossPoseReady(s)}:{})},journal);
  session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
  storageBlocked=r.blocked;paint();return ok;
@@ -123,7 +128,7 @@ function refreshArchive(){const e=$('archives'),rows=journal.archives();
  e.replaceChildren(...rows.map((r,i)=>new Option(r.sampleId!==null&&r.revision!==null?r.sampleId+' · r'+r.revision:'Unidentified historical archive '+(i+1)+' · raw recovery',r.id)));
  checkSelectedArchive();
 }
-function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+function replace(next){if(g&&!g.checkGraphicsAvailable())return false;if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){
   session=next;s=session.device;persistence='Saved in this browser.';
@@ -177,6 +182,25 @@ window.addEventListener('storage',e=>{
 // tentative contact before voluntarily releasing the lease; an abrupt crash
 // remains covered by replay recovery. A cached document may not write again
 // until a fresh load acquires the lease against the latest durable snapshot.
+function freezeAfterGraphicsLoss(){
+ if(graphicsLost)return;
+ graphicsLost=true;
+ // A true WebGL context loss is not permission to commit or to keep a
+ // hidden editor lease. Cancel tentative state before releasing ownership.
+ // Only the durable/recovered journal pose is reported as parked: there
+ // is no rendered tip witness while this graphics context is unavailable.
+ if(s.phase!=='reset'){
+  if(lease.held()&&!storageBlocked){
+   const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);
+   session=r.session;s=session.device;
+  }else{session=abortForStorage(session,performance.now());s=session.device;}
+ }
+ const durable=lease.held()&&!storageBlocked&&journal.isCurrent()&&s.phase==='reset';
+ lease.release();storageBlocked=true;ok=false;
+ notice=durable?'Graphics context lost. Tentative contact canceled; accepted links retained in the parked journal. Reload for a fresh graphics/editor session.':'Graphics context lost. Previous durable run retained; reload will conservatively recover any interrupted contact. No new accepted link.';
+ persistence='Graphics and input frozen; inspection/export of the retained workpiece remains available. No automatic re-arm.';
+ paint();
+}
 window.addEventListener('pagehide',()=>{
  if(lease.held()&&!storageBlocked&&s.phase!=='reset'){
   const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);
@@ -190,14 +214,14 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act
 window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
 (async()=>{try{
- g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
+ g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,graphicsLost,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

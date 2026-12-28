@@ -4,15 +4,18 @@ import {createNativeRig} from './native-rig.mjs';
 import {isManualPhase,isManualApproach,grossOffsetOf,opticsOf,pad,activeChannel} from './device.mjs';
 import {fitPerspective,hasPhysicalCameraInput,cameraInputPolicy,viewportChangeRequiresCancel,capturePointerProjection,pointerProjectionValid,pointerNDC} from './metric-camera.mjs';
 import {studioReflection} from './studio-light.mjs';
+import {createRenderGate} from './render-gate.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
 const mk=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
 const base=mk(0x9a9184),steel=mk(0x595a56);
 const box=(w,h,d,c)=>new T.Mesh(new T.BoxGeometry(w,h,d),c);
-export async function buildScene(host,get,act,profile){
- const scene=new T.Scene(),dark=()=>document.documentElement.dataset.theme==='dark';
+export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
+ const scene=new T.Scene(),dark=()=>document.documentElement.dataset.theme==='dark',gate=createRenderGate();
+ let sceneReady=false;
+ const invalidate=(tail=0)=>gate.invalidate(performance.now(),tail);
  const floorFinish=mk(dark()?0x302f2d:0xe8dfce);
- const theme=()=>{const c=dark()?0x302f2d:0xe8dfce;scene.background=new T.Color(c);floorFinish.color.set(c);};
+ const theme=()=>{const c=dark()?0x302f2d:0xe8dfce;scene.background=new T.Color(c);floorFinish.color.set(c);invalidate();};
  theme();window.addEventListener('bts:themechange',theme);
  const camera=new T.PerspectiveCamera(42,1,.00016,24),scopeCamera=new T.OrthographicCamera();
  let activePreset='threeQuarter',manualCamera=false,fitWitness=null,contactWitness=null,macroReadout='',boardRequested=false,lastViewport=null,resizeCancels=0,rayGeometryCancels=0;
@@ -22,8 +25,19 @@ export async function buildScene(host,get,act,profile){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.append(renderer.domElement);renderer.domElement.setAttribute('aria-label','Interactive 3D wedge bonder. Hold the right-hand Semi Auto control.');
+ function handleGraphicsLoss(){
+  // Reject synthetic lookalike events. Once actual WebGL is lost, never
+  // auto-rearm the instrument even if Three restores the graphics context.
+  if(!renderer.getContext().isContextLost()||!gate.lose())return false;
+  try{if(sceneReady){if(renderer.xr.isPresenting)abortXR();else abortDesktop();}}
+  finally{try{onGraphicsLost();}finally{renderer.setAnimationLoop(null);if(sceneReady&&activeSession)activeSession.end().catch(()=>{});}}
+  return true;
+ }
+ renderer.domElement.addEventListener('webglcontextlost',handleGraphicsLoss);
+ function checkGraphicsAvailable(){if(gate.lost)return false;if(renderer.getContext().isContextLost()){handleGraphicsLoss();return false;}return true;}
  const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1.14,0);
- orbit.addEventListener('start',()=>{manualCamera=true;});
+ orbit.addEventListener('start',()=>{manualCamera=true;invalidate();});
+ orbit.addEventListener('change',()=>invalidate());
  const environment=studioReflection(T,renderer);scene.environment=environment.texture;scene.environmentIntensity=.72;
  scene.add(new T.HemisphereLight(0xfff8e9,0x918d84,.70));
  const key=new T.DirectionalLight(0xfff3dd,2.05);key.position.set(-1.4,2.6,1.7);key.target.position.set(0,1.13,0);scene.add(key,key.target);key.castShadow=true;
@@ -36,7 +50,7 @@ export async function buildScene(host,get,act,profile){
  bts.position.set(0,.90,0);scene.add(bts);
  const machine=createNativeRig(T,bts),{mechanism,hitArea}=machine;
  bts.traverse(o=>{if(o.isMesh&&o.material?.visible!==false){o.castShadow=true;o.receiveShadow=true;}});
- let lastShadowStamp=-1;
+ 
  const {stage,tip,semi,mouse,jaw,power}=machine.parts;
  const panelHandles=[];
  const plan=new T.CanvasTexture(profile);plan.colorSpace=T.SRGBColorSpace;
@@ -46,11 +60,11 @@ export async function buildScene(host,get,act,profile){
   const t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;
   const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,side:T.FrontSide,toneMapped:false}));o.position.set(x,y,z);parent.add(o);
   let last=text;
-  const write=value=>{last=value;const mode=dark();g.fillStyle=mode?'#262523':'#f5f1e6';g.fillRect(0,0,480,112);g.strokeStyle=mode?'#d5c4a5':'#292720';g.lineWidth=4;g.strokeRect(3,3,474,106);g.fillStyle=mode?'#eee5d5':'#111111';g.font='700 34px Twentieth Century, TeX Gyre Schola, Arial';g.textBaseline='middle';g.textAlign='center';g.fillText(last,240,56,452);t.needsUpdate=true;};
+  const write=value=>{last=value;const mode=dark();g.fillStyle=mode?'#262523':'#f5f1e6';g.fillRect(0,0,480,112);g.strokeStyle=mode?'#d5c4a5':'#292720';g.lineWidth=4;g.strokeRect(3,3,474,106);g.fillStyle=mode?'#eee5d5':'#111111';g.font='700 34px Twentieth Century, TeX Gyre Schola, Arial';g.textBaseline='middle';g.textAlign='center';g.fillText(last,240,56,452);t.needsUpdate=true;invalidate();};
   plateWriters.push(()=>write(last));write(text);return [o,write];
  }
  const board=new T.Group();board.position.set(-.55,1.38,.12);board.rotation.y=.20;scene.add(board);board.visible=false;
- function updateBoard(){board.visible=renderer.xr.isPresenting||boardRequested&&host.clientWidth>=600;const b=document.getElementById('practice-panel');if(b){b.disabled=!renderer.xr.isPresenting&&host.clientWidth<600;b.setAttribute('aria-pressed',String(board.visible));}}
+ function updateBoard(){const visible=renderer.xr.isPresenting||boardRequested&&host.clientWidth>=600;if(board.visible!==visible)invalidate();board.visible=visible;const b=document.getElementById('practice-panel');if(b){b.disabled=!renderer.xr.isPresenting&&host.clientWidth<600;b.setAttribute('aria-pressed',String(board.visible));}}
  function togglePractice(){boardRequested=!boardRequested;updateBoard();return board.visible;}
  plate('PRACTICE CONTROLS · ALTERNATES',.39,.042,board,0,.19,0);
  const [statusPlate,updateStatus]=plate('',.39,.074,board,0,.12,0);
@@ -96,12 +110,12 @@ export async function buildScene(host,get,act,profile){
   rayGeometryCancels++;abortDesktop();return false;
  }
  function view(name){
-  if(renderer.xr.isPresenting||!['scope','contact'].includes(name)&&!exteriorFit[name]&&!componentFit[name]&&!resetPose[name])return false;
+  if(!checkGraphicsAvailable()||renderer.xr.isPresenting||!['scope','contact'].includes(name)&&!exteriorFit[name]&&!componentFit[name]&&!resetPose[name])return false;
   if(physicalHeld()&&!checkAcquisition())return false;
   const policy=cameraInputPolicy(name,get().phase,physicalInputState());
   if(!policy.allowed){act({type:'unsupported',notice:'Release the physical control before changing camera.'});return false;}
   if(policy.freezeManual)manualInput.viewFrozen=true;
-  activePreset=name;manualCamera=false;fitWitness=null;contactWitness=null;
+  activePreset=name;manualCamera=false;fitWitness=null;contactWitness=null;invalidate();
   const scopeNote=document.getElementById('scope-view-note'),macroNote=document.getElementById('macro-view-note');
   if(macroNote){macroNote.hidden=true;macroNote.textContent='';}macroReadout='';
   if(name==='scope'){scopeActive=true;scopeWitnessAt=-Infinity;orbit.enabled=false;return true;}
@@ -119,8 +133,8 @@ export async function buildScene(host,get,act,profile){
   return true;
  }
  const resize=()=>{
-  if(renderer.xr.isPresenting)return;
-  const b=host.getBoundingClientRect();
+  if(!checkGraphicsAvailable()||renderer.xr.isPresenting)return;
+  invalidate();const b=host.getBoundingClientRect();
   if(!frozenManualContact()&&viewportChangeRequiresCancel(lastViewport,[b.width,b.height],physicalInputState())){resizeCancels++;abortDesktop();}
   lastViewport=[b.width,b.height];if(!(b.width>0&&b.height>0))return;renderer.setSize(b.width,b.height,false);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();updateBoard();
   if(!manualCamera&&!scopeActive&&(exteriorFit[activePreset]||componentFit[activePreset]))view(activePreset);
@@ -175,7 +189,7 @@ export async function buildScene(host,get,act,profile){
   return null;
  }
  function getDesktopAction(e){
-  if(scopeActive||renderer.xr.isPresenting)return null;
+  if(!checkGraphicsAvailable()||scopeActive||renderer.xr.isPresenting)return null;
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const a=renderer.domElement.getBoundingClientRect();
   p2.set((e.clientX-a.left)/a.width*2-1,-((e.clientY-a.top)/a.height*2-1));ray.setFromCamera(p2,camera);return pick();
  }
@@ -199,7 +213,7 @@ export async function buildScene(host,get,act,profile){
  }
  const pointer=renderer.domElement;
  pointer.addEventListener('pointerdown',e=>{
-  if(physicalHeld()){e.stopImmediatePropagation();return;}
+  if(!checkGraphicsAvailable()||physicalHeld()){e.stopImmediatePropagation();return;}
   const a=getDesktopAction(e);if(!a)return;
   const projection=capturePointerProjection(camera,pointer.getBoundingClientRect());
   e.stopImmediatePropagation();pointer.setPointerCapture(e.pointerId);
@@ -218,12 +232,13 @@ export async function buildScene(host,get,act,profile){
   else if(a.type==='grossDrag'||a.type==='rotateDrag'){
    const start=a.type==='grossDrag'?machine.beginGrossDrag(ray,grossOffsetOf(get())):machine.beginRotateDrag(ray,get().turnDeg);
    if(start){drag={id:e.pointerId,start,kind:a.type};orbit.enabled=false;}
-  }else{machine.pulseSurface(a,performance.now());act(a);}
+  }else{machine.pulseSurface(a,performance.now());invalidate(220);act(a);}
   if(physicalHeld()){acquisition=projection;orbit.enabled=false;checkAcquisition();}
  },true);
  pointer.addEventListener('pointermove',e=>{
   const hand=manualInput?.kind==='pointer'&&manualInput.id===e.pointerId;
   if(!hand&&drag?.id!==e.pointerId)return;
+  if(!checkGraphicsAvailable())return;
   if(hand&&frozenManualContact())return;
   if(!checkAcquisition())return;
   pointerNDC(acquisition,e.clientX,e.clientY,p2);ray.setFromCamera(p2,acquisition.camera);
@@ -243,7 +258,7 @@ export async function buildScene(host,get,act,profile){
  const ownsPointer=e=>manualPointer(e)||drag?.id===e.pointerId||seen===e.pointerId;
  function finishPointer(e,cancel=false){
   if(!ownsPointer(e))return;
-  if(!cancel&&!checkAcquisition())return;
+  if(!cancel&&(!checkGraphicsAvailable()||!checkAcquisition()))return;
   releaseDrag(e);
   if(manualPointer(e))endManual(cancel);
   if(seen===e.pointerId){seen=null;act({type:cancel?'cancel':'release'});}
@@ -272,13 +287,15 @@ export async function buildScene(host,get,act,profile){
  const xrPick=(e,ref)=>trackedRay(e.frame,e.inputSource,ref)?pick():null;
  function abortXR(){xrOptics=null;if(manualInput?.kind==='xr')endManual(true);if(xrHeld||get().phase!=='reset'){xrHeld=null;act({type:'cancel'});}}
  async function enter(){
+  if(!checkGraphicsAvailable())throw Error('Graphics context was lost. Reload this station before entering VR.');
   if(physicalHeld())abortDesktop();
   scopeActive=false;const note=document.getElementById('scope-view-note');if(note)note.hidden=true;const macro=document.getElementById('macro-view-note');if(macro)macro.hidden=true;
   const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
+  if(!checkGraphicsAvailable()){await session.end().catch(()=>{});throw Error('Graphics context was lost during XR request. Reload before entering VR.');}
   scene.updateMatrixWorld(true);rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();orbit.enabled=false;
-  try{await renderer.xr.setSession(session);updateBoard();}catch(e){scene.attach(camera);orbit.enabled=true;view('threeQuarter');await session.end().catch(()=>{});throw e;}
+  try{await renderer.xr.setSession(session);if(!checkGraphicsAvailable())throw Error('Graphics context was lost while connecting XR. Reload before entering VR.');updateBoard();}catch(e){scene.attach(camera);orbit.enabled=!gate.lost;if(!gate.lost)view('threeQuarter');await session.end().catch(()=>{});throw e;}
   const ref=renderer.xr.getReferenceSpace();activeSession=session;lastRef=ref;
-  const live=e=>session.visibilityState==='visible'&&Array.from(session.inputSources).includes(e.inputSource);
+  const live=e=>checkGraphicsAvailable()&&session.visibilityState==='visible'&&Array.from(session.inputSources).includes(e.inputSource);
   ref?.addEventListener('reset',abortXR);
   session.addEventListener('selectstart',e=>{
    if(!live(e)||xrHeld||manualInput||xrOptics)return;
@@ -314,7 +331,14 @@ export async function buildScene(host,get,act,profile){
   session.addEventListener('inputsourceschange',()=>{const inputs=Array.from(session.inputSources);if(xrHeld&&!inputs.includes(xrHeld)||xrOptics&&!inputs.includes(xrOptics.source)||manualInput?.kind==='xr'&&!inputs.includes(manualInput.source))abortXR();});
   session.addEventListener('end',()=>{ref?.removeEventListener('reset',abortXR);abortXR();activeSession=null;lastRef=null;scene.attach(camera);orbit.enabled=true;resize();view('threeQuarter');},{once:true});
  }
- renderer.setAnimationLoop((t,frame)=>{
+ sceneReady=true;
+ function drawActual(advanced,time,poseReady,activeCamera){
+  if(!checkGraphicsAvailable())return;
+  renderer.render(scene,activeCamera);
+  if(checkGraphicsAvailable())gate.drawn(advanced,time,poseReady);
+ }
+ if(!gate.lost)renderer.setAnimationLoop((t,frame)=>{
+  if(!checkGraphicsAvailable())return;
   if(frame&&xrHeld&&activeSession&&lastRef){try{if(!frame.getPose(xrHeld.targetRaySpace,lastRef))abortXR();}catch{abortXR();}}
   if(manualInput?.kind==='xr'){
    const source=manualInput.source;let tracked=false;
@@ -332,27 +356,33 @@ export async function buildScene(host,get,act,profile){
   if(physicalHeld())checkAcquisition();
   let s=get();
   if(manualInput&&!isManualPhase(s.phase)){if(manualInput.kind==='pointer'){const id=manualInput.id;manualInput=null;acquisition=null;if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);}else manualInput=null;if(!renderer.xr.isPresenting)orbit.enabled=!scopeActive;}
-  machine.advance(s,t);
-  if(lastShadowStamp!==s.stamp||!machine.cyclePoseReady(s)){renderer.shadowMap.needsUpdate=true;lastShadowStamp=s.stamp;}
+  const advanced=s;machine.advance(advanced,t);
+  const settled=machine.cyclePoseReady(advanced),changed=gate.observe(advanced,t,settled);
+  if(changed||!settled||gate.motionTail(t)){renderer.shadowMap.needsUpdate=true;}
   // Commit only while the same deliberate input is still held at full
   // pressure and the actual rendered tip is at the selected target. A
   // release or lost input clears this condition before any later frame.
   if(manualInput&&!manualInput.contactAttempted&&isManualApproach(s.phase)&&s.manualDemand===1&&
      performance.now()>=Math.max(s.manualReadyAt,s.stageReadyAt)&&machine.manualContactReady(s)){
+   if(!checkGraphicsAvailable())return;
    manualInput.contactAttempted=true;act({type:'manualContact'});s=get();
   }
+  let cameraChanged=false;
+  if(!renderer.xr.isPresenting&&!physicalHeld()&&!scopeActive)cameraChanged=orbit.update();
+  const draw=gate.shouldDraw(t,{xr:renderer.xr.isPresenting,cameraChanged});
+  if(!draw)return;
   if(scopeActive&&!renderer.xr.isPresenting){
-   const rect=host.getBoundingClientRect(),witness=t-scopeWitnessAt>170;
+   const rect=host.getBoundingClientRect(),witness=changed||t-scopeWitnessAt>170;
    const r=machine.optics.geometry(s,tip,scopeCamera,rect.width/Math.max(rect.height,1),{visibility:witness});
    if(witness){scopeWitness=r;scopeWitnessAt=t;}
    const note=document.getElementById('scope-view-note');
    const obstruction=scopeWitness?.viewObstructed?' · SOURCE SIGHTLINE BLOCKED by '+scopeWitness.firstOpaqueSurface:'';
    const words='GEOMETRIC OBJECTIVE VIEW · '+r.fieldDiameterMm.toFixed(2)+' mm reference field width · modeled focus-plane error '+r.focusErrorMm.toFixed(2)+' mm · tip axis offset '+r.lateralTargetErrorMm.toFixed(2)+' mm'+obstruction+'. Actual geometry occlusion retained; no measured optical resolution or calibrated stereo image.';
    if(note&&words!==scopeReadout){note.textContent=words;note.hidden=false;scopeReadout=words;}
-   renderer.render(scene,scopeCamera);
-  }else{if(!renderer.xr.isPresenting){if(activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();/* OrbitControls.update still damps when disabled; never advance it under a captured ray. */if(!physicalHeld())orbit.update();}renderer.render(scene,camera);}
+   drawActual(advanced,t,settled,scopeCamera);
+  }else{if(!renderer.xr.isPresenting&&activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();drawActual(advanced,t,settled,camera);}
  });
- const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;};
+ const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;invalidate(220);};
  function restoreParkedPose(state){
   // Retire any old transient input lease. Imported/new sample state is a
   // historical parked pose, not a command to move through the old machine.
@@ -360,10 +390,10 @@ export async function buildScene(host,get,act,profile){
   drag=null;seen=null;manualInput=null;acquisition=null;xrHeld=null;xrOptics=null;
   for(const id of captured)if(pointer.hasPointerCapture(id))pointer.releasePointerCapture(id);
   orbit.enabled=!renderer.xr.isPresenting&&!scopeActive;
-  machine.restoreParkedPose(state,performance.now());
+  machine.restoreParkedPose(state,performance.now());invalidate(1000);
  }
- const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,togglePractice,sync,enter,audit,controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+ const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:gate.audit(get(),machine.cyclePoseReady(get())),lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
+ return {view,togglePractice,sync,enter,audit,checkGraphicsAvailable,controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
   accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
 }
