@@ -40,9 +40,10 @@ export function rightPanel(T,parent,register){
   if(!Number.isFinite(now))return;
   for(const x of items)if(x.d.surface===action?.surface)x.until=now+160;
  }
+ function restoreNeutral(){for(const x of items){x.until=0;x.group.position.z=.0043;}}
  function get(name){return items.find(x=>x.d.name===name)?.group??null;}
  function dispose(){
   for(const x of items){x.group.removeFromParent();for(const o of [x.cap,x.legend,x.indicator]){o.geometry.dispose();o.material.dispose();}x.texture.dispose();}
  }
- return {advance,pulse,get,dispose};
+ return {advance,pulse,restoreNeutral,get,dispose};
 }

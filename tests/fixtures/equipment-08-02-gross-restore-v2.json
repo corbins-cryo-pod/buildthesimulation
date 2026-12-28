@@ -1,0 +1,341 @@
+{
+  "A": {
+    "schema": "bts.ks4523d-session.v2",
+    "stationId": "08-02",
+    "sampleId": "gross-restore-A",
+    "revision": 0,
+    "padMap": {
+      "schema": "bts.wedge-pad-map.v1",
+      "units": "um",
+      "coordinateFrame": "package-local-z-up",
+      "sampleId": "gross-restore-A",
+      "revision": 0,
+      "history": [],
+      "marginUm": 15,
+      "pads": [
+        {
+          "id": "PAD-A",
+          "netId": "SENSE-1",
+          "centerUm": [
+            0,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        },
+        {
+          "id": "PAD-B",
+          "netId": "SENSE-1",
+          "centerUm": [
+            500,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        }
+      ],
+      "keepouts": [
+        {
+          "id": "LID",
+          "minUm": [
+            200,
+            -50
+          ],
+          "maxUm": [
+            300,
+            50
+          ],
+          "topUm": 115
+        }
+      ]
+    },
+    "operations": [],
+    "orientationWitnesses": [],
+    "setup": {
+      "power": true,
+      "mounted": false,
+      "ids": [
+        "PAD-A",
+        "PAD-B"
+      ],
+      "turnDeg": 90,
+      "offset": [
+        0,
+        0
+      ],
+      "grossOffset": [
+        50000,
+        -30000
+      ],
+      "apex": 160,
+      "phase": "reset",
+      "panel": {
+        "mode": "semi",
+        "searchUm": [
+          90,
+          90
+        ],
+        "channel": 0,
+        "resetHigh": false,
+        "light": false,
+        "clampOpen": false,
+        "stitchCount": 0,
+        "stitchPending": false
+      },
+      "manualDemand": 0
+    },
+    "events": [
+      {
+        "index": 1,
+        "sampleId": "gross-restore-A",
+        "action": "power",
+        "epoch": 0,
+        "payload": {
+          "type": "power",
+          "now": 1000
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual panel on. Seat the inert coupon."
+      },
+      {
+        "index": 2,
+        "sampleId": "gross-restore-A",
+        "action": "grossJog",
+        "epoch": 0,
+        "payload": {
+          "type": "grossJog",
+          "now": 2000,
+          "step": [
+            50000,
+            -30000
+          ],
+          "grossPoseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Gross workholder positioned (1:1 coarse motion; fine mouse unchanged).",
+        "grossSweep": {
+          "hull": [
+            [
+              0,
+              0
+            ],
+            [
+              50000,
+              -30000
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "B": {
+    "schema": "bts.ks4523d-session.v2",
+    "stationId": "08-02",
+    "sampleId": "gross-restore-B",
+    "revision": 0,
+    "padMap": {
+      "schema": "bts.wedge-pad-map.v1",
+      "units": "um",
+      "coordinateFrame": "package-local-z-up",
+      "sampleId": "gross-restore-B",
+      "revision": 0,
+      "history": [],
+      "marginUm": 15,
+      "pads": [
+        {
+          "id": "PAD-A",
+          "netId": "SENSE-1",
+          "centerUm": [
+            0,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        },
+        {
+          "id": "PAD-B",
+          "netId": "SENSE-1",
+          "centerUm": [
+            500,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        }
+      ],
+      "keepouts": [
+        {
+          "id": "LID",
+          "minUm": [
+            200,
+            -50
+          ],
+          "maxUm": [
+            300,
+            50
+          ],
+          "topUm": 115
+        }
+      ]
+    },
+    "operations": [],
+    "orientationWitnesses": [],
+    "setup": {
+      "power": true,
+      "mounted": true,
+      "ids": [
+        "PAD-A",
+        "PAD-B"
+      ],
+      "turnDeg": 135,
+      "offset": [
+        1200,
+        -3000
+      ],
+      "grossOffset": [
+        10000,
+        44000
+      ],
+      "apex": 160,
+      "phase": "reset",
+      "panel": {
+        "mode": "semi",
+        "searchUm": [
+          90,
+          90
+        ],
+        "channel": 0,
+        "resetHigh": false,
+        "light": false,
+        "clampOpen": false,
+        "stitchCount": 0,
+        "stitchPending": false
+      },
+      "manualDemand": 0
+    },
+    "events": [
+      {
+        "index": 1,
+        "sampleId": "gross-restore-B",
+        "action": "power",
+        "epoch": 0,
+        "payload": {
+          "type": "power",
+          "now": 1000
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual panel on. Seat the inert coupon."
+      },
+      {
+        "index": 2,
+        "sampleId": "gross-restore-B",
+        "action": "grossJog",
+        "epoch": 0,
+        "payload": {
+          "type": "grossJog",
+          "now": 2000,
+          "step": [
+            10000,
+            44000
+          ],
+          "grossPoseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Gross workholder positioned (1:1 coarse motion; fine mouse unchanged).",
+        "grossSweep": {
+          "hull": [
+            [
+              0,
+              0
+            ],
+            [
+              10000,
+              44000
+            ]
+          ]
+        }
+      },
+      {
+        "index": 3,
+        "sampleId": "gross-restore-B",
+        "action": "mount",
+        "epoch": 0,
+        "payload": {
+          "type": "mount",
+          "now": 3000
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Coupon seated. Align the first pad."
+      },
+      {
+        "index": 4,
+        "sampleId": "gross-restore-B",
+        "action": "rotate",
+        "epoch": 0,
+        "payload": {
+          "type": "rotate",
+          "now": 4000,
+          "value": 135
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Coupon rotated. Reposition the first pad."
+      },
+      {
+        "index": 5,
+        "sampleId": "gross-restore-B",
+        "action": "jog",
+        "epoch": 0,
+        "payload": {
+          "type": "jog",
+          "now": 5000,
+          "step": [
+            1200,
+            -3000
+          ]
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Fine stage positioned."
+      }
+    ]
+  }
+}
