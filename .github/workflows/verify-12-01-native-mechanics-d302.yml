@@ -1,0 +1,77 @@
+name: Verify isolated 12-01 native source mechanical browser
+on:
+  push:
+    branches:
+      - equipment/qa-12-01-native-mechanical-d302
+    paths:
+      - '.github/workflows/verify-12-01-native-mechanics-d302.yml'
+      - 'public/equipment-prototypes/08-02/current/stereo-receiver-source.mjs'
+      - 'public/equipment-prototypes/08-02/current/stereo-receiver-rig.mjs'
+      - 'public/equipment-prototypes/08-02/current/stereo-receiver-fit.mjs'
+      - 'public/equipment-prototypes/08-02/current/coupon-inspection-handoff.mjs'
+      - 'tests/browser-fixtures/12-01/native-mechanics.html'
+      - 'tests/browser-fixtures/12-01/native-mechanics.mjs'
+      - 'tests/browser-fixtures/12-01/placement.mjs'
+      - 'scripts/equipment-models/12-01/test-native-mechanics.py'
+permissions:
+  contents: read
+jobs:
+  actual-receiver-source:
+    name: 'Actual isolated 12-01 receiver · ${{ matrix.mode }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, narrow, loss]
+    steps:
+      - name: Initialize retained evidence path
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/12-01-native-mechanics-${{ matrix.mode }}"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$out/head.txt"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact approved source and existing payload build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node.txt"
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm.log"
+          node -e 'if(JSON.parse(require("node:fs").readFileSync("node_modules/three/package.json")).version!=="0.182.0")process.exit(1)'
+          git rev-parse HEAD | tee "$BTS_QA_OUT/checkout-head.txt"
+          sha256sum package-lock.json src/lib/crystal-palace/approved-furniture-layout.json | tee "$BTS_QA_OUT/base-pins.txt"
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/build.log"
+          printf '%s  %s\n' 5656c6ce8a2ea93161d7fa74ac92788a2241dc6e06d9d41cf86ebf715992bcfa public/equipment-revised/12-01/ZEISS-Discovery-V12-Interactive.html | sha256sum -c
+          printf '%s  %s\n' f523e79c6684b3ec8d826a0022e4ea9f98b6fb834fc98d7cf1f24b54ab7d7471 public/equipment-revised/12-01/zeiss-discovery-v12.glb | sha256sum -c
+      - name: Pin real headed Chrome and Playwright
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 2>&1 | tee "$BTS_QA_OUT/playwright.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome.txt"
+          grep -Eq '(^| )159\.' "$BTS_QA_OUT/chrome.txt"
+          printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
+      - name: Actual isolated renderer and source controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          timeout --signal=TERM --kill-after=30s 540s xvfb-run -a python scripts/equipment-models/12-01/test-native-mechanics.py --dist dist --mode "${{ matrix.mode }}" --stage-seconds 300 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Retain actual terminal or partial evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 12-01-native-mechanics-d302-${{ matrix.mode }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/12-01-native-mechanics-${{ matrix.mode }}
+          if-no-files-found: error

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>12-01 · Isolated source mechanics QA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#24282b;background:#e8e6df;font:16px/1.4 Georgia,serif}
+main{max-width:1500px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:12px;align-items:start}
+header{grid-column:1/-1;border-bottom:1px solid #8b8f8d;padding:4px 0 8px}h1{font-size:1.3rem;margin:0}
+p{margin:4px 0}.scope{font-size:.85rem}#visual{min-width:0;display:grid;gap:6px}
+#stage{width:100%;height:min(69vh,660px);min-height:300px;position:relative;background:#cbd2d2}
+#stage canvas{width:100%;height:100%;display:block;outline-offset:-3px;touch-action:none}
+#stage canvas:focus-visible{outline:2px solid #6c4416}
+#controls{min-width:0}fieldset{margin:0 0 8px;padding:6px;border:1px solid #848a87}
+legend{font-weight:bold;font-size:.87rem}.buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+button{font:inherit;font-size:.86rem;min-height:38px;background:#f6f4ee;border:1px solid #999c98;color:inherit;cursor:pointer;padding:4px;overflow-wrap:anywhere}
+button[aria-pressed=true]{border:2px solid #566864;background:#d8dfdc}button:focus-visible{outline:2px solid #74521c;outline-offset:1px}
+button:disabled{opacity:.55}#status{font-family:Georgia,serif;min-height:2.7em;overflow-wrap:anywhere}
+#state{font:13px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#view-label{font-size:.9rem}#loading{font-weight:bold}
+@media(max-width:650px){main{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}#stage{height:43vh;min-height:300px}button{min-height:44px}}
+</style>
+<script type="importmap">{"imports":{"three":"/__qa-v12__/node_modules/three/build/three.module.js","three/addons/":"/__qa-v12__/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body><main>
+<header><h1>ZEISS SteREO Discovery.V12 · 12-01</h1>
+<p class="scope">Isolated QA: actual source mechanics on a disposable proposed supported placement. No Palace layout changes, specimen, custody, optical images, or physical qualification.</p></header>
+<section id="visual">
+ <div id="stage" aria-label="Actual receiver and source worktable"></div>
+ <span id="loading" role="status">Verifying the original source model…</span>
+ <p id="view-label">View: overview</p><output id="state" aria-live="polite"></output>
+ <p id="status" role="status">Actual source controls require a current rendered frame.</p>
+ <p class="scope">Choose a view, then click the real visible source control. Hold Shift to reverse coarse, fine, or zoom. Panel controls below are virtual source actions, not invented physical grips.</p>
+</section>
+<section id="controls">
+ <fieldset><legend>Actual source camera views</legend><div class="buttons">
+ <button type="button" data-view="overview">Overview</button>
+ <button type="button" data-view="coarse">Coarse focus</button>
+ <button type="button" data-view="fine">Fine focus</button>
+ <button type="button" data-view="zoom">Zoom wheel</button>
+ <button type="button" data-view="hip">HIP display</button>
+ <button type="button" data-view="lamp">Lamp switch</button>
+ <button type="button" data-view="spot-face">Spot face</button>
+ <button type="button" data-view="spot-barrel">Spot barrel</button>
+ <button type="button" data-view="eye-left">Left eyepiece</button>
+ <button type="button" data-view="eye-right">Right eyepiece</button>
+ <button type="button" data-view="marker">Original grid</button>
+ <button type="button" data-view="iris">Original iris (not a grip)</button>
+ </div></fieldset>
+ <fieldset><legend>Existing virtual panel · accessibility</legend><div class="buttons">
+ <button type="button" data-panel="coarse.up">Coarse +2 mm</button>
+ <button type="button" data-panel="coarse.down">Coarse −2 mm</button>
+ <button type="button" data-panel="fine.up">Fine +0.5 mm</button>
+ <button type="button" data-panel="fine.down">Fine −0.5 mm</button>
+ <button type="button" data-panel="stage.right">Grid X +1 mm</button>
+ <button type="button" data-panel="stage.left">Grid X −1 mm</button>
+ <button type="button" data-panel="stage.away">Grid Y +1 mm</button>
+ <button type="button" data-panel="stage.near">Grid Y −1 mm</button>
+ <button type="button" data-panel="stage.origin">Grid origin</button>
+ <button type="button" data-panel="iris">Iris · panel only</button>
+ </div><p class="scope">The buried original iris is not a verified direct grip. No optical response is simulated.</p></fieldset>
+ <fieldset><legend>Inferred original reticle handling</legend><div class="buttons">
+ <button type="button" data-transfer="park">Park original grid</button>
+ <button type="button" data-transfer="restore">Restore original grid</button>
+ </div><p class="scope">Requires settled service focus ≥8 mm and XY origin. Geometry only; no hardware fit or specimen loading.</p></fieldset>
+<button id="close-fixture" type="button" data-close>Close isolated QA fixture</button>
+</section></main>
+<script type="module" src="./native-mechanics.mjs"></script>
+</body></html>
