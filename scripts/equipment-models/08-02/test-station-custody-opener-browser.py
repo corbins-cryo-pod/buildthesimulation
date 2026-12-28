@@ -6,7 +6,9 @@ receiver fit, source operation, headset, or experimental claim.
 import argparse
 import hashlib
 import json
+import math
 import os
+import secrets
 from pathlib import Path
 import shutil
 import time
@@ -32,13 +34,55 @@ OBS=r"""
 globalThis.qaOwnerDoc=String(performance.timeOrigin)+':'+String(Math.random());
 globalThis.qaOwnerEvents=[];globalThis.qaFixtureIntent=null;
 function qaOwnerNotify(row){
-  const event={...row,doc:qaOwnerDoc,url:location.href,browserTime:performance.now(),timeOrigin:performance.timeOrigin};
-  qaOwnerEvents.push(event);console.debug('__BTS_OWNER__'+JSON.stringify(event));
+  const event=Object.freeze({...row,doc:qaOwnerDoc,url:location.href,browserTime:performance.now(),timeOrigin:performance.timeOrigin});
+  qaOwnerEvents.push(event);console.debug('__BTS_OWNER__'+JSON.stringify(event));return event;
 }
+// The old document's console event can disappear during navigation. Arm
+// exactly one live same-origin peer before navigating. The actual trusted
+// pagehide handler sends the very same immutable receipt to that peer,
+// using a short-lived sender channel. No artificial lifecycle event,
+// storage operation, source change or network request is introduced.
+let qaPagehideOwnerArm=null,qaPagehideOwnerUsed=false,qaPagehidePeer=null,qaPagehidePeerUsed=false;
+const qaRelayName=token=>'bts-qa-owner-pagehide:'+token;
+const qaRelayToken=token=>typeof token==='string'&&/^[0-9a-f]{32}$/.test(token);
+globalThis.qaArmOwnerPagehide=({token,doc,url,peerDoc})=>{
+ if(qaPagehideOwnerArm||qaPagehideOwnerUsed||!qaRelayToken(token)||doc!==qaOwnerDoc||url!==location.href||
+    typeof peerDoc!=='string'||!peerDoc||peerDoc===doc)throw Error('Invalid pagehide owner arm');
+ qaPagehideOwnerUsed=true;
+ qaPagehideOwnerArm=Object.freeze({token,doc,url,peerDoc,timeOrigin:performance.timeOrigin,browserTime:performance.now()});
+ return qaPagehideOwnerArm;
+};
+globalThis.qaArmPagehidePeer=({token,doc,url,ownerDoc})=>{
+ if(qaPagehidePeer||qaPagehidePeerUsed||!qaRelayToken(token)||doc!==qaOwnerDoc||url!==location.href||
+    typeof ownerDoc!=='string'||!ownerDoc||ownerDoc===doc)throw Error('Invalid pagehide peer arm');
+ qaPagehidePeerUsed=true;
+ const channel=new BroadcastChannel(qaRelayName(token)),records=[];
+ const arm=Object.freeze({token,doc,url,ownerDoc,timeOrigin:performance.timeOrigin,browserTime:performance.now()});
+ channel.addEventListener('message',e=>{
+   records.push(Object.freeze({messageTrusted:e.isTrusted,peerDoc:qaOwnerDoc,receipt:e.data}));
+ });
+ qaPagehidePeer={channel,arm,records};
+ return arm;
+};
+globalThis.qaReadPagehidePeer=()=>qaPagehidePeer?{arm:qaPagehidePeer.arm,records:qaPagehidePeer.records.slice()}:null;
+globalThis.qaClosePagehidePeer=()=>{
+ if(!qaPagehidePeer)return false;
+ qaPagehidePeer.channel.close();qaPagehidePeer=null;return true;
+};
 for(const type of ['pagehide','pageshow','storage'])window.addEventListener(type,e=>{
   if(type==='storage'){let area='unknown';try{if(e.storageArea===localStorage)area='localStorage';else if(e.storageArea===sessionStorage)area='sessionStorage';}catch{}
     qaOwnerNotify({kind:type,trusted:e.isTrusted,area,key:e.key,oldValue:e.oldValue,newValue:e.newValue});}
-  else qaOwnerNotify({kind:type,trusted:e.isTrusted,persisted:e.persisted});
+  else{
+    const arm=type==='pagehide'&&e.isTrusted===true?qaPagehideOwnerArm:null;
+    if(arm)qaPagehideOwnerArm=null; // consume before posting, no retries
+    const event=qaOwnerNotify({kind:type,trusted:e.isTrusted,persisted:e.persisted,...(arm?{relayToken:arm.token}:{})});
+    if(arm){
+      if(event.doc!==arm.doc||event.url!==arm.url||event.timeOrigin!==arm.timeOrigin)throw Error('Pagehide owner arm changed');
+      const channel=new BroadcastChannel(qaRelayName(arm.token));
+      try{channel.postMessage(Object.freeze({token:arm.token,peerDoc:arm.peerDoc,event}));}
+      finally{channel.close();}
+    }
+  }
 },true);
 for(const name of ['setItem','removeItem','clear']){
  const original=Storage.prototype[name];
@@ -75,7 +119,7 @@ async arg=>{
   report:h?.report()??null,rawSnapshot:h?.rawSnapshot()??null,
   comparison:h?.compareCurrentLiteral(arg.expected)??null,
   hasWriteApi:!!h&&['write','commit','transfer','replace','simulateCommit'].some(k=>typeof h[k]==='function'),
-  locks:{held:order(query.held),pending:order(query.pending)},events:qaOwnerEvents.slice(),
+  locks:{held:order(query.held),pending:order(query.pending)},events:qaOwnerEvents.slice(),pagehidePeer:qaReadPagehidePeer(),
   secure:window.isSecureContext,actualLocks:typeof navigator.locks?.request==='function',
   topLevel:window.top===window,iframes:document.querySelectorAll('iframe').length};
 }
@@ -254,6 +298,41 @@ def no_handle(q,raw):
     return (exact_storage(q,raw) and q.get('hasWriteApi') is False
             and all(key in q and q[key] is None for key in ('report','rawSnapshot','comparison')))
 
+def finite_time(v):
+    return type(v) in (int,float) and math.isfinite(v) and v>=0
+
+PAGEHIDE_KEYS={'kind','trusted','persisted','relayToken','doc','url','browserTime','timeOrigin'}
+
+def pagehide_receipt(owner,peer,observed,console_rows):
+    # Require one actual peer-delivered receipt; a same-document console
+    # report may corroborate it but cannot substitute for it. Neither
+    # delivery nor a zero-lock query alone can pass the combined gate.
+    if (not isinstance(owner,dict) or owner.keys()!={'token','doc','url','peerDoc','timeOrigin','browserTime'}
+        or not isinstance(peer,dict) or peer.keys()!={'token','doc','url','ownerDoc','timeOrigin','browserTime'}):return None
+    if (not isinstance(owner['token'],str) or len(owner['token'])!=32 or any(c not in '0123456789abcdef' for c in owner['token'])
+        or owner['token']!=peer['token'] or not isinstance(owner['doc'],str) or not isinstance(peer['doc'],str)
+        or not owner['doc'] or not peer['doc'] or owner['doc']==peer['doc'] or owner['peerDoc']!=peer['doc'] or peer['ownerDoc']!=owner['doc']
+        or not isinstance(owner['url'],str) or owner['url']!=peer['url']
+        or not all(finite_time(a[k]) for a in (owner,peer) for k in ('timeOrigin','browserTime'))):return None
+    if not isinstance(observed,dict) or observed.keys()!={'arm','records'} or not equal(observed['arm'],peer):return None
+    records=observed['records']
+    if not isinstance(records,list) or len(records)!=1:return None
+    message=records[0]
+    if not isinstance(message,dict) or message.keys()!={'messageTrusted','peerDoc','receipt'} or message['messageTrusted'] is not True or message['peerDoc']!=peer['doc']:return None
+    receipt=message['receipt']
+    if not isinstance(receipt,dict) or receipt.keys()!={'token','peerDoc','event'} or receipt['token']!=owner['token'] or receipt['peerDoc']!=peer['doc']:return None
+    event=receipt['event']
+    if not isinstance(event,dict) or event.keys()!=PAGEHIDE_KEYS:return None
+    expected={'kind':'pagehide','trusted':True,'persisted':event['persisted'],'relayToken':owner['token'],
+              'doc':owner['doc'],'url':owner['url'],'browserTime':event['browserTime'],'timeOrigin':owner['timeOrigin']}
+    if (not equal(event,expected) or type(event['persisted']) is not bool or not finite_time(event['browserTime'])
+        or event['browserTime']<owner['browserTime']):return None
+    if not isinstance(console_rows,list) or len(console_rows)>1:return None
+    for row in console_rows:
+        if not isinstance(row,dict) or row.keys()!=PAGEHIDE_KEYS|{'context','observedMonotonic'} or row['context']!='primary' or not finite_time(row['observedMonotonic']):return None
+        if not equal({k:row[k] for k in PAGEHIDE_KEYS},event):return None
+    return event
+
 def pure():
     from copy import deepcopy
     raw=FIXTURE.read_bytes();assert hashlib.sha256(raw).hexdigest()==FIXTURE_SHA
@@ -322,6 +401,46 @@ def pure():
     assert safe_origin('http://127.0.0.1:4321') and not safe_origin('https://example.com') and not safe_origin('http://127.0.0.1:4321/?x=1')
     assert utf16_sha('bad\ud800')!=hashlib.sha256('bad'.encode()).hexdigest()
     print(f'Pure exact three-projection/UTF16/storage/authority checks passed ({negatives} malformed shape rejects), no actual browser claim.')
+    # Test the receipt matcher against explicit hypothetical shapes only.
+    # Actual trusted pagehide/MessageEvent and lock service are mandatory
+    # in the separate headful browser gate.
+    token='a'*32;url='http://127.0.0.1:4321'+PATH+'home'
+    owner={'token':token,'doc':'owner','url':url,'peerDoc':'peer','timeOrigin':10,'browserTime':20}
+    peer={'token':token,'doc':'peer','url':url,'ownerDoc':'owner','timeOrigin':15,'browserTime':5}
+    event={'kind':'pagehide','trusted':True,'persisted':False,'relayToken':token,'doc':'owner','url':url,'browserTime':25,'timeOrigin':10}
+    receipt={'token':token,'peerDoc':'peer','event':event}
+    message={'messageTrusted':True,'peerDoc':'peer','receipt':receipt}
+    observed={'arm':peer,'records':[message]};console={**event,'context':'primary','observedMonotonic':100}
+    assert equal(pagehide_receipt(owner,peer,observed,[]),event)
+    assert equal(pagehide_receipt(owner,peer,observed,[console]),event)
+    assert pagehide_receipt(owner,peer,None,[console]) is None
+    assert pagehide_receipt(owner,peer,observed,[console,console]) is None
+    malformed=0
+    for wrong_owner,wrong_peer in [({**owner,'token':'b'*32},peer),(owner,{**peer,'ownerDoc':'other'}),
+        ({**owner,'peerDoc':'other'},peer),({**owner,'doc':'peer'},peer),({**owner,'timeOrigin':False},peer),
+        ({**owner,'extra':True},peer),(owner,{**peer,'url':url+'?other'}),(owner,{**peer,'token':None})]:
+        assert pagehide_receipt(wrong_owner,wrong_peer,{**observed,'arm':wrong_peer},[]) is None;malformed+=1
+    def rejected(path,value,remove=False):
+        nonlocal malformed
+        q=deepcopy(observed);at=q
+        for key in path[:-1]:at=at[key]
+        if remove:del at[path[-1]]
+        else:at[path[-1]]=value
+        assert pagehide_receipt(owner,peer,q,[]) is None,(path,value);malformed+=1
+    for path,value in [
+        (['arm','doc'],'other'),(['records'],[]),(['records'],[message,message]),
+        (['records',0,'messageTrusted'],False),(['records',0,'peerDoc'],'other'),
+        (['records',0,'receipt','token'],'b'*32),(['records',0,'receipt','peerDoc'],'other'),
+        (['records',0,'receipt','event','kind'],'pageshow'),(['records',0,'receipt','event','trusted'],False),
+        (['records',0,'receipt','event','persisted'],0),(['records',0,'receipt','event','relayToken'],'b'*32),
+        (['records',0,'receipt','event','doc'],'other'),(['records',0,'receipt','event','url'],url+'?foreign'),
+        (['records',0,'receipt','event','browserTime'],19),(['records',0,'receipt','event','browserTime'],False),
+        (['records',0,'receipt','event','browserTime'],float('nan')),(['records',0,'receipt','event','timeOrigin'],11),
+        (['records',0,'receipt','event','extra'],True)]:rejected(path,value)
+    for key in event:rejected(['records',0,'receipt','event',key],None,True)
+    for bad in [{**console,'trusted':False},{**console,'persisted':True},{**console,'relayToken':'b'*32},{**console,'context':'other'},{**console,'extra':True}]:
+        assert pagehide_receipt(owner,peer,observed,[bad]) is None;malformed+=1
+    print(f'Pure relay receipt shape/dedup/actual-document correlation: {malformed} malformed cases rejected; no browser lifecycle claim.')
 
 def run(a):
     from playwright.sync_api import sync_playwright
@@ -424,6 +543,51 @@ def run(a):
                 if rows:return rows
                 p.wait_for_timeout(100)
             raise AssertionError('Actual '+label+' event not observed')
+        def relay_console_rows(owner,token_only=False):
+            return [e for e in result['events'] if e.get('kind')=='pagehide' and
+                    (e.get('relayToken')==owner['token'] if token_only else e.get('doc')==owner['doc'] and e.get('context')=='primary')]
+        def observe_navigation_release(p,navigated,owner,peer):
+            start=time.monotonic();deadline=start+BUDGET;last=None;away=None
+            witness=result['pagehideRelay'];witness.update(startedMonotonic=start,deadlineMonotonic=deadline,samples=[],verified=False);save()
+            while time.monotonic()<=deadline:
+                # Always sample the real service and read-only peer even
+                # if no pagehide receipt has arrived. Retain partial last
+                # observation before evaluating either gate.
+                last=read(p,raw);observed=time.monotonic()
+                rows=relay_console_rows(owner)
+                received=last.get('pagehidePeer')
+                event=pagehide_receipt(owner,peer,received,rows)
+                ready=last['doc']==peer['doc'] and last['url']==peer['url'] and verify_source(last,raw,source,False)
+                released=ready and lock_count(last,0)
+                witness['samples'].append({'observedMonotonic':observed,'locks':last['locks'],'peerDoc':last['doc'],
+                    'peerProjectionExact':ready,'relayReceiptExact':event is not None,'consoleCount':len(rows)})
+                witness['last']={'observedMonotonic':observed,'seconds':observed-start,'state':last,'consoleRows':rows}
+                save();clean()
+                # Obtain actual new-document witness only after the first
+                # peer service query is saved, so even a navigation-side
+                # observation failure retains the real post-navigation lock.
+                if away is None:
+                    away=read(navigated,raw);witness['away']={'observedMonotonic':time.monotonic(),'state':away};save()
+                    assert away['doc']!=owner['doc'] and away['url']==origin+PATH+'away' and no_handle(away,raw)
+                    # Require a fresh peer sample after the new document
+                    # witness, in the very same original deadline.
+                    if time.monotonic()>deadline:break
+                    p.wait_for_timeout(100);continue
+                accepted=time.monotonic();clean()
+                if accepted<=deadline and released and event is not None:
+                    witness.update(verified=True,event=event,peerReceipt=received,consoleCorroborated=bool(rows))
+                    result['states']['actual-owner-released-on-navigation']={'observedMonotonic':observed,'acceptedMonotonic':accepted,'seconds':accepted-start,'state':last}
+                    save();return [event]
+                if accepted>deadline:break
+                p.wait_for_timeout(100)
+            result['states']['actual-owner-released-on-navigation-timeout']={'seconds':time.monotonic()-start,'state':last};save()
+            raise AssertionError('Actual trusted pagehide relay AND exact read-only peer/zero lock not observed within measured acceptance threshold')
+        def recheck_relay():
+            # Late original-console corroboration may arrive after peer
+            # receipt; compare it to the same event, never count it twice.
+            witness=result['pagehideRelay'];rows=relay_console_rows(witness['owner'],True)
+            assert witness['verified'] is True and equal(pagehide_receipt(witness['owner'],witness['peer'],witness['peerReceipt'],rows),witness['event'])
+            witness['finalConsoleRows']=rows;witness['consoleCorroborated']=bool(rows);save()
         def wait_no_lock(label,p,expected,status='closed'):
             return wait(label,p,lambda q:refused(q,status,expected) and lock_count(q,0),expected)
         def check_writes():
@@ -439,14 +603,27 @@ def run(a):
             assert mismatch['literalMatchesObserved'] is False
             assert equal(mismatch,expected_comparison('legacy-source-observed',raw,utf16_sha(raw),True,False))
             observer=page(c);launch(observer)
-            wait('actual-competing-readonly',observer,lambda q:verify_source(q,raw,source,False) and lock_count(q,1),raw)
+            competing=wait('actual-competing-readonly',observer,lambda q:verify_source(q,raw,source,False) and lock_count(q,1),raw)
             receiver=page(c);launch(receiver,'12-01')
             wait('actual-receiver-not-admitted',receiver,lambda q:verify_source(q,raw,source,False,'receiver-unavailable') and lock_count(q,1),raw)
-            original_doc=first['doc']
+            original_doc=first['doc'];token=secrets.token_hex(16)
+            assert original_doc!=competing['doc'] and first['url']==competing['url']==origin+PATH+'home'
+            owner_arm=act('arm-exact-old-owner-pagehide',lambda:a0.evaluate('arg=>qaArmOwnerPagehide(arg)',
+                        {'token':token,'doc':original_doc,'url':first['url'],'peerDoc':competing['doc']}))
+            peer_arm=act('arm-live-readonly-peer-pagehide',lambda:observer.evaluate('arg=>qaArmPagehidePeer(arg)',
+                       {'token':token,'doc':competing['doc'],'url':competing['url'],'ownerDoc':original_doc}))
+            assert owner_arm.keys()=={'token','doc','url','peerDoc','timeOrigin','browserTime'} and peer_arm.keys()=={'token','doc','url','ownerDoc','timeOrigin','browserTime'}
+            assert owner_arm['token']==peer_arm['token']==token and owner_arm['doc']==peer_arm['ownerDoc']==original_doc
+            assert owner_arm['peerDoc']==peer_arm['doc']==competing['doc'] and owner_arm['url']==peer_arm['url']==first['url']
+            assert all(finite_time(a[k]) for a in (owner_arm,peer_arm) for k in ('timeOrigin','browserTime'))
+            before=read(observer,raw)
+            assert verify_source(before,raw,source,False) and lock_count(before,1) and equal(before['pagehidePeer'],{'arm':peer_arm,'records':[]})
+            result['pagehideRelay']={'scope':'Actual same-origin peer delivery of one old-document trusted pagehide; no synthetic lifecycle, write or lock identity authority.',
+                'owner':owner_arm,'peer':peer_arm,'before':before,'verified':False};save()
             act('ordinary-navigation-away',lambda:a0.goto(origin+PATH+'away',wait_until='domcontentloaded',timeout=BUDGET*1000))
-            hidden=await_event('trusted-pagehide',observer,lambda e:e['context']=='primary' and e.get('doc')==original_doc and e.get('kind')=='pagehide')
+            hidden=observe_navigation_release(observer,a0,owner_arm,peer_arm)
             assert len(hidden)==1 and hidden[0]['trusted'] is True and isinstance(hidden[0]['persisted'],bool),hidden
-            wait('actual-owner-released-on-navigation',observer,lambda q:verify_source(q,raw,source,False) and lock_count(q,0),raw)
+            assert act('close-observation-peer-channel',lambda:observer.evaluate('()=>qaClosePagehidePeer()')) is True
             act('ordinary-back',lambda:a0.go_back(wait_until='domcontentloaded',timeout=BUDGET*1000))
             back=wait('actual-back',a0,lambda q:q['url']==origin+PATH+'home' and lock_count(q,0)
                       and (refused(q,'closed',raw) if q['doc']==original_doc else no_handle(q,raw)),raw)
@@ -560,7 +737,7 @@ def run(a):
             seed(x,'retained',None,'remove-fixture',remove=True);launch(x,reuse=True)
             q=wait('actual-no-saved-run',x,lambda q:empty_source(q) and lock_count(q,0),None)
             assert q['storage']==[] and q['raw'] is None and q['report']['activeRun'] is None and q['report']['programBank'] is None and q['comparison']['literalMatchesObserved'] is False
-            clean();check_writes();result['verified']=True;save()
+            recheck_relay();clean();check_writes();result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
         finally:
@@ -572,7 +749,7 @@ def run(a):
             try:b.close()
             except Exception as e:result['errors'].append({'kind':'browser-close','error':str(e)})
             if result['verified']:
-                try:clean();check_writes()
+                try:recheck_relay();clean();check_writes()
                 except BaseException:result['verified']=False;result['failure']=traceback.format_exc();save();raise
             save()
 
