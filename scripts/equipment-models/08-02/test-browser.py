@@ -116,7 +116,10 @@ with sync_playwright() as w:
   pt=page.evaluate("wedgeControlPoint('power')");assert pt,'No visible physical rocker hit'
   page.mouse.click(pt['x'],pt['y']);ready(page)
   assert page.locator('#power').get_attribute('aria-pressed')=='true','physical power rocker did not change state'
-  assert page.evaluate("wedgeAudit().scene.lcdRows[3].includes('TOOL PROTECTED')")
+  # Power changes the panel without moving an already-settled protected
+  # head; wait for the genuine next rendered LCD frame, not just ready().
+  page.wait_for_function("wedgeAudit().scene.lcdRows[3].includes('TOOL PROTECTED')")
+  page.locator('[data-view=display]').click();page.screenshot(path=OUT/'lifter-protected-lcd.png')
   page.locator('[data-view=lifter]').click();physical_click(page,'toolLifter')
   page.wait_for_function("!wedgeAudit().toolLifted&&Math.abs(wedgeAudit().scene.tipLiftM-.0066)<.00002")
   # Both actual source focus knobs and corrected visible lateral zoom
@@ -487,4 +490,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','manual-tool-lifter.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
