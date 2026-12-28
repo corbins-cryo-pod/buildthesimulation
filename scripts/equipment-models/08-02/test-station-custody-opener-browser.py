@@ -84,15 +84,20 @@ for(const type of ['pagehide','pageshow','storage'])window.addEventListener(type
     }
   }
 },true);
+// One monotonically increasing ordinal per actual invocation in this
+// document. Console replay cannot create a new call; a distinct call
+// always gets a new ordinal even at the same timestamp/value.
+let qaOwnerStorageCallOrdinal=0;
 for(const name of ['setItem','removeItem','clear']){
  const original=Storage.prototype[name];
  Storage.prototype[name]=function(...args){
+   const storageCallOrdinal=++qaOwnerStorageCallOrdinal;
    let success=false,error=null;
    try{const value=original.apply(this,args);success=true;return value;}
    catch(e){error=String(e);throw e;}
    finally{
      let area='unknown';try{if(this===localStorage)area='localStorage';else if(this===sessionStorage)area='sessionStorage';}catch{}
-     qaOwnerNotify({kind:'storage-method',name,area,intent:qaFixtureIntent,key:typeof args[0]==='string'?args[0]:null,
+     qaOwnerNotify({kind:'storage-method',storageCallOrdinal,name,area,intent:qaFixtureIntent,key:typeof args[0]==='string'?args[0]:null,
        value:typeof args[1]==='string'?args[1]:null,success,error});
    }
  };
@@ -371,6 +376,78 @@ def pageshow_console_matches(event,rows):
             or not finite_time(row['observedMonotonic']) or not equal({k:row[k] for k in PAGESHOW_KEYS},event)):return False
     return True
 
+STORAGE_CALL_FIELDS=('context','kind','name','area','intent','key','value','success','error')
+STORAGE_CALL_KEYS=set(STORAGE_CALL_FIELDS)|{'storageCallOrdinal','doc','url','browserTime','timeOrigin','observedMonotonic'}
+LOCAL_STORAGE_CALL_KEYS=STORAGE_CALL_KEYS-{'context','observedMonotonic'}
+
+def exact_storage_call_events(events,replay=None):
+    # Canonicalize only replay of an exact actual invocation receipt.
+    # Every distinct ordinal, including identical same-time/same-value
+    # calls, remains a distinct operation for the original expected list.
+    if not isinstance(events,list):raise ValueError('Storage event log unavailable')
+    seen={};latest={};canonical=[];duplicates=[];replayed_ids=set()
+    for e in events:
+        if not isinstance(e,dict) or e.get('kind') not in ('pagehide','pageshow','storage','storage-method'):
+            raise ValueError('Malformed observed event kind')
+        if e['kind']!='storage-method':
+            if 'storageCallOrdinal' in e:raise ValueError('Storage ordinal attached to non-invocation evidence')
+            continue
+        if (e.keys()!=STORAGE_CALL_KEYS or type(e['storageCallOrdinal']) is not int or not 1<=e['storageCallOrdinal']<2**53
+            or not all(isinstance(e[k],str) and e[k] for k in ('context','doc','url','name','area'))
+            or e['name'] not in ('setItem','removeItem','clear') or not all(v is None or isinstance(v,str) for v in (e['intent'],e['key'],e['value'],e['error']))
+            or type(e['success']) is not bool or e['success'] and e['error'] is not None
+            or not all(finite_time(e[k]) for k in ('browserTime','timeOrigin','observedMonotonic'))):
+            raise ValueError('Malformed actual Storage invocation receipt')
+        doc=(e['context'],e['doc'],e['timeOrigin']);identity=(*doc,e['storageCallOrdinal'])
+        prior=seen.get(identity)
+        if prior is not None:
+            if not equal({k:v for k,v in prior.items() if k!='observedMonotonic'},{k:v for k,v in e.items() if k!='observedMonotonic'}):
+                raise ValueError('Conflicting Storage invocation ordinal')
+            # The only admitted duplicate observer report is the exact
+            # original call preserved once in the actual same-doc BFCache
+            # return, received first before navigation and replayed during
+            # this single actual back. Other replay-shaped duplicates fail.
+            if (not isinstance(replay,dict) or replay.keys()!={'context','doc','timeOrigin','ordinaryAwayStarted','backStarted','backObserved','originalLocalCall'}
+                or identity in replayed_ids or doc!=(replay['context'],replay['doc'],replay['timeOrigin'])
+                or not all(finite_time(replay[k]) for k in ('ordinaryAwayStarted','backStarted','backObserved'))
+                or not prior['observedMonotonic']<replay['ordinaryAwayStarted']<=replay['backStarted']<=e['observedMonotonic']<=replay['backObserved']
+                or not isinstance(replay['originalLocalCall'],dict) or replay['originalLocalCall'].keys()!=LOCAL_STORAGE_CALL_KEYS
+                or not equal({k:e[k] for k in LOCAL_STORAGE_CALL_KEYS},replay['originalLocalCall'])):
+                raise ValueError('Duplicate Storage receipt lacks exact actual restored-document witness')
+            replayed_ids.add(identity);duplicates.append({'context':e['context'],'doc':e['doc'],'timeOrigin':e['timeOrigin'],
+                'storageCallOrdinal':e['storageCallOrdinal'],'browserTime':e['browserTime'],'originalObservedMonotonic':prior['observedMonotonic'],
+                'replayObservedMonotonic':e['observedMonotonic'],'intent':e['intent'],'name':e['name'],'key':e['key'],
+                'valueLengthUTF16':utf16_length(e['value']),'valueSha256UTF16LE':None if e['value'] is None else utf16_sha(e['value'])})
+            continue
+        if e['storageCallOrdinal']!=latest.get(doc,0)+1:raise ValueError('Missing, reordered or nonconsecutive actual Storage invocation ordinal')
+        latest[doc]=e['storageCallOrdinal'];seen[identity]=e
+        canonical.append({k:e[k] for k in STORAGE_CALL_FIELDS})
+    return canonical,duplicates
+
+def bfcache_storage_replay_witness(result):
+    # Derive witness only from already observed real owner/returned page
+    # states, not from a console duplicate or matching value alone.
+    if result.get('bfcache',{}).get('verified') is not True:return None
+    original=result['states']['actual-owner']['state'];backStage=result['states']['actual-back'];back=backStage['state']
+    relay=result['pagehideRelay'];owner=relay['owner'];hidden=relay['event'];away=relay['away']['state']['doc']
+    event=returned_pageshow(back,owner,hidden,away,original['raw'],owner['url'])
+    if (event is None or event['persisted'] is not True or original['doc']!=back['doc'] or original['timeOrigin']!=back['timeOrigin']
+        or not equal(original['raw'],back['raw']) or not equal(event,result['bfcache']['pageshow']) or not equal(hidden,result['bfcache']['pagehide'])):
+        raise ValueError('BFCache write replay witness is not an exact actual restored document')
+    logs=[[e for e in q['events'] if e.get('kind')=='storage-method'] for q in (original,back)]
+    if len(logs[0])!=1 or len(logs[1])!=1 or not equal(logs[0][0],logs[1][0]) or logs[0][0].keys()!=LOCAL_STORAGE_CALL_KEYS:
+        raise ValueError('Actual initial and returned document do not retain one identical original call')
+    if logs[0][0]['doc']!=back['doc'] or logs[0][0]['timeOrigin']!=back['timeOrigin'] or logs[0][0]['storageCallOrdinal']!=1:
+        raise ValueError('Original actual call does not bind to the restored document')
+    def action(name):
+        rows=[x for x in result['actions'] if x.get('action')==name]
+        if len(rows)!=1 or rows[0].get('completed') is not True:raise ValueError('Missing one completed real history action')
+        return rows[0]
+    awayBegin=action('ordinary-navigation-away')['beganMonotonic'];backBegin=action('ordinary-back')['beganMonotonic'];backObserved=backStage['observedMonotonic']
+    if not all(finite_time(t) for t in (awayBegin,backBegin,backObserved)) or not awayBegin<=backBegin<=backObserved:raise ValueError('Actual navigation timing mismatch')
+    return {'context':'primary','doc':back['doc'],'timeOrigin':back['timeOrigin'],'ordinaryAwayStarted':awayBegin,
+            'backStarted':backBegin,'backObserved':backObserved,'originalLocalCall':logs[0][0]}
+
 def pure():
     from copy import deepcopy
     raw=FIXTURE.read_bytes();assert hashlib.sha256(raw).hexdigest()==FIXTURE_SHA
@@ -506,6 +583,46 @@ def pure():
     assert pageshow_console_matches(cached_event,[]) and pageshow_console_matches(cached_event,[co,co])
     assert not pageshow_console_matches(cached_event,[{**co,'persisted':False}])
     print(f'Pure exact return state, trusted actual-document event and zero-lock matcher: {back_bad} malformed cases rejected; no browser lifecycle claim.')
+    # Hypothetical Storage trace unit fixtures only; the browser must
+    # supply actual invocation ordinals and its own restored local log.
+    first={'context':'primary','kind':'storage-method','name':'setItem','area':'localStorage','intent':'legacy-fixture','key':KEY,
+           'value':text,'success':True,'error':None,'storageCallOrdinal':1,'doc':'owner','url':url,'browserTime':8,'timeOrigin':10,'observedMonotonic':12}
+    replay_witness={'context':'primary','doc':'owner','timeOrigin':10,'ordinaryAwayStarted':20,'backStarted':30,'backObserved':40,
+                    'originalLocalCall':{k:first[k] for k in LOCAL_STORAGE_CALL_KEYS}}
+    duplicate={**first,'observedMonotonic':35}
+    distinct={**first,'storageCallOrdinal':2,'observedMonotonic':41}
+    expected=[{k:first[k] for k in STORAGE_CALL_FIELDS}]
+    seen,replays=exact_storage_call_events([first,duplicate],replay_witness)
+    assert equal(seen,expected) and len(replays)==1 and replays[0]['storageCallOrdinal']==1
+    assert equal(exact_storage_call_events([first],None)[0],expected)
+    assert equal(exact_storage_call_events([first,duplicate,distinct],replay_witness)[0],expected+expected)
+    assert not equal(exact_storage_call_events([first,distinct],replay_witness)[0],expected)
+    storage_bad=0
+    def storage_reject(events,replay=replay_witness):
+        nonlocal storage_bad
+        try:exact_storage_call_events(events,replay)
+        except ValueError:storage_bad+=1;return
+        raise AssertionError('Unexpected canonicalization of malformed invocation receipts')
+    storage_reject([first,duplicate],None)
+    storage_reject([first,duplicate,duplicate])
+    for change in [{'observedMonotonic':29},{'observedMonotonic':41},{'value':text+' '},{'key':'other'},{'intent':'other'},
+                   {'success':False},{'browserTime':9},{'url':url+'?other'},{'name':'removeItem'},{'error':'err'}]:
+        storage_reject([first,{**duplicate,**change}])
+    for k in STORAGE_CALL_KEYS:
+        bad=deepcopy(first);del bad[k]
+        storage_reject([bad])
+    for ordinal in (False,0,1.0,3,2**53):
+        storage_reject([{**first,'storageCallOrdinal':ordinal}])
+    storage_reject([first,{**distinct,'storageCallOrdinal':3}])
+    storage_reject([{**first,'kind':'pageshow'}])
+    for change in [{'doc':'other'},{'timeOrigin':11},{'context':'async'},
+                   {'originalLocalCall':{**replay_witness['originalLocalCall'],'value':text+' '}}]:
+        storage_reject([first,duplicate],{**replay_witness,**change})
+    # Distinct documents must not be silently coalesced, even with the
+    # same value/time/ordinal. They add an actual separate operation.
+    foreign={**first,'doc':'foreign','observedMonotonic':36}
+    assert equal(exact_storage_call_events([first,foreign],replay_witness)[0],expected+expected)
+    print(f'Pure immutable Storage invocation/replay correlation: {storage_bad} malformed cases rejected; distinct same-value/same-time calls conserved.')
 
 def run(a):
     from playwright.sync_api import sync_playwright
@@ -665,10 +782,14 @@ def run(a):
         def wait_no_lock(label,p,expected,status='closed'):
             return wait(label,p,lambda q:refused(q,status,expected) and lock_count(q,0),expected)
         def check_writes():
-            observed=[{k:e.get(k) for k in ('context','kind','name','area','intent','key','value','success','error')}
-                for e in result['events'] if e.get('kind')=='storage-method']
+            result['writeWitness']={'verified':False,'scope':'Actual Storage invocation ordinals; only exact actual restored-document console replays may be counted once. Original observer evidence retained.'};save()
+            replay=bfcache_storage_replay_witness(result)
+            observed,duplicates=exact_storage_call_events(result['events'],replay)
+            result['writeWitness'].update(consoleReports=sum(e.get('kind')=='storage-method' for e in result['events']),
+                canonicalCalls=len(observed),replayedReports=duplicates);save()
+            assert len(result['expectedWrites'])==14
             assert equal(observed,result['expectedWrites']),(observed,result['expectedWrites'])
-            result['writeWitness']={'verified':True,'scope':'Observed actual Storage method calls and exact source-key/raw snapshots; no writable adapter API or global adversarial authority claim.','fixtureCalls':len(observed),'adapterCalls':0,'sourceKey':KEY};save()
+            result['writeWitness'].update(verified=True,scope='Observed actual Storage method invocations and exact source-key/raw snapshots; no writable adapter API or global adversarial authority claim.',fixtureCalls=len(observed),adapterCalls=0,sourceKey=KEY);save()
         try:
             c=context('primary');a0=page(c);seed(a0,'primary',raw,'legacy-fixture')
             launch(a0);first=wait('actual-owner',a0,lambda q:verify_source(q,raw,source) and lock_count(q,1),raw)
