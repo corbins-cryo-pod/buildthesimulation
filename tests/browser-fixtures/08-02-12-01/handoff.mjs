@@ -60,6 +60,26 @@ function sourceBodyCenter(){
  if(sourceRig?.payload?.parent)return sourceRig.payload.getWorldPosition(new T.Vector3());
  return new T.Box3().setFromObject(sourceRoot,true).getCenter(new T.Vector3());
 }
+// Fit only the ordinary paused mid-route inspection camera. The metric
+// geometry stays untouched, and neither movement nor any other view changes.
+function fitCarryInspectionCamera(c,p,body,support){
+ const bounds=new T.Box3().setFromObject(support,true).union(new T.Box3().setFromObject(body,true));
+ need(!bounds.isEmpty()&&[...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite),'Actual carrier inspection bounds unavailable.');
+ c.updateMatrixWorld(true);
+ const right=new T.Vector3().setFromMatrixColumn(c.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(c.matrixWorld,1),
+  back=new T.Vector3().setFromMatrixColumn(c.matrixWorld,2),proj=c.projectionMatrix.elements,margin=.88,corners=[];
+ need([proj[0],proj[5],c.near].every(x=>Number.isFinite(x)&&x>0),'Invalid actual inspection projection.');
+ // Retain the existing pad target and camera direction. Solve a distance
+ // against every conservative actual world AABB corner with a 6% border.
+ let distance=0;
+ for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+  const corner=new T.Vector3(x,y,z),rel=corner.clone().sub(p),depth=back.dot(rel);corners.push(corner);
+  distance=Math.max(distance,depth+Math.abs(right.dot(rel))*proj[0]/margin,depth+Math.abs(up.dot(rel))*proj[5]/margin,depth+2*c.near);
+ }
+ need(Number.isFinite(distance)&&distance>0,'Actual inspection fit distance unavailable.');
+ c.position.copy(p).addScaledVector(back,distance);c.lookAt(p);c.updateMatrixWorld(true);
+ need(corners.every(v=>{const q=v.clone().project(c);return [q.x,q.y,q.z].every(Number.isFinite)&&Math.abs(q.x)<=margin+1e-9&&Math.abs(q.y)<=margin+1e-9&&q.z>=-1&&q.z<=1;}),'Actual carrier inspection bounds do not fit the viewport.');
+}
 function cameraFor(){
  if(view==='coarse'||view==='marker'){
   // Select the actual source view once. Reticle motion itself must not
@@ -82,6 +102,10 @@ function cameraFor(){
   if((phase==='extraction-ready'||phase==='extract')&&local.z<.35)c.position.copy(sourceRoot.localToWorld(new T.Vector3(.105,.27,.46)));
   else c.position.copy(p).add(new T.Vector3(.072,.061,.09));
   c.lookAt(p);
+  if(phase==='carry-inspection'){
+   need(!motion&&midPaused&&carryCount===500&&carrierRef?.parent===scene&&supportRef?.parent===carrierRef&&workpieceBody?.parent===carrierRef&&refsIntact(),'Exact paused carrier inspection owner unavailable.');
+   fitCarryInspectionCamera(c,p,workpieceBody,supportRef);
+  }
  }else{
   c.fov=25;c.updateProjectionMatrix();c.position.copy(placement.stance(3,1.40));c.lookAt(p);
  }

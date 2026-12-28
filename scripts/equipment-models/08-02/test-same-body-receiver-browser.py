@@ -606,6 +606,46 @@ tex.dispose();
     test=subprocess.run(["node","--input-type=module"],cwd=ROOT,input=env_test.encode(),capture_output=True)
     assert test.returncode==0,test.stderr.decode()
     assert "scene.environment=environment;scene.environmentIntensity=1.5;" in handoff
+    # Pure stock Three geometry fixture, using independently reconstructed
+    # actual mid-route ordinal 863 and the exact authored support size.
+    # Neither this projection test nor a computed sample is a GL screenshot.
+    _,path=independent_path();mid=path[862];assert mid["phase"]=="carry"
+    fit=handoff[handoff.index("function fitCarryInspectionCamera("):handoff.index("function cameraFor(){")]
+    fit_test="""import * as T from './public/vendor/three/three.module.js';
+import assert from 'node:assert/strict';
+const need=(ok,msg)=>{if(!ok)throw Error(msg);};
+"""+fit+"\nconst mid="+json.dumps(mid)+";\nconst reference="+json.dumps(PATH_REFERENCE)+""";
+const scene=new T.Scene(),material=new T.MeshBasicMaterial();
+const support=new T.Mesh(new T.BoxGeometry(reference.carrierWidthM,reference.supportHeightM,reference.carrierDepthM),material);
+// A conservative body envelope matching the admitted coupon scale, not
+// the actual seven-mesh render; the live fit reads all seven real meshes.
+const body=new T.Mesh(new T.BoxGeometry(.0045,.0005,.0045),material);
+support.matrixAutoUpdate=body.matrixAutoUpdate=false;
+support.matrix.fromArray(mid.supportMatrix);body.matrix.fromArray(mid.padMatrix);
+scene.add(support,body);scene.updateMatrixWorld(true);
+const target=new T.Vector3(...mid.padWorldM),oldOffset=new T.Vector3(.072,.061,.09);
+const corners=()=>{const b=new T.Box3().setFromObject(support,true).union(new T.Box3().setFromObject(body,true)),p=[];for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])p.push(new T.Vector3(x,y,z));return p;};
+for(const aspect of [774/558,1,3/4,2]){
+ const c=new T.PerspectiveCamera(42,aspect,.0005,100);c.position.copy(target).add(oldOffset);c.lookAt(target);c.updateMatrixWorld(true);
+ const before=support.matrix.toArray(),bodyBefore=body.matrix.toArray(),proj=c.projectionMatrix.toArray();
+ fitCarryInspectionCamera(c,target,body,support);
+ assert.deepEqual(support.matrix.toArray(),before);assert.deepEqual(body.matrix.toArray(),bodyBefore);
+ assert.deepEqual(c.projectionMatrix.toArray(),proj);
+ const delta=c.position.clone().sub(target);
+ assert.ok(delta.length()<oldOffset.length()&&delta.normalize().distanceTo(oldOffset.clone().normalize())<1e-12);
+ assert.ok(target.clone().project(c).length()>0&&Math.abs(target.clone().project(c).x)<1e-10&&Math.abs(target.clone().project(c).y)<1e-10);
+ const p=corners().map(x=>x.project(c));assert.ok(p.every(q=>Math.abs(q.x)<=.880000001&&Math.abs(q.y)<=.880000001&&q.z>=-1&&q.z<=1));
+ assert.ok(p.some(q=>Math.abs(Math.abs(q.x)-.88)<1e-9||Math.abs(Math.abs(q.y)-.88)<1e-9));
+ if(aspect===774/558)assert.ok(c.position.distanceTo(target)>.044&&c.position.distanceTo(target)<.048);
+}
+const c=new T.PerspectiveCamera(42,774/558,.0005,100);c.position.copy(target).add(oldOffset);c.lookAt(target);
+assert.throws(()=>fitCarryInspectionCamera(c,target,new T.Group(),new T.Group()),/bounds unavailable/);
+const bad=new T.Mesh(new T.BoxGeometry(1,1,1),material);bad.position.x=NaN;
+assert.throws(()=>fitCarryInspectionCamera(c,target,body,bad),/bounds unavailable/);
+bad.geometry.dispose();support.geometry.dispose();body.geometry.dispose();material.dispose();
+"""
+    test=subprocess.run(["node","--input-type=module"],cwd=ROOT,input=fit_test.encode(),capture_output=True)
+    assert test.returncode==0,test.stderr.decode()
     orig=(ROOT/ARCHIVE).read_bytes();assert sha(orig)==ARCHIVE_SHA and u16(orig.decode())==MOUNTED_SHA
     # Verify the exact current QA source/receiver original modules remain
     # public baseline (guard not removed) and projection contains the
