@@ -79,72 +79,120 @@ def save(page,mode):
     (artifact/f"{mode}-custody.json").write_text(json.dumps(data,indent=2))
     return data
 
+# Keep failures observable even when the first readiness gate throws before
+# any success screenshot or final page-error assertion can execute.
+diagnostic_events=[]
+def watch(page):
+    page.on("pageerror",lambda err:diagnostic_events.append({"kind":"pageerror","message":str(err)}))
+    page.on("console",lambda msg:diagnostic_events.append({"kind":"console","level":msg.type,"message":msg.text}))
+    page.on("requestfailed",lambda req:diagnostic_events.append({"kind":"requestfailed","url":req.url,"message":str(req.failure)}))
+    page.on("response",lambda res:diagnostic_events.append({"kind":"http","url":res.url,"status":res.status}) if res.status>=400 else None)
+
+def dump_failure(page):
+    import traceback
+    evidence={"events":diagnostic_events,"exception":traceback.format_exc()}
+    # Write basic failures first, even if the renderer is too sick to report
+    # state or produce a screenshot after the readiness timeout.
+    (artifact/"failure-state.json").write_text(json.dumps(evidence,indent=2))
+    print("NATIVE PALACE FAILURE EVENTS",json.dumps(evidence["events"][-100:],indent=2),flush=True)
+    if page is not None and not page.is_closed():
+        try:
+            evidence["page"]=page.evaluate("""()=>{const node=s=>document.querySelector(s);
+              const state=s=>{const e=node(s);if(!e)return null;const r=e.getBoundingClientRect();
+                return {hidden:e.hidden,visible:!!r.width&&!!r.height&&getComputedStyle(e).visibility!=='hidden',
+                  className:e.className,text:e.innerText?.slice(0,5000)};};
+              const c=node('.palace-stage > canvas');
+              return {url:location.href,ready:document.readyState,documentHidden:document.hidden,title:document.title,
+                audit:node('[data-wedge-audit]')?.dataset.wedgeAudit??null,status:state('.palace-status'),
+                shared:state('[data-world-status]'),loading:state('.palace-loading'),route:state('.culture-strip'),
+                routeTitle:state('.culture-strip b'),routeSubtitle:state('.culture-strip span'),
+                construction:state('.palace-construction-enter'),target:node('.palace-target select')?.value,
+                stage:state('.palace-stage'),canvas:c?{width:c.width,height:c.height,clientWidth:c.clientWidth,clientHeight:c.clientHeight}:null};}""")
+        except Exception as err:
+            evidence["pageDiagnosticError"]=str(err)
+        try:
+            (artifact/"failure.html").write_text(page.content())
+        except Exception as err:
+            evidence["domCaptureError"]=str(err)
+        try:
+            page.screenshot(path=str(artifact/"failure.png"),timeout=20_000)
+        except Exception as err:
+            evidence["screenshotError"]=str(err)
+    (artifact/"failure-state.json").write_text(json.dumps(evidence,indent=2))
+    print("NATIVE PALACE FAILURE STATE",json.dumps(evidence,indent=2),flush=True)
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=chrome,headless=os.environ.get("BTS_HEADFUL")!="1",
         args=["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
-    desktop=browser.new_context(viewport={"width":1440,"height":1000},reduced_motion="reduce",accept_downloads=True)
-    page=desktop.new_page();page.set_default_timeout(180_000)
-    errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-    page.add_init_script("""window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
-    window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
-    page.goto(route,wait_until="domcontentloaded");wait_ready(page,"coupon");stage(page).scroll_into_view_if_needed()
-    page.screenshot(path=str(artifact/"metric-seat.png"))
-    physical(page,"power")
-    page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
-    panel(page,["Seat inert coupon","Align first coupon pad"])
-    page.wait_for_timeout(1200)
-    # Actual trusted pointer capture is interrupted, not an artificial
-    # positive release. The geometry must remain at revision zero.
-    x,y=point(page,"semi");page.mouse.move(x,y);page.mouse.down();phase(page,"search1")
-    page.wait_for_function("""()=>{const c=document.querySelector('.palace-stage > canvas');return c?.hasPointerCapture(window.wedgePointerId)}""")
-    page.evaluate("""()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)""")
-    page.mouse.move(x+1,y+1);page.wait_for_function("()=>window.wedgeLostCapture===true")
-    phase(page,"reset");page.mouse.up();revision(page,0);page.wait_for_timeout(1000)
-    panel(page,["Align first coupon pad"]);page.wait_for_timeout(1200)
-    physical(page,"semi",hold=1600);phase(page,"loop");revision(page,0)
-    panel(page,["Align second coupon pad"]);page.wait_for_timeout(1300)
-    physical(page,"semi",hold=1600);phase(page,"reset");revision(page,1)
-    data=save(page,"coupon");assert data["isolatedFromPhaseIII"] and len(data["couponSession"]["operations"])==1
-    page.screenshot(path=str(artifact/"inert-coupon-accepted.png"))
-    page.locator('.culture-strip [data-route="next"]').click()
-    page.wait_for_function("()=>new URL(location.href).searchParams.get('stop')==='5'")
-    page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
-    page.locator('.culture-strip [data-route="back"]').click();wait_ready(page,"coupon");revision(page,1)
-    page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
-    assert not errors,errors
-    desktop.close()
+    page=None
+    try:
+        desktop=browser.new_context(viewport={"width":1440,"height":1000},reduced_motion="reduce",accept_downloads=True)
+        page=desktop.new_page();watch(page);page.set_default_timeout(180_000)
+        errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+        page.add_init_script("""window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
+        window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
+        page.goto(route,wait_until="domcontentloaded");wait_ready(page,"coupon");stage(page).scroll_into_view_if_needed()
+        page.screenshot(path=str(artifact/"metric-seat.png"))
+        physical(page,"power")
+        page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
+        panel(page,["Seat inert coupon","Align first coupon pad"])
+        page.wait_for_timeout(1200)
+        # Actual trusted pointer capture is interrupted, not an artificial
+        # positive release. The geometry must remain at revision zero.
+        x,y=point(page,"semi");page.mouse.move(x,y);page.mouse.down();phase(page,"search1")
+        page.wait_for_function("""()=>{const c=document.querySelector('.palace-stage > canvas');return c?.hasPointerCapture(window.wedgePointerId)}""")
+        page.evaluate("""()=>document.querySelector('.palace-stage > canvas').releasePointerCapture(window.wedgePointerId)""")
+        page.mouse.move(x+1,y+1);page.wait_for_function("()=>window.wedgeLostCapture===true")
+        phase(page,"reset");page.mouse.up();revision(page,0);page.wait_for_timeout(1000)
+        panel(page,["Align first coupon pad"]);page.wait_for_timeout(1200)
+        physical(page,"semi",hold=1600);phase(page,"loop");revision(page,0)
+        panel(page,["Align second coupon pad"]);page.wait_for_timeout(1300)
+        physical(page,"semi",hold=1600);phase(page,"reset");revision(page,1)
+        data=save(page,"coupon");assert data["isolatedFromPhaseIII"] and len(data["couponSession"]["operations"])==1
+        page.screenshot(path=str(artifact/"inert-coupon-accepted.png"))
+        page.locator('.culture-strip [data-route="next"]').click()
+        page.wait_for_function("()=>new URL(location.href).searchParams.get('stop')==='5'")
+        page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
+        page.locator('.culture-strip [data-route="back"]').click();wait_ready(page,"coupon");revision(page,1)
+        page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
+        assert not errors,errors
+        desktop.close()
 
-    dry=browser.new_context(viewport={"width":1440,"height":1000},reduced_motion="reduce",accept_downloads=True)
-    dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem('palace.foundry.1'))localStorage.setItem('palace.foundry.1',"+json.dumps(seed)+");")
-    page=dry.new_page();page.set_default_timeout(180_000);errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-    page.goto(route,wait_until="domcontentloaded");q=wait_ready(page,"phase-dry")
-    assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
-    assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
-    stage(page).scroll_into_view_if_needed()
-    panel(page,["Select modeled die P1","Select package N1"])
-    page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
-    physical(page,"semi",hold=1200)
-    data=save(page,"phase-dry");w=data["dryWitness"]
-    assert w["selectedPad"]=="P1" and w["terminal"]=="N1" and w["orientationIndependentFailure"]
-    assert w["openingUm"]==[70,70] and w["footprintUm"]==[150,127] and not w["operationQualified"]
-    assert not w["bondCreated"] and w["conductiveEdge"] is None
-    page.screenshot(path=str(artifact/"actual-carrier-refused.png"))
-    # Compare the actual replayed package, not ancillary visit/clock metadata.
-    state=lambda:page.evaluate("JSON.parse(localStorage.getItem('palace.foundry.1')).assembly")
-    before=state();assert before["serial"]==parent["serial"] and before["rev"]==parent["rev"] and before["bonds"]==parent["bonds"]
-    page.locator('.culture-strip [data-route="wedgeComparator"]').click()
-    page.wait_for_function("()=>new URL(location.href).searchParams.get('wedge')==='legacy'")
-    expect(page.locator(".culture-strip b")).to_contain_text("LEGACY TEACHING / isolated run")
-    page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
-    page.wait_for_function("()=>!!localStorage.getItem('palace.foundry.wedge-legacy.1')")
-    assert state()==before
-    page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
-    page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
-    assert state()==before
-    page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
-    expect(stage(page)).to_be_visible()
-    expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
-    page.screenshot(path=str(artifact/"metric-narrow.png"))
-    assert not errors,errors
-    dry.close();browser.close()
+        dry=browser.new_context(viewport={"width":1440,"height":1000},reduced_motion="reduce",accept_downloads=True)
+        dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem('palace.foundry.1'))localStorage.setItem('palace.foundry.1',"+json.dumps(seed)+");")
+        page=dry.new_page();watch(page);page.set_default_timeout(180_000);errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
+        page.goto(route,wait_until="domcontentloaded");q=wait_ready(page,"phase-dry")
+        assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
+        assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
+        stage(page).scroll_into_view_if_needed()
+        panel(page,["Select modeled die P1","Select package N1"])
+        page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
+        physical(page,"semi",hold=1200)
+        data=save(page,"phase-dry");w=data["dryWitness"]
+        assert w["selectedPad"]=="P1" and w["terminal"]=="N1" and w["orientationIndependentFailure"]
+        assert w["openingUm"]==[70,70] and w["footprintUm"]==[150,127] and not w["operationQualified"]
+        assert not w["bondCreated"] and w["conductiveEdge"] is None
+        page.screenshot(path=str(artifact/"actual-carrier-refused.png"))
+        # Compare the actual replayed package, not ancillary visit/clock metadata.
+        state=lambda:page.evaluate("JSON.parse(localStorage.getItem('palace.foundry.1')).assembly")
+        before=state();assert before["serial"]==parent["serial"] and before["rev"]==parent["rev"] and before["bonds"]==parent["bonds"]
+        page.locator('.culture-strip [data-route="wedgeComparator"]').click()
+        page.wait_for_function("()=>new URL(location.href).searchParams.get('wedge')==='legacy'")
+        expect(page.locator(".culture-strip b")).to_contain_text("LEGACY TEACHING / isolated run")
+        page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
+        page.wait_for_function("()=>!!localStorage.getItem('palace.foundry.wedge-legacy.1')")
+        assert state()==before
+        page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
+        page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
+        assert state()==before
+        page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
+        expect(stage(page)).to_be_visible()
+        expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
+        page.screenshot(path=str(artifact/"metric-narrow.png"))
+        assert not errors,errors
+        dry.close();browser.close()
+    except Exception:
+        dump_failure(page)
+        raise
+
 print("Production Palace native 08-02 physical ray, custody, dry refusal, route travel, reload and isolated comparator passed (desktop/narrow).")

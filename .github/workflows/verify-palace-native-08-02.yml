@@ -10,7 +10,7 @@ on:
       - '.github/workflows/verify-palace-native-08-02.yml'
       - 'package*.json'
   push:
-    branches: [main, equipment/08-02-palace-native-integration]
+    branches: [main]
     paths:
       - 'src/lib/crystal-palace/**'
       - 'public/models/crystal-palace-vr/**'
