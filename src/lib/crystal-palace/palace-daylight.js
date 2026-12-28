@@ -83,7 +83,7 @@ function createSky() {
   return sky;
 }
 
-export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
+export function createPalaceDaylight({ scene, renderer, detailed, probes, shadowEvidence = null }) {
   const sky = createSky();
   const uniforms = sky.material.uniforms;
   const glazing = createPalaceGlazing(uniforms, probes);
@@ -121,7 +121,25 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
   let lastHour = NaN, lastCloud = NaN, lastFlash = NaN, lastCapture = -Infinity;
   let dirty = true;
 
-  function invalidateShadows() { dirty = true; }
+  // Optional bounded QA only; keep scheduling and returned values unchanged.
+  const tracingShadow = () => {try{return shadowEvidence?.active?.()===true;}catch{return false;}};
+  const observeShadow = (kind, fields) => {try{shadowEvidence?.(kind, fields);}catch{}};
+  const shadowState = shadowEvidence ? () => ({
+    dirty, lastHour, lastCloud, lastFlash, lastCapture:Number.isFinite(lastCapture)?lastCapture:null,
+    direction:lightDirection.toArray(),previousDirection:previousDirection.toArray(),
+    deltaSquared:lightDirection.distanceToSquared(previousDirection),
+    globalNeedsUpdate:renderer.shadowMap.needsUpdate,lightNeedsUpdate:key.shadow.needsUpdate,
+    globalAutoUpdate:renderer.shadowMap.autoUpdate,lightAutoUpdate:key.shadow.autoUpdate,
+    type:renderer.shadowMap.type,mapSize:key.shadow.mapSize.toArray(),mapId:key.shadow.map?.texture?.id??null,
+    lightId:key.id,lightPosition:key.position.toArray(),lightWorld:key.matrixWorld.elements.slice(),
+    targetPosition:key.target.position.toArray(),targetWorld:key.target.matrixWorld.elements.slice(),
+    cameraId:camera.id,cameraWorld:camera.matrixWorld.elements.slice(),cameraProjection:camera.projectionMatrix.elements.slice(),
+    shadowMatrix:key.shadow.matrix.elements.slice(),bias:key.shadow.bias,normalBias:key.shadow.normalBias,radius:key.shadow.radius
+  }) : null;
+  function invalidateShadows(reason='unclassified') {
+    if(tracingShadow())observeShadow('invalidate',{reason:typeof reason==='string'?reason:'unclassified',wasDirty:dirty});
+    dirty = true;
+  }
 
   function setCinematic(active) {
     const nextSize = active ? 4096 : size;
@@ -133,7 +151,7 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
     key.shadow.normalBias = active ? .009 : .016;
     key.shadow.radius = active ? 2.6 : 1.4;
     lastCapture = -Infinity;
-    invalidateShadows();
+    invalidateShadows('cinematic-map-allocation');
   }
 
   function prepareModel(id, root) {
@@ -202,7 +220,7 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
       mesh.parent.add(proxy);
       shadowCopies.push(proxy);
     }
-    invalidateShadows();
+    invalidateShadows('prepare-model:'+id);
   }
 
   function update(hour, cloud = 0, flash = 0) {
@@ -258,14 +276,21 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
     // A still sun costs one capture, never a second full-scene pass per XR frame.
     // Bound refreshes while scrubbing the clock or manipulating a movable instrument.
     const now = performance.now();
-    if ((dirty || lightDirection.distanceToSquared(previousDirection) > .000001) &&
-        now - lastCapture >= (renderer.xr?.isPresenting ? 240 : 140)) {
+    const deltaSquared=lightDirection.distanceToSquared(previousDirection);
+    const interval=renderer.xr?.isPresenting ? 240 : 140;
+    const requested=(dirty || deltaSquared > .000001) && now-lastCapture>=interval;
+    if(tracingShadow())observeShadow('schedule',{now,hour,cloud,flash,dirty,deltaSquared,interval,
+      elapsed:Number.isFinite(lastCapture)?now-lastCapture:null,
+      direction:lightDirection.toArray(),previousDirection:previousDirection.toArray(),
+      globalBefore:renderer.shadowMap.needsUpdate,lightBefore:key.shadow.needsUpdate,requested});
+    if (requested) {
       key.shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
       previousDirection.copy(lightDirection);
       lastCapture = now;
       dirty = false;
     }
+    if(tracingShadow())observeShadow('scheduled-state',{globalAfter:renderer.shadowMap.needsUpdate,lightAfter:key.shadow.needsUpdate,dirtyAfter:dirty});
   }
 
   function dispose() {
@@ -284,5 +309,5 @@ export function createPalaceDaylight({ scene, renderer, detailed, probes }) {
   }
 
   update(14.5, 0, 0);
-  return { update, prepareModel, prepareExterior: atmosphere.apply, invalidateShadows, setCinematic, sun:key, dispose, setReflectionMap: glazing.setReflectionMap };
+  return { update, prepareModel, prepareExterior: atmosphere.apply, invalidateShadows, setCinematic, shadowState, sun:key, dispose, setReflectionMap: glazing.setReflectionMap };
 }

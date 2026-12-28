@@ -280,7 +280,7 @@ export default function initPalaceVR(root) {
     return true;
   }
   const lamps = createPalaceLamps(scene);
-  const daylight = createPalaceDaylight({scene, renderer, detailed:true, probes:lamps.probeUniforms});
+  const daylight = createPalaceDaylight({scene, renderer, detailed:true, probes:lamps.probeUniforms,shadowEvidence:renderProvenance?.noteShadow});
   const chairs=createRollingChairs(scene), ambience=createPalaceAmbience();
   const storm = createPalaceStorm({scene, detailed:true});
 
@@ -1009,9 +1009,9 @@ export default function initPalaceVR(root) {
       culture?.moveStation(id,delta,phase);
       hologram.stationMoved(id, delta);
       floorShadows?.update(id, bounds, delta, phase === 'physics' ? 'update' : phase);
-      daylight.invalidateShadows();
+      daylight.invalidateShadows('station-transform:'+phase);
     },
-    onPartTransform: daylight.invalidateShadows,
+    onPartTransform: ()=>daylight.invalidateShadows('equipment-part-transform'),
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
@@ -1051,7 +1051,7 @@ export default function initPalaceVR(root) {
   const targets = createTableInteraction({
     equipment: equipmentTargets,
     tableOccluded: (origin, direction, distance) => nav?.blocksGrab(origin,direction,distance) ?? false,
-    onPartTransform: daylight.invalidateShadows,
+    onPartTransform: ()=>daylight.invalidateShadows('table-part-transform'),
     onCommit: () => worldSession?.edited(),
   });
   const initialEnvironment = {...worldEnvironment};
@@ -1753,7 +1753,7 @@ export default function initPalaceVR(root) {
       if(!construction?.active)research?.tick(time/1000);
       hologram.update(avatarEye, avatarForward, feet.y);
       projector.update(hologram.projecting,hologram.selected);
-      if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows();
+      if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows('atrium-door-motion');
       const viewCamera = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
       updateArchitecture?.(eyePosition, viewCamera);
       updatePlants?.(viewCamera);
@@ -1825,6 +1825,7 @@ export default function initPalaceVR(root) {
     if (benchmark) renderer.info.reset();
     if(renderProvenance&&!renderProvenance.done()&&!renderer.xr.isPresenting&&performanceMode==='balanced'){
       renderProvenance.capture(renderPalace,{time,profile:performanceMode,assets:loaded,lightingLoaded:!!reflectionMap,
+        readShadow:daylight.shadowState,environment:{hour,targetHour,clouds,targetClouds,clock:worldEnvironment?.clock??null,elapsed},
         nearbyDetail:workingDetail?.visibleCount??0,viewport:[innerWidth,innerHeight],drawingBuffer:[canvas.width,canvas.height],
         dpr:renderer.getPixelRatio(),camera,loaderHiddenBefore:loadingScreen.hidden,documentHiddenBefore:document.hidden,canvasConnectedBefore:canvas.isConnected});
     }else renderPalace();
@@ -1913,7 +1914,7 @@ export default function initPalaceVR(root) {
       // The embedded image remains usable while the headset or desktop
       // atlas arrives. Its alpha silhouette also feeds the cached shadow.
       canopyImage.then(atlas => {
-        if (!closed&&!graphicsInterrupted&&applyCanopyAtlas(gltf.scene,atlas)) daylight.invalidateShadows();
+        if (!closed&&!graphicsInterrupted&&applyCanopyAtlas(gltf.scene,atlas)) daylight.invalidateShadows('canopy-alpha-atlas');
       });
       let refinedExterior;
       try {
@@ -1966,7 +1967,7 @@ export default function initPalaceVR(root) {
       }
       daylight.prepareExterior(gltf.scene, refinedExterior?.group, exteriorWalk?.group, planting);
     }
-    daylight.invalidateShadows();
+    daylight.invalidateShadows('attach-model:'+id);
     if (id === 'machines') {
       originalMachines=gltf.scene;
       targets.register(gltf.scene);
@@ -1975,7 +1976,7 @@ export default function initPalaceVR(root) {
       workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
         nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
           graphicsAvailable:palaceGraphicsAvailable}),
-        signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
+        signal:abort.signal,invalidateShadows:()=>daylight.invalidateShadows('working-detail-or-native')});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
@@ -1985,7 +1986,7 @@ export default function initPalaceVR(root) {
           daylight.prepareModel('machines', group);
           lamps.prepare(group);
         },
-        invalidateShadows: daylight.invalidateShadows
+        invalidateShadows: ()=>daylight.invalidateShadows('equipment-lod-visibility')
       });
     }
     loaded.add(id);
@@ -2053,7 +2054,7 @@ export default function initPalaceVR(root) {
         targets.setPhysics(physics);
         // Loose props omitted by the owner export are not spawned.
         construction=createConstructionMode({scene,host:root,layout:revisedLayout,footprints:benches.sourceFootprints,plan:benches,base,announce,onChange:()=>commandMenu?.refresh(),
-          prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows();},
+          prepare:group=>{group.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});daylight.invalidateShadows('construction-prepare');},
           onNavigation(next){
             nav=next;
             if(exteriorWalk?.locations?.length)nav.setExteriorWalk(exteriorWalk);
@@ -2071,7 +2072,7 @@ export default function initPalaceVR(root) {
             originalProps.forEach(p=>p.visible=!active);
             if(!active){nav=originalNav;if(feet&&nav.floorAt(feet.x,feet.z,feet.y)===null)place(null,nav.spawn);}
             buildButton.textContent=active?'Exit Construction':'Construction Mode';targetMenu.disabled=active;
-            daylight.invalidateShadows();syncButtons();
+            daylight.invalidateShadows('construction-active');syncButtons();
           }});
       }
       await fetchModel('palace'); if(closed||graphicsInterrupted)return;

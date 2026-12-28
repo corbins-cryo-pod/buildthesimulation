@@ -74,3 +74,46 @@ test('first ready pre-overlay submission is recorded separately without changing
   assert.equal(calls,6);assert.equal(qa.report.frames[0].loaderHiddenBefore,false);
   assert.equal(qa.report.frames.slice(1).filter(f=>f.loaderHiddenBefore===true&&f.documentHiddenBefore===false&&f.canvasConnectedBefore===true).length,5);
 });
+
+test('bounded shadow evidence uses same actual capture and caster submission, no extra draws, flags or geometry writes',()=>{
+  const f=fixture(),{renderer,mesh,camera,qa,meta}=f;
+  f.setTarget({width:2048,height:2048,texture:{id:53}});
+  mesh.position.set(1,2,3);mesh.updateMatrixWorld(true);
+  const old=Array.from(mesh.instanceMatrix.array),readShadow=()=>({globalNeedsUpdate:true,lightNeedsUpdate:true});
+  qa.noteShadow('invalidate',{reason:'fixture-owner',wasDirty:false});
+  qa.noteShadow('schedule',{requested:true,dirty:true,deltaSquared:0});
+  qa.capture(()=>renderer.renderBufferDirect(camera,null,mesh.geometry,mesh.material,mesh,null),{...meta,readShadow,environment:{hour:14.5,targetHour:14.5,clock:true}});
+  const r=qa.report.frames[0],w=r.observed[0].shadowWitness;
+  assert.deepEqual(w.objectWorld,mesh.matrixWorld.elements);assert.deepEqual(w.cameraWorld,camera.matrixWorld.elements);
+  assert.deepEqual(w.instanceMatrix.prefix,old);assert.equal(w.instanceMatrix.completeActivePrefix,true);
+  assert.equal(w.index.rawSample.length,12);assert.equal(w.position.rawSample.length,12);
+  assert.equal(w.sourceMaterials[0].id,mesh.material.id);assert.equal(w.depthMaterial.id,mesh.material.id);
+  assert.deepEqual(r.shadowBefore,r.shadowAfter);assert.equal(r.shadowEnvironment.clock,true);
+  assert.equal(qa.report.shadow.events.length,2);assert.equal(qa.report.shadow.events[1].nextOrdinal,1);
+  assert.deepEqual(Array.from(mesh.instanceMatrix.array),old);assert.equal(f.calls.length,2);
+  for(let i=0;i<5;i++)qa.capture(()=>null,meta);
+  assert.equal(qa.noteShadow.active(),false);qa.noteShadow('invalidate',{reason:'later'});assert.equal(qa.report.shadow.events.length,2);
+});
+test('daylight actual stock schedule trace retains dirty/direction policy and records flags without changing ordinary path',async()=>{
+  const {createPalaceDaylight}=await import('../src/lib/crystal-palace/palace-daylight.js');
+  const mk=()=>({shadowMap:{enabled:false,autoUpdate:true,needsUpdate:false},xr:{isPresenting:false}});
+  const events=[],trace=(kind,fields)=>events.push({kind,...fields});trace.active=()=>true;
+  const a=mk(),b=mk(),sceneA=new T.Scene(),sceneB=new T.Scene();
+  const traced=createPalaceDaylight({scene:sceneA,renderer:a,detailed:true,shadowEvidence:trace});
+  const normal=createPalaceDaylight({scene:sceneB,renderer:b,detailed:true});
+  assert.equal(normal.shadowState,null);assert.equal(a.shadowMap.needsUpdate,b.shadowMap.needsUpdate);
+  assert.equal(traced.sun.shadow.needsUpdate,normal.sun.shadow.needsUpdate);
+  assert.ok(events.some(e=>e.kind==='schedule'&&e.requested&&e.dirty));
+  a.shadowMap.needsUpdate=b.shadowMap.needsUpdate=false;traced.sun.shadow.needsUpdate=normal.sun.shadow.needsUpdate=false;
+  traced.invalidateShadows('fixture-same-owner');normal.invalidateShadows();
+  await new Promise(r=>setTimeout(r,160));traced.update(14.5,0,0);normal.update(14.5,0,0);
+  assert.ok(events.some(e=>e.kind==='invalidate'&&e.reason==='fixture-same-owner'));
+  assert.equal(a.shadowMap.needsUpdate,b.shadowMap.needsUpdate);assert.equal(traced.sun.shadow.needsUpdate,normal.sun.shadow.needsUpdate);
+  assert.equal(traced.shadowState().dirty,false);
+  assert.ok(events.some(e=>e.kind==='schedule'&&e.requested&&e.dirty&&e.elapsed>=140));
+  a.shadowMap.needsUpdate=b.shadowMap.needsUpdate=false;traced.sun.shadow.needsUpdate=normal.sun.shadow.needsUpdate=false;
+  await new Promise(r=>setTimeout(r,160));traced.update(15,0,0);normal.update(15,0,0);
+  assert.ok(events.some(e=>e.kind==='schedule'&&e.requested&&e.dirty===false&&e.deltaSquared>1e-6&&e.elapsed>=140));
+  assert.equal(a.shadowMap.needsUpdate,b.shadowMap.needsUpdate);assert.equal(traced.sun.shadow.needsUpdate,normal.sun.shadow.needsUpdate);
+  traced.dispose();normal.dispose();
+});

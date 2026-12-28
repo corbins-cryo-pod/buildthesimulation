@@ -34,6 +34,25 @@ def frame_summary(f):
         'canvasSubtotalMinusFinal':{k:canvas[k]-after[k] for k in fields} if after else None,
         'comparisonScope':'Not an accounting reconciliation: Three resets info after shadows and may reset during nested renders; observed submissions span these resets. Neither measure is GPU time.'}
 
+def shadow_schedule(record):
+    """Describe observed causes and submitted caster subset, never depth equality."""
+    shadow=record.get('shadow',{})
+    events=shadow.get('events',[])
+    rows=[]
+    for f in record.get('frames',[]):
+        e=[x for x in events if x.get('nextOrdinal')==f.get('ordinal')]
+        draws=[d for d in f.get('observed',[]) if d.get('pass')=='shadow-or-filter']
+        requests=[x for x in e if x.get('kind')=='schedule' and x.get('requested') is True]
+        causes=[]
+        for x in requests:
+            causes.append({'dirty':x.get('dirty'),'directionExceeded':isinstance(x.get('deltaSquared'),(int,float)) and x['deltaSquared']>0.000001,
+                'deltaSquared':x.get('deltaSquared'),'elapsed':x.get('elapsed'),'interval':x.get('interval'),'timeMs':x.get('timeMs')})
+        rows.append({'ordinal':f.get('ordinal'),'invalidations':[x for x in e if x.get('kind')=='invalidate'],
+            'scheduleRequests':causes,'environment':f.get('shadowEnvironment'),'before':f.get('shadowBefore'),'after':f.get('shadowAfter'),
+            'draws':len(draws),'witnessedDraws':sum(isinstance(d.get('shadowWitness'),dict) for d in draws)})
+    return {'scope':shadow.get('scope'),'droppedEvents':shadow.get('droppedEvents'),'totalEvents':len(events),
+            'frames':rows,'depthEquivalenceProven':False}
+
 def visible_healthy(f):
     return (f.get('completed') is True and f.get('contextLost') is False
         and f.get('loaderHiddenBefore') is True and f.get('documentHiddenBefore') is False
@@ -114,11 +133,17 @@ def main():
             assert record and record['schema']=='bts.palace.render-provenance.qa.v1'
             frames=record['frames'];result['frames']=[frame_summary(f) for f in frames]
             result['firstReadySubmission']=result['frames'][0] if frames else None
+            result['shadowSchedule']=shadow_schedule(record)
             result['overlayEligibleFrameOrdinals']=[f['ordinal'] for f in frames[1:] if visible_healthy(f)]
             result['boundsObservationScope']='Per-frame eligibility is loader-hidden/attached/document-visible; actual geometric canvas intersection sampled in browser before/after single viewport screenshot, not claimed per-frame pixel visibility.'
             save()
             # Partial early loss stays useful evidence, but not a passing run.
             assert len(frames)==6 and len(result['overlayEligibleFrameOrdinals'])>=4 and not record['observerErrors'] and not result['errors']
+            shadow=result['shadowSchedule']
+            assert shadow['droppedEvents']==0 and shadow['totalEvents']>0 and shadow['depthEquivalenceProven'] is False
+            assert all(isinstance(f['before'],dict) and isinstance(f['after'],dict) and isinstance(f['environment'],dict)
+                and f['draws']==f['witnessedDraws'] for f in shadow['frames'])
+            assert any(f['scheduleRequests'] for f in shadow['frames'])
             assert all(f['completed'] and f['contextLost'] is False and f['profile']=='balanced' and f['lightingLoaded'] is True and set(f['assets'])=={'palace','machines','forest'} and f['observed'] for f in frames)
             assert all(f['cameraWorld']==frames[0]['cameraWorld'] and f['cameraProjection']==frames[0]['cameraProjection'] for f in frames),'Camera moved: do not compare frame costs'
             assert all(positive_canvas(f,counts) for f,counts in zip(frames,result['frames'])),'No positive actual canvas color or final counters'
@@ -142,7 +167,9 @@ def main():
             result['verified']=True
         except BaseException:
             result['failure']=traceback.format_exc()
-            try:result['record']=page.evaluate(report_expr);result['lastState']=page.evaluate(status_expr)
+            try:
+                result['record']=page.evaluate(report_expr);result['lastState']=page.evaluate(status_expr)
+                if result['record']:result['shadowSchedule']=shadow_schedule(result['record'])
             except Exception as e:result['diagnosticError']=str(e)
             raise
         finally:
