@@ -45,7 +45,7 @@ import { createTableInteraction } from './table-interaction.js';
 import { hideLegacyBenchMeshes } from './legacy-bench-removal.js';
 import { loadNavigationData, navigationFromData } from './palace-navigation.js';
 import { createWorldSession } from './world-session.js';
-import { hoursAt } from './world-clock.js';
+import { hoursAt, coldPublicClockEntryAllowed, createColdPublicClockAlignment } from './world-clock.js';
 import { createPalacePhysics } from './palace-physics.js';
 import { createLooseItems, looseFootprints, handlingView } from './palace-loose-items.js';
 import { createCoffeeCup, cupId, cupFootprint, cupView } from './coffee-cup.js';
@@ -174,6 +174,7 @@ export default function initPalaceVR(root) {
   const buildButton=root.querySelector(".palace-construction-enter");
   const commandButton=root.querySelector(".palace-command-enter");
   const firstParams=new URL(location.href).searchParams;
+  const coldPublicEntry=coldPublicClockEntryAllowed(firstParams);
   const startup = createPalaceStartup(firstParams, {
     model: fetchModel, lighting: loadReflections, stopped: () => closed||graphicsInterrupted, onScenery: syncScenery,
     report: (id,error) => console.warn('Palace ' + id,error),
@@ -455,6 +456,7 @@ export default function initPalaceVR(root) {
   let worldEnvironment, serverOffset = 0, lastClockMinute = -1;
   const worldNow = () => Date.now()+serverOffset;
   let targetHour, targetClouds;
+  const coldPublicClock = createColdPublicClockAlignment();
   function solarDaylight() {
     // Ease the lamps up on either side of twilight, including manual sunrise settings.
     const solarHeight = Math.sin((hour - 6) * Math.PI / 12);
@@ -470,6 +472,7 @@ export default function initPalaceVR(root) {
     blocked: (origin, direction, distance) => !ready || nav.blocksWallControl(origin, direction, distance),
     onChange(state, userGesture, key, commit) {
       const first = !settings;
+      if(userGesture&&['time','hour','clock'].includes(key))coldPublicClock.manualEdit();
       if (state.finish !== settings?.finish) setIronworkFinish?.(state.finish);
       settings = state;
       targetHour = state.hour ?? PRESET_HOURS[state.time];
@@ -508,6 +511,7 @@ export default function initPalaceVR(root) {
         lastClockMinute=minute; environmentControls.displayHour(targetHour);commandMenu?.refresh();
       }
     }
+    hour = coldPublicClock.advance(hour,targetHour,worldEnvironment?.clock,accountRole);
     const blend = -Math.expm1(-2.7 * dt);
     const delta = ((targetHour - hour + 36) % 24) - 12;
     hour = Math.abs(delta) < .002 ? targetHour : (hour + delta * blend + 24) % 24;
@@ -1067,10 +1071,13 @@ export default function initPalaceVR(root) {
       if (Number.isFinite(serverTime)) serverOffset=serverTime-Date.now();
       targets.restore(world?.objects);
       worldEnvironment = {...(world?.environment ?? initialEnvironment)};
-      if (!world && !new URL(location.href).searchParams.has('hour') && !new URL(location.href).searchParams.has('time')) {
+      const timeParams=new URL(location.href).searchParams;
+      const implicitTime=!timeParams.has('hour')&&!timeParams.has('time');
+      if (!world && implicitTime) {
         // The initial public lab follows a 24-hour cycle. Saved presets establish a new origin.
         worldEnvironment.anchor=Date.UTC(2026,0,1,19,30);
       }
+      coldPublicClock.authoritative({publicNull:coldPublicEntry&&world===null&&implicitTime,clock:worldEnvironment.clock,beforeReady:!ready});
       lastClockMinute=-1;
       const effects={...localEffects,...worldEnvironment};
       if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) effects.lightning=false;
