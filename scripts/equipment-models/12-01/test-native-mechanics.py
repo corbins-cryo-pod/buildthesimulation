@@ -60,6 +60,38 @@ def finite(v):return type(v) in (int,float) and math.isfinite(v)
 def near(a,b,t=2e-8):return finite(a) and finite(b) and abs(a-b)<=t
 def vec(a,b,t=2e-8):return isinstance(a,list) and len(a)==len(b) and all(near(x,y,t) for x,y in zip(a,b))
 def save_json(path,data):path.write_text(json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False))
+# Serialize an exact CSS attribute string, not an unquoted identifier or a
+# substring selector. Dot-bearing virtual action names are literal values.
+# Refuse unrepresentable characters; quote/backslash and control escapes
+# follow CSS string syntax (a trailing space terminates each hex escape).
+def exact_data_selector(name,value):
+    if name not in ('view','panel','transfer') or type(value) is not str or not value:
+        raise ValueError('Expected an exact fixture data attribute and nonempty string')
+    pieces=[]
+    for ch in value:
+        code=ord(ch)
+        if code==0 or 0xd800<=code<=0xdfff:
+            raise ValueError('Unrepresentable CSS attribute value')
+        if code<32 or code==127:pieces.append(f'\\{code:x} ')
+        elif ch in ('"','\\'):pieces.append('\\'+ch)
+        else:pieces.append(ch)
+    return f'[data-{name}="{"".join(pieces)}"]'
+
+def selector_self_test():
+    # The exact actual failed action and every ordinary fixture action family.
+    assert exact_data_selector('panel','stage.right')=='[data-panel="stage.right"]'
+    assert exact_data_selector('panel','stage.origin')=='[data-panel="stage.origin"]'
+    assert exact_data_selector('view','spot-barrel')=='[data-view="spot-barrel"]'
+    assert exact_data_selector('transfer','park')=='[data-transfer="park"]'
+    # No injected selector, escaping ambiguity or CSS control character.
+    assert exact_data_selector('panel','a"\\b] #other')==r'[data-panel="a\"\\b] #other"]'
+    assert exact_data_selector('panel','line\nfeed\r\f\x7f')==r'[data-panel="line\a feed\d \c \7f "]'
+    assert exact_data_selector('panel','µ 1')=='[data-panel="µ 1"]'
+    for name,value in (('bad','stage.right'),('panel',None),('panel',''),('panel','\x00'),('panel','\ud800')):
+        try:exact_data_selector(name,value)
+        except ValueError:pass
+        else:raise AssertionError('Unsupported exact CSS selector admitted')
+    print('Exact CSS data-selector pure regression PASS (not actual browser)')
 def paths(dist):
     allowed={p:dist/p.lstrip('/') for p in DIST_ASSETS}
     allowed.update({QA+FIXTURE+n:ROOT/FIXTURE/n for n in ('native-mechanics.html','native-mechanics.mjs','placement.mjs')})
@@ -370,7 +402,7 @@ def test_browser(args):
                     before=audit()['serial'];page.locator('#stage canvas').scroll_into_view_if_needed(timeout=min(15000,remaining()))
                     return wait_current(before)
                 def view(key):
-                    prior=audit()['serial'];page.locator('[data-view='+key+']').click(timeout=min(20000,remaining()))
+                    prior=audit()['serial'];page.locator(exact_data_selector('view',key)).click(timeout=min(20000,remaining()))
                     a=scroll_canvas();assert a['view']==key and a['serial']>=prior+2
                     return a
                 def capture(label):
@@ -413,7 +445,7 @@ def test_browser(args):
                     if shot:capture(shot)
                     return b
                 def panel(action,field=None,value=None,ok=True,reason=None,keyboard=False,kind='panel'):
-                    button=page.locator('[data-'+('transfer' if kind=='reticle-transfer' else 'panel')+'='+action+']')
+                    button=page.locator(exact_data_selector('transfer' if kind=='reticle-transfer' else 'panel',action))
                     if keyboard:
                         button.evaluate('(e)=>e.focus({preventScroll:true})');assert button.evaluate('e=>document.activeElement===e')
                     else:button.scroll_into_view_if_needed(timeout=min(15000,remaining()))
@@ -585,7 +617,8 @@ if __name__=='__main__':
     p.add_argument('--pure-source',nargs=2,metavar=('HTML','GZIP'))
     p.add_argument('--stage-seconds',type=int,choices=(300,),default=300)
     args=p.parse_args()
-    if args.self_test:final_self_test()
+    if args.self_test:
+        final_self_test();selector_self_test()
     else:
         if not args.artifacts:p.error('--artifacts required')
         if args.pure_source:pure_source_check(*map(Path,args.pure_source),Path(args.artifacts))
