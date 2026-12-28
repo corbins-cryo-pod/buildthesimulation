@@ -194,6 +194,26 @@ const json=path=>JSON.parse(decoder.decode(read(path)));""",c)
             recovered=recovered.replace(row["new"],row["old"])
     assert recovered==original
     return s,{"kind":"browser-pinned-byte-io-only","changes":c,"geometrySuffixExact":True,"inverseExact":True}
+def visual_projection(original):
+    # Browser-only byte adapter over exact stock, non-shared buffer views.
+    # Node Buffer.from(buffer,offset,length) is a view; Buffer.from(view)
+    # copies. Preserve both semantics and exact full-byte equality.
+    c=[];s=replace(original,"return Buffer.from(a.buffer,a.byteOffset,a.byteLength);}",
+        "return new Uint8Array(a.buffer,a.byteOffset,a.byteLength);}",c)
+    s=replace(s,"bytes:Buffer.from(arrayView(q.arr))","bytes:new Uint8Array(arrayView(q.arr))",c)
+    old="""function attrCurrent(r){try{
+ const q=attributeStampWithoutCopy(r.a);return q.owner===r.owner&&q.arr===r.arr&&q.range===r.range&&same(q.format,r.format)&&arrayView(q.arr).equals(r.bytes);"""
+    new="""function equalCarrierBytes(a,b){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+function attrCurrent(r){try{
+ const q=attributeStampWithoutCopy(r.a);return q.owner===r.owner&&q.arr===r.arr&&q.range===r.range&&same(q.format,r.format)&&equalCarrierBytes(arrayView(q.arr),r.bytes);"""
+    s=replace(s,old,new,c)
+    assert "Buffer.from" not in s and ".equals(r.bytes)" not in s
+    recovered=s
+    for row in reversed(c):
+        assert recovered.count(row["new"])==row["count"]
+        recovered=recovered.replace(row["new"],row["old"])
+    assert recovered==original
+    return s,{"kind":"browser-exact-visual-byte-view-copy-equality-only","changes":c,"inverseExact":True}
 def project(root):
     inputs=read_inputs(root)
     projections={};manifest={}
@@ -202,6 +222,7 @@ def project(root):
         elif path==BASE+"workpiece-source-ownership.mjs":out,info=ownership_projection(s)
         elif path==BASE+"stereo-receiver-rig.mjs":out,info=receiver_projection(s)
         elif path=="tests/helpers/workpiece-carrier-candidate.mjs":out,info=candidate_projection(s)
+        elif path=="tests/helpers/workpiece-carrier-visual.mjs":out,info=visual_projection(s)
         else:out,info=s,{"kind":"unchanged-exact-source"}
         b=out.encode("utf8");projections[path]=b;manifest[path]={"sourceSha256":sha(s.encode()),"projectedSha256":sha(b),"bytes":len(b),**info}
     # Import the already verified actual V12 ray functions as a utility

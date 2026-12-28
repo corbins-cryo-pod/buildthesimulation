@@ -493,6 +493,24 @@ def example_pinned_receipt():
              "carrier":{"padAboveSupportBaseM":r["carrier"],"widthM":r["carrierWidthM"],"depthM":r["carrierDepthM"],"supportHeightM":r["supportHeightM"]}},
             "endpoint":{"waypointsM":r["carryWorldWaypoints"],"allKnownEnvelopeClear":True,"fullSceneClearanceVerified":False}}
 
+def original_row_refusal_valid(a,mounted):
+    # A generic failure is not evidence of the unsupported original metric
+    # owner. Exact prior Node notice and actual current original frame must
+    # disagree with the independently pinned repaired target.
+    try:
+        q=a["candidateReceipt"];r=a["rootEvidence"];c=a["sourceCounts"];b=a["binding"];v=a["receiverState"]
+        original=[-10.1202,8.9011,.2245,.173,2.32338,1.4969999999999999,.963]
+        repaired=PATH_REFERENCE["repairedOwnerRowM"];target=PATH_REFERENCE["receiverFrame"]
+        original_frame=target[:];original_frame[12]+=original[0]-repaired[0];original_frame[13]+=original[6]-repaired[6];original_frame[14]+=original[1]-repaired[1]
+        return (a["phase"]=="preflight-refused" and a["fatal"] is None and a["raw"]==mounted and type(a["sourceWrites"]) is int and a["sourceWrites"]==0 and
+            type(a["steps"]) is int and a["steps"]==0 and a["receiverSettled"] is True and v["reticle"]=="parked" and v["focusMm"]==9 and v["stageXmm"]==v["stageYmm"]==0 and
+            q["ok"] is False and q["code"]=="LOCAL_CANDIDATE_CARRIER_PREPARATION_REFUSED" and q["notice"]=="Actual fixture owner transforms do not match pinned installed metric station frames." and q["fixtureOnly"] is True and
+            all(q[k] is False for k in ("durable","productionMutationAvailable","actualInputVerified","operationQualified","sceneApplied","actualPlacementVerified")) and type(q["storageWrites"]) is int and q["storageWrites"]==0 and
+            r["mode"]=="original-row" and r["ownerMapChanged"] is False and numeric_close(r["originalOwnerRow"],original,DATUM_TOL) and numeric_close(r["candidateOwnerRow"],repaired,DATUM_TOL) and
+            numeric_close(r["sourceFrame"],PATH_REFERENCE["sourceFrame"]) and numeric_close(r["receiverFrame"],original_frame) and not numeric_close(r["receiverFrame"],target) and
+            c["sourcePayload"]==c["bodyCount"]==7 and c["sameMeshRefs"] is True and c["carrierUuid"] is None and c["supportUuid"] is None and c["attachedToReceiver"] is False and
+            b["leaseObservedActive"] is True and b["seedWrites"]==1 and b["removalAttempts"]==b["removalWrites"]==0)
+    except (KeyError,TypeError,ValueError):return False
 def pure_tests():
     v12.final_self_test();v12.selector_self_test()
     p,m=projector.project(ROOT);assert len(p)==10
@@ -503,6 +521,27 @@ def pure_tests():
             orig=(ROOT/FIXTURE/"frozen"/path).read_bytes()
             assert sha(orig)==projector.FROZEN[path][1]
             if m[path]["kind"].startswith("append-"):assert b.startswith(orig)
+    # Exercise the exact projected byte-window/copy/compare functions, not
+    # a global Buffer polyfill or a browser claim. Offset, length, mutation
+    # and restored bytes must behave exactly like the frozen Node adapter.
+    visual=p["tests/helpers/workpiece-carrier-visual.mjs"].decode()
+    assert m["tests/helpers/workpiece-carrier-visual.mjs"]["inverseExact"] is True
+    view=visual[visual.index("function arrayView("):visual.index("const attributeProtos=")]
+    equal=visual[visual.index("function equalCarrierBytes("):visual.index("function attrCurrent(")]
+    stamp=visual[visual.index("function attributeStamp(a)"):visual.index("function equalCarrierBytes(")]
+    code="""const need=(p,m)=>{if(!p)throw Error(m);};
+"""+view+equal+stamp+"""
+const attributeStampWithoutCopy=a=>({arr:a});
+const backing=new Uint8Array([1,2,3,4,5,6,7,8]),word=new Uint16Array(backing.buffer,2,2);
+const bytes=arrayView(word),snapshot=attributeStamp(word).bytes;
+need(bytes.buffer===backing.buffer&&bytes.byteOffset===2&&bytes.byteLength===4,'wrong shared window');
+need(snapshot.buffer!==backing.buffer&&snapshot.byteOffset===0&&equalCarrierBytes(bytes,snapshot),'wrong independent copy');
+backing[0]=99;need(equalCarrierBytes(bytes,snapshot),'outside view changed equality');
+backing[3]=17;need(bytes[1]===17&&snapshot[1]===4&&!equalCarrierBytes(bytes,snapshot),'in-window mutation not caught');
+backing[3]=4;need(equalCarrierBytes(bytes,snapshot)&&!equalCarrierBytes(bytes,new Uint8Array([3,4,5])),'restore/length equality wrong');
+let refused=false;try{arrayView(new Uint8Array(new SharedArrayBuffer(4)));}catch(e){refused=true;}need(refused,'shared source accepted');
+"""
+    test=subprocess.run(["node","--input-type=module"],input=code.encode(),capture_output=True);assert test.returncode==0,test.stderr.decode()
     for rel in ("browser-authority.mjs","handoff.mjs"):
         r=subprocess.run(["node","--input-type=module","--check"],input=(ROOT/FIXTURE/rel).read_bytes(),capture_output=True);assert r.returncode==0,r.stderr
     orig=(ROOT/ARCHIVE).read_bytes();assert sha(orig)==ARCHIVE_SHA and u16(orig.decode())==MOUNTED_SHA
@@ -514,6 +553,15 @@ def pure_tests():
         q=p[SOURCE_BASE+n]
         assert b"globalThis.process?.env?.NODE_TEST_CONTEXT" in q
         assert b"BrowserFixture" in q
+    original=[-10.1202,8.9011,.2245,.173,2.32338,1.4969999999999999,.963];repaired=PATH_REFERENCE["repairedOwnerRowM"];frame=PATH_REFERENCE["receiverFrame"][:]
+    frame[12]+=original[0]-repaired[0];frame[13]+=original[6]-repaired[6];frame[14]+=original[1]-repaired[1]
+    q={"ok":False,"code":"LOCAL_CANDIDATE_CARRIER_PREPARATION_REFUSED","notice":"Actual fixture owner transforms do not match pinned installed metric station frames.","fixtureOnly":True,"storageWrites":0,**{k:False for k in ("durable","productionMutationAvailable","actualInputVerified","operationQualified","sceneApplied","actualPlacementVerified")}}
+    original_fixture={"phase":"preflight-refused","fatal":None,"raw":"exact mounted fixture","sourceWrites":0,"steps":0,"receiverSettled":True,"receiverState":{"reticle":"parked","focusMm":9,"stageXmm":0,"stageYmm":0},"candidateReceipt":q,"rootEvidence":{"mode":"original-row","ownerMapChanged":False,"originalOwnerRow":original,"candidateOwnerRow":repaired,"sourceFrame":PATH_REFERENCE["sourceFrame"],"receiverFrame":frame},"sourceCounts":{"sourcePayload":7,"bodyCount":7,"sameMeshRefs":True,"carrierUuid":None,"supportUuid":None,"attachedToReceiver":False},"binding":{"leaseObservedActive":True,"seedWrites":1,"removalAttempts":0,"removalWrites":0}}
+    assert original_row_refusal_valid(original_fixture,"exact mounted fixture")
+    for k,v in (("notice","Buffer is not defined"),("notice","Actual fixture owner transforms"),("code","OTHER"),("storageWrites",True),("ok",True)):
+        assert not original_row_refusal_valid({**original_fixture,"candidateReceipt":{**q,k:v}},"exact mounted fixture")
+    assert not original_row_refusal_valid({**original_fixture,"rootEvidence":{**original_fixture["rootEvidence"],"receiverFrame":PATH_REFERENCE["receiverFrame"]}},"exact mounted fixture")
+    assert not original_row_refusal_valid({**original_fixture,"sourceWrites":1},"exact mounted fixture")
     # The independent CDP validator is strict, including duplicate, order,
     # wrong origin/area/key, unexpected writes, stale and incorrect literals.
     origin="http://127.0.0.1:12345"
@@ -718,7 +766,7 @@ def test_browser(args):
                 a=click("prepare-carrier",lambda q:q["phase"] in ("prepared","preflight-refused"),420)
                 if args.mode=="original-row":
                     assert a["phase"]=="preflight-refused" and a["raw"]==mounted and a["sourceWrites"]==0 and a["sourceCounts"]["sourcePayload"]==7
-                    rec["originalRefusal"]=audit(True);assert rec["originalRefusal"]["candidateReceipt"]["ok"] is False
+                    rec["originalRefusal"]=audit(True);save();assert original_row_refusal_valid(rec["originalRefusal"],mounted),"Actual original row must refuse at the exact known owner-transform comparison, not an unrelated runtime error."
                     page.locator("#close-fixture").click(timeout=bounded(30000));closed=wait("actual explicit fixture close",lambda q:q["disposed"] is True,allow_closed=True)
                 else:
                     assert a["phase"]=="prepared" and a["sourceWrites"]==0 and a["raw"]==mounted
