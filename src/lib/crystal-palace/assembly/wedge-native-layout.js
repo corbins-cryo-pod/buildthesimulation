@@ -41,9 +41,9 @@ function inPolygon([x,z],polygon){
   }
   return inside;
 }
-function operatorClearance(ownerPlan,nav,rows,row){
+function operatorClearance(ownerPlan,nav,rows,row,controls=frontControls,requiredTable=null){
   if(typeof nav?.floorAt!=='function')return null;
-  const table=ownerPlan.tables.find(t=>stationOutline(padded(row)).every(p=>inPolygon(p,t.polygon)));
+  const table=ownerPlan.tables.find(t=>(requiredTable===null||t.id===requiredTable)&&stationOutline(padded(row)).every(p=>inPolygon(p,t.polygon)));
   if(!table)return null;
   const c=Math.cos(row[4]),s=Math.sin(row[4]);
   const world=(u,v)=>[row[0]+u*c+v*s,row[1]-u*s+v*c];
@@ -79,7 +79,7 @@ function operatorClearance(ownerPlan,nav,rows,row){
   }
   if(aisleStart===null)return null;
   const reach=[];
-  for(const [u,z] of frontControls){
+  for(const [u,z] of controls){
     let found=null;
     for(let v=edge(u);v<=edge(u)+1.2;v+=.005)if(clear(u,v,.23)){found=v-z;break;}
     if(found===null||found>.60)return null;
@@ -115,6 +115,59 @@ export function nativeWedgePhaseLayout(ownerPlan,nav){
   const result={...teaching,pilotBlocked,revisedFootprints:{...teaching.revisedFootprints,stations},wedgeMount};
   computedPlans.add(result);
   return result;
+}
+// The installed visit is deliberately separate from the Phase III teaching
+// layout. Only its actual 08-02 owner slot is operated; every other row is
+// the live owner row, not a temporary insert. These horizontal centers are
+// from the exact current metric donor (actual source-geometry regression).
+export const INSTALLED_WEDGE_TABLE='custom:25';
+export const INSTALLED_WEDGE_CONTROLS=Object.freeze([
+ ['power',-.26499999,.03950001],['gesture',.20099999,.19000001],['mouseDrag',.217,.215],
+ ['grossDrag',.00000001,.16388868],['rotateDrag',0,.16400001],['mode',-.2406628,.21177201],
+ ['manualZ',.17699999,.21800002],['toolLifter',-.068,.04300001],
+ ['focusLeft',-.063,.08200001],['focusRight',.063,.08200001],['zoomLeft',-.0615,.14100001],['zoomRight',.06154383,.14100001],
+ ['ocularLeft',-.03024,.19580001],['ocularRight',.03024,.19580001],
+ ['loopPlus',-.21298179,.23542909],['loopMinus',-.21509468,.25766679],['searchPlus',-.24239876,.23653616],['searchMinus',-.24477775,.25868512],
+ ['tailPlus',-.18401622,.23487645],['tailMinus',-.18619296,.25668909],
+ ['keyUp',-.18399158,.16766709],['keyDown',-.18401178,.21242767],['keyLeft',-.21117222,.19069444],['keyRight',-.15787166,.1896317],
+ ['keyPlus',-.18404831,.18291232],['keyMinus',-.1842517,.19681842],['keyAdd',-.21329953,.14612011],
+ ['keySave',-.18440536,.14569162],['keyLoad',-.15619823,.14531066],['enter',-.2427584,.16820308],['escape',-.24244412,.14568404],
+ ['stitch',.233,.19000001],['origin',0,.16400001],['LCD',-.184,.04585001]
+].map(Object.freeze));
+const installedPlans=new WeakSet();
+const fullMetric=row=>Array.isArray(row)&&row.length===7&&row.every(Number.isFinite)&&
+  Math.abs(row[2]*2-NATIVE_WEDGE_METRIC[0])<1e-5&&Math.abs(row[3]*2-NATIVE_WEDGE_METRIC[2])<1e-5&&Math.abs(row[5]-row[6]-NATIVE_WEDGE_METRIC[1])<1e-5;
+export function installedOwnerWedgeLayout(ownerPlan,nav,{settling=[],viewBlocked=false}={}){
+  if(installedPlans.has(ownerPlan))return ownerPlan;
+  const stations={...ownerPlan?.revisedFootprints?.stations},row=stations[NATIVE_WEDGE_ID],pilotBlocked=new Set();
+  let reason=null,operator=null;
+  if(settling.length)reason='Installed 08-02 awaits settled owner equipment: '+settling.slice().sort().join(', ')+'.';
+  else if(!ownerPlan||computedPlans.has(ownerPlan)||ownerPlan.wedgeMount||!fullMetric(row)||typeof ownerPlan.supportsOutline!=='function'||!Array.isArray(ownerPlan.tables))
+    reason='Installed 08-02 owner row is unavailable or not a full metric donor. No temporary fallback.';
+  else {
+    const pad=padded(row),table=ownerPlan.tables.find(t=>t.id===INSTALLED_WEDGE_TABLE);
+    if(!table||!stationOutline(pad).every(p=>inPolygon(p,table.polygon))||
+      !supported(ownerPlan,pad)||Math.abs(row[6]-table.row[5])>1e-5)
+      reason='Installed 08-02 full metric footprint and clearance do not fit its approved custom:25 worktop.';
+    else if(!wallClear(nav,pad))reason='Installed 08-02 full metric fixture intersects an installed wall.';
+    else {
+      const obstruction=Object.entries(stations).find(([id,r])=>id!==NATIVE_WEDGE_ID&&overlaps(pad,r));
+      if(obstruction)reason='Installed 08-02 clearance intersects owner station '+obstruction[0]+'.';
+      else{
+        operator=operatorClearance(ownerPlan,nav,stations,row,INSTALLED_WEDGE_CONTROLS.map(([,x,z])=>[x,z]),INSTALLED_WEDGE_TABLE);
+        if(!operator)reason='No verified installed 0.90 m approach and 0.60 m horizontal reach to the source controls.';
+      }
+    }
+  }
+  if(!reason&&viewBlocked)reason='Installed 08-02 operator viewpoint is blocked.';
+  if(reason)pilotBlocked.add(NATIVE_WEDGE_ID);
+  const mount=Object.freeze({kind:'native-phase-iii',placementMode:'installed-owner',stationId:NATIVE_WEDGE_ID,
+    allowed:!reason,reason,row:fullMetric(row)?Object.freeze([...row]):null,clearanceM:clearance,operator});
+  certificates.add(mount);
+  // Do not invent a missing owner row or suppress any nonmember equipment.
+  const result={...ownerPlan,pilotBlocked,revisedFootprints:{...ownerPlan?.revisedFootprints,stations},wedgeMount:mount,
+    installedWedgeOnly:true};
+  installedPlans.add(result);return result;
 }
 export function nativeWedgeView(id,row){
   return id===NATIVE_WEDGE_ID?[0,row[3]+.73,0,.22,.164]:assemblyView(id,row);

@@ -206,15 +206,43 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   strip.mesh.name='Reliability route card';
   targets.push({kind:'card',label:'Phase VI',mesh:strip.mesh});
   targets.push({kind:'card',label:'Route card',mesh:card.mesh});
-  let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null;
+  let reframe=true,lastCard='',landingYaw=0,station,mouseRay=null,pending=null,cardPlacementEpoch=null,cardDrawnEpoch=null;
+  const placementOffer=()=>active&&nativeActive()&&routeKey==='bond'&&station==='08-02'&&!resetGate.pending;
+  const newCardEpoch=()=>{cardPlacementEpoch=Symbol('08-02 route-card placement');cardDrawnEpoch=null;};
+  // A placement card is not a physical instrument claim. Blocked/retired
+  // owner visits can still request an explicit new clearance calculation.
+  function nativeXRPlacementClaim(){
+    return placementOffer()&&view().xr&&visible(card.mesh)&&!reframe&&cardPlacementEpoch!==null&&cardDrawnEpoch===cardPlacementEpoch?cardPlacementEpoch:null;
+  }
+  function placementRegion(t){
+    if(t?.kind!=='card'||t.mesh!==card.mesh||!t.uv)return false;
+    const y=(1-t.uv.y)*card.canvas.height;
+    return t.uv.x>=.67&&y>=66&&y<108;
+  }
+  function placementHit(t){return !!nativeXRPlacementClaim()&&placementRegion(t);}
+  // The discrete target itself carries the exact card epoch even when the
+  // adapter's primary token is an unchanged physical station claim.
+  const placementAction=()=>({type:'wedgePlacement',surface:cardPlacementEpoch,control:plan.installedWedgeOnly?'installed-owner':'temporary'});
   function drawCard(label,text){
-    const k=routeKey+'|'+label+'|'+text;
-    if(k===lastCard)return;lastCard=k;
+    const choice=placementOffer(),mode=choice?(plan.installedWedgeOnly?'installed-owner':'temporary'):'';
+    const k=routeKey+'|'+label+'|'+text+'|'+mode;
+    // The current actual draw/reframe owns admission. An identical cached
+    // texture is already painted with the same label and mode, but only
+    // this current frame may bind that texture to its new placement epoch.
+    const bindDraw=()=>{cardDrawnEpoch=choice&&!reframe&&visible(card.mesh)?cardPlacementEpoch:null;};
+    if(k===lastCard){bindDraw();return;}lastCard=k;
     const c=card.canvas.getContext('2d');
     c.fillStyle='#142d2d';c.fillRect(0,0,1024,168);
     c.fillStyle='#fff5df';c.font='bold 37px Georgia';c.fillText(label,20,43,668);
     c.fillStyle='#ffcc82';c.font='bold 29px Arial';c.fillText('SAVE ↓',698,42);c.fillText('LOG  >',875,42);
-    c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,984);
+    c.fillStyle='#9ff0d2';c.font='600 32px Arial';c.fillText(text,20,87,choice?648:984);
+    if(choice){
+      // Reuse only the right side of the existing caption row. Save/log,
+      // navigation, track strip and the original card geometry stay put.
+      c.fillStyle='#f3dfb4';c.fillRect(686.08,66,337.92,42);
+      c.fillStyle='#242421';c.font='bold 27px Arial';
+      c.fillText(plan.installedWedgeOnly?'Use temporary visit':'Use installed owner',700,94,310);
+    }
     ['‹  BACK','PLAN','NEXT  ›'].forEach((s,i)=>{
       c.fillStyle=i===2?'#ffcc82':'#fff4db';c.fillRect(i*342,108,338,60);
       c.fillStyle='#112b2b';c.font='bold 30px Arial';c.fillText(s,100+i*342,149);
@@ -232,7 +260,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       row.fillStyle=routeKey===id?'#95e0c8':'#324845';row.fillRect(i*width,2,width-4,62);
       row.fillStyle=routeKey===id?'#112b2b':'#fffae6';row.fillText(text,i*width+width/2,44,width-12);
     });
-    strip.canvas.refresh();card.canvas.refresh();
+    strip.canvas.refresh();card.canvas.refresh();bindDraw();
   }
   const pads=new Map();
   function pulse(key,strength=.27){
@@ -409,6 +437,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(nativeActive()&&nativeWedge.occupied(nativeKey(key))&&kind!=='native-control'&&kind!=='card'){tell('Cancel the unfinished wedge input before changing objects.');return true;}
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
+      // The new caption target must pass the raw XR source/success and
+      // current-claim gate. Do not allow generic slot events or grips to
+      // trigger the placement command after a rejected or stale select.
+      if(placementOffer()&&view().xr&&placementRegion(t)){tell('Use the validated XR trigger or pinch to choose the metric placement.');return true;}
       const y=(1-t.uv.y)*card.canvas.height;
       if(mesh===strip.mesh)command(tests[Math.min(tests.length-1,Math.floor(t.uv.x*tests.length))][1]);
       else if(y>=302)command(tracks[12+Math.min(3,Math.floor(t.uv.x*4))][1]);
@@ -481,11 +513,13 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     // A remote obstruction must not dislodge a part held by either hand on
     // entry to another work aisle. A changed physical layout cancels gestures.
     if(plan&&!travel&&mapped.pilotBlocked.size)cancel();
-    plan=mapped;
+    plan=mapped;newCardEpoch();
     if(nativeWedge&&!nativeActive())nativeWedge.leave();
     for(const [id,g] of Object.entries(stations)){
       if(instruments.enabled&&!instruments.enabled(id)){cover(id,false);g.visible=false;continue;}
-      const [x,z,,,angle,,y]=plan.revisedFootprints.stations[id];
+      const row=plan.revisedFootprints.stations[id];
+      if(!row){cover(id,false);g.visible=false;continue;}
+      const [x,z,,,angle,,y]=row;
       g.position.set(x,y,z);g.rotation.y=angle;
       if(id==='08-02'&&nativeActive())continue;
       cover(id,!plan.pilotBlocked.has(id));
@@ -507,8 +541,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(!active||mapped!==plan||instruments.remount)mount(mapped,true);
     active=layer.visible=true;
     controls.clear();pending=null;
-    station=stop.station;visited.add(station);landingYaw=stop.yaw;reframe=true;
-    if(nativeActive())nativeWedge.setOperational(station==='08-02');
+    station=stop.station;visited.add(station);landingYaw=stop.yaw;reframe=true;newCardEpoch();
+    if(nativeActive())nativeWedge.setOperational(station==='08-02'&&!plan.pilotBlocked.has('08-02'));
     for(const [k,h] of holds)if(isPlug(h.id)){
       const from=instruments.tether?.(h.id)??'16-13';
       const short=from!=='16-13'&&from!=='09-03'&&from!=='09-04';
@@ -519,7 +553,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     resetGate.invalidate();
     if(!active)return;
     showingHousing=false;
-    cancel();save();active=layer.visible=false;
+    cancel();save();active=layer.visible=false;cardPlacementEpoch=cardDrawnEpoch=null;
     if(nativeActive())nativeWedge.leave();
     for(const id of stationIds)cover(id,false);
     pads.clear();mouseRay=null;
@@ -613,7 +647,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       return {id,task,controls,screens};
     }
     return {read,view(on){
-      if(id==='08-02'&&nativeActive()){tell('The installed owner pose has unresolved neighboring clearance. Use the supported metric station.');return false;}
+      if(id==='08-02'&&nativeActive()){
+        tell(plan.installedWedgeOnly?'This is the installed owner instrument. Its physical controls are already in the scene.':'Use the explicitly temporary supported metric station; installed owner visit is separate.');
+        return false;
+      }
       if(on&&(!current()||holds.size||controls.size))return false;
       if(!on&&(!showingHousing||id!==station||route!==routeKey))return false;
       if(!showHousing(id,on))return false;
@@ -623,7 +660,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   function update(dt,visibleNow,controllers,overlay,label,msg,mapped){
     if(plan!==mapped)mount(mapped);
-    if(nativeActive())nativeWedge.setOperational(visibleNow&&!overlay&&!resetGate.pending&&station==='08-02');
+    if(nativeActive())nativeWedge.setOperational(visibleNow&&!overlay&&!resetGate.pending&&station==='08-02'&&!plan.pilotBlocked.has('08-02'));
     layer.visible=visibleNow;
     for(const m of markers)m.visible=false;
     if(resetGate.pending){
@@ -631,7 +668,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(visibleNow&&card.mesh.visible)drawCard(label,text);
       return text;
     }
-    if(!visibleNow){if(holds.size||controls.size||blocked.size)cancel();reframe=true;return '';}
+    if(!visibleNow){if(holds.size||controls.size||blocked.size)cancel();reframe=true;cardPlacementEpoch=cardDrawnEpoch=null;return '';}
     const {eye,xr}=view();
     let hover=null;
     for(const [id,g] of Object.entries(stations))
@@ -642,12 +679,14 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       const rack=stations[instruments.tether?.(h.id)??'16-13'];
       if(!rack.visible||eye.distanceToSquared(rack.position)>5.76)release(k,null,true);
     }
+    const cardWasVisible=card.mesh.visible;
     card.mesh.visible=!!xr&&!overlay;
+    if(cardWasVisible!==card.mesh.visible)newCardEpoch();
     if(!xr)reframe=true;
     if(card.mesh.visible&&(reframe||eye.distanceToSquared(card.mesh.position)>2.25)){
       const yaw=reframe?landingYaw:Math.atan2(-view().direction.x,-view().direction.z);
       card.mesh.position.set(eye.x-.74*Math.sin(yaw),Math.max(1.61,eye.y+.24),eye.z-.74*Math.cos(yaw));
-      card.mesh.lookAt(eye);reframe=false;
+      card.mesh.lookAt(eye);reframe=false;newCardEpoch();
     }
     const track=(k,ray,line,index)=>{
       const target=overlay?null:pick(k,ray);
@@ -750,14 +789,45 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     nativeRelease(key,lost=false){return nativeActive()&&nativeWedge.release(nativeKey(key),lost);},
     nativeInputHeld(key){return nativeActive()&&nativeWedge.inputHeld(nativeKey(key));},
     cancelNative(key=null){return nativeActive()&&nativeWedge.cancel(nativeKey(key));},
-    nativeXREligible(){return nativeActive()&&active&&station==='08-02'&&!resetGate.pending;},
-    nativeXRTarget(controller,ray){const hit=nativeActive()&&pick(controller,ray);return hit?.kind==='native-control'?hit.action:null;},
-    nativeXRPress(owner,controller,ray){const hit=nativeActive()&&pick(controller,ray);return hit?.kind==='native-control'&&nativeWedge.press(owner,ray,nativeOccluders());},
+    nativeXREligible(){return nativeActive()&&active&&station==='08-02'&&!resetGate.pending&&!plan.pilotBlocked.has('08-02')&&nativeWedge.xrClaim(true)!==null;},
+    nativeXRClaim(){return nativeActive()?nativeWedge.xrClaim():null;},
+    nativeXRPlacementClaim,
+    nativeXRTarget(controller,ray){
+      const hit=nativeActive()&&pick(controller,ray);
+      if(placementHit(hit))return placementAction();
+      // A card-only claim may never turn a native machine control into an
+      // admitted target. The real metric rig must still own this claim.
+      return hit?.kind==='native-control'&&nativeWedge.xrClaim(true)!==null?hit.action:null;
+    },
+    nativeXRPress(owner,controller,ray,admitted,allowPlacement){
+      const hit=nativeActive()&&pick(controller,ray);
+      if(admitted?.target?.type==='wedgePlacement'){
+        // This second pick must resolve the same *originally admitted*
+        // card epoch and mode, not merely whichever card is present now.
+        // An old card input may never become a native machine action.
+        const original=admitted.target,claim=()=>nativeWedge.xrClaim()??nativeXRPlacementClaim();
+        if(!Object.isFrozen(admitted)||!Object.isFrozen(original)||!placementHit(hit)||
+          nativeXRPlacementClaim()!==original.surface||placementAction().control!==original.control||claim()!==admitted.claim)return false;
+        const frame=card.mesh.matrixWorld.clone();
+        // Recheck the original raw session/source/frame and real route and
+        // graphics after hit resolution. Direct calls without that permit
+        // never dispatch placement, even with a valid controller token.
+        if(typeof allowPlacement!=='function'||!allowPlacement(admitted))return false;
+        card.mesh.updateWorldMatrix(true,false);
+        if(nativeXRPlacementClaim()!==original.surface||placementAction().control!==original.control||
+          claim()!==admitted.claim||!frame.equals(card.mesh.matrixWorld)||
+          typeof owner!=='symbol'||!controller?.visible||!controller.userData?.nativeWedgeManaged||controller.userData.nativeWedgeOwner!==owner)return false;
+        command('wedgePlacement');return true;
+      }
+      if(placementHit(hit))return false; // no implicit card admission
+      return hit?.kind==='native-control'&&nativeWedge.xrClaim(true)!==null&&nativeWedge.press(owner,ray,nativeOccluders());
+    },
     nativeXRMove(owner,ray){return nativeActive()&&nativeWedge.move(owner,ray);},
     nativeXRRelease(owner,lost=false){return nativeActive()&&nativeWedge.release(owner,lost);},
     nativeXRCancel(owner=null){return nativeActive()&&nativeWedge.cancel(owner);},
     nativeXROccupied(owner){return nativeActive()&&nativeWedge.occupied(owner);},
     nativeXRPrompt(){return !!(nativeActive()&&nativeWedge.report()?.program?.screen?.dialog);},
+    invalidateNativeWedgePlacement(){return nativeActive()&&nativeWedge.invalidateInstalledPlacement();},
     nativeWedgeReport(){return nativeActive()?nativeWedge.report():null;},
     nativeWedgeExportFile(kind='custody'){return nativeActive()?nativeWedge.exportFile(kind):null;},
     nativeWedgeMode(mode){return nativeActive()?nativeWedge.switchMode(mode):{ok:false,message:'Metric route not active.'};},

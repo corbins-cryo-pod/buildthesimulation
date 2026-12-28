@@ -38,6 +38,10 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     const old=token;token=null;handle=null;operating=false;seq++;
     if(old!==null)getDetail()?.releaseNative(ID,old);
   }
+  function invalidateInstalledPlacement(){
+    if(current?.placementMode!=='installed-owner')return false;
+    clearMount();cover(ID,true);say('Installed owner placement changed; input parked. Await settled clearance.');return true;
+  }
   function leave(){
     if(!current&&token===null)return;
     clearMount();current=null;context=null;mode=null;suspended=false;cover(ID,false);
@@ -78,6 +82,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     // This is called after the actual route/overlay/input eligibility and
     // LOD visibility have been resolved, not in the streaming update loop.
     // A hidden/away Manual Z demand cannot auto-contact for one more frame.
+    if(current?.placementMode==='installed-owner'&&handle&&handle.owner!==token){
+      invalidateInstalledPlacement();return;
+    }
     if(suspended||!handle?.anchor.visible)return;
     if(!operating){
       // Already canceled. Let a visible parked mechanism finish retracting,
@@ -153,6 +160,16 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function cancelUntracked(keys){
     const owner=handle?.holding??handle?.cycleOwner;
     if(owner!=null&&!keys.has(owner))handle.cancel(owner,'Tracked input no longer present. No additional bond committed.');
+  }
+  // Native source tokens may outlive a queued XR edge. Bind acquisition
+  // to the exact currently mounted station claim, not a surface name or
+  // controller slot. The actual installed frame preflight can retire it.
+  function xrClaim(requireOperational=false){
+    const bound=handle,claim=token;
+    if(!bound||claim===null||bound.owner!==claim||
+       requireOperational&&(!operating||!bound.anchor.visible))return null;
+    if(!bound.poseWitness()||handle!==bound||token!==claim||bound.owner!==claim)return null;
+    return claim;
   }
   function occupied(key){return !!handle&&(handle.holding===key||handle.cycleOwner===key);}
   function inputHeld(key){return !!handle&&handle.holding===key;}
@@ -236,13 +253,14 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     opticalDial('wedge-scope-yaw','Microscope yaw (virtual degree)','yawDeg');
     button('wedge-illumination','Toggle virtual area light',()=>setup({type:'areaLight'}));
     button('wedge-scope-inspect','Inspect objective geometry (no optical image)',()=>setup({type:'scopeView'}));
-    return {id:ID,task:task+' · '+fmt(mode)+' · installed pose has unresolved neighbor clearance',controls,screens:[]};
+    return {id:ID,task:task+' · '+fmt(mode)+(current?.placementMode==='installed-owner'?' · installed owner '+current.operator.tableId:' · explicit temporary metric visit'),controls,screens:[]};
   }
   function report(){
     if(!handle||!current)return null;
+    if(current.placementMode==='installed-owner'&&(!handle.poseWitness()||!handle))return null;
     const state=handle.report(),program=handle.programStatus?.()??null;
     return {schema:'bts.palace-native-wedge-custody.v1',stationId:ID,stationKey:handle.anchor.userData.stationKey,
-      modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row]},
+      modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row],...(current.placementMode==='installed-owner'?{mode:'installed-owner',tableId:current.operator.tableId}: {})},
       mode,isolatedFromPhaseIII:mode==='coupon',...(mode==='coupon'?(state?.recoveryBlocked?{recovery:state}:{couponSession:state}):{dryWitness:state}),
       accessories:handle.accessories?.()??null,program,
       evidence:state?.recoveryBlocked?'Previous raw save retained. No saved workpiece or accepted state is loaded.':
@@ -371,7 +389,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {controls:result,dragTargets,opticalDragTargets,worldRays,sourceTagView:sourceTagView(camera,eye,occluders),
       custody:report(),pose,ready:!!handle.anchor.visible};
   }
-  return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
-    get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
+  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
+    get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle&&handle.owner===token;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
     get mode(){return mode;},get notice(){return handle?.notice??notice;}};
 }

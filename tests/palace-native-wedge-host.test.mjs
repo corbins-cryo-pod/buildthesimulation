@@ -14,8 +14,8 @@ import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js
 import {pilotLayout} from '../src/lib/crystal-palace/pilot/layout.js';
 import {foundryLayout,supported,overlaps} from '../src/lib/crystal-palace/foundry/layout.js';
 import {assemblyLayout} from '../src/lib/crystal-palace/assembly/layout.js';
-import {nativeWedgePhaseLayout,metricWedgeRow} from '../src/lib/crystal-palace/assembly/wedge-native-layout.js';
-import {createRoutes,routePlan} from '../src/lib/crystal-palace/culture/routes.js';
+import {nativeWedgePhaseLayout,metricWedgeRow,installedOwnerWedgeLayout,isNativeWedgeMount,INSTALLED_WEDGE_CONTROLS} from '../src/lib/crystal-palace/assembly/wedge-native-layout.js';
+import {createRoutes,routePlan,installedWedgeStop,installedBondMap,drawRouteMap,pickMapStop} from '../src/lib/crystal-palace/culture/routes.js';
 import {createPalacePhysics} from '../src/lib/crystal-palace/palace-physics.js';
 import {getEquipmentMass} from '../src/lib/crystal-palace/equipment-masses.js';
 import {initAssembly,place,operate,tick} from '../src/lib/crystal-palace/assembly/state.js';
@@ -74,8 +74,15 @@ test('actual current Palace route keeps 198 other station rows, approved layout 
   assert.match(blocked.wedgeMount.reason,/approach/);
   assert.ok(blocked.pilotBlocked.has('08-02'));
   assert.deepEqual(blocked.revisedFootprints.stations['08-03'],native.revisedFootprints.stations['08-03']);
-  assert.ok(overlaps(plan.revisedFootprints.stations['08-02'],plan.revisedFootprints.stations['08-01']),
-    'Report the approved installed envelope conflict rather than silently relocating it');
+  const historical=structuredClone(approved);
+  Object.assign(historical.tables.find(r=>r.source==='08-02'),{x:9.256,z:1.8057,yaw:-1.3713});
+  const historicalPlan=createApprovedPalaceLayout(room,layout,[...views,cupView,handlingView],historical);
+  assert.ok(overlaps(historicalPlan.revisedFootprints.stations['08-02'],historicalPlan.revisedFootprints.stations['08-01']),
+    'Retain the original approved installed envelope conflict as a historical regression');
+  assert.ok(!overlaps(plan.revisedFootprints.stations['08-02'],plan.revisedFootprints.stations['08-01']),
+    'The separately reviewed explicit default correction clears the prior overlap');
+  assert.deepEqual(plan.tables,historicalPlan.tables);
+  assert.deepEqual(Object.keys(plan.revisedFootprints.stations).filter(id=>JSON.stringify(plan.revisedFootprints.stations[id])!==JSON.stringify(historicalPlan.revisedFootprints.stations[id])),['08-02']);
   assert.equal(teaching.revisedFootprints.stations['08-02'][3],.24);
   // Clear 0.9m × 0.9m approach in the installed and transient phase collision
   // maps. Horizontal reach at legal body centers, not a headset claim.
@@ -310,7 +317,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,0);
 });
 
-async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()=>true){
+async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()=>true,profile=null,observe=null){
   const html=await readFile(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async url=>{
@@ -318,10 +325,14 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
     throw Error('unexpected extra asset '+url);
   };
   t.after(()=>globalThis.fetch=originalFetch);
-  const noop=()=>{},ctx=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>({addColorStop:noop}):p==='measureText'?s=>({width:s.length*10}):noop});
-  const element=()=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:noop,setAttribute:noop});
+  const noop=()=>{},ctx=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>({addColorStop:noop}):p==='measureText'?s=>({width:s.length*10}):
+    p==='fillText'&&observe?.drawText?(...args)=>observe.drawText.push(args):noop});
+  const element=tag=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:noop,setAttribute:noop,
+    ...(tag==='a'&&observe?.downloads?{click(){observe.downloads.push(this.download);URL.revokeObjectURL(this.href);throw Error('Node fixture does not perform a browser download');}}:{})});
   const storage=memory(),locks=editorLocks();
-  for(const [name,value] of Object.entries({document:{createElement:element},localStorage:storage})){
+  const loc=profile?{href:'https://example.test/simulations/crystal-palace/?route=bond&stop=4&wedgePlacement='+profile}:null;
+  const globals={document:{createElement:element},localStorage:storage,...(loc?{location:loc,history:{state:null,replaceState(_s,_t,url){loc.href=String(url);}}}:{})};
+  for(const [name,value] of Object.entries(globals)){
     const old=Object.getOwnPropertyDescriptor(globalThis,name);
     Object.defineProperty(globalThis,name,{value,configurable:true});
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name]);
@@ -333,8 +344,14 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   const frame=new T.Group();const installed=plan.revisedFootprints.stations['08-02'];
   frame.matrixAutoUpdate=false;frame.matrix.makeRotationY(installed[4]).setPosition(installed[0],installed[6],installed[1]);
   frame.userData={equipmentLabel:'08-02',equipmentBasis:new T.Matrix4().toArray(),equipmentLocalBounds:[-.34,0,-.35,.34,.53,.35]};
+  if(profile==='installed'){
+    const bytes=await readFile(new URL('../public/models/crystal-palace-vr/machines-grab.glb',import.meta.url)),glb=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+    const source=glb.nodes.find(n=>n.extras?.equipmentId==='08-02').extras;
+    frame.userData=structuredClone(source);
+    const [x,y,z,a]=plan.defaultPoses['08-02'];frame.matrix.makeRotationY(a).setPosition(x,y,z);
+  }
   scene.add(frame);
-  let time=0,feet,note='',xr=false;
+  let time=0,feet=roomNav.spawn??{x:0,y:0,z:0,yaw:0},note='',xr=false,eyeHeight=1.64;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
     nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
@@ -343,13 +360,13 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
   const room=createCultureRoom({scene,plan,nav:roomNav,layout,stage,canvas:element(),cover,nativeWedge:manager,
     announce:s=>note=s,disposeModel:noop,onRoute:noop,archiveRun,
-    go(p){feet=p;camera.position.set(p.x,1.64,p.z);camera.rotation.set(Math.atan2(p.aimHeight-1.64,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();},
+    go(p){feet=p;camera.position.set(p.x,eyeHeight,p.z);camera.rotation.set(Math.atan2(p.aimHeight-eyeHeight,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();},
     view:()=>({xr,feet,eye:camera.position,yaw:feet.yaw,direction:camera.getWorldDirection(new T.Vector3())})});
   t.after(()=>{room.dispose();detail.dispose();});
   function step(n=1){for(let i=0;i<n;i++){time+=33;detail.update(time,camera.position,true);room.update(.033,true,[]);scene.updateMatrixWorld(true);}}
   async function ready(){for(let i=0;i<250;i++){step();if(manager.ready&&room.nativeWedgeAudit(camera)?.ready)return;await new Promise(r=>setTimeout(r,10));}assert.fail('Native stop did not mount: '+note);}
-  return {room,detail,scene,manager,camera,storage,locks,proxy,step,ready,noop,
-    setXR(value){xr=value;},advanceClock(ms){time+=ms;}};
+  return {room,detail,scene,manager,camera,storage,locks,proxy,step,ready,noop,frame,covered,note:()=>note,
+    setXR(value){xr=value;},setEyeHeight(value){eyeHeight=value;},advanceClock(ms){time+=ms;}};
 }
 test('actual CultureRoom/workbench stop4 uses native seat, selected dry receipt and isolated comparator on route travel',async t=>{
   const actual=packageAtWedge(0,createBench());actual.route='bond';
@@ -1635,6 +1652,139 @@ test('native actual-context preflight before a settled second release retains fi
   room.end();
 });
 
+test('installed owner certificate uses custom:25 actual rows and preserves every existing route bookmark',()=>{
+  const installed=installedOwnerWedgeLayout(plan,nav),c=installed.wedgeMount;
+  assert.ok(isNativeWedgeMount(c));assert.equal(c.placementMode,'installed-owner');assert.equal(c.operator.tableId,'custom:25');
+  assert.equal(c.operator.reachHorizontalM.length,INSTALLED_WEDGE_CONTROLS.length);
+  assert.ok(c.operator.worstReachHorizontalM<.60);
+  assert.deepEqual(installed.revisedFootprints.stations,plan.revisedFootprints.stations);
+  const prior=routes.find(r=>r.id==='bond').stops[3],proposed=installedWedgeStop(installed,nav,prior);
+  assert.equal(proposed.blocked,false);assert.equal(proposed.station,'08-02');assert.notEqual(proposed.x,prior.x);
+  close(proposed.x,9.131557920712657);close(proposed.z,3.094035130576418);
+  assert.deepEqual(nativeWedgePhaseLayout(plan,nav).wedgeMount,placement);
+  assert.equal(isNativeWedgeMount(JSON.parse(JSON.stringify(c))),false);
+  const old=structuredClone(approved);Object.assign(old.tables.find(r=>r.source==='08-02'),{x:9.256,z:1.8057,yaw:-1.3713});
+  const oldPlan=createApprovedPalaceLayout(room,layout,[...views,cupView,handlingView],old),oldNav=navigationFromData(layout,oldPlan.sourceFootprints,oldPlan,oldPlan.revisedFootprints.stations);
+  const changed=Object.keys(oldPlan.revisedFootprints.stations).filter(id=>JSON.stringify(oldPlan.revisedFootprints.stations[id])!==JSON.stringify(plan.revisedFootprints.stations[id]));
+  assert.deepEqual(changed,['08-02']);assert.deepEqual(oldPlan.tables,plan.tables);
+  for(const build of [assemblyLayout,nativeWedgePhaseLayout]){
+    const before=build(oldPlan,oldNav),after=build(plan,nav);
+    assert.deepEqual(after.revisedFootprints.stations,before.revisedFootprints.stations);
+    const oldRoutes=createRoutes(pilotLayout(oldPlan),oldNav,foundryLayout(oldPlan),before);
+    const newRoutes=createRoutes(pilotLayout(plan),nav,foundryLayout(plan),after);
+    assert.deepEqual(newRoutes.filter(r=>['package','bond','bench'].includes(r.id)),oldRoutes.filter(r=>['package','bond','bench'].includes(r.id)));
+    const v=newRoutes.find(r=>r.id==='bench').stops.at(-1);
+    close(v.x,9.269668000660378);close(v.z,3.1217621904678485);assert.ok(!v.blocked);
+  }
+  const blocked=installedOwnerWedgeLayout(oldPlan,oldNav);assert.equal(blocked.wedgeMount.allowed,false);assert.match(blocked.wedgeMount.reason,/08-01/);
+  assert.equal(installedWedgeStop(blocked,oldNav,prior).blocked,true);
+  const bond=routes.find(r=>r.id==='bond'),temp=nativeWedgePhaseLayout(plan,nav);
+  const mapRoute=(cert,stop)=>installedBondMap({...bond,stops:bond.stops.map(p=>p.station==='08-02'?stop:p)},temp,cert);
+  const annotated=mapRoute(installed,proposed);
+  assert.deepEqual(annotated.stops[3].mapCenter,c.row.slice(0,2));
+  for(const p of annotated.stops.filter(p=>p.station!=='08-02'))assert.deepEqual(p.mapCenter,temp.revisedFootprints.stations[p.station].slice(0,2));
+  const unknown=installedOwnerWedgeLayout({...plan,revisedFootprints:{...plan.revisedFootprints,stations:{...plan.revisedFootprints.stations,'08-02':undefined}}},nav);
+
+  assert.equal(unknown.wedgeMount.allowed,false);assert.equal(unknown.wedgeMount.row,null);
+  const mapLabels=[],painting=new Proxy({fillText:(s,x,y)=>mapLabels.push({s,x,y})},{get:(o,k)=>o[k]??(()=>{})}),canvas={getContext:()=>painting};
+  const noOwner=mapRoute(unknown,installedWedgeStop(unknown,nav,prior));
+  assert.equal(noOwner.stops[3].mapCenter,null);assert.ok(noOwner.stops[3].blocked);
+  assert.ok(drawRouteMap(canvas,{plan,route:annotated,index:3,feet:proposed,layout}));
+  assert.ok(mapLabels.some(l=>l.s==='Stop 4 installed; other stops temporary'));
+  assert.ok(mapLabels.some(l=>l.s==='4'&&l.x<580));mapLabels.length=0;
+  assert.ok(drawRouteMap(canvas,{plan:unknown,route:noOwner,index:3,feet:proposed,layout}));
+  assert.ok(!mapLabels.some(l=>l.s==='4'&&l.x<580),'Unknown installed owner has no fake map location');
+  const blockedLegend=mapLabels.find(l=>l.s===noOwner.stops[3].label);
+  assert.equal(pickMapStop(canvas,{x:blockedLegend.x/canvas.width,y:1-blockedLegend.y/canvas.height}),3);
+
+  const obstructedApproach=installedOwnerWedgeLayout(plan,nav,{viewBlocked:true});
+  assert.equal(isNativeWedgeMount(obstructedApproach.wedgeMount),false);
+  assert.match(obstructedApproach.wedgeMount.reason,/viewpoint is blocked/);
+  const moving=installedOwnerWedgeLayout(plan,nav,{settling:['08-01']});
+  assert.equal(moving.wedgeMount.allowed,false);assert.match(moving.wedgeMount.reason,/awaits settled/);
+});
+test('explicit installed Bond4 uses real GLB owner frame only, physical dry custody, and safe travel/obstruction',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  const f=await routeFixture(t,actual,nav,undefined,()=>true,'installed'),{room,detail,scene,manager,camera,storage,locks,step,ready,frame,covered}=f;
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner,a=room.nativeWedgeAudit(camera);
+  assert.equal(a.custody.placement.mode,'installed-owner');assert.equal(a.custody.placement.tableId,'custom:25');
+  assert.deepEqual(a.custody.placement.row,plan.revisedFootprints.stations['08-02']);assert.equal(a.custody.mode,'phase-dry');
+  assert.deepEqual([...covered].filter(id=>id!=='08-02'),[],'Nonmember owner instruments remain uncovered');
+  const expected=new T.Vector3(...[plan.revisedFootprints.stations['08-02'][0],.9,plan.revisedFootprints.stations['08-02'][1]]);
+  const b=h.anchor.getWorldPosition(new T.Vector3());close(b.x,expected.x,.0001);close(b.y,expected.y,.0001);close(b.z,expected.z,.0001);
+  const original=JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly);
+  const ptr={pointerId:1,clientX:100,clientY:100};
+  const p=a.controls.power,ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);
+  assert.ok(room.pointer('down',ptr,ray));room.pointer('up',ptr,ray);step(2);
+  // Actual frame moves asynchronously before a certified new owner row.
+  const [x,y,z,yaw]=plan.defaultPoses['08-02'],delta=new T.Matrix4().makeRotationY(yaw).setPosition(x+.02,y,z);
+  frame.matrix.copy(delta);frame.updateMatrixWorld(true);room.moveStation('08-02',delta,'begin');
+  assert.equal(h.owner,null);assert.equal(room.nativeWedgeAudit(camera),null);
+  step(3);assert.equal(manager.ready,false);assert.match(manager.notice,/settled/);
+  const home=new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z);
+  frame.matrix.copy(home);frame.updateMatrixWorld(true);room.moveStation('08-02',home,'release');
+  await ready();assert.notEqual(h.owner,owner);assert.equal(manager.report().placement.mode,'installed-owner');
+  // Block with the actual original neighboring station placed into owner bay.
+  const neighbor=plan.sourceFootprints.stations['08-01'],row=plan.revisedFootprints.stations['08-02'];
+  const obstruction=new T.Matrix4().makeTranslation(row[0]-neighbor[0],row[6]-neighbor[6],row[1]-neighbor[1]);
+  room.moveStation('08-01',obstruction,'release');step(5);
+  assert.equal(manager.ready,false);assert.equal(room.nativeWedgeAudit(camera),null);assert.match(manager.notice,/08-01/);
+  assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').filter(x=>x.visible).length,0);
+  assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),original);
+  // Explicit alternate choice only, then restore original installed request.
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,undefined);
+  assert.deepEqual(manager.report().placement.row,metricWedgeRow);
+  room.command('wedgePlacement');step(3);assert.equal(manager.ready,false);assert.equal(room.nativeWedgeAudit(camera),null);
+  const [nx,ny,nz,na]=plan.defaultPoses['08-01'];room.moveStation('08-01',new T.Matrix4().makeRotationY(na).setPosition(nx,ny,nz),'release');
+  room.start('bond',3);await ready();assert.equal(manager.report().placement.mode,'installed-owner');
+  room.command('next');step(3);
+  assert.equal(room.nativeWedgeAudit(camera),null,'Other route stop does not present installed wedge as operating');
+  room.command('back');await ready();assert.equal(manager.report().placement.mode,'installed-owner');
+  room.save();assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),original);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),null);
+  room.end();
+});
+
+test('installed coupon accepts its actual two-contact geometry once and an unannounced frame mismatch withdraws editor before another write',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const f=await routeFixture(t,actual,nav,undefined,()=>true,'installed'),{room,detail,manager,scene,storage,locks,ready,advanceClock,frame,step}=f;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const actualRay=key=>{
+    const p=room.nativeWedgeAudit(f.camera).controls[key];assert.ok(p,key+' actual installed control ray');
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),f.camera);return ray;
+  };
+  assert.ok(h.press(owner,'mouse',actualRay('power')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  const semi=actualRay('semi');
+  assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);
+  assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+  const accepted=storage.getItem(key),result=JSON.parse(accepted);
+  assert.equal(result.revision,1);assert.equal(result.operations.length,1);
+  assert.equal(manager.report().placement.mode,'installed-owner');
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,undefined);
+  assert.equal(storage.getItem(key),accepted);
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,'installed-owner');
+  const current=detail.get('08-02'),token=current.owner;
+  // Alter the actual source transform without first running a room callback.
+  // A control on that stale certificate must fail, release and disappear.
+  frame.matrix.elements[12]+=.015;frame.updateMatrixWorld(true);
+  assert.equal(current.action(token,{type:'aim',index:0}).ok,false);
+  assert.equal(current.owner,null);assert.equal(current.anchor.visible,false);
+  manager.refresh();assert.equal(manager.ready,false);assert.equal(room.nativeWedgeAudit(f.camera),null);
+  assert.equal(storage.getItem(key),accepted);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+  frame.matrix.elements[12]-=.015;frame.updateMatrixWorld(true);step(2);
+  assert.equal(manager.ready,false,'No silent automatic remount after stale frame');
+  room.start('bond',3);step(2);assert.equal(manager.ready,false,'Plain revisit does not retry a retired claim');
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,undefined);
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,'installed-owner');
+  assert.equal(storage.getItem(key),accepted);room.end();
+});
+
 
 test('native XR raw source generation, successful select and end-only cancellation on actual metric rig (synthetic XR frames)',async t=>{
   const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
@@ -1648,7 +1798,7 @@ test('native XR raw source generation, successful select and end-only cancellati
   const frame={session,getPose(space,reference){assert.equal(reference,ref);const matrix=poses.get(space);return matrix?{transform:{matrix}}:null;}};
   let graphic=true,routeActive=true,current=session;
   const adapter=createNativeWedgeXRInput({T,session,currentSession:()=>current,referenceSpace:()=>ref,rig,
-    resolveSource:source=>[item,right].find(x=>x.source===source),eligible:()=>routeActive,graphics:()=>graphic,
+    resolveSource:source=>[item,right].find(x=>x.source===source),eligible:()=>routeActive,graphics:()=>graphic,claim:()=>room.nativeXRClaim(),
     probe:(controller,ray)=>room.nativeXRTarget(controller,ray),press:(key,controller,ray)=>room.nativeXRPress(key,controller,ray),
     move:(key,ray)=>room.nativeXRMove(key,ray),release:(key,lost)=>room.nativeXRRelease(key,lost),
     cancel:key=>room.nativeXRCancel(key),occupied:key=>room.nativeXROccupied(key),prompt:()=>room.nativeXRPrompt()});
@@ -1778,4 +1928,380 @@ test('native XR raw source generation, successful select and end-only cancellati
   assert.equal(edge('selectstart',hand,handFrame),false);assert.equal(raw(),accepted);
   right.source=c;session.inputSources=[b,c];aim(c,'power','Power_Rocker');assert.ok(edge('selectstart',c));graphic=false;assert.ok(edge('select',c));assert.equal(raw(),accepted);graphic=true;
   adapter.close();setXR(false);room.end();
+});
+
+test('deferred XR select must not cross installed/temporary native station claims (synthetic XR frames, actual geometry)',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,storage,ready,step,setXR,frame:ownerFrame}=await routeFixture(t,actual,nav,undefined,()=>true,'installed');
+  room.start('bond',3);await ready();
+  const original=detail.get('08-02'),firstClaim=original.owner,key=sessionApi.STORAGE_KEY;
+  const source={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right'},controller=new T.Group(),rig=new T.Group();
+  const peer={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'left'},peerController=new T.Group();
+  controller.visible=peerController.visible=true;controller.userData.nativeWedgeManaged=peerController.userData.nativeWedgeManaged=true;
+  const item={source,controller},other={source:peer,controller:peerController},session={visibilityState:'visible',inputSources:[source,peer]},reference={};
+  const poses=new Map();let retireDuringProbe=false,probeCalls=0;
+  const frame={session,getPose(space,ref){assert.equal(ref,reference);const pose=poses.get(space);return pose?{transform:{matrix:pose}}:null;}};
+  const adapter=createNativeWedgeXRInput({T,session,currentSession:()=>session,referenceSpace:()=>reference,rig,
+    resolveSource:s=>[item,other].find(x=>x.source===s),eligible:()=>room.nativeXREligible(),graphics:()=>true,claim:()=>room.nativeXRClaim(),
+    probe:(k,ray)=>{
+      probeCalls++;const target=room.nativeXRTarget(k,ray);
+      if(retireDuringProbe){
+        assert.ok(target,'The actual native control was found before the owner-frame change');
+        retireDuringProbe=false;ownerFrame.matrix.elements[12]+=.015;ownerFrame.updateMatrixWorld(true);
+      }
+      return target;
+    },press:(owner,k,ray)=>room.nativeXRPress(owner,k,ray),
+    move:(owner,ray)=>room.nativeXRMove(owner,ray),release:(owner,lost)=>room.nativeXRRelease(owner,lost),
+    cancel:owner=>room.nativeXRCancel(owner),occupied:owner=>room.nativeXROccupied(owner),prompt:()=>room.nativeXRPrompt()});
+  t.after(()=>adapter.close());
+  function aim(name,which=source){
+    const w=room.nativeWedgeAudit(camera).worldRays[name];assert.ok(w,'Actual eligible '+name+' at current physical placement');
+    const o=new T.Vector3(...w.origin),d=new T.Vector3(...w.direction);
+    rayPose(o,d,which);
+  }
+  function rayPose(o,d,which=source){
+    poses.set(which.targetRaySpace,new T.Matrix4().lookAt(o,o.clone().add(d),new T.Vector3(0,1,0)).setPosition(o).toArray());
+  }
+  const event=(type,which=source,eventFrame=frame)=>adapter.event(type,{inputSource:which,frame:eventFrame});
+  const act=(name,which=source)=>{aim(name,which);assert.ok(event('selectstart',which));assert.ok(adapter.consume(which,'selectstart'));assert.ok(event('select',which));assert.ok(event('selectend',which));assert.ok(adapter.consume(which,'selectend'));};
+  setXR(true);aim('power');
+  const before=storage.getItem(key);assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));assert.equal(storage.getItem(key),before);
+  assert.equal(manager.report().placement.mode,'installed-owner');
+  room.command('wedgePlacement');await ready();assert.equal(manager.report().placement.mode,undefined);
+  const next=detail.get('08-02');assert.notEqual(next.owner,firstClaim);assert.equal(storage.getItem(key),before);
+  aim('power');
+  adapter.update(frame); // explicitly retire old claim before the invalid start
+  const wrongSession={...frame,session:{}};
+  assert.ok(event('selectstart',source,wrongSession),'Invalid start cannot reset a retired native gesture');
+  assert.ok(adapter.consume(source,'selectstart'),'Invalid stale start is not a generic slot action');
+  assert.ok(event('select'));assert.ok(event('selectend'));
+  assert.ok(adapter.consume(source,'selectend'),'Stale selectend cannot become a generic Three slot action');
+  assert.equal(storage.getItem(key),before,'A pre-switch delayed select may not actuate the successor station');
+  assert.equal(next.report().setup.power,false);
+  // Fresh acquisition on the same valid claim still actuates the actual key.
+  act('power');assert.equal(next.report().setup.power,true);assert.notEqual(storage.getItem(key),before);
+  // The opposite transition must also revoke a queued ENTER. That old
+  // source is not allowed to cancel or confirm a new claim's real SAVE.
+  aim('enter');assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));
+  room.command('wedgePlacement');await ready();
+  const installed=detail.get('08-02'),installedClaim=installed.owner;
+  assert.equal(manager.report().placement.mode,'installed-owner');assert.notEqual(installedClaim,firstClaim);
+  act('keySave',peer);assert.equal(installed.programStatus().screen.dialog,'save');
+  const promptBytes=storage.getItem(key),bankBefore=installed.programStatus().memory.revision;
+  aim('enter');assert.ok(event('select'));assert.ok(event('selectend'));
+  assert.ok(adapter.consume(source,'selectend'));assert.equal(storage.getItem(key),promptBytes);
+  assert.equal(installed.programStatus().screen.dialog,'save');assert.equal(installed.programStatus().memory.revision,bankBefore);
+  act('enter',peer);assert.equal(installed.programStatus().screen.dialog,null);
+  assert.equal(installed.programStatus().memory.revision,bankBefore+1);
+  // A genuine current-frame start at the actual nonnative route card
+  // after retiring a prior native claim must not be falsely consumed.
+  aim('power');assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));
+  room.command('wedgePlacement');await ready();adapter.update(frame);
+  const card=scene.getObjectByName('Pilot route card');assert.ok(card?.visible);
+  scene.updateMatrixWorld(true);
+  // Original NEXT target at (u=.83, canvas y=138) is unchanged.
+  const end=card.localToWorld(new T.Vector3((.83-.5)*.53,(.5-138/368)*.19,0));
+  const o=camera.getWorldPosition(new T.Vector3()),d=end.clone().sub(o).normalize(),cardRay=new T.Raycaster(o,d,.001,4);
+  assert.equal(room.nativeXRTarget(controller,cardRay),null);rayPose(o,d);
+  const beforeTravel=storage.getItem(key);
+  assert.equal(event('selectstart'),false);assert.equal(adapter.consume(source,'selectstart'),false);
+  assert.ok(room.select(controller,cardRay),'Actual routed nonnative card still handles its original Next hit');
+  step(3);assert.equal(room.nativeWedgeAudit(camera),null);
+  assert.equal(event('selectend'),false);assert.equal(adapter.consume(source,'selectend'),false);
+  assert.equal(storage.getItem(key),beforeTravel);
+  room.command('back');await ready();room.command('wedgePlacement');await ready();
+  const rebound=detail.get('08-02');assert.equal(manager.report().placement.mode,'installed-owner');
+  // Unannounced real owner-frame change before the next room update must
+  // retire the exact active station claim before delayed discrete success.
+  aim('power');assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));const accepted=storage.getItem(key);
+  ownerFrame.matrix.elements[12]+=.015;ownerFrame.updateMatrixWorld(true);
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.equal(storage.getItem(key),accepted);
+  assert.equal(rebound.owner,null);assert.equal(room.nativeWedgeAudit(camera),null);
+  assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeXREligible(),false);
+  // Re-certify only by explicit placement choices. A genuine native ray
+  // which loses the claim inside physical hit resolution must still be
+  // consumed, not handed to the generic Three slot dispatcher.
+  ownerFrame.matrix.elements[12]-=.015;ownerFrame.updateMatrixWorld(true);
+  room.command('wedgePlacement');await ready();room.command('wedgePlacement');await ready();
+  assert.equal(manager.report().placement.mode,'installed-owner');
+  aim('power');retireDuringProbe=true;
+  assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));assert.equal(retireDuringProbe,false);
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(storage.getItem(key),accepted);assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeWedgeAudit(camera),null);
+  // A retired source with NO native claim must still be able to start an
+  // independently valid real route-card gesture. No native probe/press.
+  ownerFrame.matrix.elements[12]-=.015;ownerFrame.updateMatrixWorld(true);
+  room.command('wedgePlacement');await ready();room.command('wedgePlacement');await ready();
+  aim('power');assert.ok(event('selectstart'));assert.ok(adapter.consume(source,'selectstart'));
+  ownerFrame.matrix.elements[12]+=.015;ownerFrame.updateMatrixWorld(true);adapter.update(frame);step(3);
+  assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeXREligible(),false);
+  const blockedCard=scene.getObjectByName('Pilot route card');assert.ok(blockedCard?.visible);
+  scene.updateMatrixWorld(true);
+  const blockedNext=blockedCard.localToWorld(new T.Vector3((.83-.5)*.53,(.5-138/368)*.19,0));
+  const blockedEye=camera.getWorldPosition(new T.Vector3()),blockedDir=blockedNext.clone().sub(blockedEye).normalize();
+  const blockedRay=new T.Raycaster(blockedEye,blockedDir,.001,4);rayPose(blockedEye,blockedDir);
+  const beforeProbe=probeCalls;
+  assert.ok(event('selectstart',source,{...frame,session:{}}));assert.ok(adapter.consume(source,'selectstart'));
+  assert.equal(probeCalls,beforeProbe);
+  assert.equal(event('selectstart'),false);assert.equal(adapter.consume(source,'selectstart'),false);
+  assert.equal(probeCalls,beforeProbe,'No native probe without a claim');
+  assert.ok(room.select(controller,blockedRay),'No-claim actual route card still handles its original Next hit');
+  step(3);assert.equal(room.nativeWedgeAudit(camera),null);
+  assert.equal(event('selectend'),false);assert.equal(adapter.consume(source,'selectend'),false);
+  assert.equal(storage.getItem(key),accepted);
+  adapter.close();setXR(false);room.end();
+});
+
+test('actual in-world Bond4 placement card is a discrete source-owned XR choice, including a blocked owner seat (synthetic XR frames, actual card/rig rays)',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const observed={drawText:[],downloads:[]};let graphicsHealthy=true,latePermit=null,lateProbe=null,permits=0;
+  const {room,detail,scene,manager,camera,storage,ready,step,setXR,setEyeHeight,advanceClock,note}=await routeFixture(t,actual,nav,undefined,()=>graphicsHealthy,'installed',observed);
+  room.start('bond',3);await ready();setXR(true);step(2);
+  const source={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right'},
+    peer={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'left'};
+  const controller=new T.Group(),peerController=new T.Group(),rig=new T.Group();
+  controller.visible=peerController.visible=true;
+  controller.userData.nativeWedgeManaged=peerController.userData.nativeWedgeManaged=true;
+  const items=[{source,controller},{source:peer,controller:peerController}],session={visibilityState:'visible',inputSources:[source,peer]};let reference={};
+  const poses=new Map();
+  const frame={session,getPose(space,ref){assert.equal(ref,reference);const pose=poses.get(space);return pose?{transform:{matrix:pose}}:null;}};
+  const adapter=createNativeWedgeXRInput({T,session,currentSession:()=>session,referenceSpace:()=>reference,rig,
+    resolveSource:s=>items.find(x=>x.source===s),eligible:()=>!!(room.nativeXREligible()||room.nativeXRPlacementClaim()),graphics:()=>graphicsHealthy,
+    claim:()=>room.nativeXRClaim()??room.nativeXRPlacementClaim(),probe:(k,ray)=>{
+      const target=room.nativeXRTarget(k,ray);
+      if(lateProbe&&target?.type==='wedgePlacement'){const change=lateProbe;lateProbe=null;change();}
+      return target;
+    },
+    press:(owner,k,ray,admitted)=>room.nativeXRPress(owner,k,ray,admitted,original=>{
+      permits++;const change=latePermit;latePermit=null;change?.();
+      assert.equal(original,admitted);assert.ok(Object.isFrozen(original)&&Object.isFrozen(original.target));
+      return graphicsHealthy&&session.visibilityState==='visible'&&room.active&&original.session===session&&
+        original.startFrame?.session===session&&original.selectFrame?.session===session&&original.reference===reference&&
+        session.inputSources.includes(original.source)&&items.find(item=>item.controller===k)?.source===original.source&&
+        k.visible&&original.current();
+    }),move:(owner,ray)=>room.nativeXRMove(owner,ray),
+    release:(owner,lost)=>room.nativeXRRelease(owner,lost),cancel:owner=>room.nativeXRCancel(owner),
+    occupied:owner=>room.nativeXROccupied(owner),prompt:()=>room.nativeXRPrompt()});
+  t.after(()=>adapter.close());
+  const event=(type,which=source,eventFrame=frame)=>adapter.event(type,{inputSource:which,frame:eventFrame});
+  const rayPose=(ray,which=source)=>{
+    const {origin,direction}=ray.ray;
+    poses.set(which.targetRaySpace,new T.Matrix4().lookAt(origin,origin.clone().add(direction),new T.Vector3(0,1,0)).setPosition(origin).toArray());
+  };
+  const aimNative=(name,which=source)=>{
+    const w=room.nativeWedgeAudit(camera).worldRays[name];assert.ok(w,'actual current '+name);
+    const ray=new T.Raycaster(new T.Vector3(...w.origin),new T.Vector3(...w.direction),.001,4);
+    rayPose(ray,which);return ray;
+  };
+  const aimCard=(u=.85,y=87,which=source)=>{
+    const cards=scene.getObjectsByProperty('name','Pilot route card').filter(card=>{
+      for(let node=card;node;node=node.parent)if(!node.visible)return false;
+      return true;
+    });
+    assert.equal(cards.length,1,'Exactly one existing active route card');const card=cards[0];
+    scene.updateMatrixWorld(true);
+    const target=card.localToWorld(new T.Vector3((u-.5)*.53,(.5-y/368)*.19,0));
+    const eye=camera.getWorldPosition(new T.Vector3()),ray=new T.Raycaster(eye,target.sub(eye).normalize(),.001,4);
+    const hit=ray.intersectObject(card,false)[0];assert.ok(hit);
+    close(hit.uv.x,u);close((1-hit.uv.y)*368,y,.0001);
+    rayPose(ray,which);return ray;
+  };
+  const start=which=>{assert.ok(event('selectstart',which));assert.ok(adapter.consume(which,'selectstart'));};
+  const finish=which=>{assert.ok(event('select',which));assert.ok(event('selectend',which));assert.ok(adapter.consume(which,'selectend'));};
+  const activate=(name,which=source)=>{aimNative(name,which);start(which);finish(which);};
+  const choose=(which=source)=>{aimCard(.85,87,which);start(which);finish(which);};
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const key=sessionApi.STORAGE_KEY,raw=()=>storage.getItem(key),pkg=()=>JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly);
+  const canonicalCarrier=pkg(),installed=()=>manager.report()?.placement?.mode==='installed-owner';
+  const physical=()=>detail.get('08-02'),initial=physical().owner;
+  assert.equal(camera.position.y,1.64);assert.equal(installed(),true);
+  assert.ok(observed.drawText.some(a=>a[0]==='Use temporary visit'&&a[1]===700&&a[2]===94&&a[3]===310));
+  assert.ok(observed.drawText.some(a=>a[0]==='SAVE ↓'&&a[1]===698&&a[2]===42));
+  assert.ok(observed.drawText.some(a=>a[0]==='LOG  >'&&a[1]===875&&a[2]===42));
+  assert.ok(aimCard()&&room.nativeXRPlacementClaim());
+  const picked=room.nativeXRTarget(controller,aimCard());assert.equal(picked.type,'wedgePlacement');
+  assert.equal(picked.control,'installed-owner');assert.equal(picked.surface,room.nativeXRPlacementClaim());
+  for(const [u,y] of [[.669,87],[.85,65.9],[.85,108.1],[.40,87]])
+    assert.equal(room.nativeXRTarget(controller,aimCard(u,y)),null,'Outside the exact new caption hotspot retains old routing');
+  for(const [u,y] of [[.671,66.1],[.999,107.9]])
+    assert.equal(room.nativeXRTarget(controller,aimCard(u,y))?.type,'wedgePlacement');
+  // The new target cannot fall through to the ordinary generic card
+  // dispatcher, grip, unowned native press, invalid source or end-only.
+  assert.ok(room.select(controller,aimCard()));assert.ok(room.grip(controller,aimCard()));room.drop(controller,true);
+  assert.equal(room.nativeXRPress(Symbol('foreign source'),controller,aimCard()),false);
+  assert.equal(installed(),true);assert.equal(raw(),null);assert.equal(pkg(),canonicalCarrier);
+  assert.equal(event('selectstart',source,{...frame,session:{}}),false);
+  assert.ok(room.select(controller,aimCard()));assert.equal(installed(),true);
+  start(source);
+  assert.equal(typeof controller.userData.nativeWedgeOwner,'symbol');
+  assert.equal(room.nativeXRPress(controller.userData.nativeWedgeOwner,controller,aimCard()),false,'An actual token without the caller live permit may not dispatch the card');
+  assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(installed(),true);assert.equal(raw(),null);
+  // Original card hits still go to generic routing, not the new action.
+  const generic=(u,y)=>{const ray=aimCard(u,y);assert.equal(room.nativeXRTarget(controller,ray),null);assert.equal(event('selectstart'),false);assert.ok(room.select(controller,ray));return ray;};
+  generic(.75,42);assert.match(observed.downloads.at(-1),/^palace-run-bond-/);
+  const face=scene.getObjectByName('Enlarged instrument display'),chart=face.material.map;
+  generic(.9,42);assert.equal(room.mapOpen,true);assert.notEqual(face.material.map,chart);room.command('close');step(2);
+  generic(.3,87);assert.equal(room.mapOpen,true);assert.equal(face.material.map,chart);room.command('close');step(2);
+  generic(.5,138);assert.equal(room.mapOpen,true);room.command('close');step(2);
+  generic(.84,138);step(2);assert.equal(room.nativeXRPlacementClaim(),null);assert.equal(room.nativeWedgeAudit(camera),null);
+  // The same former caption region is still the map on other stops.
+  generic(.85,87);assert.equal(room.mapOpen,true);room.command('close');step(2);
+  const staleVisible=aimCard(.85,87); // ray in the previous stop/card frame
+  generic(.16,138);
+  assert.equal(room.nativeXRPlacementClaim(),null,'A previous stop card is not a current drawn placement control before the next frame');
+  assert.equal(room.nativeXRTarget(controller,staleVisible),null);
+  assert.ok(room.select(controller,staleVisible),'Generic hit may not reinterpret a not-yet-drawn placement region');
+  assert.equal(room.mapOpen,false);assert.equal(new URL(location.href).searchParams.get('wedgePlacement'),'installed');
+  await ready();assert.equal(installed(),true);assert.equal(pkg(),canonicalCarrier);
+  assert.equal(typeof room.nativeXRPlacementClaim(),'symbol');
+  // An actual raw bank SAVE and a real held search on the source machine.
+  activate('power');advance(800);activate('keySave');activate('enter');
+  assert.equal(physical().programStatus().memory.revision,1);
+  // A placement ray from another tracked source cannot cancel or inherit
+  // the first source's real instrument programme confirmation.
+  activate('keySave');assert.equal(physical().programStatus().screen.dialog,'save');const openPrompt=raw();
+  aimCard(.85,87,peer);start(peer);
+  assert.equal(event('select',peer),false);assert.equal(event('selectend',peer),false);
+  assert.equal(raw(),openPrompt);assert.equal(installed(),true);
+  assert.equal(physical().programStatus().screen.dialog,'save');
+  activate('escape');assert.equal(physical().programStatus().screen.dialog,null);
+  assert.equal(physical().programStatus().memory.revision,1);
+  let h=physical(),owner=h.owner;assert.ok(h.action(owner,{type:'mount'}).ok);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  aimNative('semi');start(source);advance(800);assert.equal(h.report().setup.phase,'search1');
+  const duringHold=raw(),heldOwner=h.holding;
+  aimCard(.85,87,peer);start(peer);finish(peer);
+  assert.equal(installed(),true);assert.equal(raw(),duringHold);assert.equal(h.holding,heldOwner);
+  assert.match(note(),/Release any held part or control/);
+  assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));advance(800);
+  assert.equal(h.report().setup.phase,'reset');assert.equal(h.report().revision,0);
+  // Complete the actual virtual two-contact coupon first so placement
+  // custody tests carry real accepted geometry and instrument memory.
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  aimNative('semi');start(source);advance(800);finish(source);advance(800);
+  assert.equal(h.report().setup.phase,'loop');
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);
+  aimNative('semi');start(source);advance(800);finish(source);advance(800);
+  assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
+  const accepted=raw(),bank=JSON.parse(accepted).programBank;assert.equal(bank.revision,1);
+  // An equivalent live plan refresh reentrantly occurring JUST AFTER
+  // successful first pick may not allow the final second pick to inherit
+  // a different painted card epoch while the physical claim is unchanged.
+  aimCard();start(source);
+  const samePhysical=room.nativeXRClaim(),firstCard=room.nativeXRPlacementClaim(),beforeProbePermit=permits;
+  const [rx,ry,rz,ra]=plan.defaultPoses['08-03'];
+  lateProbe=()=>{
+    room.moveStation('08-03',new T.Matrix4().makeRotationY(ra).setPosition(rx,ry,rz),'release');step(2);
+    assert.equal(room.nativeXRClaim(),samePhysical);assert.notEqual(room.nativeXRPlacementClaim(),firstCard);
+  };
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(lateProbe,null);assert.equal(permits,beforeProbePermit,'Second pick rejected the originally admitted stale epoch before invoking its permit');
+  assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // Same-slot source substitution in that exact reentrant interval must
+  // not be reinterpreted as successful input from the successor source.
+  const replacement={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right'};
+  aimCard();start(source);const exactEpoch=room.nativeXRPlacementClaim(),exactClaim=room.nativeXRClaim();
+  lateProbe=()=>{
+    items[0].source=replacement;session.inputSources=[replacement,peer];
+    assert.equal(room.nativeXRPlacementClaim(),exactEpoch);assert.equal(room.nativeXRClaim(),exactClaim);
+  };
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(lateProbe,null);assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // Fresh real raw start/success from that replacement source is allowed.
+  choose(replacement);await ready();assert.equal(installed(),false);assert.equal(raw(),accepted);
+  choose(replacement);await ready();assert.equal(installed(),true);assert.equal(raw(),accepted);
+  items[0].source=source;session.inputSources=[source,peer];
+  // A raw reference-space replacement also cannot reinterpret a prior start.
+  aimCard();start(source);const priorReference=reference;reference={};
+  assert.ok(event('select'));assert.equal(event('selectend'),false);adapter.consume(source,'selectend');
+  reference=priorReference;assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // A stale card epoch is rejected even if an identical native mount
+  // remains the actual physical station claim after a plan refresh.
+  aimCard();start(source);const stablePhysical=room.nativeXRClaim(),oldCard=room.nativeXRPlacementClaim();
+  const [px,py,pz,pa]=plan.defaultPoses['08-03'];
+  room.moveStation('08-03',new T.Matrix4().makeRotationY(pa).setPosition(px,py,pz),'release');step(2);
+  assert.equal(room.nativeXRClaim(),stablePhysical);assert.notEqual(room.nativeXRPlacementClaim(),oldCard);
+  aimCard();assert.ok(event('select'));assert.equal(event('selectend'),false);adapter.consume(source,'selectend');
+  assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // A queued placement cannot inherit a different route visit or owner.
+  aimCard();start(source);room.command('next');step(2);room.command('back');await ready();
+  aimCard();assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // Genuine loss/visibility does not operate a discrete placement.
+  aimCard();start(source);session.visibilityState='hidden';adapter.update(frame);session.visibilityState='visible';
+  assert.equal(event('select'),false);assert.equal(event('selectend'),false);
+  assert.equal(installed(),true);assert.equal(raw(),accepted);
+  aimCard();start(source);poses.delete(source.targetRaySpace);adapter.update(frame);aimCard();
+  assert.equal(event('select'),false);assert.equal(event('selectend'),false);
+  assert.equal(installed(),true);assert.equal(raw(),accepted);
+  // Deliberate interleavings at the final mutation boundary, AFTER the
+  // actual card was picked again. These inject test-scene liveness changes,
+  // not successful XR events or actual GPU hardware failures.
+  const permitBefore=permits;
+  aimCard();start(source);latePermit=()=>{session.inputSources=[peer];};
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(latePermit,null);assert.equal(permits,permitBefore+1);
+  assert.equal(installed(),true);assert.equal(raw(),accepted);session.inputSources=[source,peer];
+  aimCard();start(source);latePermit=()=>{room.command('next');};
+  assert.ok(event('select'));assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  step(2);assert.equal(room.nativeXRPlacementClaim(),null);assert.equal(room.nativeWedgeAudit(camera),null);
+  assert.equal(permits,permitBefore+2);assert.equal(raw(),accepted);
+  // Route travel is deliberate, but the stale card action must not have
+  // switched placement or recertified the successor after that travel.
+  room.command('back');await ready();assert.equal(installed(),true);
+  aimCard();start(source);latePermit=()=>{graphicsHealthy=false;};
+  assert.ok(event('select'));assert.equal(graphicsHealthy,false);assert.equal(permits,permitBefore+3);
+  assert.ok(event('selectend'));assert.ok(adapter.consume(source,'selectend'));
+  assert.equal(raw(),accepted);assert.equal(new URL(location.href).searchParams.get('wedgePlacement'),'installed');
+  graphicsHealthy=true;room.start('bond',3);await ready();assert.equal(installed(),true);
+  // Successful new actual standing ray switches the shared placement.
+  choose();
+  assert.equal(room.nativeXRPlacementClaim(),null,'No new placement claim before the selected card is actually redrawn');
+  await ready();assert.equal(installed(),false);assert.equal(raw(),accepted);
+  assert.notEqual(physical().owner,initial);
+  assert.ok(observed.drawText.some(a=>a[0]==='Use installed owner'&&a[1]===700&&a[2]===94&&a[3]===310));
+  // Same real physical card target remains usable with a seated eye;
+  // changing posture and revisiting lays out the existing card again.
+  setEyeHeight(1.16);room.start('bond',3);await ready();assert.equal(camera.position.y,1.16);
+  choose();await ready();assert.equal(installed(),true);assert.equal(raw(),accepted);assert.equal(pkg(),canonicalCarrier);
+  // A real transformed neighboring owner row blocks installed, withdraws
+  // physical lease/audit and leaves only a distinct route-card choice.
+  const neighbor=plan.sourceFootprints.stations['08-01'],row=plan.revisedFootprints.stations['08-02'];
+  const obstruction=new T.Matrix4().makeTranslation(row[0]-neighbor[0],row[6]-neighbor[6],row[1]-neighbor[1]);
+  room.moveStation('08-01',obstruction,'release');step(5);
+  assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeXREligible(),false);
+  assert.equal(room.nativeWedgeAudit(camera),null);assert.match(manager.notice,/08-01/);
+  const blockedChoice=room.nativeXRPlacementClaim();assert.equal(typeof blockedChoice,'symbol');
+  // No actual metric rig can be operated through the card-only claim.
+  assert.ok(room.nativeXRTarget(controller,aimCard())?.type==='wedgePlacement');
+  assert.equal(room.nativeXRPress(Symbol('unvalidated'),controller,aimCard()),false);
+  assert.ok(room.select(controller,aimCard()));assert.equal(room.nativeXRClaim(),null);
+  assert.equal(event('selectstart',source,{...frame,session:{}}),false);
+  assert.ok(room.select(controller,aimCard()));assert.equal(room.nativeXRClaim(),null);
+  // The card-only claim does not take over the original navigation hits.
+  generic(.84,138);step(2);assert.equal(room.nativeXRPlacementClaim(),null);
+  generic(.16,138);step(4);assert.equal(room.nativeXRClaim(),null);assert.equal(typeof room.nativeXRPlacementClaim(),'symbol');
+  assert.equal(raw(),accepted);
+  // Explicit blocked-owner->temporary is allowed, and explicit return
+  // refuses the still obstructed installed location without a fallback.
+  choose();await ready();assert.equal(installed(),false);assert.equal(raw(),accepted);
+  choose();step(5);
+  assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeWedgeAudit(camera),null);
+  assert.notEqual(room.nativeXRPlacementClaim(),blockedChoice);assert.equal(raw(),accepted);
+  // Legacy comparator is not a native placement mode. The old caption
+  // area maps exactly as before, without the new admission.
+  room.command('wedgeComparator');step(4);assert.equal(room.nativeXRPlacementClaim(),null);
+  generic(.85,87);assert.equal(room.mapOpen,true);room.command('close');step(2);
+  room.command('wedgeComparator');step(4);assert.equal(room.nativeXRClaim(),null);
+  // Deliberate move/re-certification: restore the known source owner row,
+  // explicitly choose the temporary visit and then the installed seat.
+  const [nx,ny,nz,na]=plan.defaultPoses['08-01'];
+  room.moveStation('08-01',new T.Matrix4().makeRotationY(na).setPosition(nx,ny,nz),'release');
+  room.start('bond',3);await ready();assert.equal(installed(),true);
+  choose();await ready();assert.equal(installed(),false);
+  choose();await ready();assert.equal(installed(),true);
+  assert.equal(raw(),accepted);assert.deepEqual(JSON.parse(raw()).programBank,bank);
+  assert.equal(pkg(),canonicalCarrier);
+  adapter.close();setXR(false);room.end();assert.equal(room.nativeXRPlacementClaim(),null);
 });

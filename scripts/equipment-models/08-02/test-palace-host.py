@@ -20,10 +20,12 @@ parser=argparse.ArgumentParser()
 parser.add_argument("--base",default="http://127.0.0.1:4321")
 parser.add_argument("--artifacts",default="/tmp/bts-native-wedge-palace-qa")
 parser.add_argument("--restore-observation",action="store_true",help="Separate post-core observation of explicit scenery restoration")
+parser.add_argument("--installed-owner",action="store_true",help="Run the full existing gate on the explicit installed owner Bond 4 route instead of the temporary route")
 args=parser.parse_args()
 origin=args.base.rstrip("/")
 artifact=Path(args.artifacts);artifact.mkdir(parents=True,exist_ok=True)
 route=origin+"/simulations/crystal-palace/?route=bond&stop=4&graphics=fast&wedgeQA=1"
+if args.installed_owner:route+="&wedgePlacement=installed"
 chrome=os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
 if not chrome:
     raise RuntimeError("System Chrome is required for this production-browser gate.")
@@ -63,7 +65,7 @@ def context_intact(page):
       stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
     check_context(state)
 
-def wait_ready(page,mode):
+def wait_ready(page,mode,installed=None):
     result=page.wait_for_function("""mode=>{
       if(window.wedgePalaceContextLost>0||document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted'))return 'contextlost';
       const e=document.querySelector('[data-wedge-audit]');if(!e)return false;
@@ -72,7 +74,15 @@ def wait_ready(page,mode):
         raise PalaceContextLost("Actual Palace WebGL context lost before route readiness.")
     q=audit(page)
     assert q["custody"]["modelSha256"]=="50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c"
-    w=q["custody"]["placement"]["row"]; assert abs(w[0]+5.591771887626027)<1e-6 and abs(w[1]+6.320887005019801)<1e-6
+    w=q["custody"]["placement"]["row"]
+    installed=args.installed_owner if installed is None else installed
+    if installed:
+        assert q["custody"]["placement"]["mode"]=="installed-owner" and q["custody"]["placement"]["tableId"]=="custom:25"
+        assert abs(w[0]-9.26)<1e-6 and abs(w[1]-2.0217)<1e-6 and abs(w[4]+.11921)<1e-6
+        expect(page.locator(".culture-strip b")).to_contain_text("INSTALLED owner 4523D")
+    else:
+        assert abs(w[0]+5.591771887626027)<1e-6 and abs(w[1]+6.320887005019801)<1e-6
+        assert q["custody"]["placement"].get("mode") is None
     assert w[2:4]==[.34,.35] and abs(w[5]-w[6]-.53)<1e-7
     assert page.locator('iframe[data-instrument="08-02"]').count()==0
     assert q["pose"]["visible"] and not q["pose"]["readonly"],q["pose"]
@@ -107,7 +117,7 @@ def fast_render_matches(state,mode):
         isinstance(assets,list) and len(assets)==2 and set(assets)=={"palace","machines"} and \
         r.get("lightingLoaded") is False and all(positive_integer(r.get(k)) for k in ("calls","triangles","geometries","textures","nearbyDetail")) and \
         all(positive_dimensions(r.get(k)) and positive_dimensions(state.get(k)) and r[k]==state[k] for k in ("drawingBuffer","viewport")) and \
-        q["custody"]==r["native"]["custody"]
+        q["custody"]==r["native"]["custody"] and (not args.installed_owner or q["custody"].get("placement",{}).get("mode")=="installed-owner")
 
 def fast_evidence(page,label,mode):
     # Both current native readiness and the witness from the actual rendered
@@ -1096,6 +1106,21 @@ with sync_playwright() as pw:
             fast_evidence(page,"desktop-reload","coupon")
             typed_raw=program_storage(page);accepted_envelope=json.loads(typed_raw)
             assert accepted_envelope["programBank"]==bank and accepted_envelope["activeRun"]==coupon(page)
+            if args.installed_owner:
+                # Genuine explicit physical route selection, not a second
+                # instrument or a storage rewrite. The prior accepted bank
+                # and coupon envelope must survive both mount preparations.
+                page.locator('.culture-strip [data-route="wedgePlacement"]').click()
+                temp=wait_ready(page,"coupon",installed=False)
+                assert temp["custody"]["placement"].get("mode") is None
+                assert program_storage(page)==typed_raw
+                page.screenshot(path=str(artifact/"explicit-temporary-alternative.png"))
+                page.locator('.culture-strip [data-route="wedgePlacement"]').click()
+                selected=wait_ready(page,"coupon")
+                assert selected["custody"]["placement"]["mode"]=="installed-owner"
+                assert program_storage(page)==typed_raw
+                fast_evidence(page,"installed-return-after-explicit-choice","coupon")
+                page.screenshot(path=str(artifact/"installed-owner-return.png"))
             (artifact/"programme-accepted-envelope.json").write_text(json.dumps(accepted_envelope,indent=2))
             assert not errors,errors
             context_intact(page)
@@ -1174,7 +1199,7 @@ if not args.restore_observation:
     (artifact/"run-summary.json").write_text(json.dumps({"profile":"public Fast Bond & seal; balanced software explicitly unverified",
         "desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},
         "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1",
-        "intentionalNativeWebGLLossVerified":True},indent=2))
+        "intentionalNativeWebGLLossVerified":True,"explicitInstalledOwner":args.installed_owner},indent=2))
     print("Production Palace native 08-02 Fast route physical coarse/collar and optical knobs/lever, held loss/view cancellation, blocked sweep, parked reload, bond/custody, dry inspection/refusal, route travel and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
 else:
     print("Separate actual explicit scenery restoration verified in this software-rendered context.")

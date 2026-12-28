@@ -48,7 +48,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     // The actual LCD's memory provider follows the current verified
     // coupon editor. A Phase III dry visit never reads or writes its bank.
     let installed=station,owner=null,lease=null,journal=null,session=null,claim=null,hold=null,cycleOwner=null;
-    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null,dryProgramRefusal=null,opticalObservation=null;
+    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null,dryProgramRefusal=null,opticalObservation=null,installedFrameLost=false;
     const programScreen=d=>api.program.programScreen(d,api.device.panelOf(d));
     function memoryFor(d){
       if(claim?.mode!=='coupon'||!journal||journal.programUnavailable||!journal.isCurrent())return null;
@@ -96,6 +96,38 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       const offset=local.getCenter(new T.Vector3()).sub(center);offset.y=local.min.y-neutral.min.y;
       align(new T.Matrix4().fromArray(d.equipmentBasis).premultiply(frame.matrixWorld),offset);
     }
+    // The certified installed row is a witness of the live actual scene
+    // frame, not permission to put a second root at the certificate numbers.
+    function matchesInstalledFrame(row){
+      if(!installed||!finiteRow(row))return false;
+      const b=installed.userData?.equipmentLocalBounds,basis=installed.userData?.equipmentBasis;
+      if(!Array.isArray(b)||b.length!==6||!b.every(Number.isFinite)||
+         !Array.isArray(basis)||basis.length!==16||!basis.every(Number.isFinite))return false;
+      if(!closeEnough(b[3]-b[0],NATIVE_WEDGE_METRIC[0])||!closeEnough(b[5]-b[2],NATIVE_WEDGE_METRIC[2])||
+         !closeEnough(b[4]-b[1],NATIVE_WEDGE_METRIC[1]))return false;
+      installed.updateWorldMatrix(true,false);
+      const m=new T.Matrix4().fromArray(basis).premultiply(installed.matrixWorld),e=m.elements,
+        point=new T.Vector3((b[0]+b[3])/2,b[1],(b[2]+b[5])/2).applyMatrix4(m);
+      const yaw=Math.atan2(e[8],e[0]),expected=new T.Matrix4().makeRotationY(row[4]).elements;
+      // The original GLB basis is rounded relative to the source register;
+      // 0.1mm/1e-5 matrix-element tolerance is much smaller than the pad.
+      return point.distanceTo(new T.Vector3(row[0],row[6],row[1]))<.0001&&
+        Math.abs(Math.atan2(Math.sin(yaw-row[4]),Math.cos(yaw-row[4])))<1e-5&&
+        [0,1,2,4,5,6,8,9,10].every(i=>Math.abs(e[i]-expected[i])<1e-5);
+    }
+    function placementAvailable(){
+      if(claim?.placement?.placementMode!=='installed-owner')return true;
+      if(!installedFrameLost&&matchesInstalledFrame(claim.placement.row))return true;
+      if(!installedFrameLost){
+        installedFrameLost=true;
+        // The actual owner may have moved between the frame check and a
+        // routed layout event. Retire the editor and hide the stale metric
+        // root now; never rebind it to an unverified frame.
+        if(owner!==null)releaseOwner(owner,'Installed owner frame changed; input parked.',{restoreInstalled:false});
+        anchor.visible=false;invalidateShadows?.();
+      }
+      return false;
+    }
     const placeRoute=row=>{
       if(!finiteRow(row))throw Error('Metric station requires its full unsized 680 × 700 mm footprint.');
       const [x,z,,,yaw,,floor]=row;
@@ -134,7 +166,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         rig.headMotionReady(d)&&rig.stagePoseReady(d);
     }
     function sourceVisualWitness(){
-      if(!anchor.visible||!graphicsAvailable())return null;
+      if(!anchor.visible||!graphicsAvailable()||!placementAvailable())return null;
       const tag=rig.identity,lcd=rig.lcd,mesh=tag.mesh,groups=mesh.geometry.groups;
       const rows=lcd.rows(),glyphs=[];
       for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
@@ -159,6 +191,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     }
     function inspectScope(){
       if(!graphicsAvailable())return fail('Actual Palace graphics interrupted. Reload for a fresh instrument view.');
+      if(!placementAvailable())return fail('Installed owner frame interrupted. Revisit for a fresh instrument view.');
       if(!owner||!session||!anchor.visible||hold||!accessoryParked(session.device))
         return fail('Park the actual head, holder and carrier before inspecting the microscope.');
       const d=session.device;
@@ -197,7 +230,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
           'Instrument-owned memory, separate from the portable v2 workpiece. Read-only when another editor owns the station.'};
     }
     function encodeProgramBank(){
-      if(claim?.mode!=='coupon'||!session||!memoryFor(session.device))return null;
+      if(!placementAvailable()||claim?.mode!=='coupon'||!session||!memoryFor(session.device))return null;
       try{
         const bank=journal.programBank();
         if(!journal.isCurrent())return null;
@@ -212,6 +245,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       // run during that one-shot interruption, never another contact or
       // a pending SAVE/LOAD confirmation.
       if(!cancellation&&!graphicsAvailable())return fail('Actual Palace graphics interrupted. Reload before operating.');
+      if(!cancellation&&!placementAvailable())return fail('Installed owner frame interrupted. Revisit before operating.');
       if(!owner||!session||readonly||!lease?.held())return fail(lease?.notice||'08-02 is read-only. Open the station with its editor lease.');
       if(action.type==='unsupported')return fail(action.notice||'This named control is not modeled.');
       if(['programSave','programLoad','programAdopt'].includes(action.type))
@@ -239,6 +273,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       // Recheck after the actual pose witness computation, immediately
       // before the synchronous reducer/store transition.
       if(!cancellation&&!graphicsAvailable())return fail('Actual Palace graphics interrupted. Reload before operating.');
+      if(!cancellation&&!placementAvailable())return fail('Installed owner frame interrupted. Revisit before operating.');
       let result;
       if(claim.mode==='phase-dry'){
         // Do not write this incompatible real specimen into the coupon
@@ -285,8 +320,12 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         return fail(options?.placement?.reason||'Safe metric operating placement is required. The installed owner pose is retained, not silently moved.');
       if(options.mode==='phase-dry'&&typeof options.bench!=='function')
         return fail('Dry witness needs the actual Phase III carrier state.');
+      const installedMode=options.placement.placementMode==='installed-owner';
+      if(installedMode&&!matchesInstalledFrame(options.placement.row))return fail('Installed owner frame differs from its verified placement.');
+      if(installedMode)place(installed); // exact current scene transform, no teleport
+      installedFrameLost=false;
       owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;dryProgramRefusal=null;opticalObservation=null;
-      placeRoute(options.placement.row);
+      if(!installedMode)placeRoute(options.placement.row);
       // The previous owner may have withdrawn this exact scene's claim while
       // Web Locks is still settling its callback. Do not mistake that known
       // local retirement for a competing editor. This scope belongs to the
@@ -296,7 +335,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       let retire,requested=false;
       leaseScope.retired=new Promise(resolve=>{retire=resolve;});
       await predecessor;
-      if(disposed||owner!==token||!graphicsAvailable()){retire();return {ok:false,notice:'Mount canceled before acquiring the editor lease.'};}
+      if(disposed||owner!==token||!graphicsAvailable()||!placementAvailable()){retire();return {ok:false,notice:'Mount canceled before acquiring the editor lease.'};}
       const observedLocks=typeof locks?.request==='function'?{request(...args){
         const result=locks.request(...args);
         requested=true;
@@ -308,7 +347,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       let acquired;
       try{acquired=await api.session.acquireEditorLease(observedLocks,api.session.STORAGE_KEY);}
       finally{if(!requested)retire();}
-      if(disposed||owner!==token||!graphicsAvailable()){acquired.release();return {ok:false,notice:'Mount canceled before the editor lease arrived.'};}
+      if(disposed||owner!==token||!graphicsAvailable()||!placementAvailable()){acquired.release();return {ok:false,notice:'Mount canceled before the editor lease arrived.'};}
       lease=acquired;
       if(options.mode==='coupon'){
         journal=api.session.createSessionStore(storage,api.session.STORAGE_KEY,lease.held);
@@ -330,7 +369,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       rig.restoreParkedPose(session.device,now());updateBounds();invalidateShadows?.();
       return {ok:true,readonly,notice};
     }
-    function releaseOwner(token,reason='Station owner released.'){
+    function releaseOwner(token,reason='Station owner released.',{restoreInstalled=true}={}){
       if(owner!==token)return false;
       cancel(null,reason);
       lease?.release();owner=null;lease=null;journal=null;session=null;claim=null;
@@ -338,11 +377,11 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       // Restore the exact neutral rig without rebinding a moved donor.
       // A subsequent owner obtains a fresh typed session, not a stale pose.
       rig.restoreParkedPose(api.session.createSession().device,now());
-      if(installed)place(installed);
+      if(installed&&restoreInstalled)place(installed);
       invalidateShadows?.();return true;
     }
     function advance(time){
-      if(disposed||!owner||!session||!graphicsAvailable())return;
+      if(disposed||!owner||!session||!graphicsAvailable()||!placementAvailable())return;
       if(journal&&!journal.isCurrent()&&!readonly){
         readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;opticalObservation=null;
         say('Station storage changed. Head parked; inspect or export before reload.');
@@ -359,7 +398,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       updateBounds();
     }
     function pick(token,ray,occluders=[]){
-      if(owner!==token||!session||!anchor.visible||disposed||!graphicsAvailable())return null;
+      if(owner!==token||!session||!anchor.visible||disposed||!graphicsAvailable()||!placementAvailable())return null;
       return rig.pick(ray,occluders);
     }
     function press(token,key,ray,occluders=[]){
@@ -424,7 +463,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return true;
     }
     function move(token,key,ray){
-      if(owner!==token||hold?.key!==key||readonly||!graphicsAvailable())return false;
+      if(owner!==token||hold?.key!==key||readonly||!graphicsAvailable()||!placementAvailable())return false;
       if(hold.kind==='manual'){
         const demand=rig.manualDragDemand(ray,hold.drag);
         if(demand!==null&&demand!==hold.requested){
@@ -471,7 +510,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     function release(token,key,{lost=false}={}){
       if(owner!==token)return false;
       if(lost&&(hold?.key===key||cycleOwner===key)){cancel(key,'Tracked input lost. No additional bond committed.');return true;}
-      if(hold?.key!==key||!graphicsAvailable())return false;
+      if(hold?.key!==key||!graphicsAvailable()||!placementAvailable())return false;
       const kind=hold.kind;hold=null;
       if(kind==='gesture')apply({type:'release'});
       else if(kind==='manual')apply({type:'manualRelease'});
@@ -479,6 +518,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     }
     function action(token,command){
       if(!graphicsAvailable())return fail('Actual Palace graphics interrupted. Reload before operating.');
+      if(!placementAvailable())return fail('Installed owner frame interrupted. Revisit before operating.');
       if(owner!==token)return fail('08-02 owner mismatch.');
       if(hold)return fail('Release the physical control before changing setup.');
       if(command?.type==='scopeView')return inspectScope();
@@ -500,7 +540,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return apply(command);
     }
     function opticalDragTarget(ray,control,delta){
-      if(!owner||!session||readonly||!anchor.visible||!graphicsAvailable()||!accessoryParked(session.device)||!Number.isInteger(delta))return null;
+      if(!owner||!session||readonly||!anchor.visible||!graphicsAvailable()||!placementAvailable()||!accessoryParked(session.device)||!Number.isInteger(delta))return null;
       const drag=rig.optics.beginTurn(control,ray,session.device);
       return drag?rig.optics.turnTarget(drag,drag.base+delta):null;
     }
@@ -529,7 +569,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       // Read-only actual mechanism witness for the opt-in browser route
       // acceptance. No advance, action, settle override or command is exposed.
       poseWitness(qa=false){
-        if(!session||!graphicsAvailable())return null;
+        if(!session||!graphicsAvailable()||!placementAvailable())return null;
         const d=session.device,t=now(),search=d.phase.startsWith('search');
         const stageReady=t>=d.stageReadyAt&&rig.stagePoseReady(d);
         const headReady=t>=d.headReadyAt&&rig.headMotionReady(d);

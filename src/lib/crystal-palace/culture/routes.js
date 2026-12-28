@@ -211,8 +211,14 @@ export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,ima
   }).filter(r=>r.stops.length);
   if(installed)addWorkRoutes(routes,plan,nav,pilotItineraries);
   if(foundryPlan)addWorkRoutes(routes,foundryPlan,nav,foundryPaths,foundryView);
-  if(assemblyPlan)addWorkRoutes(routes,assemblyPlan,nav,assemblyPaths,
-    assemblyPlan.wedgeMount?.kind==='native-phase-iii'?nativeWedgeView:assemblyView);
+  if(assemblyPlan){
+    // The assembly scene uses these exact temporary rows, including every
+    // nonmember owner row. An owner box of a relocated insert would
+    // otherwise falsely occlude a different instrument's actual controls.
+    const approachNav=nav.forStationRows?.(assemblyPlan.revisedFootprints.stations)??nav;
+    addWorkRoutes(routes,assemblyPlan,approachNav,assemblyPaths,
+      assemblyPlan.wedgeMount?.kind==='native-phase-iii'?nativeWedgeView:assemblyView);
+  }
   for(const [getPlan,paths] of [[interfacePlan,interfacePaths],[imagingPlan,imagingPaths],[reliabilityPlan,reliabilityPaths]]){
     if(getPlan)for(const path of paths){
       addWorkRoutes(routes,getPlan(path[0]),nav,[path],interfaceView);
@@ -221,6 +227,24 @@ export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,ima
   return routes;
 }
 
+// One explicit installed owner bookmark; no alteration to existing
+// assembly stop coordinates or the temporary/legacy route plans.
+export function installedWedgeStop(plan,nav,stop){
+  const mount=plan?.wedgeMount,row=mount?.row;
+  const view=mount?.placementMode==='installed-owner'&&mount.allowed?
+    approach('08-02',row,nav,true,nativeWedgeView('08-02',row)):null;
+  return {...stop,...(view??{}),blocked:!view,installedOwner:true,
+    reason:mount?.reason||(!view?'Installed 08-02 operator viewpoint is blocked.':null)};
+}
+// Map-only destination witnesses. The painted equipment background always
+// remains the currently active real workplan; selecting another itinerary
+// stop may explicitly change to the separate temporary teaching workplan.
+export function installedBondMap(route,temporary,owner){
+  return {...route,installedOwnerMap:true,stops:route.stops.map(stop=>{
+    const row=stop.station==='08-02'?owner?.wedgeMount?.row:temporary.revisedFootprints.stations[stop.station];
+    return {...stop,mapCenter:!stop.blocked&&Array.isArray(row)?row.slice(0,2):null};
+  })};
+}
 function addWorkRoutes(routes,plan,nav,paths,frame){
   const views=new Map();
   const work=plan.revisedFootprints.stations;
@@ -245,25 +269,27 @@ const pad=n=>String(n).padStart(2,'0');
 // the markers share the same hit records, including both visits to the hood.
 function project(plan,route){
   const rows=plan.revisedFootprints.stations;
-  const centers=route.stops.map(({station})=>rows[station]);
-  const points=centers.concat(route.stops.filter(p=>!p.blocked).map(({x,z})=>[x,z]));
+  const centers=route.stops.map(stop=>route.installedOwnerMap?stop.mapCenter:rows[stop.station]);
+  const present=centers.filter(Boolean);
+  const points=present.concat(route.stops.filter(p=>!p.blocked).map(({x,z})=>[x,z]));
   const x=points.map(p=>p[0]), z=points.map(p=>p[1]);
   const x0=Math.min(...x), x1=Math.max(...x), z0=Math.min(...z), z1=Math.max(...z);
   const scale=Math.min((mapW-128)/(x1-x0),(mapH-110)/(z1-z0),110);
   const xy=([x,z])=>[mapX+mapW/2+(x-(x0+x1)/2)*scale,mapY+mapH/2+(z-(z0+z1)/2)*scale];
   // Leave clearance around every landing for the moving operator dot.
   // A distant pair of instruments can compress a stop onto its landing.
-  const landings=points.slice(centers.length).map(xy);
+  const landings=points.slice(present.length).map(xy);
   const markers=[];
   // Spread closely spaced labels and add leader lines back to the equipment.
   for(const [i,row] of centers.entries()){
+    if(!row){markers.push({i,unavailable:true});continue;}
     const [x,y]=xy(row);
     let best,fallback;
     for(let r=0;r<=112;r+=8){
       for(let k=0;k<16;k++){
         const a=k*Math.PI/8, u=x+r*Math.cos(a),v=y+r*Math.sin(a);
         if(u<mapX+22||u>mapX+mapW-22||v<mapY+22||v>mapY+mapH-22)continue;
-        if(markers.some(m=>Math.hypot(u-m.u,v-m.v)<42))continue;
+        if(markers.some(m=>!m.unavailable&&Math.hypot(u-m.u,v-m.v)<42))continue;
         fallback??={i,x,y,u,v};
         if(landings.some(([fx,fy])=>Math.hypot(u-fx,v-fy)<29))continue;
         best={i,x,y,u,v};
@@ -282,7 +308,7 @@ export function pickMapStop(canvas,uv){
   const map=maps.get(canvas);
   if(!map||!uv)return -1;
   const x=uv.x*1024, y=(1-uv.y)*576;
-  return map.markers.find(m=>Math.hypot(m.u-x,m.v-y)<=21||
+  return map.markers.find(m=>(!m.unavailable&&Math.hypot(m.u-x,m.v-y)<=21)||
     (x>=592&&x<=1002&&y>=m.top&&y<m.bottom))?.i??-1;
 }
 
@@ -317,7 +343,8 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
   rect(0,0,1024,576,paper);
   rect(0,0,1024,67,ink);
   text(route.label,23,36,'bold 41px Georgia, serif',paper);
-  text('GROUND FLOOR',594,36,mono,'#a9d8c7');
+  if(route.installedOwnerMap)text('Stop 4 installed; other stops temporary',594,36,'bold 15px monospace','#a9d8c7','left',318);
+  else text('GROUND FLOOR',594,36,mono,'#a9d8c7');
   text('STOP '+pad(index+1)+' / '+pad(route.stops.length),1001,36,mono,paper,'right');
   c.save();
   c.beginPath();c.rect(mapX,mapY,mapW,mapH);c.clip();
@@ -335,7 +362,9 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
   }
   for(const table of plan.tables)line(table.polygon.map(xy),'#9eaba0',1.5,'#d4d8c8');
   const selected=new Set(route.stops.map(p=>p.station));
-  for(const [station,[x,z,w,d,a]] of Object.entries(plan.revisedFootprints.stations)){
+  for(const [station,row] of Object.entries(plan.revisedFootprints.stations)){
+    if(!Array.isArray(row)||row.length<5||!row.slice(0,5).every(Number.isFinite))continue;
+    const [x,z,w,d,a]=row;
     const [u,v]=xy([x,z]), on=selected.has(station);
     c.save();c.translate(u,v);c.rotate(-a);
     rect(-w*scale,-d*scale,2*w*scale,2*d*scale,on?'#7db6a4':'#aebcb2');
@@ -344,10 +373,11 @@ export function drawRouteMap(canvas,{plan,route,index,feet,layout,inventory}){
   }
   // Dashes connect the order of views, not a physical walking path.
   c.setLineDash([7,6]);
-  line(markers.map(m=>[m.x,m.y]),green,2.7);
+  line(markers.filter(m=>!m.unavailable).map(m=>[m.x,m.y]),green,2.7);
   c.setLineDash([]);
-  for(const m of markers)if(m.u!==m.x||m.v!==m.y)line([[m.x,m.y],[m.u,m.v]],ink,2);
+  for(const m of markers)if(!m.unavailable&&(m.u!==m.x||m.v!==m.y))line([[m.x,m.y],[m.u,m.v]],ink,2);
   for(const m of markers){
+    if(m.unavailable)continue;
     dot(m.u,m.v,19,paper);
     dot(m.u,m.v,16,m.i===index?orange:ink);
     text(String(m.i+1),m.u,m.v+1,'bold 20px Arial, sans-serif',paper,'center');

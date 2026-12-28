@@ -1596,11 +1596,26 @@ export default function initPalaceVR(root) {
       sessionRequested=session;
       if(closed){await session.end();return;}
       nativeXR?.close();
+      const liveXRRoute=()=>canUseRoute()&&renderer.xr.isPresenting&&renderer.xr.getSession()===session&&session.visibilityState==='visible'&&
+        !shiftHand&&!hologram.grip.active&&!research?.panel?.holding;
+      function livePlacementSource(controller,admitted){
+        const source=admitted?.source;
+        if(!admitted||admitted.session!==session||admitted.startFrame?.session!==session||admitted.selectFrame?.session!==session||
+          admitted.reference!==renderer.xr.getReferenceSpace()||!liveXRRoute()||!source||source.targetRayMode!=='tracked-pointer'||
+          !Array.from(session.inputSources).includes(source)||typeof admitted.current!=='function')return false;
+        const item=controllers.find(candidate=>candidate.controller===controller);
+        if(!(item&&item.source===source&&controller.visible&&(!source.hand||
+          item.handSpace?.visible&&item.handSpace.joints?.wrist?.visible&&item.handSpace.joints?.['index-finger-tip']?.visible&&item.handSpace.joints?.['thumb-tip']?.visible)))return false;
+        // Same original raw frame/ray and source, not the current slot as a
+        // new authority, checked again immediately before mutation.
+        return admitted.current()&&liveXRRoute()&&admitted.reference===renderer.xr.getReferenceSpace()&&item.source===source&&controller.visible&&Array.from(session.inputSources).includes(source);
+      }
       const inputGate=nativeXR=createNativeWedgeXRInput({T:THREE,session,currentSession:()=>renderer.xr.getSession(),
         referenceSpace:()=>renderer.xr.getReferenceSpace(),rig,resolveSource:source=>controllers.find(item=>item.source===source),
-        eligible:()=>!!culture?.nativeXREligible()&&canUseRoute()&&renderer.xr.isPresenting&&!shiftHand&&!hologram.grip.active&&!research?.panel?.holding,
-        graphics:palaceGraphicsAvailable,probe:(controller,ray)=>culture?.nativeXRTarget(controller,ray),
-        press:(owner,controller,ray)=>culture?.nativeXRPress(owner,controller,ray),
+        eligible:()=>!!(culture?.nativeXREligible()||culture?.nativeXRPlacementClaim())&&liveXRRoute(),
+        graphics:palaceGraphicsAvailable,claim:()=>culture?.nativeXRClaim()??culture?.nativeXRPlacementClaim()??null,probe:(controller,ray)=>culture?.nativeXRTarget(controller,ray),
+        press:(owner,controller,ray,admitted)=>culture?.nativeXRPress(owner,controller,ray,admitted,
+          original=>livePlacementSource(controller,original)),
         move:(owner,ray)=>culture?.nativeXRMove(owner,ray),release:(owner,lost)=>culture?.nativeXRRelease(owner,lost),
         cancel:(owner)=>culture?.nativeXRCancel(owner),occupied:owner=>!!culture?.nativeXROccupied(owner),
         prompt:()=>!!culture?.nativeXRPrompt()});

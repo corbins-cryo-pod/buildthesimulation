@@ -44,10 +44,10 @@ function instruments(api,layer,film,makeSolid,nativeWedge){
   const stations=api.stations;
   let group,packaging,selected,desk,process,optics,test,signal,electrical,extra;
   return {
-    visit(s){
+    visit(s,stop,mapped){
       group=lab.key(s.route);
       packaging=assembly.onRoute(s.route);
-      selected=group?lab.domains[group].ids:packaging?assemblyIds:foundryIds;
+      selected=mapped?.installedWedgeOnly&&stop?.station==='08-02'?['08-02']:group?lab.domains[group].ids:packaging?assemblyIds:foundryIds;
       const prepare=task=>{if(task.ready)pending.push(items=>task.ready(items));return task;};
       if(group){
         lab.initLab(s);
