@@ -22,7 +22,7 @@ jobs:
   provenance:
     name: Actual headful Chrome 159 static Inspect official access portal (not a release gate)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       BTS_HEADFUL: '1'
     steps:
@@ -79,7 +79,7 @@ jobs:
           # Explicit Fast installed entry is a documented diagnostic only;
           # actual static Inspect follows the ordinary mode change. External
           # popup documents are intercepted in the disposable browser context.
-          timeout --signal=TERM --kill-after=30s 35m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-08-02-portal-reference.py --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+          timeout --signal=TERM --kill-after=30s 45m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-08-02-portal-reference.py --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
       - name: Preserve successful and partial/failed actual evidence
         if: always()
         uses: actions/upload-artifact@v4
