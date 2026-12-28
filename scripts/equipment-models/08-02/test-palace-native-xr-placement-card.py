@@ -77,6 +77,17 @@ questEmu.installRuntime({forceInstall:true});
 qaStereoConfig.afterInstall=questEmu.stereoEnabled;
 const req=navigator.xr.requestSession.bind(navigator.xr);
 globalThis.xrEvents=[];globalThis.xrSessions=[];const sourceIds=new WeakMap();let nextSource=0;
+// QA-only access to the same private diagnostic identity table. Playwright
+// evaluations do not share the init script's lexical scope. Accept only the
+// actual unique current controller source; samples never allocate an ID.
+globalThis.qaCardSourceId=(session,source,allocate=false)=>{
+ if(!session||session!==globalThis.qaXRSession||!xrSessions.includes(session)||session.visibilityState!=='visible'||
+    !source||source.hand||!['left','right'].includes(source.handedness))return null;
+ const current=Array.from(session.inputSources??[]).filter(x=>x.handedness===source.handedness&&!x.hand);
+ if(current.length!==1||current[0]!==source)return null;
+ if(allocate===true&&!sourceIds.has(source))sourceIds.set(source,++nextSource);
+ return sourceIds.get(source)??null;
+};
 navigator.xr.requestSession=async(...a)=>{
  const s=await req(...a);globalThis.qaXRSession=s;xrSessions.push(s);
  for(const n of ['selectstart','select','selectend','inputsourceschange','end'])s.addEventListener(n,e=>{
@@ -161,8 +172,8 @@ EDGE_COMMAND = """([hand,v,cancel])=>{
   if(!receipt.sourcePresent||!receipt.sessionVisible||!receipt.healthy||receipt.session<0)return receipt;
   // Allocate the existing *diagnostic* ID for this exact actual source now,
   // before its first select event. Do not alter the source or emulator.
-  if(!sourceIds.has(sources[0]))sourceIds.set(sources[0],++nextSource);
-  receipt.sourceBefore=sourceIds.get(sources[0]);
+  receipt.sourceBefore=globalThis.qaCardSourceId(session,sources[0],true);
+  if(!Number.isInteger(receipt.sourceBefore)||receipt.sourceBefore<=0)return receipt;
   const c=questEmu.controllers[hand];receipt.browserIssued=performance.now();
   receipt.issued=true;
   if(cancel)c.setButtonValueImmediate('trigger',v);else c.updateButtonValue('trigger',v);
@@ -175,7 +186,7 @@ EDGE_SAMPLE = """([eventStart,rawStart,hand])=>{
   const sources=Array.from(session?.inputSources??[]).filter(s=>s.handedness===hand&&!s.hand);
   const result={events:xrEvents.slice(eventStart),raw:qaCardRaw.slice(rawStart),serial:qaCardFrames.at(-1)?.serial??0,
     timeOrigin:performance.timeOrigin,session:xrSessions.indexOf(session),
-    source:sources.length===1?(sourceIds.get(sources[0])??null):null,sourcePresent:sources.length===1,
+    source:sources.length===1?globalThis.qaCardSourceId(session,sources[0],false):null,sourcePresent:sources.length===1,
     sessionVisible:session?.visibilityState==='visible',
     healthy:!!gl&&!gl.isContextLost()&&gl===qaRendererCanvas.getContext('webgl2')};
   result.browserNow=performance.now();return result;
