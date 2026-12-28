@@ -198,8 +198,20 @@ def visual_projection(original):
     # Browser-only byte adapter over exact stock, non-shared buffer views.
     # Node Buffer.from(buffer,offset,length) is a view; Buffer.from(view)
     # copies. Preserve both semantics and exact full-byte equality.
-    c=[];s=replace(original,"return Buffer.from(a.buffer,a.byteOffset,a.byteLength);}",
-        "return new Uint8Array(a.buffer,a.byteOffset,a.byteLength);}",c)
+    old="""function arrayView(a){need(ArrayBuffer.isView(a)&&!Object.hasOwn(a,'buffer')&&!Object.hasOwn(a,'byteOffset')&&!Object.hasOwn(a,'byteLength')&&!Object.hasOwn(a,'length')&&!(a.buffer instanceof SharedArrayBuffer),'Unsupported local carrier buffer.');return Buffer.from(a.buffer,a.byteOffset,a.byteLength);}"""
+    new="""function arrayView(a){
+ need(ArrayBuffer.isView(a)&&!Object.hasOwn(a,'buffer')&&!Object.hasOwn(a,'byteOffset')&&!Object.hasOwn(a,'byteLength')&&!Object.hasOwn(a,'length'),'Unsupported local carrier buffer.');
+ // Read actual view slots, not overridable inherited property accessors.
+ // The ordinary browser need not expose a shared-buffer constructor.
+ const viewProto=Object.getPrototypeOf(a)===DataView.prototype?DataView.prototype:Object.getPrototypeOf(Uint8Array.prototype);
+ const read=k=>Reflect.apply(Object.getOwnPropertyDescriptor(viewProto,k).get,a,[]);
+ const backing=read('buffer'),offset=read('byteOffset'),length=read('byteLength');
+ need(Object.getPrototypeOf(backing)===ArrayBuffer.prototype,'Unsupported local carrier backing buffer.');
+ const bytes=Reflect.apply(Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'byteLength').get,backing,[]);
+ need(Number.isSafeInteger(bytes)&&Number.isSafeInteger(offset)&&Number.isSafeInteger(length)&&offset>=0&&length>=0&&offset<=bytes&&length<=bytes-offset,'Unsupported local carrier byte window.');
+ return new Uint8Array(backing,offset,length);
+}"""
+    c=[];s=replace(original,old,new,c)
     s=replace(s,"bytes:Buffer.from(arrayView(q.arr))","bytes:new Uint8Array(arrayView(q.arr))",c)
     old="""function attrCurrent(r){try{
  const q=attributeStampWithoutCopy(r.a);return q.owner===r.owner&&q.arr===r.arr&&q.range===r.range&&same(q.format,r.format)&&arrayView(q.arr).equals(r.bytes);"""
@@ -207,7 +219,7 @@ def visual_projection(original):
 function attrCurrent(r){try{
  const q=attributeStampWithoutCopy(r.a);return q.owner===r.owner&&q.arr===r.arr&&q.range===r.range&&same(q.format,r.format)&&equalCarrierBytes(arrayView(q.arr),r.bytes);"""
     s=replace(s,old,new,c)
-    assert "Buffer.from" not in s and ".equals(r.bytes)" not in s
+    assert "Buffer.from" not in s and ".equals(r.bytes)" not in s and "SharedArrayBuffer" not in s
     recovered=s
     for row in reversed(c):
         assert recovered.count(row["new"])==row["count"]

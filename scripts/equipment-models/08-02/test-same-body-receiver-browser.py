@@ -539,9 +539,32 @@ need(snapshot.buffer!==backing.buffer&&snapshot.byteOffset===0&&equalCarrierByte
 backing[0]=99;need(equalCarrierBytes(bytes,snapshot),'outside view changed equality');
 backing[3]=17;need(bytes[1]===17&&snapshot[1]===4&&!equalCarrierBytes(bytes,snapshot),'in-window mutation not caught');
 backing[3]=4;need(equalCarrierBytes(bytes,snapshot)&&!equalCarrierBytes(bytes,new Uint8Array([3,4,5])),'restore/length equality wrong');
-let refused=false;try{arrayView(new Uint8Array(new SharedArrayBuffer(4)));}catch(e){refused=true;}need(refused,'shared source accepted');
+const reject=(fn,label)=>{let refused=false;try{fn();}catch(e){refused=true;}need(refused,label);};
+reject(()=>arrayView(new Uint8Array(new SharedArrayBuffer(4))),'shared source accepted');
+// A forged ArrayBuffer prototype on a genuine shared backing still fails
+// the actual intrinsic ArrayBuffer byteLength brand. No globals changed.
+const shared=new SharedArrayBuffer(4),sharedView=new Uint8Array(shared);Object.setPrototypeOf(shared,ArrayBuffer.prototype);
+reject(()=>arrayView(sharedView),'spoofed shared backing accepted');
+const foreign=new ArrayBuffer(4),foreignView=new Uint8Array(foreign);Object.setPrototypeOf(foreign,{});
+reject(()=>arrayView(foreignView),'foreign backing accepted');
+const override=new Uint8Array(4);Object.defineProperty(override,'buffer',{value:new ArrayBuffer(4)});
+reject(()=>arrayView(override),'own buffer substitution accepted');
+const detached=new ArrayBuffer(4),detachedView=new Uint8Array(detached);structuredClone(detached,{transfer:[detached]});
+reject(()=>arrayView(detachedView),'detached backing accepted');
+const data=new DataView(backing.buffer,2,4);need(equalCarrierBytes(arrayView(data),snapshot),'stock DataView byte window differs');
 """
     test=subprocess.run(["node","--input-type=module"],input=code.encode(),capture_output=True);assert test.returncode==0,test.stderr.decode()
+    # Pure lexical browser-like absence: no global assignment, Node shim,
+    # actual browser claim, or altered source module. The projected code
+    # has no shared-constructor reference, and works with that name absent.
+    assert "SharedArrayBuffer" not in view
+    absent="""const need=(p,m)=>{if(!p)throw Error(m);};
+(function(SharedArrayBuffer){
+"""+view+"""
+need(typeof SharedArrayBuffer==='undefined','fixture constructor is present');const a=new Uint16Array([7,8,9]),v=arrayView(a);need(v.buffer===a.buffer&&v.byteLength===6,'actual ordinary backing refused');
+})(undefined);
+"""
+    test=subprocess.run(["node","--input-type=module"],input=absent.encode(),capture_output=True);assert test.returncode==0,test.stderr.decode()
     for rel in ("browser-authority.mjs","handoff.mjs"):
         r=subprocess.run(["node","--input-type=module","--check"],input=(ROOT/FIXTURE/rel).read_bytes(),capture_output=True);assert r.returncode==0,r.stderr
     orig=(ROOT/ARCHIVE).read_bytes();assert sha(orig)==ARCHIVE_SHA and u16(orig.decode())==MOUNTED_SHA
