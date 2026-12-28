@@ -1,4 +1,33 @@
 import { DataTexture, LinearFilter, RedFormat, TextureLoader, UnsignedByteType } from 'three';
+import {observeOwnedTableNominalVertexHook,observeCapturedTableLampPredecessor,observeOwnedLampScene} from './palace-lamps.js';
+import {observeOwnedTableRolledSteelMesh,observeOwnedTableBenchContactSource,captureOwnedTableBenchContactSources} from './table-model.js';
+import {observedMaterialHook} from './palace-probes.js';
+
+const floorSourceOwners=new WeakMap(),benchContactSources=new WeakMap();
+const ownData=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
+function currentOwnedBenchTexture(owner,texture,scene,root,mesh){
+ const read=floorSourceOwners.get(owner);return !!read&&read(texture,scene,root,mesh)===true;
+}
+const contactRefusal=reason=>Object.freeze({kind:'palace-bench-contact-nominal-hook',ok:false,reason,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+// Exact actual floor owner, rolled steel producer, lamp/probe predecessor
+// and wrapper identities. Read-only semantics only; no hook is invoked.
+export function observeOwnedBenchContactHook(scene,root,mesh,material,lightingOwner,floorOwner){
+ try{
+  const q=benchContactSources.get(material),entry=q?.entries.find(e=>e.mesh===mesh);
+  if(!q||!entry||q.scene!==scene||q.root!==root||q.lightingOwner!==lightingOwner||q.floorOwner!==floorOwner||ownData(mesh,'material')!==material||
+     !observeOwnedTableRolledSteelMesh(scene,root,q.rolled)||!observeOwnedLampScene(lightingOwner,scene)||!currentOwnedBenchTexture(floorOwner,q.texture,scene,root,q.rolled))return contactRefusal('unrecognized-bench-contact-source');
+  const source=observeOwnedTableBenchContactSource(scene,root,mesh);if(!source||source.kind!==entry.kind)return contactRefusal('current-authored-bench-contact-source-unavailable');
+  if(observedMaterialHook(material,'onBeforeCompile')!==q.finalCompile||observedMaterialHook(material,'customProgramCacheKey')!==q.finalKey)return contactRefusal('current-bench-contact-hook-chain-changed');
+  const previous=observeCapturedTableLampPredecessor(lightingOwner,root,mesh,material,entry.receipt,q.previous,q.previousKey);
+  if(!previous.ok||previous.predecessorOnly!==true)return contactRefusal(previous.reason??'bench-contact-predecessor-unavailable');
+  return Object.freeze({kind:'palace-bench-contact-nominal-hook',ok:true,reason:'exact-source-stock-finish-lamp-probe-bench-contact-chain',
+    sourceTextureIdentity:true,stockBase:true,positionVaryingOnly:true,fragmentIndirectAttenuationOnly:true,fragmentProbe:previous.fragmentProbe,
+    sourceKind:source.kind,sourceRows:source.rows,pendingRanges:source.pendingRanges,actualUploadVerified:false,
+    contactCoordinatesOmitInstanceMatrix:source.kind==='directional-stainless-source-batch',renderedShadingAccuracyVerified:false,
+    renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+ }catch{return contactRefusal('bench-contact-observation-unavailable');}
+}
+
 
 // The ground floor spans the XY plane of the Blender scene. In the walkthrough
 // north is -Z. The map covers 32 m, centred on the original survey origin.
@@ -50,9 +79,18 @@ export function applyFloorLighting(architecture, texture) {
 
 // The metal tops are a single merged mesh. Occlude indirect light, including
 // the specular lobe that carries most of the energy in brushed stainless.
-export function applyBenchContacts(furniture, texture) {
-  const surface = furniture.getObjectByName('Rolled stainless work surfaces')?.material;
+export function applyBenchContacts(furniture, texture, scene=null, lightingOwner=null, floorOwner=null) {
+  const mesh=furniture.getObjectByName('Rolled stainless work surfaces'),surface=mesh?.material;
   if (!surface) return;
+  // Optional evidence capture, never changes the ordinary wrapper path.
+  // The existing normal key invocation remains exactly once below.
+  let captured=null;
+  if(scene&&lightingOwner&&floorOwner&&observeOwnedTableRolledSteelMesh(scene,furniture,mesh)&&observeOwnedLampScene(lightingOwner,scene)&&currentOwnedBenchTexture(floorOwner,texture,scene,furniture,mesh)){
+    const sources=captureOwnedTableBenchContactSources(scene,furniture,mesh),previous=observedMaterialHook(surface,'onBeforeCompile'),previousKey=observedMaterialHook(surface,'customProgramCacheKey');
+    const entries=sources?.map(sourceMesh=>({mesh:sourceMesh,source:observeOwnedTableBenchContactSource(scene,furniture,sourceMesh),receipt:observeOwnedTableNominalVertexHook(lightingOwner,furniture,sourceMesh,surface)}));
+    if(previous&&previousKey&&entries?.length===2&&entries.every(e=>e.source&&e.receipt.ok&&ownData(e.mesh,'material')===surface))captured={scene,root:furniture,rolled:mesh,lightingOwner,floorOwner,texture,
+      entries:Object.freeze(entries.map(e=>Object.freeze({mesh:e.mesh,kind:e.source.kind,receipt:e.receipt}))),previous,previousKey};
+  }
   const compile = surface.onBeforeCompile, key = surface.customProgramCacheKey();
   surface.customProgramCacheKey = () => key + '|bench-contacts-v1';
   surface.onBeforeCompile = function(shader, renderer) {
@@ -69,6 +107,10 @@ export function applyBenchContacts(furniture, texture) {
         reflectedLight.indirectDiffuse *= contact;
         reflectedLight.indirectSpecular *= contact;`);
   };
+  if(captured&&compile===captured.previous){
+    const finalCompile=observedMaterialHook(surface,'onBeforeCompile'),finalKey=observedMaterialHook(surface,'customProgramCacheKey');
+    if(finalCompile&&finalKey)benchContactSources.set(surface,Object.freeze({...captured,finalCompile,finalKey}));
+  }
   surface.needsUpdate = true;
 }
 
@@ -177,8 +219,8 @@ export function createLayoutFloorLighting({plan,walls=[],size=CONTACT_SIZE}){
   }
   const texture=contactMap(data);
   const benchTexture=contactMap(makeFloorContactData({stations,benchtop:true},size));
-  let dirty=false,last=-Infinity,enabled=true;
-  return {texture,benchTexture,
+  let dirty=false,last=-Infinity,enabled=true,disposed=false;
+  const owner={texture,benchTexture,
     update(id,_bounds,delta,phase){
       const r=source[id];if(!r||phase==='update')return;
       if(phase==='begin'){
@@ -201,6 +243,7 @@ export function createLayoutFloorLighting({plan,walls=[],size=CONTACT_SIZE}){
       benchTexture.needsUpdate=true;
       texture.needsUpdate=true;dirty=false;last=now;return true;
     },
-    dispose(){texture.dispose();benchTexture.dispose();}
+    dispose(){disposed=true;texture.dispose();benchTexture.dispose();}
   };
+  floorSourceOwners.set(owner,(current,scene,root,mesh)=>!disposed&&current===benchTexture&&ownData(owner,'benchTexture')===benchTexture&&observeOwnedTableRolledSteelMesh(scene,root,mesh,plan));return owner;
 }

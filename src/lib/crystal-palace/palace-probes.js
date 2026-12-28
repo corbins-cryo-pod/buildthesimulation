@@ -1,5 +1,5 @@
 import {
-  DataArrayTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2,
+  DataArrayTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2, Material,
 } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
@@ -97,6 +97,23 @@ const reflectionGLSL = `
 #endif
 `;
 
+// Read-only identity observations; never execute an accessor or a
+// caller-supplied hook to determine its semantics. Exact ambient Three
+// Material stock methods are captured from this actual imported namespace.
+const stockCompile=Material.prototype.onBeforeCompile,stockKey=Material.prototype.customProgramCacheKey,
+  stockRender=Material.prototype.onBeforeRender;
+export function observedMaterialHook(surface,key){
+  for(let o=surface;o;o=Object.getPrototypeOf(o)){
+    const d=Object.getOwnPropertyDescriptor(o,key);
+    if(d)return Object.hasOwn(d,'value')&&typeof d.value==='function'?d.value:null;
+  }return null;
+}
+export function hasStockMaterialHookChain(surface){
+  return observedMaterialHook(surface,'onBeforeCompile')===stockCompile&&
+    observedMaterialHook(surface,'customProgramCacheKey')===stockKey&&observedMaterialHook(surface,'onBeforeRender')===stockRender;
+}
+export function hasStockMaterialRenderHook(surface){return observedMaterialHook(surface,'onBeforeRender')===stockRender;}
+
 export function createPalaceProbes() {
   const uniforms = probeUniforms();
   const {palaceProbeMap:map, palaceProbeLevel:level, palaceProbeEnergy:energy} = uniforms;
@@ -111,7 +128,7 @@ export function createPalaceProbes() {
       nightPeak * artificial * (.76 - .28 * sun));
   }
   setLighting(1,0,0);
-  const abort = new AbortController();
+  const abort = new AbortController(),fragmentHooks=new WeakMap();
   let enabled = false, requested = false;
   async function load() {
     try {
@@ -141,6 +158,7 @@ export function createPalaceProbes() {
     if (surface.transparent || surface.isMeshPhysicalMaterial || surface.envMap ||
         surface.roughness >= .76 || surface.metalness < .1 ||
         Object.values(surface).filter(value => value?.isTexture).length > 5) return;
+    const beforeCompile=observedMaterialHook(surface,'onBeforeCompile'),beforeKey=observedMaterialHook(surface,'customProgramCacheKey');
     const previous = surface.onBeforeCompile, key = surface.customProgramCacheKey();
     surface.customProgramCacheKey = () => key + '|palace-probes-v2';
     surface.onBeforeCompile = function(shader, renderer) {
@@ -150,6 +168,25 @@ export function createPalaceProbes() {
         .replace('#include <lights_fragment_maps>',
         '#include <lights_fragment_maps>\n' + reflectionGLSL);
     };
+    if(beforeCompile&&beforeKey&&beforeCompile===previous){
+      const afterCompile=observedMaterialHook(surface,'onBeforeCompile'),afterKey=observedMaterialHook(surface,'customProgramCacheKey');
+      if(afterCompile&&afterKey)fragmentHooks.set(surface,Object.freeze({beforeCompile,beforeKey,afterCompile,afterKey}));
+    }
+  }
+  // This instance can attest only its actual fragment-only wrapper and
+  // exact incoming callback identities, never the semantics of those
+  // previous callbacks. The lamp owner separately verifies its stock base.
+  function observeFragmentHook(surface,beforeCompile,beforeKey){
+    const q=fragmentHooks.get(surface);
+    return !abort.signal.aborted&&!!q&&q.beforeCompile===beforeCompile&&q.beforeKey===beforeKey&&
+      observedMaterialHook(surface,'onBeforeCompile')===q.afterCompile&&
+      observedMaterialHook(surface,'customProgramCacheKey')===q.afterKey&&hasStockMaterialRenderHook(surface);
+  }
+  // Previous actual fragment-only wrapper identity; never claims current
+  // hook authority. A specific later source owner must prove its own chain.
+  function observeCapturedFragmentPredecessor(surface,beforeCompile,beforeKey,afterCompile,afterKey){
+    const q=fragmentHooks.get(surface);
+    return !abort.signal.aborted&&!!q&&q.beforeCompile===beforeCompile&&q.beforeKey===beforeKey&&q.afterCompile===afterCompile&&q.afterKey===afterKey&&hasStockMaterialRenderHook(surface);
   }
   function dispose() {
     abort.abort();
@@ -157,5 +194,5 @@ export function createPalaceProbes() {
     map.value?.dispose();
     map.value = null;
   }
-  return { prepare, setEnabled, setLighting, uniforms, dispose };
+  return { prepare, observeFragmentHook, observeCapturedFragmentPredecessor, setEnabled, setLighting, uniforms, dispose };
 }

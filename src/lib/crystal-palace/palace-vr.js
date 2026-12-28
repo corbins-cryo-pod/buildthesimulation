@@ -287,8 +287,9 @@ export default function initPalaceVR(root) {
   camera.rotation.order = 'YXZ';
   camera.position.y = 1.62;
   rig.add(camera);
+  const submittedFrameTableQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'&&firstParams.getAll('submittedFrameTableQA').length===1&&firstParams.get('submittedFrameTableQA')==='1';
   const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
-    iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
+    tableQA:submittedFrameTableQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   const reliabilityButton=root.querySelector('.palace-reliability-enter');
@@ -1895,7 +1896,10 @@ export default function initPalaceVR(root) {
         floorShadows=createLayoutFloorLighting({plan:installedPlan,walls:installedWalls});
         floorLight=floorShadows.texture;
         applyFloorLighting(gltf.scene,floorLight);
-        applyBenchContacts(furniture.group,floorShadows.benchTexture);
+        if(submittedFrameTableQA){
+          applyBenchContacts(furniture.group,floorShadows.benchTexture,scene,lamps,floorShadows);
+          submittedFrameQA?.setTableSource(furniture.group,lamps,floorShadows);
+        }else applyBenchContacts(furniture.group,floorShadows.benchTexture);
         targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
       if(parquetTexture)applyPalaceParquet(gltf.scene,parquetTexture,roomLayout.groundY??0,roomLayout.balconyY);

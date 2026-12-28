@@ -402,6 +402,118 @@ def pure():
     bad=deepcopy(ix);bad['glDrawRuns'].append(draw_run(None,13,16,[0,0,20,20],1));bad['draws']+=1;assert not record_ok(ir,bad,'xr','fast',identity,True)
     print('Pure callback/identity/geometry predicates passed; no actual browser claim.')
 
+# Separate CPU-source diagnostic evidence. The original frame matcher,
+# screenshot, GL/IWER, context/guest gates remain literal and mandatory.
+TABLE_SCOPE='table-cpu-source-callback-diagnostic-only'
+TABLE_LIMITS=('actualUploadVerified','renderedVisibilityVerified','completeScene','pixelVisibilityVerified','inputAuthority','operationQualified','tableFrameVerified')
+COMPARE_FIELDS=('sameCensus','sameTransforms','sameMeshes','sameGeometry','sameRows','sameRanges')
+def table_stage_ok(s,stage):
+    if not isinstance(s,dict) or s.get('stage')!=stage or not numeric(s.get('durationMs')) or s['durationMs']<0:return False
+    meshes=s.get('visibleMeshes')
+    # Real browser constructor includes the actual ID plaque mesh in
+    # addition to the 16 renderer-free source fixture meshes.
+    if not isinstance(meshes,list) or len(meshes)!=17 or not integer(s.get('authoredNodes')):return False
+    rows=0;pending=0;batches=0;rolled=0;static=0;first=None;geometry_rows=True;known=True;shared=[]
+    for ordinal,m in enumerate(meshes):
+        if not isinstance(m,dict) or type(m.get('ordinal')) is not int or m['ordinal']!=ordinal or any(type(m.get(k)) is not bool for k in ('rolledSteel','contactCoordinatesOmitInstanceMatrix','geometrySourceExact','hookExact')) or m.get('renderedShadingAccuracyVerified') is not False:return False
+        if 'contactSourceKind' not in m or m['contactSourceKind'] not in (None,'rolled-steel-source','directional-stainless-source-batch'):return False
+        if any(not isinstance(m.get(k),str) for k in ('hookReason','authoredHookReason')) or 'stockHookReason' not in m or m['stockHookReason'] is not None and not isinstance(m['stockHookReason'],str):return False
+        if m['geometrySourceExact']:
+            if not integer(m.get('geometryTriangles')) or not integer(m.get('geometryPositions')) or not integer(m.get('geometryByteLength')):return False
+        elif any(m.get(k,'missing') is not None for k in ('geometryTriangles','geometryPositions','geometryByteLength')):return False
+        if 'row' not in m:return False
+        row=m['row'];row_exact=True
+        if row is None:static+=1
+        else:
+            if not isinstance(row,dict) or not integer(row.get('rows')) or type(row.get('version')) is not int or row['version']<0 or type(row.get('sourceVersion')) is not int or row['sourceVersion']<0 or type(row.get('byteLength')) is not int or row['byteLength']!=64*row['rows'] or type(row.get('pendingRanges')) is not int or row['pendingRanges']<0:return False
+            if any(type(row.get(k)) is not bool for k in ('rowsMatchCurrentSource','ownerCurrent')) or row.get('actualUploadVerified') is not False or not isinstance(row.get('reason'),str):return False
+            rr=row.get('ranges');limit=16*row['rows']
+            if not isinstance(rr,list) or len(rr)!=row['pendingRanges'] or len(rr)>limit:return False
+            if any(not isinstance(x,list) or len(x)!=2 or any(type(v) is not int for v in x) or x[0]<0 or x[1]<1 or x[0]+x[1]>limit for x in rr):return False
+            if row['ownerCurrent'] and row['version']!=row['sourceVersion']:return False
+            if row['rowsMatchCurrentSource'] and row['ownerCurrent'] and row['reason']!=('pending-instance-update-ranges' if rr else 'exact-current-nominal-table-instance-rows'):return False
+            rows+=row['rows'];pending+=len(rr);batches+=1;row_exact=row['rowsMatchCurrentSource'] and row['ownerCurrent']
+            if row['rows']==1050:shared.append(m)
+        if m['rolledSteel']:
+            rolled+=1
+            if row is not None or m['contactSourceKind']!='rolled-steel-source' or m['contactCoordinatesOmitInstanceMatrix']:return False
+        elif m['contactSourceKind']=='rolled-steel-source':return False
+        if m['contactSourceKind']=='directional-stainless-source-batch' and (row is None or row['rows']!=1050 or m['hookExact'] and not m['contactCoordinatesOmitInstanceMatrix']):return False
+        if m['contactCoordinatesOmitInstanceMatrix'] and (m['contactSourceKind']!='directional-stainless-source-batch' or not m['hookExact']):return False
+        reason=('geometry-source-unavailable' if not m['geometrySourceExact'] else m['hookReason'] if not m['hookExact'] else row['reason'] if row is not None and not row['rowsMatchCurrentSource'] else 'pending-instance-update-ranges' if row is not None and row['pendingRanges']>0 else None)
+        if 'firstRefusal' not in m or m['firstRefusal']!=reason:return False
+        if first is None and reason is not None:first={'ordinal':ordinal,'reason':reason}
+        geometry_rows=geometry_rows and m['geometrySourceExact'] and row_exact;known=known and m['geometrySourceExact'] and m['hookExact'] and row_exact
+    if not (rows==3782 and batches==15 and static==2 and rolled==1 and len(shared)==1):return False
+    if shared[0]['hookExact'] and (shared[0]['contactSourceKind']!='directional-stainless-source-batch' or shared[0]['contactCoordinatesOmitInstanceMatrix'] is not True):return False
+    return type(s.get('instanceRows')) is int and s['instanceRows']==rows and type(s.get('pendingRanges')) is int and s['pendingRanges']==pending and s.get('geometryAndRowsExactAtSample') is geometry_rows and s.get('knownCpuSourceAtSample') is known and s.get('sourceRangesSettled') is (pending==0) and 'firstRefusal' in s and PRIOR['exact'](s['firstRefusal'],first)
+
+def table_compare_ok(q):
+    return isinstance(q,dict) and all(type(q.get(k)) is bool for k in COMPARE_FIELDS) and q.get('exactCpuSamplesOnly') is True and q.get('actualUploadVerified') is False
+
+def table_frames_evidence(q):
+    if not isinstance(q,dict) or not isinstance(q.get('qa'),dict):return None
+    qa=q['qa'];identities=qa.get('identities',{});frames=qa.get('tableFrames');rows=qa.get('rows');warmups=qa.get('warmupRefusals')
+    if not all(isinstance(v,list) for v in (frames,rows,warmups)) or not frames or len(frames)!=len(rows)+len(warmups) or len(frames)>5:return None
+    expected={(r['phase'],r['time']):r for r in [*rows,*warmups]}
+    if len(expected)!=len(frames):return None
+    last_serial=0;source=None;summary=[];complete=True
+    for f in frames:
+        if not isinstance(f,dict) or not numeric(f.get('time')) or f.get('phase') not in ('desktop','xr') or not integer(f.get('invocationSerial')) or f['invocationSerial']<=last_serial:return None
+        row=expected.pop((f['phase'],f['time']),None)
+        if row is None or not all(integer(f.get(k)) and f[k]==identities.get(k) for k in ('renderer','scene','canvas','context')):return None
+        last_serial=f['invocationSerial'];src=f.get('source')
+        if not isinstance(src,dict) or set(src)!={'root','lighting','floor','scene'} or not all(integer(v) for v in src.values()) or src['scene']!=f['scene'] or len(set(src.values()))!=4:return None
+        if source is None:source=src
+        elif not PRIOR['exact'](source,src):return None
+        d=f.get('diagnostic');contract=row['contract'];current=contract.get('ok') is True
+        if not isinstance(d,dict) or d.get('scope')!=TABLE_SCOPE or any(d.get(k) is not False for k in TABLE_LIMITS) or d.get('frameContractCompleted') is not current or type(d.get('nominalCpuSourceCoherent')) is not bool:return None
+        if current:
+            if type(d.get('epoch')) is not int or d['epoch']!=contract['epoch'] or d['epoch']!=last_serial or type(d.get('renderFrame')) is not int or d['renderFrame']!=contract['renderFrame']:return None
+        elif d.get('epoch','missing') is not None or d.get('renderFrame','missing') is not None or d['nominalCpuSourceCoherent'] is not False:return None
+        stages=d.get('stages');ba=d.get('beforeAfter');ar=d.get('afterReturn')
+        if not isinstance(stages,list) or len(stages)!=3 or not all(table_stage_ok(v,k) for v,k in zip(stages,('before','after','return'))):return None
+        if not table_compare_ok(ba) or not table_compare_ok(ar):return None
+        exact=all(v['knownCpuSourceAtSample'] and v['sourceRangesSettled'] and v['firstRefusal'] is None for v in stages)
+        same=all(v[k] for v in (ba,ar) for k in COMPARE_FIELDS)
+        if d['nominalCpuSourceCoherent'] is not (current and exact and same):return None
+        reason=next((v['firstRefusal'] for v in stages if v['firstRefusal'] is not None),None)
+        if reason is None:reason='normal-frame-contract-unavailable' if not current else 'source-samples-incomplete-or-pending' if not exact else 'source-samples-changed' if not same else None
+        if 'firstRefusal' not in d or not PRIOR['exact'](d['firstRefusal'],reason):return None
+        summary.append({'phase':f['phase'],'time':f['time'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'nominalCpuSourceCoherent':d['nominalCpuSourceCoherent'],
+                        'pendingRanges':[v['pendingRanges'] for v in stages],'geometryAndRowsExact':[v['geometryAndRowsExactAtSample'] for v in stages],
+                        'knownCpuSource':[v['knownCpuSourceAtSample'] for v in stages],'firstRefusal':reason})
+    if expected:return None
+    return {'scope':TABLE_SCOPE,'captured':True,'source':source,'frames':summary,'actualUploadVerified':False,'renderedVisibilityVerified':False,'tableFrameVerified':False,'inputAuthority':False,'operationQualified':False}
+
+def table_diagnostic_pure():
+    # Hypothetical Python shape only. Real table/source positive and explicit
+    # pending negative run separately in the actual Three protocol fixture.
+    from copy import deepcopy
+    counts=[1018,272,402,1050,62,200,246,23,115,132,23,23,60,78,78]
+    meshes=[]
+    for i,n in enumerate([None,*counts,None]):
+        rr=[[0,16]] if n==1018 else [];row=None if n is None else {'rows':n,'version':1,'sourceVersion':1,'byteLength':64*n,'pendingRanges':len(rr),'ranges':rr,'rowsMatchCurrentSource':True,'ownerCurrent':True,'reason':'pending-instance-update-ranges' if rr else 'exact-current-nominal-table-instance-rows','actualUploadVerified':False}
+        reason='pending-instance-update-ranges' if rr else None
+        meshes.append({'ordinal':i,'rolledSteel':i==0,'contactSourceKind':'rolled-steel-source' if i==0 else 'directional-stainless-source-batch' if n==1050 else None,'contactCoordinatesOmitInstanceMatrix':n==1050,'renderedShadingAccuracyVerified':False,'geometrySourceExact':True,'geometryTriangles':1,'geometryPositions':3,'geometryByteLength':72,'hookExact':True,'hookReason':'known','authoredHookReason':'known','stockHookReason':None,'row':row,'firstRefusal':reason})
+    stages=[{'stage':k,'authoredNodes':100,'visibleMeshes':deepcopy(meshes),'instanceRows':3782,'pendingRanges':1,'firstRefusal':{'ordinal':1,'reason':'pending-instance-update-ranges'},'durationMs':1.,'geometryAndRowsExactAtSample':True,'knownCpuSourceAtSample':True,'sourceRangesSettled':False} for k in ('before','after','return')]
+    compare={**{k:True for k in COMPARE_FIELDS},'exactCpuSamplesOnly':True,'actualUploadVerified':False};identities={'renderer':1,'scene':2,'canvas':3,'context':4}
+    d={'scope':TABLE_SCOPE,**{k:False for k in TABLE_LIMITS},'frameContractCompleted':True,'epoch':1,'renderFrame':3,'stages':stages,'beforeAfter':compare,'afterReturn':compare,'nominalCpuSourceCoherent':False,'firstRefusal':stages[0]['firstRefusal']}
+    frame={'phase':'desktop','time':2.,'invocationSerial':1,'source':{'root':8,'lighting':9,'floor':10,'scene':2},**identities,'diagnostic':d}
+    q={'qa':{'identities':identities,'rows':[{'phase':'desktop','time':2.,'contract':{'ok':True,'epoch':1,'renderFrame':3}}],'warmupRefusals':[],'tableFrames':[frame]}}
+    assert table_stage_ok(stages[0],'before');assert table_frames_evidence(q)['captured']
+    for key,value in [('pendingRanges',0),('instanceRows',True),('sourceRangesSettled',True),('knownCpuSourceAtSample',False),('durationMs',False)]:
+        bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['stages'][0][key]=value;assert table_frames_evidence(bad) is None
+    for key,value in [('rows',True),('version',False),('sourceVersion',False),('sourceVersion',99),('byteLength',64),('pendingRanges',False),('ranges',[[0,False]]),('actualUploadVerified',True)]:
+        bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['stages'][0]['visibleMeshes'][1]['row'][key]=value;assert table_frames_evidence(bad) is None
+    for key,value in [('nominalCpuSourceCoherent',True),('tableFrameVerified',True),('frameContractCompleted',False),('epoch',True),('renderFrame',4),('stages',[])]:
+        bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic'][key]=value;assert table_frames_evidence(bad) is None
+    bad=deepcopy(q);bad['qa']['tableFrames'][0]['source']['scene']=99;assert table_frames_evidence(bad) is None
+    bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['beforeAfter']['actualUploadVerified']=True;assert table_frames_evidence(bad) is None
+    bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['stages'][0]['visibleMeshes'][4]['contactCoordinatesOmitInstanceMatrix']=False;assert table_frames_evidence(bad) is None
+    bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['stages'][1]['visibleMeshes'].pop();assert table_frames_evidence(bad) is None
+    print('Pure table CPU diagnostic shape/identity/pending/non-authority predicates passed; no actual browser claim.')
+
 def run(a):
     from playwright.sync_api import sync_playwright
     origin=a.base.rstrip('/');assert PRIOR['safe_origin'](origin)
@@ -412,6 +524,7 @@ def run(a):
     save();chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium');assert chrome and os.environ.get('BTS_HEADFUL')=='1'
     xr=a.mode=='xr';profile='fast' if xr else 'balanced'
     query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1&submittedFrameIwerQA=1' if xr else 'submittedFrameQA=1'
+    if a.table_diagnostic:query+='&submittedFrameTableQA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -490,11 +603,23 @@ def run(a):
         try:
             assert result['cleanup']['completed'] is True and not result['cleanup']['errors']
             assert all(r['status']<400 for r in result['responses']) and not result['errors'] and not result['warnings']
+            if a.table_diagnostic:
+                # Original complete healthy callback evidence is separate
+                # from whether the additional table diagnostic was captured.
+                result['frameCallbackVerified']=True
+                final=table_frames_evidence(after);prior=table_frames_evidence(before)
+                initial_state=result['actual-healthy-stereo-callbacks' if xr else 'actual-normal-balanced-callbacks'];initial=table_frames_evidence(initial_state)
+                prefix=table_frames_evidence(result['neutral-installed-fast-desktop']) if xr else initial
+                exact_history=final is not None and prior is not None and initial is not None and prefix is not None and PRIOR['exact'](before['qa']['tableFrames'],after['qa']['tableFrames']) and PRIOR['exact'](initial_state['qa']['tableFrames'],after['qa']['tableFrames']) and (not xr or PRIOR['exact'](result['neutral-installed-fast-desktop']['qa']['tableFrames'],after['qa']['tableFrames'][:len(result['neutral-installed-fast-desktop']['qa']['tableFrames'])]))
+                result['tableDiagnostic']=final if exact_history else {'scope':TABLE_SCOPE,'captured':False,'tableFrameVerified':False,'actualUploadVerified':False,'renderedVisibilityVerified':False,'inputAuthority':False,'operationQualified':False,'reason':'strict actual table CPU samples unavailable or changed history'}
+                save();assert exact_history,'Actual table CPU diagnostic incomplete; original callback gate independently passed'
             result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
-    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');a=p.parse_args()
-    if a.pure:pure()
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');a=p.parse_args()
+    if a.pure:
+        pure()
+        if a.table_diagnostic:table_diagnostic_pure()
     else:assert a.artifacts;run(a)

@@ -1,6 +1,7 @@
 import {
-  DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector4
+  DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector4, MeshStandardMaterial
 } from 'three';
+import {observedMaterialHook,hasStockMaterialHookChain,hasStockMaterialRenderHook} from './palace-probes.js';
 
 // One packed, linear sample per surface. RG encodes the two slopes of a
 // periodic height field, B the finish variation and A the pigment / pores.
@@ -104,17 +105,32 @@ const relief = `
                       + finishY * dot(finishSlope, dFdy(finishUV));
   normal = normalize(normal + finishGradient * sign(finishDet) / max(abs(finishDet), 1e-12));`;
 
+// Exact source-created owner and known authored finish wrapper identities.
+// This is a local nominal shader prerequisite, not mesh/scene/render authority.
+const nominalFinishOwners=new WeakMap();
+const ownData=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
+const refuseFinish=reason=>Object.freeze({kind:'palace-finish-nominal-hook',ok:false,reason,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+export function observeOwnedNominalFinishHook(owner,material){
+ const source=nominalFinishOwners.get(owner);return source?source.observe(material):refuseFinish('unrecognized-finish-owner');
+}
+// A previously branded actual source receipt plus exact captured predecessor
+// functions can attest that predecessor only. This is NOT a current material
+// hook success or arbitrary callback approval.
+export function observeCapturedNominalFinishPredecessor(owner,material,receipt,compile,key){
+ const source=nominalFinishOwners.get(owner);return source?source.captured(material,receipt,compile,key):refuseFinish('unrecognized-finish-owner');
+}
 let shared;
 export function createPalaceFinishes() {
   const pool = shared ??= {users:0, cast:makeTile(false), satin:makeTile(true)};
   pool.users++;
-  const treated = new WeakSet();
+  const treated = new WeakSet(),nominalHooks=new WeakMap(),capturedReceipts=new WeakMap();
   let closed = false;
   function apply(material, kind) {
     if (closed || !material?.isMeshStandardMaterial || treated.has(material) || !profiles[kind]) return;
     treated.add(material);
     const texture = kind === 'steel' || kind === 'brass' ? pool.satin : pool.cast;
     const floor = kind === 'resin';
+    const stockBase=hasStockMaterialHookChain(material),capturedCompile=observedMaterialHook(material,'onBeforeCompile');
     const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
     material.customProgramCacheKey = () => key + (floor ? '|palace-resin' : '|palace-metal');
     material.onBeforeCompile = function(shader, renderer) {
@@ -142,7 +158,32 @@ export function createPalaceFinishes() {
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           reflectedLight.indirectDiffuse *= 1.0 - finishWeight * finishCavity * 0.48;`);
     };
+    const finishCompile=observedMaterialHook(material,'onBeforeCompile'),finishKey=observedMaterialHook(material,'customProgramCacheKey');
+    if(stockBase&&capturedCompile===compile&&finishCompile&&finishKey&&Object.getPrototypeOf(material)===MeshStandardMaterial.prototype)
+      nominalHooks.set(material,Object.freeze({kind,finishCompile,finishKey}));
     material.needsUpdate = true;
+  }
+  function observe(material,previous=null){
+    try{
+      const q=nominalHooks.get(material);
+      if(closed||!q||Object.getPrototypeOf(material)!==MeshStandardMaterial.prototype)return refuseFinish('unrecognized-stock-finish-material');
+      if(!hasStockMaterialRenderHook(material)||ownData(material,'displacementMap')!==null||ownData(material,'visible')!==true||
+         ownData(material,'transparent')!==false||ownData(material,'opacity')!==1||ownData(material,'wireframe')!==false||
+         ownData(material,'alphaMap')!==null||ownData(material,'_alphaTest')!==0||Object.hasOwn(material,'alphaTest')||ownData(material,'alphaHash')!==false||
+         ownData(material,'depthTest')!==true||ownData(material,'depthWrite')!==true)return refuseFinish('unsupported-nominal-finish-material');
+      const clip=ownData(material,'clippingPlanes');if(!(clip===null||Array.isArray(clip)&&clip.length===0))return refuseFinish('unsupported-nominal-finish-material');
+      if(previous!==null){
+        const r=capturedReceipts.get(previous.receipt);
+        if(!r||r.material!==material||r.q!==q||previous.compile!==q.finishCompile||previous.key!==q.finishKey)
+          return refuseFinish('captured-finish-predecessor-mismatch');
+      }else if(observedMaterialHook(material,'onBeforeCompile')!==q.finishCompile||observedMaterialHook(material,'customProgramCacheKey')!==q.finishKey)
+        return refuseFinish('current-finish-hook-changed');
+      const result=Object.freeze({kind:'palace-finish-nominal-hook',ok:true,reason:previous===null?'exact-current-stock-finish-hook':'exact-captured-stock-finish-predecessor',
+        profile:q.kind,stockBase:true,finishPositionVaryingOnly:true,fragmentReliefOnly:true,predecessorOnly:previous!==null,
+        renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+      if(previous===null)capturedReceipts.set(result,Object.freeze({material,q}));
+      return result;
+    }catch{return refuseFinish('finish-hook-observation-unavailable');}
   }
   function dispose() {
     if (closed) return;
@@ -153,5 +194,5 @@ export function createPalaceFinishes() {
       shared = null;
     }
   }
-  return {apply, grain:pool.satin, dispose};
+  const owner={apply, grain:pool.satin, dispose};nominalFinishOwners.set(owner,Object.freeze({observe,captured:(material,receipt,compile,key)=>observe(material,{receipt,compile,key})}));return owner;
 }

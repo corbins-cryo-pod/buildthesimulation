@@ -285,3 +285,67 @@ test('exact browser observer script synthetic call-through tracks default per-ey
  assert.deepEqual(calls.map(x=>x[0]),['context','create','bind','viewport','elements','bind','viewport','arrays','instanced-elements','viewport','instanced-arrays']);
  assert.equal(gl.deleteFramebuffer(shadow),sentinel);assert.throws(()=>gl.bindFramebuffer(-1,null),/synthetic original bind failure/);assert.equal(calls.at(-1)[0],'bind');
 });
+
+// Real actual fitted table/lighting/floor source and Three transforms,
+// with only the pre-existing synthetic callback protocol, no draw call.
+async function tableSourceFixture(f){
+ const layout=(await import('../public/models/crystal-palace-vr/navigation.json',{with:{type:'json'}})).default;
+ const footprints=(await import('../public/models/crystal-palace-vr/equipment-footprints.json',{with:{type:'json'}})).default;
+ const approved=(await import('../src/lib/crystal-palace/approved-furniture-layout.json',{with:{type:'json'}})).default;
+ const views=(await import('../src/lib/crystal-palace/control-viewpoints.json',{with:{type:'json'}})).default;
+ const {cupId,cupFootprint,cupView}=await import('../src/lib/crystal-palace/coffee-cup.js'),{looseFootprints,handlingView}=await import('../src/lib/crystal-palace/palace-loose-items.js');
+ const {createApprovedPalaceLayout}=await import('../src/lib/crystal-palace/table-layout.js'),{createTableModel}=await import('../src/lib/crystal-palace/table-model.js'),{createPalaceLamps}=await import('../src/lib/crystal-palace/palace-lamps.js');
+ const {createLayoutFloorLighting,applyBenchContacts}=await import('../src/lib/crystal-palace/floor-lighting.js');
+ const plan=createApprovedPalaceLayout({...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}},layout,[...views,cupView,handlingView],approved);
+ const table=createTableModel(plan),lamps=createPalaceLamps(f.scene);lamps.prepare(table.group);f.scene.add(table.group);
+ const floor=createLayoutFloorLighting({plan,walls:layout.walls,size:64});applyBenchContacts(table.group,floor.benchTexture,f.scene,lamps,floor);
+ const meshes=table.group.children.filter(m=>m.isInstancedMesh);
+ return {table,lamps,floor,meshes,dispose(){floor.dispose();table.dispose();lamps.dispose();}};
+}
+test('actual table source CPU snapshots in existing synthetic desktop/XR callback protocol; injected pending metadata refuses',async()=>{
+ const {createTableCpuFrameDiagnostic}=await import('../src/lib/crystal-palace/palace-table-cpu-frame-diagnostic.js');
+ const {captureOwnedTableCpuSample,compareOwnedTableCpuSamples}=await import('../src/lib/crystal-palace/table-model.js');
+ for(const xr of [false,true]){
+  const f=fixture(xr),q=await tableSourceFixture(f),diagnostic=createTableCpuFrameDiagnostic(f.scene,q.table.group,q.lamps,q.floor);
+  const cache=()=>{const rows=[];f.scene.traverse(n=>rows.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate,n.instanceMatrix?.version??null,n.instanceMatrix?.updateRanges.length??null]));return rows;};
+  function sampleFrame(between=()=>{}){
+   const token=f.start();assert.ok(diagnostic.begin(token));assert.equal(diagnostic.sample({},'before'),false);
+   assert.equal(f.before(token).reason,'await-completed-render');assert.ok(diagnostic.sample(token,'before'));between();
+   f.footer();assert.equal(f.after(token).reason,'await-render-return');assert.ok(diagnostic.sample(token,'after'));
+   const contract=f.observe.complete(token);assert.ok(contract.ok);assert.ok(diagnostic.sample(token,'return'));
+   return diagnostic.finish(token,f.observe.observeCurrent(contract)===contract,contract.epoch,contract.renderFrame);
+  }
+  const initial=cache(),positive=sampleFrame();assert.equal(positive.nominalCpuSourceCoherent,true,JSON.stringify(positive.firstRefusal));
+  assert.equal(positive.frameContractCompleted,true);assert.ok(positive.beforeAfter.sameRows&&positive.afterReturn.sameGeometry&&positive.beforeAfter.sameTransforms);
+  assert.ok(positive.stages.every(s=>s.geometryAndRowsExactAtSample&&s.visibleMeshes.some(m=>m.rolledSteel&&m.hookExact)&&s.visibleMeshes.some(m=>m.row?.rows===1050&&m.hookExact&&m.contactSourceKind==='directional-stainless-source-batch'&&m.contactCoordinatesOmitInstanceMatrix===true&&m.renderedShadingAccuracyVerified===false)));
+  assert.equal(positive.actualUploadVerified,false);assert.equal(positive.tableFrameVerified,false);assert.equal(positive.inputAuthority,false);assert.equal(positive.completeScene,false);
+  assert.ok(positive.stages.every(s=>s.instanceRows===3782&&s.pendingRanges===0&&s.visibleMeshes.length===16&&s.geometryAndRowsExactAtSample&&s.knownCpuSourceAtSample));assert.deepEqual(cache(),initial);
+  const sample=captureOwnedTableCpuSample(f.scene,q.table.group);assert.ok(sample);assert.equal(compareOwnedTableCpuSamples({...sample},sample),null);
+  const actualArray=q.meshes[0].instanceMatrix.array,old=actualArray[12];
+  const changed=sampleFrame(()=>{actualArray[12]+=.01;});assert.equal(changed.nominalCpuSourceCoherent,false);assert.equal(changed.beforeAfter.sameRows,false);actualArray[12]=old;
+  const foreign=new T.Scene();assert.equal(captureOwnedTableCpuSample(foreign,q.table.group),null);
+  const steel=q.table.group.getObjectByName('Rolled stainless work surfaces'),compile=steel.material.onBeforeCompile;let calls=0;steel.material.onBeforeCompile=()=>{calls++;};
+  const unknown=sampleFrame();assert.equal(unknown.nominalCpuSourceCoherent,false);assert.ok(unknown.stages.every(s=>s.visibleMeshes.some(m=>m.rolledSteel&&!m.hookExact)));assert.equal(calls,0);steel.material.onBeforeCompile=compile;
+  // Explicit injected stock pending metadata on the disposable fixture,
+  // not an actual renderer/upload or natural startup measurement.
+  q.meshes[0].instanceMatrix.addUpdateRange(0,16);const injected=cache();
+  const pending=sampleFrame();assert.equal(pending.frameContractCompleted,true);assert.equal(pending.nominalCpuSourceCoherent,false);assert.equal(pending.actualUploadVerified,false);
+  assert.ok(pending.stages.every(s=>s.pendingRanges===1&&s.instanceRows===3782&&s.geometryAndRowsExactAtSample&&s.knownCpuSourceAtSample&&s.sourceRangesSettled===false));
+  assert.equal(pending.firstRefusal.reason,'pending-instance-update-ranges');assert.deepEqual(cache(),injected);assert.ok(pending.beforeAfter.sameRanges&&pending.afterReturn.sameRows);
+  q.dispose();
+ }
+});
+
+test('source table ID plaque constructor with explicit synthetic Canvas context includes real extra source geometry, no pixel or browser proof',async()=>{
+ const {createTableCpuFrameDiagnostic}=await import('../src/lib/crystal-palace/palace-table-cpu-frame-diagnostic.js');
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'document'),ctx={fillRect(){},strokeRect(){},fillText(){}};
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement(tag){assert.equal(tag,'canvas');return {width:0,height:0,getContext(kind){assert.equal(kind,'2d');return ctx;}}}}});
+ try{
+  const f=fixture(),q=await tableSourceFixture(f),d=createTableCpuFrameDiagnostic(f.scene,q.table.group,q.lamps,q.floor),token=f.start();
+  assert.ok(d.begin(token));f.before(token);assert.ok(d.sample(token,'before'));f.footer();f.after(token);assert.ok(d.sample(token,'after'));
+  const contract=f.observe.complete(token);assert.ok(contract.ok);assert.ok(d.sample(token,'return'));const result=d.finish(token,f.observe.observeCurrent(contract)===contract,contract.epoch,contract.renderFrame);
+  assert.equal(result.nominalCpuSourceCoherent,true);assert.equal(result.actualUploadVerified,false);assert.equal(result.tableFrameVerified,false);
+  assert.ok(result.stages.every(s=>s.visibleMeshes.length===17&&s.visibleMeshes.filter(m=>m.row===null).length===2&&s.visibleMeshes.every(m=>m.geometrySourceExact&&m.geometryByteLength>0)&&s.instanceRows===3782));
+  q.dispose();
+ }finally{if(previous)Object.defineProperty(globalThis,'document',previous);else delete globalThis.document;}
+});
