@@ -17,11 +17,13 @@ jobs:
     timeout-minutes: 35
     env:
       BTS_HEADFUL: '1'
-      BTS_QA_OUT: ${{ runner.temp }}/palace-balanced-render-provenance
     steps:
       - name: Initialize evidence directory
         run: |
+          set -euo pipefail
+          BTS_QA_OUT="$RUNNER_TEMP/palace-balanced-render-provenance"
           mkdir -p "$BTS_QA_OUT"
+          printf '%s\n' "BTS_QA_OUT=$BTS_QA_OUT" >> "$GITHUB_ENV"
           printf '%s\n' '{"verified":false,"status":"not-attempted","scope":"Evidence-only software submission observation; no GPU timing or cause claim."}' > "$BTS_QA_OUT/result.json"
           printf '%s\n' "${{ github.sha }}" > "$BTS_QA_OUT/head-sha.txt"
       - uses: actions/checkout@v4
