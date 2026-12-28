@@ -106,6 +106,99 @@ def pure():
     assert not horizontal_ok({**m,'canvas':{'rect':[23,1,346,531]}})
     assert not horizontal_ok({**m,'root':{**m['root'],'rect':[25,0,348,800]},'stage':{**m['stage'],'rect':[24,0,349,532]}})
     assert not horizontal_ok({**m,'bar':{'rect':[20,0,350,100],'display':'grid'}})
+    # Exact first failed Test action from each dc953 mobile artifact.
+    # Keep those observed boundary negatives. Centered positives below are
+    # hypothetical translated fixture geometry only, not new browser evidence.
+    measured={320: {'rect': [31, 338.703125, 145, 382.703125],
+           'clip': [31, 161.953125, 259, 381.953125],
+           'textRects': [[78.46875, 354.703125, 96.53125, 367.703125]],
+           'points': [{'x': 88, 'y': 360.703125, 'matches': True},
+                      {'x': 53.8, 'y': 347.503125, 'matches': True},
+                      {'x': 122.2, 'y': 347.503125, 'matches': True},
+                      {'x': 53.8, 'y': 373.903125, 'matches': True},
+                      {'x': 122.2, 'y': 373.903125, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 113,
+           'clientWidth': 113,
+           'scrollHeight': 43,
+           'clientHeight': 43},
+     360: {'rect': [31, 338.703125, 165, 382.703125],
+           'clip': [31, 161.953125, 299, 381.953125],
+           'textRects': [[88.46875, 354.703125, 106.53125, 367.703125]],
+           'points': [{'x': 98, 'y': 360.703125, 'matches': True},
+                      {'x': 57.8, 'y': 347.503125, 'matches': True},
+                      {'x': 138.2, 'y': 347.503125, 'matches': True},
+                      {'x': 57.8, 'y': 373.903125, 'matches': True},
+                      {'x': 138.2, 'y': 373.903125, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 133,
+           'clientWidth': 133,
+           'scrollHeight': 43,
+           'clientHeight': 43},
+     390: {'rect': [31, 338.71875, 180, 382.71875],
+           'clip': [31, 161.96875, 329, 381.96875],
+           'textRects': [[95.96875, 354.71875, 114.03125, 367.71875]],
+           'points': [{'x': 105.5, 'y': 360.71875, 'matches': True},
+                      {'x': 60.8, 'y': 347.51875, 'matches': True},
+                      {'x': 150.2, 'y': 347.51875, 'matches': True},
+                      {'x': 60.8, 'y': 373.91875, 'matches': True},
+                      {'x': 150.2, 'y': 373.91875, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 148,
+           'clientWidth': 148,
+           'scrollHeight': 43,
+           'clientHeight': 43},
+     414: {'rect': [31, 338.71875, 192, 382.71875],
+           'clip': [31, 161.96875, 353, 381.96875],
+           'textRects': [[101.96875, 354.71875, 120.03125, 367.71875]],
+           'points': [{'x': 111.5, 'y': 360.71875, 'matches': True},
+                      {'x': 63.2, 'y': 347.51875, 'matches': True},
+                      {'x': 159.8, 'y': 347.51875, 'matches': True},
+                      {'x': 63.2, 'y': 373.91875, 'matches': True},
+                      {'x': 159.8, 'y': 373.91875, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 160,
+           'clientWidth': 160,
+           'scrollHeight': 43,
+           'clientHeight': 43},
+     480: {'rect': [31, 338.71875, 225, 382.71875],
+           'clip': [31, 161.96875, 419, 381.96875],
+           'textRects': [[118.46875, 354.71875, 136.53125, 367.71875]],
+           'points': [{'x': 128, 'y': 360.71875, 'matches': True},
+                      {'x': 69.80000000000001, 'y': 347.51875, 'matches': True},
+                      {'x': 186.20000000000002, 'y': 347.51875, 'matches': True},
+                      {'x': 69.80000000000001, 'y': 373.91875, 'matches': True},
+                      {'x': 186.20000000000002, 'y': 373.91875, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 193,
+           'clientWidth': 193,
+           'scrollHeight': 43,
+           'clientHeight': 43}}
+    for width,q in measured.items():
+        assert q['rect'][3]-q['clip'][3]==.75 and all(p['matches'] is True for p in q['points'])
+        assert not label_ok(q) and not button_ok(q),width
+        assert all(contained(t,q['rect'],.25) and contained(t,q['clip'],.25) for t in q['textRects'])
+        dy=(q['clip'][1]+q['clip'][3]-q['rect'][1]-q['rect'][3])/2
+        def shift(r):return [r[0],r[1]+dy,r[2],r[3]+dy]
+        centered={**q,'rect':shift(q['rect']),'textRects':[shift(t) for t in q['textRects']],
+                  'points':[{**v,'y':v['y']+dy} for v in q['points']]}
+        assert button_ok(centered),width
+        assert not button_ok({**centered,'points':[{**v,'matches':False} if i==4 else v for i,v in enumerate(centered['points'])]}),width
     print('Pure layout predicates passed; no actual browser or visual claim.')
 
 def main(a):
@@ -160,8 +253,15 @@ def main(a):
             for i in range(found.count()):
                 ctl=found.nth(i)
                 # Normal user scroll/focus; no button action or hidden control.
-                ctl.evaluate("e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})")
-                if not ctl.is_disabled():ctl.focus()
+                if label=='route':
+                    # Center the actual scrollable route action once; nearest
+                    # alignment left a measured .75px edge under the scrollport.
+                    # Focus must not shift the centered scroll position.
+                    ctl.evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+                    if not ctl.is_disabled():ctl.evaluate("e=>e.focus({preventScroll:true})")
+                else:
+                    ctl.evaluate("e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})")
+                    if not ctl.is_disabled():ctl.focus()
                 q=ctl.evaluate(CHECK_BUTTON);observed.append(q);result['controls'][label]=observed;save()
                 if min_touch:
                     assert button_ok(q),q
