@@ -27,6 +27,7 @@ import {createNativeWedgeRoute} from '../src/lib/crystal-palace/native-wedge-rou
 import {createCultureRoom} from '../src/lib/crystal-palace/culture/room.js';
 import {resumeNativeAfterPageShow} from '../src/lib/crystal-palace/palace-startup.js';
 import {createNativeDesktopViewGuard} from '../src/lib/crystal-palace/native-wedge-input-view.js';
+import {createNativeWedgeXRInput} from '../src/lib/crystal-palace/native-wedge-xr-input.js';
 import {createBench,restore} from '../src/lib/crystal-palace/foundry/model.js';
 import * as asset from '../public/equipment-prototypes/08-02/current/model-asset.mjs';
 import * as rigApi from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
@@ -1632,4 +1633,149 @@ test('native actual-context preflight before a settled second release retains fi
   assert.equal(storage.writes(key),writes+1);assert.equal(manager.report(),null);assert.equal(h.poseWitness(true),null);
   await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
   room.end();
+});
+
+
+test('native XR raw source generation, successful select and end-only cancellation on actual metric rig (synthetic XR frames)',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,storage,ready,setXR,advanceClock}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();assert.equal(manager.report().mode,'coupon');
+  const h=detail.get('08-02'),stationOwner=h.owner,rig=new T.Group();
+  const a={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'left'},b={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'left'},c={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right'};
+  const slot=new T.Group(),other=new T.Group();slot.visible=other.visible=true;slot.userData.nativeWedgeManaged=other.userData.nativeWedgeManaged=true;
+  const item={source:a,controller:slot},right={source:c,controller:other};
+  const session={visibilityState:'visible',inputSources:[a,c]},ref={},poses=new Map();
+  const frame={session,getPose(space,reference){assert.equal(reference,ref);const matrix=poses.get(space);return matrix?{transform:{matrix}}:null;}};
+  let graphic=true,routeActive=true,current=session;
+  const adapter=createNativeWedgeXRInput({T,session,currentSession:()=>current,referenceSpace:()=>ref,rig,
+    resolveSource:source=>[item,right].find(x=>x.source===source),eligible:()=>routeActive,graphics:()=>graphic,
+    probe:(controller,ray)=>room.nativeXRTarget(controller,ray),press:(key,controller,ray)=>room.nativeXRPress(key,controller,ray),
+    move:(key,ray)=>room.nativeXRMove(key,ray),release:(key,lost)=>room.nativeXRRelease(key,lost),
+    cancel:key=>room.nativeXRCancel(key),occupied:key=>room.nativeXROccupied(key),prompt:()=>room.nativeXRPrompt()});
+  t.after(()=>adapter.close());
+  const aim=(source,type,node)=>{
+    const ray=rayTo(h,type,node),target=ray.ray.origin.clone().add(ray.ray.direction);
+    const matrix=new T.Matrix4().lookAt(ray.ray.origin,target,new T.Vector3(0,1,0)).setPosition(ray.ray.origin);
+    poses.set(source.targetRaySpace,matrix.toArray());return ray;
+  };
+  const edge=(type,source=a,f=frame)=>adapter.event(type,{inputSource:source,frame:f});
+  const complete=(source=a)=>{assert.equal(edge('selectstart',source),true);assert.equal(edge('select',source),true);assert.equal(edge('selectend',source),true);};
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const report=()=>h.report(),raw=()=>storage.getItem(sessionApi.STORAGE_KEY);
+  // Reproduce the old host event path: direct press immediately mutates a
+  // discrete key, and unqualified aligned release creates a tentative bond.
+  const oldPower=rayTo(h,'power','Power_Rocker');assert.ok(h.press(stationOwner,slot,oldPower));assert.equal(report().setup.power,true);
+  assert.ok(h.action(stationOwner,{type:'mount'}).ok);assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);
+  const oldSemi=rayTo(h,'gesture','Semi_Auto_Trigger');assert.ok(h.press(stationOwner,slot,oldSemi));advance(800);
+  assert.ok(h.release(stationOwner,slot));assert.equal(report().setup.phase,'loop');assert.equal(report().revision,0);h.cancel();advance(800);
+  assert.ok(h.press(stationOwner,slot,oldPower));assert.equal(report().setup.power,false);advance(800);
+  setXR(true);
+  // A raw end-only sequence cannot actuate a discrete surface or consume
+  // memory. A mismatched event frame/source cannot even acquire it.
+  aim(a,'power','Power_Rocker');const prior=raw();
+  assert.equal(edge('selectstart',a,{...frame,session:{}}),false);assert.equal(raw(),prior);
+  assert.equal(edge('selectstart'),true);assert.equal(report().setup.power,false);assert.equal(raw(),prior);
+  assert.equal(edge('selectend'),true);assert.equal(raw(),prior);
+  complete();assert.equal(report().setup.power,true);advance(800);
+  assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);
+  aim(a,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart'));advance(800);
+  assert.equal(report().setup.phase,'search1');assert.ok(edge('selectend'));advance(800);
+  assert.equal(report().setup.phase,'reset');assert.equal(report().revision,0);assert.equal(report().operations.length,0);
+  // Good first contact owns the released loop by the exact source token.
+  assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);aim(a,'gesture','Semi_Auto_Trigger');
+  assert.ok(edge('selectstart'));const firstToken=slot.userData.nativeWedgeOwner;advance(800);assert.ok(edge('select'));assert.ok(edge('selectend'));advance(800);
+  assert.equal(report().setup.phase,'loop');assert.equal(h.cycleOwner,firstToken);
+  // Reuse the same Three slot with a new XRInputSource. The stale source
+  // cannot release or activate. New acquisition must first park old owner.
+  item.source=b;session.inputSources=[b,c];aim(b,'power','Power_Rocker');
+  assert.equal(edge('selectend',a),false);assert.equal(edge('selectstart',a),false);
+  assert.ok(edge('selectstart',b));assert.equal(report().setup.phase,'reset');assert.equal(report().setup.power,true);
+  assert.notEqual(slot.userData.nativeWedgeOwner,firstToken);
+  assert.equal(edge('select',a),false);assert.equal(report().setup.power,true);
+  assert.ok(edge('select',b));assert.ok(edge('selectend',b));assert.equal(report().setup.power,false);advance(800);
+  assert.equal(report().revision,0);assert.equal(report().operations.length,0);
+  // SAVE is a real surface but discrete confirmation is deferred. A
+  // second controller must not confirm the first source's pending prompt.
+  aim(b,'power','Power_Rocker');complete(b);advance(800);
+  aim(b,'programKey','Key_SAVE');const bank0=h.programStatus().memory.revision;
+  assert.ok(edge('selectstart',b));assert.equal(h.programStatus().screen.dialog,null);assert.ok(edge('selectend',b));
+  complete(b);assert.equal(h.programStatus().screen.dialog,'save');
+  aim(c,'programKey','Key_ENTER');assert.ok(edge('selectstart',c));assert.equal(edge('select',c),false);assert.equal(edge('selectend',c),false);
+  assert.equal(h.programStatus().memory.revision,bank0);assert.equal(h.programStatus().screen.dialog,'save');
+  adapter.remove(b);assert.equal(h.programStatus().screen.dialog,null);assert.equal(h.programStatus().memory.revision,bank0);
+  // Both real source rays acquire before *either* trigger succeeds. The
+  // old adapter only checked at selectstart, letting queued right ENTER
+  // commit left SAVE. Opening a prompt now revokes pre-acquired competitors.
+  aim(b,'programKey','Key_SAVE');aim(c,'programKey','Key_ENTER');
+  assert.ok(edge('selectstart',c));assert.ok(edge('selectstart',b));
+  assert.equal(h.programStatus().screen.dialog,null);assert.ok(edge('select',b));assert.ok(edge('selectend',b));
+  assert.equal(h.programStatus().screen.dialog,'save');const savedPrompt=raw();
+  assert.equal(edge('select',c),false);assert.equal(edge('selectend',c),false);
+  assert.equal(raw(),savedPrompt);assert.equal(h.programStatus().memory.revision,bank0);
+  // Foreign end-only, queued discrete power, and attempted held Semi never
+  // cancel the first owner's prompt or mutate the bank, even during update.
+  aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));adapter.update(frame);
+  assert.equal(edge('select',c),false);assert.equal(edge('selectend',c),false);assert.equal(raw(),savedPrompt);
+  aim(c,'power','Power_Rocker');assert.ok(edge('selectstart',c));assert.equal(edge('selectend',c),false);
+  assert.equal(raw(),savedPrompt);assert.equal(h.programStatus().screen.dialog,'save');
+  // Only the source that opened this dialog can confirm via a fresh actual
+  // ENTER surface. Exactly one durable programme revision is allowed.
+  aim(b,'programKey','Key_ENTER');complete(b);
+  const bank1=h.programStatus().memory.revision;assert.equal(bank1,bank0+1);assert.equal(h.programStatus().screen.dialog,null);
+  assert.equal(report().revision,0);assert.equal(report().operations.length,0);
+  // A queued foreign input stays revoked even if the owning source loses
+  // visibility/disconnects before the foreign success reaches the runtime.
+  aim(b,'programKey','Key_SAVE');aim(c,'programKey','Key_ENTER');
+  assert.ok(edge('selectstart',c));assert.ok(edge('selectstart',b));assert.ok(edge('select',b));assert.ok(edge('selectend',b));
+  assert.equal(h.programStatus().screen.dialog,'save');adapter.remove(b);
+  const afterPromptLoss=raw();assert.equal(h.programStatus().screen.dialog,null);
+  assert.equal(edge('select',c),false);assert.equal(edge('selectend',c),false);
+  assert.equal(raw(),afterPromptLoss);assert.equal(h.programStatus().memory.revision,bank1);
+  aim(b,'programKey','Key_SAVE');aim(c,'programKey','Key_ENTER');
+  assert.ok(edge('selectstart',c));assert.ok(edge('selectstart',b));assert.ok(edge('select',b));assert.ok(edge('selectend',b));
+  assert.equal(h.programStatus().screen.dialog,'save');poses.delete(b.targetRaySpace);adapter.update(frame);
+  const afterPoseLoss=raw();assert.equal(h.programStatus().screen.dialog,null);
+  assert.equal(edge('select',c),false);assert.equal(edge('selectend',c),false);assert.equal(raw(),afterPoseLoss);
+  assert.equal(h.programStatus().memory.revision,bank1);
+  // A real already-held search is the converse interleaving. A competing
+  // SAVE cannot open a dialog while the actual physical hold exists, and
+  // must not remove its owner's ability to complete/cancel that search.
+  assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);
+  aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));advance(800);
+  assert.equal(report().setup.phase,'search1');const beforeCompetingSave=raw(),heldOwner=other.userData.nativeWedgeOwner;
+  aim(b,'programKey','Key_SAVE');complete(b);
+  assert.equal(raw(),beforeCompetingSave);assert.equal(h.programStatus().screen.dialog,null);assert.equal(h.cycleOwner,heldOwner);
+  assert.ok(edge('select',c));assert.ok(edge('selectend',c));advance(800);assert.equal(report().setup.phase,'loop');
+  adapter.remove(c);advance(800);assert.equal(report().setup.phase,'reset');assert.equal(report().revision,0);assert.equal(h.programStatus().memory.revision,bank1);
+
+  // A single actual source can complete both contacts, but a lost pose at
+  // the settled second search cannot convert end-only to a second bond.
+  assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));advance(800);assert.ok(edge('select',c));assert.ok(edge('selectend',c));advance(800);
+  assert.equal(report().setup.phase,'loop');assert.ok(h.action(stationOwner,{type:'aim',index:1}).ok);advance(800);
+  aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));advance(800);poses.delete(c.targetRaySpace);adapter.update(frame);advance(800);
+  assert.equal(report().setup.phase,'reset');assert.equal(report().revision,0);assert.equal(report().operations.length,0);
+  // Repeat with valid current source/pose and genuine success for both.
+  assert.ok(h.action(stationOwner,{type:'aim',index:0}).ok);advance(800);aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));advance(800);assert.ok(edge('select',c));assert.ok(edge('selectend',c));advance(800);
+  assert.ok(h.action(stationOwner,{type:'aim',index:1}).ok);advance(800);aim(c,'gesture','Semi_Auto_Trigger');assert.ok(edge('selectstart',c));advance(800);assert.ok(edge('select',c));assert.ok(edge('selectend',c));advance(800);
+  assert.equal(report().revision,1);assert.equal(report().operations.length,1);assert.equal(report().setup.phase,'reset');
+  const accepted=raw();aim(c,'power','Power_Rocker');
+  assert.equal(edge('selectend',c),false);assert.equal(raw(),accepted);
+  current={};assert.equal(edge('selectstart',c),false);current=session;
+  session.visibilityState='hidden';assert.equal(edge('selectstart',c),false);session.visibilityState='visible';
+  assert.ok(edge('selectstart',c));aim(c,'programKey','Key_SAVE');assert.ok(edge('select',c));assert.equal(raw(),accepted);assert.equal(h.programStatus().screen.dialog,null);
+  // Reconnect is a distinct XRInputSource, even in the same right slot.
+  adapter.remove(c);const d={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right'};
+  right.source=d;session.inputSources=[b,d];aim(d,'power','Power_Rocker');
+  assert.equal(edge('selectstart',c),false);assert.equal(edge('selectend',c),false);
+  assert.ok(edge('selectstart',d));const reconnect=other.userData.nativeWedgeOwner;assert.ok(reconnect);
+  session.visibilityState='hidden';adapter.update(frame);session.visibilityState='visible';
+  assert.equal(edge('select',d),false);assert.equal(raw(),accepted);
+  assert.ok(edge('selectstart',d));assert.notEqual(other.userData.nativeWedgeOwner,reconnect);adapter.remove(d);
+  const hand={targetRayMode:'tracked-pointer',targetRaySpace:{},handedness:'right',hand:new Map(['wrist','index-finger-tip','thumb-tip'].map(x=>[x,{}]))};
+  right.source=hand;session.inputSources=[b,hand];aim(hand,'power','Power_Rocker');
+  assert.equal(edge('selectstart',hand),false);
+  const handFrame={...frame,getJointPose:joint=>joint===hand.hand.get('thumb-tip')?null:{transform:{matrix:new T.Matrix4().toArray()}}};
+  assert.equal(edge('selectstart',hand,handFrame),false);assert.equal(raw(),accepted);
+  right.source=c;session.inputSources=[b,c];aim(c,'power','Power_Rocker');assert.ok(edge('selectstart',c));graphic=false;assert.ok(edge('select',c));assert.equal(raw(),accepted);graphic=true;
+  adapter.close();setXR(false);room.end();
 });

@@ -1,5 +1,6 @@
 import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
+import {createNativeWedgeXRInput} from './native-wedge-xr-input.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
 import {createPalaceStartup, recoverProbeGraphics, resumeNativeAfterPageShow, showInterruptedPalace} from './palace-startup.js';
 import { createBenchReflections } from './palace-bench-reflections.js';
@@ -261,6 +262,7 @@ export default function initPalaceVR(root) {
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
   const nativeWedgeQA=new URL(location.href).searchParams.get('wedgeQA')==='1';
+  const nativeWedgeXRQA=nativeWedgeQA&&new URL(location.href).searchParams.get('wedgeXRQA')==='1';
   let nextWedgeQA=0,nextWedgeRenderQA=0;
   function openReference(ray,camera) {
     // A trigger press on a cabinet or an empty row of its operator panel
@@ -294,6 +296,7 @@ export default function initPalaceVR(root) {
   const pilotButton=root.querySelector('.palace-pilot-enter');
   const cultureButton=root.querySelector('.palace-culture-enter');
   let culture=null, cultureLoad, openingProbe=false, pan=null, planPressed=false, routeChord=false;
+  let nativeXR=null;
   const nativeDesktopView=createNativeDesktopViewGuard({canvas,camera,
     locked:()=>document.pointerLockElement===canvas,
     held:()=>!renderer.xr.isPresenting&&!!culture?.nativeInputHeld('mouse'),
@@ -397,7 +400,7 @@ export default function initPalaceVR(root) {
   if(!study)try {const saved=localStorage.getItem('palace.posture');if(Object.hasOwn(heights,saved))posture=saved;}catch{}
   function effectivePosture(){return chairs.riding?'seated':posture;}
   function fitPosture(){
-    nativeDesktopView.interrupt();
+    nativeDesktopView.interrupt();nativeXR?.cancelAll('XR posture changed.');
     const target=heights[effectivePosture()];
     heightOffset=0;
     if(renderer.xr.isPresenting){
@@ -528,6 +531,7 @@ export default function initPalaceVR(root) {
 
   function place(label, point, keepChair=false) {
     if (!point || ![point.x,point.y,point.z].every(Number.isFinite)) return;
+    nativeXR?.cancelAll('XR location changed.');
     pan=null;
     if(chairs.riding&&!keepChair){chairs.leave();fitPosture();}
     feet = {x:point.x, y:point.y, z:point.z};
@@ -771,7 +775,7 @@ export default function initPalaceVR(root) {
   function move(side, forward, dt) {
     if (housingView&&!renderer.xr.isPresenting)return;
     if (commandMenu?.isOpen || referencePanel.isOpen || !feet || (!chairs.riding && !side && !forward)) return;
-    if(side||forward)nativeDesktopView.interrupt();
+    if(side||forward){nativeDesktopView.interrupt();nativeXR?.cancelAll('XR locomotion changed.');}
     if(pan){rig.position.x=feet.x;rig.position.z=feet.z;pan=null;}
     const len = Math.hypot(side,forward);
     if (len>1) { side/=len; forward/=len; }
@@ -787,6 +791,7 @@ export default function initPalaceVR(root) {
     feet=next;
   }
   function turnAtHead(angle) {
+    nativeXR?.cancelAll('XR snap turn changed.');
     trackedHead.copy(localHead).applyAxisAngle(UP,rig.rotation.y);
     rig.position.x+=trackedHead.x; rig.position.z+=trackedHead.z;
     rig.rotation.y+=angle;
@@ -921,6 +926,7 @@ export default function initPalaceVR(root) {
   });
   listen(window,'keyup',e=>heldKeys.delete(e.code));
   function resetInput(event){
+    if(renderer.xr.isPresenting)nativeXR?.cancelAll('XR input reset.');
     // A released contact's same desktop owner may move focus into the
     // visible route controls to align pad two. Actual held inputs, unrelated
     // focus, route/overlay ineligibility, and window/visibility loss cancel.
@@ -974,7 +980,7 @@ export default function initPalaceVR(root) {
   const observer = new IntersectionObserver(entries=>{isVisible=entries[0].isIntersecting;syncWeatherActivity();});
   observer.observe(stage);
   const controllers = [0,1].map(i=>{
-    const controller=renderer.xr.getController(i);
+    const controller=renderer.xr.getController(i);controller.userData.nativeWedgeManaged=true;
     const positions=new Float32Array([0,0,0,0,0,-1]);
     const line=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(positions,3)),
       new THREE.LineBasicMaterial({color:0x90eac0,transparent:true,opacity:.82,depthWrite:false}));
@@ -987,7 +993,7 @@ export default function initPalaceVR(root) {
     hand.gestures=createHandGestures(hand,()=>openCommand());
     controller.addEventListener('connected',e=>{hand.source=e.data;hand.handedness=e.data.handedness;});
     controller.addEventListener('disconnected',()=>{
-      hand.gestures.reset();hand.source=null;hand.handedness=null;
+      nativeXR?.remove(hand.source);hand.gestures.reset();hand.source=null;hand.handedness=null;
     });
     return hand;
   });
@@ -1348,7 +1354,9 @@ export default function initPalaceVR(root) {
   }
   for (const item of controllers) {
     item.controller.addEventListener('selectstart', e=>{
+      if(e.data!==item.source)return;
       item.aiming=false;
+      if(nativeXR?.consume(e.data,'selectstart')){item.line.visible=false;preview.visible=false;return;}
       if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible ||
         !item.controller.visible || item.gestures.active))return;
       unlockSound();
@@ -1393,13 +1401,10 @@ export default function initPalaceVR(root) {
     });
     item.controller.addEventListener('disconnected',()=>{if(shiftHand===item)shiftHand=shiftContact=null;item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',e=>{
-      // Native physical controls are held by the actual select input, not
-      // by a side-grip release or by teleport state. A lost hand only cancels.
-      const session=renderer.xr.getSession();
-      const lost=!renderer.xr.isPresenting||!session||session.visibilityState!=='visible'||!item.controller.visible||
-        !item.source||!Array.from(session.inputSources??[]).includes(item.source)||e.data!==item.source||
-        !!e.data?.hand&&(!item.handSpace.visible||!item.handSpace.joints.wrist?.visible||!item.handSpace.joints['index-finger-tip']?.visible);
-      if(culture?.nativeRelease(item.controller,lost)){item.aiming=false;item.line.visible=false;preview.visible=false;return;}
+      if(e.data!==item.source)return;
+      // The raw XR event adapter already validated source+frame and
+      // performed success/cancellation. Three slot events cannot commit it.
+      if(nativeXR?.consume(e.data,'selectend')){item.aiming=false;item.line.visible=false;preview.visible=false;return;}
       if(shiftHand===item){moveContact(true);return;}
       if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible || !item.controller.visible)){
         item.aiming=false;item.line.visible=false;return;
@@ -1452,7 +1457,7 @@ export default function initPalaceVR(root) {
       const dx=trackedHead.x-feet.x,dz=trackedHead.z-feet.z;
       if(dx || dz) {
         const next=nav.move(feet,dx,dz,chairs.riding?chairRadius:undefined);
-        if(next){rig.position.x+=next.x-trackedHead.x;rig.position.z+=next.z-trackedHead.z;feet=next;}
+        if(next){if(Math.abs(next.x-trackedHead.x)>1e-7||Math.abs(next.z-trackedHead.z)>1e-7)nativeXR?.cancelAll('XR tracking-space position corrected.');rig.position.x+=next.x-trackedHead.x;rig.position.z+=next.z-trackedHead.z;feet=next;}
       }
     }
     headForward.set(0,0,-1).applyQuaternion(headRotation).applyAxisAngle(UP,rig.rotation.y);
@@ -1590,24 +1595,35 @@ export default function initPalaceVR(root) {
       });
       sessionRequested=session;
       if(closed){await session.end();return;}
+      nativeXR?.close();
+      const inputGate=nativeXR=createNativeWedgeXRInput({T:THREE,session,currentSession:()=>renderer.xr.getSession(),
+        referenceSpace:()=>renderer.xr.getReferenceSpace(),rig,resolveSource:source=>controllers.find(item=>item.source===source),
+        eligible:()=>!!culture?.nativeXREligible()&&canUseRoute()&&renderer.xr.isPresenting&&!shiftHand&&!hologram.grip.active&&!research?.panel?.holding,
+        graphics:palaceGraphicsAvailable,probe:(controller,ray)=>culture?.nativeXRTarget(controller,ray),
+        press:(owner,controller,ray)=>culture?.nativeXRPress(owner,controller,ray),
+        move:(owner,ray)=>culture?.nativeXRMove(owner,ray),release:(owner,lost)=>culture?.nativeXRRelease(owner,lost),
+        cancel:(owner)=>culture?.nativeXRCancel(owner),occupied:owner=>!!culture?.nativeXROccupied(owner),
+        prompt:()=>!!culture?.nativeXRPrompt()});
+      // Register before WebXRManager.setSession installs its slot events.
+      // Raw event frames/source identity are the physical authority.
+      for(const kind of ['selectstart','select','selectend'])listen(session,kind,e=>inputGate.event(kind,e));
       listen(session,'visibilitychange',()=>{
-        if(session.visibilityState!=='visible'){culture?.cancelNative();culture?.pauseProbe();}
+        if(session.visibilityState!=='visible'){inputGate.cancelAll('XR session visibility lost.');if(nativeXR===inputGate){culture?.cancelNative();culture?.pauseProbe();}}
       });
       listen(session,'inputsourceschange',event=>{
-        for(const source of event.removed??[])for(const item of controllers)
-          if(item.source===source)culture?.cancelNative(item.controller);
+        for(const source of event.removed??[])inputGate.remove(source);
       });
       step='starting the VR renderer';
       await renderer.xr.setSession(session);
     }catch(error){
       console.error(`Crystal Palace failed while ${step}.`,error);
-      if(sessionRequested && !renderer.xr.isPresenting)await sessionRequested.end().catch(()=>{});
+      if(sessionRequested && !renderer.xr.isPresenting){nativeXR?.close();nativeXR=null;await sessionRequested.end().catch(()=>{});}
       announce(`Could not enter VR while ${step}${error?.name ? ` (${error.name})` : ''}. You can still walk on screen.`);
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
-    const referenceSpace=renderer.xr.getReferenceSpace();
-    if(referenceSpace)listen(referenceSpace,'reset',()=>culture?.cancelNative());
+    const referenceSpace=renderer.xr.getReferenceSpace(),inputGate=nativeXR;
+    if(referenceSpace)listen(referenceSpace,'reset',()=>{inputGate?.cancelAll('XR reference space reset.');if(nativeXR===inputGate)culture?.cancelNative();});
     culture?.cancel();pan=null;
     setPerformance(performanceMode);
     allDeviceDetail.vr=false;
@@ -1624,6 +1640,7 @@ export default function initPalaceVR(root) {
     announce('VR session active. Pinch thumb and ring finger or click the left thumbstick to open the Laboratory Menu.');
   });
   renderer.xr.addEventListener('sessionend',()=>{
+    nativeXR?.close();nativeXR=null;
     if(closed)return;
     culture?.pauseProbe();
     culture?.cancel();
@@ -1651,7 +1668,7 @@ export default function initPalaceVR(root) {
   renderer.setAnimationLoop((time,frame)=>{
     // Avoid drawing the lobby and requesting nearby detail meshes for a
     // position the operator never visits while the probe station imports.
-    if(closed||graphicsInterrupted||!palaceGraphicsAvailable()||(openingProbe&&!renderer.xr.isPresenting))return;
+    if(closed||graphicsInterrupted||!palaceGraphicsAvailable()||(openingProbe&&!renderer.xr.isPresenting)){nativeXR?.cancelAll('XR scene unavailable.');return;}
     const elapsed=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.5);
     const dt=Math.min(elapsed,.05);
     lastFrameTime=time;
@@ -1663,6 +1680,7 @@ export default function initPalaceVR(root) {
         item.gestures.update();
       }
       xrMovement(frame,dt);
+      nativeXR?.update(frame);
     }
     else {
       if(!isVisible || document.hidden)return;
@@ -1763,7 +1781,22 @@ export default function initPalaceVR(root) {
           if(!palaceGraphicsAvailable())return;
           root.dataset.wedgeAudit=JSON.stringify(wedgeFrameAudit);
         }
-      }else if(nativeWedgeQA)delete root.dataset.wedgeAudit;
+        if(nativeWedgeXRQA&&renderer.xr.isPresenting&&time>=nextWedgeQA){
+          nextWedgeQA=time+1000;
+          const q=culture.nativeWedgeAudit(renderer.xr.getCamera());
+          if(!palaceGraphicsAvailable())return;
+          if(q){
+            const inv=rig.matrixWorld.clone().invert();
+            for(const ray of Object.values(q.worldRays)){
+              ray.origin=new THREE.Vector3().fromArray(ray.origin).applyMatrix4(inv).toArray();
+              ray.direction=new THREE.Vector3().fromArray(ray.direction).transformDirection(inv).toArray();
+            }
+            q.sourceCount=renderer.xr.getSession()?.inputSources.length??0;
+            q.sessionVisible=renderer.xr.getSession()?.visibilityState==='visible';
+          }
+          root.dataset.wedgeXrAudit=JSON.stringify(q);
+        }else if(nativeWedgeXRQA&&!renderer.xr.isPresenting)delete root.dataset.wedgeXrAudit;
+      }else if(nativeWedgeQA){delete root.dataset.wedgeAudit;delete root.dataset.wedgeXrAudit;}
     }
     // Loading and research dialogs cover the canvas. Keep clocks and assets
     // progressing without submitting hidden frames to the headset or GPU.
@@ -2103,7 +2136,7 @@ export default function initPalaceVR(root) {
   }
   listen(retry,'click',load);
   const dispose=()=>{
-    if(closed)return;closed=true;worldSession.dispose();instruments.dispose();equipmentGrab.dispose();abort.abort();
+    if(closed)return;nativeXR?.close();nativeXR=null;closed=true;worldSession.dispose();instruments.dispose();equipmentGrab.dispose();abort.abort();
     resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
@@ -2131,9 +2164,10 @@ export default function initPalaceVR(root) {
   function interruptPalaceGraphics(){
     if (closed||graphicsInterrupted) return;
     graphicsInterrupted=true;
+    nativeXR?.cancelAll('XR graphics context lost.');
     // Previously rendered QA attributes belong to the now interrupted
     // document, not to a live texture or another accepted physical state.
-    delete root.dataset.wedgeAudit;delete root.dataset.wedgeRender;
+    delete root.dataset.wedgeAudit;delete root.dataset.wedgeRender;delete root.dataset.wedgeXrAudit;
     // The physical input loses its rendered witness immediately. Preserve
     // accepted history but cancel the unfinished native contact before the
     // existing interrupted-graphics screen; never resume it on restore.

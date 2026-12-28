@@ -293,7 +293,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function projected(camera,occluders=[],select=null){
     if(!handle||!operating)return null;
     camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
-    const result={},dragTargets={},opticalDragTargets={};
+    const result={},dragTargets={},opticalDragTargets={},worldRays={};
     const setup=mode==='coupon'?handle.report()?.setup:null,pose=handle.poseWitness(true);
     // The physical context preflight may synchronously retire the owner.
     if(!pose||!handle||!operating||!handle.anchor.visible)return null;
@@ -351,6 +351,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
           Object.assign(opticalDragTargets,candidate);
         }
         result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];
+        worldRays[key]={origin:ray.ray.origin.toArray(),direction:ray.ray.direction.toArray(),surface:hit.action.surface??null};
         // Read-only actual physical drag destinations from the exact rig
         // plane. These are screen coordinates for a real pointer path,
         // never a command or a synthetic state change.
@@ -367,7 +368,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       }
     }
     if(handle!==projectedHandle||!operating||!handle.poseWitness())return null;
-    return {controls:result,dragTargets,opticalDragTargets,sourceTagView:sourceTagView(camera,eye,occluders),
+    return {controls:result,dragTargets,opticalDragTargets,worldRays,sourceTagView:sourceTagView(camera,eye,occluders),
       custody:report(),pose,ready:!!handle.anchor.visible};
   }
   return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,

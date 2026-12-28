@@ -129,7 +129,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set();
   const busy=()=>Array.from(holds.values(),o=>o.id);
   const nativeActive=()=>!!nativeWedge&&plan?.wedgeMount?.kind==='native-phase-iii';
-  const occupied=key=>blocked.has(key)||controls.has(key)||holds.has(key)||!!(nativeActive()&&nativeWedge.occupied(key));
+  const nativeKey=key=>key==='mouse'?key:key?.userData?.nativeWedgeOwner??key;
+  const occupied=key=>blocked.has(key)||controls.has(key)||holds.has(key)||!!(nativeActive()&&nativeWedge.occupied(nativeKey(key)));
   const nativeOccluders=()=>Object.entries(stations).filter(([id,node])=>id!=='08-02'&&node.visible).map(([,node])=>node);
   const collider=(p,label,x,y,z,w,h,d)=>collision(p,label,new T.BoxGeometry(w,h,d),x,y,z);
   const glow=new T.MeshBasicMaterial({color:0x76ffcd,transparent:true,opacity:.85,toneMapped:false,depthWrite:false});
@@ -361,10 +362,10 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   }
   function release(key,ray,lost=false){
     if(resetGate.pending&&!lost)return true;
-    if(nativeActive()&&nativeWedge.occupied(key)){
+    if(nativeActive()&&nativeWedge.occupied(nativeKey(key))){
       // XR side-grip release must not release a held trigger. The separate
       // selectend dispatcher below handles native controller select.
-      if(lost||key==='mouse')nativeWedge.release(key,lost);
+      if(lost||key==='mouse')nativeWedge.release(nativeKey(key),lost);
       blocked.delete(key);return true;
     }
     blocked.delete(key);
@@ -405,7 +406,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(!t)return holds.has(key);
     if(t.kind==='card'&&grip&&holds.has(key))return true;
     const {id,kind,mesh}=t;
-    if(nativeActive()&&nativeWedge.occupied(key)&&kind!=='native-control'&&kind!=='card'){tell('Cancel the unfinished wedge input before changing objects.');return true;}
+    if(nativeActive()&&nativeWedge.occupied(nativeKey(key))&&kind!=='native-control'&&kind!=='card'){tell('Cancel the unfinished wedge input before changing objects.');return true;}
     if(grip&&key!=='mouse')blocked.add(key);
     if(kind==='card'){
       const y=(1-t.uv.y)*card.canvas.height;
@@ -418,8 +419,9 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       return true;
     }
     if(kind==='native-control'){
+      if(key!=='mouse'&&key?.userData?.nativeWedgeManaged){tell('Use the validated XR trigger or pinch to operate the metric 4523D.');return true;}
       if(grip&&key!=='mouse'){tell('Use trigger or pinch to operate the metric 4523D.');return true;}
-      return nativeWedge.press(key,ray,nativeOccluders());
+      return nativeWedge.press(nativeKey(key),ray,nativeOccluders());
     }
     if(kind==='screen'){command(mesh.material.map);return true;}
     if(kind==='slot')return release(key,ray);
@@ -649,7 +651,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     }
     const track=(k,ray,line,index)=>{
       const target=overlay?null:pick(k,ray);
-      if(!overlay){turn(k,ray);if(nativeActive()&&nativeWedge.occupied(k))nativeWedge.move(k,ray);}
+      if(!overlay){turn(k,ray);if(nativeActive()&&nativeWedge.occupied(nativeKey(k))&&!k?.userData?.nativeWedgeManaged)nativeWedge.move(nativeKey(k),ray);}
       follow(k,ray,target);
       if(!target)return;
       const m=markers[index];
@@ -663,13 +665,13 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     if(xr){
       const validNativeRay=({controller:k,aiming,source,handSpace})=>!!(k.visible&&!aiming&&source&&
         (!source.hand||handSpace?.visible&&handSpace.joints?.wrist?.visible&&handSpace.joints?.['index-finger-tip']?.visible));
-      if(nativeActive())nativeWedge.cancelUntracked(new Set(controllers.filter(validNativeRay).map(item=>item.controller)));
+      if(nativeActive())nativeWedge.cancelUntracked(new Set(controllers.filter(validNativeRay).map(item=>nativeKey(item.controller))));
       controllers.forEach((item,i)=>{
         const {controller:k,line,aiming,source}=item;
         // The native pressure loop advances only after actual tracking and
         // ownership checks. Loss of the current ray/wrist/tip cancels before
         // the next possible progressive contact, not after committing one.
-        if(nativeActive()&&nativeWedge.occupied(k)&&!validNativeRay(item)){
+        if(nativeActive()&&nativeWedge.occupied(nativeKey(k))&&!validNativeRay(item)){
           release(k,null,true);pads.delete(k);return;
         }
         if(!k.visible){if(occupied(k))release(k,null,true);pads.delete(k);return;}
@@ -745,9 +747,17 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     return {part,entries,dispose(){closed=true;}};
   }
   return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
-    nativeRelease(key,lost=false){return nativeActive()&&nativeWedge.release(key,lost);},
-    nativeInputHeld(key){return nativeActive()&&nativeWedge.inputHeld(key);},
-    cancelNative(key=null){return nativeActive()&&nativeWedge.cancel(key);},
+    nativeRelease(key,lost=false){return nativeActive()&&nativeWedge.release(nativeKey(key),lost);},
+    nativeInputHeld(key){return nativeActive()&&nativeWedge.inputHeld(nativeKey(key));},
+    cancelNative(key=null){return nativeActive()&&nativeWedge.cancel(nativeKey(key));},
+    nativeXREligible(){return nativeActive()&&active&&station==='08-02'&&!resetGate.pending;},
+    nativeXRTarget(controller,ray){const hit=nativeActive()&&pick(controller,ray);return hit?.kind==='native-control'?hit.action:null;},
+    nativeXRPress(owner,controller,ray){const hit=nativeActive()&&pick(controller,ray);return hit?.kind==='native-control'&&nativeWedge.press(owner,ray,nativeOccluders());},
+    nativeXRMove(owner,ray){return nativeActive()&&nativeWedge.move(owner,ray);},
+    nativeXRRelease(owner,lost=false){return nativeActive()&&nativeWedge.release(owner,lost);},
+    nativeXRCancel(owner=null){return nativeActive()&&nativeWedge.cancel(owner);},
+    nativeXROccupied(owner){return nativeActive()&&nativeWedge.occupied(owner);},
+    nativeXRPrompt(){return !!(nativeActive()&&nativeWedge.report()?.program?.screen?.dialog);},
     nativeWedgeReport(){return nativeActive()?nativeWedge.report():null;},
     nativeWedgeExportFile(kind='custody'){return nativeActive()?nativeWedge.exportFile(kind):null;},
     nativeWedgeMode(mode){return nativeActive()?nativeWedge.switchMode(mode):{ok:false,message:'Metric route not active.'};},
