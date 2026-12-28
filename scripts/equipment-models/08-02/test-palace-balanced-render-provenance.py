@@ -1,10 +1,55 @@
 """Read-only opt-in CPU submission provenance, exact source-owned Three hooks.
 No instrument operation, no tuning, physical headset or GPU timing claim.
 """
-import argparse,json,os,shutil,time,runpy,traceback
+import argparse,json,os,shutil,time,runpy,traceback,math
 from pathlib import Path
 from urllib.parse import urlsplit
 from collections import defaultdict
+
+# This is the archived 0803 FIRST ACTUAL FRAME effective worldNow derived
+# from its recorded target hour and the original public anchor, not the
+# unavailable original GET serverTime. Both new A/B runs use this same
+# explicit anonymous response reference; browser Date.now remains live.
+REFERENCE_FIRST_FRAME_WORLD_NOW_MS=1798454747887
+PUBLIC_ANCHOR_MS=1767295800000  # Date.UTC(2026,0,1,19,30)
+PUBLIC_ANCHOR_HOUR=14.5
+DAY_MS=86400000
+
+def pinned_guest_response(prior,method,url,world,headers):
+    status,body=prior['guest_response'](method,url,world,headers)
+    if status==200:
+        assert body['role']=='visitor' and body['revision']==0 and body['world'] is None and body['savedAt'] is None
+        body={**body,'serverTime':REFERENCE_FIRST_FRAME_WORLD_NOW_MS}
+    return status,body
+
+def effective_world_now(target):
+    # The recorded hoursAt target is modulo 24. The actual new bounded
+    # run is within minutes of its reference day, so choose the nearest
+    # cycle and recover millisecond wall time, not an arbitrary clock.
+    if type(target) not in (float,int) or not math.isfinite(target) or not 0<=target<24:return None
+    base=PUBLIC_ANCHOR_MS+round((target-PUBLIC_ANCHOR_HOUR)*3600000)
+    return base+round((REFERENCE_FIRST_FRAME_WORLD_NOW_MS-base)/DAY_MS)*DAY_MS
+
+def clock_observations(record,status):
+    time_origin=status.get('browserTimeOriginMs') if isinstance(status,dict) else None
+    rows=[]
+    for f in record.get('frames',[]):
+        env=f.get('shadowEnvironment') or {}
+        target=env.get('targetHour');world=effective_world_now(target)
+        raf=f.get('rafTimeMs');start=f.get('startMs')
+        bounds=None
+        if world is not None and all(type(v) in (float,int) and math.isfinite(v) for v in (time_origin,raf,start)) and start>=raf:
+            # The actual world target was sampled during the existing
+            # frame callback before render submission. This is only an
+            # inferred local offset range, not the private exact apply-time offset.
+            bounds=[world-(time_origin+start),world-(time_origin+raf)]
+        rows.append({'ordinal':f.get('ordinal'),'displayedHour':env.get('hour'),'targetHour':target,'clock':env.get('clock'),
+          'effectiveWorldNowMsDerived':world,'elapsedSinceFixtureReferenceMs':world-REFERENCE_FIRST_FRAME_WORLD_NOW_MS if world is not None else None,
+          'rafTimeMs':raf,'submitStartMs':start,'inferredBrowserOffsetRangeMs':bounds})
+    return {'referenceFirstFrameWorldNowMs':REFERENCE_FIRST_FRAME_WORLD_NOW_MS,
+      'publicAnchorMs':PUBLIC_ANCHOR_MS,'publicAnchorHour':PUBLIC_ANCHOR_HOUR,'browserTimeOriginMs':time_origin,
+      'offsetScope':'Actual target-derived wall time and approximate offset range from RAF to submit start, not exact private apply-time offset.',
+      'frames':rows}
 
 def summary(frame):
     totals=defaultdict(lambda:{'calls':0,'triangles':0,'lines':0,'points':0})
@@ -85,7 +130,10 @@ def main():
     world=origin+'/api/palace/world'
     out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
     result={'verified':False,'scope':'Only opt-in CPU submission observations; no GPU timing, expensive-object causality, physical Quest, or normal startup performance claim',
-            'frames':[],'errors':[],'warnings':[],'requests':[],'responses':[],'fixture':[]}
+            'frames':[],'errors':[],'warnings':[],'requests':[],'responses':[],'fixture':[],'fixturePayloads':[],
+            'fixtureReference':{'referenceFirstFrameWorldNowMs':REFERENCE_FIRST_FRAME_WORLD_NOW_MS,
+              'referenceSource':'0803c6ff66e9bf2702a00696315a84493ce75873 archived first frame targetHour5.7633019444438105; effective worldNow, NOT recovered original GET serverTime',
+              'liveProgression':True,'publicAnchorMs':PUBLIC_ANCHOR_MS,'publicAnchorHour':PUBLIC_ANCHOR_HOUR}}
     chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
     assert chrome and os.environ.get('BTS_HEADFUL')=='1'
     url=origin+'/simulations/crystal-palace/?balancedRenderQA=1'
@@ -95,8 +143,9 @@ def main():
         c=b.new_context(viewport={'width':1100,'height':800},device_scale_factor=1)
         page=c.new_page()
         def fixture(route):
-            req=route.request;h=req.all_headers();status,body=prior['guest_response'](req.method,req.url,world,h)
+            req=route.request;h=req.all_headers();status,body=pinned_guest_response(prior,req.method,req.url,world,h)
             result['fixture'].append({'method':req.method,'url':req.url,'status':status,'cookie':bool(h.get('cookie')),'authorization':bool(h.get('authorization'))})
+            result['fixturePayloads'].append({'status':status,'body':body,'responseHostWallTimeMs':int(time.time()*1000)})
             route.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body))
         c.route(world,fixture)
         page.on('request',lambda r:result['requests'].append({'url':r.url,'method':r.method}))
@@ -113,6 +162,7 @@ def main():
           const witness=window.btsProvenanceCanvasWitness,rect=c?.getBoundingClientRect(),style=c?getComputedStyle(c):null;
           const intersection=rect?[Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left)),Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top))]:null;
           return {url:location.href,frames:r?.frames.length??0,losses:btsProvenanceLosses,contextLost:gl?.isContextLost()??null,
+            browserTimeOriginMs:performance.timeOrigin,browserPerformanceNowMs:performance.now(),browserWallTimeMs:Date.now(),
             loaderHidden:s?.querySelector('.palace-loading')?.hidden??null,stageInert:s?.inert??null,hidden:document.hidden,
             sameCanvas:!!witness&&witness.canvas===c,sameContext:!!witness&&witness.gl===gl,canvasConnected:c?.isConnected??null,
             bounds:rect?[rect.x,rect.y,rect.width,rect.height]:null,intersection,viewport:[innerWidth,innerHeight],
@@ -134,6 +184,7 @@ def main():
             frames=record['frames'];result['frames']=[frame_summary(f) for f in frames]
             result['firstReadySubmission']=result['frames'][0] if frames else None
             result['shadowSchedule']=shadow_schedule(record)
+            result['clockObservations']=clock_observations(record,result.get('lastState'))
             result['overlayEligibleFrameOrdinals']=[f['ordinal'] for f in frames[1:] if visible_healthy(f)]
             result['boundsObservationScope']='Per-frame eligibility is loader-hidden/attached/document-visible; actual geometric canvas intersection sampled in browser before/after single viewport screenshot, not claimed per-frame pixel visibility.'
             save()
@@ -152,6 +203,11 @@ def main():
             assert not result['lastState']['losses'] and result['lastState']['contextLost'] is False and result['lastState']['loaderHidden'] is True and result['lastState']['stageInert'] is False and result['lastState']['hidden'] is False
             assert result['lastState']['guest']=='Guest visit · Your changes stay in this visit.'
             assert result['fixture']==[{'method':'GET','url':world,'status':200,'cookie':False,'authorization':False}]
+            assert len(result['fixturePayloads'])==1 and result['fixturePayloads'][0]['body']=={
+                'role':'visitor','revision':0,'world':None,'savedAt':None,'serverTime':REFERENCE_FIRST_FRAME_WORLD_NOW_MS}
+            clock_rows=result['clockObservations']['frames']
+            assert len(clock_rows)==len(frames) and all(r['clock'] is True and type(r['elapsedSinceFixtureReferenceMs']) is int and r['elapsedSinceFixtureReferenceMs']>=0 for r in clock_rows)
+            assert all(b['elapsedSinceFixtureReferenceMs']>a['elapsedSinceFixtureReferenceMs'] for a,b in zip(clock_rows,clock_rows[1:]))
             assert [(r['url'],r['method']) for r in result['requests'] if urlsplit(r['url']).path.startswith('/api/palace/')]==[(world,'GET')]
             assert not [r for r in result['responses'] if r['status']>=400] and asset_success(result['responses'],origin)
             before=page.evaluate(status_expr);result['screenshotBefore']=before
@@ -169,7 +225,9 @@ def main():
             result['failure']=traceback.format_exc()
             try:
                 result['record']=page.evaluate(report_expr);result['lastState']=page.evaluate(status_expr)
-                if result['record']:result['shadowSchedule']=shadow_schedule(result['record'])
+                if result['record']:
+                    result['shadowSchedule']=shadow_schedule(result['record'])
+                    result['clockObservations']=clock_observations(result['record'],result.get('lastState'))
             except Exception as e:result['diagnosticError']=str(e)
             raise
         finally:
