@@ -296,6 +296,15 @@ def pure():
     for change in [{'deadlineMonotonic':41},{'popupObservedMonotonic':40.001},{'requestMonotonic':41},
                    {'pageCreatedMonotonic':41},{'commandReturnedMonotonic':41},{'commandStartedMonotonic':9},{'requestMonotonic':None}]:
         assert not popup_budget_ok({**timing,**change}),change
+    # The popup's initial blank document can already be DOMContentLoaded.
+    # Require its exact target URL and original separate 30s load budget.
+    # This AST check is not a claim of a new browser navigation.
+    import ast
+    methods=[n for n in ast.walk(ast.parse(Path(__file__).read_text())) if isinstance(n,ast.Call)
+        and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id=='tab']
+    waits=[n for n in methods if n.func.attr in ('wait_for_url','wait_for_load_state')]
+    assert len(waits)==1 and waits[0].func.attr=='wait_for_url' and ast.unparse(waits[0])=="tab.wait_for_url(expected, wait_until='domcontentloaded', timeout=30000)"
+    assert '' not in (KTH,OEM+'#page=25') and 'about:blank' not in (KTH,OEM+'#page=25')
     print('Pure actual-draw projection and strict installed-neutral predicates passed; no actual browser claim.')
 
 def main(a):
@@ -416,7 +425,7 @@ def main(a):
                 with c.expect_page(timeout=30000) as pop:
                     timing['commandStartedMonotonic']=time.monotonic();action();timing['commandReturnedMonotonic']=time.monotonic()
                 tab=pop.value;timing['popupObservedMonotonic']=time.monotonic()
-                tab.wait_for_load_state('domcontentloaded',timeout=30000)
+                tab.wait_for_url(expected,wait_until='domcontentloaded',timeout=30000)
                 assert tab.url==expected,(tab.url,expected)
                 assert tab.evaluate('()=>window.opener===null && document.title==="Inert intercepted source"')
                 assert len(result['external'])==count+1 and result['external'][-1]['armed']==expected
