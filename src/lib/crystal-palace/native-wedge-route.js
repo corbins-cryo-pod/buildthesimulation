@@ -6,7 +6,9 @@ import {inertReferenceFixturePresenter,virtualReferenceFixturePresenter} from '.
 import {isNativeWedgeMount,observedNativeWedgeRegisteredRows} from './assembly/wedge-native-layout.js';
 import {observeTableReferenceEpoch} from './table-model.js';
 import {sampleReferenceDesktopPointer,sameReferenceDesktopPair} from './native-reference-desktop.js';
-const virtualPresentationGrants=new WeakMap();
+import {armReferenceXRDraw,isReferenceXRSample,isReferenceXRScopeCurrent,sameReferenceXRPair,referenceXRSampleDraw,referenceXRDrawContainsPoint} from './native-reference-xr.js';
+const virtualPresentationGrants=new WeakMap(),xrPowerPermits=new WeakMap();
+export function readVirtualReferenceXRPowerPermit(permit,owner,epoch){const p=xrPowerPermits.get(permit);return p&&p.owner===owner&&p.epoch===epoch?p:null;}
 // Exact source-owned fixture grant; an arbitrary lookalike cannot open a pane.
 export function readVirtualReferencePresentationGrant(grant,scene){const r=virtualPresentationGrants.get(grant);return r?.scene===scene?r:null;}
 const ID='08-02';
@@ -33,7 +35,7 @@ const sameSafeMount=(a,b)=>isNativeWedgeMount(a)&&isNativeWedgeMount(b)&&
   (a===b||JSON.stringify(a)===JSON.stringify(b));
 export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksInstrument}){
   let current=null,token=null,handle=null,mode=null,context=null,operating=false,suspended=false,seq=0,notice='';
-  let reference=null,referenceEpoch,retiredForeignReference=false,pendingVirtualPointer=null;
+  let reference=null,referenceEpoch,retiredForeignReference=false,pendingVirtualPointer=null,pendingVirtualXR=null,xrTagDraw=null,xrFresh=null;
   const referenceInputAllowed=epoch=>reference===null&&(referenceEpoch===undefined?epoch===undefined:typeof referenceEpoch==='symbol'&&epoch===referenceEpoch);
   let selectionKey='',choice={pad:-1,terminal:-1};
   const say=message=>{notice=message;announce(message);};
@@ -44,7 +46,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {...choice,held:context?.held?.()??[]};
   }
   function clearMount(){
-    const old=token;reference=null;referenceEpoch=undefined;pendingVirtualPointer=null;token=null;handle=null;operating=false;seq++;
+    const old=token;reference=null;referenceEpoch=undefined;pendingVirtualPointer=null;pendingVirtualXR=null;xrTagDraw=null;xrFresh=null;token=null;handle=null;operating=false;seq++;
     if(old!==null)getDetail()?.releaseNative(ID,old);
   }
   function invalidateInstalledPlacement(){
@@ -95,7 +97,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     void open(carrierSeated()?'phase-dry':'coupon');
   }
   function setOperational(value){
-    if(!value)pendingVirtualPointer=null;
+    if(!value){pendingVirtualPointer=null;pendingVirtualXR=null;xrTagDraw=null;xrFresh=null;}
     if(!preflightReferenceOwner())return;
     if(!value&&reference!==null)externalReferenceDeactivate();
     if(!preflightReferenceOwner())return;
@@ -267,37 +269,92 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   // Actual source-owned desktop fixture. No live Palace dispatcher uses
   // this. A miss does not become a generic device or machine action.
   function cancelVirtualReferenceDesktopPair(){pendingVirtualPointer=null;}
-  function virtualReferenceDesktopEdge(expectedToken,{T,scene,bench,routeCard,registeredPlan,knownRoots=[],lightingOwner,canvas,camera,event,phase,panel}={},epoch){
-    const h=handle,c=token,p=current,previous=pendingVirtualPointer;pendingVirtualPointer=null;
+  function virtualReferenceDesktopEdge(expectedToken,args={},epoch){
+    const {T,canvas,camera,event,phase}=args;
+    return virtualReferenceSourceEdge(expectedToken,args,epoch,sampleReferenceDesktopPointer({T,canvas,camera,event,phase}),null);
+  }
+  function cancelVirtualReferenceXRPair(scope){
+    if(pendingVirtualXR?.xrScope===scope)pendingVirtualXR=null;
+    if(xrFresh?.scope===scope)xrFresh.pending=null;
+  }
+  // Current source tag only, exact actual print material/group. This hook
+  // observes a future ordinary stereo render; it never submits one.
+  function xrReferenceSpecimen(h){
+    try{const d=h?.report(),m=h?.programStatus()?.memory;
+      return h?.readonly===false&&d?.revision===1&&Array.isArray(d.operations)&&d.operations.length===1&&m?.revision===1&&m.count===1;
+    }catch{return false;}
+  }
+  function armVirtualReferenceXRNameplateDraw(expectedToken,{T,scene,canvas,camera,scope,renderer,frame,frameId}={},epoch){
+    const h=handle,c=token,p=current,tag=h?.rig?.identity;
+    const parked=()=>handle===h&&token===c&&current===p&&h?.owner===c&&referenceInputAllowed(epoch)&&operating&&!suspended&&
+      p?.placementMode==='installed-owner'&&mode==='coupon'&&observeReferenceParked(c).valid&&xrReferenceSpecimen(h);
+    if(expectedToken!==c||!tag||!parked()||renderer.domElement!==canvas)return null;
+    const hook=armReferenceXRDraw({scope,frame,frameId,renderer,scene,camera,node:tag.mesh,geometry:tag.geometry,material:tag.material,texture:tag.texture,grouped:true,current:parked});
+    if(!hook)return null;
+    return Object.freeze({finish(){
+      const d=hook.finish();if(!d||!parked())return null;
+      const [x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4];
+      for(const x of [x0,x1])for(const y of [y0,y1]){
+        // Already current stock source matrices. No camera/scene update.
+        const point=new Vector3(x,y,z).applyMatrix4(tag.enclosure.matrixWorld).toArray();
+        if(!referenceXRDrawContainsPoint(T,d,point))return null;
+      }
+      xrTagDraw={scope,h,c,p,d};
+      // Pure current source geometry witness for the independent browser
+      // controller aim. The private original draw receipt remains internal.
+      const point=new Vector3(x0+(x1-x0)*.3,y0+(y1-y0)*.6,z).applyMatrix4(tag.enclosure.matrixWorld).toArray();
+      return Object.freeze({...d,sourceEnclosureMatrixWorld:Object.freeze(tag.enclosure.matrixWorld.toArray()),aimPointWorldM:Object.freeze(point),printUV:Object.freeze([.3,.6])});
+    },cancel:hook.cancel});
+  }
+  function virtualReferenceXREdge(expectedToken,args={},epoch){
+    const {scope,sample,scene,canvas}=args;
+    if(!isReferenceXRSample(sample,{scope,scene,canvas,owner:expectedToken})){cancelVirtualReferenceXRPair(scope);return null;}
+    return virtualReferenceSourceEdge(expectedToken,{...args,phase:sample.phase},epoch,sample,scope);
+  }
+  function virtualReferenceSourceEdge(expectedToken,{T,scene,bench,routeCard,registeredPlan,knownRoots=[],lightingOwner,canvas,camera,phase,panel}={},epoch,sample,xrScope){
+    const h=handle,c=token,p=current,previous=xrScope?pendingVirtualXR:pendingVirtualPointer;
+    if(xrScope)pendingVirtualXR=null;else pendingVirtualPointer=null;
+    const currentSample=()=>!xrScope||isReferenceXRSample(sample,{scope:xrScope,scene,canvas,owner:c});
+    const currentTag=()=>!xrScope||xrTagDraw?.scope===xrScope&&xrTagDraw.h===h&&xrTagDraw.c===c&&xrTagDraw.p===p&&referenceXRSampleDraw(sample,xrTagDraw.d);
     let abortPresentation=null;
     try{
     if(!referenceInputAllowed(epoch)||typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||mode!=='coupon'||!h||h.owner!==c||
        p?.placementMode!=='installed-owner'||!observeReferenceParked(c).valid)return null;
-    const sample=sampleReferenceDesktopPointer({T,canvas,camera,event,phase}),scope=tableVirtualScope(scene,bench,registeredPlan,p),present=virtualReferenceFixturePresenter(panel,scene);
-    if(!sample||!scope||!present||!Array.isArray(knownRoots))return null;
+    const scope=tableVirtualScope(scene,bench,registeredPlan,p),present=virtualReferenceFixturePresenter(panel,scene);
+    if(!sample||!scope||!present||!Array.isArray(knownRoots)||!currentSample()||!currentTag()||xrScope&&!xrReferenceSpecimen(h))return null;
     const roots=[routeCard,...knownRoots];
     const hit=h.observeVirtualReferenceNameplate(c,{scene,roots,origin:sample.origin,direction:sample.direction,layerMask:sample.layerMask,lightingOwner},epoch);
-    if(!hit||!observeNativeReferenceBenchSegment({T,scene,bench,origin:sample.origin,point:hit.pointWorldM}).ok)return null;
+    if(!hit||xrScope&&!referenceXRDrawContainsPoint(T,xrTagDraw.d,hit.pointWorldM)||!observeNativeReferenceBenchSegment({T,scene,bench,origin:sample.origin,point:hit.pointWorldM}).ok)return null;
     const ray=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,hit.distanceM);ray.layers.mask=sample.layerMask;
     if(blocked?.(ray.ray.origin,ray.ray.direction,hit.distanceM)||blocksInstrument?.(ray,ID)||getDetail()?.pick(ray,ID)?.distance<hit.distanceM)return null;
-    if(handle!==h||token!==c||current!==p||h.owner!==c||!virtualScopeCurrent({scope,placement:p})||!observeReferenceParked(c).valid)return null;
+    if(handle!==h||token!==c||current!==p||h.owner!==c||!virtualScopeCurrent({scope,placement:p})||!observeReferenceParked(c).valid||!currentSample()||!currentTag())return null;
     const result=Object.freeze({kind:'08-02-virtual-reference-source-edge',phase,faceIndex:hit.faceIndex,pointWorldM:hit.pointWorldM,
       completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
-    if(phase==='pointerdown'){
-      pendingVirtualPointer={sample,hit,h,c,p,scope,epoch,seq,roots,canvas,camera,panel};return result;
+    if(phase===(xrScope?'selectstart':'pointerdown')){
+      const pending={sample,hit,h,c,p,scope,epoch,seq,roots,canvas,camera,panel,xrScope};
+      if(xrScope)pendingVirtualXR=pending;else pendingVirtualPointer=pending;
+      return result;
     }
     if(!previous||previous.h!==h||previous.c!==c||previous.p!==p||previous.epoch!==epoch||previous.seq!==seq||previous.scope.epoch!==scope.epoch||
        previous.scope.scene!==scope.scene||previous.scope.bench!==scope.bench||previous.scope.registeredPlan!==scope.registeredPlan||previous.scope.matrix.some((v,i)=>v!==scope.matrix[i])||previous.panel!==panel||
-       previous.roots.length!==roots.length||previous.roots.some((r,i)=>r!==roots[i])||!sameReferenceDesktopPair(previous.sample,sample)||
+       previous.roots.length!==roots.length||previous.roots.some((r,i)=>r!==roots[i])||previous.xrScope!==xrScope||!(xrScope?sameReferenceXRPair(previous.sample,sample):sameReferenceDesktopPair(previous.sample,sample))||
        previous.hit.faceIndex!==hit.faceIndex||previous.hit.pointWorldM.some((v,i)=>Math.abs(v-hit.pointWorldM[i])>1e-9))return null;
     // Still a scoped, nonauthorizing nameplate observation. The following
     // dormant fixture is distinct from all live machine controls.
     const modal=beginVirtualReferenceModal(c,{T,scene,bench,routeCard,registeredPlan},epoch),r=reference;
     if(!modal||!referenceCurrent(r)||r.modal!==modal.token)return null;
+    if(!currentSample()){h.retireVirtualReferenceModal(c,r.modal);endVirtualReferenceModal(c,r.modal);return null;}
     const grant=Object.freeze({});
-    const currentGrant=()=>referenceCurrent(r)&&observeVirtualReferenceModal(c,r.modal).valid;
-    const finish=()=>referenceCurrent(r)?endVirtualReferenceModal(c,r.modal):null;
-    const invalidate=()=>{if(!referenceCurrent(r))return false;h.retireVirtualReferenceModal(c,r.modal);return !!finish();};
+    const currentGrant=()=>referenceCurrent(r)&&observeVirtualReferenceModal(c,r.modal).valid&&(!xrScope||isReferenceXRScopeCurrent(xrScope,{scene,canvas,owner:c}));
+    const finish=(closeSample)=>{
+      if(!referenceCurrent(r))return null;
+      if(xrScope&&!isReferenceXRSample(closeSample,{scope:xrScope,scene,canvas,owner:c}))return null;
+      const receipt=endVirtualReferenceModal(c,r.modal);
+      if(xrScope&&typeof receipt?.epoch==='symbol'&&!receipt.readonly&&!receipt.revisitRequired)
+        xrFresh={scope:xrScope,scene,canvas,h,c,p,epoch:receipt.epoch,seq,pending:null};
+      return receipt;
+    };
+    const invalidate=()=>{if(!referenceCurrent(r))return false;h.retireVirtualReferenceModal(c,r.modal);return !!endVirtualReferenceModal(c,r.modal);};
     abortPresentation=invalidate;
     const knownScope=roots.map(node=>({node,visible:node.visible,parent:node.parent}));
     const blockedClose=(sample,point)=>{
@@ -310,10 +367,34 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       return rr.intersectObjects([h.group,...roots],true).some(x=>x.distance<length&&visible(x.object))||!currentGrant();
       }catch{return true;}
     };
-    virtualPresentationGrants.set(grant,Object.freeze({T,scene,canvas,camera,matrix:r.initialMatrix,current:currentGrant,finish,invalidate,blockedClose}));
+    virtualPresentationGrants.set(grant,Object.freeze({T,scene,canvas,camera,xrScope,owner:c,matrix:r.initialMatrix,current:currentGrant,finish,invalidate,blockedClose}));
     const view=present(grant);if(!view){invalidate();return null;}
     abortPresentation=null;return Object.freeze({...result,modalToken:modal.token,presentation:view});
     }catch{if(abortPresentation)abortPresentation();return null;}
+  }
+  // Private exact modal epoch, same raw controller scope, fresh start and
+  // successful select only. No generic target or caller boolean is admitted.
+  function virtualReferenceXRFreshPower(expectedOwner,{scope,sample,scene,canvas,occluders=[]}={},epoch){
+    const f=xrFresh;
+    if(!f||f.scope!==scope||f.c!==expectedOwner||f.epoch!==epoch||f.scene!==scene||f.canvas!==canvas)return false;
+    const valid=()=>xrFresh===f&&handle===f.h&&token===f.c&&current===f.p&&seq===f.seq&&
+      xrClaim(true,epoch)===expectedOwner&&observeReferenceParked(expectedOwner).valid&&xrReferenceSpecimen(f.h)&&isReferenceXRSample(sample,{scope,scene,canvas,owner:expectedOwner});
+    const prior=f.pending;f.pending=null;
+    if(!valid())return false;
+    const ray=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,2.3);ray.layers.mask=sample.layerMask;
+    const hit=pick(ray,occluders,epoch);
+    if(hit?.action?.type!=='power'||!valid())return false;
+    if(sample.phase==='selectstart'){f.pending={sample,action:hit.action,point:hit.point?.toArray()};return true;}
+    if(!prior||!sameReferenceXRPair(prior.sample,sample)||prior.action.surface!==hit.action.surface||prior.point?.some((v,i)=>Math.abs(v-hit.point.toArray()[i])>1e-9)||!valid())return false;
+    // A one-call private grant consumed by the host's actual final pick.
+    // It cannot select another target even if a known observation is reentrant.
+    const permit=Object.freeze({}),key=Symbol('08-02 explicit fresh XR evidence input');
+    const p=Object.freeze({owner:expectedOwner,epoch,sample,scope,scene,canvas,start:prior.sample,key,ray,occluders,valid});
+    xrPowerPermits.set(permit,p);
+    let result=false;
+    try{result=f.h.pressReferenceXRPower(permit)===true;}
+    finally{xrPowerPermits.delete(permit);if(xrFresh===f)xrFresh=null;}
+    return result;
   }
   function beginVirtualReferenceModal(expectedToken,{T,scene,bench,routeCard,registeredPlan}={},epoch){
     const h=handle,c=token,p=current;
@@ -688,7 +769,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {controls:result,dragTargets,opticalDragTargets,worldRays,sourceTagView:sourceTagView(camera,eye,occluders),
       custody:report(),pose,ready:!!handle.anchor.visible};
   }
-  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,observeValidity,observeReferenceParked,beginReferenceModal,beginReferencePresentationFixture,observeReferenceModal,endReferenceModal,beginVirtualReferenceModal,virtualReferenceDesktopEdge,cancelVirtualReferenceDesktopPair,observeVirtualReferenceModal,endVirtualReferenceModal,referenceFrameSafety,referenceInputAllowed,externalReferenceDeactivate,protectsForeignReferenceOwner,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
+  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,observeValidity,observeReferenceParked,beginReferenceModal,beginReferencePresentationFixture,observeReferenceModal,endReferenceModal,beginVirtualReferenceModal,virtualReferenceDesktopEdge,cancelVirtualReferenceDesktopPair,armVirtualReferenceXRNameplateDraw,virtualReferenceXREdge,cancelVirtualReferenceXRPair,virtualReferenceXRFreshPower,observeVirtualReferenceModal,endVirtualReferenceModal,referenceFrameSafety,referenceInputAllowed,externalReferenceDeactivate,protectsForeignReferenceOwner,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get referenceOpen(){return reference!==null;},get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle&&handle.owner===token;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
     get mode(){return mode;},get notice(){return handle?.notice??notice;}};
 }

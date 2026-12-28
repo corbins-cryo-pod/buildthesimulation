@@ -1,0 +1,93 @@
+name: Isolated installed 08-02 virtual reference software XR evidence
+on:
+  push:
+    branches: [equipment/qa-08-02-virtual-reference-xr-e255]
+    paths:
+      - 'src/lib/crystal-palace/native-reference-xr.js'
+      - 'src/lib/crystal-palace/native-reference-xr-qa.js'
+      - 'src/lib/crystal-palace/native-wedge-host.js'
+      - 'src/lib/crystal-palace/native-wedge-route.js'
+      - 'src/lib/crystal-palace/palace-inroom-reference.js'
+      - 'src/lib/crystal-palace/pilot/interaction.js'
+      - 'src/lib/crystal-palace/culture/room.js'
+      - 'src/lib/crystal-palace/palace-vr.js'
+      - 'tests/palace-native-wedge-host.test.mjs'
+      - 'tests/palace-virtual-reference-xr-qa.test.mjs'
+      - 'scripts/equipment-models/08-02/test-palace-virtual-reference-xr.py'
+      - 'scripts/equipment-models/08-02/virtual-reference-xr-observer.js'
+      - '.github/workflows/verify-palace-virtual-reference-xr-08-02.yml'
+permissions:
+  contents: read
+jobs:
+  actual-virtual-xr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [healthy, loss]
+    steps:
+      - name: Evidence directory
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/virtual-reference-xr"
+          mkdir -p "$out"
+          printf '%s\n' "$GITHUB_SHA" > "$out/head-sha.txt"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf '{"verified":false,"mode":"%s","phase":"setup"}\n' '${{ matrix.mode }}' > "$out/result.json"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source fixture and production build
+        run: |
+          set -euo pipefail
+          npm ci
+          node -e "if(require('./node_modules/three/package.json').version!=='0.182.0')throw Error('Unexpected Three version')"
+          node --test tests/palace-virtual-reference-xr-qa.test.mjs tests/palace-virtual-reference-qa.test.mjs | tee "$BTS_QA_OUT/dispatch-protocol-tests.log"
+          NODE_OPTIONS=--max-old-space-size=1000 node --test --test-name-pattern='local synthetic raw XR controller protocol' tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/source-tests.log"
+          NODE_OPTIONS=--max-old-space-size=1000 node --test --test-name-pattern='native XR raw source generation|deferred XR select must|actual in-world Bond4 placement card' tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/native-xr-tests.log"
+          NODE_OPTIONS=--max-old-space-size=1000 node --test --test-name-pattern='local synthetic desktop source edges' tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/desktop-source-tests.log"
+          npm run build --ignore-scripts | tee "$BTS_QA_OUT/build.log"
+      - name: Bundle exact pinned software XR runtime
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/iwer"
+          npm install --prefix "$RUNNER_TEMP/iwer" --no-audit --save-exact --ignore-scripts iwer@2.9.0
+          node -e "const p=require(process.argv[1]);if(p.version!=='2.9.0')throw Error('Unexpected IWER '+p.version)" "$RUNNER_TEMP/iwer/node_modules/iwer/package.json"
+          node -e "const pin=require(process.argv[1]).packages['node_modules/iwer'];if(pin.version!=='2.9.0'||pin.integrity!=='sha512-lNHWRFdCEblkpKQMnJqjBop7hoTljtSBFmK1W2z3jbCGevVnVWs98zwxdivXmpINPdYeWJNwxgIETn8aIzmF0w==')throw Error('Unexpected exact IWER package integrity')" "$RUNNER_TEMP/iwer/package-lock.json"
+          printf '%s\n' "import * as IWER from 'iwer';globalThis.IWER=IWER;" > "$RUNNER_TEMP/iwer/entry.js"
+          node_modules/.bin/esbuild "$RUNNER_TEMP/iwer/entry.js" --bundle --format=iife --platform=browser --outfile="$BTS_QA_OUT/iwer.bundle.js"
+          cp "$RUNNER_TEMP/iwer/package-lock.json" "$BTS_QA_OUT/iwer-package-lock.json"
+          sha256sum "$BTS_QA_OUT/iwer.bundle.js" > "$BTS_QA_OUT/iwer-bundle.sha256"
+          echo "IWER_BUNDLE=$BTS_QA_OUT/iwer.bundle.js" >> "$GITHUB_ENV"
+      - name: Actual headful Chrome prerequisites and pure predicates
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 pillow==11.3.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          PYTHONDONTWRITEBYTECODE=1 python scripts/equipment-models/08-02/test-palace-virtual-reference-xr.py --pure | tee "$BTS_QA_OUT/pure.log"
+      - name: One actual isolated software XR mode
+        env:
+          BTS_HEADFUL: '1'
+          BTS_XR_MODE: ${{ matrix.mode }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 30m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-virtual-reference-xr.py --base http://127.0.0.1:4321 --public dist --mode "$BTS_XR_MODE" --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve complete and partial evidence without retry
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-08-02-virtual-reference-xr-${{ matrix.mode }}
+          path: ${{ runner.temp }}/virtual-reference-xr
+          if-no-files-found: warn
+          retention-days: 14

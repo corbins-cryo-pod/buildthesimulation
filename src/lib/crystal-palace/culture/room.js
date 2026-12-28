@@ -876,6 +876,18 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       if(!observeReferenceParked(expectedToken,outerOverlay).valid||!installedSelected()||stale||pilot?.referenceInputAllowed?.(epoch)===false){pilot?.cancelVirtualReferenceDesktopPair?.();return null;}
       return pilot.virtualReferenceDesktopEdge(expectedToken,scene,benchRoot,canvas,camera,event,phase,panel,epoch,lightingOwner);
     },
+    cancelVirtualReferenceXRPair(scope){pilot?.cancelVirtualReferenceXRPair?.(scope);},
+    armVirtualReferenceXRNameplateDraw(expectedToken,benchRoot,camera,scope,renderer,frame,frameId,outerOverlay,epoch){
+      if(!observeReferenceParked(expectedToken,outerOverlay).valid||!installedSelected()||stale||pilot?.referenceInputAllowed?.(epoch)===false)return null;
+      return pilot.armVirtualReferenceXRNameplateDraw(expectedToken,scene,benchRoot,canvas,camera,scope,renderer,frame,frameId,epoch);
+    },
+    virtualReferenceXREdge(expectedToken,benchRoot,camera,scope,sample,panel,outerOverlay,epoch,lightingOwner){
+      if(!observeReferenceParked(expectedToken,outerOverlay).valid||!installedSelected()||stale||pilot?.referenceInputAllowed?.(epoch)===false){pilot?.cancelVirtualReferenceXRPair?.(scope);return null;}
+      return pilot.virtualReferenceXREdge(expectedToken,scene,benchRoot,canvas,camera,scope,sample,panel,epoch,lightingOwner);
+    },
+    virtualReferenceXRFreshPower(expectedToken,scope,sample,epoch){
+      return referenceParkedContext(false)&&installedSelected()&&!stale&&pilot?.virtualReferenceXRFreshPower?.(expectedToken,scene,canvas,scope,sample,epoch)===true;
+    },
     observeVirtualReferenceModal:(expectedToken,modalToken)=>pilot?.observeVirtualReferenceModal?.(expectedToken,modalToken)??null,
     endVirtualReferenceModal:(expectedToken,modalToken)=>pilot?.endVirtualReferenceModal?.(expectedToken,modalToken)??null,
     beginReferencePresentationFixture(benchRoot,outerOverlay,presenter){

@@ -1,3 +1,5 @@
+import {readVirtualReferenceXRPowerPermit} from './native-wedge-route.js';
+import {isReferenceXRSample,sameReferenceXRPair} from './native-reference-xr.js';
 // Palace host for the single 08-02 metric root. No renderer, canvas, iframe,
 // globe-wide state, fit-to-box scale or copy of the instrument reducer.
 import {observeNativeReferenceAnchorCurrent,hasNativeReferenceSceneMembership} from './native-reference-geometry.js';
@@ -675,10 +677,20 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(owner!==token||!session||!anchor.visible||disposed||!graphicsAvailable()||!placementAvailable())return null;
       return rig.pick(ray,occluders);
     }
-    function press(token,key,ray,occluders=[],epoch){
+    function pressReferenceXRPower(permit){
+      const p=readVirtualReferenceXRPowerPermit(permit,owner,inputEpoch);
+      if(!p||referenceBlock!==null||lease?.held()!==true||readonly||!currentReferenceJournal()||
+         !p.valid()||!sameReferenceXRPair(p.start,p.sample)||!isReferenceXRSample(p.sample,{scope:p.scope,scene:observationScene,canvas:p.canvas,owner}))return false;
+      // Same normal physical press implementation. The private grant is
+      // still live after its final genuine pick, and only Power may dispatch.
+      return pressBound(p.owner,p.key,p.ray,p.occluders,p.epoch,()=>readVirtualReferenceXRPowerPermit(permit,owner,inputEpoch)===p&&
+        p.valid()&&lease?.held()===true&&!readonly&&currentReferenceJournal());
+    }
+    function press(token,key,ray,occluders=[],epoch){return pressBound(token,key,ray,occluders,epoch);}
+    function pressBound(token,key,ray,occluders,epoch,referencePowerGuard){
       if(!inputAllowed(epoch))return false;
       const action=pick(token,ray,occluders,epoch);
-      if(!action)return false;
+      if(!action||referencePowerGuard&&(action.type!=='power'||!referencePowerGuard()))return false;
       // Ocular inspection is a read-only observation, available on an
       // already replayed parked model even when another tab owns the editor.
       if(action.type==='scopeView'){inspectScope();return true;}
@@ -836,7 +848,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return {draws,triangles};
     }
     if(station)place(station);
-    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,observeValidity,observeReferenceParked,beginReferenceModal,observeReferenceModal,endReferenceModal,referenceModalSafety,beginVirtualReferenceModal,observeVirtualReferenceNameplate,observeVirtualReferenceModal,retireVirtualReferenceModal,endVirtualReferenceModal,virtualReferenceModalSafety,
+    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,observeValidity,observeReferenceParked,beginReferenceModal,observeReferenceModal,endReferenceModal,referenceModalSafety,beginVirtualReferenceModal,observeVirtualReferenceNameplate,pressReferenceXRPower,observeVirtualReferenceModal,retireVirtualReferenceModal,endVirtualReferenceModal,virtualReferenceModalSafety,
       reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
       get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
       get draws(){return cost().draws;},get triangles(){return cost().triangles;},

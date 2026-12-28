@@ -3838,3 +3838,136 @@ test('local synthetic desktop source edges on actual donor inventory and virtual
  room.end();
  });
 });
+
+test('local synthetic raw XR controller protocol on actual source and same virtual pane, no actual XR renderer claimed',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {createPalaceInroomReference}=await import('../src/lib/crystal-palace/palace-inroom-reference.js');
+ const {createVirtualReferenceXRFixture,explicitVirtualReferenceXRQA,isReferenceXRSample,virtualReferenceXRDrawGeometry}=await import('../src/lib/crystal-palace/native-reference-xr.js');
+ const {projectPalaceEquipment}=await import('../src/lib/crystal-palace/palace-equipment-projection.js');
+ const {RECOVERED_LINK_ONLY_REFERENCES:references}=await import('../src/data/recovered-desktop-reference-links.js');
+ const query='wedgeQA=1&wedgeXRQA=1&wedgeVirtualReferenceXRQA=1&route=bond&stop=4&wedgePlacement=installed&graphics=fast';
+ assert.ok(explicitVirtualReferenceXRQA(query));for(const q of ['',query+'&route=bond',query+'&other=1',query.replace('Fast','').replace('graphics=fast','graphics=balanced'),query.replace('wedgeVirtualReferenceXRQA=1','wedgeVirtualReferenceXRQA=0')])assert.equal(explicitVirtualReferenceXRQA(q),false);
+ for(const scenario of ['healthy','lamp-prepared','stale-texture','known-motion','raw','foreign-owner','graphics-loss'])await t.test(scenario,async t=>{
+ const json=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+ const record=projectPalaceEquipment({equipment:await json('src/data/equipment/zones/08.json'),zones:await json('src/data/equipment/zones.json'),referenceRows:references}).records.get('08-02');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ class RawXRFixture{constructor(fields){Object.assign(this,fields);}}
+ class XRFrameFixture extends RawXRFixture{} class XRSessionFixture extends RawXRFixture{async requestReferenceSpace(type){assert.equal(type,'viewer');return this.viewerSpace;}}
+ class XRSpaceFixture{} class XRLayerFixture extends RawXRFixture{} class XRSourceFixture extends RawXRFixture{}
+ const canvas={isConnected:true,width:1600,height:1200};
+ const paint=[],ctx={measureText(s){const size=parseInt(this.font.split(' ')[1])||35;const widths={'08-02 · K&S 4523D':1590,'MANUAL WEDGE BONDER':1664,'VIRTUAL · READ-ONLY':1523,'CLEARANCE UNKNOWN':1640,'NO LICENSED COPY':1472,'K&S PORTAL':834,'KTH GALLERY':939,'CLOSE':538};const width=widths[s]??s.length*14;return {width,actualBoundingBoxLeft:-4,actualBoundingBoxRight:width,actualBoundingBoxAscent:size*.75,actualBoundingBoxDescent:2};},fillText(s,x,y,max){paint.push([s,x,y,max,this.font]);},fillRect(){},strokeRect(){}};
+ const doc={hidden:false,defaultView:{XRInputSourceEvent:RawXRFixture,XRFrame:XRFrameFixture,XRSession:XRSessionFixture,XRReferenceSpace:XRSpaceFixture,XRWebGLLayer:XRLayerFixture,XRInputSource:XRSourceFixture},createElement(type){assert.equal(type,'canvas');return {getContext:()=>ctx,width:0,height:0};}};canvas.ownerDocument=doc;
+ let alive=true,lossOwner=null,lossCalls=0,detailRef;const graphics=()=>{if(!alive&&lossOwner){const o=lossOwner;lossOwner=null;lossCalls++;detailRef.releaseNative('08-02',o);}return alive;};
+ const {room,detail,scene,manager,camera,storage,ready,step,advanceClock,fixtureLamps}=await routeFixture(t,actual,nav,undefined,graphics,'installed',{graphics:()=>alive,locks:navigator.locks,canvas,lampPrepared:scenario==='lamp-prepared'});detailRef=detail;
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+ const key=sessionApi.STORAGE_KEY,advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+ const ray=name=>{const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return r;};
+ assert.ok(h.press(owner,'mouse',ray('power')));advance(800);assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+ const semi=ray('semi');assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);assert.ok(h.press(owner,'mouse',ray('keySave')));assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+ const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
+ const localFetch=globalThis.fetch;globalThis.fetch=async(url,options)=>url==='/simulations/crystal-palace/equipment/08-02.json'?{ok:true,json:async()=>structuredClone(record)}:localFetch(url,options);t.after(()=>globalThis.fetch=localFetch);
+ const panel=createPalaceInroomReference({scene,doc});t.after(()=>panel.dispose());
+ const priorWorld=new T.Matrix4().fromArray([0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]);
+ priorWorld.decompose(camera.position,camera.quaternion,camera.scale);camera.updateMatrixWorld(true);
+ camera.projectionMatrix.fromArray([0.843720783658329,0,0,0,0,1.5398649638145827,0,0,0,0,-1.0002143086759296,-1,0,0,-0.09000964389041682,0]);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ const powerRay=ray('power'),tag=h.rig.identity,[x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4];
+ const target=tag.enclosure.localToWorld(new T.Vector3(x0+(x1-x0)*.3,y0+(y1-y0)*.6,z));
+ const eye=camera.position.clone(),rig=new T.Group();scene.add(rig);rig.add(camera);
+ const controllers=[new T.Group(),new T.Group()];controllers.forEach(c=>rig.add(c));scene.updateMatrixWorld(true);
+ const source=(handedness)=>new XRSourceFixture({handedness,targetRayMode:'tracked-pointer',profiles:['meta-quest-touch-plus','oculus-touch-v3','oculus-touch','generic-trigger-squeeze-thumbstick'],targetRaySpace:{},gamepad:{mapping:'xr-standard',buttons:Array.from({length:7},()=>({pressed:false,value:0})),axes:[null,null,0,0]}});
+ const right=source('right'),left=source('left'),ref=new XRSpaceFixture(),viewerSpace=new XRSpaceFixture(),gl={drawingBufferWidth:1600,drawingBufferHeight:1200,isContextLost:()=>!alive};
+ const layer=new XRLayerFixture({context:gl,framebufferWidth:1600,framebufferHeight:1200,getViewport:v=>v.viewport});
+ const session=new XRSessionFixture({visibilityState:'visible',inputSources:[left,right],renderState:{baseLayer:layer},viewerSpace});
+ const mock=Object.create(T.WebGLRenderer.prototype),eyeCameras=[new T.PerspectiveCamera(),new T.PerspectiveCamera()];let visualFrame,serial=0,vp=[0,0,800,1200],views=[],rawPose,viewerPose;
+ Object.assign(mock,{domElement:canvas,xr:{isPresenting:true,getSession:()=>session,getReferenceSpace:()=>ref,getBaseLayer:()=>layer,getFrame:()=>visualFrame,getCamera:()=>({cameras:eyeCameras})},getContext:()=>gl,getCurrentViewport:v=>v.fromArray(vp)});
+ // Synthetic source/frame/renderer only: actual source face and plane
+ // geometry and exact raw storage are real local Three/owner fixtures.
+ const look=point=>{
+  const base=new T.Matrix4().lookAt(eye,point,new T.Vector3(0,1,0)).setPosition(eye);viewerPose=base.toArray();
+  views=['left','right'].map((name,i)=>{
+    const m=base.clone().multiply(new T.Matrix4().makeTranslation(i===0?-.03150000050663948:.03150000050663948,0,0));
+    const projection=[1.5,0,0,0,0,1,0,0,0,0,-1.0002143383026123,-1,0,0,-0.0900096446275711,0];
+    const viewport={x:i*800,y:0,width:800,height:1200};
+    const c=eyeCameras[i];c.matrixWorld.copy(m);c.matrixWorldInverse.copy(m).invert();c.projectionMatrix.fromArray(projection);c.viewport=new T.Vector4(viewport.x,viewport.y,viewport.width,viewport.height);c.layers.mask=i===0?3:5;
+    return {eye:name,transform:{matrix:m.toArray()},projectionMatrix:projection,viewport};
+  });
+ };
+ const aim=(origin,point)=>{rawPose=new T.Matrix4().lookAt(origin,point,new T.Vector3(0,1,0)).setPosition(origin).toArray();};
+ look(target);aim(eye,target);
+ const frame=()=>new XRFrameFixture({session,getViewerPose:r=>{assert.equal(r,ref);return {views,transform:{matrix:viewerPose}};},getPose:(space,r)=>{assert.ok(space===right.targetRaySpace||space===left.targetRaySpace||space===viewerSpace);assert.equal(r,ref);return {transform:{matrix:space===viewerSpace?viewerPose:rawPose}};}});
+ let view=null,retired=[],seenSample;const scope=await createVirtualReferenceXRFixture({query,T,scene,renderer:mock,canvas,camera,rig,session,referenceSpace:()=>ref,
+   resolveSource:x=>({source:x,controller:controllers[x===right?1:0]}),owner:()=>h.owner===owner?owner:null,eligible:()=>room.observeReferenceParked(owner,false).valid,graphics:()=>alive,
+   retire:reason=>{retired.push(reason);room.cancelVirtualReferenceXRPair(scope);view?.retire();}});
+ assert.ok(scope);const update=()=>{visualFrame=frame();return scope.update(visualFrame);};
+ // Previously held thumbrest isn't an arm. Require genuine observed
+ // neutral → binary pressed → released on the exact current right source.
+ right.gamepad.buttons[6]={pressed:true,value:1};assert.equal(update(),false);
+ right.gamepad.buttons[6]={pressed:false,value:0};assert.equal(update(),false);
+ right.gamepad.buttons[6]={pressed:true,value:1};assert.equal(update(),false);
+ right.gamepad.buttons[6]={pressed:false,value:0};assert.equal(update(),true);
+ assert.equal(scope.report().armed,true);
+ const raw=storage.getItem(key),writes=storage.writes(key);assert.equal(JSON.parse(raw).activeRun.revision,1);assert.equal(JSON.parse(raw).programBank.revision,1);
+ const sameRaw=()=>{assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);};
+ const simulate=(draw,node,material,group,indices=[0,1])=>{assert.ok(draw);for(const i of indices){vp=eyeCameras[i].viewport.toArray();node.modelViewMatrix.multiplyMatrices(eyeCameras[i].matrixWorldInverse,node.matrixWorld);node.onAfterRender.call(node,mock,scene,eyeCameras[i],node.geometry,material,group);}return draw.finish();};
+ const tagDraw=indices=>simulate(room.armVirtualReferenceXRNameplateDraw(owner,furniture.group,camera,scope,mock,visualFrame,++serial,false),tag.mesh,tag.material,tag.geometry.groups.find(g=>g.materialIndex===1),indices);
+ assert.equal(tagDraw([0]),null);const tagReceipt=tagDraw();assert.ok(tagReceipt);assert.deepEqual(tagReceipt.eyes.map(x=>x.viewport),[[0,0,800,1200],[800,0,800,1200]]);
+ const rawEdge=(type,visitor,source=right,fields={})=>{
+  let result=null;
+  const event=new RawXRFixture({type,inputSource:source,frame:frame(),target:session,currentTarget:session,...fields});
+  assert.equal(scope.event(event,sample=>{seenSample=sample;assert.equal(isReferenceXRSample(sample,{scope,scene,canvas,owner}),true);result=visitor(sample);}),true);
+  if(type!=='select')assert.equal(scope.consume(source,type),true);
+  if(seenSample)assert.equal(isReferenceXRSample(seenSample,{scope,scene,canvas,owner}),false,'raw sample only valid inside current actual callback');
+  return result;
+ };
+ const sourceEdge=sample=>room.virtualReferenceXREdge(owner,furniture.group,camera,scope,sample,panel,false,undefined,fixtureLamps);
+ const end=()=>rawEdge('selectend',()=>assert.fail('end must not dispatch'));
+ assert.equal(rawEdge('selectend',sourceEdge),null);sameRaw();
+ assert.equal(rawEdge('selectstart',sourceEdge,left),null);assert.equal(rawEdge('select',sourceEdge,left),null);assert.equal(rawEdge('selectend',sourceEdge,left),null);
+ aim(powerRay.ray.origin,powerRay.ray.at(1,new T.Vector3()));assert.equal(rawEdge('selectstart',sourceEdge),null);assert.equal(rawEdge('select',sourceEdge),null);end();sameRaw();
+ aim(eye,target);assert.ok(rawEdge('selectstart',sourceEdge));aim(eye,target.clone().add(new T.Vector3(.01,0,0)));assert.equal(rawEdge('select',sourceEdge),null);end();aim(eye,target);
+ assert.ok(rawEdge('selectstart',sourceEdge));end();assert.equal(room.referenceOpen,false);
+ // A current event head pose different from the last drawn XRFrame is
+ // refused, even if the controller itself has not moved.
+ assert.ok(rawEdge('selectstart',sourceEdge));const oldViewer=viewerPose;viewerPose=viewerPose.slice();viewerPose[12]+=.01;
+ assert.equal(rawEdge('select',sourceEdge),null);end();viewerPose=oldViewer;
+ // An actually observed intermediate controller departure cannot be
+ // hidden by returning to its initial ray before successful select.
+ assert.ok(rawEdge('selectstart',sourceEdge));aim(eye,target.clone().add(new T.Vector3(.01,0,0)));assert.equal(update(),true);
+ aim(eye,target);assert.equal(update(),true);assert.ok(tagDraw());assert.equal(rawEdge('select',sourceEdge),null);end();
+ // Wrong raw frame brand and current session cannot borrow a prior ray.
+ assert.equal(rawEdge('selectstart',sourceEdge,right,{frame:{...frame()}}),null);end();
+ 
+ assert.ok(rawEdge('selectstart',sourceEdge));const opened=rawEdge('select',sourceEdge);assert.ok(opened?.presentation);view=opened.presentation;end();
+ await new Promise(r=>setTimeout(r,0));assert.equal(view.observe().valid,true);sameRaw();assert.equal(room.referenceOpen,true);
+ const node=scene.getObjectByName('Equipment reference · in-room');assert.ok(node.visible);
+ const closePoint=new T.Vector3((1450/1800-.5)*2.05,(.5-1000/1240)*2.05*1240/1800,0).applyMatrix4(node.matrixWorld);
+ const centre=new T.Vector3().setFromMatrixPosition(node.matrixWorld);
+ const closeEdge=s=>view.closeXREdge(s);
+ aim(eye,closePoint);assert.equal(rawEdge('selectstart',closeEdge),null);assert.equal(rawEdge('select',closeEdge),null);end();
+ // New ordinary head look is synthetic pose data in this local fixture only.
+ look(centre);assert.equal(update(),true);const paneDraw=indices=>simulate(view.armXRDraw(mock,camera,visualFrame,++serial),node,node.material,null,indices);
+ assert.equal(paneDraw([0]),null);const receipt=paneDraw();assert.ok(receipt);const boxes=virtualReferenceXRDrawGeometry(T,receipt);assert.ok(boxes);
+ assert.ok(boxes.eyes.every(e=>e.lines.length===8&&e.lines.every(x=>x.height>=12)&&e.close.width>=44&&e.close.height>=44));
+ assert.equal(virtualReferenceXRDrawGeometry(T,{...receipt,eyes:[receipt.eyes[0],{...receipt.eyes[1],viewport:[800,0,0,1200]}]}),null);
+ console.log('VIRTUAL_XR_SYNTHETIC_SOURCE_GEOMETRY',JSON.stringify({face:opened.faceIndex,eyes:boxes.eyes.map(e=>({eye:e.eye,close:[e.close.width,e.close.height],glyphMin:Math.min(...e.lines.map(x=>x.height))})),scope:'synthetic raw/frame/draw protocol; actual recovered source geometry'}));
+ aim(eye,centre);assert.equal(rawEdge('selectstart',closeEdge),null);assert.equal(rawEdge('select',closeEdge),null);end();
+ aim(eye,closePoint);assert.ok(rawEdge('selectstart',closeEdge));end();sameRaw();assert.equal(room.referenceOpen,true);
+ assert.ok(rawEdge('selectstart',closeEdge));
+ if(scenario==='stale-texture'){node.material.map.needsUpdate=true;assert.equal(rawEdge('select',closeEdge),null);assert.equal(node.visible,false);sameRaw();room.end();return;}
+ if(scenario==='known-motion'){const drawer=furniture.controls.find(x=>x.stationId==='prop-table-custom-25-bay-1'&&x.partId==='drawer1');assert.ok(drawer);drawer.object.position.addScaledVector(new T.Vector3(...drawer.axis).applyQuaternion(drawer.object.quaternion),drawer.max);drawer.object.updateWorldMatrix(true,true);furniture.updateLights();assert.equal(view.observe().valid,false);assert.equal(node.visible,false);sameRaw();room.end();return;}
+ if(scenario==='raw'){storage.setItem(key,raw+' ');assert.equal(view.observe().valid,false);assert.equal(node.visible,false);assert.equal(h.readonly,true);assert.equal(storage.getItem(key),raw+' ');assert.equal(storage.writes(key),writes+1);room.end();return;}
+ if(scenario==='foreign-owner'){assert.ok(detail.releaseNative('08-02',owner));await new Promise(r=>setTimeout(r,0));const successor=Symbol('actual independent successor');const q=await detail.claimNative('08-02',successor,{mode:'coupon',placement:installedOwnerWedgeLayout(plan,nav).wedgeMount});assert.ok(q.ok);const next=q.handle,original=next.cancel;let touched=0;next.cancel=(...a)=>{touched++;return original(...a);};assert.equal(update(),false);assert.equal(node.visible,false);manager.refresh();room.end();assert.equal(next.owner,successor);assert.equal(next.anchor.visible,true);assert.equal(touched,0);sameRaw();next.cancel=original;detail.releaseNative('08-02',successor);return;}
+ if(scenario==='graphics-loss'){lossOwner=owner;alive=false;assert.equal(update(),false);assert.equal(node.visible,false);sameRaw();manager.refresh();assert.equal(lossCalls,1);assert.equal(h.owner,null);alive=true;room.end();return;}
+ // A foreign held gesture cannot become a fresh native input after Close.
+ rawEdge('selectstart',closeEdge,left);
+ const done=rawEdge('select',closeEdge);assert.ok(done?.epoch);end();assert.equal(room.referenceOpen,false);assert.equal(node.visible,false);sameRaw();
+ const fresh=sample=>room.virtualReferenceXRFreshPower(owner,scope,sample,done.epoch);
+ rawEdge('select',fresh,left);rawEdge('selectend',fresh,left);sameRaw();
+ aim(powerRay.ray.origin,powerRay.ray.at(1,new T.Vector3()));
+ assert.equal(rawEdge('selectend',fresh),null);sameRaw();
+ assert.equal(rawEdge('selectstart',fresh),true);end();sameRaw();
+ assert.equal(rawEdge('selectstart',fresh),true);assert.equal(rawEdge('select',fresh),true);end();
+ const off=JSON.parse(storage.getItem(key));assert.equal(off.activeRun.setup.power,false);assert.equal(off.activeRun.revision,1);assert.deepEqual(off.programBank,JSON.parse(raw).programBank);assert.equal(storage.writes(key),writes+1);
+ room.end();
+ });
+});

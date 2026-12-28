@@ -1,3 +1,4 @@
+import {referenceXRController} from '../native-reference-xr.js';
 // Shared physical interaction layer. Each station supplies its local handles,
 // sockets and displays. One mechanism services mouse, hand rays and controllers.
 import * as T from 'three';
@@ -830,6 +831,24 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     virtualReferenceDesktopEdge(expectedToken,scene,benchRoot,canvas,camera,event,phase,panel,epoch,lightingOwner){
       if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid){nativeWedge?.cancelVirtualReferenceDesktopPair();return null;}
       return nativeWedge.virtualReferenceDesktopEdge(expectedToken,{T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan,knownRoots:nativeOccluders(),lightingOwner,canvas,camera,event,phase,panel},epoch);
+    },
+    cancelVirtualReferenceXRPair(scope){nativeWedge?.cancelVirtualReferenceXRPair(scope);},
+    armVirtualReferenceXRNameplateDraw(expectedToken,scene,benchRoot,canvas,camera,scope,renderer,frame,frameId,epoch){
+      if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid)return null;
+      return nativeWedge.armVirtualReferenceXRNameplateDraw(expectedToken,{T,scene,canvas,camera,scope,renderer,frame,frameId},epoch);
+    },
+    virtualReferenceXREdge(expectedToken,scene,benchRoot,canvas,camera,scope,sample,panel,epoch,lightingOwner){
+      if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid){nativeWedge?.cancelVirtualReferenceXRPair(scope);return null;}
+      return nativeWedge.virtualReferenceXREdge(expectedToken,{T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan,knownRoots:nativeOccluders(),lightingOwner,canvas,camera,scope,sample,panel},epoch);
+    },
+    virtualReferenceXRFreshPower(expectedToken,scene,canvas,scope,sample,epoch){
+      if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid)return false;
+      const controller=referenceXRController(sample,{scope,scene,canvas,owner:expectedToken});
+      if(!controller)return false;
+      const ray=new T.Raycaster(new T.Vector3().fromArray(sample.origin),new T.Vector3().fromArray(sample.direction),.035,2.3);ray.layers.mask=sample.layerMask;
+      const hit=pick(controller,ray,false,epoch);
+      if(hit?.kind!=='native-control'||hit.action?.type!=='power'){nativeWedge.cancelVirtualReferenceXRPair(scope);return false;}
+      return nativeWedge.virtualReferenceXRFreshPower(expectedToken,{scope,sample,scene,canvas,occluders:nativeOccluders()},epoch);
     },
     observeVirtualReferenceModal:(expectedToken,modalToken)=>nativeActive()?nativeWedge.observeVirtualReferenceModal(expectedToken,modalToken):null,
     endVirtualReferenceModal:(expectedToken,modalToken)=>nativeActive()?nativeWedge.endVirtualReferenceModal(expectedToken,modalToken):null,

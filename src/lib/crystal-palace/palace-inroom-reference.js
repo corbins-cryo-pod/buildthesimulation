@@ -2,6 +2,7 @@ import { CanvasTexture, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, Perspect
 import { hasNativeReferenceSceneMembership, observeNativeReferenceAnchorCurrent } from './native-reference-geometry.js';
 import {readVirtualReferencePresentationGrant} from './native-wedge-route.js';
 import {sampleReferenceDesktopPointer,sameReferenceDesktopPair,virtualReferenceDrawGeometry} from './native-reference-desktop.js';
+import {armReferenceXRDraw,isReferenceXRSample,sameReferenceXRPair,referenceXRSampleDraw,virtualReferenceXRDrawGeometry} from './native-reference-xr.js';
 import { sourceIndex08, sourceAction08, requestSource08 } from './palace-08-02-reference.js';
 import { PALACE_EQUIPMENT_JSON, PALACE_EQUIPMENT_SCHEMA, isStationId, localMediaUrl } from './palace-equipment-contract.js';
 
@@ -380,6 +381,8 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     if(!fixedCurrent()){close();return false;}load();return !!fixed;
   }
   function virtualCloseEdge(f,event,phase){
+    if(f.grant.xrScope)return null; // distinct raw controller path only
+
     try{
     if(fixed!==f||f.virtual!==true||retireFixedIfStale())return null;
     const previous=f.closeDown;f.closeDown=null;
@@ -402,6 +405,55 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     const closed=f.grant.finish();close();return closed;
     }catch{f.closeDown=null;return null;}
   }
+  // Separate actual raw XR Close. No synthetic desktop event, DOM hit,
+  // media action, generic input or carried stale gesture is accepted.
+  function virtualCloseXREdge(f,sample){
+    try{
+      if(fixed!==f||!f.grant.xrScope||retireFixedIfStale())return null;
+      const prior=f.closeDown;f.closeDown=null;
+      const {grant}=f,last=f.lastDraw,d=last?.receipt;
+      if(d&&(texture.version!==d.textureVersion||node.material.map!==texture||texture.image!==surface||last.renderer.getContext()!==last.gl||last.gl.isContextLost()!==false)){close();return null;}
+      const current=()=>fixed===f&&isReferenceXRSample(sample,{scope:grant.xrScope,scene,canvas:grant.canvas,owner:grant.owner})&&
+        f.lastDraw===last&&fixedCurrent()&&f.lastDraw===last&&referenceXRSampleDraw(sample,d)&&texture.version===d.textureVersion&&
+        node.material.map===texture&&texture.image===surface&&node.matrixWorld.equals(f.matrix);
+      if(!d||!current()||!virtualReferenceXRDrawGeometry(grant.T,d))return null;
+      const ray=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,2.3);ray.layers.mask=sample.layerMask;
+      const hit=ray.intersectObject(node,false)[0];
+      if(!hit?.uv||hit.object!==node||!Number.isInteger(hit.faceIndex))return null;
+      const x=hit.uv.x*W,y=(1-hit.uv.y)*H;
+      if(x<1100||x>=1745||y<800||y>=1220||grant.blockedClose(sample,hit.point.toArray())||!current()){
+        if(fixed===f&&texture.version!==d.textureVersion)close();
+        return null;
+      }
+      if(sample.phase==='selectstart'){f.closeDown={sample,face:hit.faceIndex,x,y,version:texture.version};return Object.freeze({armed:true,inputAuthority:false,operationQualified:false});}
+      if(!prior||!sameReferenceXRPair(prior.sample,sample)||prior.face!==hit.faceIndex||prior.version!==texture.version||Math.abs(prior.x-x)>1e-8||Math.abs(prior.y-y)>1e-8)return null;
+      const closed=grant.finish(sample);if(fixed===f)close();return closed;
+    }catch{if(fixed===f)f.closeDown=null;return null;}
+  }
+  function armVirtualXRDraw(f,renderer,camera,frame,frameId){
+    if(fixed!==f||!f.grant.xrScope||drawLease||!observeFixedFixture().valid)return null;
+    const paint=f.typography;
+    if(!paint||paint.surface!==surface||paint.contentSerial!==serial)return null;
+    if(paint.textureVersion!==texture.version){close();return null;}
+    const current=()=>fixed===f&&f.typography===paint&&paint.surface===surface&&paint.contentSerial===serial&&
+      paint.textureVersion===texture.version&&fixedCurrent()&&f.contentReady===true;
+    const typography=Object.freeze({contentSerial:paint.contentSerial,textureVersion:paint.textureVersion,lines:paint.lines});
+    const lease=armReferenceXRDraw({scope:f.grant.xrScope,frame,frameId,renderer,scene,camera,node,geometry:ownedGeometry,material:ownedMaterial,texture,current,typography});
+    if(!lease)return null;
+    const restore=()=>{if(drawLease?.lease===lease)drawLease=null;lease.cancel();};
+    drawLease={lease,restore};
+    return Object.freeze({finish(){
+      if(drawLease?.lease!==lease)return null;drawLease=null;
+      const d=lease.finish();
+      if(!d||!current()||!virtualReferenceXRDrawGeometry(f.grant.T,d)){
+        // A first offscreen view is not a usable Close. Actual user head
+        // look may bring this fixed plane into both eyes. No forced camera,
+        // alternate scale, earlier stale receipt or hidden input fallback.
+        f.lastDraw=null;f.closeDown=null;return null;
+      }
+      f.lastDraw=Object.freeze({receipt:d,renderer,gl:renderer.getContext()});return d;
+    }});
+  }
   function observeFixedFixture(){
     const unqualified={inputAuthority:false,operationQualified:false,renderedVisibilityVerified:false};
     if(!fixed||retireFixedIfStale())return Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'fixed-presentation-unavailable',...unqualified});
@@ -416,7 +468,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
   // It proves the specific draw callback, not occlusion, covered pixels,
   // optical accuracy, XR or input authority. No forced draw/readback.
   function armFixedFixtureDraw(f,renderer,camera,frameId){
-    if(fixed!==f||drawLease||!Number.isSafeInteger(frameId)||frameId<1||
+    if(fixed!==f||f.grant?.xrScope||drawLease||!Number.isSafeInteger(frameId)||frameId<1||
        !(renderer instanceof WebGLRenderer)||!(camera instanceof PerspectiveCamera)||renderer.xr?.isPresenting||
        node.onAfterRender!==ownedAfterRender||Object.hasOwn(node,'onAfterRender')||!observeFixedFixture().valid)return null;
     const typography=f.typography;
@@ -534,9 +586,12 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     return Object.freeze({observe:()=>fixed===f?observeFixedFixture():Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'virtual-presentation-retired'}),
       armDraw:(renderer,camera,frameId)=>fixed===f?armFixedFixtureDraw(f,renderer,camera,frameId):null,
       closeEdge:(event,phase)=>virtualCloseEdge(f,event,phase),
+      closeXREdge:sample=>virtualCloseXREdge(f,sample),
+      armXRDraw:(renderer,camera,frame,frameId)=>armVirtualXRDraw(f,renderer,camera,frame,frameId),
       cancelCloseEdge:()=>{if(fixed===f)f.closeDown=null;},
       retire:()=>{if(fixed!==f)return false;close();return true;},
-      state:()=>Object.freeze({mode:fixed===f?'virtual':'static-closed',nodeId:node.id,textureId:texture.id,visible:node.visible,nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false})});
+      state:()=>Object.freeze({mode:fixed===f?'virtual':'static-closed',nodeId:node.id,textureId:texture.id,visible:node.visible,nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false,
+        ...(f.grant.xrScope&&fixed===f&&fixedCurrent()?{matrixWorld:Object.freeze(node.matrixWorld.toArray()),geometryId:ownedGeometry.id,materialId:ownedMaterial.id,textureVersion:texture.version}: {})})});
   }}));
   return api;
 }
