@@ -185,6 +185,51 @@ def gap_ok(q,apex,ok):
     return (q.get('apex')==str(apex) and isinstance(r,dict) and r.get('ok') is ok and number(r.get('gapUm')) and
             abs(r['gapUm']-(26.10 if ok else -12.30))<0.011)
 
+def local_crop_signature(record):
+    # Actual screenshot coordinates are viewport-relative, whereas the
+    # rendered canvas crop is source-relative. No scaling, rounding of
+    # source-relative differences, interpolation or tolerance.
+    if not isinstance(record,dict):return None
+    r=record.get('canvas');b=record.get('crop');v=record.get('viewport')
+    if not isinstance(r,list) or len(r)!=4 or not all(number(x) for x in r) or min(r[2:])<=0:return None
+    if not isinstance(b,list) or len(b)!=4 or not all(type(x) is int for x in b):return None
+    if not isinstance(v,list) or len(v)!=2 or not all(type(x) is int and x>0 for x in v):return None
+    x,y,w,h=r
+    expected=[max(0,math.ceil(x)),max(0,math.ceil(y)),min(v[0],math.floor(x+w)),min(v[1],math.floor(y+h))]
+    if b!=expected or b[2]<=b[0] or b[3]<=b[1] or (b[2]-b[0])*(b[3]-b[1])<.85*w*h:return None
+    return [w,h,b[0]-x,b[1]-y,b[2]-x,b[3]-y,b[2]-b[0],b[3]-b[1]]
+
+def parked_world(q):
+    if not (matches(q,'reset',0,False,0) and q.get('power')=='false' and q.get('mounted')=='false' and
+            q.get('exportDisabled') is True and settled(q,tip=.0066)):return None
+    a=q['audit'];s=a['scene']
+    if a.get('result','missing') is not None or not number(a.get('feedErrorDeg')) or not number(a.get('readyAt')):return None
+    fields=('semiWorld','rig','stage','mouse','tip')
+    if any(not isinstance(s.get(k),list) or len(s[k])!=3 or not all(number(x) for x in s[k]) for k in fields):return None
+    if not isinstance(s.get('buttons'),list) or len(s['buttons'])!=8 or any(not isinstance(v,list) or len(v)!=3 or not all(number(x) for x in v) for v in s['buttons']):return None
+    if not number(s.get('jawX')) or not number(s.get('tipLiftM')) or s.get('immersive') is not False:return None
+    if any(not isinstance(q.get(k),str) for k in ('sample','status','apex')):return None
+    # Screen-projected control coordinates and observation clock intentionally
+    # excluded: exact physical source world geometry and parked state stay.
+    return {**{k:s[k] for k in (*fields,'buttons','jawX','tipLiftM','immersive')},
+            'feedErrorDeg':a['feedErrorDeg'],'readyAt':a['readyAt'],
+            'sample':q['sample'],'status':q['status'],'apex':q['apex']}
+
+def same_canvas_local_capture(light,dark,lq,dq,light_size,dark_size):
+    if not isinstance(lq,dict) or not isinstance(dq,dict) or not state_ok(lq,lq.get('url')) or not state_ok(dq,lq.get('url')):return False
+    a=local_crop_signature(light);b=local_crop_signature(dark)
+    if a is None or b is None or not exact(a,b) or list(light_size)!=a[-2:] or list(dark_size)!=b[-2:]:return False
+    for record,q,scheme in ((light,lq,'light'),(dark,dq,'dark')):
+        if not exact(record['canvas'],q['canvas']['rect']) or not exact(record['viewport'],q.get('view')) or record.get('theme')!=scheme or q['theme']!=scheme or record.get('palette')!=q['palette']:return False
+        after=record.get('stateAfter')
+        if not exact(record.get('stateBefore'),q) or not state_ok(after,q['url']) or not exact(q['canvas'],after['canvas']) or after['theme']!=scheme or after['palette']!=q['palette']:return False
+        parked=parked_world(q)
+        if parked is None or not exact(parked,parked_world(after)):return False
+    if lq['palette']==dq['palette'] or lq['noteText']!=dq['noteText'] or lq['sourceNote']!=dq['sourceNote']:return False
+    if any(not exact(lq['canvas'][k],dq['canvas'][k]) for k in ('canvasId','contextId','buffer','width','height')):return False
+    a=parked_world(lq);b=parked_world(dq)
+    return a is not None and b is not None and exact(a,b)
+
 def secure_external(req,expected):
     return (expected in (PORTAL,GALLERY) and req.get('url')==expected and req.get('method')=='GET' and
             req.get('navigation') is True and req.get('resource')=='document' and
@@ -209,6 +254,37 @@ def pure():
     assert state_ok(q,q['url'])
     for k,v in [('raw','{}'),('loading','loading'),('sourceNote','wrong'),('noteText',''),('losses',[{}]),('theme','unknown'),('palette',''),('viewerHook',False),('title','wrong')]:assert not state_ok({**q,k:v},q['url'])
     for k,v in [('healthy',False),('context',False),('canvasId',2),('contextId',True),('buffer',[True,50]),('rect',[0,0,0,50]),('width',False)]:assert not state_ok({**q,'canvas':{**q['canvas'],k:v}},q['url'])
+    # Exact archived 43aac screenshots: scroll Y differs by 261 CSS px,
+    # but the two source-relative crops are byte-coordinate identical.
+    from copy import deepcopy
+    l={'canvas':[26,-.40625,815.796875,640],'crop':[26,0,841,639],'viewport':[1440,1000],'theme':'light','palette':'#e8dfce'}
+    d={'canvas':[26,260.59375,815.796875,640],'crop':[26,261,841,900],'viewport':[1440,1000],'theme':'dark','palette':'#302f2d'}
+    assert local_crop_signature(l)==local_crop_signature(d)==[815.796875,640,0,.40625,815,639.40625,815,639]
+    # Hypothetical complete state shape around the exact archived crop geometry.
+    # The actual archived screenshots and source states were independently checked.
+    for scheme,record in [('light',l),('dark',d)]:
+        shape=deepcopy(q);shape.update(theme=scheme,palette=record['palette'],view=record['viewport'],power='false',mounted='false',exportDisabled=True,sample='sample',status='parked',apex='160')
+        shape['canvas'].update(rect=record['canvas'],width=815,height=640,buffer=[815,640])
+        shape['audit'].update(feedErrorDeg=0.,result=None)
+        shape['audit']['scene'].update(semiWorld=[0,0,0],buttons=[[0,0,0] for _ in range(8)],rig=[0,0,0],mouse=[0,0,0],tip=[0,0,0],tipLiftM=.0066,jawX=0.)
+        if scheme=='light':lq=shape
+        else:dq=shape
+    def witnessed(record,state):
+        return {**record,'stateBefore':deepcopy(state),'stateAfter':deepcopy(state)}
+    l=witnessed(l,lq);d=witnessed(d,dq)
+    assert same_canvas_local_capture(l,d,lq,dq,(815,639),(815,639))
+    for k,v in [('crop',[26,262,841,900]),('canvas',[26,260.5,815.796875,640]),('viewport',[1439,1000])]:
+        bad={**d,k:v};assert not same_canvas_local_capture(l,bad,lq,dq,(815,639),(815,639))
+    for k,v in [('canvasId',8),('contextId',9),('buffer',[816,640]),('width',816),('rect',[26,260.59375,815.7,640])]:
+        bad=deepcopy(dq);bad['canvas'][k]=v;assert not same_canvas_local_capture(l,witnessed(d,bad),lq,bad,(815,639),(815,639))
+    for k,v in [('phase','loop'),('revision',1),('pending',True),('accepted',1),('feedErrorDeg',2.)]:
+        bad=deepcopy(dq);bad['audit'][k]=v;assert not same_canvas_local_capture(l,witnessed(d,bad),lq,bad,(815,639),(815,639))
+    bad=deepcopy(dq);bad['audit']['scene']['stage'][0]=.01;assert not same_canvas_local_capture(l,witnessed(d,bad),lq,bad,(815,639),(815,639))
+    bad=deepcopy(dq);bad['audit']['scene']['tipLiftM']=.006601;assert not same_canvas_local_capture(l,witnessed(d,bad),lq,bad,(815,639),(815,639))
+    bad=deepcopy(dq);bad['power']='true';assert not same_canvas_local_capture(l,witnessed(d,bad),lq,bad,(815,639),(815,639))
+    bad=deepcopy(d);bad['stateAfter']['audit']['scene']['stage'][0]=.001;assert not same_canvas_local_capture(l,bad,lq,dq,(815,639),(815,639))
+    bad=deepcopy(d);bad['stateAfter']['losses']=[{}];assert not same_canvas_local_capture(l,bad,lq,dq,(815,639),(815,639))
+    assert not same_canvas_local_capture(l,d,lq,dq,(815,638),(815,639))
     tab=object();other=object();assert actual_context_page_ok([(tab,2.)],tab,1.,31.,3.)
     for created,obs in [([],3.), ([(other,2.)],3.), ([(tab,2.),(other,2.1)],3.), ([(tab,.9)],3.), ([(tab,31.1)],31.2), ([(tab,False)],3.), ([(tab,4.)],3.), ([(tab,2.)],31.1)]:assert not actual_context_page_ok(created,tab,1.,31.,obs)
     assert not actual_context_page_ok([(tab,2.)],tab,1.,32.,3.)
@@ -303,7 +379,7 @@ def run(a):
                     image=Image.open(io.BytesIO(png));assert image.size==(size['width'],size['height'])
                     crop=image.convert('RGB').crop(box);counts=crop.getcolors(crop.width*crop.height)
                     assert counts and len(counts)>=16 and max(n for n,_ in counts)<.97*crop.width*crop.height
-                    result['screenshots'].append({'mode':mode,'file':name+'.png','sha256':sha(png),'elapsed':elapsed,'viewport':list(image.size),'canvas':rect,'crop':box,'uniqueColors':len(counts),'theme':q['theme'],'palette':q['palette'],'scope':'actual visible canvas crop only, no dimensional/pixel accuracy claim'});save()
+                    result['screenshots'].append({'mode':mode,'file':name+'.png','sha256':sha(png),'elapsed':elapsed,'viewport':list(image.size),'canvas':rect,'crop':box,'uniqueColors':len(counts),'theme':q['theme'],'palette':q['palette'],'stateBefore':q,'stateAfter':after,'scope':'actual visible canvas crop only, no dimensional/pixel accuracy claim'});save()
                     return crop,q
                 def note_shot(note):
                     note.scroll_into_view_if_needed(timeout=30000);before=clean(read());r=note.bounding_box();assert r and r['width']>0 and r['height']>0 and r['y']>=0 and r['y']+r['height']<=size['height'] and r['x']>=0 and r['x']+r['width']<=size['width']
@@ -355,12 +431,13 @@ def run(a):
                     note=p.locator('[data-bts-archive-source-sha256="'+SOURCE+'"]');assert note.count()==1 and note.is_visible()
                     assert p.locator('a[href="'+PORTAL+'"]').count()==1 and p.locator('a[href="'+GALLERY+'"]').count()==1
                     assert not p.locator('a[href*="apachepersonal.miun.se"],a[href*="/nikon-pics/DSCN"],a[href*="94500-000D-000-01.pdf"]').count()
-                    note_shot(note);light,lq=capture(mode+'-light-front')
+                    note_shot(note);light,lq=capture(mode+'-light-front');light_record=result['screenshots'][-1]
                     if mode=='desktop':
                         act('[data-theme-toggle]',lambda e:e['theme'] is True)
                         wait('actual-dark-theme',lambda q:q['theme']=='dark' and q['palette']!=lq['palette'] and matches(q,'reset',0,False,0))
-                        dark,dq=capture('desktop-dark-front')
-                        assert light.size==dark.size and exact(lq['canvas']['rect'],dq['canvas']['rect'])
+                        dark,dq=capture('desktop-dark-front');dark_record=result['screenshots'][-1]
+                        assert light.size==dark.size and same_canvas_local_capture(light_record,dark_record,lq,dq,light.size,dark.size)
+                        result['themeCanvasLocalCrop']=local_crop_signature(light_record);save()
                         diff=ImageChops.difference(light,dark).convert('RGB');different=sum(n for n,color in diff.getcolors(diff.width*diff.height) if color!=(0,0,0))
                         assert different>.01*diff.width*diff.height
                         result['themeCanvasChangedPixels']=different
