@@ -309,7 +309,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,0);
 });
 
-async function routeFixture(t,actual,roomNav=nav,archiveRun){
+async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()=>true){
   const html=await readFile(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async url=>{
@@ -336,7 +336,7 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun){
   let time=0,feet,note='',xr=false;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
+    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
@@ -1280,7 +1280,35 @@ test('actual native programme keypad, LCD, bank SAVE/LOAD and shared station cus
   const rawPower=i=>program().config.wires[0].channels[i].powerHundredth;
   const goPanel=(key,dir=1)=>{const entry=manager.panel('Metric').controls.find(c=>c.key===key);assert.ok(entry,key);entry.run(dir);step(3);};
   room.start('bond',3);await ready();
-  const h=detail.get('08-02');
+  const h=detail.get('08-02'),tag=h.rig.identity;
+  const initialVisual=q().pose.visualSource,print=initialVisual.identityPrint;
+  assert.equal(print.sourceName,'Enclosure • Muted porcelain enamel');
+  assert.equal(print.attachedToOriginal,true);assert.equal(print.indexedTriangles,2448);
+  assert.equal(print.printedTriangles,2);assert.deepEqual(print.textureSize,[1024,324]);
+  assert.deepEqual(print.groups,[{start:0,count:624,materialIndex:0},{start:624,count:6,materialIndex:1},
+    {start:630,count:6714,materialIndex:0}]);
+  assert.deepEqual(tag.mesh.geometry.index.array,tag.oldGeometry.index.array);
+  assert.deepEqual(tag.mesh.geometry.attributes.position.array,tag.oldGeometry.attributes.position.array);
+  assert.deepEqual(tag.mesh.geometry.attributes.normal.array,tag.oldGeometry.attributes.normal.array);
+  const tagView=q().sourceTagView;
+  assert.equal(tagView.sampled,9);assert.equal(tagView.visible,9);
+  // The dense direct grid checks actual nearest detailed scene geometry
+  // at the real Palace standing seat, not a fitted standalone camera.
+  const eye=camera.getWorldPosition(new T.Vector3()),[x0,y0,x1,y1]=tag.rect.print;
+  let seen=0;for(let j=0;j<7;j++)for(let i=0;i<13;i++){
+    const point=tag.enclosure.localToWorld(new T.Vector3(x0+(x1-x0)*i/12,y0+(y1-y0)*j/6,tag.rect.face[4]));
+    const ray=new T.Raycaster(eye,point.clone().sub(eye).normalize(),.035,2.3);
+    const hit=detail.pick(ray);if(hit?.stationId==='08-02'&&hit.object===tag.mesh&&hit.face?.materialIndex===1)seen++;
+  }
+  assert.equal(seen,91,'All original front-lip print rays reach the actual nearest source triangle from the Palace route seat');
+  assert.equal(h.poseWitness().visualSource,undefined);
+  const PLUS=['00000','00100','00100','11111','00100','00100','00000'],SLASH=['00001','00001','00010','00100','01000','10000','10000'];
+  const checkGlyphs=want=>{
+    const lcd=q().pose.visualSource.lcd;assert.equal(lcd.physicalDisplay,true);
+    assert.equal(lcd.rows.length,4);assert.ok(lcd.rows.every(row=>row.length===20));
+    for(const char of want)assert.ok(lcd.glyphs.some(g=>g.char===char));
+    for(const g of lcd.glyphs)assert.deepEqual(g.bitmap,g.char==='+'?PLUS:SLASH);
+  };
   assert.equal(status().status,'editor');assert.equal(status().memory.count,0);assert.deepEqual(bank().slots,[]);
   assert.equal(storage.getItem(key),null,'Opening the station does not fabricate a saved run or write a bank');
   click('power');
@@ -1288,7 +1316,7 @@ test('actual native programme keypad, LCD, bank SAVE/LOAD and shared station cus
   for(let i=0;i<3;i++)click('keyDown','down');
   assert.equal(program().cursor.channel,1);
   for(let i=0;i<3;i++)click('keyPlus','plus');
-  assert.equal(rawPower(1),3);
+  assert.equal(rawPower(1),3);checkGlyphs('/');
   click('searchPlus','search',1);
   assert.equal(program().config.wires[0].channels[1].searchUm,95);
   assert.equal(h.report().events.at(-1).payload.poseReady,true);
@@ -1297,7 +1325,7 @@ test('actual native programme keypad, LCD, bank SAVE/LOAD and shared station cus
   click('loopMinus','loop',-1);assert.equal(h.report().setup.apex,160);
   click('keySave','save');
   assert.equal(program().dialog,'save');assert.match(status().lcdRows[0],/VIRTUAL SAVE/);
-  assert.match(status().lcdRows[2],/EMPTY SLOT/);
+  assert.match(status().lcdRows[2],/EMPTY SLOT/);checkGlyphs('+/');
   click('keyPlus','plus');assert.equal(program().slot,2);
   assert.match(status().lcdRows[1],/SLOT 002/);
   assert.equal(whole().schema,sessionApi.SESSION_SCHEMA,'No bank envelope before explicit physical confirmation');
@@ -1315,7 +1343,7 @@ test('actual native programme keypad, LCD, bank SAVE/LOAD and shared station cus
   assert.equal(h.action(h.owner,{type:'programSave',slot:3,config:program().config}).ok,false);
   assert.deepEqual(whole(),first);
   click('keyPlus','plus');assert.equal(rawPower(1),4);assert.equal(program().sourceSlot,null);
-  click('keyLoad','load');assert.equal(program().dialog,'load');assert.match(status().lcdRows[2],/OCCUPIED R1/);
+  click('keyLoad','load');assert.equal(program().dialog,'load');assert.match(status().lcdRows[2],/OCCUPIED R1/);checkGlyphs('+/');
   click('enter','enter');assert.deepEqual(program().sourceSlot,{slot:2,revision:1});
   assert.equal(rawPower(1),3);assert.deepEqual(whole().programBank,first.programBank);
   // Actual visible same-window setup focus may continue a parked prompt;
@@ -1452,5 +1480,156 @@ test('native coupon storage-unavailable inspection releases lease and never fabr
   const file=manager.exportFile();assert.equal(file.encoding,'UTF-16LE code units (no BOM)');
   assert.deepEqual([...file.bytes],Array.from({length:unknown.length},(_,i)=>unknown.charCodeAt(i)).flatMap(c=>[c&255,c>>>8]));
   assert.equal(storage.getItem(key),unknown);assert.equal(storage.writes(key),before);
+  room.end();
+});
+
+test('native source lifetime aborts fetch and late parsed donor before rig/light binding; fresh tagged source prepares once and disposes in order',async t=>{
+  const html=await readFile(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
+  const originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});
+  const modules={asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi};
+  const storage=memory(),locks=editorLocks(),disposedRoots=[],preparedRoots=[];
+  const disposeGraph=root=>{
+    disposedRoots.push(root);
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);
+      for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)materials.add(m);});
+    for(const m of materials)for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
+    for(const group of [geometries,materials,textures])for(const value of group)value.dispose();
+  };
+  const prepareLighting=root=>{
+    const source=asset.requiredSourceNode(root,'Enclosure • Muted porcelain enamel');
+    assert.ok(Array.isArray(source.material)&&source.material.length===2,'The actual source print material exists before lamp preparation');
+    assert.equal(source.geometry.groups.filter(g=>g.materialIndex===1)[0].count,6);
+    preparedRoots.push({root,ordinary:source.material[0],print:source.material[1]});
+  };
+  const deps={T,modules,storage,locks,disposeModel:disposeGraph,prepareLighting};
+  let calls=0;
+  const already=new AbortController();already.abort();
+  globalThis.fetch=async()=>{calls++;return new Response(html);};
+  await assert.rejects(createNativeWedgeDetail({...deps,loader:new GLTFLoader(),signal:already.signal}),/source load canceled/);
+  assert.equal(calls,0);assert.equal(preparedRoots.length,0);assert.equal(disposedRoots.length,0);
+  // Abort a real host source fetch before an asset is supplied to the loader.
+  const fetching=new AbortController();let enter;const entered=new Promise(r=>{enter=r;});
+  globalThis.fetch=(_url,options)=>{
+    calls++;assert.equal(options.signal,fetching.signal);enter();
+    return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Error('observed fetch abort')),{once:true}));
+  };
+  const request=createNativeWedgeDetail({...deps,loader:new GLTFLoader(),signal:fetching.signal});
+  await entered;fetching.abort();await assert.rejects(request,/observed fetch abort/);
+  assert.equal(preparedRoots.length,0);assert.equal(disposedRoots.length,0);
+  // The actual checked GLTF parses after cancellation. This donor must be
+  // disposed exactly once before any source print/rig/light is attached.
+  const late=new AbortController(),loader=new GLTFLoader();let donor,originalGeometry,originalMaterial,originalDisposed=0;
+  globalThis.fetch=async(_url,options)=>{assert.equal(options.signal,late.signal);return new Response(html);};
+  const delayedLoader={async parseAsync(...args){
+    const g=await loader.parseAsync(...args);donor=g.scene;
+    const source=asset.requiredSourceNode(donor,'Enclosure • Muted porcelain enamel');
+    originalGeometry=source.geometry;originalMaterial=source.material;
+    originalGeometry.addEventListener('dispose',()=>originalDisposed++);
+    originalMaterial.addEventListener('dispose',()=>originalDisposed++);
+    late.abort();return g;
+  }};
+  await assert.rejects(createNativeWedgeDetail({...deps,loader:delayedLoader,signal:late.signal}),/source load canceled/);
+  assert.equal(preparedRoots.length,0);assert.deepEqual(disposedRoots,[donor]);assert.equal(originalDisposed,2);
+  const lateMesh=asset.requiredSourceNode(donor,'Enclosure • Muted porcelain enamel');
+  assert.equal(lateMesh.geometry,originalGeometry);assert.equal(lateMesh.material,originalMaterial);
+  assert.equal(lateMesh.geometry.groups.length,0);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),null);
+  // A fresh, genuine source lease can be acquired with the exact original
+  // tag/glyph rig, no stale owner, and lamp preparation sees each material
+  // once. The tag returns original source topology before host disposal.
+  const live=new AbortController();globalThis.fetch=async(_url,options)=>{assert.equal(options.signal,live.signal);return new Response(html);};
+  const handle=await createNativeWedgeDetail({...deps,loader:new GLTFLoader(),signal:live.signal});
+  const tag=handle.rig.identity,root=handle.group;
+  assert.equal(preparedRoots.length,1);assert.deepEqual(preparedRoots[0],{root,ordinary:tag.oldMaterial,print:tag.material});
+  let geometryDisposals=0,materialDisposals=0,textureDisposals=0,donorDisposals=0;
+  tag.geometry.addEventListener('dispose',()=>geometryDisposals++);tag.material.addEventListener('dispose',()=>materialDisposals++);
+  tag.texture.addEventListener('dispose',()=>textureDisposals++);tag.oldGeometry.addEventListener('dispose',()=>donorDisposals++);
+  const owner=Symbol('fresh');assert.ok((await handle.acquire(owner,{mode:'coupon',placement})).ok);
+  handle.anchor.visible=true;assert.ok(handle.poseWitness(true).visualSource.identityPrint.attachedToOriginal);
+  handle.dispose();handle.dispose();
+  assert.equal(tag.mesh.geometry,tag.oldGeometry);assert.equal(tag.mesh.material,tag.oldMaterial);
+  assert.equal(geometryDisposals,1);assert.equal(materialDisposals,1);assert.equal(textureDisposals,1);assert.equal(donorDisposals,1);
+  assert.deepEqual(disposedRoots,[donor,root]);assert.equal(handle.owner,null);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),null);
+  assert.equal(handle.poseWitness(true),null);
+  await new Promise(r=>setTimeout(r,0));const successor=await sessionApi.acquireEditorLease(locks);
+  assert.ok(successor.held());successor.release();
+});
+
+function interruptedFixture(actual,t){
+  // Mirror the existing one-shot Palace host loss callback, with an injected
+  // actual-context availability witness in this renderer-free scene test.
+  let alive=true,interrupts=0,fixture;
+  const graphicsAvailable=()=>{
+    if(alive)return true;
+    if(interrupts===0){
+      interrupts++;
+      fixture.room.cancelNative();
+      fixture.manager.suspendNavigation();
+      fixture.detail.update(0,fixture.camera.position,false);
+    }
+    return false;
+  };
+  return routeFixture(t,actual,nav,undefined,graphicsAvailable).then(f=>{
+    fixture=f;return {...f,lose(){alive=false;},interruptions:()=>interrupts};
+  });
+}
+
+test('native actual-context preflight retires a pending programme before an accessible ENTER can save a slot',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const f=await interruptedFixture(actual,t),{room,detail,manager,camera,storage,locks,step,ready}=f,key=sessionApi.STORAGE_KEY;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const e={pointerId:1,clientX:100,clientY:100};
+  const click=name=>{
+    const at=room.nativeWedgeAudit(camera).controls[name];assert.ok(at,name);
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(at[0]*2-1,1-at[1]*2),camera);
+    assert.ok(room.pointer('down',e,ray));room.pointer('up',e,ray);step(3);
+  };
+  click('power');click('keyPlus');click('keySave');click('enter');click('keySave');
+  const before=JSON.parse(storage.getItem(key)),writes=storage.writes(key);
+  assert.equal(before.programBank.revision,1);assert.equal(before.activeRun.setup.program.dialog,'save');
+  const button=manager.panel('Metric').controls.find(c=>c.key==='wedge-program-enter');assert.ok(button);
+  assert.ok(h.poseWitness(true).visualSource.identityPrint.attachedToOriginal);
+  // No queued loss event has run. The actual native action preflight itself
+  // calls the one-shot withdrawal before any new memory confirmation.
+  f.lose();button.run();assert.equal(manager.suspended,true);assert.equal(h.owner,null);
+  const after=JSON.parse(storage.getItem(key));
+  assert.deepEqual(after.programBank,before.programBank);assert.equal(after.activeRun.revision,before.activeRun.revision);
+  assert.deepEqual(after.activeRun.operations,before.activeRun.operations);
+  assert.deepEqual(after.activeRun.events.slice(0,before.activeRun.events.length),before.activeRun.events);
+  assert.equal(after.activeRun.events.length,before.activeRun.events.length+1);
+  assert.equal(after.activeRun.events.at(-1).action,'programKey');assert.equal(after.activeRun.events.at(-1).payload.key,'escape');
+  assert.equal(after.activeRun.setup.program.dialog,null);assert.equal(storage.writes(key),writes+1);
+  assert.equal(h.poseWitness(true),null);assert.equal(room.nativeWedgeAudit(camera),null);assert.equal(manager.report(),null);
+  const retained=storage.getItem(key);
+  assert.equal(h.action(owner,{type:'programKey',key:'enter'}).ok,false);
+  assert.equal(storage.getItem(key),retained);assert.equal(f.interruptions(),1);
+  assert.equal(resumeNativeAfterPageShow({persisted:true},true,()=>manager.resumeNavigation()),false);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);
+  assert.ok(peer.held());const next=sessionApi.createSessionStore(storage,key,peer.held);
+  assert.deepEqual(next.programBank(),before.programBank);assert.deepEqual(sessionApi.snapshotSession(next.initial),after.activeRun);
+  peer.release();room.end();
+});
+
+test('native actual-context preflight before a settled second release retains first contact history but no new revision',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const f=await interruptedFixture(actual,t),{room,detail,manager,scene,storage,locks,ready,advanceClock}=f;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  assert.ok(h.press(owner,'mouse',rayTo(h,'power','Power_Rocker')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  const semi=rayTo(h,'gesture','Semi_Auto_Trigger');
+  assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+  assert.equal(h.report().setup.phase,'loop');assert.ok(h.report().setup.pendingProgram);
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);
+  assert.ok(h.press(owner,'mouse',semi));advance(800);assert.equal(h.poseWitness().releaseReady,true);
+  const before=JSON.parse(storage.getItem(key)),writes=storage.writes(key);
+  f.lose();assert.equal(h.release(owner,'mouse'),false);assert.equal(h.owner,null);
+  const after=JSON.parse(storage.getItem(key));
+  assert.equal(after.revision,before.revision);assert.equal(after.operations.length,0);assert.equal(after.setup.phase,'reset');
+  assert.deepEqual(after.events.slice(0,before.events.length),before.events);
+  assert.equal(after.events.length,before.events.length+1);assert.equal(after.events.at(-1).action,'cancel');
+  assert.equal(storage.writes(key),writes+1);assert.equal(manager.report(),null);assert.equal(h.poseWitness(true),null);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
   room.end();
 });

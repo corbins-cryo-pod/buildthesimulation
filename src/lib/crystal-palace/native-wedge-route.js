@@ -262,6 +262,32 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {name:'08-02-'+datum.mode+'-custody.json',type:'application/json;charset=utf-8',
       bytes:new TextEncoder().encode(JSON.stringify(datum,null,2)),recovery:false};
   }
+  // QA-only source inventory print visibility: sample the actual existing
+  // two tagged front-lip triangles, not a floating label or a second render.
+  // The station and room nearest-equipment/occluder checks still apply.
+  function sourceTagView(camera,eye,occluders){
+    const tag=handle?.rig?.identity;
+    if(!tag||!handle.anchor.visible)return null;
+    const [x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4],samples=[];
+    const opaqueVisible=o=>{
+      for(let n=o;n;n=n.parent)if(n.visible===false)return false;
+      return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.visible!==false&&(m?.opacity??1)>.1);
+    };
+    for(const u of [.1,.5,.9])for(const v of [.1,.5,.9]){
+      const point=tag.enclosure.localToWorld(new Vector3(x0+(x1-x0)*u,y0+(y1-y0)*v,z));
+      const ndc=point.clone().project(camera),distance=eye.distanceTo(point);
+      const ray=new Raycaster(eye,point.clone().sub(eye).normalize(),.035,distance+.004);
+      const hit=surface(ray);
+      const onScreen=Math.abs(ndc.x)<1&&Math.abs(ndc.y)<1&&Math.abs(ndc.z)<1;
+      const sourceHit=hit?.object===tag.mesh&&hit.face?.materialIndex===1;
+      const clear=sourceHit&&!blocked?.(ray.ray.origin,ray.ray.direction,hit.distance)&&
+        !blocksInstrument?.(new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,Math.max(0,hit.distance-.003)),ID)&&
+        !ray.intersectObjects(occluders,true).some(h=>h.distance<hit.distance-.003&&opaqueVisible(h.object));
+      samples.push({uv:[u,v],screen:[(ndc.x+1)/2,(1-ndc.y)/2],visible:!!(onScreen&&clear)});
+    }
+    return {sampled:samples.length,visible:samples.filter(s=>s.visible).length,samples,
+      evidence:'Actual source print triangle rays from the current route camera; not a calibrated font/readability measurement.'};
+  }
   // QA-only projected screen locations, not a synthetic control API. It
   // samples actual named geometry and consults the same nearest-hit path.
   function projected(camera,occluders=[],select=null){
@@ -269,18 +295,22 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
     const result={},dragTargets={},opticalDragTargets={};
     const setup=mode==='coupon'?handle.report()?.setup:null,pose=handle.poseWitness(true);
+    // The physical context preflight may synchronously retire the owner.
+    if(!pose||!handle||!operating||!handle.anchor.visible)return null;
     const projectTarget=(key,target,collection=dragTargets)=>{
       if(!target)return;
       const p=target.project(camera);
       if(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1)
         collection[key]=[(p.x+1)/2,(1-p.y)/2];
     };
+    const projectedHandle=handle;
     for(const [key,name,type,control,programKey,delta] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
       ['mouse','Multi_Mouse','mouseDrag'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag'],
       ...programmeKeys.map(([key,name,programKey,delta])=>[key,name,'programKey',null,programKey,delta]),
       ['toolLifter',null,'toolLifter'],['focusLeft',null,'opticsTurn','focusLeft'],['focusRight',null,'opticsTurn','focusRight'],
       ['zoomLeft',null,'opticsTurn','zoomLeft'],['zoomRight',null,'opticsTurn','zoomRight'],
       ['ocularLeft',null,'scopeView'],['ocularRight',null,'scopeView']]){
+      if(handle!==projectedHandle||!operating)return null;
       const object=name?handle.group.getObjectByName(name):handle.rig.physicalControl(key);if(!object)continue;
       const box=new Box3().setFromObject(object),at=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
       // A lateral dial's center ray may hit the knob but not its turning
@@ -298,14 +328,19 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         const matches=action=>action?.type===type&&(!control||action.control===control)&&
           (type!=='scopeView'||action.surface===object.name)&&
           (type!=='programKey'||action.key===programKey&&action.delta===delta&&action.surface===object.name);
+        if(handle!==projectedHandle||!operating)return null;
         if(type==='programKey'&&!matches(handle.pick(token,ray,occluders)))continue;
+        if(handle!==projectedHandle||!operating)return null;
         const hit=select?select(ray):pick(ray,occluders);
+        if(handle!==projectedHandle||!operating)return null;
         if(hit?.kind!=='native-control'||!matches(hit.action))continue;
         const ndc=p.project(camera);if(Math.abs(ndc.x)>=1||Math.abs(ndc.y)>=1)continue;
         if(type==='opticsTurn'&&pose?.accessoryReady&&!pose.readonly){
           const candidate={};
           projectTarget(key+'Plus4',handle.opticalDragTarget(ray,control,4),candidate);
+          if(handle!==projectedHandle||!operating)return null;
           projectTarget(key+'Minus4',handle.opticalDragTarget(ray,control,-4),candidate);
+          if(handle!==projectedHandle||!operating)return null;
           if(!Object.keys(candidate).length){
             // Retain evidence of a visible knob even where the current view
             // cannot project a useful angular drag. Continue sampling the
@@ -331,7 +366,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         break outer;
       }
     }
-    return {controls:result,dragTargets,opticalDragTargets,custody:report(),pose,ready:!!handle.anchor.visible};
+    if(handle!==projectedHandle||!operating||!handle.poseWitness())return null;
+    return {controls:result,dragTargets,opticalDragTargets,sourceTagView:sourceTagView(camera,eye,occluders),
+      custody:report(),pose,ready:!!handle.anchor.visible};
   }
   return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},

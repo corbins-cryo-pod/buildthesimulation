@@ -39,3 +39,12 @@ export function createRenderGate({motionTailMs=550}={}){
  }
  return {invalidate,observe,shouldDraw,drawn,lose,audit,get lost(){return lost;},motionTail:time=>time<until};
 }
+
+
+// Diagnostic reads of a live scene must share the same real graphics
+// availability preflight as physical input. A retained CPU bitmap or
+// source ray is not a live surface after actual context loss/disposal.
+export function liveSceneWitness(checkGraphicsAvailable,read,unavailable=()=>null){
+ if(typeof checkGraphicsAvailable!=='function'||typeof read!=='function'||typeof unavailable!=='function')throw Error('Invalid live scene witness.');
+ return (...args)=>checkGraphicsAvailable()?read(...args):unavailable();
+}

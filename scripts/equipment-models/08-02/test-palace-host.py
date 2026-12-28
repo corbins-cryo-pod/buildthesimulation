@@ -51,15 +51,16 @@ seed=subprocess.check_output(["node","--input-type=module","-e",seed_script],tex
 parent=json.loads(seed)["assembly"]
 
 def check_context(state):
-    if state["interrupted"] or state.get("losses",0)>0:
+    if state.get("actualContextLost") is True or state["interrupted"] or state.get("losses",0)>0:
         raise PalaceContextLost("Actual Palace context loss on this document.")
     assert state.get("losses")==0,"Missing actual canvas context-loss telemetry"
     assert state["stageInert"] is False,"Healthy native route must not be inert"
 
 def context_intact(page):
-    state=page.evaluate("""()=>({losses:window.wedgePalaceContextLost,
+    state=page.evaluate("""()=>{const c=document.querySelector('.palace-stage > canvas'),gl=c?.getContext('webgl2');
+      return {losses:window.wedgePalaceContextLost,actualContextLost:gl?.isContextLost()===true,
       interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
-      stageInert:document.querySelector('.palace-stage')?.inert===true})""")
+      stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
     check_context(state)
 
 def wait_ready(page,mode):
@@ -119,6 +120,7 @@ def fast_evidence(page,label,mode):
           return {render:root?JSON.parse(root.dataset.wedgeRender):null,
             audit:root?.dataset.wedgeAudit?JSON.parse(root.dataset.wedgeAudit):null,
             drawingBuffer:c?[c.width,c.height]:null,viewport:[window.innerWidth,window.innerHeight],losses:window.wedgePalaceContextLost,
+            actualContextLost:!!root?.dataset.wedgeAudit&&c?.getContext('webgl2')?.isContextLost()===true,
             interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
             stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
         check_context(state)
@@ -149,7 +151,9 @@ def fast_evidence(page,label,mode):
     expect(page.locator(".palace-scenery")).to_contain_text("Load garden and reflections")
     context_intact(page)
     result={"render":r,"native":n,"renderedNativePose":state["render"]["native"]["pose"],
-        "currentNativePose":state["audit"]["pose"],"requests":sorted(set(paths))}
+        "currentNativePose":state["audit"]["pose"],
+        "renderedTagView":state["render"]["native"].get("sourceTagView"),"currentTagView":state["audit"].get("sourceTagView"),
+        "requests":sorted(set(paths))}
     (artifact/f"fast-{label}.json").write_text(json.dumps(result,indent=2))
     print("FAST RENDER OBSERVATION",label,json.dumps(r),flush=True)
     return result
@@ -405,6 +409,7 @@ def wait_optical_setting(page,field,start,mode,before=None):
       q=node?JSON.parse(node.dataset.wedgeAudit):null,c=document.querySelector('.palace-stage > canvas');
       const sample=("""+OPTICAL_SETTING_MATCHER+""")(q,a);
       return {...sample,losses:window.wedgePalaceContextLost,
+        actualContextLost:!!q?.ready&&c?.getContext('webgl2')?.isContextLost()===true,
         interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
         stageInert:document.querySelector('.palace-stage')?.inert===true,
         pointerCapture:{trustedPointerId:window.wedgePointerId??null,lost:window.wedgeLostCapture??null,
@@ -606,8 +611,9 @@ def wait_program(page,label,predicate):
     deadline=time.monotonic()+180
     state=None;last=None
     while time.monotonic()<deadline:
-        state=page.evaluate("""()=>{const root=document.querySelector('[data-wedge-audit]');
-          return {q:root?JSON.parse(root.dataset.wedgeAudit):null,losses:window.wedgePalaceContextLost,
+        state=page.evaluate("""()=>{const root=document.querySelector('[data-wedge-audit]'),canvas=document.querySelector('.palace-stage > canvas'),
+          q=root?JSON.parse(root.dataset.wedgeAudit):null;
+          return {q,losses:window.wedgePalaceContextLost,actualContextLost:!!q?.ready&&canvas?.getContext('webgl2')?.isContextLost()===true,
             interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
             stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
         check_context(state)
@@ -677,6 +683,31 @@ def standalone_program_key(page,key,predicate):
     page.mouse.click(pt["x"],pt["y"])
     return standalone_program_state(page,key,predicate)
 
+def visual_source_evidence(page,label,wanted=""):
+    # The actual current and post-render frame must describe the same
+    # original printed face and physical LCD texture. No generated tag
+    # billboard, detached decal or inferred text from the programme JSON.
+    proof=fast_evidence(page,label,"coupon")
+    rendered=proof["renderedNativePose"]["visualSource"];current=proof["currentNativePose"]["visualSource"]
+    assert current==rendered and rendered["identityPrint"]["attachedToOriginal"] is True
+    tag=rendered["identityPrint"]
+    assert tag["sourceName"]=="Enclosure • Muted porcelain enamel" and tag["indexedTriangles"]==2448 and tag["printedTriangles"]==2
+    assert tag["textureSize"]==[1024,324] and tag["groups"]==[{"start":0,"count":624,"materialIndex":0},
+        {"start":624,"count":6,"materialIndex":1},{"start":630,"count":6714,"materialIndex":0}]
+    for view in (proof["renderedTagView"],proof["currentTagView"]):
+        assert view["sampled"]==9 and view["visible"]==9 and all(sample["visible"] for sample in view["samples"]),view
+    lcd=rendered["lcd"]
+    assert lcd["physicalDisplay"] and len(lcd["rows"])==4 and all(len(row)==20 for row in lcd["rows"])
+    expected={"+":["00000","00100","00100","11111","00100","00100","00000"],
+              "/":["00001","00001","00010","00100","01000","10000","10000"]}
+    for char in wanted:assert any(g["char"]==char for g in lcd["glyphs"]),lcd
+    for glyph in lcd["glyphs"]:
+        assert glyph["bitmap"]==expected[glyph["char"]],glyph
+        assert lcd["rows"][glyph["row"]][glyph["column"]]==glyph["char"]
+    (artifact/("visual-"+label+".json")).write_text(json.dumps({"actualFrame":proof["render"],"identity":tag,
+        "renderedTagView":proof["renderedTagView"],"currentTagView":proof["currentTagView"],"lcd":lcd},indent=2))
+    context_intact(page)
+
 def programme_browser_exhibit(page):
     q=wait_program(page,"initial known empty bank",lambda q,c,p,s:
         c.get("mode")=="coupon" and p.get("status")=="editor" and p.get("memory",{}).get("count")==0 and
@@ -697,6 +728,7 @@ def programme_browser_exhibit(page):
     program_physical(page,"keySave",lambda q,c,p,s:s.get("dialog")=="save" and "SAVE" in p["lcdRows"][0] and "EMPTY SLOT" in p["lcdRows"][2])
     program_physical(page,"keyPlus",lambda q,c,p,s:s.get("slot")==2 and "SLOT 002" in p["lcdRows"][1])
     assert json.loads(program_storage(page))["schema"]=="bts.ks4523d-session.v2"
+    visual_source_evidence(page,"source-save-lcd","+/")
     page.screenshot(path=str(artifact/"native-programme-save-lcd.png"))
     program_physical(page,"enter",lambda q,c,p,s:s.get("sourceSlot")=={"slot":2,"revision":1} and p.get("memory",{}).get("revision")==1)
     first=json.loads(program_storage(page));bank=program_bank_download(page)
@@ -710,6 +742,8 @@ def programme_browser_exhibit(page):
     (artifact/"programme-instrument-bank.json").write_text(json.dumps(bank,indent=2))
     program_physical(page,"keyPlus",lambda q,c,p,s:program_power(s,1,4) and s.get("sourceSlot") is None)
     program_physical(page,"keyLoad",lambda q,c,p,s:s.get("dialog")=="load" and "OCCUPIED R1" in p["lcdRows"][2])
+    visual_source_evidence(page,"source-load-lcd","+/")
+    page.screenshot(path=str(artifact/"native-programme-load-lcd.png"))
     program_physical(page,"enter",lambda q,c,p,s:program_power(s,1,3) and s.get("sourceSlot")=={"slot":2,"revision":1})
     assert json.loads(program_storage(page))["programBank"]==bank
     # Legitimate physical prompt to visible accessible ENTER keeps the
@@ -786,6 +820,81 @@ def dry_optical_browser_exhibit(page):
     (artifact/"optical-dry-local-observation.json").write_text(json.dumps(output,indent=2))
     page.screenshot(path=str(artifact/"optical-dry-inspection.png"))
     context_intact(page)
+
+def native_programme_loss_exhibit(browser,typed_raw):
+    # Deliberate software WebGL loss in a separate context. The stored
+    # fixture is the preceding real accepted native envelope. The attempted
+    # synthetic DOM click is adversarial AFTER true context loss, never a
+    # synthetic successful physical operation or programme SAVE.
+    context=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
+    context.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem("+json.dumps(PROGRAM_STORAGE_KEY)+"))localStorage.setItem("+json.dumps(PROGRAM_STORAGE_KEY)+","+json.dumps(typed_raw)+");")
+    page=context.new_page();watch(page);page.set_default_timeout(180_000)
+    try:
+        page.goto(route,wait_until="domcontentloaded");wait_ready(page,"coupon")
+        assert program_storage(page)==typed_raw
+        program_physical(page,"keySave",lambda q,c,p,s:s.get("dialog")=="save" and "OCCUPIED R1" in p["lcdRows"][2])
+        page.locator('.culture-strip [data-route="controls"]').click()
+        expect(page.get_by_role("button",name="Program · ENTER · confirm screen",exact=True)).to_be_visible()
+        wait_program(page,"pending programme before actual context loss",lambda q,c,p,s:s.get("dialog")=="save")
+        before_raw=program_storage(page);before=json.loads(before_raw);context_intact(page)
+        proof=page.evaluate("""key=>{const canvas=document.querySelector('.palace-stage > canvas'),
+          gl=canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_lose_context'),
+          button=document.querySelector('.palace-workflow-panel button[aria-label="Program · ENTER · confirm screen"]');
+          if(!ext||!button)throw Error('Actual loss extension and visible confirm button required');
+          window.nativeProgrammeLoss={lostTrusted:false,restoredTrusted:false,actualBefore:false,attempted:false};
+          window.nativeLossGL=gl;window.nativeLossExt=ext;
+          canvas.addEventListener('webglcontextlost',e=>{window.nativeProgrammeLoss.lostTrusted=e.isTrusted;}, {once:true});
+          canvas.addEventListener('webglcontextrestored',e=>{window.nativeProgrammeLoss.restoredTrusted=e.isTrusted;}, {once:true});
+          ext.loseContext();const w=window.nativeProgrammeLoss;
+          w.actualBefore=gl.isContextLost()&&!w.lostTrusted;
+          if(!w.actualBefore)throw Error('Expected actual context loss before queued event');
+          w.attempted=true;button.click();
+          w.immediateRaw=localStorage.getItem(key);
+          w.stageInert=document.querySelector('.palace-stage')?.inert===true;
+          w.staleAuditWithdrawn=!document.querySelector('[data-wedge-audit]')&&!document.querySelector('[data-wedge-render]');
+          return {...w};}""",PROGRAM_STORAGE_KEY)
+        after=json.loads(proof["immediateRaw"])
+        assert proof["actualBefore"] and proof["attempted"] and proof["stageInert"] and proof["staleAuditWithdrawn"],proof
+        assert after["programBank"]==before["programBank"] and after["activeRun"]["revision"]==before["activeRun"]["revision"]==1
+        assert after["activeRun"]["operations"]==before["activeRun"]["operations"] and after["activeRun"]["programWitnesses"]==before["activeRun"]["programWitnesses"]
+        assert after["activeRun"]["events"][:-1]==before["activeRun"]["events"]
+        assert after["activeRun"]["events"][-1]["action"]=="programKey" and after["activeRun"]["events"][-1]["payload"]["key"]=="escape"
+        assert after["activeRun"]["setup"]["program"]["dialog"] is None
+        page.wait_for_function("()=>window.nativeProgrammeLoss.lostTrusted===true&&window.wedgePalaceContextLost===1",polling=250,timeout=180_000)
+        assert program_storage(page)==proof["immediateRaw"]
+        page.screenshot(path=str(artifact/"native-programme-actual-context-loss.png"))
+        # Actual restoration may restore the GPU, not the interrupted
+        # document. It must not remount the rig, regain the editor or
+        # publish a stale tag/LCD/physical contact witness.
+        page.evaluate("()=>window.nativeLossExt.restoreContext()")
+        page.wait_for_function("()=>window.nativeProgrammeLoss.restoredTrusted===true&&!window.nativeLossGL.isContextLost()",polling=250,timeout=180_000)
+        assert page.evaluate("()=>document.querySelector('.palace-stage')?.inert===true&&!document.querySelector('[data-wedge-audit]')&&!document.querySelector('[data-wedge-render]')")
+        assert program_storage(page)==proof["immediateRaw"]
+        # Another same-origin station editor can acquire the actual
+        # released lease even with the interrupted page still open.
+        peer=context.new_page();peer.goto(origin+"/robots.txt",wait_until="domcontentloaded")
+        peer.wait_for_function("async key=>!(await navigator.locks.query()).held.some(x=>x.name===key)",arg=PROGRAM_STORAGE_KEY,polling=250,timeout=180_000)
+        assert peer.evaluate("key=>navigator.locks.request(key,{mode:'exclusive',ifAvailable:true},lock=>!!lock)",PROGRAM_STORAGE_KEY) is True
+        peer.close();page.bring_to_front()
+        assert program_storage(page)==proof["immediateRaw"]
+        final_loss=page.evaluate("()=>({...window.nativeProgrammeLoss})")
+        assert final_loss["lostTrusted"] and final_loss["restoredTrusted"]
+        (artifact/"native-programme-context-loss.json").write_text(json.dumps({"proof":final_loss,"before":before,"after":after,
+            "deliberateSoftwareContextLoss":True,"successorAcquiredActualLease":True},indent=2))
+        page.close()
+        # The next healthy live route reads the exact retained accepted run;
+        # the prior interrupted document never resumes it itself.
+        page=context.new_page();watch(page);page.set_default_timeout(180_000)
+        page.goto(route,wait_until="domcontentloaded");wait_ready(page,"coupon")
+        wait_program(page,"successor after actual context loss",lambda q,c,p,s:p.get("status")=="editor" and c.get("couponSession")==after["activeRun"])
+        assert program_storage(page)==proof["immediateRaw"]
+        fast_evidence(page,"loss-successor","coupon")
+        context_intact(page)
+        print("Actual native context loss before queued event: only ESC parking persisted; bank/revision exact, stale witness withdrawn, real successor acquired.",flush=True)
+    except Exception:
+        dump_failure(page,"native-programme-loss-failure");raise
+    finally:
+        context.close()
 
 def initial_route(page,mode,expected_existing_raw=None):
     global context_recoveries
@@ -869,6 +978,7 @@ def dump_failure(page,label="failure"):
               const c=node('.palace-stage > canvas');
               return {url:location.href,ready:document.readyState,documentHidden:document.hidden,title:document.title,
                 contextLosses:window.wedgePalaceContextLost??null,stageInert:node('.palace-stage')?.inert??null,
+                actualContextLost:c?.getContext('webgl2')?.isContextLost()??null,
                 pointerCapture:{trustedPointerId:window.wedgePointerId??null,lost:window.wedgeLostCapture??null,
                   captured:!!c&&Number.isInteger(window.wedgePointerId)&&c.hasPointerCapture(window.wedgePointerId)},
                 statusOutsideStage:node('.palace-stage')&&node('.palace-status')?!node('.palace-stage').contains(node('.palace-status')):null,
@@ -937,6 +1047,8 @@ with sync_playwright() as pw:
             page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
             page.screenshot(path=str(artifact/"metric-seat.png"))
             fast_evidence(page,"desktop-entry","coupon")
+            visual_source_evidence(page,"source-inventory-tag")
+            page.screenshot(path=str(artifact/"native-source-inventory-tag.png"))
             physical(page,"power")
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
             panel(page,["Seat inert coupon"])
@@ -1043,7 +1155,9 @@ with sync_playwright() as pw:
             page.screenshot(path=str(artifact/"metric-narrow.png"))
             assert not errors,errors
             context_intact(page)
-            dry.close();browser.close()
+            dry.close()
+            native_programme_loss_exhibit(browser,typed_raw)
+            browser.close()
     except Exception as err:
         if args.restore_observation:
             path=artifact/"restoration-status.json"
@@ -1059,7 +1173,8 @@ with sync_playwright() as pw:
 if not args.restore_observation:
     (artifact/"run-summary.json").write_text(json.dumps({"profile":"public Fast Bond & seal; balanced software explicitly unverified",
         "desktopViewport":DESKTOP_VIEWPORT,"narrowViewport":{"width":390,"height":844},
-        "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1"},indent=2))
+        "reportedStartupContextRecoveries":context_recoveries,"headful":os.environ.get("BTS_HEADFUL")=="1",
+        "intentionalNativeWebGLLossVerified":True},indent=2))
     print("Production Palace native 08-02 Fast route physical coarse/collar and optical knobs/lever, held loss/view cancellation, blocked sweep, parked reload, bond/custody, dry inspection/refusal, route travel and isolated comparator passed (desktop/narrow); reported startup context recoveries:",context_recoveries)
 else:
     print("Separate actual explicit scenery restoration verified in this software-rendered context.")

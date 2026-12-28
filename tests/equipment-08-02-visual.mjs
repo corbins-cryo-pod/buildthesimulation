@@ -74,9 +74,9 @@ test('source 18 keypad appearances retain 3384 cap triangles and actual ink life
  assert.equal(tris,3384);
  const tag=instrumentIdentity(T,e);assert.throws(()=>instrumentIdentity(T,e),/inventory tag/);root.updateWorldMatrix(true,true);
  const newBounds=new T.Box3().setFromObject(root,true);assert.ok(newBounds.min.distanceTo(oldBounds.min)<1e-10&&newBounds.max.distanceTo(oldBounds.max)<1e-10);
- assert.ok(tag.backing.position.y<.45&&tag.backing.position.x>-.09);assert.ok(tag.face.name.includes('08-02 K&S 4523D'));
- const p=tag.face.getWorldPosition(new T.Vector3()),ray=new T.Raycaster(p.clone().add(new T.Vector3(0,0,.20)),new T.Vector3(0,0,-1));
- assert.equal(ray.intersectObject(root,true).find(h=>visible(h.object)&&opaque(h.object))?.object,tag.face);
+ assert.deepEqual(tag.rect.print,[.149,.031,.261,.061]);assert.deepEqual(tag.geometry.attributes.position.array,tag.oldGeometry.attributes.position.array);assert.deepEqual(tag.geometry.attributes.normal.array,tag.oldGeometry.attributes.normal.array);assert.deepEqual(tag.geometry.index.array,tag.oldGeometry.index.array);
+ const p=e.localToWorld(new T.Vector3(.205,.046,.35)),ray=new T.Raycaster(p.clone().add(new T.Vector3(0,0,.20)),new T.Vector3(0,0,-1));
+ const hit=ray.intersectObject(root,true).find(h=>visible(h.object)&&opaque(h.object));assert.equal(hit?.object,tag.mesh);assert.equal(hit.face.materialIndex,1);
  tag.dispose();tag.dispose();iv.dispose();iv.dispose();for(const x of iv.items){assert.equal(x.cap.geometry,x.oldGeometry);assert.equal(x.cap.material,x.oldMaterial);assert.equal(x.ink.visible,x.oldVisible);}
  const again=keypadVisual(T,k);again.dispose();
 });

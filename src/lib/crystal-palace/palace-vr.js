@@ -572,8 +572,15 @@ export default function initPalaceVR(root) {
     }
     pan={origin:glide?origin:null,yaw:freeYaw,pitch,dx:clamp(delta,-.65,.65),dy:clamp(fromPitch-pitch,-.25,.25),elapsed:0};
   }
+  // Actual loss may precede the queued DOM event. Never run a native
+  // operation or publish a rendered witness in that intervening task.
+  function palaceGraphicsAvailable(){
+    if(closed||graphicsInterrupted)return false;
+    if(renderer.getContext().isContextLost()){interruptPalaceGraphics();return false;}
+    return true;
+  }
   function canUseRoute(){
-    return ready&&!closed&&(!culture?.nativeWedgeActive||!renderer.xr.isPresenting||renderer.xr.getSession()?.visibilityState==='visible')&&!construction?.active&&!commandMenu?.isOpen&&
+    return ready&&!closed&&palaceGraphicsAvailable()&&(!culture?.nativeWedgeActive||!renderer.xr.isPresenting||renderer.xr.getSession()?.visibilityState==='visible')&&!construction?.active&&!commandMenu?.isOpen&&
       !referencePanel.isOpen&&!environmentControls.isOpen&&!research?.visible&&
       !validation?.visible&&targetMenu.value==='parts';
   }
@@ -1644,7 +1651,7 @@ export default function initPalaceVR(root) {
   renderer.setAnimationLoop((time,frame)=>{
     // Avoid drawing the lobby and requesting nearby detail meshes for a
     // position the operator never visits while the probe station imports.
-    if(closed||graphicsInterrupted||(openingProbe&&!renderer.xr.isPresenting))return;
+    if(closed||graphicsInterrupted||!palaceGraphicsAvailable()||(openingProbe&&!renderer.xr.isPresenting))return;
     const elapsed=lastFrameTime==null?0:clamp((time-lastFrameTime)/1000,0,.5);
     const dt=Math.min(elapsed,.05);
     lastFrameTime=time;
@@ -1753,6 +1760,7 @@ export default function initPalaceVR(root) {
         if(nativeWedgeQA&&!renderer.xr.isPresenting&&(time>=nextWedgeQA||time>=nextWedgeRenderQA)){
           nextWedgeQA=time+300;
           wedgeFrameAudit=culture.nativeWedgeAudit(camera);
+          if(!palaceGraphicsAvailable())return;
           root.dataset.wedgeAudit=JSON.stringify(wedgeFrameAudit);
         }
       }else if(nativeWedgeQA)delete root.dataset.wedgeAudit;
@@ -1760,8 +1768,10 @@ export default function initPalaceVR(root) {
     // Loading and research dialogs cover the canvas. Keep clocks and assets
     // progressing without submitting hidden frames to the headset or GPU.
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
+    if(!palaceGraphicsAvailable())return;
     if (benchmark) renderer.info.reset();
     renderPalace();
+    if(!palaceGraphicsAvailable())return;
     if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
       nextWedgeRenderQA=time+1000;
       // Actual post-render observations, not an estimated GPU byte count.
@@ -1898,7 +1908,8 @@ export default function initPalaceVR(root) {
       benchReflections = createBenchReflections(furniture.group, originalMachines);
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
       workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
-        nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce}),
+        nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
+          graphicsAvailable:palaceGraphicsAvailable}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
@@ -2117,9 +2128,12 @@ export default function initPalaceVR(root) {
     // floorShadows owns its contact texture.
     disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
   };
-  listen(canvas,'webglcontextlost',()=>{
+  function interruptPalaceGraphics(){
     if (closed||graphicsInterrupted) return;
     graphicsInterrupted=true;
+    // Previously rendered QA attributes belong to the now interrupted
+    // document, not to a live texture or another accepted physical state.
+    delete root.dataset.wedgeAudit;delete root.dataset.wedgeRender;
     // The physical input loses its rendered witness immediately. Preserve
     // accepted history but cancel the unfinished native contact before the
     // existing interrupted-graphics screen; never resume it on restore.
@@ -2137,7 +2151,8 @@ export default function initPalaceVR(root) {
     // Persistent recovery notice: subsequent asynchronous load/route status
     // cannot erase it, and this document never resumes an interrupted rig.
     showInterruptedPalace(stage,root.querySelector('.palace-status'),current);
-  });
+  }
+  listen(canvas,'webglcontextlost',interruptPalaceGraphics);
   instances.set(root,dispose);
   listen(document,'astro:before-swap',dispose);
   listen(window,'pagehide',e=>{if(!e.persisted)dispose();});
