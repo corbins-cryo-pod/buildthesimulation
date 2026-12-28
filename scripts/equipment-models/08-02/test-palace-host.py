@@ -594,6 +594,12 @@ def watch(page):
     page.on("request",lambda req:page_requests[id(page)].append(urlsplit(req.url).path))
     page.add_init_script("""window.wedgePalaceContextLost=0;
       window.addEventListener('webglcontextlost',e=>{if(e.target.matches?.('.palace-stage > canvas'))window.wedgePalaceContextLost++;},true);""")
+    # Every real route page can now hold a native optical control, including
+    # the independently seeded dry carrier. Use the same trusted capture
+    # observer on every document, never a guessed/default pointer ID.
+    page.add_init_script("""window.wedgePointerId=null;window.wedgeLostCapture=false;
+      window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
+      window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
     page.on("pageerror",lambda err:diagnostic_events.append({"kind":"pageerror","message":str(err)}))
     page.on("console",lambda msg:diagnostic_events.append({"kind":"console","level":msg.type,"message":msg.text}))
     page.on("requestfailed",lambda req:diagnostic_events.append({"kind":"requestfailed","url":req.url,"message":str(req.failure)}))
@@ -616,6 +622,8 @@ def dump_failure(page,label="failure"):
               const c=node('.palace-stage > canvas');
               return {url:location.href,ready:document.readyState,documentHidden:document.hidden,title:document.title,
                 contextLosses:window.wedgePalaceContextLost??null,stageInert:node('.palace-stage')?.inert??null,
+                pointerCapture:{trustedPointerId:window.wedgePointerId??null,lost:window.wedgeLostCapture??null,
+                  captured:!!c&&Number.isInteger(window.wedgePointerId)&&c.hasPointerCapture(window.wedgePointerId)},
                 statusOutsideStage:node('.palace-stage')&&node('.palace-status')?!node('.palace-stage').contains(node('.palace-status')):null,
                 audit:node('[data-wedge-audit]')?.dataset.wedgeAudit??null,
                 render:node('[data-wedge-render]')?.dataset.wedgeRender??null,status:state('.palace-status'),
@@ -676,8 +684,6 @@ with sync_playwright() as pw:
             desktop=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
             page=desktop.new_page();watch(page);page.set_default_timeout(180_000)
             errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-            page.add_init_script("""window.addEventListener('pointerdown', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')){window.wedgePointerId=e.pointerId;window.wedgeLostCapture=false;}},true);
-            window.addEventListener('lostpointercapture', e=>{if(e.isTrusted&&e.target.matches('.palace-stage > canvas')&&e.pointerId===window.wedgePointerId)window.wedgeLostCapture=true;},true);""")
             initial_route(page,"coupon");stage(page).scroll_into_view_if_needed()
             point(page,"power")
             page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
