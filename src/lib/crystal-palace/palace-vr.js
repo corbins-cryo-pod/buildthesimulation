@@ -1702,6 +1702,9 @@ export default function initPalaceVR(root) {
     }
     if(construction?.active&&instruments.active)instruments.close();
     if(ready)instruments.update(time,eyePosition,!construction?.active && targetMenu.value==='parts');
+    // Opt-in QA observations only. When render telemetry is due, the
+    // native witness must come from the very scene frame being rendered.
+    let wedgeFrameAudit=null;
     if (ready && !construction?.active) {
       physics.setPlayerPosition(feet);
       physics.update(elapsed);
@@ -1722,9 +1725,10 @@ export default function initPalaceVR(root) {
           }
         }
         culture.update(elapsed,canUseRoute(),controllers);
-        if(nativeWedgeQA&&time>=nextWedgeQA&&!renderer.xr.isPresenting){
+        if(nativeWedgeQA&&!renderer.xr.isPresenting&&(time>=nextWedgeQA||time>=nextWedgeRenderQA)){
           nextWedgeQA=time+300;
-          root.dataset.wedgeAudit=JSON.stringify(culture.nativeWedgeAudit(camera));
+          wedgeFrameAudit=culture.nativeWedgeAudit(camera);
+          root.dataset.wedgeAudit=JSON.stringify(wedgeFrameAudit);
         }
       }else if(nativeWedgeQA)delete root.dataset.wedgeAudit;
     }
@@ -1740,7 +1744,8 @@ export default function initPalaceVR(root) {
       root.dataset.wedgeRender=JSON.stringify({profile:performanceMode,scenery:startup.scenery,
         assets:[...loaded],lightingLoaded:!!reflectionMap,calls:info.render.calls,triangles:info.render.triangles,
         geometries:info.memory.geometries,textures:info.memory.textures,
-        drawingBuffer:[canvas.width,canvas.height],nearbyDetail:workingDetail?.visibleCount??0});
+        drawingBuffer:[canvas.width,canvas.height],viewport:[window.innerWidth,window.innerHeight],
+        nearbyDetail:workingDetail?.visibleCount??0,native:wedgeFrameAudit});
     }
     benchmark?.record(time,performanceMode,workingDetail?.visibleCount ?? 0);
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;

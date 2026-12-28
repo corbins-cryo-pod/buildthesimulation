@@ -84,11 +84,59 @@ def stage(page): return page.locator(".palace-stage > canvas").first
 def render_observation(page):
     return page.locator("[data-wedge-render]").evaluate("e=>JSON.parse(e.dataset.wedgeRender)")
 
-def fast_evidence(page,label):
-    page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-render]');if(!e)return false;
-      const r=JSON.parse(e.dataset.wedgeRender);
-      return r.profile==='fast'&&r.scenery==='deferred'&&r.assets.includes('palace')&&r.assets.includes('machines')&&r.calls>0&&r.triangles>0;}""",timeout=180_000)
-    r=render_observation(page)
+def ready_native(value,mode):
+    pose=value.get("pose") if isinstance(value,dict) else None
+    custody=value.get("custody") if isinstance(value,dict) else None
+    return isinstance(pose,dict) and isinstance(custody,dict) and value.get("ready") is True and \
+        pose.get("visible") is True and pose.get("readonly") is False and custody.get("mode")==mode and \
+        custody.get("modelSha256")=="50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c"
+
+def positive_integer(value):
+    return type(value) is int and value>0
+
+def positive_dimensions(value):
+    return isinstance(value,list) and len(value)==2 and all(positive_integer(n) for n in value)
+
+def fast_render_matches(state,mode):
+    r=state.get("render");q=state.get("audit")
+    if not isinstance(r,dict) or not ready_native(q,mode) or not ready_native(r.get("native"),mode):
+        return False
+    assets=r.get("assets")
+    return r.get("profile")=="fast" and r.get("scenery")=="deferred" and \
+        isinstance(assets,list) and len(assets)==2 and set(assets)=={"palace","machines"} and \
+        r.get("lightingLoaded") is False and all(positive_integer(r.get(k)) for k in ("calls","triangles","geometries","textures","nearbyDetail")) and \
+        all(positive_dimensions(r.get(k)) and positive_dimensions(state.get(k)) and r[k]==state[k] for k in ("drawingBuffer","viewport")) and \
+        q["custody"]==r["native"]["custody"]
+
+def fast_evidence(page,label,mode):
+    # Both current native readiness and the witness from the actual rendered
+    # frame must describe the same visible, editable, exact donor/receipt.
+    # A transient remount or a blank seat is never successful render evidence.
+    deadline=time.monotonic()+180
+    state=None;last=None
+    while time.monotonic()<deadline:
+        state=page.evaluate("""()=>{const root=document.querySelector('[data-wedge-render]'),c=document.querySelector('.palace-stage > canvas');
+          return {render:root?JSON.parse(root.dataset.wedgeRender):null,
+            audit:root?.dataset.wedgeAudit?JSON.parse(root.dataset.wedgeAudit):null,
+            drawingBuffer:c?[c.width,c.height]:null,viewport:[window.innerWidth,window.innerHeight],losses:window.wedgePalaceContextLost,
+            interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+            stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
+        check_context(state)
+        render=state["render"] or {};current=state["audit"] or {};witness=render.get("native") or {}
+        summary={"currentReady":current.get("ready"),"currentMode":(current.get("custody") or {}).get("mode"),
+            "frameReady":witness.get("ready"),"frameMode":(witness.get("custody") or {}).get("mode"),
+            "calls":render.get("calls"),"nearbyDetail":render.get("nearbyDetail"),
+            "drawingBuffer":render.get("drawingBuffer"),"canvas":state.get("drawingBuffer"),
+            "frameViewport":render.get("viewport"),"viewport":state.get("viewport")}
+        if summary!=last:
+            last=summary;print("ACTUAL FAST FRAME SAMPLE",label,json.dumps(summary),flush=True)
+        if time.monotonic()<=deadline and fast_render_matches(state,mode):
+            break
+        if time.monotonic()<deadline:page.wait_for_timeout(250)
+    else:
+        raise AssertionError("Actual native Fast rendered witness timed out after 180s: "+json.dumps({"label":label,"mode":mode,"lastObserved":state},sort_keys=True))
+    r={key:value for key,value in state["render"].items() if key!="native"}
+    n=state["render"]["native"]["custody"]
     paths=page_requests[id(page)]
     assert set(r["assets"])=={"palace","machines"} and r["lightingLoaded"] is False,r
     assert r["geometries"]>0 and r["nearbyDetail"]>0,r
@@ -100,7 +148,8 @@ def fast_evidence(page,label):
     expect(page.locator(".palace-scenery")).to_be_visible()
     expect(page.locator(".palace-scenery")).to_contain_text("Load garden and reflections")
     context_intact(page)
-    result={"render":r,"native":audit(page)["custody"],"requests":sorted(set(paths))}
+    result={"render":r,"native":n,"renderedNativePose":state["render"]["native"]["pose"],
+        "currentNativePose":state["audit"]["pose"],"requests":sorted(set(paths))}
     (artifact/f"fast-{label}.json").write_text(json.dumps(result,indent=2))
     print("FAST RENDER OBSERVATION",label,json.dumps(r),flush=True)
     return result
@@ -272,7 +321,7 @@ with sync_playwright() as pw:
             observation=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce")
             page=observation.new_page();watch(page);page.set_default_timeout(180_000)
             initial_route(page,"coupon")
-            fast_evidence(page,"before-restoration")
+            fast_evidence(page,"before-restoration","coupon")
             page.locator(".palace-scenery").click()
             state=page.wait_for_function("""()=>{const r=document.querySelector('[data-wedge-render]')?.dataset.wedgeRender;
               if(window.wedgePalaceContextLost>0||document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted'))return 'contextlost';
@@ -305,7 +354,7 @@ with sync_playwright() as pw:
             point(page,"power")
             page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
             page.screenshot(path=str(artifact/"metric-seat.png"))
-            fast_evidence(page,"desktop-entry")
+            fast_evidence(page,"desktop-entry","coupon")
             physical(page,"power")
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.couponSession?.setup?.power===true""")
             panel(page,["Seat inert coupon"])
@@ -336,7 +385,7 @@ with sync_playwright() as pw:
             page.locator('.culture-strip [data-route="back"]').click();wait_ready(page,"coupon");revision(page,1)
             context_intact(page)
             page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
-            fast_evidence(page,"desktop-reload")
+            fast_evidence(page,"desktop-reload","coupon")
             assert not errors,errors
             context_intact(page)
             desktop.close()
@@ -348,7 +397,7 @@ with sync_playwright() as pw:
             assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
             assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
             stage(page).scroll_into_view_if_needed()
-            fast_evidence(page,"dry-entry")
+            fast_evidence(page,"dry-entry","phase-dry")
             panel(page,["Select modeled die P1","Select package N1"])
             page.wait_for_function("""()=>JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit)?.custody?.dryWitness?.terminal==='N1'""")
             physical(page,"semi",hold=1200)
@@ -372,7 +421,7 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width":390,"height":844});wait_ready(page,"phase-dry")
             expect(stage(page)).to_be_visible()
             expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
-            fast_evidence(page,"narrow")
+            fast_evidence(page,"narrow","phase-dry")
             page.screenshot(path=str(artifact/"metric-narrow.png"))
             assert not errors,errors
             context_intact(page)

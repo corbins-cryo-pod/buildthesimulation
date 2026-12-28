@@ -1,9 +1,16 @@
 // Scene-owned coordinator for one 08-02 station. The workbench owns the
 // Phase III carrier; this coordinator owns only the instrument session.
 import {Box3,Raycaster,Vector3} from 'three';
+import {isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 const ID='08-02';
 const denied=reason=>({ok:false,message:reason});
 const fmt=mode=>mode==='coupon'?'independent inert coupon':'actual carrier · dry compatibility';
+// Replanning after an unrelated equipment settlement can return a fresh,
+// structurally identical certificate. Only the authentic frozen layout
+// certificates qualify; all serialized placement/operator fields must be
+// exactly equivalent, without a tolerance hiding a real geometry change.
+const sameSafeMount=(a,b)=>isNativeWedgeMount(a)&&isNativeWedgeMount(b)&&
+  (a===b||JSON.stringify(a)===JSON.stringify(b));
 export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksInstrument}){
   let current=null,token=null,handle=null,mode=null,context=null,operating=false,suspended=false,seq=0,notice='';
   let selectionKey='',choice={pad:-1,terminal:-1};
@@ -24,7 +31,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   }
   async function open(next){
     if(suspended)return denied('This cached page has released its instrument editor.');
-    if(!current?.allowed||!context)return denied(current?.reason||'No safe metric station.');
+    if(!isNativeWedgeMount(current)||!context)return denied(current?.reason||'No safe metric station.');
     if(next==='coupon'&&carrierSeated())return denied('Lift and park the actual carrier before opening an independent inert coupon.');
     clearMount();mode=next;
     const request=++seq,claim=token=Symbol('08-02 metric route');
@@ -37,10 +44,14 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     handle=result.handle;say(result.notice||'08-02 · '+fmt(mode));return {ok:true,message:notice};
   }
   function configure(mount,source){
-    if(current===mount&&(token!==null||suspended)){context=source;return;}
+    if(sameSafeMount(current,mount)&&(token!==null||suspended)){
+      // Retain the same scene owner (including a pending lease request).
+      // The live workpiece callbacks must still follow the current plan.
+      current=mount;context=source;return;
+    }
     clearMount();current=mount;context=source;
     if(suspended){cover(ID,true);return;}
-    if(!mount?.allowed){cover(ID,true);say(mount?.reason||'Native 08-02 mount blocked.');return;}
+    if(!isNativeWedgeMount(mount)){cover(ID,true);say(mount?.reason||'Native 08-02 mount blocked or uncertified.');return;}
     // The independent coupon journal is never the Phase III carrier. An
     // actual seated carrier always takes precedence as a dry-only witness.
     void open(carrierSeated()?'phase-dry':'coupon');

@@ -15,7 +15,9 @@ import {pilotLayout} from '../src/lib/crystal-palace/pilot/layout.js';
 import {foundryLayout,supported,overlaps} from '../src/lib/crystal-palace/foundry/layout.js';
 import {assemblyLayout} from '../src/lib/crystal-palace/assembly/layout.js';
 import {nativeWedgePhaseLayout,metricWedgeRow} from '../src/lib/crystal-palace/assembly/wedge-native-layout.js';
-import {createRoutes} from '../src/lib/crystal-palace/culture/routes.js';
+import {createRoutes,routePlan} from '../src/lib/crystal-palace/culture/routes.js';
+import {createPalacePhysics} from '../src/lib/crystal-palace/palace-physics.js';
+import {getEquipmentMass} from '../src/lib/crystal-palace/equipment-masses.js';
 import {initAssembly,place,operate,tick} from '../src/lib/crystal-palace/assembly/state.js';
 import {makePattern,defaultDesign} from '../src/lib/crystal-palace/foundry/pattern.js';
 import {inspectPhaseWedge,inspect64DWedge} from '../src/lib/crystal-palace/assembly/wedge-native-witness.js';
@@ -298,7 +300,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,0);
 });
 
-async function routeFixture(t,actual){
+async function routeFixture(t,actual,roomNav=nav){
   const html=await readFile(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async url=>{
@@ -328,8 +330,8 @@ async function routeFixture(t,actual){
     nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
-  const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>nav.blocksGrab(...args)});
-  const room=createCultureRoom({scene,plan,nav,layout,stage,canvas:element(),cover,nativeWedge:manager,
+  const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
+  const room=createCultureRoom({scene,plan,nav:roomNav,layout,stage,canvas:element(),cover,nativeWedge:manager,
     announce:s=>note=s,disposeModel:noop,onRoute:noop,
     go(p){feet=p;camera.position.set(p.x,1.64,p.z);camera.rotation.set(Math.atan2(p.aimHeight-1.64,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();},
     view:()=>({xr,feet,eye:camera.position,yaw:feet.yaw,direction:camera.getWorldDirection(new T.Vector3())})});
@@ -514,7 +516,7 @@ test('settled second native Manual Z contact honors current tracking, lost wrist
 test('released same desktop cycle survives only visible routed setup focus, while held or unrelated blur cancels',async t=>{
   const actual=packageAtWedge(0,createBench());actual.route='bond';
   assert.ok(place(actual,'pkg','08-03').ok);
-  const {room,detail,scene,manager,ready,advanceClock}=await routeFixture(t,actual);
+  const {room,detail,scene,manager,ready,advanceClock,step,storage}=await routeFixture(t,actual);
   room.start('bond',3);await ready();
   const h=detail.get('08-02'),owner=h.owner;
   const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
@@ -577,6 +579,15 @@ test('released same desktop cycle survives only visible routed setup focus, whil
   assert.deepEqual(h.report().events.slice(0,beforeContextLoss.length),beforeContextLoss);
   assert.equal(h.report().events.at(-1).action,'cancel');assert.equal(h.release(owner,'mouse'),false);
   first();
+  const beforeReplan=storage.getItem(sessionApi.STORAGE_KEY);
+  function equivalentSettlement(id){
+    const [x,y,z,a]=plan.defaultPoses[id]??[0,0,0,0];
+    room.moveStation(id,new T.Matrix4().makeRotationY(a).setPosition(x,y,z),'release');
+    step();
+    assert.equal(h.owner,owner);assert.equal(h.anchor.visible,true);assert.equal(h.readonly,false);
+  }
+  equivalentSettlement('12-05');
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),beforeReplan,'Unchanged plan cannot cancel or rewrite a released loop');
   assert.equal(h.cycleOwner,'mouse');assert.equal(h.holding,null);
   assert.equal(blur(controls),true);assert.equal(chained(controls,panel),true);
   assert.equal(chained(panel,focusCanvas),true); // supported Close
@@ -598,7 +609,9 @@ test('released same desktop cycle survives only visible routed setup focus, whil
   assert.equal(h.poseWitness().releaseReady,true);
   assert.ok(h.release(owner,'mouse'));advance(700);
   assert.equal(h.report().setup.phase,'reset');assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
-  const accepted=h.report();
+  const accepted=h.report(),acceptedBytes=storage.getItem(sessionApi.STORAGE_KEY);
+  equivalentSettlement('15-12');
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),acceptedBytes,'Equivalent certificate cannot rewrite accepted history');
   room.cancelNative(); // an already parked accepted operation is retained
   assert.deepEqual(h.report().operations,accepted.operations);
   assert.equal(h.report().revision,accepted.revision);
@@ -641,5 +654,123 @@ test('graphics interruption withdraws a pending native remount and releases its 
   assert.equal(manager.ready,false);assert.equal(manager.report(),null);
   assert.equal(storage.getItem(sessionApi.STORAGE_KEY),accepted,'The late callback cannot mutate the prior accepted bond');
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').filter(node=>node.visible).length,0);
+  room.end();
+});
+
+test('actual startup equipment-physics settlements keep a certified equivalent dry station continuously mounted; real obstruction withdraws it',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  const roomNav=navigationFromData(layout,plan.sourceFootprints,plan,plan.revisedFootprints.stations);
+  const {room,detail,scene,manager,camera,storage,proxy,step,ready}=await routeFixture(t,actual,roomNav);
+  // Production machines-grab extras and scene traversal order, actual masses,
+  // source/revised footprints, and the fixed physics engine. Registration
+  // itself can wake a few previously registered supporting bodies; the
+  // animation emits genuine settlements after readiness, without a hand.
+  const b=await readFile(new URL('../public/models/crystal-palace-vr/machines-grab.glb',import.meta.url));
+  const glb=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  const bounds=new Map(),moved=new Map(),settled=[];
+  const physics=createPalacePhysics({layout,defaultPoses:plan.defaultPoses,
+    footprints:{...plan.sourceFootprints,benches:[...plan.sourceFootprints.benches,...plan.extensions]},
+    onPose:(id,delta,done)=>{
+      roomNav.setStationPose(id,bounds.get(id),delta,done?'release':'physics');
+      room.moveStation(id,delta,done?'release':'physics');
+      if(done){moved.set(id,delta.clone());settled.push(id);}
+    }});
+  t.after(()=>physics.dispose());
+  function register(i){
+    const n=glb.nodes[i],data=n.extras,id=data?.equipmentId,box=data?.equipmentBounds;
+    if(id&&box&&!bounds.has(id)){
+      bounds.set(id,box);
+      const mass=getEquipmentMass(id);
+      if(mass){
+        const [x,y,z,a]=plan.defaultPoses[id]??[0,0,0,0];
+        physics.register(id,box,mass.kg,mass.anchored);
+        const delta=new T.Matrix4().makeRotationY(a).setPosition(x,y,z);
+        if(!delta.equals(new T.Matrix4()))physics.setPose(id,delta);
+      }
+    }
+    for(const child of n.children??[])register(child);
+  }
+  for(const i of glb.scenes[glb.scene??0].nodes)register(i);
+  assert.equal(bounds.size,199);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner,initial=manager.report();
+  assert.equal(initial.mode,'phase-dry');
+  const initialRaw=JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly);
+  for(let i=0;i<120;i++){
+    const before=settled.length;physics.update(1/60);
+    if(settled.length===before)continue;
+    const next=nativeWedgePhaseLayout(routePlan(plan,moved),roomNav).wedgeMount;
+    assert.deepEqual(next,placement,'A remote real settlement left the complete local certificate unchanged');
+    assert.notEqual(next,placement);
+    step();
+    assert.equal(manager.ready,true,'The holder must not disappear for a redundant recertification');
+    assert.equal(h.owner,owner);assert.equal(h.anchor.visible,true);assert.equal(h.readonly,false);
+    assert.equal(proxy.visible,false);assert.equal(room.nativeWedgeAudit(camera)?.ready,true);
+    assert.equal(manager.report().dryWitness.parent.serial,initial.dryWitness.parent.serial);
+    assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
+  }
+  assert.deepEqual(settled,['12-05','15-12','15-13','07-12','15-14']);
+  // Move a real neighboring footprint into the working seat: unlike the
+  // prior settlements, this must withdraw the certified metric ownership.
+  const id='12-05',src=plan.sourceFootprints.stations[id];
+  const obstruction=new T.Matrix4().makeTranslation(row[0]-src[0],row[6]-src[6],row[1]-src[1]);
+  roomNav.setStationPose(id,bounds.get(id),obstruction,'release');room.moveStation(id,obstruction,'release');
+  step();
+  assert.equal(manager.ready,false);assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);
+  assert.equal(proxy.visible,false);assert.equal(room.nativeWedgeAudit(camera),null);
+  room.save();assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),initialRaw);
+  const back=moved.get(id);
+  roomNav.setStationPose(id,bounds.get(id),back,'release');room.moveStation(id,back,'release');
+  step();await ready();
+  assert.notEqual(h.owner,owner);assert.equal(h.readonly,false);
+  assert.equal(manager.report().dryWitness.parent.serial,initial.dryWitness.parent.serial);
+  room.end();
+});
+
+test('equivalent authenticated pending claim keeps its owner; changed valid and forged certificates cannot reuse it',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  const {room,detail,manager,storage,proxy,locks,step,ready}=await routeFixture(t,actual);
+  const gate=locks.delayNext();
+  room.start('bond',3);await gate.entered;
+  const h=detail.get('08-02'),pending=h.owner;
+  assert.ok(pending);assert.equal(manager.ready,false);
+  const [x,y,z,a]=plan.defaultPoses['12-05']??[0,0,0,0];
+  room.moveStation('12-05',new T.Matrix4().makeRotationY(a).setPosition(x,y,z),'release');
+  step();
+  assert.equal(h.owner,pending,'Same certified placement must not retire the in-flight editor');
+  gate.allow();await ready();
+  assert.equal(h.owner,pending);assert.equal(h.readonly,false);
+  const before=JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly);
+  // A currently authenticated identical certificate updates the live source,
+  // not the meter geometry or editor. Then a still-safe but genuinely changed
+  // 15mm reach certificate must revalidate with a new owner rather than
+  // silently considering it identical.
+  let held=[];
+  const source={bench:()=>actual,held:()=>held};
+  const equivalent=nativeWedgePhaseLayout({...plan},nav).wedgeMount;
+  manager.configure(equivalent,source);step();
+  assert.equal(h.owner,pending);
+  held=['pkg'];step();assert.equal(manager.report().dryWitness.parent,null,'New live custody context is consulted');
+  held=[];step();assert.equal(manager.report().dryWitness.parent.serial,actual.assembly.serial);
+  const changed=nativeWedgePhaseLayout({...plan},{...nav,floorAt:(x,z,y,radius)=>{
+    const dx=x-row[0],dz=z-row[1],u=dx*cos-dz*sin,v=dx*sin+dz*cos;
+    return Math.abs(u-.217)<.009&&radius===.23&&v<.64?null:nav.floorAt(x,z,y,radius);
+  }}).wedgeMount;
+  assert.equal(changed.allowed,true);assert.deepEqual(changed.row,placement.row);
+  assert.ok(changed.operator.reachHorizontalM[1]>placement.operator.reachHorizontalM[1]);
+  manager.configure(changed,source);
+  assert.notEqual(h.owner,pending);assert.equal(manager.ready,false);
+  await ready();const revalidated=h.owner;
+  assert.ok(revalidated);assert.notEqual(revalidated,pending);assert.equal(h.readonly,false);
+  // Even byte-identical-looking data without the certified constructor's
+  // identity is not permission to retain or reacquire a physical station.
+  const forged=JSON.parse(JSON.stringify(changed));
+  assert.deepEqual(forged,changed);
+  manager.configure(forged,source);step(2);
+  assert.equal(manager.ready,false);assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);assert.equal(proxy.visible,false);
+  manager.configure(changed,source);await ready();
+  assert.notEqual(h.owner,revalidated);assert.equal(h.readonly,false);
+  room.save();assert.equal(JSON.stringify(restore(JSON.parse(storage.getItem('palace.foundry.1'))).assembly),before);
+  assert.equal(manager.report().dryWitness.bondCreated,false);
   room.end();
 });
