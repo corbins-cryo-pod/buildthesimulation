@@ -1,0 +1,75 @@
+name: Evidence-only Palace Balanced CPU submission provenance
+on:
+  push:
+    branches: ['equipment/qa-08-02-balanced-render-4d3d']
+    paths:
+      - 'src/lib/crystal-palace/balanced-render-provenance.js'
+      - 'src/lib/crystal-palace/palace-vr.js'
+      - 'tests/palace-balanced-render-provenance.test.mjs'
+      - 'scripts/equipment-models/08-02/test-palace-balanced-render-provenance.py'
+      - '.github/workflows/verify-palace-balanced-render-provenance-4d3d.yml'
+permissions:
+  contents: read
+jobs:
+  provenance:
+    name: Actual headful Chrome 159 software submission evidence (not a release gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      BTS_HEADFUL: '1'
+      BTS_QA_OUT: ${{ runner.temp }}/palace-balanced-render-provenance
+    steps:
+      - name: Initialize evidence directory
+        run: |
+          mkdir -p "$BTS_QA_OUT"
+          printf '%s\n' '{"verified":false,"status":"not-attempted","scope":"Evidence-only software submission observation; no GPU timing or cause claim."}' > "$BTS_QA_OUT/result.json"
+          printf '%s\n' "${{ github.sha }}" > "$BTS_QA_OUT/head-sha.txt"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact project dependencies
+        run: npm ci
+      - name: Verify narrow observer passthrough and pinned Three version
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const v=require('./node_modules/three/package.json').version;if(v!=='0.182.0')throw Error('Unexpected Three version '+v);console.log(v)" | tee "$BTS_QA_OUT/three-version.txt"
+          node --test tests/palace-balanced-render-provenance.test.mjs 2>&1 | tee "$BTS_QA_OUT/pure-tests.log"
+      - name: Build entire production website
+        run: npm run build --ignore-scripts
+      - name: Verify actual headful system Chrome 159
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          grep -Eq 'Chrome 159\.|Chromium 159\.' "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
+      - name: Actual 300-second bounded read-only loopback software observation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-balanced-render-provenance.py --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve successful and partial/failed actual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palace-balanced-render-provenance-4d3d
+          path: ${{ runner.temp }}/palace-balanced-render-provenance
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,3 +1,4 @@
+import {createBalancedRenderProvenance} from './balanced-render-provenance.js';
 import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
 import {createNativeWedgeXRInput} from './native-wedge-xr-input.js';
@@ -258,6 +259,10 @@ export default function initPalaceVR(root) {
   renderer.xr.setFoveation(.35);
 
   const scene = new THREE.Scene();
+  // No observer, wrapping, extra draw or scene mutation in normal startup.
+  const renderProvenance=firstParams.get('balancedRenderQA')==='1'&&
+    !['route','graphics','benchmark','location','experiment','construction','review','anatomy'].some(k=>firstParams.has(k))
+    ?createBalancedRenderProvenance(renderer,scene,root):null;
   const referencePanel = createPalaceInroomReference({scene,announce,
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
@@ -1818,7 +1823,11 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if(!palaceGraphicsAvailable())return;
     if (benchmark) renderer.info.reset();
-    renderPalace();
+    if(renderProvenance&&!renderProvenance.done()&&!renderer.xr.isPresenting&&performanceMode==='balanced'){
+      renderProvenance.capture(renderPalace,{time,profile:performanceMode,assets:loaded,lightingLoaded:!!reflectionMap,
+        nearbyDetail:workingDetail?.visibleCount??0,viewport:[innerWidth,innerHeight],drawingBuffer:[canvas.width,canvas.height],
+        dpr:renderer.getPixelRatio(),camera,loaderHiddenBefore:loadingScreen.hidden,documentHiddenBefore:document.hidden,canvasConnectedBefore:canvas.isConnected});
+    }else renderPalace();
     if(!palaceGraphicsAvailable())return;
     if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
       nextWedgeRenderQA=time+1000;
@@ -1898,6 +1907,7 @@ export default function initPalaceVR(root) {
       updateArchitecture=createArchitectureDetail(gltf.scene);
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
+    renderProvenance?.register(gltf.scene,'source-'+id);
     scene.add(gltf.scene);
     if (id === 'forest') {
       // The embedded image remains usable while the headset or desktop
@@ -1910,9 +1920,11 @@ export default function initPalaceVR(root) {
         refinedExterior = createRefinedExterior(gltf.scene, {
           detailed:true, walking:true, report: (name, error) => console.warn('Palace exterior ' + name, error),
         });
+        renderProvenance?.register(refinedExterior.group,'refined-exterior');
         scene.add(refinedExterior.group);
         exteriorWalk=refinedExterior.walk;
         if(exteriorWalk?.locations?.length){
+          renderProvenance?.register(exteriorWalk.group,'garden-walk');
           scene.add(exteriorWalk.group);
           nav.setExteriorWalk(exteriorWalk);
           if(originalNav!==nav)originalNav?.setExteriorWalk(exteriorWalk);
@@ -1934,13 +1946,18 @@ export default function initPalaceVR(root) {
         console.warn('Palace exterior habitats', error);
       }
       try {
-        if (refinedExterior) scene.add(createExteriorShadows(gltf.scene, refinedExterior.group));
+        if (refinedExterior) {
+          const exteriorShadows=createExteriorShadows(gltf.scene,refinedExterior.group);
+          renderProvenance?.register(exteriorShadows,'exterior-filtered-shadows');
+          scene.add(exteriorShadows);
+        }
       } catch (error) {
         console.warn('Palace canopy shadows', error);
       }
       let planting;
       try {
         planting = createPalacePlanting(gltf.scene, refinedExterior);
+        renderProvenance?.register(planting,'planting');
         scene.add(planting);
         updatePlants = createPlantVisibility(planting, refinedExterior?.group);
       } catch (error) {
@@ -2008,6 +2025,7 @@ export default function initPalaceVR(root) {
         equipmentTargets.setDefaultPoses(benches.defaultPoses);
         furniture = createTableModel(benches);
         lamps.prepare(furniture.group);
+        renderProvenance?.register(furniture.group,'furniture');
         scene.add(furniture.group);
         lamps.setBenchSources(furniture.lampSources());
         lamps.update();

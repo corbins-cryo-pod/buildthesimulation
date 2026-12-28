@@ -1,0 +1,150 @@
+"""Read-only opt-in CPU submission provenance, exact source-owned Three hooks.
+No instrument operation, no tuning, physical headset or GPU timing claim.
+"""
+import argparse,json,os,shutil,time,runpy,traceback
+from pathlib import Path
+from urllib.parse import urlsplit
+from collections import defaultdict
+
+def summary(frame):
+    totals=defaultdict(lambda:{'calls':0,'triangles':0,'lines':0,'points':0})
+    for d in frame['observed']+[{'pass':'unattributed','category':'unattributed','actual':a} for a in frame['unattributed']]:
+        a=d['actual']; n=a['count']; mode=a['mode']; inst=a['instances']
+        assert all(type(x) is int and x>=0 for x in (n,mode,inst)),a
+        t=totals[(d['pass'],d['category'])];t['calls']+=1
+        if mode==4:t['triangles']+=n/3*inst
+        elif mode==0:t['points']+=n*inst
+        elif mode==1:t['lines']+=n/2*inst
+        elif mode==2:t['lines']+=n*inst
+        elif mode==3:t['lines']+=(n-1)*inst
+        else:raise AssertionError('Unsupported Three accounting mode: '+str(mode))
+    return [{'pass':k[0],'category':k[1],**v} for k,v in totals.items()]
+
+def frame_summary(f):
+    by=summary(f)
+    fields=('calls','triangles','lines','points')
+    totals=lambda predicate:{k:sum(x[k] for x in by if predicate(x)) for k in fields}
+    gross=totals(lambda x:True)
+    canvas=totals(lambda x:x['pass']=='palace-canvas-color')
+    after={k:f['after'][k] for k in fields} if 'after' in f else None
+    return {'ordinal':f['ordinal'],'loaderHiddenBefore':f.get('loaderHiddenBefore'),'documentHiddenBefore':f.get('documentHiddenBefore'),
+        'canvasConnectedBefore':f.get('canvasConnectedBefore'),'byPassAndCategory':by,'allObservedSubmissions':gross,
+        'palaceCanvasColorSubtotal':canvas,'rendererFinalInfoCounters':after,
+        'allObservedMinusFinal':{k:gross[k]-after[k] for k in fields} if after else None,
+        'canvasSubtotalMinusFinal':{k:canvas[k]-after[k] for k in fields} if after else None,
+        'comparisonScope':'Not an accounting reconciliation: Three resets info after shadows and may reset during nested renders; observed submissions span these resets. Neither measure is GPU time.'}
+
+def visible_healthy(f):
+    return (f.get('completed') is True and f.get('contextLost') is False
+        and f.get('loaderHiddenBefore') is True and f.get('documentHiddenBefore') is False
+        and f.get('canvasConnectedBefore') is True)
+
+def positive_canvas(frame,counts):
+    c=counts['palaceCanvasColorSubtotal'];a=frame.get('after',{})
+    return (type(c.get('calls')) is int and c['calls']>0 and type(c.get('triangles')) in (int,float) and c['triangles']>0
+        and type(a.get('calls')) is int and a['calls']>0 and type(a.get('triangles')) in (int,float) and a['triangles']>0)
+
+def visible_bounds(s):
+    r=s.get('bounds');i=s.get('intersection');v=s.get('viewport');b=s.get('drawingBuffer')
+    return (isinstance(r,list) and len(r)==4 and isinstance(i,list) and len(i)==2 and isinstance(v,list) and v==[1100,800]
+        and all(type(x) in (int,float) and abs(x)<1e6 for x in r+i) and r[2]>0 and r[3]>0 and i[0]>0 and i[1]>0
+        and isinstance(b,list) and len(b)==2 and all(type(x) is int and x>0 for x in b)
+        and s.get('dpr')==1 and s.get('canvasConnected') is True and s.get('cssVisible') is True
+        and s.get('sameCanvas') is True and s.get('sameContext') is True
+        and s.get('contextLost') is False and s.get('hidden') is False and s.get('loaderHidden') is True and s.get('stageInert') is False)
+
+def asset_success(responses,origin):
+    required={origin+'/models/crystal-palace-vr/'+name for name in
+        ('palace-detail.glb','machines-grab.glb','forest-detail.glb','hall-reflections.hdr')}
+    return required.issubset({r['url'].split('?',1)[0] for r in responses if 200<=r['status']<300})
+
+def main():
+    from playwright.sync_api import sync_playwright
+    p=argparse.ArgumentParser();p.add_argument('--base',default='http://127.0.0.1:4321');p.add_argument('--artifacts',required=True);a=p.parse_args()
+    prior=runpy.run_path(str(Path(__file__).with_name('test-palace-balanced.py')))
+    origin=a.base.rstrip('/');assert prior['safe_origin'](origin)
+    world=origin+'/api/palace/world'
+    out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
+    result={'verified':False,'scope':'Only opt-in CPU submission observations; no GPU timing, expensive-object causality, physical Quest, or normal startup performance claim',
+            'frames':[],'errors':[],'warnings':[],'requests':[],'responses':[],'fixture':[]}
+    chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
+    assert chrome and os.environ.get('BTS_HEADFUL')=='1'
+    url=origin+'/simulations/crystal-palace/?balancedRenderQA=1'
+    def save():(out/'result.json').write_text(json.dumps(result,indent=2))
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+        c=b.new_context(viewport={'width':1100,'height':800},device_scale_factor=1)
+        page=c.new_page()
+        def fixture(route):
+            req=route.request;h=req.all_headers();status,body=prior['guest_response'](req.method,req.url,world,h)
+            result['fixture'].append({'method':req.method,'url':req.url,'status':status,'cookie':bool(h.get('cookie')),'authorization':bool(h.get('authorization'))})
+            route.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body))
+        c.route(world,fixture)
+        page.on('request',lambda r:result['requests'].append({'url':r.url,'method':r.method}))
+        page.on('response',lambda r:result['responses'].append({'url':r.url,'status':r.status}))
+        page.on('requestfailed',lambda r:result['errors'].append({'kind':'requestfailed','url':r.url,'error':r.failure}))
+        page.on('pageerror',lambda e:result['errors'].append({'kind':'pageerror','message':str(e)}))
+        page.on('console',lambda m:result['errors'].append({'kind':'console','message':m.text}) if m.type=='error' else result['warnings'].append(m.text) if m.type=='warning' else None)
+        page.add_init_script("""window.btsProvenanceLosses=[];window.addEventListener('webglcontextlost',e=>{if(e.isTrusted&&e.target.matches?.('.palace-stage > canvas'))btsProvenanceLosses.push(performance.now());},true)""")
+        report_expr="()=>document.querySelector('.palace-stage')?.parentElement?.balancedRenderProvenance??null"
+        status_expr="""()=>{const s=document.querySelector('.palace-stage'),c=s?.querySelector('canvas'),gl=c?.getContext('webgl2'),r=s?.parentElement?.balancedRenderProvenance;
+          // Exact canvas/GL identity retained on first actual UI sample.
+          // This is an observational reference, not an application API.
+          if(c&&gl&&!window.btsProvenanceCanvasWitness)window.btsProvenanceCanvasWitness={canvas:c,gl};
+          const witness=window.btsProvenanceCanvasWitness,rect=c?.getBoundingClientRect(),style=c?getComputedStyle(c):null;
+          const intersection=rect?[Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left)),Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top))]:null;
+          return {url:location.href,frames:r?.frames.length??0,losses:btsProvenanceLosses,contextLost:gl?.isContextLost()??null,
+            loaderHidden:s?.querySelector('.palace-loading')?.hidden??null,stageInert:s?.inert??null,hidden:document.hidden,
+            sameCanvas:!!witness&&witness.canvas===c,sameContext:!!witness&&witness.gl===gl,canvasConnected:c?.isConnected??null,
+            bounds:rect?[rect.x,rect.y,rect.width,rect.height]:null,intersection,viewport:[innerWidth,innerHeight],
+            drawingBuffer:c?[c.width,c.height]:null,dpr:devicePixelRatio,
+            cssVisible:!!style&&style.display!=='none'&&style.visibility==='visible'&&Number(style.opacity)>0,
+            status:document.querySelector('.palace-status')?.textContent??null,guest:document.querySelector('[data-world-status]')?.textContent??null};}"""
+        started=time.monotonic()
+        try:
+            page.goto(url,wait_until='domcontentloaded',timeout=300000)
+            assert page.url==url
+            deadline=started+300
+            while time.monotonic()<deadline:
+                st=page.evaluate(status_expr);result['lastState']=st
+                if st['losses'] or st['contextLost'] is True or st['stageInert'] is True:break
+                if st['frames']>=6 and st['loaderHidden'] is True:break
+                page.wait_for_timeout(250)
+            record=page.evaluate(report_expr);result['record']=record
+            assert record and record['schema']=='bts.palace.render-provenance.qa.v1'
+            frames=record['frames'];result['frames']=[frame_summary(f) for f in frames]
+            result['firstReadySubmission']=result['frames'][0] if frames else None
+            result['overlayEligibleFrameOrdinals']=[f['ordinal'] for f in frames[1:] if visible_healthy(f)]
+            result['boundsObservationScope']='Per-frame eligibility is loader-hidden/attached/document-visible; actual geometric canvas intersection sampled in browser before/after single viewport screenshot, not claimed per-frame pixel visibility.'
+            save()
+            # Partial early loss stays useful evidence, but not a passing run.
+            assert len(frames)==6 and len(result['overlayEligibleFrameOrdinals'])>=4 and not record['observerErrors'] and not result['errors']
+            assert all(f['completed'] and f['contextLost'] is False and f['profile']=='balanced' and f['lightingLoaded'] is True and set(f['assets'])=={'palace','machines','forest'} and f['observed'] for f in frames)
+            assert all(f['cameraWorld']==frames[0]['cameraWorld'] and f['cameraProjection']==frames[0]['cameraProjection'] for f in frames),'Camera moved: do not compare frame costs'
+            assert all(positive_canvas(f,counts) for f,counts in zip(frames,result['frames'])),'No positive actual canvas color or final counters'
+            assert all(f['viewport']==[1100,800] and f['dpr']==1 and isinstance(f['drawingBuffer'],list) and len(f['drawingBuffer'])==2 and all(type(x) is int and x>0 for x in f['drawingBuffer']) for f in frames)
+            assert all(frames[i]['rafTimeMs']>frames[i-1]['rafTimeMs'] for i in range(1,len(frames)))
+            assert not result['lastState']['losses'] and result['lastState']['contextLost'] is False and result['lastState']['loaderHidden'] is True and result['lastState']['stageInert'] is False and result['lastState']['hidden'] is False
+            assert result['lastState']['guest']=='Guest visit · Your changes stay in this visit.'
+            assert result['fixture']==[{'method':'GET','url':world,'status':200,'cookie':False,'authorization':False}]
+            assert [(r['url'],r['method']) for r in result['requests'] if urlsplit(r['url']).path.startswith('/api/palace/')]==[(world,'GET')]
+            assert not [r for r in result['responses'] if r['status']>=400] and asset_success(result['responses'],origin)
+            before=page.evaluate(status_expr);result['screenshotBefore']=before
+            assert before['url']==url and visible_bounds(before) and before['drawingBuffer']==frames[-1]['drawingBuffer'] and not before['losses']
+            save()
+            # A single real viewport Page screenshot, no locator capture,
+            # scroll, retry, resize, extra render or altered source geometry.
+            page.screenshot(path=str(out/'visible-observation.png'),timeout=20000)
+            result['lastState']=page.evaluate(status_expr)
+            assert result['lastState']['url']==url and visible_bounds(result['lastState']) and not result['lastState']['losses'] and not result['errors']
+            assert all(result['lastState'][k]==before[k] for k in ('bounds','intersection','viewport','drawingBuffer','dpr'))
+            assert not [r for r in result['responses'] if r['status']>=400]
+            result['verified']=True
+        except BaseException:
+            result['failure']=traceback.format_exc()
+            try:result['record']=page.evaluate(report_expr);result['lastState']=page.evaluate(status_expr)
+            except Exception as e:result['diagnosticError']=str(e)
+            raise
+        finally:
+            result['totalSeconds']=time.monotonic()-started;save();c.close();b.close()
+if __name__=='__main__':main()
