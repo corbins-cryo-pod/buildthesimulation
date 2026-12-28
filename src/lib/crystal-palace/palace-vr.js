@@ -263,6 +263,12 @@ export default function initPalaceVR(root) {
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
   const nativeWedgeQA=new URL(location.href).searchParams.get('wedgeQA')==='1';
   const nativeWedgeXRQA=nativeWedgeQA&&new URL(location.href).searchParams.get('wedgeXRQA')==='1';
+  // Explicit one-shot evidence admission. Not part of normal Palace URLs,
+  // XR, generic Inspect, device controls, or any source-link action.
+  const referenceQAParams={wedgeQA:'1',wedgeReferenceQA:'1',route:'bond',stop:'4',wedgePlacement:'installed',graphics:'fast'};
+  const referenceQAEnabled=[...firstParams.keys()].length===Object.keys(referenceQAParams).length&&
+    Object.entries(referenceQAParams).every(([k,v])=>firstParams.getAll(k).length===1&&firstParams.get(k)===v);
+  const referenceQA=referenceQAEnabled?{phase:'awaiting',fixture:null,frame:0,draws:[],observation:null,closedPanel:null,closedSource:null,reason:null,gl:null,deadline:null}:null;
   let nextWedgeQA=0,nextWedgeRenderQA=0;
   function openReference(ray,camera) {
     // A trigger press on a cabinet or an empty row of its operator panel
@@ -583,10 +589,61 @@ export default function initPalaceVR(root) {
     if(renderer.getContext().isContextLost()){interruptPalaceGraphics();return false;}
     return true;
   }
+  // Observation only; unlike palaceGraphicsAvailable this must not
+  // interrupt the application or touch an editor during the raw read.
+  function observePalaceGraphics(){
+    try{return !closed&&!graphicsInterrupted&&renderer.getContext().isContextLost()===false;}
+    catch{return false;}
+  }
   function canUseRoute(){
     return ready&&!closed&&palaceGraphicsAvailable()&&(!culture?.nativeWedgeActive||!renderer.xr.isPresenting||renderer.xr.getSession()?.visibilityState==='visible')&&!construction?.active&&!commandMenu?.isOpen&&
       !referencePanel.isOpen&&!environmentControls.isOpen&&!research?.visible&&
       !validation?.visible&&targetMenu.value==='parts';
+  }
+  // Keep the existing route input gate untouched. Only the current inert
+  // fixture may keep its real scene visible through the modal safety branch.
+  function referenceQAOuterClear(){
+    return !!(referenceQA&&ready&&!closed&&!graphicsInterrupted&&!document.hidden&&isVisible&&
+      observePalaceGraphics()&&!renderer.xr.isPresenting&&performanceMode==='fast'&&!construction?.active&&
+      !commandMenu?.isOpen&&!environmentControls.isOpen&&!research?.visible&&!validation?.visible&&
+      !instruments.active&&!housingView&&targetMenu.value==='parts'&&culture?.active&&culture.pilotActive&&
+      !culture.mapOpen&&!culture.holding&&furniture?.group&&!pan&&!chairs.riding&&dragId===null&&
+      document.pointerLockElement===null&&!heldKeys.size&&!heldTouches.size&&!patch?.isHolding()&&
+      !equipmentGrab?.pointerHeld&&!controllers.some(hand=>equipmentGrab?.isHolding(hand.controller))&&
+      !hologram.grip.active&&!shiftHand);
+  }
+  function referenceQAPublish(){
+    if(!referenceQA)return null;
+    const r=referenceQA;
+    const result={scope:'isolated inert installed 08-02 reference presentation QA; no input, XR, coverage or operation authority',
+      phase:r.phase,outerEligible:r.phase==='awaiting'&&referenceQAOuterClear()&&!referencePanel.isOpen,
+      observation:r.observation,draws:r.draws.slice(),closedPanel:r.closedPanel,closedSource:r.closedSource,reason:r.reason,
+      view:r.phase==='awaiting'&&ready?{cameraWorld:camera.matrixWorld.toArray(),cameraProjection:camera.projectionMatrix.toArray(),
+        canvas:[canvas.width,canvas.height]}:null,
+      sameRendererContext:r.gl!==null&&observePalaceGraphics()&&renderer.getContext()===r.gl,
+      profile:performanceMode,sourceReadOnly:true,inputAuthority:false,operationQualified:false};
+    root.dataset.wedgeReferenceAudit=JSON.stringify(result);return Object.freeze(result);
+  }
+  function referenceQAOpen(){
+    if(!referenceQA||referenceQA.phase!=='awaiting')return false;
+    const r=referenceQA;r.phase='opening';
+    if(!referenceQAOuterClear()||referencePanel.isOpen){r.phase='failed';r.reason='outer-parked-source-unavailable';referenceQAPublish();return false;}
+    r.gl=renderer.getContext();
+    // Actual full furniture group, never a detached per-table reconstruction.
+    const fixture=culture.beginReferencePresentationFixture(furniture.group,false,referencePanel);
+    if(!fixture){r.phase='failed';r.reason='actual-source-admission-refused';referenceQAPublish();return false;}
+    r.fixture=fixture;r.phase='active';r.deadline=performance.now()+90000;referenceQAPublish();return true;
+  }
+  function referenceQAEnd(reason=null){
+    const r=referenceQA,f=r?.fixture;if(!f)return false;
+    r.fixture=null;
+    const exactClose=f.close();
+    r.closedPanel=f.panelState();r.closedSource=f.sourceState();
+    r.phase=!reason&&exactClose?'closed':'failed';r.reason=reason??(exactClose?null:'original-modal-close-unavailable');
+    referenceQAPublish();return exactClose&&!reason;
+  }
+  function referenceQAVisibility(){
+    return !!(referenceQA?.fixture&&performance.now()<=referenceQA.deadline&&referenceQAOuterClear()&&culture?.referenceOpen&&referencePanel.isOpen);
   }
   async function startRoute(id='culture',step=0){
     if(!ready||construction?.active||closed)return;
@@ -829,6 +886,7 @@ export default function initPalaceVR(root) {
   let clickedConsole = false;
   listen(canvas, 'pointerdown', event => {
     clickedConsole = false;
+    if(referenceQA?.fixture){clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;}
     if (!ready || renderer.xr.isPresenting || event.button !== 0 || !event.isPrimary) return;
     if(culture?.active&&canUseRoute()&&!nativeDesktopView.validate()){
       clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;
@@ -919,7 +977,7 @@ export default function initPalaceVR(root) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
     }
   });
-  listen(window,'keydown', e=>{if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
+  listen(window,'keydown', e=>{if(referenceQA?.fixture){e.preventDefault();e.stopImmediatePropagation();return;}if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
   listen(canvas,'keydown',e => {
     if(referencePanel.key(e.code)){e.preventDefault();return;}
     if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
@@ -1789,7 +1847,16 @@ export default function initPalaceVR(root) {
         // acquisition (including walking, posture easing, resize or zoom).
         // Cancel before tracking the old screen ray or progressive contact.
         if(!renderer.xr.isPresenting)nativeDesktopView.validate();
-        culture.update(elapsed,canUseRoute(),controllers);
+        const visibleReferenceQA=referenceQAVisibility();
+        culture.update(elapsed,visibleReferenceQA||canUseRoute(),controllers);
+        if(referenceQA?.fixture){
+          if(!visibleReferenceQA||!culture.referenceOpen){referenceQAEnd(performance.now()>referenceQA.deadline?'bounded-presentation-window-expired':'actual-route-or-presentation-unavailable');}
+          else{
+            const observed=referenceQA.fixture.observe();referenceQA.observation=observed;
+            if(!observed.modalCurrent||!observed.geometryValid)referenceQAEnd('actual-modal-or-geometry-retired');
+            else referenceQAPublish();
+          }
+        }
         if(nativeWedgeQA&&!renderer.xr.isPresenting&&(time>=nextWedgeQA||time>=nextWedgeRenderQA)){
           nextWedgeQA=time+300;
           wedgeFrameAudit=culture.nativeWedgeAudit(camera);
@@ -1818,7 +1885,18 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if(!palaceGraphicsAvailable())return;
     if (benchmark) renderer.info.reset();
-    renderPalace();
+    if(referenceQA?.fixture&&referenceQA.observation?.valid===true&&referenceQA.draws.length<6){
+      const r=referenceQA,f=r.fixture,armed=f.armDraw(renderer,camera,++r.frame);
+      if(!armed){referenceQAEnd('actual-draw-admission-refused');renderPalace();}
+      else{
+        let observed;
+        try{renderPalace();}finally{observed=armed.finish();}
+        if(r.fixture===f){
+          if(!observed||!observePalaceGraphics()||renderer.getContext()!==r.gl)referenceQAEnd('actual-draw-unavailable');
+          else{r.draws.push(observed);referenceQAPublish();}
+        }
+      }
+    }else renderPalace();
     if(!palaceGraphicsAvailable())return;
     if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
       nextWedgeRenderQA=time+1000;
@@ -1957,7 +2035,7 @@ export default function initPalaceVR(root) {
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
       workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
         nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
-          graphicsAvailable:palaceGraphicsAvailable}),
+          graphicsAvailable:palaceGraphicsAvailable,observeGraphics:observePalaceGraphics,observationScene:scene}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
@@ -2157,6 +2235,7 @@ export default function initPalaceVR(root) {
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     research?.dispose();validation?.dispose();hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
     culture?.dispose();workingDetail?.dispose();equipmentLOD?.dispose();
+    if(referenceQA){referenceQA.fixture=null;delete root.wedgeReferenceFixtureQA;delete root.dataset.wedgeReferenceAudit;}
     targets.dispose();
     benchReflections?.dispose();
     furniture?.dispose();
@@ -2196,6 +2275,7 @@ export default function initPalaceVR(root) {
       recoverProbeGraphics(root,current,culture,dispose);
       return;
     }
+    if(referenceQA?.fixture)referenceQAEnd('actual-graphics-interruption');
     referencePanel.close();loadingScreen.hidden=false;syncButtons();
     // Persistent recovery notice: subsequent asynchronous load/route status
     // cannot erase it, and this document never resumes an interrupted rig.
@@ -2209,6 +2289,12 @@ export default function initPalaceVR(root) {
   // installs the requested bench viewpoint as soon as the room mesh arrives.
     if(reviewEntry==='foundry')openResearch(null,'foundry');
     else if(directResearch)openResearch();else if(directValidation)openValidation();
+  if(referenceQA){
+    Object.defineProperty(root,'wedgeReferenceFixtureQA',{configurable:true,value:Object.freeze({
+      open:referenceQAOpen,close:()=>referenceQAEnd(),status:referenceQAPublish
+    })});
+    referenceQAPublish();
+  }
   load();
   return dispose;
 }

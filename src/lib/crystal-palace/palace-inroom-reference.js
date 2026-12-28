@@ -1,5 +1,13 @@
-import { CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Vector3, Vector4, WebGLRenderer } from 'three';
+import { hasNativeReferenceSceneMembership, observeNativeReferenceAnchorCurrent } from './native-reference-geometry.js';
+import { sourceIndex08, sourceAction08, requestSource08 } from './palace-08-02-reference.js';
 import { PALACE_EQUIPMENT_JSON, PALACE_EQUIPMENT_SCHEMA, isStationId, localMediaUrl } from './palace-equipment-contract.js';
+
+const fixturePresenters=new WeakMap();
+// Source-owned local QA bridge, no operation authority or input.
+export function inertReferenceFixturePresenter(panel,scene){
+  const p=fixturePresenters.get(panel);return p?.scene===scene?p.open:null;
+}
 
 const W = 1800, H = 1240, PALETTE = ['#2a2722','#3a3227','#f7ebd5','#dbc395','#bcaa8b'];
 const FONT = 'system-ui, sans-serif';
@@ -14,9 +22,10 @@ export function referenceContent(record, id, tab) {
   if (record?.id !== id || record.schema !== PALACE_EQUIPMENT_SCHEMA) return [];
   if(tab === 'overview') return rows(record.project).map(x=>({...x,kind:'project'}));
   const kind = tab === 'photos' ? 'photo' : 'pdf';
+  const citations=rows(tab === 'photos' ? record.photos : record.handbooks);
   return [
-    ...rows(record.media).filter(x=>x.kind===kind && localMediaUrl(id,kind,x.assetUrl)),
-    ...rows(tab === 'photos' ? record.photos : record.handbooks).map(x=>({...x,kind:'citation'})),
+    ...(id==='08-02'?[]:rows(record.media)).filter(x=>x.kind===kind && localMediaUrl(id,kind,x.assetUrl)),
+    ...(sourceIndex08(record,id,tab,citations)??citations.map(x=>({...x,kind:'citation'}))),
   ];
 }
 
@@ -24,17 +33,39 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
   let node, texture, surface, context, station, record, tab, item, media, pdf, pdfPage, pdfZoom,
     pdfScroll, pdfRender, pdfFrame, dataAbort, dataState, mediaState, listPage, controls = [], focus = -1, serial = 0, pdfSerial = 0;
   const centre=new Vector3(), direction=new Vector3();
+  let fixed=null,disposed=false,ownedGeometry,ownedMaterial,ownedAfterRender,drawLease=null;
+  const scaleFixed=.50/2.05;
+  const identity=new Matrix4();
+  // This local presentation requires the real identity-root scene: the
+  // certified matrix is already in world coordinates. No parent transform
+  // guessing, camera-follow or alternate placement.
+  function identityScene(){
+    return hasNativeReferenceSceneMembership(scene,scene)&&(scene.matrixAutoUpdate
+      ?new Matrix4().compose(scene.position,scene.quaternion,scene.scale):scene.matrix).equals(identity);
+  }
+  function fixedCurrent(){
+    const f=fixed;if(!f)return false;
+    return identityScene()&&hasNativeReferenceSceneMembership(scene,node,{direct:true})&&node.visible===true&&
+      node.matrixAutoUpdate===false&&node.matrixWorldAutoUpdate===true&&node.matrixWorld.equals(f.matrix)&&node.matrix.equals(f.matrix)&&node.geometry===f.geometry&&node.material===f.material&&
+      node.material.map===texture&&texture.image===surface&&node.material.depthTest===true&&
+      node.material.depthWrite===true&&node.renderOrder===0&&
+      observeNativeReferenceAnchorCurrent(f.plan,{...f.scope,scene});
+  }
+  function retireFixedIfStale(){
+    if(fixed&&!fixedCurrent()){close();return true;}return false;
+  }
 
   function init() {
-    if(node) return;
+    if(node||disposed) return;
     surface=doc.createElement('canvas');surface.width=W;surface.height=H;
     context=surface.getContext('2d',{alpha:false});
     if(!context) return;
     texture=new CanvasTexture(surface);
     texture.colorSpace=SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=LinearFilter;
-    node=new Mesh(new PlaneGeometry(2.05,2.05*H/W),
-      new MeshBasicMaterial({map:texture,toneMapped:false,depthTest:false,depthWrite:false}));
-    node.name='Equipment reference · in-room';node.visible=false;node.renderOrder=80;
+    ownedGeometry=new PlaneGeometry(2.05,2.05*H/W);
+    ownedMaterial=new MeshBasicMaterial({map:texture,toneMapped:false,depthTest:false,depthWrite:false});
+    node=new Mesh(ownedGeometry,ownedMaterial);
+    node.name='Equipment reference · in-room';node.visible=false;node.renderOrder=80;ownedAfterRender=node.onAfterRender;
     scene.add(node);
   }
   function write(s,x,y,size=35,colour=PALETTE[2],weight=400) {
@@ -60,7 +91,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     context.fillStyle=active?'#674d31':PALETTE[1];context.fillRect(x,y,w,h);
     context.strokeStyle=active?'#e3ca99':'#6b5841';context.lineWidth=2;context.strokeRect(x,y,w,h);
     lines(label,x+19,y+Math.min(48,h-18),w-38,{size:33,max:1,weight:600});
-    if(run)controls.push({x,y,w,h,run,label});
+    if(run&&!fixed)controls.push({x,y,w,h,run,label});
   }
   function showImage(img,x,y,w,h) {
     const iw=img.naturalWidth??img.width,ih=img.naturalHeight??img.height;
@@ -78,7 +109,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     texture.needsUpdate=true;
   }
   function draw() {
-    if(!node?.visible) return;
+    if(!node?.visible||retireFixedIfStale()) return;
     controls=[];
     context.fillStyle=PALETTE[0];context.fillRect(0,0,W,H);
     context.strokeStyle='#7f684b';context.lineWidth=5;context.strokeRect(10,10,W-20,H-20);
@@ -127,7 +158,22 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         if(item.scope||item.provenanceNote) y+=lines(item.scope??item.provenanceNote,55,y,1630,{size:35,max:10})+32;
         const src=fileName(item.sourceUrl??item.url);
         if(src)write('Source: '+src,55,Math.min(y,1095),29,PALETTE[4]);
-        if(item.kind==='citation')write(tab==='photos'?'The reference image is not hosted in the simulation.':'The full document is not hosted in the simulation.',55,1168,30,PALETTE[3]);
+        const source=sourceAction08(item);
+        if(source){
+          // This is an external link action, not a local image or PDF viewer.
+          lines(source.url,55,Math.min(y+39,915),1680,{size:28,max:2,colour:PALETTE[3]});
+          const portal=source.kind==='manufacturer-portal';
+          write(portal?'Access portal only · licensed manual copy unavailable':'Link only · no local image or handbook copy',55,984,29,PALETTE[3]);
+          const selected=item;
+          btn(fixed?(portal?'Manufacturer portal · source only':'Original gallery · source only'):source.label,55,1018,760,72,event=>{
+            if(item!==selected||!node?.visible)return;
+            const status=requestSource08(selected,doc,event);
+            mediaState=portal?(status==='requested'?'Manufacturer portal requested. Manual availability is unverified.':'Manufacturer portal unavailable here. Leave immersive VR and use the equipment dossier; licensed copy unavailable.'):status==='requested'?'External tab requested. If blocked, use the original link in the equipment dossier.':
+              'External tab unavailable here. Use the source in the equipment dossier; leave immersive VR first.';
+            announce(mediaState);draw();
+          });
+          lines(mediaState,55,1138,1680,{size:29,max:2,colour:PALETTE[3]});
+        } else if(item.kind==='citation')write(tab==='photos'?'The reference image is not hosted in the simulation.':'The full document is not hosted in the simulation.',55,1168,30,PALETTE[3]);
         if(item.kind==='photo')write(mediaState,55,1168,30,PALETTE[3]);
       }
       finishDraw();return;
@@ -154,7 +200,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         context.fillStyle=PALETTE[1];context.fillRect(left,pos,1690,105);
         write(tag,left+22,pos+32,24,PALETTE[3],650);
         lines(row.title,left+22,pos+76,1620,{size:35,max:1,weight:600});
-        controls.push({x:left,y:pos,w:1690,h:105,run:()=>openItem(row),label:row.title});
+        if(!fixed)controls.push({x:left,y:pos,w:1690,h:105,run:()=>openItem(row),label:row.title});
       }
       if(first>0)btn('Previous',55,1145,230,65,()=>{listPage--;draw();});
       if(first+stride<all.length)btn('Next',305,1145,180,65,()=>{listPage++;draw();});
@@ -185,7 +231,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     }catch{if(pdfSerial===token){mediaState='This page could not be displayed.';draw();}}
   }
   async function openItem(row){
-    releaseMedia();item=row;mediaState='Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
+    releaseMedia();item=row;mediaState=sourceAction08(row)?.kind==='manufacturer-portal'?'Manufacturer access portal only. Licensed manual copy unavailable.':sourceAction08(row)?'Link only. The original is not hosted in the simulation.':'Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
     const token=pdfSerial;
     try{
       if(row.kind==='photo'){
@@ -204,16 +250,26 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     }catch{if(token===pdfSerial){mediaState='This file could not be displayed.';draw();}}
   }
   function load(){
-    const s=++serial;dataAbort?.abort();dataAbort=new AbortController();dataState='loading';draw();
+    const s=++serial;dataAbort?.abort();dataAbort=new AbortController();dataState='loading';
+    if(fixed){fixed.contentReady=false;fixed.contentSerial=s;}
+    draw();
     fetch(PALACE_EQUIPMENT_JSON+station.id+'.json',{signal:dataAbort.signal,credentials:'omit'})
       .then(r=>{if(!r.ok)throw Error('station');return r.json();}).then(value=>{
-        if(s!==serial)return;
+        if(s!==serial||retireFixedIfStale())return;
         if(value?.schema!==PALACE_EQUIPMENT_SCHEMA||value.id!==station.id)throw Error('station');
+        if(fixed){
+          const citation=referenceContent(value,'08-02','documents')[0];
+          if(value.name!=='Manual wedge bonder'||value.model!=='Kulicke & Soffa 4523'||
+             sourceAction08(citation)?.kind!=='manufacturer-portal'){close();return;}
+          if(fixed.contentSerial!==s){close();return;}
+          item=citation;mediaState='Fixed presentation only · no input or external request.';
+          fixed.contentReady=true;
+        }
         record=value;dataState='ready';draw();
-      }).catch(()=>{if(s===serial){dataState='failed';draw();}});
+      }).catch(()=>{if(s===serial){if(fixed){close();return;}dataState='failed';draw();}});
   }
   function open(hit,camera) {
-    if(!isStationId(hit?.stationId)||!camera)return false;
+    if(disposed||fixed||!isStationId(hit?.stationId)||!camera)return false;
     init();if(!node)return false;
     releaseMedia();
     station={id:hit.stationId,label:hit.label};record=null;tab='overview';item=null;listPage=0;focus=-1;
@@ -227,23 +283,117 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     camera.getWorldQuaternion(node.quaternion);node.updateMatrixWorld(true);node.visible=true;
     announce('Equipment reference: '+station.label+'. Select a tab or Close.');load();return true;
   }
-  function close(){
-    if(!node?.visible)return;
-    dataAbort?.abort();serial++;releaseMedia();node.visible=false;controls=[];record=null;station=null;onClose();
+  // Local inert presentation only. The route must separately own future
+  // actual admission, painted visibility and input; this method has no
+  // host, renderer, route or XR caller and never grants authority.
+  function openFixedFixture(plan,{T,placement,donor}={}){
+    if(disposed||fixed||node?.visible||!identityScene()||
+      !observeNativeReferenceAnchorCurrent(plan,{T,scene,placement,donor}))return false;
+    init();if(!node||!hasNativeReferenceSceneMembership(scene,node,{direct:true})||node.geometry!==ownedGeometry||
+      node.material!==ownedMaterial||ownedMaterial.map!==texture||texture.image!==surface)return false;
+    const saved={matrix:node.matrix.clone(),world:node.matrixWorld.clone(),auto:node.matrixAutoUpdate,
+      needs:node.matrixWorldNeedsUpdate,worldAuto:node.matrixWorldAutoUpdate,order:node.renderOrder,depthTest:node.material.depthTest,depthWrite:node.material.depthWrite};
+    const matrix=new Matrix4().fromArray(plan.worldMatrix).multiply(new Matrix4().makeScale(scaleFixed,scaleFixed,scaleFixed));
+    fixed={plan,scope:{T,placement,donor},saved,matrix,geometry:node.geometry,material:node.material,
+      contentSerial:null,contentReady:false};
+    node.matrixAutoUpdate=false;node.matrix.copy(matrix);node.matrixWorldNeedsUpdate=true;
+    node.material.depthTest=true;node.material.depthWrite=true;node.renderOrder=0;node.visible=true;
+    node.updateMatrixWorld(true);
+    releaseMedia();station={id:'08-02',label:'Kulicke & Soffa 4523D'};record=null;
+    tab='documents';item=null;listPage=0;focus=-1;
+    if(!fixedCurrent()){close();return false;}
+    load();return !!fixed;
   }
-  function select(raycaster){
+  function observeFixedFixture(){
+    const unqualified={inputAuthority:false,operationQualified:false,renderedVisibilityVerified:false};
+    if(!fixed||retireFixedIfStale())return Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'fixed-presentation-unavailable',...unqualified});
+    const contentReady=fixed.contentReady===true&&fixed.contentSerial===serial&&dataState==='ready'&&
+      record?.id==='08-02'&&sourceAction08(item)?.kind==='manufacturer-portal';
+    return Object.freeze({valid:contentReady,geometryValid:true,contentReady,
+      reason:contentReady?'fixed-content-ready':'fixed-content-pending',...unqualified});
+  }
+  // One actual normal renderer submission witness on the owned plane.
+  // It proves the specific draw callback, not occlusion, covered pixels,
+  // optical accuracy, XR or input authority. No forced draw/readback.
+  function armFixedFixtureDraw(f,renderer,camera,frameId){
+    if(fixed!==f||drawLease||!Number.isSafeInteger(frameId)||frameId<1||
+       !(renderer instanceof WebGLRenderer)||!(camera instanceof PerspectiveCamera)||renderer.xr?.isPresenting||
+       node.onAfterRender!==ownedAfterRender||Object.hasOwn(node,'onAfterRender')||!observeFixedFixture().valid)return null;
+    const canvas=renderer.domElement,gl=renderer.getContext();
+    if(!canvas||!gl||gl.isContextLost()!==false)return null;
+    const dimensions=()=>{const r=canvas.getBoundingClientRect(),v=renderer.getCurrentViewport(new Vector4());
+      return {cssRect:[r.left,r.top,r.width,r.height],buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+        canvas:[canvas.width,canvas.height],viewport:v.toArray()};};
+    const finiteList=a=>Array.isArray(a)&&a.every(Number.isFinite);
+    const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+    let count=0,receipt=null,finished=false;
+    const hook=function(r,s,c,g,m,group){
+      ownedAfterRender.call(this,r,s,c,g,m,group);
+      count++;
+      try{
+        if(this!==node||fixed!==f||r!==renderer||s!==scene||c!==camera||g!==ownedGeometry||m!==ownedMaterial||
+           node.material.map!==texture||texture.image!==surface||r.domElement!==canvas||r.getContext()!==gl||
+           gl.isContextLost()!==false||!node.visible||!node.matrixWorld.equals(f.matrix))return;
+        const d=dimensions(),world=node.matrixWorld.toArray(),view=camera.matrixWorld.toArray(),projection=camera.projectionMatrix.toArray();
+        if(!Object.values(d).every(finiteList)||!finiteList(world)||!finiteList(view)||!finiteList(projection)||
+           d.cssRect[2]<=0||d.cssRect[3]<=0||d.buffer.some(v=>v<=0)||d.viewport[2]<=0||d.viewport[3]<=0)return;
+        const corners=[];
+        for(const x of [-2.05/2,2.05/2])for(const y of [-2.05*H/W/2,2.05*H/W/2])
+          corners.push(new Vector3(x,y,0).applyMatrix4(node.matrixWorld).project(camera).toArray());
+        if(corners.some(a=>!finiteList(a)))return;
+        receipt={frameId,nodeId:node.id,geometryId:g.id,materialId:m.id,textureId:texture.id,textureVersion:texture.version,
+          texturePixels:[surface.width,surface.height],matrixWorld:world,cameraWorld:view,cameraProjection:projection,cornersNdc:corners,...d,
+          sourceDrawObserved:true,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false};
+      }catch{receipt=null;}
+    };
+    const restore=()=>{if(drawLease?.hook===hook)drawLease=null;if(node.onAfterRender===hook)delete node.onAfterRender;};
+    drawLease={hook,restore};node.onAfterRender=hook;
+    return Object.freeze({finish(){
+      if(finished)return null;finished=true;restore();
+      try{
+        if(count!==1||!receipt||fixed!==f||renderer.domElement!==canvas||renderer.getContext()!==gl||
+           gl.isContextLost()!==false||!observeFixedFixture().valid||!eq(receipt.cameraWorld,camera.matrixWorld.toArray())||
+           !eq(receipt.cameraProjection,camera.projectionMatrix.toArray())||
+           !eq(receipt.matrixWorld,node.matrixWorld.toArray())||receipt.textureVersion!==texture.version)return null;
+        const now=dimensions();if(Object.keys(now).some(k=>!eq(now[k],receipt[k])))return null;
+        return Object.freeze(receipt);
+      }catch{return null;}
+    }});
+  }
+  // Close only this private fixed presentation; never close a later
+  // generic static reader through a stale QA holder.
+  function closeFixedFixture(){if(!fixed)return false;close();return true;}
+  function close(){
+    if(!node?.visible&&!fixed)return;
+    const previous=fixed;fixed=null;drawLease?.restore();
+    dataAbort?.abort();serial++;releaseMedia();node.visible=false;controls=[];record=null;station=null;
+    if(previous){
+      const s=previous.saved;
+      node.geometry=ownedGeometry;node.material=ownedMaterial;ownedMaterial.map=texture;
+      node.matrix.copy(s.matrix);node.matrixWorld.copy(s.world);node.matrixAutoUpdate=s.auto;node.matrixWorldAutoUpdate=s.worldAuto;
+      node.matrixWorldNeedsUpdate=s.needs;node.renderOrder=s.order;
+      previous.material.depthTest=s.depthTest;previous.material.depthWrite=s.depthWrite;
+      // Do not invoke the old static route-reset callback for this unbound
+      // presentation fixture. No actual route is opened/closed here.
+      return;
+    }
+    onClose();
+  }
+  function select(raycaster,event=null){
+    if(fixed){retireFixedIfStale();return true;}
     if(!node?.visible)return false;
     const hit=raycaster.intersectObject(node,false)[0];
     if(hit?.uv){
       const x=hit.uv.x*W, y=(1-hit.uv.y)*H;
-      focus=-1;controls.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.run();
+      focus=-1;controls.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.run(event);
     }
     return true;
   }
-  function key(code){
+  function key(code,event=null){
+    if(fixed){retireFixedIfStale();return true;}
     if(!node?.visible||!controls.length)return false;
     if(code==='Enter' || code==='Space'){
-      if(focus>=0){const choice=controls[focus];focus=-1;choice.run();}
+      if(focus>=0){const choice=controls[focus];focus=-1;choice.run(event);}
       return true;
     }
     if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(code))return false;
@@ -251,7 +401,22 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     focus=focus<0?(delta>0?0:controls.length-1):(focus+delta+controls.length)%controls.length;
     announce(controls[focus].label);draw();return true;
   }
-  return {open,close,select,key,get isOpen(){return !!node?.visible;},dispose(){
-    close();if(node){scene.remove(node);node.geometry.dispose();node.material.dispose();texture.dispose();}
+  const api={open,openFixedFixture,observeFixedFixture,closeFixedFixture,close,select,key,get isOpen(){return !!node?.visible;},dispose(){
+    if(disposed)return;disposed=true;close();if(node){scene.remove(node);ownedGeometry.dispose();ownedMaterial.dispose();texture.dispose();}
   }};
+  fixturePresenters.set(api,Object.freeze({scene,open(plan,scope){
+    if(!openFixedFixture(plan,scope))return null;
+    const f=fixed;
+    return Object.freeze({
+      observe:()=>fixed===f?observeFixedFixture():Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'fixed-presentation-retired'}),
+      close:()=>fixed===f&&closeFixedFixture(),
+      armDraw:(renderer,camera,frameId)=>fixed===f?armFixedFixtureDraw(f,renderer,camera,frameId):null,
+      state:()=>Object.freeze({mode:fixed===f?'fixed':fixed?'different-fixed':node.visible?'static-open':'static-closed',
+        nodeId:node.id,geometryId:node.geometry.id,materialId:node.material.id,textureId:texture.id,
+        texturePixels:[surface.width,surface.height],visible:node.visible,matrixAutoUpdate:node.matrixAutoUpdate,
+        depthTest:node.material.depthTest,depthWrite:node.material.depthWrite,renderOrder:node.renderOrder,
+        matrix:node.matrix.toArray(),inputAuthority:false,operationQualified:false}),
+    });
+  }}));
+  return api;
 }

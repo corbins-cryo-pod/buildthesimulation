@@ -11,29 +11,101 @@ import {rightPanel} from './right-panel.mjs';
 import {keypadVisual} from './keypad-visual.mjs';
 import {instrumentIdentity} from './identity-plate.mjs';
 import {panelOf,GROSS_SUPPORT_RADIUS_UM,MAX_REARWARD_OFFSET_UM,PAYLOAD_YAW_DEG} from './device.mjs';
+import {acceptedRecipeFromAssembly,createAcceptedWorkpieceMaterials,createAcceptedWorkpieceMeshes,predictedRibbonMeshes} from './workpiece-geometry.mjs';
+function nominalMaterialHook(m,key){
+ for(let o=m;o;o=Object.getPrototypeOf(o)){
+  const d=Object.getOwnPropertyDescriptor(o,key);
+  if(d)return Object.hasOwn(d,'value')&&typeof d.value==='function'?d.value:null;
+ }return null;
+}
+function nominalMaterialClass(T,m){
+ if(!m)return null;
+ const p=Object.getPrototypeOf(m);
+ for(const C of [T.MeshStandardMaterial,T.MeshPhysicalMaterial,T.MeshBasicMaterial,T.MeshPhongMaterial,T.MeshLambertMaterial])
+  if(C&&p===C.prototype)return C;
+ return null;
+}
+function nominalVertexFlags(T,m){
+ const C=nominalMaterialClass(T,m);if(!C)return false;
+ const d=Object.getOwnPropertyDescriptor(m,'defines'),expected=C===T.MeshStandardMaterial?['STANDARD']:C===T.MeshPhysicalMaterial?['STANDARD','PHYSICAL']:[];
+ if(expected.length){
+  if(!d||!Object.hasOwn(d,'value')||Object.getPrototypeOf(d.value)!==Object.prototype)return false;
+  const keys=Reflect.ownKeys(d.value);
+  if(keys.length!==expected.length||expected.some(k=>{const v=Object.getOwnPropertyDescriptor(d.value,k);return !v||!Object.hasOwn(v,'value')||v.value!=='';}))return false;
+ }else if(d)return false;
+ const displacement=Object.getOwnPropertyDescriptor(m,'displacementMap');
+ return C===T.MeshBasicMaterial?!displacement:!!displacement&&Object.hasOwn(displacement,'value')&&displacement.value===null;
+}
+function nominalOpaqueFlags(T,m){
+ if(!nominalVertexFlags(T,m))return false;
+ const values={visible:true,transparent:false,opacity:1,alphaMap:null,_alphaTest:0,alphaHash:false,wireframe:false,
+  depthTest:true,depthWrite:true,colorWrite:true,stencilWrite:false,polygonOffset:false,depthFunc:T.LessEqualDepth,
+  blending:T.NormalBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,
+  blendSrcAlpha:null,blendDstAlpha:null,blendEquationAlpha:null,alphaToCoverage:false,premultipliedAlpha:false,
+  forceSinglePass:false,clipIntersection:false,clipShadows:false};
+ const own=k=>Object.getOwnPropertyDescriptor(m,k);
+ const data=k=>{const d=own(k);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
+ if(Object.entries(values).some(([k,v])=>data(k)!==v)||own('alphaTest')||
+  ![T.FrontSide,T.BackSide,T.DoubleSide].includes(data('side')))return false;
+ const clipping=data('clippingPlanes');return clipping===null||Array.isArray(clipping)&&clipping.length===0;
+}
+
 const activeRoots=new WeakSet();
+// Separate provenance brand for the read-only scoped attribution. This
+// does not certify a live operation or current full-scene visibility.
+const nativeRegistryRigs=new WeakMap(),sourceAttributionOwners=new WeakMap(),currentRegistryOwner=new WeakMap();
+const nativeInventorySources=new WeakMap();
+// An actual constructor-owned inventory print, not a control registration.
+// The supplied point is a scoped nominal geometry observation, NO input.
+export function isNativeInventorySource(rig,expected){
+ try{
+  const q=nativeInventorySources.get(rig),o=q?.mesh;
+  if(!q||!activeRoots.has(q.root)||currentRegistryOwner.get(q.root)!==nativeRegistryRigs.get(rig)||
+     o!==expected?.object||q.geometry!==expected.geometry||q.material!==expected.material||
+     ![208,209].includes(expected.faceIndex)||o.parent!==q.enclosure||
+     o.geometry!==q.geometry||!Array.isArray(o.material)||o.material.length!==2||
+     o.material[0]!==q.oldMaterial||o.material[1]!==q.material||q.material.map!==q.texture)return false;
+  const own=(v,k)=>{const d=Object.getOwnPropertyDescriptor(v,k);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
+  const g=q.geometry,idx=own(own(g,'index'),'array'),pos=own(own(own(g,'attributes'),'position'),'array'),groups=own(g,'groups');
+  const ids=[439,449,742,439,742,734],corners=[[.144,.027,.35],[.267,.027,.35],[.267,.066,.35],[.144,.027,.35],[.267,.066,.35],[.144,.066,.35]];
+  if(!idx||!pos||!Array.isArray(groups)||groups.length!==3||groups[1].start!==624||groups[1].count!==6||groups[1].materialIndex!==1||
+    ids.some((v,i)=>idx[624+i]!==v))return false;
+  const T=q.T,local=own(o,'matrixAutoUpdate')===true?new T.Matrix4().compose(o.position,o.quaternion,o.scale):o.matrix;
+  if(ids.some((v,i)=>new T.Vector3().fromArray(pos,v*3).applyMatrix4(local).toArray().some((a,j)=>!Number.isFinite(a)||Math.abs(a-corners[i][j])>1e-6)))return false;
+  const chain=[];for(let n=o;n;n=n.parent){
+    if(chain.includes(n)||own(n,'visible')!==true||own(n,'matrixWorldAutoUpdate')!==true||
+      n.parent&&!n.parent.children.includes(n))return false;chain.push(n);
+  }
+  if(!chain.includes(q.root)||!chain.at(-1)?.isScene)return false;
+  const world=new T.Matrix4(),enclosureWorld=new T.Matrix4();
+  for(let i=chain.length-1;i>=0;i--){
+    const n=chain[i],m=own(n,'matrixAutoUpdate')===true?new T.Matrix4().compose(n.position,n.quaternion,n.scale):n.matrix;
+    if(!m?.elements?.every(Number.isFinite))return false;world.multiply(m);if(n===q.enclosure)enclosureWorld.copy(world);
+  }
+  if(!Array.isArray(expected.matrixWorld)||expected.matrixWorld.length!==16||!world.elements.every((v,i)=>v===expected.matrixWorld[i])||
+     !Array.isArray(expected.pointWorldM)||expected.pointWorldM.length!==3||!expected.pointWorldM.every(Number.isFinite))return false;
+  const p=new T.Vector3().fromArray(expected.pointWorldM).applyMatrix4(enclosureWorld.invert());
+  return p.x>=.149&&p.x<=.261&&p.y>=.031&&p.y<=.061&&Math.abs(p.z-.35)<1e-7;
+ }catch{return false;}
+}
+
+export function isNativeSourceAttribution(value,rig,expected){
+ const owner=nativeRegistryRigs.get(rig),observed=sourceAttributionOwners.get(value);
+ const methodName=observed?.method===owner?.identify?'observeRegisteredTriangleIdentity':'observeRegisteredTriangle';
+ const method=Object.getOwnPropertyDescriptor(rig??{},methodName);
+ if(!owner||!observed||observed.owner!==owner||currentRegistryOwner.get(owner.root)!==owner||
+  !activeRoots.has(owner.root)||method?.value!==observed.method||![owner.observe,owner.identify].includes(observed.method))return false;
+ // With no expected sample, this is a provenance brand only, not freshness.
+ if(expected===undefined)return true;
+ return expected.method===observed.method&&expected.object===observed.object&&expected.geometry===observed.geometry&&
+  expected.material===observed.material&&expected.faceIndex===observed.faceIndex&&
+  Array.isArray(expected.pointMachineM)&&expected.pointMachineM.length===3&&
+  observed.pointMachineM.every((v,i)=>v===expected.pointMachineM[i]);
+}
 const um=1e-6;
 const mk=(T,color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
 function box(T,w,h,d,c){return new T.Mesh(new T.BoxGeometry(w,h,d),c);}
 function clearPayload(g){g.traverse(n=>{if(n.geometry)n.geometry.dispose();});g.clear();}
-function ribbon(T,q,s,c){
- const pos=[],inds=[],half=q.stock.widthUm/2;
- const first=q.points[0],last=q.points.at(-1),dx=last.xUm-first.xUm,dy=last.yUm-first.yUm,len=Math.hypot(dx,dy);
- const x0=-dy*half/len, y0=dx*half/len;
- for(const p of q.points){
-  for(const [j,z] of [[-1,p.lowerZUm],[1,p.lowerZUm],[1,p.upperZUm],[-1,p.upperZUm]])pos.push((p.xUm+x0*j-s.ctr[0])*um,z*um,-(p.yUm+y0*j-s.ctr[1])*um);
- }
- for(let i=1;i<q.points.length;i++){const A=(i-1)*4,B=i*4;for(let j=0;j<4;j++){const k=(j+1)%4;inds.push(A+j,B+j,B+k,A+j,B+k,A+k);}}
- const end=(q.points.length-1)*4;inds.push(0,1,2,0,2,3,end,end+2,end+1,end,end+3,end+2);
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(inds);geo.computeVertexNormals();
- return new T.Mesh(geo,c);
-}
-function feet(T,q,s,c){
- const first=q.points[0],last=q.points.at(-1),angle=Math.atan2(last.yUm-first.yUm,last.xUm-first.xUm);
- return [first,last].map(p=>{const m=box(T,q.stock.footLengthUm*um,q.stock.thicknessUm*um,q.stock.footWidthUm*um,c);
-  m.position.set((p.xUm-s.ctr[0])*um,p.centerZUm*um,-(p.yUm-s.ctr[1])*um);m.rotation.y=angle;return m;});
-}
-
 // Unit metric basis; translations and rotations are supported, scaling,
 // reflection and sheared ancestors cannot be mistaken for actual equipment.
 export function validateMetricRoot(root){
@@ -65,20 +137,26 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
  try{keypadAppearance=keypadVisual(T,part('Keypad'),{photoShape:true});identity=instrumentIdentity(T,part('Enclosure'));}
  catch(e){keypadAppearance?.dispose();identity?.dispose();optics.dispose();throw e;}
  const own={
-  coupon:mk(T,0x494d47),gold:mk(T,0xd1a751,{metalness:.42}),guard:mk(T,0xa19b93),
+  ...createAcceptedWorkpieceMaterials(T),
   good:mk(T,0x73bc95,{metalness:.45}),bad:mk(T,0xf28252)
  };
- const {coupon,gold,guard,good,bad}=own;
+ const {gold,good,bad}=own;
  const payload=new T.Group();payload.name='08-02 · physical workpiece';origin.add(payload);
  const lcd=lcdDisplay(T,lcdParent);
  let gen='',lastInput=null,disposed=false;
+ const registryOwner=Object.freeze({root,observe:observeRegisteredTriangle,identify:observeRegisteredTriangleIdentity});
 
  // Actions are owned by this particular physical instrument. A host can
  // register accessibility plates without mutating unrelated object metadata.
  const registered=new WeakMap();
+ // Initial source authoring only. Public registerAction remains available
+ // for existing host/accessibility behavior, but such new/replacement
+ // records are not native physical-source attribution provenance.
+ const authoredActions=new WeakSet(),authoredMeshes=new WeakMap();let authoringSource=true;
  const registerAction=(node,action)=>{
   if(disposed||!node?.isObject3D||!action||typeof action.type!=='string')throw Error('Invalid 4523D action surface.');
-  registered.set(node,Object.freeze({...action}));
+  const record=Object.freeze({...action});registered.set(node,record);
+  if(authoringSource)authoredActions.add(record);
  };
  const helperMaterial=new T.MeshBasicMaterial({visible:false});
  const hitArea=box(T,.023,.020,.025,helperMaterial);
@@ -178,6 +256,113 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   return null;
  }
 
+
+ // Pure registrar attribution of an actual scoped geometric triangle.
+ // This deliberately does not call pick(), validateMetricRoot(), source
+ // raycast/world updates, operation/lease/pose gates or any action. No
+ // input authority: the caller must separately establish current scope,
+ // rendered-frame, exact live hand identity and all scene blockers.
+ function observeRegisteredTriangle(request){return observeRegistryTriangle(request,true);}
+ function observeRegisteredTriangleIdentity(request){return observeRegistryTriangle(request,false);}
+ function observeRegistryTriangle({scene,object,geometry,material,faceIndex,pointMachineM,layerMask}={},stockHook){
+  const receipt=(ok,reason,fields={})=>Object.freeze({kind:stockHook?'registry-triangle-attribution':'registry-triangle-identity-only',ok,reason,
+   materialHookVerified:ok&&stockHook,
+   completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false,...fields});
+  try{
+   const own=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!Object.hasOwn(d,'value'))throw Error('unsupported-data');return d.value;};
+   const finite=v=>typeof v==='number'&&Number.isFinite(v);
+   if(disposed||!scene?.isScene||scene.parent!==null||!object?.isMesh||object.isInstancedMesh||object.isSkinnedMesh||object.isBatchedMesh||
+    !Number.isInteger(faceIndex)||faceIndex<0||!Array.isArray(pointMachineM)||pointMachineM.length!==3||
+    ![0,1,2].every(i=>Object.hasOwn(pointMachineM,i)&&finite(pointMachineM[i]))||
+    !Number.isInteger(layerMask)||layerMask< -2147483648||layerMask>4294967295||object.geometry!==geometry)
+    return receipt(false,'unsupported-source-triangle');
+   const sourceLayers=own(object,'layers'),sourceMask=own(sourceLayers,'mask');
+   if(Object.getPrototypeOf(sourceLayers)!==T.Layers.prototype||!Number.isInteger(sourceMask)||
+      sourceMask< -2147483648||sourceMask>4294967295||!(sourceMask&layerMask))return receipt(false,'unsupported-source-layer');
+   const chain=[];
+   for(let n=object;n;n=n.parent){
+    if(chain.includes(n)||!n.isObject3D||own(n,'visible')!==true||n.matrixWorldAutoUpdate!==true)return receipt(false,'source-membership-unavailable');
+    chain.push(n);if(n===scene)break;
+    if(!n.parent?.children.includes(n))return receipt(false,'source-membership-unavailable');
+   }
+   const rootIndex=chain.indexOf(root);
+   if(chain.at(-1)!==scene||rootIndex<0||chain.includes(hitArea)||chain.includes(rotaryGrip))return receipt(false,'source-membership-unavailable');
+   // The actual weak registry is authoritative only about source
+   // attribution. Never infer action from mesh names or enclosing centers.
+   const registrar=chain.slice(0,rootIndex+1).find(n=>registered.has(n)),action=registrar&&registered.get(registrar);
+   if(!action||!authoredActions.has(action)||!(action.type==='power'||action.type==='toolLifter'||
+      action.type==='programKey'&&['up','down','left','right','loop'].includes(action.key)))
+    return receipt(false,'unsupported-or-unregistered-source');
+   const authored=authoredMeshes.get(object),currentMaterials=Array.isArray(object.material)?object.material:[object.material];
+   const path=chain.slice(0,rootIndex+1);
+   if(!authored||authored.registrar!==registrar||authored.action!==action||authored.geometry!==geometry||
+      authored.position!==geometry?.attributes?.position||authored.index!==geometry?.index||
+      authored.materials.length!==currentMaterials.length||authored.materials.some((m,i)=>m!==currentMaterials[i])||
+      authored.path.length!==path.length||authored.path.some((n,i)=>n!==path[i]))
+    return receipt(false,'unrecognized-authored-source-mesh');
+   if(!Object.isFrozen(action)||typeof action.surface!=='string'||!action.surface||
+      Reflect.ownKeys(action).some(k=>!['type','surface','key','delta'].includes(k)||
+        !Object.hasOwn(Object.getOwnPropertyDescriptor(action,k),'value'))||
+      (action.type==='programKey'?(action.key==='loop'?![-1,1].includes(action.delta):Object.hasOwn(action,'delta')):
+        Object.hasOwn(action,'key')||Object.hasOwn(action,'delta')))
+    return receipt(false,'unsupported-source-action');
+   const g=geometry,attrs=own(g,'attributes'),position=own(attrs,'position'),index=own(g,'index');
+   if(!g.isBufferGeometry||Object.keys(own(g,'morphAttributes')).length||object.morphTargetInfluences?.length||
+     !(position instanceof T.BufferAttribute)||position.getX!==T.BufferAttribute.prototype.getX||
+     position.getY!==T.BufferAttribute.prototype.getY||position.getZ!==T.BufferAttribute.prototype.getZ||
+     own(position,'itemSize')!==3||own(position,'normalized')!==false)return receipt(false,'unsupported-source-geometry');
+   const points=own(position,'array'),count=own(position,'count');
+   if(![Float32Array.prototype,Float64Array.prototype].includes(Object.getPrototypeOf(points))||Object.hasOwn(points,'length')||
+     Object.hasOwn(points,Symbol.iterator)||!Number.isInteger(count)||points.length!==count*3)return receipt(false,'unsupported-source-geometry');
+   let indices=null,total=count;
+   if(index!==null){
+    if(!(index instanceof T.BufferAttribute)||index.getX!==T.BufferAttribute.prototype.getX||
+      own(index,'itemSize')!==1||own(index,'normalized')!==false)return receipt(false,'unsupported-source-geometry');
+    indices=own(index,'array');total=own(index,'count');
+    if(![Uint8Array.prototype,Uint16Array.prototype,Uint32Array.prototype].includes(Object.getPrototypeOf(indices))||
+      Object.hasOwn(indices,'length')||Object.hasOwn(indices,Symbol.iterator)||indices.length!==total)return receipt(false,'unsupported-source-geometry');
+   }
+   const i=3*faceIndex,drawRange=own(g,'drawRange'),range={start:own(drawRange,'start'),count:own(drawRange,'count')},
+     list=Array.isArray(object.material)?object.material:[object.material];
+   if(!Number.isInteger(range.start)||range.start<0||!(range.count===Infinity||Number.isInteger(range.count)&&range.count>=0)||
+      i+2>=total||i<range.start||i+2>=range.start+range.count)return receipt(false,'unsupported-source-face');
+   let selected=list;
+   if(Array.isArray(object.material)){
+    const groups=own(g,'groups');
+    if(!Array.isArray(groups)||!Array.from({length:groups.length},(_,k)=>Object.hasOwn(groups,k)&&
+      Object.hasOwn(Object.getOwnPropertyDescriptor(groups,k),'value')).every(Boolean))return receipt(false,'unsupported-source-group');
+    const ranges=groups.map(q=>({start:own(q,'start'),count:own(q,'count'),materialIndex:own(q,'materialIndex')}));
+    if(ranges.some(q=>!Number.isInteger(q.start)||q.start<0||q.start%3||!Number.isInteger(q.count)||q.count<0||q.count%3||
+      !Number.isInteger(q.materialIndex)))return receipt(false,'unsupported-source-group');
+    selected=ranges.filter(q=>i>=q.start&&i+2<q.start+q.count).map(q=>list[q.materialIndex]);
+   }
+   // All overlapping drawn groups for this face must agree exactly.
+   if(!selected.length||selected.some(m=>m!==material)||!nominalOpaqueFlags(T,material)||
+     nominalMaterialHook(material,'onBeforeRender')!==T.Material.prototype.onBeforeRender||
+     stockHook&&(nominalMaterialHook(material,'onBeforeCompile')!==T.Material.prototype.onBeforeCompile||
+       nominalMaterialHook(material,'customProgramCacheKey')!==T.Material.prototype.customProgramCacheKey))
+    return receipt(false,'unsupported-source-material');
+   const vertex=k=>{const j=indices?indices[k]:k;
+    if(!Number.isInteger(j)||j<0||j>=count)throw Error('invalid-source-index');
+    const a=[points[3*j],points[3*j+1],points[3*j+2]];
+    if(!a.every(finite))throw Error('invalid-source-vertex');return new T.Vector3().fromArray(a);};
+   // Exact current mesh-to-machine local transform; private matrices only.
+   const toMachine=new T.Matrix4();
+   for(let j=rootIndex-1;j>=0;j--){
+    const n=chain[j],m=n.matrixAutoUpdate===true?new T.Matrix4().compose(n.position,n.quaternion,n.scale):n.matrix.clone();
+    if(!m.elements.every(finite)||Math.abs(m.determinant())<1e-12)return receipt(false,'unsupported-source-transform');
+    toMachine.multiply(m);
+   }
+   const a=vertex(i).applyMatrix4(toMachine),b=vertex(i+1).applyMatrix4(toMachine),c=vertex(i+2).applyMatrix4(toMachine);
+   const triangle=new T.Triangle(a,b,c),point=new T.Vector3().fromArray(pointMachineM);
+   if(!(triangle.getArea()>0)||triangle.closestPointToPoint(point,new T.Vector3()).distanceTo(point)>1e-8)
+    return receipt(false,'machine-point-not-on-current-source-face');
+   const value=receipt(true,'registered-current-source-triangle',{action,meshName:object.name,faceIndex,
+    pointMachineM:Object.freeze(point.toArray())});
+   sourceAttributionOwners.set(value,Object.freeze({owner:registryOwner,method:stockHook?observeRegisteredTriangle:observeRegisteredTriangleIdentity,object,geometry,material,faceIndex,pointMachineM:value.pointMachineM}));return value;
+  }catch{return receipt(false,'source-attribution-unavailable');}
+ }
+
  // Record and transform drag in *instrument-local* meters. The model may
  // be translated/yawed by the host. Ray.applyMatrix4 preserves direction
  // under that transform; no world-X/Z or unscaled screen-pixel shortcuts.
@@ -274,16 +459,12 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   // the specimen keeps its fixed reference yaw inside that assembly.
   payload.rotation.y=PAYLOAD_YAW_DEG*Math.PI/180;
   const key=JSON.stringify([s.assembly.input.sampleId,s.mounted,s.assembly.revision,s.assembly.pending,s.result?.fromPadId,s.result?.toPadId,s.result?.gapUm,s.result?.ok,s.apex]);
-  if(gen===key&&lastInput===s.assembly.input)return;gen=key;lastInput=s.assembly.input;clearPayload(payload);
-  if(!s.mounted)return;
-  const sub=box(T,.004,.00022,.004,coupon);sub.name='Inert coupon · '+s.assembly.input.sampleId;sub.position.y=-.00012;payload.add(sub);
-  for(const pad of s.assembly.input.pads){
-   const mark=box(T,pad.sizeUm[0]*um,.000005,pad.sizeUm[1]*um,gold);mark.name='Physical pad '+pad.id;
-   mark.position.set((pad.centerUm[0]-s.ctr[0])*um,-.000002,-(pad.centerUm[1]-s.ctr[1])*um);payload.add(mark);
-  }
-  for(const o of s.assembly.input.keepouts){const [x,y]=o.minUm,[X,Y]=o.maxUm;
-   const b=box(T,(X-x)*um,o.topUm*um,(Y-y)*um,guard);b.name='Physical keep-out '+o.id;b.position.set(((X+x)/2-s.ctr[0])*um,o.topUm*.5*um,-((Y+y)/2-s.ctr[1])*um);payload.add(b);}
-  for(const b of s.assembly.bonds)if(b.points?.length>1){const w=ribbon(T,b,s,gold),contacts=feet(T,b,s,gold);w.name='Accepted ribbon '+b.bondId;contacts.forEach((c,j)=>c.name='Accepted contact '+(j?b.toPadId:b.fromPadId));payload.add(w,...contacts);}
+  if(gen===key&&lastInput===s.assembly.input)return;
+  gen='';lastInput=null;clearPayload(payload);
+  if(!s.mounted){gen=key;lastInput=s.assembly.input;return;}
+  try{
+   const recipe=acceptedRecipeFromAssembly(s.assembly,s.ctr);
+   payload.add(...createAcceptedWorkpieceMeshes(T,recipe,own));
   if(s.assembly.pending){const a=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.fromPadId);
    const lead=box(T,150*um,25*um,127*um,gold);lead.name='Tentative first ribbon contact '+a.id;
    const b=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.toPadId);
@@ -293,8 +474,10 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   }
   const q=s.result;
   const same=q?.ok&&s.receipt&&q.fromPadId===s.receipt.fromPadId&&q.toPadId===s.receipt.toPadId;
-  if(q?.points?.length>1&&!same){const w=ribbon(T,q,s,q.ok?good:bad),contacts=feet(T,q,s,q.ok?good:bad);w.name='Predicted ribbon route';contacts.forEach((c,j)=>c.name='Predicted contact '+(j?q.toPadId:q.fromPadId));payload.add(w,...contacts);}
+  if(q?.points?.length>1&&!same)payload.add(...predictedRibbonMeshes(T,q,s.ctr,q.ok?good:bad));
   payload.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  gen=key;lastInput=s.assembly.input;
+  }catch(error){clearPayload(payload);throw error;}
  }
 
  function verifyAccessories(s){if(!validOptics(opticsOf(s))||s.toolLifted!==undefined&&typeof s.toolLifted!=='boolean')throw Error('Invalid source optical/lifter state.');}
@@ -322,9 +505,31 @@ export function createNativeRig(T,root,{programMemory=()=>null}={}){
   lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();
   for(const mat of Object.values(own))mat.dispose();
   for(const [node,p] of keyPose)node.position.y=p.y;
-  optics.dispose();mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
+  optics.dispose();mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);currentRegistryOwner.delete(root);
   // Donor mesh/material or externally registered controls are host-owned.
  }
- activeRoots.add(root);
- return {root,mechanism,optics,keypadAppearance,identity,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+ // Capture real authored source object identities after all intentional
+ // donor/keypad/optics constructor geometry and material setup. We bind
+ // no names and no cached transforms: legitimate mechanism motion or
+ // in-place material color/emissive state can still be observed, but a
+ // newly attached child, reparent or replacement mesh cannot inherit a
+ // source action merely through the enclosing registered ancestor.
+ root.traverse(node=>{
+  if(!node.isMesh||!node.geometry)return;
+  const path=[];for(let n=node;n;n=n.parent){path.push(n);if(n===root)break;}
+  const registrar=path.find(n=>registered.has(n)),action=registrar&&registered.get(registrar);
+  if(!action||!authoredActions.has(action))return;
+  authoredMeshes.set(node,Object.freeze({registrar,action,geometry:node.geometry,
+   position:node.geometry.attributes.position,index:node.geometry.index,
+   materials:Object.freeze(Array.isArray(node.material)?node.material.slice():[node.material]),path:Object.freeze(path)}));
+ });
+ authoringSource=false;activeRoots.add(root);
+ const result={root,mechanism,optics,keypadAppearance,identity,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,observeRegisteredTriangle,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+ // Only this newly introduced method is protected; all prior rig properties retain their existing semantics.
+ Object.defineProperty(result,'observeRegisteredTriangle',{value:observeRegisteredTriangle,enumerable:true,writable:false,configurable:false});
+ Object.defineProperty(result,'observeRegisteredTriangleIdentity',{value:observeRegisteredTriangleIdentity,enumerable:true,writable:false,configurable:false});
+ Object.defineProperty(result,'observeInventoryTriangle',{value:expected=>isNativeInventorySource(result,expected),enumerable:true,writable:false,configurable:false});
+ nativeRegistryRigs.set(result,registryOwner);currentRegistryOwner.set(root,registryOwner);
+ nativeInventorySources.set(result,Object.freeze({T,root,mesh:identity.mesh,enclosure:identity.enclosure,
+  geometry:identity.geometry,material:identity.material,oldMaterial:identity.oldMaterial,texture:identity.texture}));return result;
 }

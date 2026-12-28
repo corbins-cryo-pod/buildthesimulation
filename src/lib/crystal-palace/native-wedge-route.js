@@ -1,6 +1,8 @@
 // Scene-owned coordinator for one 08-02 station. The workbench owns the
 // Phase III carrier; this coordinator owns only the instrument session.
 import {Box3,Raycaster,Vector3} from 'three';
+import {measureNativeReferenceAnchor} from './native-reference-geometry.js';
+import {inertReferenceFixturePresenter} from './palace-inroom-reference.js';
 import {isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 const ID='08-02';
 const denied=reason=>({ok:false,message:reason});
@@ -26,6 +28,8 @@ const sameSafeMount=(a,b)=>isNativeWedgeMount(a)&&isNativeWedgeMount(b)&&
   (a===b||JSON.stringify(a)===JSON.stringify(b));
 export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksInstrument}){
   let current=null,token=null,handle=null,mode=null,context=null,operating=false,suspended=false,seq=0,notice='';
+  let reference=null,referenceEpoch,retiredForeignReference=false;
+  const referenceInputAllowed=epoch=>reference===null&&(referenceEpoch===undefined?epoch===undefined:typeof referenceEpoch==='symbol'&&epoch===referenceEpoch);
   let selectionKey='',choice={pad:-1,terminal:-1};
   const say=message=>{notice=message;announce(message);};
   const carrierSeated=()=>{const bench=context?.bench?.();return bench?.locations?.pkg===ID&&!context?.held?.().includes('pkg');};
@@ -35,18 +39,27 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {...choice,held:context?.held?.()??[]};
   }
   function clearMount(){
-    const old=token;token=null;handle=null;operating=false;seq++;
+    const old=token;reference=null;referenceEpoch=undefined;token=null;handle=null;operating=false;seq++;
     if(old!==null)getDetail()?.releaseNative(ID,old);
   }
   function invalidateInstalledPlacement(){
+    if(!preflightReferenceOwner())return false;
+    return invalidateUnownedInstalledPlacement();
+  }
+  function invalidateUnownedInstalledPlacement(){
     if(current?.placementMode!=='installed-owner')return false;
     clearMount();cover(ID,true);say('Installed owner placement changed; input parked. Await settled clearance.');return true;
   }
   function leave(){
+    if(!preflightReferenceOwner()){
+      // End only the old local route, never uncover/cancel a distinct owner.
+      current=null;context=null;mode=null;operating=false;suspended=false;return;
+    }
     if(!current&&token===null)return;
     clearMount();current=null;context=null;mode=null;suspended=false;cover(ID,false);
   }
   async function open(next){
+    if(!preflightReferenceOwner())return denied('A distinct current owner retains the station.');
     if(suspended)return denied('This cached page has released its instrument editor.');
     if(!isNativeWedgeMount(current)||!context)return denied(current?.reason||'No safe metric station.');
     if(next==='coupon'&&carrierSeated())return denied('Lift and park the actual carrier before opening an independent inert coupon.');
@@ -61,6 +74,8 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     handle=result.handle;say(result.notice||'08-02 · '+fmt(mode));return {ok:true,message:notice};
   }
   function configure(mount,source){
+    if(!preflightReferenceOwner())return;
+    if(retiredForeignReference){retiredForeignReference=false;suspended=false;}
     if(sameSafeMount(current,mount)&&(token!==null||suspended)){
       // Retain the same scene owner (including a pending lease request).
       // The live workpiece callbacks must still follow the current plan.
@@ -74,6 +89,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     void open(carrierSeated()?'phase-dry':'coupon');
   }
   function setOperational(value){
+    if(!preflightReferenceOwner())return;
+    if(!value&&reference!==null)externalReferenceDeactivate();
+    if(!preflightReferenceOwner())return;
     if(!value&&(operating||handle?.holding!=null||handle?.cycleOwner!=null))
       handle?.cancel(null,'Leaving native controls; unfinished cycle canceled.');
     operating=!!value&&!suspended;
@@ -82,6 +100,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     // This is called after the actual route/overlay/input eligibility and
     // LOD visibility have been resolved, not in the streaming update loop.
     // A hidden/away Manual Z demand cannot auto-contact for one more frame.
+    // Modal owner safety must precede generic mismatch/cover logic.
+    if(reference!==null){referenceFrameSafety();return;}
+    if(!preflightReferenceOwner())return;
     if(current?.placementMode==='installed-owner'&&handle&&handle.owner!==token){
       invalidateInstalledPlacement();return;
     }
@@ -100,16 +121,19 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     handle.advance();
   }
   function suspendNavigation(){
+    if(!preflightReferenceOwner())return;
     if(!current||suspended)return;
     suspended=true;clearMount();cover(ID,true);
     say('08-02 editor released for page navigation. Restore acquires the current station state.');
   }
   function resumeNavigation(){
+    if(!preflightReferenceOwner())return;
     if(!suspended||!current)return;
     suspended=false;
     void open(carrierSeated()?'phase-dry':mode??'coupon');
   }
-  function canSeatCarrier(){
+  function canSeatCarrier(epoch){
+    if(!referenceInputAllowed(epoch))return denied('Close reference and acquire fresh input.');
     if(!context||!handle||!operating)return denied('Visit the metric 08-02 stop and wait for its holder before seating.');
     if(handle.readonly)return denied('The metric editor is read-only. Park the other editor or use dry inspection only.');
     if(handle.holding!==null||handle.cycleOwner!==null)return denied('Park the active wedge input first.');
@@ -118,12 +142,14 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       return denied('Park the gross/fine holder at its neutral settled dry registration, or switch to the actual carrier dry mode before seating.');
     return {ok:true,message:'Dry carrier holder'};
   }
-  function canLiftCarrier(){
+  function canLiftCarrier(epoch){
+    if(!referenceInputAllowed(epoch))return denied('Close reference and acquire fresh input.');
     if(!context||!handle||!operating||handle.readonly)return denied('The metric holder needs its active editor before lifting the carrier.');
     if(handle.holding!==null||handle.cycleOwner!==null)return denied('Park the active wedge input first.');
     return {ok:true,message:'Carrier may be lifted'};
   }
-  function switchMode(next){
+  function switchMode(next,epoch){
+    if(!referenceInputAllowed(epoch))return denied('Close reference and acquire fresh input.');
     if(!operating||!handle)return denied('Visit the metric 08-02 fixture first.');
     if(handle.holding!==null||handle.cycleOwner!==null)return denied('Cancel the active operation first.');
     if(mode==='coupon'&&next==='phase-dry'&&handle.report()?.setup?.mounted)
@@ -137,13 +163,14 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     const hit=getDetail()?.pick(ray);
     return hit?.stationId===ID?hit:null;
   }
-  function pick(ray,occluders=[]){
+  function pick(ray,occluders=[],epoch){
+    if(!referenceInputAllowed(epoch))return null;
     if(!operating||!handle||!ray)return null;
     const hit=surface(ray);
     if(!hit||hit.distance>2.3||blocked?.(ray.ray.origin,ray.ray.direction,hit.distance))return null;
     const clipped=new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,Math.max(0,hit.distance-.003));
     if(blocksInstrument?.(clipped,ID))return null;
-    const action=handle.pick(token,ray,occluders);
+    const action=handle.pick(token,ray,occluders,epoch);
     if(!action)return null;
     return {...hit,kind:'native-control',label:ID+' · '+action.surface,action};
   }
@@ -151,25 +178,183 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     if(!handle?.anchor.visible)return false;
     const hit=surface(ray);return !!hit&&hit.distance<distance-.004;
   }
-  function press(key,ray,occluders){
-    return !!pick(ray,occluders)&&handle.press(token,key,ray,occluders);
+  function press(key,ray,occluders,epoch){
+    return referenceInputAllowed(epoch)&&!!pick(ray,occluders,epoch)&&handle.press(token,key,ray,occluders,epoch);
   }
-  function move(key,ray){return !!handle?.move(token,key,ray);}
-  function release(key,lost=false){return !!handle?.release(token,key,{lost});}
-  function cancel(key=null){return !!handle?.cancel(key);}
+  function move(key,ray,epoch){return referenceInputAllowed(epoch)&&!!handle?.move(token,key,ray,epoch);}
+  function release(key,lost=false,epoch){return referenceInputAllowed(epoch)&&!!handle?.release(token,key,{lost,epoch});}
+  function cancel(key=null,{external=false,epoch}={}){
+    if(!external&&!referenceInputAllowed(epoch))return false;
+    if(!preflightReferenceOwner())return false;
+    return !!handle?.cancel(key);
+  }
   function cancelUntracked(keys){
+    if(!preflightReferenceOwner())return;
     const owner=handle?.holding??handle?.cycleOwner;
     if(owner!=null&&!keys.has(owner))handle.cancel(owner,'Tracked input no longer present. No additional bond committed.');
   }
   // Native source tokens may outlive a queued XR edge. Bind acquisition
   // to the exact currently mounted station claim, not a surface name or
   // controller slot. The actual installed frame preflight can retire it.
-  function xrClaim(requireOperational=false){
+  function xrClaim(requireOperational=false,epoch){
+    if(!referenceInputAllowed(epoch))return null;
     const bound=handle,claim=token;
     if(!bound||claim===null||bound.owner!==claim||
        requireOperational&&(!operating||!bound.anchor.visible))return null;
     if(!bound.poseWitness()||handle!==bound||token!==claim||bound.owner!==claim)return null;
     return claim;
+  }
+  // Separate nonauthorizing observation; the operational XR claim path
+  // still owns all real cancel/park/release decisions on interruption.
+  function observeValidity(expectedToken){
+    const h=handle,c=token,p=current;
+    const invalid=()=>Object.freeze({kind:'08-02-observational-validity',valid:false,
+      reason:'current-route-unavailable',inputAuthority:false,operationQualified:false,editorVerified:false});
+    if(typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||
+       !h||h.owner!==c||!isNativeWedgeMount(p)||typeof h.observeValidity!=='function')return invalid();
+    const result=h.observeValidity(c,p);
+    return handle===h&&token===c&&current===p&&operating&&!suspended&&h.owner===c?result:invalid();
+  }
+  function observeReferenceParked(expectedToken){
+    const invalid=()=>Object.freeze({kind:'08-02-parked-reference-observation',valid:false,
+      reason:'current-reference-route-unavailable',inputAuthority:false,operationQualified:false});
+    const h=handle,c=token,p=current;
+    if(typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||!h||
+       h.owner!==c||!isNativeWedgeMount(p)||typeof h.observeReferenceParked!=='function')return invalid();
+    const result=h.observeReferenceParked(c,p);
+    return handle===h&&token===c&&current===p&&operating&&!suspended&&h.owner===c?result:invalid();
+  }
+  // Source-specific local fixture; no live pointer/XR/viewer authorization.
+  function beginReferenceModal(expectedToken,{T,scene,bench,routeCard,registeredPlan}={},epoch){
+    const h=handle,c=token,p=current;
+    if(!referenceInputAllowed(epoch)||typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||
+       !h||h.owner!==c||p?.placementMode!=='installed-owner'||registeredPlan?.wedgeMount!==p||
+       !observeReferenceParked(c).valid)return null;
+    const plan=measureNativeReferenceAnchor({T,scene,placement:p,donor:h.group,bench,routeCard,registeredPlan});
+    if(!plan.ok||handle!==h||token!==c||current!==p||!operating||suspended)return null;
+    const modal=h.beginReferenceModal(c,plan);
+    if(!modal)return null;
+    reference=Object.freeze({modal:modal.token,handle:h,owner:c,placement:p,plan,epoch,seq});
+    return Object.freeze({token:modal.token,inputAuthority:false,operationQualified:false});
+  }
+  // Inert QA-only presenter bridge. The existing modal admission owns the
+  // exact plan/owner; this closure never exposes a claim, plan, epoch or
+  // operation method to its outer caller.
+  function beginReferencePresentationFixture(args,presenter){
+    const h=handle,c=token,openPresentation=inertReferenceFixturePresenter(presenter,args?.scene);
+    if(!openPresentation||mode!=='coupon'||h?.readonly!==false||!observeReferenceParked(c).valid)return null;
+    const modal=beginReferenceModal(c,args,undefined),r=reference;
+    if(!modal||!referenceCurrent(r)||r.modal!==modal.token)return null;
+    let closed=false,presentation=null;
+    const close=()=>{
+      if(closed)return false;closed=true;
+      const panelClosed=presentation?.close()===true;
+      // Actual original owner may have been evicted. Never close/change a
+      // different owner through an old shared WorkingDetail handle.
+      if(!referenceCurrent(r)){retireLostReferenceOwner(r);return false;}
+      const result=endReferenceModal(c,r.modal);return panelClosed&&!!result&&result.readonly!==true;
+    };
+    function sourceState(){
+      if(handle!==h||token!==c||h?.owner!==c||r.placement!==current)return null;
+      const state=h.report(),memory=h.programStatus()?.memory;
+      return Object.freeze({ownerCurrent:true,visible:h.anchor.visible===true,readonly:h.readonly,
+        stationId:ID,stationKey:h.anchor.userData.stationKey,modelSha256:h.anchor.userData.modelSha256,
+        placement:{mode:r.placement.placementMode,tableId:r.placement.operator.tableId,row:[...r.placement.row]},
+        revision:state?.revision,accepted:state?.operations?.length,phase:state?.setup?.phase,
+        bankRevision:memory?.revision,bankCount:memory?.count,inputAuthority:false,operationQualified:false});
+    }
+    function observe(){
+      if(closed||!referenceCurrent(r)){
+        return Object.freeze({valid:false,modalCurrent:false,geometryValid:false,contentReady:false,inputAuthority:false,operationQualified:false});
+      }
+      const host=observeReferenceModal(c,r.modal);
+      if(!host.valid||!referenceCurrent(r))return Object.freeze({valid:false,modalCurrent:false,geometryValid:false,contentReady:false,inputAuthority:false,operationQualified:false});
+      const panel=presentation?.observe();
+      const modalCurrent=!!referenceCurrent(r);
+      return Object.freeze({valid:modalCurrent&&panel?.valid===true,modalCurrent,
+        geometryValid:modalCurrent&&panel?.geometryValid===true,contentReady:modalCurrent&&panel?.contentReady===true,
+        reason:panel?.reason??'presentation-unavailable',source:modalCurrent?sourceState():null,inputAuthority:false,operationQualified:false});
+    }
+    try{
+      presentation=openPresentation(r.plan,{T:args.T,placement:r.placement,donor:h.group});
+      if(!presentation||!referenceCurrent(r)){
+        close();return null;
+      }
+      const ready=observe();
+      if(!ready.modalCurrent||!ready.geometryValid){close();return null;}
+      return Object.freeze({observe,close,sourceState,panelState:()=>presentation.state(),armDraw(renderer,camera,frameId){
+        if(closed||!referenceCurrent(r)||!observeReferenceModal(c,r.modal).valid||!referenceCurrent(r))return null;
+        const armed=presentation.armDraw(renderer,camera,frameId);if(!armed)return null;
+        let finished=false;
+        return Object.freeze({finish(){
+          if(finished)return null;finished=true;
+          // The owned panel must always restore its actual one-frame hook,
+          // even if this private route/modal was retired during the draw.
+          const receipt=armed.finish();
+          if(!receipt||closed||!referenceCurrent(r)||!observeReferenceModal(c,r.modal).valid||!referenceCurrent(r))return null;
+          return receipt;
+        }});
+      },inputAuthority:false,operationQualified:false});
+    }catch{close();return null;}
+  }
+  const referenceScope=r=>r&&reference===r&&handle===r.handle&&token===r.owner&&current===r.placement&&seq===r.seq;
+  const referenceCurrent=r=>referenceScope(r)&&handle.owner===token;
+  function observeReferenceModal(expectedToken,modalToken){
+    const r=reference;
+    if(!referenceCurrent(r)||r.owner!==expectedToken||r.modal!==modalToken||!operating||suspended)
+      return Object.freeze({valid:false,reason:'reference-route-unavailable',inputAuthority:false,operationQualified:false});
+    return r.handle.observeReferenceModal(r.owner,r.modal);
+  }
+  function retireLostReferenceOwner(r){
+    if(!referenceScope(r)||r.handle.owner===r.owner||current?.placementMode!=='installed-owner')return false;
+    const actual=getDetail()?.get(ID);
+    if((actual?.owner!=null&&actual.owner!==r.owner)||r.handle.owner!=null){
+      // A newer WorkingDetail owner may already occupy this station. The
+      // old route may retire only its own local bookkeeping, NOT invoke
+      // clearMount/cover (which could retire that unrelated live editor).
+      reference=null;referenceEpoch=null;token=null;handle=null;operating=false;suspended=true;retiredForeignReference=true;seq++;
+      say('Installed owner changed; this reference route is unavailable.');
+      return true;
+    }
+    // Exact old record with an actually unowned/released source: retain
+    // the existing installed-owner invalidation path.
+    return invalidateUnownedInstalledPlacement();
+  }
+  function protectsForeignReferenceOwner(){
+    // A retired route may still run cleanup after a distinct editor
+    // acquires the exact same physical root.
+    return retiredForeignReference&&getDetail()?.get(ID)?.owner!=null;
+  }
+  function preflightReferenceOwner(){
+    if(protectsForeignReferenceOwner())return false;
+    const r=reference;
+    if(!r)return true; // existing nonmodal behavior is unchanged
+    if(referenceCurrent(r))return true;
+    retireLostReferenceOwner(r);return false;
+  }
+  function referenceFrameSafety(){
+    const r=reference;
+    if(!referenceCurrent(r)){retireLostReferenceOwner(r);return false;}
+    const result=r.handle.referenceModalSafety(r.owner,r.modal);
+    if(retireLostReferenceOwner(r))return false;
+    return referenceCurrent(r)&&result.valid===true;
+  }
+  function endReferenceModal(expectedToken,modalToken){
+    const r=reference;
+    if(!referenceCurrent(r)||r.owner!==expectedToken||r.modal!==modalToken)return null;
+    const closed=r.handle.endReferenceModal(r.owner,r.modal);
+    if(!closed||!referenceCurrent(r))return null;
+    reference=null;referenceEpoch=closed.epoch??null;
+    return Object.freeze({epoch:closed.epoch,readonly:closed.readonly===true,inputAuthority:false,operationQualified:false});
+  }
+  function externalReferenceDeactivate(){
+    if(!preflightReferenceOwner())return;
+    const r=reference;if(!r||!referenceCurrent(r))return;
+    // Genuine external overlay/deactivation only, not normal modal open/close.
+    // No input receipt leaves this path. A failed close stays blocked until
+    // original owner invalidation/route release.
+    const closed=r.handle.endReferenceModal(r.owner,r.modal);
+    if(closed&&referenceCurrent(r)){reference=null;referenceEpoch=null;}
   }
   function occupied(key){return !!handle&&(handle.holding===key||handle.cycleOwner===key);}
   function inputHeld(key){return !!handle&&handle.holding===key;}
@@ -206,36 +391,39 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     const style=control.ownerDocument?.defaultView?.getComputedStyle(control);
     return !style||style.visibility==='visible';
   }
-  function setup(action){const result=handle?.action(token,action);if(!result)return denied('08-02 is loading.');return result;}
-  function panel(task){
-    const controls=[];
-    function button(key,label,run){controls.push({key,label,dial:false,run});}
+  function setup(action,epoch){if(!referenceInputAllowed(epoch))return denied('Close reference and acquire fresh input.');const result=handle?.action(token,action,epoch);if(!result)return denied('08-02 is loading.');return result;}
+  function panel(task,epoch){
+    const controls=[],bound=handle,owner=token,generation=seq;
+    const panelCurrent=()=>referenceInputAllowed(epoch)&&handle===bound&&token===owner&&seq===generation;
+    function button(key,label,run){controls.push({key,label,dial:false,run:()=>{if(panelCurrent())return run();}});}
+    if(!referenceInputAllowed(epoch))return {id:ID,task,controls,screens:[]};
     function opticalDial(key,label,field){
       controls.push({key,label,dial:true,run(dir){
+        if(!panelCurrent())return;
         const value=handle?.accessories()?.settings?.[field];
-        if(Number.isInteger(value))setup({type:'scopeSet',field,value:value+(dir===-1?-1:1)});
+        if(panelCurrent()&&Number.isInteger(value))setup({type:'scopeSet',field,value:value+(dir===-1?-1:1)},epoch);
       }});
     }
     const report=handle?.report();
     if(!handle)return {id:ID,task:task+' · loading metric holder',controls,screens:[]};
     if(report?.recoveryBlocked)return {id:ID,task:task+' · retained raw save; inspection and export only',controls,screens:[]};
     if(mode==='coupon'){
-      button('wedge-seat',report?.setup?.mounted?'Remove inert coupon':'Seat inert coupon',()=>setup({type:'mount'}));
-      button('wedge-aim-a','Align first coupon pad',()=>setup({type:'aim',index:0}));
-      button('wedge-aim-b','Align second coupon pad',()=>setup({type:'aim',index:1}));
-      button('wedge-rotate','Rotate coupon to 90°',()=>setup({type:'rotate',value:90}));
+      button('wedge-seat',report?.setup?.mounted?'Remove inert coupon':'Seat inert coupon',()=>setup({type:'mount'},epoch));
+      button('wedge-aim-a','Align first coupon pad',()=>setup({type:'aim',index:0},epoch));
+      button('wedge-aim-b','Align second coupon pad',()=>setup({type:'aim',index:1},epoch));
+      button('wedge-rotate','Rotate coupon to 90°',()=>setup({type:'rotate',value:90},epoch));
       button('wedge-gross-home','Home coarse holder (if clear)',()=>{
         const offset=handle?.report()?.setup?.grossOffset;
-        if(Array.isArray(offset)&&offset.some(v=>v!==0))setup({type:'grossJog',step:offset.map(v=>-v)});
+        if(Array.isArray(offset)&&offset.some(v=>v!==0))setup({type:'grossJog',step:offset.map(v=>-v)},epoch);
       });
-      button('wedge-trial','Evaluate virtual clearance',()=>setup({type:'trial'}));
-      button('wedge-cancel','Cancel unfinished operation',()=>{cancel();});
-      button('wedge-dry','Inspect actual carrier (dry only)',()=>switchMode('phase-dry'));
+      button('wedge-trial','Evaluate virtual clearance',()=>setup({type:'trial'},epoch));
+      button('wedge-cancel','Cancel unfinished operation',()=>{cancel(null,{epoch});});
+      button('wedge-dry','Inspect actual carrier (dry only)',()=>switchMode('phase-dry',epoch));
       // Identical typed keys and actual cap animation. ENTER must still
       // confirm a visible SAVE/LOAD prompt through the instrument store.
       if(!handle.readonly)for(const [key,,name,delta,label] of programmeKeys)
-        button('wedge-program-'+key,'Program · '+label,()=>setup({type:'programKey',key:name,...(delta===undefined?{}:{delta})}));
-    }else if(!carrierSeated())button('wedge-coupon','Independent inert coupon',()=>switchMode('coupon'));
+        button('wedge-program-'+key,'Program · '+label,()=>setup({type:'programKey',key:name,...(delta===undefined?{}:{delta})},epoch));
+    }else if(!carrierSeated())button('wedge-coupon','Independent inert coupon',()=>switchMode('coupon',epoch));
     else {
       selection();
       for(let i=0;i<4;i++){
@@ -245,19 +433,20 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     }
     // The same actual source controls service both the independent coupon
     // and the local-only dry inspection. No substitute camera/image exists.
-    button('wedge-lifter','Toggle manual Tool Lifter (parked)',()=>setup({type:'toolLifter'}));
+    button('wedge-lifter','Toggle manual Tool Lifter (parked)',()=>setup({type:'toolLifter'},epoch));
     opticalDial('wedge-focus','Common focus (virtual tick)','focusTick');
     opticalDial('wedge-zoom','Optical field zoom (virtual tick)','zoomTick');
-    button('wedge-scope-lock','Toggle microscope pivot lock',()=>setup({type:'scopeLock'}));
+    button('wedge-scope-lock','Toggle microscope pivot lock',()=>setup({type:'scopeLock'},epoch));
     opticalDial('wedge-scope-pitch','Microscope pitch (virtual degree)','pitchDeg');
     opticalDial('wedge-scope-yaw','Microscope yaw (virtual degree)','yawDeg');
-    button('wedge-illumination','Toggle virtual area light',()=>setup({type:'areaLight'}));
-    button('wedge-scope-inspect','Inspect objective geometry (no optical image)',()=>setup({type:'scopeView'}));
+    button('wedge-illumination','Toggle virtual area light',()=>setup({type:'areaLight'},epoch));
+    button('wedge-scope-inspect','Inspect objective geometry (no optical image)',()=>setup({type:'scopeView'},epoch));
     return {id:ID,task:task+' · '+fmt(mode)+(current?.placementMode==='installed-owner'?' · installed owner '+current.operator.tableId:' · explicit temporary metric visit'),controls,screens:[]};
   }
   function report(){
     if(!handle||!current)return null;
-    if(current.placementMode==='installed-owner'&&(!handle.poseWitness()||!handle))return null;
+    if(reference!==null){if(!observeReferenceModal(reference.owner,reference.modal).valid)return null;}
+    else if(current.placementMode==='installed-owner'&&(!handle.poseWitness()||!handle))return null;
     const state=handle.report(),program=handle.programStatus?.()??null;
     return {schema:'bts.palace-native-wedge-custody.v1',stationId:ID,stationKey:handle.anchor.userData.stationKey,
       modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row],...(current.placementMode==='installed-owner'?{mode:'installed-owner',tableId:current.operator.tableId}: {})},
@@ -268,7 +457,8 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         mode==='coupon'?'Inert virtual coupon. No measured assembly or evidence on the Phase III carrier.':
         'Actual Phase III identity, modeled metal and dry incompatibility. No conductive edge or changed revision.'};
   }
-  function exportFile(kind='custody'){
+  function exportFile(kind='custody',epoch){
+    if(!referenceInputAllowed(epoch))return null;
     if(kind==='program-bank')return mode==='coupon'?handle?.encodeProgramBank?.()??null:null;
     if(kind!=='custody')return null;
     const datum=report();
@@ -309,6 +499,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   // QA-only projected screen locations, not a synthetic control API. It
   // samples actual named geometry and consults the same nearest-hit path.
   function projected(camera,occluders=[],select=null){
+    if(reference!==null)return null;
     if(!handle||!operating)return null;
     camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
     const result={},dragTargets={},opticalDragTargets={},worldRays={};
@@ -389,7 +580,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {controls:result,dragTargets,opticalDragTargets,worldRays,sourceTagView:sourceTagView(camera,eye,occluders),
       custody:report(),pose,ready:!!handle.anchor.visible};
   }
-  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
-    get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle&&handle.owner===token;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
+  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,observeValidity,observeReferenceParked,beginReferenceModal,beginReferencePresentationFixture,observeReferenceModal,endReferenceModal,referenceFrameSafety,referenceInputAllowed,externalReferenceDeactivate,protectsForeignReferenceOwner,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
+    get referenceOpen(){return reference!==null;},get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle&&handle.owner===token;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
     get mode(){return mode;},get notice(){return handle?.notice??notice;}};
 }
