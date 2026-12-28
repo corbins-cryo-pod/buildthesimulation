@@ -5924,27 +5924,27 @@ export const RECOVERED_LINK_ONLY_REFERENCES = Object.freeze({
     ],
     "handbooks": [
       {
-        "title": "K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual",
+        "title": "K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual — manufacturer access portal",
         "publisher": "Kulicke & Soffa",
-        "url": "https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf",
-        "scope": "Original shared wire-bonder book in a university-hosted archive. It explicitly covers Model 4523D, despite the 4524 label in the archival folder path, and includes other models separately.",
+        "url": "https://www.kns.com/software/",
+        "scope": "Manufacturer technical publications access portal. The March 2002 manual includes Model 4523D and other separately identified variants. Specific manual availability via the portal is unverified; no licensed reading copy is available here.",
         "render": "link-only",
         "modelCoverage": "includes-model",
         "configurationCoverage": "model-variants",
-        "rights": "Link only. Permission to copy, cache, embed or redistribute this material was not established.",
+        "rights": "Licensed reading copy unavailable. Manufacturer access portal only; copying, embedding or redistribution is not authorized.",
         "sourceAudit": {
           "method": "reviewed-primary-publication-or-institutional-custodian",
-          "sourceHost": "apachepersonal.miun.se",
-          "sourceLabel": "K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual",
-          "checked": "2026-12-02",
-          "delivery": "HTTP 200 original 60,826,395-byte PDF; manual number/version and the 4523D chapter corroborated by indexed manufacturer text"
+          "sourceHost": "www.kns.com",
+          "sourceLabel": "K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual — manufacturer access portal",
+          "checked": "2026-12-28",
+          "delivery": "Manufacturer technical publications access portal; specific manual availability and redistribution permission not verified"
         },
-        "sourceUrl": "https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf",
-        "kind": "operator-manual",
+        "sourceUrl": "https://www.kns.com/software/",
+        "kind": "manufacturer-guide-resource",
         "publisherRole": "manufacturer",
-        "completePublication": true,
+        "completePublication": false,
         "edition": "P/N 94500-000D-000-01, ver03/02",
-        "custodian": "Mid Sweden University-hosted coursework archive"
+        "custodian": "Kulicke & Soffa technical publications portal"
       }
     ],
     "notes": "Variant 4523D is explicit for the revised model and KTH unit; the register family string remains unchanged."

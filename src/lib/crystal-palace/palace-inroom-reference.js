@@ -17,7 +17,7 @@ export function referenceContent(record, id, tab) {
   const kind = tab === 'photos' ? 'photo' : 'pdf';
   const citations=rows(tab === 'photos' ? record.photos : record.handbooks);
   return [
-    ...rows(record.media).filter(x=>x.kind===kind && localMediaUrl(id,kind,x.assetUrl)),
+    ...(id==='08-02'?[]:rows(record.media)).filter(x=>x.kind===kind && localMediaUrl(id,kind,x.assetUrl)),
     ...(sourceIndex08(record,id,tab,citations)??citations.map(x=>({...x,kind:'citation'}))),
   ];
 }
@@ -133,12 +133,13 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         if(source){
           // This is an external link action, not a local image or PDF viewer.
           lines(source.url,55,Math.min(y+39,915),1680,{size:28,max:2,colour:PALETTE[3]});
-          write('Link only · no local image or handbook copy',55,984,29,PALETTE[3]);
+          const portal=source.kind==='manufacturer-portal';
+          write(portal?'Access portal only · licensed manual copy unavailable':'Link only · no local image or handbook copy',55,984,29,PALETTE[3]);
           const selected=item;
-          btn('Open source (separate tab)',55,1018,760,72,event=>{
+          btn(source.label,55,1018,760,72,event=>{
             if(item!==selected||!node?.visible)return;
             const status=requestSource08(selected,doc,event);
-            mediaState=status==='requested'?'External tab requested. If blocked, use the original link in the equipment dossier.':
+            mediaState=portal?(status==='requested'?'Manufacturer portal requested. Manual availability is unverified.':'Manufacturer portal unavailable here. Leave immersive VR and use the equipment dossier; licensed copy unavailable.'):status==='requested'?'External tab requested. If blocked, use the original link in the equipment dossier.':
               'External tab unavailable here. Use the source in the equipment dossier; leave immersive VR first.';
             announce(mediaState);draw();
           });
@@ -201,7 +202,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     }catch{if(pdfSerial===token){mediaState='This page could not be displayed.';draw();}}
   }
   async function openItem(row){
-    releaseMedia();item=row;mediaState=sourceAction08(row)?'Link only. The original is not hosted in the simulation.':'Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
+    releaseMedia();item=row;mediaState=sourceAction08(row)?.kind==='manufacturer-portal'?'Manufacturer access portal only. Licensed manual copy unavailable.':sourceAction08(row)?'Link only. The original is not hosted in the simulation.':'Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
     const token=pdfSerial;
     try{
       if(row.kind==='photo'){

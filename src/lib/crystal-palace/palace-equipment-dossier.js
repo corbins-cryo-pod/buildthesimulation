@@ -1,3 +1,4 @@
+import {reviewedReferenceUrl} from './palace-08-02-rights.js';
 import {
   PALACE_EQUIPMENT_SCHEMA, PALACE_EQUIPMENT_JSON, externalSourceUrl, isStationId, isZoneId,
   localMediaUrl, nonempty, notesPath, recordPath, revisedPath, sourcePath,
@@ -90,10 +91,10 @@ export function initPalaceEquipmentDossier(root) {
     select.disabled=shown===0 && !active;
     status.textContent=terms.length ? shown+' of '+byId.size+' instruments match.' : byId.size+' instruments in the Equipment Register.';
   }
-  function appendReferences(documents,key,title) {
+  function appendReferences(id,documents,key,title) {
     const ul=el('ul');
     for (const item of list(documents)) {
-      const href=externalSourceUrl(item?.url);
+      const href=reviewedReferenceUrl(id,key,item);
       if (!href || !nonempty(item.title)) continue;
       const li=el('li');
       li.append(link(item.title,href,true));
@@ -109,6 +110,7 @@ export function initPalaceEquipmentDossier(root) {
     return group;
   }
   function renderApprovedMedia(id,items) {
+    if(id==='08-02')return null;
     const media=el('div');
     for (const item of list(items)) {
       const href=localMediaUrl(id,item?.kind,item?.assetUrl);
@@ -174,13 +176,14 @@ export function initPalaceEquipmentDossier(root) {
       : 'This preview covers the stated task. It is not full instrument operation inside this room.'));
     if (mlaLoading) body.append(el('p','The MLA 150 loading exercise is a separate on-screen activity, not an immersive room control.'));
 
-    const photos=appendReferences(data.photos,'photo','Photograph and image sources');
-    const docs=appendReferences(data.handbooks,'document','Handbooks and technical documents');
+    const photos=appendReferences(id,data.photos,'photo','Photograph and image sources');
+    const docs=appendReferences(id,data.handbooks,'document','Handbooks and technical documents');
     if (photos || docs) {
       body.append(el('h4','Original reference links'));
       if (photos) body.append(photos);
       if (docs) body.append(docs);
     } else body.append(el('p','No reviewed photo or document links are listed here. See the register sheet for existing citations.'));
+    if(id==='08-02'&&!docs)body.append(el('p','Licensed OEM manual copy unavailable; no verified manufacturer access link is listed.'));
     for (const optional of [renderApprovedMedia(id,data.media),renderProject(id,data.project)]) if(optional) body.append(optional);
   }
   function cancelDetail() {

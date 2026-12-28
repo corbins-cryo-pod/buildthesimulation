@@ -7,12 +7,12 @@ import {sourceAction08,requestSource08} from '../src/lib/crystal-palace/palace-0
 import {referenceContent,createPalaceInroomReference} from '../src/lib/crystal-palace/palace-inroom-reference.js';
 
 const KTH='https://www.nanophys.kth.se/nanolab/bonder/bonder.html';
-const OEM='https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf';
+import {OEM,MANUAL_RIGHTS,MANUAL_RECORD_TITLE,EDITION} from '../src/lib/crystal-palace/palace-08-02-rights.js';
 const RIGHTS='Link only. Permission to copy, cache, embed or redistribute this material was not established.';
 const record={id:'08-02',schema:PALACE_EQUIPMENT_SCHEMA,name:'Manual wedge bonder',model:'Kulicke & Soffa 4523',kind:'virtual',
  scope:'Dry artwork/keepout and passive layout observation, no wire/control settings',media:[],project:[],
  photos:[{title:'KTH AlbaNova installed Kulicke & Soffa 4523D photograph',publisher:'KTH Royal Institute of Technology, AlbaNova NanoFabLab',imageOrigin:'facility-photograph',rights:RIGHTS,url:KTH}],
- handbooks:[{title:'K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual',publisher:'Kulicke & Soffa',edition:'P/N 94500-000D-000-01, ver03/02',kind:'operator-manual',rights:RIGHTS,url:OEM}]};
+ handbooks:[{title:MANUAL_RECORD_TITLE,publisher:'Kulicke & Soffa',edition:EDITION,kind:'manufacturer-guide-resource',rights:MANUAL_RIGHTS,url:OEM}]};
 const saved=JSON.stringify(record);
 test('exact reviewed 08-02 link-only source records, real KTH photo IDs and source-page topic index; no media or register mutation',()=>{
  const photos=referenceContent(record,'08-02','photos'),docs=referenceContent(record,'08-02','documents');
@@ -21,14 +21,14 @@ test('exact reviewed 08-02 link-only source records, real KTH photo IDs and sour
  for(const code of ['0775','0777','0778','0780','0782','0783','0784','0785'])assert.ok(photos[0].scope.includes(code));
  assert.match(photos[0].scope,/round-wire installation/);
  assert.equal(sourceAction08(docs[0]).url,OEM);
- assert.deepEqual(docs.slice(1).map(x=>sourceAction08(x).url),[25,43,52,58,67,75,97,143].map(n=>OEM+'#page='+n));
- for(const row of [...photos,...docs]){assert.equal(row.kind,'citation');assert.equal(row.rights,RIGHTS);assert.equal(row.assetUrl,undefined);assert.equal(Object.isFrozen(row),true);}
+ assert.deepEqual(docs.slice(1).map(x=>sourceAction08(x).url),Array(8).fill(OEM));
+ for(const row of [...photos,...docs]){assert.equal(row.kind,'citation');assert.equal(row.rights,row===photos[0]?RIGHTS:MANUAL_RIGHTS);assert.equal(row.assetUrl,undefined);assert.equal(Object.isFrozen(row),true);}
  assert.equal(JSON.stringify(record),saved);assert.deepEqual(record.media,[]);
 });
 test('unknown identity, duplicate, unreviewed media or arbitrary/scheme URL never authorizes a new reference action',()=>{
- for(const change of [{url:'javascript:alert(1)'},{url:'http://example.org/'},{url:'https://evil.test/'},{url:OEM+'#page=99'},{url:'https://user:pass@apachepersonal.miun.se/file.pdf'},{rights:'Unverified'},{edition:'other'},{kind:'pdf'},{publisher:'other'}]){
+ for(const change of [{url:'javascript:alert(1)'},{url:'http://example.org/'},{url:'https://evil.test/'},{url:OEM+'#page=99'},{url:'https://user:pass@www.kns.com/software/'},{rights:'Unverified'},{edition:'other'},{kind:'pdf'},{publisher:'other'}]){
   const r={...record,handbooks:[{...record.handbooks[0],...change}]};
-  const rows=referenceContent(r,'08-02','documents');assert.equal(rows.length,1);assert.equal(sourceAction08(rows[0]),null);
+  const rows=referenceContent(r,'08-02','documents');assert.equal(rows.length,1);assert.equal(sourceAction08(rows[0]),null);assert.equal(rows[0].url,undefined);assert.match(rows[0].scope,/Licensed manual copy unavailable/);
  }
  for(const r of [{...record,id:'08-03'},{...record,schema:'wrong'},{...record,handbooks:[record.handbooks[0],record.handbooks[0]]}]){
   assert.ok(referenceContent(r,r.id,'documents').every(x=>!sourceAction08(x)));
@@ -53,7 +53,7 @@ test('only explicit admitted reference action with genuine-shaped current deskto
  doc.defaultView.navigator.userActivation.isActive=true;
  assert.equal(requestSource08({...row},doc,e),'unavailable');assert.equal(calls.length,0);
  assert.equal(requestSource08(row,doc,e),'requested');
- assert.deepEqual(calls,[[OEM+'#page=25','_blank','noopener,noreferrer']]);
+ assert.deepEqual(calls,[[OEM,'_blank','noopener,noreferrer']]);assert.equal(sourceAction08(row).kind,'manufacturer-portal');
  assert.equal(requestSource08(row,doc,k({})),'requested');
  assert.equal(calls.length,2);doc.defaultView.open=()=>{throw Error('blocked');};assert.equal(requestSource08(row,doc,e),'fallback');
 });
@@ -85,7 +85,7 @@ test('actual existing Three reference plane ray routing, source tab choice, clos
   // Keyboard starts at Close, next Back, next source action.
   panel.key('ArrowRight');panel.key('ArrowRight');panel.key('ArrowRight');
   panel.key('Enter',k({}));
-  assert.equal(calls.length,2);assert.equal(calls[1][0],OEM+'#page=25');
+  assert.equal(calls.length,2);assert.equal(calls[1][0],OEM);assert.ok(text.some(s=>s.includes('Open manufacturer portal')));assert.ok(text.some(s=>s.includes('licensed manual copy unavailable')));assert.match(announcements.at(-1),/Manufacturer portal requested/);
   panel.close();assert.equal(panel.isOpen,false);assert.equal(click(400,1050,e),false);assert.equal(calls.length,2);
   assert.equal(requests.length,1);assert.equal(JSON.stringify(record),saved);
  }finally{panel.dispose();globalThis.fetch=oldFetch;}

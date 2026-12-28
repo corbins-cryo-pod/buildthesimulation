@@ -1,55 +1,46 @@
 // Link-only source index. No photos, PDF pages, cache, remote fetch or embedding.
 // Source identity matches the existing reviewed register entry, not arbitrary JSON.
 import { PALACE_EQUIPMENT_SCHEMA, externalSourceUrl } from './palace-equipment-contract.js';
-const ID='08-02';
-const KTH='https://www.nanophys.kth.se/nanolab/bonder/bonder.html';
-const OEM='https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf';
-const RIGHTS='Link only. Permission to copy, cache, embed or redistribute this material was not established.';
-const MANUAL_TITLE='K&S 4500 Digital Series Manual Wire Bonders Operations and Maintenance Manual';
-const EDITION='P/N 94500-000D-000-01, ver03/02';
-const PHOTO_TITLE='KTH AlbaNova installed Kulicke & Soffa 4523D photograph';
-const PHOTO_PUBLISHER='KTH Royal Institute of Technology, AlbaNova NanoFabLab';
+import {ID08 as ID,KTH,OEM,PHOTO_RIGHTS,MANUAL_RIGHTS,MANUAL_TITLE,EDITION,PHOTO_PUBLISHER,reviewedReferenceUrl} from './palace-08-02-rights.js';
 const topics=Object.freeze([
- ['Model and limits',25,'Printed pp. 1-5–1-6 / PDF 25–26. Published machine envelope, travel and reset limits; not calibrated virtual values.'],
- ['Head and chassis',43,'Printed pp. 3-1–3-5 / PDF 43–47. Identify the main head, lifters, clamp and stock-feed arrangement.'],
- ['Mouse and right panel',52,'Printed pp. 4-2–4-5 / PDF 52–55. Distinguish the separate Semi Auto, Manual Z, Stitch and right-panel controls.'],
- ['Keypad parameters',58,'Printed pp. 4-8–4-12 / PDF 58–62. Identify Search, Loop, Tail, Tear and raw display fields.'],
- ['Program and memory',67,'Printed pp. 4-17–4-22 / PDF 67–72. Identify dedicated keys, SAVE/LOAD and confirmation; programmed channels are not proof of physical stitch execution.'],
- ['Tools, optics and ribbon feed',75,'Printed pp. 5-1–5-2, 5-7–5-8; Figs. 5-12/13 / PDF 75–76, 81–82, 95–96. Source setup geometry, optic adjustments and ribbon option.'],
- ['Standard 4523D operation',97,'Printed pp. 6-1–6-4 / PDF 97–100. Semi Auto and progressive Manual Z roles, distinct from machine qualification.'],
- ['Mechanical and electrical reference',143,'Printed pp. 8-1, 9-2–9-3 / PDF 143, 175–176. Identify OEM service architecture; not a live service procedure.'],
+ ['Model and limits',25,'Printed pp. 1-5–1-6. Published machine envelope, travel and reset limits; not calibrated virtual values.'],
+ ['Head and chassis',43,'Printed pp. 3-1–3-5. Identify the main head, lifters, clamp and stock-feed arrangement.'],
+ ['Mouse and right panel',52,'Printed pp. 4-2–4-5. Distinguish the separate Semi Auto, Manual Z, Stitch and right-panel controls.'],
+ ['Keypad parameters',58,'Printed pp. 4-8–4-12. Identify Search, Loop, Tail, Tear and raw display fields.'],
+ ['Program and memory',67,'Printed pp. 4-17–4-22. Identify dedicated keys, SAVE/LOAD and confirmation; programmed channels are not proof of physical stitch execution.'],
+ ['Tools, optics and ribbon feed',75,'Printed pp. 5-1–5-2, 5-7–5-8; Figs. 5-12/13. Source setup geometry, optic adjustments and ribbon option.'],
+ ['Standard 4523D operation',97,'Printed pp. 6-1–6-4. Semi Auto and progressive Manual Z roles, distinct from machine qualification.'],
+ ['Mechanical and electrical reference',143,'Printed pp. 8-1, 9-2–9-3. Identify OEM service architecture; not a live service procedure.'],
 ].map(Object.freeze));
 const sourceActions=new WeakMap();
-function admitted(row,url){
+function admitted(row,url,sourceKind){
  const value=Object.freeze({...row,kind:'citation',url});
- sourceActions.set(value,Object.freeze({url,label:'Open original source in separate tab'}));
+ sourceActions.set(value,Object.freeze({url,kind:sourceKind,label:sourceKind==='manufacturer-portal'?'Open manufacturer portal':'Open source (separate tab)'}));
  return value;
 }
 function oneExact(rows,predicate){
  const hits=rows.filter(predicate);return hits.length===1?hits[0]:null;
 }
-// Return null for another station/tab or an unrecognized source; caller keeps
-// its normal citation list without any new external-open action.
+// An unmatched 08-02 citation must not fall back to an arbitrary link.
 export function sourceIndex08(record,id,tab,rows){
- if(record?.id!==ID||id!==ID||record.schema!==PALACE_EQUIPMENT_SCHEMA||!Array.isArray(rows))return null;
+ if(id!==ID)return null;
+ if(record?.id!==ID||record.schema!==PALACE_EQUIPMENT_SCHEMA||!Array.isArray(rows))return [];
  if(tab==='photos'){
-  const exact=oneExact(rows,r=>r?.title===PHOTO_TITLE&&r.publisher===PHOTO_PUBLISHER&&
-    r.imageOrigin==='facility-photograph'&&r.rights===RIGHTS&&r.url===KTH);
-  if(!exact)return null;
-  return rows.map(r=>r!==exact?{...r,kind:'citation'}:admitted({
-    title:'KTH photographs · installed 4523D',publisher:PHOTO_PUBLISHER,rights:RIGHTS,
+  const exact=oneExact(rows,r=>reviewedReferenceUrl(ID,'photo',r)===KTH);
+  if(!exact)return [];
+  return [admitted({
+    title:'KTH photographs · installed 4523D',publisher:PHOTO_PUBLISHER,rights:PHOTO_RIGHTS,
     scope:'Real institution photographs, round-wire installation (not the modeled ribbon option). DSCN0775/0777: cabinet; 0778/0780: tool and fixture; 0782: keypad; 0783: panel and mouse; 0784/0785: holder sides. Open KTH’s original gallery to see the images.'
-  },KTH));
+  },KTH,'facility-gallery')];
  }
  if(tab==='documents'){
-  const exact=oneExact(rows,r=>r?.title===MANUAL_TITLE&&r.publisher==='Kulicke & Soffa'&&r.edition===EDITION&&
-     r.kind==='operator-manual'&&r.rights===RIGHTS&&r.url===OEM);
-  if(!exact)return null;
-  const root={publisher:'Kulicke & Soffa',edition:EDITION,rights:RIGHTS};
-  return rows.flatMap(r=>r!==exact?[{...r,kind:'citation'}]:[
-    admitted({...root,title:MANUAL_TITLE,scope:'Manufacturer-authored shared manual, March 2002. Includes Standard 4523D (not AD), 4523AD and 4524 variants. The university-hosted PDF is link-only; not a locally licensed reading copy.'},OEM),
-    ...topics.map(([title,page,scope])=>admitted({...root,title,scope},OEM+'#page='+page))
-  ]);
+  const exact=oneExact(rows,r=>reviewedReferenceUrl(ID,'document',r)===OEM);
+  const root={publisher:'Kulicke & Soffa',edition:EDITION,rights:MANUAL_RIGHTS};
+  if(!exact)return [Object.freeze({...root,kind:'citation',title:MANUAL_TITLE,scope:'Licensed manual copy unavailable; the current manufacturer portal reference could not be verified.'})];
+  return [
+    admitted({...root,title:MANUAL_TITLE,scope:'Manufacturer-authored shared manual, March 2002. Includes Standard 4523D and other separately identified variants. Licensed manual copy unavailable. The link is a manufacturer technical publications access portal; specific manual availability is unverified.'},OEM,'manufacturer-portal'),
+    ...topics.map(([title,_page,scope])=>admitted({...root,title,scope},OEM,'manufacturer-portal'))
+  ];
  }
  return null;
 }
