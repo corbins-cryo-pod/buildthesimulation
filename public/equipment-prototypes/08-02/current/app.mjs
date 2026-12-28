@@ -263,7 +263,7 @@ function freezeAfterStartupFailure(error){
  persistence='Input frozen after startup failure. This page no longer owns the instrument editor.';
  for(const b of document.querySelectorAll('[data-view]'))b.disabled=true;
  $('practice-panel').disabled=true;$('vr').disabled=true;$('vr').textContent='VR unavailable';
- for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint'])delete window[name];
+ for(const name of ['wedgeControlPoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph','wedgeInventoryWitness'])delete window[name];
  window.wedgeAudit=audit;paint();
 }
 window.addEventListener('pagehide',()=>{
@@ -283,9 +283,11 @@ paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
+ window.wedgeInventoryWitness=()=>g.inventoryWitness();
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);
+ window.wedgeLCDGlyph=(row,column)=>g.lcdGlyph(row,column);
  window.wedgeAudit=audit;
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';

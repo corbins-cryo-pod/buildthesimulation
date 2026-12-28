@@ -298,7 +298,10 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  try{
   const {GLTFLoader}=await import('../public/simulations/foundry/cleanroom-gltf.js');
   const source=await detailedModel(new GLTFLoader(),{fetchAsset:async()=>({ok:true,text:async()=>html})});
-  for(const name of ['Optics_Cluster','Temperature_Panel','Keypad']){const fake=root.getObjectByName(name),parent=fake.parent;fake.removeFromParent();parent.add(requiredSourceNode(source,name));}
+  // The inventory print now requires the exact original enclosure material
+  // and two packed source triangles, so inject its full real subtree.
+  // Temperature_Panel is already its child; do not create a duplicate.
+  for(const name of ['Optics_Cluster','Enclosure','Keypad']){const fake=root.getObjectByName(name),parent=fake.parent;fake.removeFromParent();parent.add(requiredSourceNode(source,name));}
  }finally{hooks.deregister();}
  const {Scene,Raycaster,Mesh,BoxGeometry,MeshBasicMaterial}=THost;
  const world=new Scene(),desk=new Group();world.add(desk);desk.add(root);

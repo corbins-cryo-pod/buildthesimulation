@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {createExample} from '../public/equipment-prototypes/08-02/current/engine.mjs';import {state,run} from '../public/equipment-prototypes/08-02/current/device.mjs';import {createRenderGate} from '../public/equipment-prototypes/08-02/current/render-gate.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {createExample} from '../public/equipment-prototypes/08-02/current/engine.mjs';import {state,run} from '../public/equipment-prototypes/08-02/current/device.mjs';import {createRenderGate,liveSceneWitness} from '../public/equipment-prototypes/08-02/current/render-gate.mjs';
 test('desktop final paint follows actual state/view/settle, not just reducer; idle skips and dirty renders exactly',()=>{
  const g=createRenderGate(),a={stamp:0,phase:'reset'},b={stamp:1,phase:'search1'};
  g.observe(a,0,false);assert.equal(g.shouldDraw(0),true);g.drawn(a,0,false);assert.equal(g.audit(a,false).finalPainted,false);
@@ -35,4 +35,20 @@ test('actual context-loss browser fixture has two independently valid noncrossin
   const r=run(s,{...a,now:now+=1000});assert.equal(r.ok,true,r.notice);s=r.state;
  }
  assert.equal(s.assembly.revision,2);assert.equal(s.assembly.bonds.length,2);
+});
+
+test('both live scene diagnostics preflight true-context/disposal gate and never read stale physical texture or source ray after loss',()=>{
+ for(const first of ['glyph','inventory','closed']){
+  const gate=createRenderGate();let contextLost=false,closed=false,glyphReads=0,tagReads=0,preflights=0;
+  const check=()=>{preflights++;if(closed||gate.lost)return false;if(contextLost){gate.lose();return false;}return true;};
+  const glyph=liveSceneWitness(check,(r,c)=>{glyphReads++;return [r,c];});
+  const tag=liveSceneWitness(check,()=>{tagReads++;return {available:true};},()=>({available:false}));
+  assert.deepEqual(glyph(2,4),[2,4]);assert.deepEqual(tag(),{available:true});
+  if(first==='closed')closed=true;else contextLost=true;
+  if(first==='inventory'){assert.deepEqual(tag(),{available:false});assert.equal(glyph(2,4),null);}
+  else{assert.equal(glyph(2,4),null);assert.deepEqual(tag(),{available:false});}
+  // Simulated actual context restoration must not unstick a lost gate.
+  contextLost=false;assert.equal(glyph(2,4),null);assert.deepEqual(tag(),{available:false});
+  assert.equal(glyphReads,1);assert.equal(tagReads,1);assert.equal(preflights,6);assert.equal(gate.lost,first!=='closed');
+ }
 });

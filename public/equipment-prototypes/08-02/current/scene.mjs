@@ -4,7 +4,7 @@ import {createNativeRig} from './native-rig.mjs';
 import {isManualPhase,isManualApproach,grossOffsetOf,opticsOf,pad,activeChannel} from './device.mjs';
 import {fitPerspective,hasPhysicalCameraInput,cameraInputPolicy,viewportChangeRequiresCancel,capturePointerProjection,pointerProjectionValid,pointerNDC} from './metric-camera.mjs';
 import {studioReflection} from './studio-light.mjs';
-import {createRenderGate} from './render-gate.mjs';
+import {createRenderGate,liveSceneWitness} from './render-gate.mjs';
 import {createStartupScope,disposeOwnedGraph} from './startup-resources.mjs';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {GLTFLoader} from '/simulations/foundry/cleanroom-gltf.js';
@@ -415,8 +415,26 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{}){
   orbit.enabled=!renderer.xr.isPresenting&&!scopeActive;
   machine.restoreParkedPose(state,performance.now());invalidate(1000);
  }
+ const inventoryWitness=liveSceneWitness(checkGraphicsAvailable,()=>{
+  if(scopeActive||renderer.xr.isPresenting)return {available:false};
+  const tag=machine.identity,rect=renderer.domElement.getBoundingClientRect();
+  bts.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
+  const [x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4],points=[];
+  const point=(x,y)=>tag.enclosure.localToWorld(new T.Vector3(x,y,z));
+  for(const x of [x0,x1])for(const y of [y0,y1]){const p=point(x,y).project(camera);points.push([rect.width*p.x/2,rect.height*p.y/2]);}
+  const visible=o=>{for(;o;o=o.parent)if(o.visible===false)return false;return true;};
+  const opaque=o=>(Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.visible!==false&&(m?.opacity??1)>.1);
+  let visibleSamples=0;
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+   const p=point(x0+(x1-x0)*i/2,y0+(y1-y0)*j/2),q=p.clone().project(camera);
+   if(Math.abs(q.x)>1||Math.abs(q.y)>1)continue;
+   const r=new T.Raycaster(camera.position,p.clone().sub(camera.position).normalize()),hit=r.intersectObjects([bts,bench],true).find(h=>visible(h.object)&&opaque(h.object));
+   if(hit?.object===tag.mesh&&hit.face.materialIndex===1)visibleSamples++;
+  }
+  return {available:true,label:'08-02 / K&S 4523D',visibleSamples,samples:9,widthCSS:Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),heightCSS:Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]))};
+ },()=>({available:false}));
  const audit=()=>({profileAction:worldPoint(panelHandles[4]),semi:worldPoint(hitArea),semiWorld:hitArea.getWorldPosition(new T.Vector3()).toArray(),buttons:panelHandles.slice(0,8).map(o=>o.getWorldPosition(new T.Vector3()).toArray()),rig:rig.position.toArray(),stage:stage.position.toArray(),gross:machine.parts.gross.position.toArray(),holderQuaternion:machine.parts.holder.quaternion.toArray(),jawX:jaw.position.x,mouse:mouse.position.toArray(),tip:tip.getWorldPosition(new T.Vector3()).toArray(),tipLiftM:mechanism.actualH,lifterQuaternion:machine.parts.lifter.quaternion.toArray(),optics:machine.optics.geometry(get(),tip,null,1,{visibility:scopeActive}),focusKnobQuaternion:machine.optics.controls.focusLeft.quaternion.toArray(),zoomKnobQuaternion:machine.optics.controls.zoomLeft.quaternion.toArray(),scopeActive,viewName:activePreset,viewFit:!manualCamera?fitWitness:null,contactFrame:activePreset==='contact'?contactWitness:null,boardVisible:board.visible,cyclePoseReady:machine.cyclePoseReady(get()),stagePoseReady:machine.stagePoseReady(get()),headMotionReady:machine.headMotionReady(get()),manualContactReady:machine.manualContactReady(get()),manualInput:manualInput?.kind??null,manualViewFrozen:manualInput?.viewFrozen===true,physicalInput:seen!==null?'semi':drag?.kind??(manualInput?.kind==='pointer'?'manual':null),resizeCancels,rayGeometryCancels,render:gate.audit(get(),machine.cyclePoseReady(get())),lcdRows:machine.lcd.rows(),temperatureStatus:machine.rightControls.displayStatus,areaLight:machine.lamp.visible,power:worldPoint(power),mouseScreen:worldPoint(mouse),handSources:activeSession?Array.from(activeSession.inputSources).filter(x=>x.hand).length:0,immersive:renderer.xr.isPresenting});
- return {view,togglePractice,sync,enter,audit,checkGraphicsAvailable,dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
+ return {view,togglePractice,sync,enter,audit,inventoryWitness,checkGraphicsAvailable,lcdGlyph:liveSceneWitness(checkGraphicsAvailable,machine.lcd.glyphAt),dispose:()=>life.dispose(),setProgramMemory:provider=>{if(typeof provider!=='function')throw Error('Supply the station memory inspection provider.');readProgramMemory=provider;invalidate();},controlPoint,manualPressurePoint,fixturePoint,opticalPoint,restoreParkedPose,motionReady:machine.motionReady,stagePoseReady:machine.stagePoseReady,grossPoseReady:machine.grossPoseReady,headMotionReady:machine.headMotionReady,cyclePoseReady:machine.cyclePoseReady,manualContactReady:machine.manualContactReady,
   accessibleManualStart:()=>startManual({kind:'accessible'}),accessibleManualMove:value=>manualInput?.kind==='accessible'&&changeManual(value),
   accessibleManualRelease:()=>manualInput?.kind==='accessible'&&endManual()};
  }catch(error){
