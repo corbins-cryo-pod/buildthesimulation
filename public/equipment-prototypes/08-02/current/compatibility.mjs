@@ -5,22 +5,12 @@ import {STOCKS} from './engine.mjs';
 import {STOCK,FEED_TOL_DEG} from './device.mjs';
 import {STAGE_SETTLE_UM,MANUAL_TOUCH_SETTLE_UM} from './mechanism.mjs';
 import {pcb64D} from './pcb64d-gerber-data.mjs';
+import {sourceDry64D,nominal64DPlanPair,dieToPcbPlanUm} from '../../../simulations/foundry/cleanroom-64d-pcb-plan.js';
 
 const EPS=1e-8;
-const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const ext=(ps,k)=>[Math.min(...ps.map(p=>p[k])),Math.max(...ps.map(p=>p[k]))];
-const close=(a,b)=>Math.abs(a-b)<EPS;
 const umRect=(center,size)=>center.map((c,i)=>[c-size[i]/2,c+size[i]/2]);
 const dieX=ext(artwork64D.outlineUm,0);
-const dieMid=(dieX[0]+dieX[1])/2;
-const sides={L:[],R:[]};
-artwork64D.bondPadCentersUm.forEach((p,i)=>sides[p[0]<dieMid?'L':'R'].push({channel:i+1,p}));
-for(const list of Object.values(sides))list.sort((a,b)=>b.p[1]-a.p[1]);
-const dieToBoardTranslation=[-dieMid,avg(pcb64D.landings.map(p=>p.centerUm[1]))-avg(artwork64D.bondPadCentersUm.map(p=>p[1]))];
-const sourceAligned=pcb64D.source.commit===source64D.upstreamCommit&&pcb64D.source.pcbSha256===source64D.pcbSha256&&
- pcb64D.boardSizeUm.every((x,i)=>close(x,artwork64D.boardSizeMm[i]*1000))&&
- Object.values(sides).every(list=>list.length===32)&&
- sides.L.every(({channel},i)=>channel===i+1)&&sides.R.every(({channel},i)=>channel===64-i);
 function transverselyProjectedFoot(stock,angleDeg){
  const theta=angleDeg*Math.PI/180;
  return Math.abs(stock.footLengthUm*Math.sin(theta))+Math.abs(stock.footWidthUm*Math.cos(theta));
@@ -28,20 +18,18 @@ function transverselyProjectedFoot(stock,angleDeg){
 function nominalBoardWitness(mapping,footprintUm){
  // Keep physical landing IDs separate from author channel numbering. This is a
  // symmetric no-rotation, unit-scale layout hypothesis, not an assembly pose.
- if(!sourceAligned)throw Error('Pinned 64D reticle/PCB source identities or registration conventions differ.');
- const {channel,face}=mapping,side=channel<=32?'L':'R';
- const i=sides[side].findIndex(c=>c.channel===channel);
- const entry=pcb64D.landings.find(x=>x.side===side&&x.row===i+1);
- const author=pcb64D.authorMap[channel-1];
- if(!entry||author.channel!==channel||author.authorConnector[face]!==mapping.connectorPin||
-   author.intanZero[face]!==mapping.amplifierZero||entry.connectorRow!==32-i)
+ const {channel,face}=mapping,pair=nominal64DPlanPair(channel,face);
+ const entry=pcb64D.landings.find(x=>x.id===pair?.physicalLandingId);
+ const side=entry?.side;
+ if(!pair||!entry||pair.authorConnectorChannel!==mapping.connectorPin||
+   pair.intanAcquisitionZero!==mapping.amplifierZero||entry.connectorRow!==33-entry.row)
   throw Error('Exact 64D source map no longer agrees with the PCB design.');
  const copper=pcb64D.fingerAperture.sizeUm;
  const padRect=umRect(entry.centerUm,copper);
  const maskRect=umRect(pcb64D.maskOpening.centerUm,pcb64D.maskOpening.sizeUm);
  const fullyExposed=padRect.every(([lo,hi],k)=>lo>=maskRect[k][0]-EPS&&hi<=maskRect[k][1]+EPS);
  if(!fullyExposed)throw Error('Source PCB copper is not in its pinned mask opening.');
- const projectedDie=mapping.bondUm.map((x,k)=>x+dieToBoardTranslation[k]);
+ const projectedDie=dieToPcbPlanUm(mapping.bondUm);
  const planVector=entry.centerUm.map((x,k)=>x-projectedDie[k]);
  const planSpan=Math.hypot(...planVector);
  const yaw=Math.atan2(Math.abs(planVector[1]),Math.abs(planVector[0]))*180/Math.PI;
@@ -72,7 +60,7 @@ function nominalBoardWitness(mapping,footprintUm){
   boardRibbonOrientationIndependentFailure:Math.min(...copper)<Math.min(...footprintUm)-EPS,
   registrationHypothesis:{
    status:'inferred symmetric planar registration; source relative geometry only',
-   dieToBoardTranslationUm:[...dieToBoardTranslation],rotationDeg:0,scale:1,
+   dieToBoardTranslationUm:[...sourceDry64D.dieToBoardTranslationUm],rotationDeg:0,scale:1,
    projectedDieCenterUm:projectedDie,planVectorUm:planVector,planSpanUm:planSpan,
    dieWidestBaseUm:dieX[1]-dieX[0],
    boardInnerCopperEdgeUm:Math.abs(entry.centerUm[0])-copper[0]/2,

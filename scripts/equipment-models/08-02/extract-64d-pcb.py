@@ -12,7 +12,9 @@ import argparse, json, re
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "docs/equipment-development/08-02-source"
-OUTPUT = ROOT / "public/equipment-prototypes/08-02/current/pcb64d-gerber-data.mjs"
+OUTPUT = ROOT / "public/simulations/foundry/cleanroom-64d-pcb-artwork.js"
+STATION_ALIAS = ROOT / "public/equipment-prototypes/08-02/current/pcb64d-gerber-data.mjs"
+ALIAS = b"// Compatibility alias: the Foundry and standalone read one exact source module.\nexport {pcb64D} from '../../../simulations/foundry/cleanroom-64d-pcb-artwork.js';\n"
 COMMIT = "4bb0c3a7a4114be53866ccf2aaddf6b134ccc897"
 REPO = "https://github.com/sotmasman/Silicon-microprobes"
 PCB_SHA = "1c84020f2a96d9f899408ec499ba0124fa1215fe980ef4a6ef41212a6c4cd33f"
@@ -133,8 +135,9 @@ def overlap_edges(poly, box):
 
 
 def drill_source(raw, board):
-    sizes, holes = {}, []
+    sizes, holes, ordinals = {}, [], {}
     tool = None
+    coordinate_ordinal=0
     for line in raw.decode("ascii").splitlines():
         if line in ("M48", "INCH,LZ", "%", "G05", "M30", ""):
             continue
@@ -156,10 +159,12 @@ def drill_source(raw, board):
             require(len(n) <= 6, "Unsupported Excellon coordinate")
             return (-1 if s.startswith("-") else 1) * int(n.ljust(6, "0")) * 2540
         p = tuple(coord(v) for v in match.groups())
+        coordinate_ordinal+=1
         if in_box(p, board):
             holes.append((tool, p))
+            ordinals[(tool,p)]=coordinate_ordinal
     require(sizes == {1:152400, 2:203200}, "Unexpected source drill tools")
-    return sizes, holes
+    return sizes, holes, ordinals
 
 
 def source_mapping(z):
@@ -214,16 +219,17 @@ def generate():
             return list(ap[d][1:])
         def um(s):
             return [v/1000 for v in s]
-        boundary = {}
+        boundary, layer_records = {}, {}
         def select(name):
             apertures, f, r = parse_gerber(z.read(name))
             require(apertures==ap, f"Source aperture mismatch {name}")
-            chosen_f, chosen_r = [], []
-            for d,p in f:
+            chosen_f, chosen_r, flash_ordinals = [], [], []
+            for ordinal,(d,p) in enumerate(f,1):
                 box=rectangle(p,apertures[d][1:])
                 if in_box(p,board):
                     require(in_box(box[:2],board) and in_box(box[2:],board), f"Selected flash overhangs board: {name}")
                     chosen_f.append((d,p))
+                    flash_ordinals.append(ordinal)
                 else:
                     require(not boxes_overlap(box,board), f"External flash crosses chosen board: {name}")
             for i,poly in enumerate(r):
@@ -233,6 +239,7 @@ def generate():
                     require(not boxes_overlap(bounds(poly),board), f"External region bbox crosses chosen board: {name}")
             boundary[name]={"selectedFlashes":len(chosen_f),"selectedRegions":len(chosen_r),
                             "selectedFlashOverhang":0,"externalFlashOverlap":0,"externalRegionBoundsOverlap":0}
+            layer_records[name]={"flashes":[(i,d,p) for i,(d,p) in zip(flash_ordinals,chosen_f)],"regions":chosen_r}
             return chosen_f, chosen_r
         tf, tr = select("top_copper.gbr")
         bf, br = select("bottom_copper.gbr")
@@ -263,7 +270,7 @@ def generate():
         rects=[rectangle(p,size(17)) for p in fingers]
         mask_margins=[min(r[0] for r in rects)-mask[0],mask[2]-max(r[2] for r in rects),
                       min(r[1] for r in rects)-mask[1],mask[3]-max(r[3] for r in rects)]
-        dsize, holes = drill_source(z.read("drill.drl"),board)
+        dsize, holes, drill_ordinals = drill_source(z.read("drill.drl"),board)
         via_holes = [p for k,p in holes if k==1]
         require(len(via_holes)==64 and len([p for k,p in holes if k==2])==1, "Unexpected drill count")
         def side_rows(ps):
@@ -298,6 +305,55 @@ def generate():
                             "viaCenterUm":local(v),"drillCenterUm":local(h),
                             "drillOffsetUm":round((((h[0]-v[0])**2+(h[1]-v[1])**2)**.5)/1000,9)})
         require(all(len(s)==64 for s in (used_tr,used_t,used_v,used_h)),"Incomplete topology coverage")
+        # Represent all authored selected layer records, including the other
+        # copper flashes and broad bottom regions, and every source mask
+        # opening. Source drills cut the FR4 and the specific copper flashes;
+        # neither the mask file nor a drill establishes fabricated plating.
+        drills=[{"id":f"T{k:02}@{drill_ordinals[(k,p)]}","tool":f"T{k:02}","sourceCoordinateOrdinal":drill_ordinals[(k,p)],
+                 "centerUm":local(p),"diameterUm":dsize[k]/1000,"sourcePanelCenterMm":[v/1_000_000 for v in p]}
+                for k,p in sorted(holes,key=lambda kp:drill_ordinals[kp])]
+        require(len(drills)==65 and len({d["id"] for d in drills})==65,"Unexpected drill record identity")
+        drill_id={(k,p):f"T{k:02}@{drill_ordinals[(k,p)]}" for k,p in holes}
+        layers={}
+        for name,records in layer_records.items():
+            mask_layer="solder_mask" in name
+            flashes_data=[]
+            for ordinal,d,p in records["flashes"]:
+                shape,w,h=ap[d]
+                require(shape=="R","Selected source flash is not rectangular")
+                flash_box=rectangle(p,(w,h))
+                cuts=[]
+                for k,drill_center in holes:
+                    drill_box=rectangle(drill_center,(dsize[k],dsize[k]))
+                    if not boxes_overlap(flash_box,drill_box):
+                        continue
+                    # This source has only fully contained hole footprints in
+                    # its copper flashes/openings--never clip an unknown edge.
+                    require(in_box(drill_box[:2],flash_box) and in_box(drill_box[2:],flash_box),
+                            f"Partial drill/flash intersection: {name} D{d}")
+                    cuts.append(drill_id[(k,drill_center)])
+                item={"sourceFlashOrdinal":ordinal,"apertureId":f"D{d}","centerUm":local(p),
+                      "sourcePanelCenterMm":[v/1_000_000 for v in p],
+                      ("sourceDrillsWithinOpening" if mask_layer else "drillCutIds"):cuts}
+                flashes_data.append(item)
+            regions_data=[]
+            for ordinal,polygon in records["regions"]:
+                require(all(not overlap_edges(polygon,rectangle(p,(dsize[k],dsize[k]))) for k,p in holes),
+                        f"Source drill crosses filled region: {name}")
+                regions_data.append({"sourceRegion":ordinal,"polygonUm":[local(p) for p in polygon],"drillCutIds":[]})
+            if mask_layer:
+                opens=[rectangle(p,size(d)) for _,d,p in records["flashes"]]
+                require(not any(boxes_overlap(a,b) for i,a in enumerate(opens) for b in opens[i+1:]),
+                        f"Overlapping source negative mask openings: {name}")
+            layers[name]={"face":"top" if name.startswith("top") else "bottom",
+                          "polarity":"negative openings" if mask_layer else "positive copper artwork",
+                          "flashes":flashes_data,"regions":regions_data,
+                          **({"openingOverlap":False,"physicalMaskThicknessUm":None,"viaTentingKnown":False} if mask_layer
+                             else {"actualCopperFinishHeightUm":None,"electricalIsolationMeasured":False})}
+        for name,d in (("top_copper.gbr","D16"),("bottom_copper.gbr","D14")):
+            cuts=[(f["apertureId"],cut) for f in layers[name]["flashes"] for cut in f["drillCutIds"]]
+            require(len(cuts)==65 and sum(a=="D12" and cut.startswith("T01@") for a,cut in cuts)==64 and
+                    sum(a==d and cut.startswith("T02@") for a,cut in cuts)==1,"Unexpected copper drill cut set")
         source = {"repository":REPO,"commit":COMMIT,
                   "pcbArchive":REPO+"/blob/"+COMMIT+"/Gerber%2064ch%20PCB.zip",
                   "pcbSha256":PCB_SHA,"pcbGitBlob":PCB_BLOB,
@@ -314,6 +370,9 @@ def generate():
                 "outlineUm":[local(p) for p in outlines[0]],
                 "boardSizeUm":um([width,height]),
                 "chosenBoardBoundaryWitness":boundary,
+                "sourceGeometry":{"coverage":"all selected nominal four-layer artwork and source drill records for first board; no fabricated metrology",
+                                  "apertures":{f"D{d}":{"shape":"rectangle" if t=="R" else "circle","sizeUm":um([w,h])} for d,(t,w,h) in sorted(ap.items())},
+                                  "layers":layers,"drills":drills},
                 "fingerAperture":{"id":"D17","sizeUm":um(size(17))},
                 "maskOpening":{"id":"D18","polarity":"negative soldermask; filled area exposed", "centerUm":local(masks[0]),"sizeUm":um(size(18)),
                                "allFingerEdgeMarginsUm":{"left":mask_margins[0]/1000,"right":mask_margins[1]/1000,"bottom":mask_margins[2]/1000,"top":mask_margins[3]/1000},
@@ -338,8 +397,10 @@ def main():
     generated=generate()
     if args.write:
         OUTPUT.write_bytes(generated.encode("utf-8"))
+        STATION_ALIAS.write_bytes(ALIAS)
     else:
         require(OUTPUT.read_bytes()==generated.encode("utf-8"),"Generated source geometry does not match exact archives")
+        require(STATION_ALIAS.read_bytes()==ALIAS,"Station must re-export the single common source")
     print("64D PCB: exact donor archives and CRCs; 64 unique fingers, traces, terminal rows, via lands and drills; unqualified nominal design.")
 if __name__=="__main__":
     main()

@@ -11,7 +11,8 @@ const stems=[
   'probe-gaps','probe-register','probe-solids','probe-specimen','probe-drawer','probe-adapter',
   'physics','physics-64d','physics-ac','physics-display','physics-films','physics-hardware',
   'physics-peripheral','physics-silicon','physics-worker',
-  'cleanroom-64d-artwork','cleanroom-data','cleanroom-device-profiles-3d','cleanroom-flex',
+  'cleanroom-64d-artwork','cleanroom-64d-pcb-artwork','cleanroom-64d-pcb-plan','cleanroom-64d-pcb-mesh',
+  'cleanroom-data','cleanroom-device-profiles-3d','cleanroom-flex',
   'cleanroom-models','cleanroom-peripheral','cleanroom-retinal-3d','cleanroom-retinal',
   'cleanroom-silicon','cleanroom-utah-3d'
 ];
