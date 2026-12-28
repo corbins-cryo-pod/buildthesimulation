@@ -92,6 +92,7 @@ export function createBalancedRenderProvenance(renderer,scene,root,{limit=6,cloc
       startMs:clock(),before:counts(),observed:[],unattributed:[],observerErrors:[],completed:false};
     frames.push(frame);
     if(meta.environment)frame.shadowEnvironment={...meta.environment};
+    if(meta.staticLayerCull)frame.staticLayerCull=meta.staticLayerCull;
     const direct=renderer.renderBufferDirect,info=renderer.info,update=info.update,stack=[];
     const note=(where,error)=>{const item={where,message:String(error)};frame.observerErrors.push(item);report.observerErrors.push(item);};
     if(meta.readShadow)try{frame.shadowBefore=meta.readShadow();}catch(e){note('shadow state before',e);}

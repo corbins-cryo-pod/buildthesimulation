@@ -97,7 +97,9 @@ const reflectionGLSL = `
 #endif
 `;
 
-export function createPalaceProbes() {
+const staticProbeHooks=new WeakMap();
+export function staticProbeHookReceipt(material){return staticProbeHooks.get(material)??null;}
+export function createPalaceProbes(captureStaticHooks=false) {
   const uniforms = probeUniforms();
   const {palaceProbeMap:map, palaceProbeLevel:level, palaceProbeEnergy:energy} = uniforms;
   // Apply radiometric weights here, once. The hall fallback already contains
@@ -141,6 +143,9 @@ export function createPalaceProbes() {
     if (surface.transparent || surface.isMeshPhysicalMaterial || surface.envMap ||
         surface.roughness >= .76 || surface.metalness < .1 ||
         Object.values(surface).filter(value => value?.isTexture).length > 5) return;
+    const capture=typeof captureStaticHooks==='function'&&captureStaticHooks(surface);
+    const beforeKey=capture?surface.customProgramCacheKey:null;
+    const beforeData=capture&&Object.hasOwn(Object.getOwnPropertyDescriptor(surface,'onBeforeCompile')??{},'value')&&Object.hasOwn(Object.getOwnPropertyDescriptor(surface,'customProgramCacheKey')??{},'value');
     const previous = surface.onBeforeCompile, key = surface.customProgramCacheKey();
     surface.customProgramCacheKey = () => key + '|palace-probes-v2';
     surface.onBeforeCompile = function(shader, renderer) {
@@ -150,6 +155,7 @@ export function createPalaceProbes() {
         .replace('#include <lights_fragment_maps>',
         '#include <lights_fragment_maps>\n' + reflectionGLSL);
     };
+    if(capture)staticProbeHooks.set(surface,Object.freeze({beforeData,beforeCompile:previous,beforeKey,afterCompile:surface.onBeforeCompile,afterKey:surface.customProgramCacheKey}));
   }
   function dispose() {
     abort.abort();

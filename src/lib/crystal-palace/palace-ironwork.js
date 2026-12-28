@@ -2,9 +2,9 @@ import { createPalaceFinishes } from './palace-finishes.js';
 
 // Native window bays use vertex colours to model the cast mouldings. Tint the
 // shared material so the relief and shading agree across both detail tiers.
-export function createIronworkFinish(architecture) {
+export function createIronworkFinish(architecture,captureStaticHooks=false) {
   const surfaces = new Map();
-  const finishes = createPalaceFinishes();
+  const finishes = createPalaceFinishes(captureStaticHooks);
   architecture.traverse(mesh => {
     if (!mesh.isMesh) return;
     const material = mesh.material;

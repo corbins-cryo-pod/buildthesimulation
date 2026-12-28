@@ -98,6 +98,31 @@ def shadow_schedule(record):
     return {'scope':shadow.get('scope'),'droppedEvents':shadow.get('droppedEvents'),'totalEvents':len(events),
             'frames':rows,'depthEquivalenceProven':False}
 
+LAYER_IDS={'mesh_29':64434,'mesh_15':48999,'mesh_22':44214,'mesh_9':43683}
+LAYER_MATERIALS={'mesh_29':'Near / Gallery / Metal','mesh_15':'Near / Upper / Joinery','mesh_22':'Near / Shoulder / Joinery','mesh_9':'Near / Window / Joinery'}
+LAYER_ASSET='1b359c7ec811244d21f7d6726d061fbba8108d0ef1543f5fbcfc180e8afd5701'
+def layer_observations(record):
+    rows=[]
+    for f in record.get('frames',[]):
+        q=f.get('staticLayerCull') or {}
+        layers=q.get('layers')
+        layers=layers if isinstance(layers,list) and all(isinstance(l,dict) for l in layers) else []
+        checks=[]
+        for l in layers:
+            name=l.get('mesh');shared=l.get('shared');chosen=l.get('chosen')
+            ordered=isinstance(shared,list) and isinstance(chosen,list) and all(type(i) is int and 0<=i<(32 if name=='mesh_9' else 36) for i in shared+chosen)
+            ordered=ordered and shared==sorted(set(shared)) and chosen==sorted(set(chosen)) and set(chosen)<=set(shared)
+            observed=[d for d in f.get('observed',[]) if d.get('pass')=='palace-canvas-color' and d.get('mesh',{}).get('name')==name and d.get('category')=='source-palace']
+            count=l.get('chosenCount');actual_ok=type(count) is int and (not observed if count==0 else len(observed)==1 and observed[0].get('material',{}).get('name')==LAYER_MATERIALS.get(name) and type(observed[0]['actual']['instances']) is int and observed[0]['actual']['instances']==count and type(observed[0]['actual']['count']) is int and observed[0]['actual']['count']==LAYER_IDS.get(name))
+            exact=(name in LAYER_IDS and ordered and type(l.get('sharedCount')) is int and l['sharedCount']==len(shared)
+                and type(count) is int and count==len(chosen) and l.get('indices')==LAYER_IDS[name] and l.get('eligible') is True
+                and l.get('prefixVerified') is True and l.get('reason')=='exact-indexed-bounds' and l.get('material')==LAYER_MATERIALS[name] and actual_ok)
+            checks.append({'layer':l,'actualDraws':[d['actual'] for d in observed],'verified':exact})
+        verified=q.get('active') is True and q.get('failure') is None and q.get('detached') is False and q.get('assetVerified') is True and q.get('assetSha256')==LAYER_ASSET and len(layers)==4 and {l.get('mesh') for l in layers}==set(LAYER_IDS) and all(x['verified'] for x in checks)
+        rows.append({'ordinal':f.get('ordinal'),'assetVerified':q.get('assetVerified'),'assetSha256':q.get('assetSha256'),'verified':verified,'layers':checks,
+            'geometryOnlySavedTriangles':sum((l['sharedCount']-l['chosenCount'])*LAYER_IDS[l['mesh']]/3 for l in layers) if verified else None})
+    return {'scope':'Actual submitted source layer instances versus exact geometric shared plan; guardMs is CPU select check before renderer submission; RAF-to-submit includes other updates and CPU submit includes observation, no timing, visibility or context-loss improvement claim.','frames':rows}
+
 def visible_healthy(f):
     return (f.get('completed') is True and f.get('contextLost') is False
         and f.get('loaderHiddenBefore') is True and f.get('documentHiddenBefore') is False
@@ -136,7 +161,7 @@ def main():
               'liveProgression':True,'publicAnchorMs':PUBLIC_ANCHOR_MS,'publicAnchorHour':PUBLIC_ANCHOR_HOUR}}
     chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
     assert chrome and os.environ.get('BTS_HEADFUL')=='1'
-    url=origin+'/simulations/crystal-palace/?balancedRenderQA=1'
+    url=origin+'/simulations/crystal-palace/?balancedRenderQA=1&balancedLayerCullQA=1'
     def save():(out/'result.json').write_text(json.dumps(result,indent=2))
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -185,6 +210,7 @@ def main():
             result['firstReadySubmission']=result['frames'][0] if frames else None
             result['shadowSchedule']=shadow_schedule(record)
             result['clockObservations']=clock_observations(record,result.get('lastState'))
+            result['layerObservations']=layer_observations(record)
             result['overlayEligibleFrameOrdinals']=[f['ordinal'] for f in frames[1:] if visible_healthy(f)]
             result['boundsObservationScope']='Per-frame eligibility is loader-hidden/attached/document-visible; actual geometric canvas intersection sampled in browser before/after single viewport screenshot, not claimed per-frame pixel visibility.'
             save()
@@ -195,6 +221,11 @@ def main():
             assert all(isinstance(f['before'],dict) and isinstance(f['after'],dict) and isinstance(f['environment'],dict)
                 and f['draws']==f['witnessedDraws'] for f in shadow['frames'])
             assert any(f['scheduleRequests'] for f in shadow['frames'])
+            assert all(f['verified'] for f in result['layerObservations']['frames'])
+            completion=record.get('staticLayerCompletion',{})
+            assert completion.get('detached') is True and completion.get('active') is False and completion.get('restoredShared') is True and completion.get('failure') is None
+            restorations=completion.get('restorations',[])
+            assert len(restorations)==4 and {r.get('mesh') for r in restorations}==set(LAYER_IDS) and all(r.get('restored') is True and r.get('actualCount')==len(r.get('shared',[])) for r in restorations)
             assert all(f['completed'] and f['contextLost'] is False and f['profile']=='balanced' and f['lightingLoaded'] is True and set(f['assets'])=={'palace','machines','forest'} and f['observed'] for f in frames)
             assert all(f['cameraWorld']==frames[0]['cameraWorld'] and f['cameraProjection']==frames[0]['cameraProjection'] for f in frames),'Camera moved: do not compare frame costs'
             assert all(positive_canvas(f,counts) for f,counts in zip(frames,result['frames'])),'No positive actual canvas color or final counters'
@@ -228,6 +259,7 @@ def main():
                 if result['record']:
                     result['shadowSchedule']=shadow_schedule(result['record'])
                     result['clockObservations']=clock_observations(result['record'],result.get('lastState'))
+                    result['layerObservations']=layer_observations(result['record'])
             except Exception as e:result['diagnosticError']=str(e)
             raise
         finally:

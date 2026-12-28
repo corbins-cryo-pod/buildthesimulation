@@ -24,6 +24,7 @@ import { createAtriumDoors } from './atrium-doors.js';
 import {createIronworkFinish} from './palace-ironwork.js';
 import {finishOuterBalcony} from './palace-balcony.js';
 import { createArchitectureDetail } from './palace-architecture-detail.js';
+import {createStaticLayerEvidence} from './palace-static-layer-qa.js';
 import { applyBenchContacts, applyFloorLighting, createLayoutFloorLighting } from './floor-lighting.js';
 import { loadPalaceParquet, applyPalaceParquet } from './palace-parquet.js';
 import { createPalaceInroomReference } from './palace-inroom-reference.js';
@@ -263,6 +264,21 @@ export default function initPalaceVR(root) {
   const renderProvenance=firstParams.get('balancedRenderQA')==='1'&&
     !['route','graphics','benchmark','location','experiment','construction','review','anatomy'].some(k=>firstParams.has(k))
     ?createBalancedRenderProvenance(renderer,scene,root):null;
+  const staticLayerEvidence=renderProvenance&&firstParams.size===2&&firstParams.get('balancedRenderQA')==='1'&&firstParams.get('balancedLayerCullQA')==='1'
+    ?createStaticLayerEvidence():null;
+  function stopStaticLayerQA(){
+    if(!staticLayerEvidence?.failed())return false;
+    renderProvenance.report.staticLayerCompletion=staticLayerEvidence.frame();
+    stage.inert=true;
+    announce('Static layer QA stopped: original architecture owner could not be safely restored. Reload the page.');
+    renderer.setAnimationLoop(null);
+    return true;
+  }
+  function detachStaticLayerQA(){
+    if(!staticLayerEvidence?.isActive())return;
+    updateArchitecture?.releaseStaticLayers?.();
+    renderProvenance.report.staticLayerCompletion=staticLayerEvidence.frame();
+  }
   const referencePanel = createPalaceInroomReference({scene,announce,
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
@@ -279,7 +295,7 @@ export default function initPalaceVR(root) {
     resetInput();
     return true;
   }
-  const lamps = createPalaceLamps(scene);
+  const lamps = createPalaceLamps(scene,staticLayerEvidence?.captureStaticHooks);
   const daylight = createPalaceDaylight({scene, renderer, detailed:true, probes:lamps.probeUniforms,shadowEvidence:renderProvenance?.noteShadow});
   const chairs=createRollingChairs(scene), ambience=createPalaceAmbience();
   const storm = createPalaceStorm({scene, detailed:true});
@@ -1755,7 +1771,11 @@ export default function initPalaceVR(root) {
       projector.update(hologram.projecting,hologram.selected);
       if (updateAtriumDoors?.(eyePosition, dt)) daylight.invalidateShadows('atrium-door-motion');
       const viewCamera = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-      updateArchitecture?.(eyePosition, viewCamera);
+      if(staticLayerEvidence?.isActive()&&(renderProvenance.done()||renderer.xr.isPresenting||performanceMode!=='balanced'))detachStaticLayerQA();
+      if(stopStaticLayerQA())return;
+      if(updateArchitecture?.(eyePosition,viewCamera,false)===false){
+        if(stopStaticLayerQA())return;
+      }
       updatePlants?.(viewCamera);
       const operating=!construction?.active && targetMenu.value==='parts';
       workingDetail?.update(time,eyePosition,operating,renderer.xr.isPresenting||performanceMode==='fast',allDeviceDetail[detailContext()]);
@@ -1822,14 +1842,23 @@ export default function initPalaceVR(root) {
     // progressing without submitting hidden frames to the headset or GPU.
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if(!palaceGraphicsAvailable())return;
+    // Explicit evidence path only: all ordinary camera/projection/route
+    // updates above have completed. Never carry the earlier selection into
+    // the actual submission when a later update changed the view.
+    if(staticLayerEvidence?.isActive()){
+      if(housingView||cinematic||renderer.xr.isPresenting||performanceMode!=='balanced')detachStaticLayerQA();
+      else if(updateArchitecture?.(eyePosition,camera,true)===false){if(stopStaticLayerQA())return;}
+      if(stopStaticLayerQA())return;
+    }
     if (benchmark) renderer.info.reset();
     if(renderProvenance&&!renderProvenance.done()&&!renderer.xr.isPresenting&&performanceMode==='balanced'){
       renderProvenance.capture(renderPalace,{time,profile:performanceMode,assets:loaded,lightingLoaded:!!reflectionMap,
-        readShadow:daylight.shadowState,environment:{hour,targetHour,clouds,targetClouds,clock:worldEnvironment?.clock??null,elapsed},
+        staticLayerCull:staticLayerEvidence?.frame(),readShadow:daylight.shadowState,environment:{hour,targetHour,clouds,targetClouds,clock:worldEnvironment?.clock??null,elapsed},
         nearbyDetail:workingDetail?.visibleCount??0,viewport:[innerWidth,innerHeight],drawingBuffer:[canvas.width,canvas.height],
         dpr:renderer.getPixelRatio(),camera,loaderHiddenBefore:loadingScreen.hidden,documentHiddenBefore:document.hidden,canvasConnectedBefore:canvas.isConnected});
     }else renderPalace();
-    if(!palaceGraphicsAvailable())return;
+    if(staticLayerEvidence?.isActive()&&renderProvenance.done())detachStaticLayerQA();
+    if(stopStaticLayerQA()||!palaceGraphicsAvailable())return;
     if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
       nextWedgeRenderQA=time+1000;
       // Actual post-render observations, not an estimated GPU byte count.
@@ -1870,13 +1899,15 @@ export default function initPalaceVR(root) {
   }
   const configured=root.dataset.models ? JSON.parse(root.dataset.models) : {};
   async function fetchModel(id) {
-    if(loaded.has(id)||closed||graphicsInterrupted)return;
+    if(loaded.has(id)||closed||graphicsInterrupted||stopStaticLayerQA())return;
     const url=new URL(configured[id]||modelFiles[id],base);
     const response=await fetch(url,{signal:abort.signal});
     if(!response.ok)throw new Error('HTTP '+response.status+' fetching '+id);
     if(closed||graphicsInterrupted)return;
     const canopyImage = id === 'forest' ? loadCanopyAtlas(renderer,abort.signal) : null;
     const bytes=await response.arrayBuffer();
+    if(closed||graphicsInterrupted)return;
+    if(id==='palace'&&staticLayerEvidence)await staticLayerEvidence.verifyAsset(bytes);
     if(closed||graphicsInterrupted)return;
     const gltf=await loader.parseAsync(bytes,new URL('.',url).href);
     if(closed||graphicsInterrupted){disposeModel(gltf.scene);return;}
@@ -1889,7 +1920,7 @@ export default function initPalaceVR(root) {
       if(closed||graphicsInterrupted){parquetTexture?.dispose();disposeModel(gltf.scene);return;}
       updateAtriumDoors = createAtriumDoors(gltf.scene);
       finishOuterBalcony(gltf.scene,roomLayout.balconyY);
-      setIronworkFinish = createIronworkFinish(gltf.scene);
+      setIronworkFinish = createIronworkFinish(gltf.scene,staticLayerEvidence?.captureStaticHooks);
       setIronworkFinish(settings.finish);
     }
     if (id === 'machines') hideLegacyBenchMeshes(gltf.scene);
@@ -1905,11 +1936,13 @@ export default function initPalaceVR(root) {
         targets.visitMoved((id,bounds,delta)=>floorShadows.update(id,bounds,delta,'restore'));
       }
       if(parquetTexture)applyPalaceParquet(gltf.scene,parquetTexture,roomLayout.groundY??0,roomLayout.balconyY);
-      updateArchitecture=createArchitectureDetail(gltf.scene);
+      updateArchitecture=createArchitectureDetail(gltf.scene,staticLayerEvidence);
+      if(stopStaticLayerQA())return;
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
     renderProvenance?.register(gltf.scene,'source-'+id);
     scene.add(gltf.scene);
+    if(id==='palace'&&staticLayerEvidence){scene.updateMatrixWorld(true);updateArchitecture.sealStaticLayers?.();}
     if (id === 'forest') {
       // The embedded image remains usable while the headset or desktop
       // atlas arrives. Its alpha silhouette also feeds the cached shadow.
@@ -2075,7 +2108,7 @@ export default function initPalaceVR(root) {
             daylight.invalidateShadows('construction-active');syncButtons();
           }});
       }
-      await fetchModel('palace'); if(closed||graphicsInterrupted)return;
+      await fetchModel('palace'); if(closed||graphicsInterrupted||stopStaticLayerQA())return;
       if(!placeMenu.options.length){
         destinations.push(...nav.landmarks);
         function addGroup(label, points) {
@@ -2111,7 +2144,7 @@ export default function initPalaceVR(root) {
       announce(startup.direct?'Loading the probe station and instruments…':startup.fastBond?
         'Fast route: loading the actual laboratory and instruments; garden and reflections deferred…':'Loading the laboratory and forest…');
       const missing = await startup.initial();
-      if(closed||graphicsInterrupted)return;
+      if(closed||graphicsInterrupted||stopStaticLayerQA())return;
       if(loaded.has('machines')&&!placeMenu.querySelector('optgroup[label="Instrument register"]')) {
         const group=document.createElement('optgroup');group.label='Instrument register';
         for(const point of instruments.catalog()){

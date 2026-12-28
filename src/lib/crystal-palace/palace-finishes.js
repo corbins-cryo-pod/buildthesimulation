@@ -105,7 +105,9 @@ const relief = `
   normal = normalize(normal + finishGradient * sign(finishDet) / max(abs(finishDet), 1e-12));`;
 
 let shared;
-export function createPalaceFinishes() {
+const staticFinishHooks=new WeakMap();
+export function staticFinishHookReceipt(material){return staticFinishHooks.get(material)??null;}
+export function createPalaceFinishes(captureStaticHooks=false) {
   const pool = shared ??= {users:0, cast:makeTile(false), satin:makeTile(true)};
   pool.users++;
   const treated = new WeakSet();
@@ -115,6 +117,9 @@ export function createPalaceFinishes() {
     treated.add(material);
     const texture = kind === 'steel' || kind === 'brass' ? pool.satin : pool.cast;
     const floor = kind === 'resin';
+    const capture=typeof captureStaticHooks==='function'&&captureStaticHooks(material);
+    const beforeKey=capture?material.customProgramCacheKey:null;
+    const beforeStock=capture&&!Object.hasOwn(material,'onBeforeCompile')&&!Object.hasOwn(material,'customProgramCacheKey');
     const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
     material.customProgramCacheKey = () => key + (floor ? '|palace-resin' : '|palace-metal');
     material.onBeforeCompile = function(shader, renderer) {
@@ -142,6 +147,7 @@ export function createPalaceFinishes() {
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
           reflectedLight.indirectDiffuse *= 1.0 - finishWeight * finishCavity * 0.48;`);
     };
+    if(capture)staticFinishHooks.set(material,Object.freeze({beforeStock,beforeCompile:compile,beforeKey,afterCompile:material.onBeforeCompile,afterKey:material.customProgramCacheKey,kind}));
     material.needsUpdate = true;
   }
   function dispose() {

@@ -155,7 +155,9 @@ if (palaceLampLevel > 0.001 || palaceBenchLevel > 0.001) {
 }
 `;
 
-export function createPalaceLamps(scene) {
+const staticLampHooks=new WeakMap();
+export function staticLampHookReceipt(material){return staticLampHooks.get(material)??null;}
+export function createPalaceLamps(scene,captureStaticHooks=false) {
   const group=new Group();
   group.name='Palace interior lighting';
   const material={
@@ -191,7 +193,7 @@ export function createPalaceLamps(scene) {
   }
   const volumes=lightFields(sources);
   const bounce=createPalaceIrradiance();
-  const probes=createPalaceProbes();
+  const probes=createPalaceProbes(captureStaticHooks);
   const bench=createBenchField(),benchTexture=new Data3DTexture(bench.bytes,BENCH_FIELD.nx,BENCH_FIELD.ny,BENCH_FIELD.nz);
   benchTexture.format=RGBAFormat;benchTexture.minFilter=benchTexture.magFilter=LinearFilter;benchTexture.needsUpdate=true;
   const level={value:0}, benchLevel={value:1}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)}, benchColour={value:new Color(0xffe7c2)};
@@ -207,6 +209,9 @@ export function createPalaceLamps(scene) {
           serviceDiffusers.add(surface);
           surface.emissiveIntensity = level.value * 2.4;
         }
+        const capture=typeof captureStaticHooks==='function'&&captureStaticHooks(surface);
+        const beforeKey=capture?surface.customProgramCacheKey:null;
+        const beforeData=capture&&Object.hasOwn(Object.getOwnPropertyDescriptor(surface,'onBeforeCompile')??{},'value')&&Object.hasOwn(Object.getOwnPropertyDescriptor(surface,'customProgramCacheKey')??{},'value');
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
         surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v3';
         surface.onBeforeCompile=function(shader,renderer) {
@@ -224,6 +229,7 @@ export function createPalaceLamps(scene) {
             vPalaceLampPosition=(modelMatrix*lampPosition).xyz;`);
           shader.fragmentShader=fieldGLSL+'\n'+shader.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+lightGLSL);
         };
+        if(capture)staticLampHooks.set(surface,Object.freeze({beforeData,beforeCompile:previous,beforeKey,afterCompile:surface.onBeforeCompile,afterKey:surface.customProgramCacheKey}));
         probes.prepare(surface);
         surface.needsUpdate=true;
       }
