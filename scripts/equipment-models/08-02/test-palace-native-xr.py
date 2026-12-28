@@ -5,6 +5,7 @@ or successful XR event is injected: only emulator controller trigger states.
 """
 import argparse, json, os, time, shutil
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser()
 p.add_argument('--base',default='http://127.0.0.1:4321')
@@ -13,6 +14,59 @@ args=p.parse_args()
 out=Path(args.artifacts);out.mkdir(parents=True,exist_ok=True)
 key='bts.instrument.08-02.session.v2'
 url=args.base.rstrip('/')+'/simulations/crystal-palace/?route=bond&stop=4&graphics=fast&wedgeQA=1&wedgeXRQA=1'
+# This isolated test builds a static dist served only on loopback; the real
+# Cloudflare functions/api/palace/[action].js is not served by http.server.
+# Match the application's unauthenticated, empty-world visitor contract
+# (world-session.js and crystal-palace-world.test.mjs), NOT the live lab.
+# Never route a production origin, authenticate, save, or fake a PUT success.
+origin=args.base.rstrip('/')
+parsed=urlsplit(origin)
+assert parsed.scheme=='http' and parsed.hostname in ('127.0.0.1','localhost','::1') and not (parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment),origin
+world_url=origin+'/api/palace/world'
+peer_url=origin+'/__iwer_08_02_lock_peer__.html'
+fixture={'scope':'Loopback-only static-build fixture: empty anonymous visitor GET and inert same-origin lock peer; no live backend or owner behavior',
+         'handled':[],'apiRequests':[],'responses':[],'visitorStartup':None,'visitorFinal':None,'peer':None}
+def serve_fixture(route,kind):
+    request=route.request
+    headers=request.all_headers()
+    expected=world_url if kind=='visitor-world' else peer_url
+    row={'kind':kind,'url':request.url,'method':request.method,'hasCookie':bool(headers.get('cookie')),
+         'hasAuthorization':bool(headers.get('authorization')),'fulfilled':False}
+    fixture['handled'].append(row)
+    response_headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+    if request.url!=expected or request.method!='GET' or row['hasCookie'] or row['hasAuthorization']:
+        # A non-GET or authenticated attempt invalidates this test even if
+        # the app handles the refusal. The endpoint never accepts writes.
+        row['status']=405 if request.method!='GET' else 403
+        response_headers['Content-Type']='application/json'
+        body=json.dumps({'error':'Anonymous GET-only test fixture'})
+    elif kind=='visitor-world':
+        row['status']=200
+        row['body']={'role':'visitor','revision':0,'world':None,'savedAt':None,'serverTime':int(time.time()*1000)}
+        response_headers['Content-Type']='application/json'
+        body=json.dumps(row['body'])
+    else:
+        row['status']=200
+        response_headers['Content-Type']='text/html; charset=utf-8'
+        body='<!doctype html><html><head><title>Inert lock peer</title><link rel="icon" href="data:,"></head><body>Inert same-origin lock peer</body></html>'
+    route.fulfill(status=row['status'],headers=response_headers,body=body)
+    row['fulfilled']=True
+def observe_request(request):
+    if urlsplit(request.url).path.startswith('/api/palace/'):
+        fixture['apiRequests'].append({'url':request.url,'method':request.method})
+def observe_response(response):
+    if response.url in (world_url,peer_url):
+        fixture['responses'].append({'url':response.url,'method':response.request.method,'status':response.status})
+def visitor_ui(page):
+    return page.evaluate("""()=>({status:document.querySelector('[data-world-status]').textContent,
+      signInHidden:document.querySelector('[data-lab-signin]').hidden,
+      signOutHidden:document.querySelector('[data-signout]').hidden,
+      retryHidden:document.querySelector('[data-world-retry]').hidden,
+      useDraftHidden:document.querySelector('[data-use-draft]').hidden,
+      useSharedHidden:document.querySelector('[data-use-shared]').hidden,
+      ownerDraftKeys:Object.keys(localStorage).filter(k=>k.startsWith('palace.owner-draft.v1.'))})""")
+visitor_expected={'status':'Guest visit · Your changes stay in this visit.','signInHidden':False,'signOutHidden':True,
+                  'retryHidden':True,'useDraftHidden':True,'useSharedHidden':True,'ownerDraftKeys':[]}
 code=Path(os.environ['IWER_BUNDLE']).read_text()+r''';
 globalThis.questEmu=new IWER.XRDevice(IWER.metaQuest3);
 questEmu.installRuntime({forceInstall:true});
@@ -115,18 +169,25 @@ with sync_playwright() as pw:
     assert chrome
     b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
     context=b.new_context(viewport={'width':1100,'height':800})
+    # Exact URLs, and only this disposable browser context. All other
+    # resources use the actual built static server; no app code is replaced.
+    context.on('request',observe_request);context.on('response',observe_response)
+    context.route(world_url,lambda route:serve_fixture(route,'visitor-world'))
+    context.route(peer_url,lambda route:serve_fixture(route,'inert-peer'))
     page=context.new_page();page.set_default_timeout(180000);errors=[];error_details=[];console_errors=[];phase='startup'
-    def page_error(e):
+    def page_error(e,source='primary'):
         errors.append(str(e))
-        error_details.append({'message':str(e),'stack':getattr(e,'stack',None),'monotonicS':time.monotonic(),'lastHarnessPhase':phase})
-    def console_error(message):
+        error_details.append({'message':str(e),'stack':getattr(e,'stack',None),'monotonicS':time.monotonic(),'lastHarnessPhase':phase,'page':source})
+    def console_error(message,source='primary'):
         if message.type=='error':
-            console_errors.append({'message':message.text,'location':message.location,'monotonicS':time.monotonic(),'lastHarnessPhase':phase})
+            console_errors.append({'message':message.text,'location':message.location,'monotonicS':time.monotonic(),'lastHarnessPhase':phase,'page':source})
     page.on('console',console_error)
     page.on('pageerror',page_error);page.add_init_script(script=code)
     try:
         page.goto(url,wait_until='domcontentloaded')
         wait(page,lambda q:q.get('ready') and q.get('custody',{}).get('mode')=='coupon' and not q['pose']['readonly'],False)
+        fixture['visitorStartup']=visitor_ui(page)
+        assert fixture['visitorStartup']==visitor_expected,fixture
         initial=page.evaluate("""()=>{const c=document.querySelector('.palace-stage > canvas'),gl=c?.getContext('webgl2');
           if(!c||!gl)return null;globalThis.qaRendererCanvas=c;globalThis.qaRendererContext=gl;globalThis.qaRendererParent=c.parentElement;
           globalThis.qaRendererWitnesses=[];globalThis.qaRendererEvents=[];
@@ -241,14 +302,26 @@ with sync_playwright() as pw:
         peer=context.new_page()
         try:
             assert peer.context==context and page.context==context
-            peer.goto(args.base.rstrip('/')+'/robots.txt',wait_until='domcontentloaded')
+            peer.on('pageerror',lambda e:page_error(e,'peer'))
+            peer.on('console',lambda message:console_error(message,'peer'))
+            peer_response=peer.goto(peer_url,wait_until='domcontentloaded')
+            fixture['peer']={'status':peer_response.status if peer_response else None,
+                             'origin':peer.evaluate('location.origin'),'title':peer.title()}
+            assert fixture['peer']=={'status':200,'origin':origin,'title':'Inert lock peer'},fixture
             assert peer.evaluate("k=>navigator.locks.request(k,{mode:'exclusive',ifAvailable:true},lock=>!!lock)",key) is True
             assert raw(peer)==parked
         finally:peer.close()
+        fixture['visitorFinal']=visitor_ui(page)
+        (out/'visitor-fixture.json').write_text(json.dumps(fixture,indent=2))
+        assert fixture['visitorFinal']==visitor_expected,fixture
+        assert fixture['apiRequests']==[{'url':world_url,'method':'GET'}],fixture
+        assert [(r['kind'],r['url'],r['method'],r['status'],r['fulfilled'],r['hasCookie'],r['hasAuthorization']) for r in fixture['handled']]==[
+            ('visitor-world',world_url,'GET',200,True,False,False),('inert-peer',peer_url,'GET',200,True,False,False)],fixture
+        assert fixture['responses']==[{'url':world_url,'method':'GET','status':200},{'url':peer_url,'method':'GET','status':200}],fixture
         (out/'console-errors.json').write_text(json.dumps(console_errors,indent=2))
         assert not errors,errors
         assert not console_errors,console_errors
-        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual,'loss':loss,'rendererIdentity':page.evaluate('qaRendererWitnesses'),'rendererEvents':page.evaluate('qaRendererEvents'),'successorLease':True,'iwerFrameClear':frame_clear},indent=2))
+        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual,'loss':loss,'rendererIdentity':page.evaluate('qaRendererWitnesses'),'rendererEvents':page.evaluate('qaRendererEvents'),'successorLease':True,'iwerFrameClear':frame_clear,'visitorFixture':fixture},indent=2))
         page.screenshot(path=str(out/'parked-context-loss.png'))
     finally:
         try:
@@ -256,6 +329,7 @@ with sync_playwright() as pw:
             # after healthy restoration; no app action or error is suppressed.
             frame_clear_cleanup=page.evaluate("globalThis.qaRestoreIwerLossClear?.('failure-cleanup')??null")
             (out/'iwer-frame-clear.json').write_text(json.dumps(frame_clear_cleanup,indent=2))
+            (out/'visitor-fixture.json').write_text(json.dumps(fixture,indent=2))
             (out/'console-errors.json').write_text(json.dumps(console_errors,indent=2))
             (out/'events.json').write_text(json.dumps(page.evaluate('xrEvents'),indent=2))
             (out/'errors.json').write_text(json.dumps(errors,indent=2))
