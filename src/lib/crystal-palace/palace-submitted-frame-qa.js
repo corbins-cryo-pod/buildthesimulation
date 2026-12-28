@@ -4,9 +4,10 @@
 // arguments, returns and errors. No extra draw/update or GL readback.
 import {createSubmittedFrameObserver,createIwerExternalFramebufferObservation} from './native-render-frame-observation.js';
 import {createTableCpuFrameDiagnostic} from './palace-table-cpu-frame-diagnostic.js';
+import {createRootRosterFrameDiagnostic} from './palace-root-roster-frame-diagnostic.js';
 const key='bts.instrument.08-02.session.v2';
 const scope='actual-normal-render-callback-evidence-only';
-export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false}){
+export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false,rootRosterQA=false}){
  const ids=new WeakMap(),rows=[],warmupRefusals=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
  const iwerDefaultFramebuffer=iwerQA?createIwerExternalFramebufferObservation({renderer,canvas,IWER:iwerQA.IWER,device:iwerQA.device,system:iwerQA.system}):null;
  const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera,iwerDefaultFramebuffer});
@@ -14,12 +15,21 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
  const tableFrames=[];let tableDiagnostic=null,tableIdentity=null;
  function setTableSource(tableRoot,lighting,floor){if(!tableQA||tableDiagnostic)return false;tableDiagnostic=createTableCpuFrameDiagnostic(scene,tableRoot,lighting,floor);tableIdentity={root:identify(tableRoot),lighting:identify(lighting),floor:identify(floor),scene:identify(scene)};return true;}
  const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
+ const rosterFrames=[],rosterDiagnostic=rootRosterQA?createRootRosterFrameDiagnostic(scene,identify):null;
+ const bindRootRosterSource=(kind,owner)=>rosterDiagnostic?.bind(kind,owner)??false;
  const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
  const publish=()=>{try{root.dataset.submittedFrameQa=JSON.stringify({scope,actualBrowserVerified:false,renderedSourceVerified:false,
-   completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,identities,rows,warmupRefusals,failures,contextEvents,...(tableQA?{tableFrames}:{} )});}catch{}};
+   completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,identities,rows,warmupRefusals,failures,contextEvents,...(tableQA?{tableFrames}:{} ),...(rootRosterQA?{rosterFrames}:{})});}catch{}};
  const failure=(reason,extra={})=>{disabled=true;failures.push({reason,...extra});publish();};
  const tableUnknown=reason=>({scope:'table-cpu-source-callback-diagnostic-only',tableFrameVerified:false,actualUploadVerified:false,renderedVisibilityVerified:false,completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,nominalCpuSourceCoherent:false,firstRefusal:reason});
  function tableStage(invocation,stage){if(!invocation.tableStarted||invocation.tableError)return;try{if(!tableDiagnostic.sample(invocation.token,stage))invocation.tableError='table-source-stage-refused';}catch{invocation.tableError='table-source-stage-unavailable';}}
+ function rosterStage(invocation,stage){if(!invocation.rosterStarted||invocation.rosterError)return;try{if(!rosterDiagnostic.sample(invocation.token,stage))invocation.rosterError='roster-stage-refused';}catch{invocation.rosterError='roster-stage-unavailable';}}
+ function finishRoster(invocation,contract,withReturn){
+  if(!rootRosterQA)return;
+  let diagnostic=null;
+  try{if(invocation.rosterStarted){if(withReturn)rosterStage(invocation,'return');diagnostic=rosterDiagnostic.finish(invocation.token,!invocation.rosterError&&withReturn&&contract?.ok===true&&observer.observeCurrent(contract)===contract,contract?.epoch,contract?.renderFrame);}}catch{invocation.rosterError='roster-footer-unavailable';}
+  rosterFrames.push({phase:invocation.phase,time:invocation.time,invocationSerial:invocation.token.serial,renderer:identities.renderer,scene:identities.scene,canvas:identities.canvas,context:identities.context,diagnostic,error:invocation.rosterError??null});
+ }
  function finishTable(invocation,contract,withReturn){
   if(!tableQA)return;
   let diagnostic=tableUnknown(invocation.tableError??'actual-table-source-not-bound');
@@ -57,14 +67,14 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    if(active){try{
      active.beforeCount++;active.actualCamera=args[2];active.target=args[3];
      active.beforeReason=observer.before(active.token,...args).reason;
-     tableStage(active,'before');
+     tableStage(active,'before');rosterStage(active,'before');
    }catch(e){failure('before-observer-error',{message:String(e)});}}
    return value;
  }
  function afterHook(...args){
    const value=afterOriginal.apply(this,args);
    if(active){try{active.afterCount++;active.afterReason=observer.after(active.token,...args).reason;
-     tableStage(active,'after');}
+     tableStage(active,'after');rosterStage(active,'after');}
      catch(e){failure('after-observer-error',{message:String(e)});}}
    return value;
  }
@@ -130,13 +140,14 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    const invocation={token,phase,time,beforeCount:0,afterCount:0,actualCamera:null,target:null,beforeReason:null,afterReason:null};
    active=invocation;
    if(tableQA){try{invocation.tableStarted=tableDiagnostic?.begin(token)===true;}catch{invocation.tableError='table-source-begin-unavailable';}}
+   if(rootRosterQA){try{invocation.rosterStarted=rosterDiagnostic.begin(token)===true;}catch{invocation.rosterError='roster-begin-unavailable';}}
    let value;
    try{value=renderer.render(scene,camera);}
-   catch(e){observer.abort();finishTable(invocation,null,false);failure('actual-render-threw',{phase,time,message:String(e)});throw e;}
+   catch(e){observer.abort();finishTable(invocation,null,false);finishRoster(invocation,null,false);failure('actual-render-threw',{phase,time,message:String(e)});throw e;}
    finally{active=null;}
    try{
      const contract=observer.complete(token);
-     finishTable(invocation,contract,true);
+     finishTable(invocation,contract,true);finishRoster(invocation,contract,true);
      if(!contract.ok||invocation.beforeCount!==1||invocation.afterCount!==1){
        if(coldNestedCounterRefusal(invocation,contract,meta,time))return value;
        failure('actual-callback-contract-refused',{phase,time,contract,beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,
@@ -164,5 +175,5 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    restore('onBeforeRender',beforeHook,beforeSaved);restore('onAfterRender',afterHook,afterSaved);
    observer.abort();iwerDefaultFramebuffer?.dispose();
  }
- publish();return {render,dispose,setTableSource};
+ publish();return {render,dispose,setTableSource,bindRootRosterSource};
 }

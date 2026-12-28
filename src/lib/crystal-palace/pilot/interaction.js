@@ -11,6 +11,10 @@ import {electronics,plug} from './electronics.js';
 import {patchLead} from './harness.js';
 import * as filmModel from './bench.js';
 
+import {sourceOwn,sourceDirectChild,sourcePathToRoot,sourceOwnVisible} from '../scene-source-membership.js';
+const workbenchRootOwners=new WeakMap();
+export function observeWorkbenchRootRoster(owner,root){const observe=workbenchRootOwners.get(owner);return observe?observe(root):null;}
+
 const V=T.Vector3,Q=T.Quaternion,clamp=T.MathUtils.clamp;
 const worldUp=new V(0,1,0);
 const tracks=[
@@ -126,7 +130,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const definition=instrumentDefinition(id);
     if(definition)node.userData.instrumentId=definition.id;
   }
-  const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set();
+  const targets=[],slots=new Map(),items=new Map(),holds=new Map(),controls=new Map(),blocked=new Set(),itemSourceRecords=new Map();
   const busy=()=>Array.from(holds.values(),o=>o.id);
   const nativeActive=()=>!!nativeWedge&&plan?.wedgeMount?.kind==='native-phase-iii';
   const nativeKey=key=>key==='mouse'?key:key?.userData?.nativeWedgeOwner??key;
@@ -177,7 +181,8 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
   function returnToSeat(id){
     const o=items.get(id).group;
     o.visible=!instruments.consumed?.(bench,id)&&!instruments.hideSeated?.(bench,id);
-    resetTransform(o,slots.get(home(bench,id))?.anchor??stored);
+    const parent=slots.get(home(bench,id))?.anchor??stored;const record=itemSourceRecords.get(id);if(record)record.expectedParent=parent;
+    resetTransform(o,parent);
   }
   function register(){
     for(const [id,label] of Object.entries(names)){
@@ -187,7 +192,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       const mesh=collision(item.group,'Grip · '+id,item.gripShape??new T.CylinderGeometry(jack?.014:.054,jack?.014:.054,jack?.058:.035,24),0,jack?0:.008,jack?.026:0);
       if(jack)mesh.rotation.x=Math.PI/2;
       const entry={...item,kind:'item',id,label,mesh};
-      items.set(id,entry);targets.push(entry);returnToSeat(id);
+      items.set(id,entry);itemSourceRecords.set(id,{entry,object:item.group,mesh,expectedParent:null});targets.push(entry);returnToSeat(id);
     }
     instruments.ready?.(items);
   }
@@ -479,6 +484,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const depth=key==='mouse'?clamp(t.distance,.24,.62):isPlug(id)?.068:.167;
     holds.set(key,{id,depth,yaw:0});
     sound('release',mesh);
+    const sourceRecord=itemSourceRecords.get(id);if(sourceRecord)sourceRecord.expectedParent=layer;
     layer.attach(items.get(id).group);
     if(t.nativePickup)items.get(id).group.visible=true;
     follow(key,ray,null);pulse(key);tell(names[id]+' in hand',.65);return true;
@@ -785,7 +791,7 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     const entries=targets.filter(t=>members.has(t.mesh)).map(({mesh,kind,label,id})=>({mesh,kind,label,id}));
     return {part,entries,dispose(){closed=true;}};
   }
-  return {visit,update,end,save,cancel,reset,pointer,press,release,occupied,
+  const result={visit,update,end,save,cancel,reset,pointer,press,release,occupied,
     nativeRelease(key,lost=false){return nativeActive()&&nativeWedge.release(nativeKey(key),lost);},
     nativeInputHeld(key){return nativeActive()&&nativeWedge.inputHeld(nativeKey(key));},
     cancelNative(key=null){return nativeActive()&&nativeWedge.cancel(nativeKey(key));},
@@ -846,4 +852,18 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     get carrying(){return holds.size>0;},
     rotate(angle){if(resetGate.pending)return true;const h=holds.get('mouse');if(h)h.yaw+=angle;return !!h;},
     dispose(){closed=true;resetGate.invalidate();end();}};
+  const originalCard=card.mesh,originalStrip=strip.mesh;
+  workbenchRootOwners.set(result,currentRoot=>{
+    try{
+      if(closed||currentRoot!==root||!sourceDirectChild(root,layer)||sourceOwnVisible(layer)===null||card.mesh!==originalCard||strip.mesh!==originalStrip||
+        !sourceDirectChild(layer,originalCard)||!sourceDirectChild(originalCard,originalStrip)||sourceOwnVisible(originalCard)===null||sourceOwnVisible(originalStrip)===null||itemSourceRecords.size!==items.size)return null;
+      const sources=[];
+      for(const [id,q] of itemSourceRecords){
+        if(items.get(id)!==q.entry||sourceOwn(q.entry,'group')!==q.object||sourceOwn(q.entry,'mesh')!==q.mesh||!q.expectedParent||
+           !sourceDirectChild(q.expectedParent,q.object)||!sourcePathToRoot(q.expectedParent,layer)||!sourceDirectChild(q.object,q.mesh)||sourceOwnVisible(q.object)===null||sourceOwnVisible(q.mesh)===null)return null;
+        sources.push(Object.freeze({id,object:q.object,mesh:q.mesh,parent:q.expectedParent,visible:sourceOwnVisible(q.object),sourceOwnershipOnly:true}));
+      }
+      return Object.freeze({layer,visible:sourceOwnVisible(layer),card:originalCard,cardVisible:sourceOwnVisible(originalCard),strip:originalStrip,stripVisible:sourceOwnVisible(originalStrip),items:Object.freeze(sources),sourceOwnershipOnly:true,subtreeCoverage:false});
+    }catch{return null;}
+  });return result;
 }

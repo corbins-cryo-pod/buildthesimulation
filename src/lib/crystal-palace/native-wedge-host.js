@@ -2,6 +2,10 @@
 // globe-wide state, fit-to-box scale or copy of the instrument reducer.
 import {inspectPhaseWedge} from './assembly/wedge-native-witness.js';
 import {NATIVE_WEDGE_ID,NATIVE_WEDGE_METRIC,isNativeWedgeMount} from './assembly/wedge-native-layout.js';
+import {sourceOwn,sourceSceneRoot,sourceChildren,sourceDirectChild,sourceOwnVisible} from './scene-source-membership.js';
+
+const nativeAnchorSourceOwners=new WeakMap();
+export function observeNativeWedgeAnchorSource(handle,scene,anchor,group){const observe=nativeAnchorSourceOwners.get(handle);return observe?observe(scene,anchor,group):null;}
 
 const route='/equipment-prototypes/08-02/current/';
 export async function loadNativeWedgeModules(origin=globalThis.location?.origin){
@@ -18,7 +22,7 @@ const discardMeshGroup=group=>{group.traverse(o=>{if(o.geometry)o.geometry.dispo
 
 export async function createNativeWedgeDetail({T,loader,modules,station,disposeModel,prepareLighting,
   invalidateShadows,announce=()=>{},storage,locks,signal,graphicsAvailable=()=>true,
-  leaseScope={retired:Promise.resolve()},now=()=>performance.now()}){
+  leaseScope={retired:Promise.resolve()},sourceRosterScene=null,now=()=>performance.now()}){
   const interrupted=()=>{if(signal?.aborted||!graphicsAvailable())throw Error('Native 08-02 source load canceled.');};
   interrupted();
   const api=modules??await loadNativeWedgeModules();
@@ -557,7 +561,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return {draws,triangles};
     }
     if(station)place(station);
-    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,
+    const result={native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,
       reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
       get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
       get draws(){return cost().draws;},get triangles(){return cost().triangles;},
@@ -587,5 +591,10 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       encodeRecovery(){if(!journal?.recoveryBlocked)return null;
         return api.raw.encodeRawRecovery('08-02-retained-raw.json',journal.recoveryRaw());},
       get notice(){return notice;}};
+    nativeAnchorSourceOwners.set(result,(scene,currentAnchor,currentGroup)=>{
+      if(disposed||scene!==sourceRosterScene||currentAnchor!==anchor||currentGroup!==group||sourceOwn(result,'anchor')!==anchor||sourceOwn(result,'group')!==group||
+         !sourceSceneRoot(scene,anchor)||sourceChildren(anchor)?.length!==1||!sourceDirectChild(anchor,group)||sourceOwnVisible(group)===null)return null;
+      return Object.freeze({object:anchor,source:'native-working-detail-08-02',visible:sourceOwnVisible(anchor),group,sourceOwnershipOnly:true});
+    });return result;
   }catch(error){rig?.dispose();group.removeFromParent();disposeModel(group);throw error;}
 }

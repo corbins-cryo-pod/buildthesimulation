@@ -288,9 +288,11 @@ export default function initPalaceVR(root) {
   camera.position.y = 1.62;
   rig.add(camera);
   const submittedFrameTableQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'&&firstParams.getAll('submittedFrameTableQA').length===1&&firstParams.get('submittedFrameTableQA')==='1';
+  const submittedFrameRootRosterQA=submittedFrameTableQA&&firstParams.getAll('submittedFrameRootRosterQA').length===1&&firstParams.get('submittedFrameRootRosterQA')==='1';
   const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
-    tableQA:submittedFrameTableQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
+    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
+  if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('lighting',lamps);
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   const reliabilityButton=root.querySelector('.palace-reliability-enter');
   const imagingButton=root.querySelector('.palace-imaging-enter');
@@ -639,6 +641,7 @@ export default function initPalaceVR(root) {
             root.dispatchEvent(new CustomEvent('palace:route'));
             if(startup.restoreOnRoute(id)) void startup.restore();
           }});
+        if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('culture',culture);
         equipmentTargets.visitMoved((id,bounds,delta)=>culture.moveStation(id,delta));
       }catch(error){
         console.warn('Culture room',error);announce('Could not start the route. Select Neural culture to retry.');return;
@@ -1965,8 +1968,9 @@ export default function initPalaceVR(root) {
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
       workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
         nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
-          graphicsAvailable:palaceGraphicsAvailable}),
+          graphicsAvailable:palaceGraphicsAvailable,...(submittedFrameRootRosterQA?{sourceRosterScene:scene}:{})}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
+      if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('detail',workingDetail);
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
@@ -2014,7 +2018,8 @@ export default function initPalaceVR(root) {
         revisedLayout.landmarks=revisedLayout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p);
         const navigation = navigationFromData(revisedLayout,fixedFurniture,benches,revisedStationRows);
         equipmentTargets.setDefaultPoses(benches.defaultPoses);
-        furniture = createTableModel(benches);
+        furniture = submittedFrameRootRosterQA?createTableModel(benches,{sourceScene:scene}):createTableModel(benches);
+        if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('table',furniture);
         lamps.prepare(furniture.group);
         scene.add(furniture.group);
         lamps.setBenchSources(furniture.lampSources());

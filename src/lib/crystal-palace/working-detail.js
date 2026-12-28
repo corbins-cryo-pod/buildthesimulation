@@ -3,6 +3,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalaceFinishes} from './palace-finishes.js';
 import {cabinetBevel, instrumentFinish, usesCabinetBevel} from './instrument-finishes.js';
 import {instrumentDefinition,stationIds} from './instrument-definitions.js';
+import {observeNativeWedgeAnchorSource} from './native-wedge-host.js';
+import {sourceOwn} from './scene-source-membership.js';
+
+const workingRootOwners=new WeakMap();
+export function observeWorkingDetailRootRoster(owner,scene){const observe=workingRootOwners.get(owner);return observe?observe(scene):null;}
+
 
 const enterDistance=15,leaveDistance=18;
 const maxTransfers=2;
@@ -174,7 +180,7 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
 
 export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
   base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null}) {
-  const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
+  const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}])),nativeRootRecords=new Map();
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   // Scene-local editor retirement survives native/comparator mesh eviction.
   const wedgeLeaseScope={retired:Promise.resolve()};
@@ -243,7 +249,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     show(entry,false);
     if(entry.handle.native)entry.handle.dispose();
     else {entry.handle.reset();entry.handle.anchor.removeFromParent();disposeModel(entry.handle.group);}
-    entry.handle=null;
+    entry.handle=null;nativeRootRecords.delete(entry);
   }
   async function load(entry) {
     transfers++;entry.loading=true;
@@ -258,7 +264,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
         const handle=native;native=null;
         handle.clearLive=()=>release(entry.id);
         entry.cost={draws:handle.draws,triangles:handle.triangles};
-        entry.handle=handle;scene.add(handle.anchor);
+        entry.handle=handle;nativeRootRecords.set(entry,Object.freeze({handle,anchor:sourceOwn(handle,'anchor'),group:sourceOwn(handle,'group')}));scene.add(handle.anchor);
         show(entry,enabled&&entry.wanted);
         return;
       }
@@ -436,6 +442,14 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   signal?.addEventListener('abort',dispose,{once:true});
   if(signal?.aborted)dispose();
-  return {replace,get:id=>entries.get(id)?.handle,request,release,claimNative,releaseNative,selectLegacy08,update,pick,dispose,
+  const result={replace,get:id=>entries.get(id)?.handle,request,release,claimNative,releaseNative,selectLegacy08,update,pick,dispose,
     get visibleCount(){return visibleCount;},total:entries.size};
+  workingRootOwners.set(result,currentScene=>{
+    if(stopped||currentScene!==scene)return null;const roots=[];
+    for(const [entry,q] of nativeRootRecords){
+      if(entry.handle!==q.handle||entries.get(entry.id)!==entry)return null;
+      const source=observeNativeWedgeAnchorSource(q.handle,scene,q.anchor,q.group);if(!source)return null;roots.push(source);
+    }
+    return Object.freeze(roots);
+  });return result;
 }

@@ -354,7 +354,7 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   let time=0,feet=roomNav.spawn??{x:0,y:0,z:0,yaw:0},note='',xr=false,eyeHeight=1.64;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
+    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,...(observe?.roster?{sourceRosterScene:scene}:{}),modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
@@ -2304,4 +2304,40 @@ test('actual in-world Bond4 placement card is a discrete source-owned XR choice,
   assert.equal(raw(),accepted);assert.deepEqual(JSON.parse(raw()).programBank,bank);
   assert.equal(pkg(),canonicalCarrier);
   adapter.close();setXR(false);room.end();assert.equal(room.nativeXRPlacementClaim(),null);
+});
+
+test('actual recovered route source private anchor, CultureRoom card and items, and table/lamp roots account only known subset',async t=>{
+ const {observeKnownSceneSourceRootRoster}=await import('../src/lib/crystal-palace/scene-source-root-roster.js'),{observeWorkingDetailRootRoster}=await import('../src/lib/crystal-palace/working-detail.js');
+ const {observeCultureRootRoster}=await import('../src/lib/crystal-palace/culture/room.js'),{createTableModel}=await import('../src/lib/crystal-palace/table-model.js'),{createPalaceLamps}=await import('../src/lib/crystal-palace/palace-lamps.js');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ const f=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{roster:true,locks:navigator.locks});
+ const {room,detail,manager,scene,storage,ready,proxy,frame,setXR,step}=f;
+ room.start('bond',3);await ready();setXR(true);step(3);
+ const h=detail.get('08-02'),owner=h.owner,table=createTableModel(plan,{sourceScene:scene}),lighting=createPalaceLamps(scene);scene.add(table.group);t.after(()=>{table.dispose();lighting.dispose();});
+ const args={scene,detail,culture:room,table,lighting},read=()=>observeKnownSceneSourceRootRoster(args),initial=read();
+ assert.equal(initial.ok,false,initial.reason);assert.equal(initial.reason,'unknown-or-missing-direct-source-root');assert.deepEqual(initial.unknownRoots,[proxy,frame]);assert.equal(initial.knownRoots.length,4);
+ assert.equal(initial.knownRoots.find(x=>x.object===h.anchor).source,'native-working-detail-08-02');
+ const c=observeCultureRootRoster(room,scene),w=c.workbench;assert.ok(w&&w.items.length>0);assert.equal(w.card,scene.getObjectByName('Pilot route card'));assert.equal(w.strip.parent,w.card);assert.equal(w.subtreeCoverage,false);
+ const pkg=w.items.find(x=>x.id==='pkg');assert.ok(pkg&&pkg.parent===pkg.object.parent&&pkg.mesh.parent===pkg.object);
+ const cache=()=>{const a=[];scene.traverse(n=>a.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate]));return a;};
+ const before=cache(),raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);assert.equal(read().reason,'unknown-or-missing-direct-source-root');assert.deepEqual(cache(),before);assert.equal(h.owner,owner);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+ assert.equal(observeWorkingDetailRootRoster({...detail},scene),null);assert.equal(observeCultureRootRoster({...room},scene),null);
+ const {createRootRosterFrameDiagnostic}=await import('../src/lib/crystal-palace/palace-root-roster-frame-diagnostic.js');
+ const ids=new WeakMap();let serial=0;const identify=o=>{if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
+ const diagnostic=createRootRosterFrameDiagnostic(scene,identify);
+ for(const [kind,source] of [['detail',detail],['culture',room],['table',table],['lighting',lighting]])assert.ok(diagnostic.bind(kind,source));
+ const sample=(between=()=>{},complete=true)=>{const token={};assert.ok(diagnostic.begin(token));assert.ok(diagnostic.sample(token,'before'));between();assert.ok(diagnostic.sample(token,'after'));assert.ok(diagnostic.sample(token,'return'));return diagnostic.finish(token,complete,1,6);};
+ const diagnosticBefore=cache(),stable=sample();assert.equal(stable.stablePartialInventory,true);assert.equal(stable.allActualDirectRootsKnown,false);
+ assert.ok(stable.stages.every(s=>s.observation.knownCount===4&&s.observation.unknownCount===2&&s.observation.roots.filter(r=>!r.known).map(r=>r.identity).join()=== [identify(proxy),identify(frame)].join()));
+ assert.equal(stable.completeScene,false);assert.equal(stable.renderedVisibilityVerified,false);assert.equal(stable.inputAuthority,false);assert.deepEqual(cache(),diagnosticBefore);
+ const originalProxyVisible=proxy.visible;const hidden=sample(()=>{proxy.visible=!originalProxyVisible;});assert.equal(hidden.stablePartialInventory,false);proxy.visible=originalProxyVisible;
+ const unavailable=sample(()=>{scene.remove(h.anchor);});assert.equal(unavailable.stablePartialInventory,false);scene.add(h.anchor);
+ assert.equal(sample(()=>{},false).stablePartialInventory,false);
+ const parent=h.anchor.parent,ord=parent.children.indexOf(h.anchor);parent.remove(h.anchor);assert.equal(read().reason,'working-detail-source-unavailable');parent.add(h.anchor);parent.children.splice(parent.children.indexOf(h.anchor),1);parent.children.splice(ord,0,h.anchor);assert.equal(read().knownRoots.length,4);
+ const foreign=new T.Group();h.anchor.add(foreign);assert.equal(read().reason,'working-detail-source-unavailable');h.anchor.remove(foreign);
+ const savedVisible=h.anchor.visible;h.anchor.visible=false;assert.equal(read().knownRoots.find(x=>x.object===h.anchor).visible,false);h.anchor.visible=savedVisible;
+ const card=w.card,layer=w.layer,cardOrder=layer.children.indexOf(card),clone=card.clone();layer.add(clone);foreign.add(card);assert.equal(read().reason,'culture-source-unavailable');foreign.remove(card);layer.add(card);layer.children.splice(layer.children.indexOf(card),1);layer.children.splice(cardOrder,0,card);layer.remove(clone);assert.equal(read().knownRoots.length,4);
+ const originalParent=pkg.parent,itemOrder=originalParent.children.indexOf(pkg.object);layer.add(pkg.object);assert.equal(read().reason,'culture-source-unavailable');originalParent.add(pkg.object);originalParent.children.splice(originalParent.children.indexOf(pkg.object),1);originalParent.children.splice(itemOrder,0,pkg.object);assert.equal(read().knownRoots.length,4);
+ const fake=new T.Group();fake.name=h.anchor.name;scene.add(fake);assert.deepEqual(read().unknownRoots,[proxy,frame,fake]);scene.remove(fake);
+ assert.equal(h.owner,owner);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
 });

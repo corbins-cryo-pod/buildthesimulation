@@ -7,6 +7,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalaceFinishes,observeOwnedNominalFinishHook,observeCapturedNominalFinishPredecessor} from './palace-finishes.js';
 import {tableSurface} from './table-surfaces.js';
 import {tableBayDepth} from './table-profiles.js';
+import {sourceSceneRoot,sourceOwn,sourceOwnVisible} from './scene-source-membership.js';
+const tableRootOwners=new WeakMap();
+export function observeTableRootRoster(owner,scene){const observe=tableRootOwners.get(owner);return observe?observe(scene):null;}
 
 const up=new Vector3(0,1,0), unit=new Vector3(1,1,1), identity=new Quaternion();
 const v=(x,y,z)=>new Vector3(x,y,z);
@@ -194,7 +197,7 @@ function localData(node){
  const m=ownData(node,'matrix'),e=ownData(m??{},'elements');if(Object.getPrototypeOf(m??{})!==Matrix4.prototype||!Array.isArray(e)||ownData(e,'length')!==16)return null;
  const a=Array.from({length:16},(_,i)=>ownData(e,String(i)));return a.every(finite)?[auto,m,e,...a]:null;
 }
-export function createTableModel(layout) {
+export function createTableModel(layout,{sourceScene=null}={}) {
   const group=new Group();
   group.name='Crystal Palace | fitted steel worktables';
   const controls=[],occluders=[],heads=[],batches=new Map(),moving=[],staticTops=[],plaques=[],sharedSteelMeshes=[];
@@ -690,5 +693,7 @@ export function createTableModel(layout) {
     for(const texture of textures)texture.dispose();
     for(const material of materials)material.dispose();
   }
-  return {group,controls,occluders,updateLights,lampSources,setLampLevel,dispose};
+  const result={group,controls,occluders,updateLights,lampSources,setLampLevel,dispose};
+  tableRootOwners.set(result,scene=>!observationDisposed&&scene===sourceScene&&sourceOwn(result,'group')===group&&sourceSceneRoot(scene,group)?
+    Object.freeze({object:group,source:'fitted-table-source',visible:sourceOwnVisible(group),sourceOwnershipOnly:true}):null);return result;
 }

@@ -486,6 +486,126 @@ def table_frames_evidence(q):
     if expected:return None
     return {'scope':TABLE_SCOPE,'captured':True,'source':source,'frames':summary,'actualUploadVerified':False,'renderedVisibilityVerified':False,'tableFrameVerified':False,'inputAuthority':False,'operationQualified':False}
 
+ROSTER_SCOPE='direct-source-root-roster-callback-diagnostic-only'
+ROSTER_LIMITS=('completeScene','subtreeCoverage','sourceTransformVerified','renderedVisibilityVerified','inputAuthority','operationQualified')
+def roster_sample_ok(s,scene):
+    if not isinstance(s,dict) or s.get('available') is not True or s.get('scene')!=scene or not integer(s.get('scene')):return False
+    roots=s.get('roots');owners=s.get('owners')
+    if not isinstance(roots,list) or not roots or not isinstance(owners,list) or len(owners)!=4:return False
+    if any(not isinstance(o,dict) or not isinstance(o.get('kind'),str) for o in owners):return False
+    if [o['kind'] for o in owners]!=['detail','culture','table','lighting']:return False
+    ids=set();owner_ids=set();nested_ids=set();parent_ids=set();counts={'detail':0,'culture':0,'table':0,'lighting':0}
+    for r in roots:
+        if not isinstance(r,dict) or set(r)!={'identity','visible','name','type','known'} or not integer(r['identity']) or r['identity'] in ids or r['identity']==scene or type(r['visible']) is not bool:return False
+        ids.add(r['identity'])
+        if any(v is not None and (type(v) is not str or len(v)>160) for v in (r['name'],r['type'])):return False
+        k=r['known']
+        if k is None:continue
+        if not isinstance(k,dict) or set(k)!={'source','group','workbench'} or type(k['source']) is not str:return False
+        kind={'native-working-detail-08-02':'detail','culture-room-source':'culture','fitted-table-source':'table','palace-lamp-source':'lighting'}.get(k['source'])
+        if kind is None:return False
+        counts[kind]+=1
+        if kind=='detail':
+            if not integer(k['group']) or k['group'] in nested_ids or k['workbench'] is not None:return False
+            nested_ids.add(k['group'])
+        elif k['group'] is not None:return False
+        if kind!='culture' and k['workbench'] is not None:return False
+        w=k['workbench']
+        if w is not None:
+            if not isinstance(w,dict) or set(w)!={'layer','visible','card','cardVisible','strip','stripVisible','items'} or not all(integer(w[x]) for x in ('layer','card','strip')) or not all(type(w[x]) is bool for x in ('visible','cardVisible','stripVisible')) or not isinstance(w['items'],list):return False
+            core={w['layer'],w['card'],w['strip']}
+            if len(core)!=3 or core&nested_ids:return False
+            nested_ids.update(core);seen=set()
+            for v in w['items']:
+                if not isinstance(v,dict) or set(v)!={'id','object','mesh','parent','visible'} or type(v['id']) is not str or v['id'] in seen or not all(integer(v[x]) for x in ('object','mesh','parent')) or type(v['visible']) is not bool:return False
+                if v['object']==v['mesh'] or v['object'] in nested_ids or v['mesh'] in nested_ids or v['parent'] in (v['object'],v['mesh']):return False
+                nested_ids.update((v['object'],v['mesh']));parent_ids.add(v['parent']);seen.add(v['id'])
+    for o in owners:
+        if set(o)!={'kind','owner','status','count'} or type(o['count']) is not int or o['count']!=counts[o['kind']]:return False
+        if o['status']=='source-observed':
+            if not integer(o['owner']) or o['owner']==scene or o['owner'] in ids or o['owner'] in owner_ids:return False
+            owner_ids.add(o['owner'])
+        elif o['status']=='not-created-or-bound':
+            if o['owner'] is not None or o['count']!=0 or o['kind']!='culture':return False
+        else:return False
+    if nested_ids & (ids|owner_ids|{scene}) or parent_ids & (ids|owner_ids|{scene}):return False
+    if counts['detail']>1 or counts['culture']>1:return False
+    return type(s.get('knownCount')) is int and s['knownCount']==sum(counts.values()) and type(s.get('unknownCount')) is int and s['unknownCount']==len(roots)-s['knownCount'] and s.get('visibilityFlagsComplete') is True and counts['table']==counts['lighting']==1
+
+def roster_frames_evidence(q):
+    if not isinstance(q,dict) or not isinstance(q.get('qa'),dict):return None
+    qa=q['qa'];frames=qa.get('rosterFrames');rows=qa.get('rows');warmups=qa.get('warmupRefusals');ids=qa.get('identities',{})
+    if not all(isinstance(v,list) for v in (frames,rows,warmups)) or not frames or len(frames)!=len(rows)+len(warmups) or len(frames)>5:return None
+    expected={(r['phase'],r['time']):r for r in [*rows,*warmups]}
+    serial=0;summary=[]
+    for f in frames:
+        if not isinstance(f,dict) or f.get('error','missing') is not None or not integer(f.get('invocationSerial')) or f['invocationSerial']<=serial:return None
+        row=expected.pop((f.get('phase'),f.get('time')),None)
+        if row is None or not all(integer(f.get(k)) and f[k]==ids.get(k) for k in ('renderer','scene','canvas','context')):return None
+        serial=f['invocationSerial'];d=f.get('diagnostic');c=row['contract'];current=c.get('ok') is True
+        if not isinstance(d,dict) or d.get('scope')!=ROSTER_SCOPE or any(d.get(k) is not False for k in ROSTER_LIMITS) or d.get('frameContractCompleted') is not current:return None
+        if current:
+            if type(d.get('epoch')) is not int or d['epoch']!=c['epoch'] or d['epoch']!=serial or type(d.get('renderFrame')) is not int or d['renderFrame']!=c['renderFrame']:return None
+        elif d.get('epoch','missing') is not None or d.get('renderFrame','missing') is not None:return None
+        stages=d.get('stages')
+        if not isinstance(stages,list) or len(stages)!=3 or any(not isinstance(s,dict) or s.get('stage')!=k or not roster_sample_ok(s.get('observation'),f['scene']) for s,k in zip(stages,('before','after','return'))):return None
+        obs=stages[0]['observation']
+        if not all(PRIOR['exact'](s['observation'],obs) for s in stages):return None
+        stable=current
+        if d.get('stablePartialInventory') is not stable or d.get('allActualDirectRootsKnown') is not (stable and obs['unknownCount']==0):return None
+        reason='normal-frame-contract-unavailable' if not current else 'unknown-direct-source-roots-retained' if obs['unknownCount'] else 'all-direct-roots-known-subset-only'
+        if d.get('reason')!=reason:return None
+        summary.append({'phase':f['phase'],'time':f['time'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'knownCount':obs['knownCount'],'unknownCount':obs['unknownCount'],'stablePartialInventory':stable})
+    if expected:return None
+    return {'scope':ROSTER_SCOPE,'captured':True,'frames':summary,**{k:False for k in ROSTER_LIMITS}}
+
+def roster_diagnostic_pure():
+    # Synthetic shape only; exact actual source fixture is separate.
+    from copy import deepcopy
+    ids={'renderer':1,'scene':2,'canvas':3,'context':4}
+    def owner(kind,idx,status,count):return dict(kind=kind,owner=idx,status=status,count=count)
+    obs=dict(available=True,scene=2,knownCount=2,unknownCount=1,visibilityFlagsComplete=True,
+      owners=[owner('detail',5,'source-observed',0),owner('culture',None,'not-created-or-bound',0),owner('table',6,'source-observed',1),owner('lighting',7,'source-observed',1)],
+      roots=[dict(identity=i,visible=v,name='root',type='Group',known=None if k is None else dict(source=k,group=None,workbench=None)) for i,v,k in [(8,False,None),(9,True,'fitted-table-source'),(10,True,'palace-lamp-source')]])
+    d=dict(scope=ROSTER_SCOPE,**{k:False for k in ROSTER_LIMITS},frameContractCompleted=True,epoch=1,renderFrame=3,stablePartialInventory=True,allActualDirectRootsKnown=False,reason='unknown-direct-source-roots-retained',stages=[dict(stage=s,observation=deepcopy(obs)) for s in ('before','after','return')])
+    q={'qa':{'identities':ids,'rows':[{'phase':'desktop','time':2.,'contract':{'ok':True,'epoch':1,'renderFrame':3}}],'warmupRefusals':[],'rosterFrames':[dict(phase='desktop',time=2.,invocationSerial=1,**ids,diagnostic=d,error=None)]}}
+    assert roster_frames_evidence(q)['captured']
+    for key,val in [('unknownCount',0),('visibilityFlagsComplete',False),('knownCount',True),('roots',[]),('owners',[])]:
+        bad=deepcopy(q);bad['qa']['rosterFrames'][0]['diagnostic']['stages'][1]['observation'][key]=val;assert roster_frames_evidence(bad) is None
+    for key,val in [('stablePartialInventory',False),('allActualDirectRootsKnown',True),('completeScene',True),('epoch',True),('reason','ok')]:
+        bad=deepcopy(q);bad['qa']['rosterFrames'][0]['diagnostic'][key]=val;assert roster_frames_evidence(bad) is None
+    # Change every stage identically so the existing continuity predicate
+    # alone cannot reject impossible physical identity/owner aliases.
+    for alias in ('root-is-scene','owner-is-scene','owner-is-root','duplicate-owner','duplicate-detail','duplicate-culture','missing-table','nested-is-root','nested-is-owner','nested-is-scene','invalid-source'):
+        bad=deepcopy(q)
+        for s in bad['qa']['rosterFrames'][0]['diagnostic']['stages']:
+            o=s['observation'];r=o['roots'];owners=o['owners']
+            if alias=='root-is-scene':r[0]['identity']=2
+            elif alias=='owner-is-scene':owners[0]['owner']=2
+            elif alias=='owner-is-root':owners[0]['owner']=r[0]['identity']
+            elif alias=='duplicate-owner':owners[0]['owner']=owners[2]['owner']
+            elif alias=='missing-table':r[1]['known']=None;owners[2]['count']=0;o['knownCount']=1;o['unknownCount']=2
+            elif alias=='invalid-source':r[1]['known']['source']={}
+            else:
+                role='detail' if alias=='duplicate-detail' else 'culture'
+                source='native-working-detail-08-02' if role=='detail' else 'culture-room-source'
+                ix=0 if role=='detail' else 1
+                owners[ix].update(owner=11,status='source-observed',count=2 if alias.startswith('duplicate-') else 1)
+                if alias.startswith('duplicate-'):
+                    r.extend([dict(identity=20+i,visible=True,name=None,type='Group',known=dict(source=source,group=30+i if role=='detail' else None,workbench=None)) for i in range(2)])
+                    o['knownCount']+=2
+                else:
+                    target=8 if alias=='nested-is-root' else 6 if alias=='nested-is-owner' else 2
+                    r.append(dict(identity=20,visible=True,name=None,type='Group',known=dict(source=source,group=None,workbench=dict(layer=target,visible=True,card=31,cardVisible=True,strip=32,stripVisible=True,items=[]))))
+                    o['knownCount']+=1
+        assert roster_frames_evidence(bad) is None,alias
+    valid=deepcopy(q)
+    for s in valid['qa']['rosterFrames'][0]['diagnostic']['stages']:
+        o=s['observation'];o['owners'][1].update(owner=11,status='source-observed',count=1);o['knownCount']+=1
+        o['roots'].append(dict(identity=20,visible=True,name=None,type='Group',known=dict(source='culture-room-source',group=None,workbench=dict(layer=30,visible=True,card=31,cardVisible=True,strip=32,stripVisible=True,items=[dict(id='a',object=33,mesh=34,parent=30,visible=True),dict(id='b',object=35,mesh=36,parent=30,visible=False)]))))
+    assert roster_frames_evidence(valid)['captured'],'genuine nested shared parent alias retained'
+    print('Pure roster diagnostic source/identity/unknown/non-authority predicates passed; no browser claim.')
+
 def table_diagnostic_pure():
     # Hypothetical Python shape only. Real table/source positive and explicit
     # pending negative run separately in the actual Three protocol fixture.
@@ -525,6 +645,7 @@ def run(a):
     xr=a.mode=='xr';profile='fast' if xr else 'balanced'
     query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1&submittedFrameIwerQA=1' if xr else 'submittedFrameQA=1'
     if a.table_diagnostic:query+='&submittedFrameTableQA=1'
+    if a.root_roster_diagnostic:query+='&submittedFrameRootRosterQA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -603,6 +724,14 @@ def run(a):
         try:
             assert result['cleanup']['completed'] is True and not result['cleanup']['errors']
             assert all(r['status']<400 for r in result['responses']) and not result['errors'] and not result['warnings']
+            if a.root_roster_diagnostic:
+                result['frameCallbackVerified']=True
+                final_roster=roster_frames_evidence(after);prior_roster=roster_frames_evidence(before)
+                initial_state=result['actual-healthy-stereo-callbacks' if xr else 'actual-normal-balanced-callbacks']
+                prefix_state=result['neutral-installed-fast-desktop'] if xr else initial_state
+                roster_history=final_roster is not None and prior_roster is not None and roster_frames_evidence(initial_state) is not None and roster_frames_evidence(prefix_state) is not None and PRIOR['exact'](before['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](initial_state['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](prefix_state['qa']['rosterFrames'],after['qa']['rosterFrames'][:len(prefix_state['qa']['rosterFrames'])])
+                result['rootRosterDiagnostic']=final_roster if roster_history else {'scope':ROSTER_SCOPE,'captured':False,'reason':'strict current source roster samples unavailable or changed history',**{k:False for k in ROSTER_LIMITS}}
+                save()
             if a.table_diagnostic:
                 # Original complete healthy callback evidence is separate
                 # from whether the additional table diagnostic was captured.
@@ -613,13 +742,16 @@ def run(a):
                 exact_history=final is not None and prior is not None and initial is not None and prefix is not None and PRIOR['exact'](before['qa']['tableFrames'],after['qa']['tableFrames']) and PRIOR['exact'](initial_state['qa']['tableFrames'],after['qa']['tableFrames']) and (not xr or PRIOR['exact'](result['neutral-installed-fast-desktop']['qa']['tableFrames'],after['qa']['tableFrames'][:len(result['neutral-installed-fast-desktop']['qa']['tableFrames'])]))
                 result['tableDiagnostic']=final if exact_history else {'scope':TABLE_SCOPE,'captured':False,'tableFrameVerified':False,'actualUploadVerified':False,'renderedVisibilityVerified':False,'inputAuthority':False,'operationQualified':False,'reason':'strict actual table CPU samples unavailable or changed history'}
                 save();assert exact_history,'Actual table CPU diagnostic incomplete; original callback gate independently passed'
+            if a.root_roster_diagnostic:assert roster_history,'Actual direct source roster diagnostic incomplete; original callback and table gates separate'
             result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
-    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');a=p.parse_args()
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');a=p.parse_args()
+    if a.root_roster_diagnostic and not a.table_diagnostic:p.error('--root-roster-diagnostic requires --table-diagnostic')
     if a.pure:
         pure()
         if a.table_diagnostic:table_diagnostic_pure()
+        if a.root_roster_diagnostic:roster_diagnostic_pure()
     else:assert a.artifacts;run(a)

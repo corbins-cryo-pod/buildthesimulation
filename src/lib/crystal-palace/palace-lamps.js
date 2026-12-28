@@ -8,6 +8,9 @@ import { fixtures } from './palace-fixtures.js';
 import { createPalaceIrradiance, irradianceGLSL } from './palace-irradiance.js';
 import { createPalaceProbes, observedMaterialHook, hasStockMaterialHookChain, hasStockMaterialRenderHook } from './palace-probes.js';
 import {captureOwnedTableFinishSources,observeCapturedTableFinishPredecessor} from './table-model.js';
+import {sourceSceneRoot,sourceOwnVisible} from './scene-source-membership.js';
+const lampRootOwners=new WeakMap();
+export function observeLampRootRoster(owner,scene){const observe=lampRootOwners.get(owner);return observe?observe(scene):null;}
 
 const TAU = Math.PI * 2;
 const WARM = 0xffce95;
@@ -368,5 +371,7 @@ export function createPalaceLamps(scene) {
       const found=new Set();for(let i=0;i<n;i++){const child=ownData(children,String(i));if(!child||found.has(child)||ownData(child,'parent')!==scene)return false;found.add(child);}
       return found.has(group);
     }catch{return false;}
-  });lampObservationOwners.set(result,observeNominalVertexHook);tableLampObservationOwners.set(result,observeTableNominalVertexHook);tableLampPredecessorOwners.set(result,(root,mesh,surface,receipt,compile,key)=>observeTableNominalVertexHook(root,mesh,surface,{receipt,compile,key}));return result;
+  });lampObservationOwners.set(result,observeNominalVertexHook);tableLampObservationOwners.set(result,observeTableNominalVertexHook);tableLampPredecessorOwners.set(result,(root,mesh,surface,receipt,compile,key)=>observeTableNominalVertexHook(root,mesh,surface,{receipt,compile,key}));
+  lampRootOwners.set(result,currentScene=>!observationDisposed&&currentScene===scene&&sourceSceneRoot(scene,group)?
+    Object.freeze({object:group,source:'palace-lamp-source',visible:sourceOwnVisible(group),sourceOwnershipOnly:true}):null);return result;
 }

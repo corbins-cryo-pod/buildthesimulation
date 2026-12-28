@@ -14,7 +14,10 @@ import {phaseFixtures} from '../foundry/probe-fixtures.js';
 import {pilotLayout} from '../pilot/layout.js';
 import {workflowPanel} from '../workflow-panel.js';
 import {sharedRack} from '../pilot/shared-rack.js';
-import {createPilot,createWorkbench} from '../pilot/interaction.js';
+import {createPilot,createWorkbench,observeWorkbenchRootRoster} from '../pilot/interaction.js';
+import {sourceSceneRoot,sourceOwnVisible} from '../scene-source-membership.js';
+const cultureRootOwners=new WeakMap();
+export function observeCultureRootRoster(owner,scene){const observe=cultureRootOwners.get(owner);return observe?observe(scene):null;}
 import {isPilot} from '../pilot/bench.js';
 import * as T from 'three';
 import {createFixtures} from './fixtures.js';
@@ -829,7 +832,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       displays.update(bench,route,index,feet,carrying,focus,msg,resetTime>0,mapped);
     }
   }
-  return {
+  const result={
     openProbe,cancelReset,
     useNativeWedge(){if(!legacyWedge)return;legacyWedge=false;stale=true;
       if(typeof location!=='undefined'){const u=new URL(location.href);u.searchParams.delete('wedge');history.replaceState(history.state,'',u);}},
@@ -873,4 +876,10 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     },
     dispose(){closed=true;end();probeRoom?.dispose();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();legacyFoundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
+  cultureRootOwners.set(result,currentScene=>{
+    if(closed||currentScene!==scene||!sourceSceneRoot(scene,root))return null;
+    const workbench=pilot?observeWorkbenchRootRoster(pilot,root):null;
+    if(pilot&&!workbench)return null;
+    return Object.freeze({object:root,source:'culture-room-source',visible:sourceOwnVisible(root),workbench,sourceOwnershipOnly:true,subtreeCoverage:false});
+  });return result;
 }
