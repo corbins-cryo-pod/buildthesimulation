@@ -3,8 +3,13 @@ Separate queryless desktop/narrow and read-only wedgeQA telemetry observations.
 Run locally against complete production dist, never production backend.
 """
 import argparse
+import hashlib
 import json
+import math
 import os
+import struct
+import zlib
+from collections import Counter
 from pathlib import Path
 import shutil
 import time
@@ -158,6 +163,209 @@ def render_ok(r, viewport, canvas):
         and r.get('viewport')==viewport and r.get('drawingBuffer')==canvas
         and all(type(x) is int and x>0 for x in viewport+canvas))
 
+def capture_geometry(s, require_viewport=True):
+    # Full-screen browser compositor capture, validated against the same
+    # attached physical canvas, not a guessed rectangle or a hidden render.
+    b=s.get('captureBounds')
+    if not isinstance(b,dict) or b.get('attached') is not True:return None
+    def rect(v):
+        return (isinstance(v,list) and len(v)==4 and
+                all(type(x) in (int,float) and math.isfinite(x) for x in v) and v[2]>0 and v[3]>0)
+    root,stage,canvas=(b.get(k) for k in ('root','stage','canvas'))
+    vp=s.get('viewport');buffer=s.get('canvas')
+    if not all(rect(r) for r in (root,stage,canvas)):return None
+    if not all(isinstance(v,list) and len(v)==2 and all(type(x) is int and x>0 for x in v) for v in (vp,buffer)):return None
+    def contains(outer,inner):
+        return outer[0]<=inner[0]+.01 and outer[1]<=inner[1]+.01 and outer[0]+outer[2]+.01>=inner[0]+inner[2] and outer[1]+outer[3]+.01>=inner[1]+inner[3]
+    if not contains(root,stage) or not contains(stage,canvas):return None
+    if abs(canvas[2]-buffer[0])>2 or abs(canvas[3]-buffer[1])>2:return None
+    scroll=b.get('scroll')
+    if not isinstance(scroll,list) or len(scroll)!=2 or not all(type(x) in (int,float) and math.isfinite(x) for x in scroll):return None
+    x,y,w,h=canvas
+    ix,iy=max(0,x),max(0,y)
+    ax,ay=min(vp[0],x+w),min(vp[1],y+h)
+    intersection=[ix,iy,max(0,ax-ix),max(0,ay-iy)]
+    fraction=intersection[2]*intersection[3]/(w*h)
+    if not require_viewport:return {'intersection':intersection,'fraction':fraction}
+    if fraction<.99:return None
+    points=b.get('points')
+    if not isinstance(points,list) or len(points)<240 or len(points)>480:return None
+    if any(not isinstance(q,list) or len(q)!=2 or any(type(v) is not int for v in q) or
+           not (ix<=q[0]<ax and iy<=q[1]<ay) for q in points):return None
+    if len({tuple(q) for q in points})!=len(points):return None
+    return {'intersection':intersection,'fraction':fraction,'points':points}
+
+def same_capture(before,current):
+    # Render counters may legitimately progress while the room streams. All
+    # geometry, identity, viewport, route and custody guards remain exact.
+    keys=('captureBounds','canvas','viewport','url','routeTitle','raw')
+    return (all(before.get(k)==current.get(k) for k in keys)
+        and current.get('sameCanvas') is True and current.get('sameContext') is True
+        and current.get('visible') is True and current.get('contextLost') is False
+        and type(current.get('losses')) is int and current['losses']==0
+        and current.get('stageInert') is False and current.get('documentHidden') is False
+        and current.get('loadingHidden') is True and current.get('raw','missing') is None
+        and capture_geometry(current) is not None)
+
+def capture_pixels(data, viewport, points):
+    # Chrome PNG is 8-bit RGB/RGBA and non-interlaced. Decode actual viewport
+    # bytes using stdlib only (CI installs no image package). Fail closed on
+    # unsupported/corrupt assets or unexpected dimensions; never sample page
+    # text or overlay pixels as a substitute for visible canvas content.
+    assert data[:8]==b'\x89PNG\r\n\x1a\n','Not a PNG screenshot'
+    pos=8;header=None;compressed=[];ended=False;palette_seen=False;idat_closed=False
+    while pos+12<=len(data):
+        n=struct.unpack_from('>I',data,pos)[0];kind=data[pos+4:pos+8];end=pos+8+n
+        assert end+4<=len(data),'Truncated screenshot chunk'
+        chunk=data[pos+8:end]
+        assert zlib.crc32(kind+chunk)&0xffffffff==struct.unpack_from('>I',data,end)[0],'Screenshot CRC'
+        assert all(65<=v<=90 or 97<=v<=122 for v in kind) and 65<=kind[2]<=90,'Invalid PNG chunk type'
+        assert header is not None or kind==b'IHDR','IHDR must be first'
+        if kind==b'IHDR':
+            assert pos==8,'IHDR must be first and unique'
+            assert header is None and len(chunk)==13
+            header=struct.unpack('>IIBBBBB',chunk)
+        elif kind==b'PLTE':
+            # Optional palette for supported truecolor PNG, strictly before
+            # image data, one to 256 complete RGB triples.
+            assert not palette_seen and not compressed and 0<n<=768 and n%3==0,'Malformed optional PNG palette'
+            palette_seen=True
+        elif kind==b'IDAT':
+            assert not idat_closed,'IDAT must be contiguous'
+            compressed.append(chunk)
+        elif kind==b'IEND':
+            assert compressed,'IEND must follow image data'
+            assert n==0;ended=True;pos=end+4;break
+        else:
+            assert 97<=kind[0]<=122,'Unsupported critical PNG chunk'
+        if compressed and kind!=b'IDAT':idat_closed=True
+        pos=end+4
+    assert header and compressed and ended and pos==len(data),'Incomplete screenshot'
+    width,height,bits,color,compression,filtering,interlace=header
+    assert [width,height]==viewport and bits==8 and color in (2,6) and (compression,filtering,interlace)==(0,0,0),header
+    channels=3 if color==2 else 4;stride=width*channels
+    decoder=zlib.decompressobj();size=(stride+1)*height
+    raw=decoder.decompress(b''.join(compressed),size+1)
+    assert len(raw)==size and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'Malformed PNG image data'
+    wanted={}
+    for x,y in points:
+        assert 0<=x<width and 0<=y<height
+        wanted.setdefault(y,[]).append(x)
+    previous=bytearray(stride);palette=Counter()
+    for y in range(height):
+        start=y*(stride+1);mode=raw[start];row=bytearray(raw[start+1:start+1+stride])
+        assert mode in (0,1,2,3,4),'Unsupported PNG filter'
+        if mode:
+            for i in range(stride):
+                a=row[i-channels] if i>=channels else 0
+                b=previous[i];c=previous[i-channels] if i>=channels else 0
+                if mode==1:predict=a
+                elif mode==2:predict=b
+                elif mode==3:predict=(a+b)//2
+                else:
+                    p=a+b-c;pa,pb,pc=abs(p-a),abs(p-b),abs(p-c)
+                    predict=a if pa<=pb and pa<=pc else b if pb<=pc else c
+                row[i]=(row[i]+predict)&255
+        for x in wanted.get(y,()):
+            i=x*channels
+            if channels==4:assert row[i+3]==255,'Unexpected transparent viewport'
+            palette[tuple(row[i+j]//16 for j in range(3))]+=1
+        previous=row
+    assert sum(palette.values())==len(points) and palette
+    return {'dimensions':[width,height],'sampledCanvasPixels':len(points),
+            'quantizedColors':len(palette),'dominantFraction':max(palette.values())/len(points)}
+
+def nonblank(metrics):
+    # A flat/near-flat viewport with a few labels cannot establish a rendered
+    # 3-D scene. Colors are sampled only at actual unobscured canvas points.
+    return metrics['quantizedColors']>=6 and metrics['dominantFraction']<=.95
+
+def capture_self_test():
+    from copy import deepcopy
+    # Test the exact evidence predicates on synthetic rectangles/PNG rows;
+    # these are parser regressions only, never a substitute for actual browser.
+    points=[[x,y] for y in range(20,220,10) for x in range(20,260,10)]
+    b={'attached':True,'root':[2,3,300,400],'stage':[9,10,282,254],
+       'canvas':[10,11,280,252],'scroll':[0,50],'points':points}
+    state={'captureBounds':b,'canvas':[280,252],'viewport':[320,420],'url':'test',
+           'routeTitle':None,'raw':None,'visible':True,'sameCanvas':True,'sameContext':True,
+           'contextLost':False,'losses':0,'stageInert':False,'documentHidden':False,'loadingHidden':True}
+    assert capture_geometry(state) and same_capture(state,deepcopy(state))
+    for k,v in [('attached',False),('root',[0,0,0,0]),('stage',[20,20,2,2]),
+                ('canvas',[0,11,280,252]),('canvas',[10,11,float('nan'),252]),
+                ('canvas',[10,11,999,252]),('scroll',[0,float('inf')]),('points',points[:239]),
+                ('points',points[:-1]+[points[0]]),('points',points[:-1]+[[319,419]]),
+                ('points',points[:-1]+[[20.1,20]])]:
+        bad=deepcopy(state);bad['captureBounds'][k]=v;assert not capture_geometry(bad)
+    off=deepcopy(state)
+    for k in ('root','stage','canvas'):off['captureBounds'][k][1]+=500
+    assert capture_geometry(off,False)['fraction']==0 and not capture_geometry(off)
+    for k,v in [('contextLost',True),('losses',1),('stageInert',True),('visible',False),
+                ('sameCanvas',False),('sameContext',False),('documentHidden',True),
+                ('loadingHidden',False),('raw','unexpected'),('url','changed'),
+                ('routeTitle','changed'),('viewport',[321,420])]:
+        bad=deepcopy(state);bad[k]=v;assert not same_capture(state,bad)
+    changed=deepcopy(state);changed['captureBounds']['scroll']=[0,51]
+    assert not same_capture(state,changed)
+    def png(width,height,channels=3,blank=False):
+        # Independently encode every filter (0–4) for explicit decoder tests.
+        def chunk(kind,body):
+            return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body)&0xffffffff)
+        rows=[];prev=[0]*(width*channels)
+        for y in range(height):
+            row=[val for x in range(width) for val in ((17,17,17) if blank else ((x*31)%256,(y*47)%256,((x+y)*19)%256)) + ((255,) if channels==4 else ())]
+            mode=y%5;filtered=bytearray([mode])
+            for i,v in enumerate(row):
+                a=row[i-channels] if i>=channels else 0;b=prev[i];c=prev[i-channels] if i>=channels else 0
+                if mode==0:predict=0
+                elif mode==1:predict=a
+                elif mode==2:predict=b
+                elif mode==3:predict=(a+b)//2
+                else:
+                    target=a+b-c
+                    # Select the nearest from ordered left/up/upper-left.
+                    predict=min((a,b,c),key=lambda q:abs(q-target))
+                filtered.append((v-predict)%256)
+            rows.append(filtered);prev=row
+        return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',width,height,8,2 if channels==3 else 6,0,0,0))
+                +chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
+    probes=[[x,y] for y in range(10) for x in range(10)]
+    for channels in (3,4):
+        data=png(10,10,channels);m=capture_pixels(data,[10,10],probes)
+        expected=Counter(((x*31)%256//16,(y*47)%256//16,((x+y)*19)%256//16) for x,y in probes)
+        assert m=={'dimensions':[10,10],'sampledCanvasPixels':100,'quantizedColors':len(expected),'dominantFraction':max(expected.values())/100}
+        assert nonblank(m) and not nonblank(capture_pixels(png(10,10,channels,True),[10,10],probes))
+    data=png(10,10)
+    for bad,viewport in ((data[:-3],[10,10]),(data[:-16]+b'bad data bytes!!',[10,10]),
+                         (data,[11,10]),(b'not a PNG',[10,10])):
+        try:capture_pixels(bad,viewport,probes)
+        except (AssertionError,zlib.error,struct.error):pass
+        else:raise AssertionError('Accepted corrupt or mismatched screenshot')
+    # CRC-valid malformed *diverse* screenshots must not pass the nonblank
+    # gate. Verify required ordering, unknown critical chunks and optional
+    # truecolor palette handling separately from pixel decode.
+    def chunk(kind,body):
+        return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body)&0xffffffff)
+    offset=8;original=[]
+    while offset<len(data):
+        n=struct.unpack_from('>I',data,offset)[0]
+        original.append(data[offset:offset+n+12]);offset+=n+12
+    sig=data[:8];ihdr,idat,iend=original;payload=idat[8:-4]
+    half=len(payload)//2;first=chunk(b'IDAT',payload[:half]);second=chunk(b'IDAT',payload[half:])
+    pal=chunk(b'PLTE',b'\x10\x20\x30');text=chunk(b'tEXt',b'Comment\x00fixture')
+    for valid in (sig+ihdr+pal+first+second+iend,sig+ihdr+text+idat+text+iend):
+        assert nonblank(capture_pixels(valid,[10,10],probes))
+    malformed=(sig+idat+ihdr+iend,sig+ihdr+ihdr+idat+iend,
+               sig+ihdr+first+text+second+iend,sig+ihdr+chunk(b'ABCD',b'')+idat+iend,
+               sig+ihdr+idat+iend+text,sig+ihdr+idat+pal+iend,
+               sig+ihdr+pal+pal+idat+iend,sig+ihdr+chunk(b'PLTE',b'12')+idat+iend,
+               sig+ihdr+chunk(b'aBcd',b'')+idat+iend,sig+ihdr+iend+idat)
+    for invalid in malformed:
+        try:capture_pixels(invalid,[10,10],probes)
+        except (AssertionError,zlib.error,struct.error):pass
+        else:raise AssertionError('Accepted invalid PNG chunk structure')
+    print('Pure viewport/PNG/capture continuity predicates passed; not browser evidence.')
+
 def self_test():
     from copy import deepcopy
     assert safe_origin('http://127.0.0.1:4321')
@@ -208,6 +416,7 @@ def self_test():
     bad=deepcopy(q);bad['pose']['optics']['focusTick']=1;assert not source_ok(bad)
     bad=deepcopy(q);bad['pose']['renderedAccessories']['knobTurnDeg']['zoomLeft']=10;assert not source_ok(bad)
     print('Pure fixture predicates passed; this is not browser evidence.')
+    capture_self_test()
 
 SAMPLE = """key=>{const stage=document.querySelector('.palace-stage'),c=stage?.querySelector('canvas'),
   load=stage?.querySelector('.palace-loading'),menu=document.querySelector('.palace-destination select'),
@@ -235,6 +444,26 @@ SAMPLE = """key=>{const stage=document.querySelector('.palace-stage'),c=stage?.q
       ownerDraftKeys:Object.keys(localStorage).filter(k=>k.startsWith('palace.owner-draft.v1.'))},
     render:root?.dataset.wedgeRender?JSON.parse(root.dataset.wedgeRender):null,
     audit:root?.dataset.wedgeAudit?JSON.parse(root.dataset.wedgeAudit):null};}"""
+
+# Capture-only DOM observation: avoid repeatedly hit-testing hundreds of
+# points during normal startup telemetry. All state, bounds and hit points
+# originate in one read-only browser evaluation.
+CAPTURE_SAMPLE = """key=>{const s=(""" + SAMPLE + """)(key);
+  const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector('.palace-stage'),
+    canvas=stage?.querySelector(':scope > canvas');
+  const box=e=>{if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+  const bounds={root:box(root),stage:box(stage),canvas:box(canvas),scroll:[scrollX,scrollY],
+    attached:!!canvas&&canvas.isConnected&&canvas.parentElement===stage&&root.contains(stage)&&
+      canvas===window.btsBalancedRenderer?.canvas,points:[]};
+  if(bounds.canvas){const [x,y,w,h]=bounds.canvas;
+    for(let j=0;j<20;j++)for(let i=0;i<24;i++){
+      const px=Math.floor(x+w*(.05+.9*(i+.5)/24)),py=Math.floor(y+h*(.05+.9*(j+.5)/20));
+      if(px>=0&&py>=0&&px<innerWidth&&py<innerHeight&&document.elementFromPoint(px+.5,py+.5)===canvas)
+        bounds.points.push([px,py]);
+    }
+  }
+  s.captureBounds=bounds;return s;
+}"""
 
 def main(args):
     from playwright.sync_api import sync_playwright
@@ -305,6 +534,12 @@ def main(args):
             return (s['loadingHidden'] is True and s['visible'] and s['locationEnabled'] and s['menuEnabled']
                 and s['garden'] and s['instrument'] and s['guest']==GUEST and asset_success()
                 and (not diagnostic or render_ok(s['render'],s['viewport'],s['canvas'])))
+        def cold_ready(s):
+            # Initial queryless/QA visit must remain the requested lobby.
+            # The generic ready() is intentionally also used in the garden.
+            return (s['url']==url and s['routeTitle'] is None and s['controlVisible'] is False
+                and s['exportVisible'] is False and s['iframeCount']==0 and ready(s)
+                and (not diagnostic or (s['audit'] is None and s['render'].get('native') is None)))
         def expect_route(s):
             q=parse_qs(urlsplit(s['url']).query)
             return (q==dict(expected_query,route=['bond'],stop=['4']) and s['controlVisible'] and s['exportVisible']
@@ -325,6 +560,68 @@ def main(args):
             s=sample();clean(s);assert s['sameCanvas'] is True and s['sameContext'] is True and predicate(s),s
             results['samples'][label]=s;results['timings'][label]={'rafTimestampsMs':after,'sinceNavigationSeconds':time.monotonic()-started}
             save()
+        def capture(label,predicate):
+            # One real viewport screenshot per stage. Locator.screenshot in
+            # Python Playwright 1.57.0 loses its explicit timeout inside
+            # _with_element, and redundantly waits for element stability.
+            # Use the compositor once after independently witnessing stable
+            # visible geometry and genuine frames; keep the same stage cap.
+            begin=time.monotonic();deadline=begin+args.stage_seconds
+            evidence=results.setdefault('captures',{}).setdefault(label,{})
+            def remaining():
+                ms=int((deadline-time.monotonic())*1000)
+                assert ms>0,'Capture stage deadline exceeded: '+label
+                return ms
+            def frame_pair():
+                stamps=page.evaluate("""ms=>new Promise(resolve=>{
+                    const timer=setTimeout(()=>resolve(null),ms);
+                    requestAnimationFrame(a=>requestAnimationFrame(b=>{clearTimeout(timer);resolve([a,b]);}));
+                })""",remaining())
+                assert stamps and len(stamps)==2 and stamps[1]>stamps[0],stamps
+                remaining();return stamps
+            def snapshot(label):
+                state=page.evaluate(CAPTURE_SAMPLE,KEY)
+                evidence[label]=state;save()
+                clean(state);assert state['sameCanvas'] is True and state['sameContext'] is True and predicate(state),state
+                remaining();return state
+            try:
+                initial=snapshot('initial')
+                geometry=capture_geometry(initial,False);assert geometry is not None,initial
+                evidence['scrolled']=geometry['fraction']<.99
+                if evidence['scrolled']:
+                    # Ordinary viewport navigation only, no scene/renderer call.
+                    page.evaluate("""()=>document.querySelector('.palace-stage > canvas').scrollIntoView(
+                      {block:'center',inline:'nearest',behavior:'instant'})""")
+                beforeFrames=snapshot('beforeFrames')
+                evidence['preFrames']=frame_pair()
+                before=snapshot('before')
+                bounds=capture_geometry(before);assert bounds is not None,before
+                # Bounds must agree across actual rendered frames, not merely
+                # two consecutive synchronous DOM evaluations.
+                assert same_capture(beforeFrames,before),before
+                evidence['geometry']=bounds;save()
+                screenshot_started=time.monotonic()
+                data=page.screenshot(path=str(out/f'{label}.png'),full_page=False,
+                    animations='allow',caret='initial',scale='css',timeout=remaining())
+                evidence['screenshotSeconds']=time.monotonic()-screenshot_started
+                evidence['screenshotSHA256']=hashlib.sha256(data).hexdigest()
+                evidence['captureSeconds']=time.monotonic()-begin;remaining()
+                immediate=snapshot('afterCapture')
+                assert same_capture(before,immediate),immediate
+                evidence['pixels']=capture_pixels(data,before['viewport'],bounds['points']);save()
+                assert nonblank(evidence['pixels']),('Blank/near-flat real canvas capture',evidence['pixels'])
+                evidence['postFrames']=frame_pair()
+                final=snapshot('afterFrames')
+                assert same_capture(before,final),final
+                remaining();evidence['verified']=True;save()
+            except BaseException:
+                evidence['verified']=False;evidence['failure']=traceback.format_exc();save()
+                # A stalled screenshot might conceal a real context loss.
+                # Record one direct last observation, without retrying or
+                # claiming it proves the preceding interval was healthy.
+                try:evidence['failureHealth']=page.evaluate(CAPTURE_SAMPLE,KEY)
+                except Exception as error:evidence['failureHealthError']=str(error)
+                save();raise
         def export(label):
             before=sample()['raw']
             with page.expect_download(timeout=args.stage_seconds*1000) as download:
@@ -340,14 +637,13 @@ def main(args):
             save();started=time.monotonic()
             page.goto(url,wait_until='domcontentloaded',timeout=args.stage_seconds*1000)
             assert page.url==url,page.url
-            stage('first-visible-ready-frame',ready,started+args.stage_seconds)
+            stage('first-visible-ready-frame',cold_ready,started+args.stage_seconds)
             assert page.url==url,page.url
             assert sample()['raw'] is None
             page.evaluate("""()=>{const canvas=document.querySelector('.palace-stage > canvas'),gl=canvas.getContext('webgl2');
                 window.btsBalancedRenderer={canvas,gl};}""")
-            painted('first-visible-frame-confirmed',ready)
-            page.locator('.palace-stage > canvas').scroll_into_view_if_needed(timeout=args.stage_seconds*1000)
-            page.locator('.palace-stage > canvas').screenshot(path=str(out/'cold-default.png'),timeout=args.stage_seconds*1000)
+            painted('first-visible-frame-confirmed',cold_ready)
+            capture('cold-default',cold_ready)
             clean(sample())
             select=page.locator('.palace-destination select')
             option=select.locator('optgroup[label="Instrument register"] option[data-bench="08-02"]')
@@ -364,7 +660,7 @@ def main(args):
             page.get_by_role('button',name='Close instrument controls',exact=True).click(timeout=args.stage_seconds*1000)
             painted('native-entry-confirmed',expect_route)
             first=export('native-entry')
-            page.locator('.palace-stage > canvas').screenshot(path=str(out/'native-entry.png'),timeout=args.stage_seconds*1000)
+            capture('native-entry',expect_route)
             garden=select.locator('optgroup[label="Garden paths"] option').filter(has_text='Garden · fern bank')
             assert garden.count()==1
             garden_value=garden.get_attribute('value');assert garden_value
@@ -374,13 +670,13 @@ def main(args):
                   and (not diagnostic or (s['audit'] is None and s['render'].get('native') is None)))
             stage('garden-visit',garden_ready)
             painted('garden-frame-confirmed',garden_ready)
-            page.locator('.palace-stage > canvas').screenshot(path=str(out/'garden.png'),timeout=args.stage_seconds*1000)
+            capture('garden',garden_ready)
             select.select_option(value=value,timeout=args.stage_seconds*1000)
             stage('native-return',expect_route)
             stage('native-return-editor',lambda s:expect_route(s) and page.locator('.culture-strip [data-route="wedgeProgramExport"]').is_visible())
             painted('native-return-confirmed',expect_route)
             assert export('native-return')==first,'Read-only visit changed native custody'
-            page.locator('.palace-stage > canvas').screenshot(path=str(out/'native-return.png'),timeout=args.stage_seconds*1000)
+            capture('native-return',expect_route)
             clean(sample())
             assert asset_success()
             assert len(results['fixture'])==1 and results['fixture'][0]['status']==200 and not results['fixture'][0]['cookie'] and not results['fixture'][0]['authorization']
