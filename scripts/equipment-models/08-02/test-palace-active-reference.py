@@ -5,7 +5,7 @@ No forced render/camera, source popup, physical XR or complete visibility claim.
 import argparse, hashlib, io, json, math, os, re, time, traceback
 from pathlib import Path
 from urllib.parse import urlsplit
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 from playwright.sync_api import sync_playwright
 KEY='bts.instrument.08-02.session.v2'; BENCH='palace.foundry.1'
 BASE='/simulations/crystal-palace/'; QUERY='?route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeReferenceQA=1'
@@ -55,7 +55,70 @@ def box(points,r,view):
     x,y,w,h=r; pts=[(x+(p[0]+1)*w/2,y+(1-p[1])*h/2) for p in points]
     b=[math.ceil(min(p[0] for p in pts)),math.ceil(min(p[1] for p in pts)),math.floor(max(p[0] for p in pts)),math.floor(max(p[1] for p in pts))]
     return b if b[0]>=0 and b[1]>=0 and b[2]<=view[0] and b[3]<=view[1] and b[2]-b[0]>=100 and b[3]-b[1]>=60 else None
-DRAW_KEYS={'frameId','nodeId','geometryId','materialId','textureId','textureVersion','texturePixels','matrixWorld','cameraWorld','cameraProjection','cornersNdc','cssRect','buffer','canvas','viewport','sourceDrawObserved','completeScene','renderedVisibilityVerified','inputAuthority','operationQualified'}
+TYPO_LINES=(('08-02 · K&S 4523D',240,150,700,'#dbc395'),('MANUAL WEDGE BONDER',420,130,400,'#f7ebd5'),
+    ('READ-ONLY · NO MEDIA',600,140,400,'#f7ebd5'),('NO LICENSED COPY',780,150,400,'#dbc395'),
+    ('K&S MANUAL PORTAL',960,150,400,'#f7ebd5'),('KTH PHOTO GALLERY',1140,150,400,'#f7ebd5'))
+TYPO_ROW_KEYS={'text','baseline','maxWidth','font','colour','width','left','right','ascent','descent'}
+def typography_boxes(d):
+    t=d.get('typography');world=d.get('cameraWorld');model=d.get('matrixWorld');projection=d.get('cameraProjection');rect=d.get('cssRect')
+    if not isinstance(t,dict) or set(t)!={'contentSerial','textureVersion','lines'} or type(t['contentSerial']) is not int or t['contentSerial']<1 or type(t['textureVersion']) is not int or t['textureVersion']!=d.get('textureVersion'):return None
+    if not isinstance(t['lines'],list) or len(t['lines'])!=6 or not all(isinstance(a,list) and len(a)==16 and all(finite(x) for x in a) for a in (world,model,projection)) or not isinstance(rect,list) or len(rect)!=4 or not all(finite(x) for x in rect) or min(rect[2:])<=0:return None
+    x,y,w,h=rect;out=[]
+    def css(u,v):
+        z=[(u/1800-.5)*2.05,(.5-v/1240)*2.05*1240/1800,0,1]
+        q=[sum(model[j*4+i]*z[j] for j in range(4)) for i in range(3)];ndc=project(q,world,projection)
+        if ndc is None or not all(finite(a) and -1<a<1 for a in ndc):return None
+        return [x+(ndc[0]+1)*w/2,y+(1-ndc[1])*h/2]
+    for row,(label,baseline,size,weight,colour) in zip(t['lines'],TYPO_LINES):
+        if not isinstance(row,dict) or set(row)!=TYPO_ROW_KEYS or row['text']!=label or row['baseline']!=[55,baseline] or type(row['maxWidth']) is not int or row['maxWidth']!=1690 or row['colour']!=colour:return None
+        prefix=r'(?:700|bold) ' if weight==700 else r'(?:(?:400|normal) )?'
+        if not isinstance(row['font'],str) or re.fullmatch(prefix+str(size)+r'px system-ui, sans-serif',row['font']) is None:return None
+        if not all(finite(row[k]) for k in ('width','left','right','ascent','descent')) or not 0<row['width']<=1690 or row['ascent']<=0 or row['descent']<0:return None
+        l,top,r,bottom=55-row['left'],baseline-row['ascent'],55+row['right'],baseline+row['descent']
+        if not 10<=l<r<=1790 or not 100<=top<bottom<=1230:return None
+        poly=[css(u,v) for u,v in ((l,top),(r,top),(r,bottom),(l,bottom))]
+        if any(q is None for q in poly):return None
+        height=min(poly[3][1]-poly[0][1],poly[2][1]-poly[1][1])
+        if height<12:return None
+        clip=[min(q[0] for q in poly),min(q[1] for q in poly),max(q[0] for q in poly),max(q[1] for q in poly)]
+        if not x<=clip[0]<clip[2]<=x+w or not y<=clip[1]<clip[3]<=y+h:return None
+        # Only observed ink-extent boxes and sampled DOM hit ownership;
+        # not a full scene occlusion or OCR claim.
+        samples=[[sum(p[0] for p in poly)/4,sum(p[1] for p in poly)/4]]
+        samples.extend([[.85*p[0]+.15*samples[0][0],.85*p[1]+.15*samples[0][1]] for p in poly])
+        out.append({'text':label,'inkTexture':[l,top,r,bottom],'polygon':poly,'clip':clip,'minHeightCSS':height,'samples':samples})
+    return out
+
+def typography_dom_ok(obs,boxes,rect,view):
+    if not isinstance(obs,dict) or obs.get('rect')!=rect or obs.get('view')!=view or obs.get('sameContent') is not True or obs.get('fontsLoaded') is not True:return False
+    overlays=obs.get('overlays');hits=obs.get('hits')
+    if not isinstance(overlays,list) or not isinstance(hits,list) or len(hits)!=6:return False
+    for row,hit in zip(boxes,hits):
+        if not isinstance(hit,list) or len(hit)!=5 or any(x is not True for x in hit):return False
+        l,t,r,b=row['clip']
+        if not 0<=l<r<=view[0] or not 0<=t<b<=view[1]:return False
+        for o in overlays:
+            if not isinstance(o,list) or len(o)!=4 or not all(finite(a) for a in o) or not o[0]<o[2] or not o[1]<o[3]:return False
+            if l<o[2] and r>o[0] and t<o[3] and b>o[1]:return False
+    return True
+
+def typography_pixels(before,after,boxes):
+    # Actual screenshots, no resampling or extra camera/renderer draw. A
+    # changed bright structure in each ink region is not semantic OCR.
+    rows=[]
+    for row in boxes:
+        l,t,r,b=row['clip'];rect=[math.floor(l),math.floor(t),math.ceil(r),math.ceil(b)]
+        a=before.crop(rect);z=after.crop(rect);mask=Image.new('1',z.size);ImageDraw.Draw(mask).polygon([(p[0]-rect[0],p[1]-rect[1]) for p in row['polygon']],fill=1)
+        bright=dark=total=0;ys=set();xs=set()
+        for yy in range(z.height):
+            for xx in range(z.width):
+                if not mask.getpixel((xx,yy)):continue
+                total+=1;rgb=z.getpixel((xx,yy));old=a.getpixel((xx,yy))
+                if all(abs(c-v)<=20 for c,v in zip(rgb,(42,39,34))):dark+=1
+                if rgb!=old and any(all(abs(c-v)<=35 for c,v in zip(rgb,tone)) for tone in ((247,235,213),(219,195,149))):bright+=1;ys.add(yy);xs.add(xx)
+        rows.append({'text':row['text'],'rect':rect,'polygonPixels':total,'changedBright':bright,'dark':dark,'brightRows':len(ys),'brightColumns':len(xs),'structure':total>0 and bright>=max(10,.01*total) and dark>=.20*total and len(ys)>=4 and len(xs)>=10})
+    return rows
+DRAW_KEYS={'frameId','nodeId','geometryId','materialId','textureId','textureVersion','texturePixels','typography','matrixWorld','cameraWorld','cameraProjection','cornersNdc','cssRect','buffer','canvas','viewport','sourceDrawObserved','completeScene','renderedVisibilityVerified','inputAuthority','operationQualified'}
 def draw_ok(d,v,r,buffer,world,projection):
     if not isinstance(d,dict) or set(d)!=DRAW_KEYS or not isinstance(world,list) or len(world)!=16 or not isinstance(projection,list) or len(projection)!=16 or not all(finite(x) for x in world+projection) or not isinstance(buffer,list) or len(buffer)!=2 or not all(type(x) is int and x>0 for x in buffer):return False
     if not isinstance(d,dict) or not all(d.get(k) is False for k in ('completeScene','renderedVisibilityVerified','inputAuthority','operationQualified')) or d.get('sourceDrawObserved') is not True:return False
@@ -65,7 +128,7 @@ def draw_ok(d,v,r,buffer,world,projection):
     m=d.get('matrixWorld');p=d.get('cornersNdc')
     if not isinstance(m,list) or len(m)!=16 or not all(finite(x) for x in m) or any(abs(a-b)>1e-9 for a,b in zip(m,matrix(ROW,True))):return False
     q=corners(m,2.05,2.05*1240/1800,world,projection)
-    return box(p,r,v) is not None and box(q,r,v) is not None and all(abs(a-b)<=1e-9 for x,y in zip(p,q) for a,b in zip(x,y))
+    return box(p,r,v) is not None and box(q,r,v) is not None and all(abs(a-b)<=1e-9 for x,y in zip(p,q) for a,b in zip(x,y)) and typography_boxes(d) is not None
 def pure():
     w=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,2,1];m=[1,0,0,0,0,1,0,0,0,0,-1,-1,0,0,-.1,0]
     assert project([0,0,0],w,m)==[0.,0.,.95] and project([0,0,3],w,m) is None
@@ -79,12 +142,28 @@ def pure():
        'matrixWorld':model,'cameraWorld':world,'cameraProjection':m,'cornersNdc':corners(model,2.05,2.05*1240/1800,world,m),
        'cssRect':rect,'buffer':buf,'canvas':buf,'viewport':[0,0,*buf],'sourceDrawObserved':True,
        'completeScene':False,'renderedVisibilityVerified':False,'inputAuthority':False,'operationQualified':False}
-    assert draw_ok(d,buf,rect,buf,world,m)
+    # Actual archived 8371 camera/matrix and hypothetical well-formed text
+    # metrics; pure matcher only, not an actual new paint.
+    world=[0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]
+    m=[0.843720783658329,0,0,0,0,1.5398649638145827,0,0,0,0,-1.0002143086759296,-1,0,0,-0.09000964389041682,0]
+    rect=[26,117.484375,1033,566];buf=[1033,566];view=[1100,800]
+    d.update(cameraWorld=world,cameraProjection=m,cornersNdc=corners(model,2.05,2.05*1240/1800,world,m),cssRect=rect,buffer=buf,canvas=buf,viewport=[0,0,*buf],typography={'contentSerial':2,'textureVersion':2,'lines':[{'text':label,'baseline':[55,baseline],'maxWidth':1690,'font':str(weight)+' '+str(size)+'px system-ui, sans-serif','colour':colour,'width':1500,'left':-5,'right':1500,'ascent':.74*size,'descent':2} for label,baseline,size,weight,colour in TYPO_LINES]})
+    assert draw_ok(d,view,rect,buf,world,m)
+    boxes=typography_boxes(d);assert len(boxes)==6 and min(a['minHeightCSS'] for a in boxes)>=12
+    dom={'rect':rect,'view':view,'sameContent':True,'fontsLoaded':True,'overlays':[[183,128,903,198]],'hits':[[True]*5 for _ in boxes]};assert typography_dom_ok(dom,boxes,rect,view)
+    for key,value in [('sameContent',False),('fontsLoaded',False),('hits',[[False]*5 for _ in boxes]),('overlays',[[0,0,1100,800]])]:assert not typography_dom_ok({**dom,key:value},boxes,rect,view)
+    for key,value in [('text','wrong'),('font','1px serif'),('width',1691),('ascent',10),('ascent',float('nan')),('descent',-1),('right',1900),('baseline',[55,241])]:
+      bad=deepcopy(d);bad['typography']['lines'][0][key]=value;assert typography_boxes(bad) is None
+    bad=deepcopy(d);bad['typography']['textureVersion']=1;assert typography_boxes(bad) is None
+    black=Image.new('RGB',view,(42,39,34));paint=black.copy()
+    for row in boxes:
+      l,t,r,b=row['clip'];ImageDraw.Draw(paint).polygon(row['polygon'],fill=(42,39,34));ImageDraw.Draw(paint).line([tuple(row['polygon'][0]),tuple(row['polygon'][2])],fill=(247,235,213),width=2)
+    assert all(a['structure'] for a in typography_pixels(black,paint,boxes));assert not any(a['structure'] for a in typography_pixels(black,black,boxes))
     for k,v in [('nodeId',True),('frameId',0),('textureVersion',False),('sourceDrawObserved',1),('operationQualified',True),('completeScene',True),
       ('texturePixels',[1800,1239]),('cameraWorld',[0]*16),('matrixWorld',[float('nan')]*16),('cornersNdc',None),('viewport',[0,0,1100,799]),('cssRect',[0,0,1100,799]),('buffer',[1100,799])]:
-      bad=deepcopy(d);bad[k]=v;assert not draw_ok(bad,buf,rect,buf,world,m),k
-    bad=deepcopy(d);bad['unexpected']=1;assert not draw_ok(bad,buf,rect,buf,world,m)
-    bad=deepcopy(d);del bad['frameId'];assert not draw_ok(bad,buf,rect,buf,world,m)
+      bad=deepcopy(d);bad[k]=v;assert not draw_ok(bad,view,rect,buf,world,m),k
+    bad=deepcopy(d);bad['unexpected']=1;assert not draw_ok(bad,view,rect,buf,world,m)
+    bad=deepcopy(d);del bad['frameId'];assert not draw_ok(bad,view,rect,buf,world,m)
     # A warning either before an observation or during final closure must
     # invalidate the same strict receipt, without filtering its diagnostic.
     diag={'errors':[],'warnings':[]};assert diagnostics_clear(diag)
@@ -267,8 +346,16 @@ def run(a):
         point=((crop[0]+crop[2])/2,(crop[1]+crop[3])/2)
         act('inert fixed pane pointer',lambda:p.mouse.click(*point),lambda e:trusted_canvas(e,'pointerdown',point) and trusted_canvas(e,'pointerup',point))
         act('inert key',lambda:p.keyboard.press('Enter'),lambda e:len([x for x in e if x.get('type')=='keydown' and x.get('trusted') is True and x.get('code')=='Enter' and x.get('canvas') is True])==1)
+        typography_observations=[]
         def modal_check(s):
           unchanged(s);assert s['qa']['phase']=='active' and s['qa']['observation']['valid'] and s['qa']['sameRendererContext'] and locks()==lease and s['rect']==before['rect'] and s['buffer']==before['buffer']
+          d=s['qa']['draws'][-1];boxes=typography_boxes(d);assert boxes
+          obs=p.evaluate("""a=>{const c=document.querySelector('.palace-stage > canvas'),root=document.querySelector('[data-wedge-reference-audit]'),r=c?.getBoundingClientRect(),q=JSON.parse(root.dataset.wedgeReferenceAudit),d=q.draws.at(-1);
+            const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),keys=['nodeId','geometryId','materialId','textureId','textureVersion','typography','matrixWorld','cameraWorld','cameraProjection','cssRect','buffer'];
+            const overlays=[...document.querySelectorAll('.culture-strip,.palace-workflow-panel')].filter(e=>{const p=getComputedStyle(e),b=e.getBoundingClientRect();return !e.hidden&&p.display!=='none'&&p.visibility!=='hidden'&&b.width>0&&b.height>0;}).map(e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom];});
+            return {rect:r?[r.left,r.top,r.width,r.height]:null,view:[innerWidth,innerHeight],sameContent:q.phase==='active'&&q.observation?.valid===true&&keys.every(k=>eq(d[k],a.draw[k])),fontsLoaded:document.fonts.status==='loaded',overlays,hits:a.boxes.map(b=>b.samples.map(([x,y])=>document.elementFromPoint(x,y)===c))};}""",{'draw':d,'boxes':boxes})
+          typography_observations.append({'frameId':d['frameId'],'boxes':boxes,'dom':obs});result['typographyObservations']=typography_observations;save()
+          assert typography_dom_ok(obs,boxes,s['rect'],s['view'])
         png,after=capture('fixed-in-world',modal_check)
         latest=after['qa']['draws'];assert 4<=len(latest)<=6 and all(draw_ok(d,after['view'],after['rect'],after['buffer'],v['cameraWorld'],v['cameraProjection']) for d in latest)
         assert all(all(d[k]==ds[0][k] for k in ('nodeId','geometryId','materialId','textureId','textureVersion','matrixWorld')) for d in latest)
@@ -276,6 +363,11 @@ def run(a):
         changed=sum(k for k,rgb in ImageChops.difference(a0,a1).getcolors(n) if rgb!=(0,0,0));colors=a1.getcolors(n);assert len(colors)>=16 and changed>.10*n
         charcoal=sum(k for k,(r,g,b) in colors if abs(r-42)<=15 and abs(g-39)<=15 and abs(b-34)<=15);tan=sum(k for k,(r,g,b) in colors if abs(r-247)<=35 and abs(g-235)<=35 and abs(b-213)<=35)
         assert charcoal>.08*n and tan>.001*n;a1.save(out/'actual-fixed-crop.png')
+        assert len(typography_observations)==2 and typography_observations[0]['boxes']==typography_observations[1]['boxes'] and typography_observations[0]['dom']==typography_observations[1]['dom']
+        pixel_rows=typography_pixels(Image.open(io.BytesIO(beforePNG)).convert('RGB'),Image.open(io.BytesIO(png)).convert('RGB'),typography_observations[-1]['boxes']);result['typographyPixels']=pixel_rows;save()
+        actual=Image.open(io.BytesIO(png)).convert('RGB')
+        for i,row in enumerate(pixel_rows):actual.crop(row['rect']).save(out/f'typography-line-{i+1}.png')
+        assert all(a['structure'] for a in pixel_rows),'Each actual projected ink region must contain changed bright structure and charcoal; this does not prove OCR or legibility'
         result['active']=after;result['pixels']={'crop':crop,'changed':changed,'total':n,'nearCharcoal':charcoal,'nearTan':tan,'scope':'actual crop, not full occlusion or text accuracy'};result['lease']=lease;save()
         closed=root.evaluate('e=>{const ok=e.wedgeReferenceFixtureQA.close();return {ok,state:activeReferenceEvidenceRead()};}');assert closed['ok'];s=healthy(closed['state']);unchanged(s);q=s['qa'];panel=q['closedPanel']
         assert q['phase']=='closed' and q['sameRendererContext'] and q['closedSource']==source and panel['mode']=='static-closed' and not panel['visible'] and panel['matrixAutoUpdate'] and not panel['depthTest'] and not panel['depthWrite'] and panel['renderOrder']==80

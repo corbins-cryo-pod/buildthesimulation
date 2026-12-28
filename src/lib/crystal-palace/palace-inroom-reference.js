@@ -113,6 +113,41 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     controls=[];
     context.fillStyle=PALETTE[0];context.fillRect(0,0,W,H);
     context.strokeStyle='#7f684b';context.lineWidth=5;context.strokeRect(10,10,W-20,H-20);
+    // The fixed half-metre plate is ~223–268 CSS px wide at the
+    // verified operator camera. Do not reuse the dense 2.05 m reader's
+    // type sizes or paint buttons that this inert fixture cannot operate.
+    // Keep the first glyph below the reserved top margin; same texture,
+    // same actual plane, no input callbacks or source-media requests.
+    if(fixed){
+      const f=fixed,metrics=[];f.typography=null;
+      const line=(label,y,size,colour=PALETTE[2],weight=400)=>{
+        context.fillStyle=colour;context.font=weight+' '+size+'px '+FONT;
+        const m=context.measureText(label);
+        const row={text:label,baseline:[55,y],maxWidth:1690,font:context.font,colour:context.fillStyle,
+          width:m.width,left:m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,
+          ascent:m.actualBoundingBoxAscent,descent:m.actualBoundingBoxDescent};
+        context.fillText(label,55,y,1690);
+        metrics.push(Object.freeze({...row,baseline:Object.freeze(row.baseline)}));
+      };
+      line('08-02 · K&S 4523D',240,150,PALETTE[3],700);
+      if(dataState!=='ready'||!fixed.contentReady){
+        line('REFERENCE LOADING',420,150);line('READ-ONLY',600,160,PALETTE[3]);
+      }else{
+        line('MANUAL WEDGE BONDER',420,130);
+        line('READ-ONLY · NO MEDIA',600,140);
+        line('NO LICENSED COPY',780,150,PALETTE[3]);
+        line('K&S MANUAL PORTAL',960,150);
+        const gallery=referenceContent(record,'08-02','photos')[0];
+        line(sourceAction08(gallery)?.kind==='facility-gallery'?'KTH PHOTO GALLERY':'PHOTO SOURCE UNKNOWN',1140,150);
+      }
+      finishDraw();
+      // Private observation of this actual paint, not a new draw or input
+      // authority. Never associate pending or previous texture contents.
+      if(fixed===f&&f.contentReady&&f.contentSerial===serial&&dataState==='ready'&&metrics.length===6&&
+         metrics.every(a=>[a.width,a.left,a.right,a.ascent,a.descent].every(Number.isFinite)))
+        f.typography=Object.freeze({surface,contentSerial:serial,textureVersion:texture.version,lines:Object.freeze(metrics)});
+      return;
+    }
     const left=55;
     write('SIMULATION LABORATORY  /  EQUIPMENT REFERENCE  /  '+station.id,left,65,28,PALETTE[3],650);
     lines(record?.name || station.label,left,116,1420,{size:51,max:1,weight:700});
@@ -319,6 +354,10 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     if(fixed!==f||drawLease||!Number.isSafeInteger(frameId)||frameId<1||
        !(renderer instanceof WebGLRenderer)||!(camera instanceof PerspectiveCamera)||renderer.xr?.isPresenting||
        node.onAfterRender!==ownedAfterRender||Object.hasOwn(node,'onAfterRender')||!observeFixedFixture().valid)return null;
+    const typography=f.typography;
+    const currentTypography=()=>typography&&f.typography===typography&&typography.surface===surface&&texture.image===surface&&
+      typography.contentSerial===serial&&f.contentSerial===serial&&typography.textureVersion===texture.version;
+    if(!currentTypography())return null;
     const canvas=renderer.domElement,gl=renderer.getContext();
     if(!canvas||!gl||gl.isContextLost()!==false)return null;
     const dimensions=()=>{const r=canvas.getBoundingClientRect(),v=renderer.getCurrentViewport(new Vector4());
@@ -333,7 +372,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
       try{
         if(this!==node||fixed!==f||r!==renderer||s!==scene||c!==camera||g!==ownedGeometry||m!==ownedMaterial||
            node.material.map!==texture||texture.image!==surface||r.domElement!==canvas||r.getContext()!==gl||
-           gl.isContextLost()!==false||!node.visible||!node.matrixWorld.equals(f.matrix))return;
+           gl.isContextLost()!==false||!node.visible||!node.matrixWorld.equals(f.matrix)||!currentTypography())return;
         const d=dimensions(),world=node.matrixWorld.toArray(),view=camera.matrixWorld.toArray(),projection=camera.projectionMatrix.toArray();
         if(!Object.values(d).every(finiteList)||!finiteList(world)||!finiteList(view)||!finiteList(projection)||
            d.cssRect[2]<=0||d.cssRect[3]<=0||d.buffer.some(v=>v<=0)||d.viewport[2]<=0||d.viewport[3]<=0)return;
@@ -342,7 +381,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
           corners.push(new Vector3(x,y,0).applyMatrix4(node.matrixWorld).project(camera).toArray());
         if(corners.some(a=>!finiteList(a)))return;
         receipt={frameId,nodeId:node.id,geometryId:g.id,materialId:m.id,textureId:texture.id,textureVersion:texture.version,
-          texturePixels:[surface.width,surface.height],matrixWorld:world,cameraWorld:view,cameraProjection:projection,cornersNdc:corners,...d,
+          texturePixels:[surface.width,surface.height],typography:Object.freeze({contentSerial:typography.contentSerial,textureVersion:typography.textureVersion,lines:typography.lines}),matrixWorld:world,cameraWorld:view,cameraProjection:projection,cornersNdc:corners,...d,
           sourceDrawObserved:true,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false};
       }catch{receipt=null;}
     };
@@ -351,7 +390,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     return Object.freeze({finish(){
       if(finished)return null;finished=true;restore();
       try{
-        if(count!==1||!receipt||fixed!==f||renderer.domElement!==canvas||renderer.getContext()!==gl||
+        if(count!==1||!receipt||fixed!==f||!currentTypography()||renderer.domElement!==canvas||renderer.getContext()!==gl||
            gl.isContextLost()!==false||!observeFixedFixture().valid||!eq(receipt.cameraWorld,camera.matrixWorld.toArray())||
            !eq(receipt.cameraProjection,camera.projectionMatrix.toArray())||
            !eq(receipt.matrixWorld,node.matrixWorld.toArray())||receipt.textureVersion!==texture.version)return null;

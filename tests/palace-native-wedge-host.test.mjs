@@ -3269,9 +3269,9 @@ test('local fixed reference presentation reuses one actual plane and rights-safe
   const card=scene.getObjectByName('Pilot route card');
   const args={T,scene,placement:mount,donor:h.group,bench:model.group,routeCard:card,registeredPlan:nativePlan};
   const p=measureNativeReferenceAnchor(args),scope={T,placement:mount,donor:h.group};
-  const texts=[],notices=[],calls=[],requests=[],canvases=[];
+  const texts=[],painted=[],measured=[],notices=[],calls=[],requests=[],canvases=[];
   let closeCount=0,delayed=null,custom=null;
-  const ctx={measureText(s){return {width:String(s).length*14};},fillText(s){texts.push(String(s));},fillRect(){},strokeRect(){},drawImage(){assert.fail('no hosted media for source fixture');}};
+  const ctx={measureText(s){const size=parseInt(this.font?.split(' ')[1])||35;const m={width:String(s).length*14,actualBoundingBoxLeft:-2,actualBoundingBoxRight:String(s).length*14,actualBoundingBoxAscent:size*.74,actualBoundingBoxDescent:2};measured.push({text:String(s),font:this.font,...m});return m;},fillText(s,x,y,max){texts.push(String(s));painted.push({text:String(s),x,y,max,font:this.font,colour:this.fillStyle});},fillRect(){},strokeRect(){},drawImage(){assert.fail('no hosted media for source fixture');}};
   class PointerFixture{constructor(x){Object.assign(this,x);}}
   class KeyFixture{constructor(x){Object.assign(this,x);}}
   const doc={createElement(type){assert.equal(type,'canvas');const c={getContext:()=>ctx,width:0,height:0};canvases.push(c);return c;},
@@ -3334,8 +3334,26 @@ test('local fixed reference presentation reuses one actual plane and rights-safe
   const corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([x,y])=>new T.Vector3(x*2.05/2,y*2.05*1240/1800/2,0).applyMatrix4(n.matrixWorld));
   close(corners[0].distanceTo(corners[2]),.50,1e-10);close(corners[0].distanceTo(corners[1]),.50*1240/1800,1e-10);
   const beforeMatrix=n.matrix.toArray(),beforeWorld=n.matrixWorld.toArray(),textCount=texts.length;
-  assert.ok(texts.some(s=>s.includes(OEM)));assert.ok(texts.some(s=>s.includes('licensed manual copy unavailable')));
-  assert.ok(texts.some(s=>s.includes('Fixed presentation only')));assert.ok(texts.some(s=>s.includes('Manufacturer portal')));
+  // Actual draw calls on the one reused source canvas. Exact prior CI
+  // 8371 world/projection matrices permit a conservative projected nominal
+  // cap-height check, not a claim about this fixture's unrendered glyphs.
+  const reading=painted.slice(-6);
+  // Actual invocation of the same source-owned mock Canvas2D measureText
+  // and fillText method; fake metrics are only a local protocol fixture.
+  assert.deepEqual(measured.slice(-6).map(a=>[a.text,a.font]),reading.map(a=>[a.text,a.font]));
+  assert.ok(measured.slice(-6).every(a=>Number.isFinite(a.actualBoundingBoxAscent)&&Number.isFinite(a.actualBoundingBoxDescent)));
+  assert.deepEqual(reading.map(a=>a.text),['08-02 · K&S 4523D','MANUAL WEDGE BONDER','READ-ONLY · NO MEDIA','NO LICENSED COPY','K&S MANUAL PORTAL','KTH PHOTO GALLERY']);
+  assert.deepEqual(reading.map(a=>a.y),[240,420,600,780,960,1140]);
+  assert.deepEqual(reading.map(a=>parseInt(a.font.split(' ')[1])),[150,130,140,150,150,150]);
+  assert.ok(reading.every(a=>a.x===55&&a.max===1690&&['#f7ebd5','#dbc395'].includes(a.colour)));
+  assert.ok(reading.every(a=>!a.text.includes('http')&&!a.text.includes('Close')));
+  const actualWorld=new T.Matrix4().fromArray([0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]);
+  const actualProjection=new T.Matrix4().fromArray([0.843720783658329,0,0,0,0,1.5398649638145827,0,0,0,0,-1.0002143086759296,-1,0,0,-0.09000964389041682,0]);
+  const cssY=(u,v)=>{const q=new T.Vector3((u/1800-.5)*2.05,(.5-v/1240)*2.05*1240/1800,0).applyMatrix4(expected).applyMatrix4(actualWorld.clone().invert()).applyMatrix4(actualProjection);return 117.484375+(1-q.y)*566/2;};
+  for(const a of reading){const size=parseInt(a.font.split(' ')[1]);for(const u of [55,900,1745]){
+    assert.ok(cssY(u,a.y)-cssY(u,a.y-.72*size)>=12,'nominal uppercase cap target on original actual operator view');
+    assert.ok(cssY(u,a.y-size)>198,'essential line below actual previous toolbar lower edge');
+  }}
   assert.equal(texts.some(s=>/apachepersonal\.miun\.se|device\.report/.test(s)),false);
   const hit=(x,y)=>{const point=new T.Vector3((x/1800-.5)*2.05,(.5-y/1240)*2.05*1240/1800,0).applyMatrix4(n.matrixWorld);
     const origin=point.clone().add(new T.Vector3(0,0,1).transformDirection(n.matrixWorld));return new T.Raycaster(origin,point.clone().sub(origin).normalize(),.01,2);};
@@ -3500,7 +3518,7 @@ test('actual full furniture private reference presentation QA lifecycle retains 
  settle();await new Promise(r=>setTimeout(r,0));
  q=fixture.observe();assert.equal(q.valid,true);assert.equal(q.contentReady,true);assert.equal(q.operationQualified,false);
  assert.equal(q.source.revision,1);assert.equal(q.source.accepted,1);assert.equal(q.source.bankRevision,1);assert.equal(q.source.visible,true);assert.equal(q.source.readonly,false);
- assert.ok(text.some(s=>s.includes('licensed manual copy unavailable')));
+ assert.ok(text.includes('NO LICENSED COPY'));assert.ok(text.includes('READ-ONLY · NO MEDIA'));
  const ev={pointerId:1,clientX:0,clientY:0,shiftKey:false};
  for(const r of Object.values(sourceRays)){
   assert.equal(room.pointer('down',ev,r),true);assert.equal(room.pointer('up',ev,r),true);
@@ -3547,7 +3565,7 @@ test('actual full furniture QA presentation old closure cannot close or cancel a
  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
  const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
  const registeredPlan=installedOwnerWedgeLayout(plan,nav),placement=registeredPlan.wedgeMount;
- const ctx={measureText(s){return {width:String(s).length*14};},fillText(){},fillRect(){},strokeRect(){}};
+ const ctx={measureText(s){const size=parseInt(this.font?.split(' ')[1])||35;return {width:String(s).length*14,actualBoundingBoxLeft:-2,actualBoundingBoxRight:String(s).length*14,actualBoundingBoxAscent:size*.74,actualBoundingBoxDescent:2};},fillText(){},fillRect(){},strokeRect(){}};
  const doc={createElement(type){assert.equal(type,'canvas');return {getContext:()=>ctx,width:0,height:0};}};
  const localFetch=globalThis.fetch;globalThis.fetch=async(url,options)=>url==='/simulations/crystal-palace/equipment/08-02.json'?{ok:true,json:async()=>structuredClone(record)}:localFetch(url,options);
  t.after(()=>{globalThis.fetch=localFetch;});
@@ -3564,7 +3582,17 @@ test('actual full furniture QA presentation old closure cannot close or cancel a
    xr:{isPresenting:false},getContext:()=>gl,getCurrentViewport:v=>v.set(0,0,1100,800)});
  const invoke=()=>node.onAfterRender.call(node,mock,scene,camera,node.geometry,node.material,null);
  const live=old.armDraw(mock,camera,1);assert.ok(live);invoke();
- assert.ok(live.finish(),'synthetic callback protocol positive while actual modal owner/raw is current');assert.equal(live.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ const liveReceipt=live.finish();assert.ok(liveReceipt,'synthetic callback protocol positive while actual modal owner/raw is current');assert.equal(live.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ // Only controlled Canvas2D metrics and synthetic callback here, never a real browser claim.
+ assert.equal(liveReceipt.typography.textureVersion,liveReceipt.textureVersion);assert.equal(liveReceipt.typography.lines.length,6);
+ assert.deepEqual(liveReceipt.typography.lines.map(a=>a.text),['08-02 · K&S 4523D','MANUAL WEDGE BONDER','READ-ONLY · NO MEDIA','NO LICENSED COPY','K&S MANUAL PORTAL','KTH PHOTO GALLERY']);
+ assert.ok(Object.isFrozen(liveReceipt.typography)&&Object.isFrozen(liveReceipt.typography.lines)&&liveReceipt.typography.lines.every(a=>Object.isFrozen(a)&&Object.isFrozen(a.baseline)));
+ const oldPaint=old.armDraw(mock,camera,3);assert.ok(oldPaint);invoke();node.material.map.needsUpdate=true;
+ assert.equal(oldPaint.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ assert.equal(old.armDraw(mock,camera,4),null,'texture version without same actual paint is not current');
+ // Restoring the exact synthetic version counter is test fixture cleanup only.
+ node.material.map.version=liveReceipt.textureVersion;
+
  const stale=old.armDraw(mock,camera,2);assert.ok(stale);invoke();
  if(kind==='raw'){
    // The exact actual browser-store representation changes after callback
