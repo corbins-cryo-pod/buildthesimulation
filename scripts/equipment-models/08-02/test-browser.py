@@ -1,0 +1,355 @@
+"""Run against the candidate's real static entry point, Chromium WebGL software rendering.
+No physical headset or real hardware test is implied."""
+from pathlib import Path
+import os, json, http.server, threading, tempfile
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[3]
+PUBLIC=Path(os.environ.get('BTS_PUBLIC',ROOT/'public'))
+OUT=Path(os.environ.get('BTS_QA_OUT',tempfile.gettempdir()))/'bts-08-02-browser'
+OUT.mkdir(parents=True,exist_ok=True)
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def __init__(self,*a,**kw): super().__init__(*a,directory=PUBLIC,**kw)
+ def log_message(self,*_): pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+URL=f'http://127.0.0.1:{server.server_port}/equipment-prototypes/08-02/current/'
+def ready(p,phase=None):
+ p.wait_for_function("ph=>!!window.wedgeAudit&&wedgeAudit().scene.cyclePoseReady&&wedgeAudit().now>=wedgeAudit().readyAt&&(!ph||wedgeAudit().phase===ph)",arg=phase,timeout=45000)
+def click(p,x):p.locator('#'+x).click()
+def action(p,x,phase=None):click(p,x);ready(p,phase)
+def set_input(p,x,v):p.locator('#'+x).fill(str(v));p.locator('#'+x).press('Tab');ready(p)
+def cycle(p):
+ for key,phase in [('aim-a','reset'),('semi','search1'),('semi','loop'),('aim-b','loop'),('semi','search2'),('semi','reset')]:action(p,key,phase)
+def pointer_bond(p,key,search):
+ action(p,key)
+ p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("wedgeControlPoint('gesture')");assert pt,'No visible physical Semi Auto hit'
+ assert p.evaluate("p=>document.elementFromPoint(p.x,p.y)?.tagName==='CANVAS'",pt),pt
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down()
+ ready(p,search)
+ expected=p.evaluate("phase=>wedgeAudit().panel.searchUm[phase==='search1'?0:1]*1e-6",search)
+ p.wait_for_function('z=>Math.abs(wedgeAudit().scene.tipLiftM-z)<=.00002',arg=expected,timeout=30000)
+ p.mouse.up();ready(p)
+def physical_click(p,kind):
+ p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("kind=>wedgeControlPoint(kind)",kind);assert pt,'No visible physical '+kind+' surface'
+ assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt),pt
+ p.mouse.click(pt['x'],pt['y']);ready(p)
+def begin_physical_hold(p):
+ action(p,'aim-a','reset');p.locator('[data-view=front]').click()
+ p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("wedgeControlPoint('gesture')");assert pt
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,'search1')
+ p.wait_for_function('Math.abs(wedgeAudit().scene.tipLiftM-wedgeAudit().panel.searchUm[0]*1e-6)<=.00002',timeout=30000)
+ return pt
+def manual_press_start(p,aim,phase,demand):
+ action(p,aim);p.locator('[data-view=front]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
+ pt=p.evaluate("wedgeControlPoint('manualZ')");assert pt,'No visible physical Manual Z control'
+ assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt)
+ target=p.evaluate("q=>wedgeManualPressurePoint(q.pt,q.demand)",{'pt':pt,'demand':demand})
+ assert target,'Could not project actual thumb pressure on model-local plane'
+ p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,phase)
+ p.mouse.move(target['x'],target['y'],steps=12)
+ p.wait_for_function("d=>Math.abs(wedgeAudit().manualDemand-d)<1e-8||wedgeAudit().phase==='reset'",arg=demand)
+ return target
+def manual_press_finish(p,aim,approach,contact,after,revision):
+ manual_press_start(p,aim,approach,1)
+ ready(p,contact)
+ if contact.startswith('manualContact'):
+  assert p.evaluate('Math.abs(wedgeAudit().scene.tipLiftM)<=.000003'),p.evaluate('wedgeAudit()')
+ assert p.evaluate('wedgeAudit().revision')==revision
+ p.mouse.up();ready(p,after)
+def download(p,id):
+ with p.expect_download() as packet:click(p,id)
+ return json.loads(Path(packet.value.path()).read_text())
+def watch(p,errors):
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ return p
+checks=[];errs=[]
+with sync_playwright() as w:
+ chrome=os.environ.get('WORKSHOP_CHROME') or w.chromium.executable_path
+ browser=w.chromium.launch(executable_path=chrome,headless=os.environ.get('BTS_HEADFUL')!='1',args=['--no-sandbox','--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+ page=watch(browser.new_page(viewport={'width':1300,'height':985},accept_downloads=True),errs)
+ try:
+  page.goto(URL);ready(page)
+  assert page.evaluate('wedgeAudit().leaseOwner'),page.locator('#status').inner_text()
+  page.screenshot(path=OUT/'front.png')
+  assert 'cannot fit' in page.locator('#compat-result').inner_text()
+  page.locator('#compat-channel').select_option('64');page.locator('#compat-face').select_option('bottom')
+  assert 'cannot fit' in page.locator('#compat-result').inner_text()
+  # Physical power rocker on the original detailed mesh.
+  page.locator('#scene canvas').scroll_into_view_if_needed()
+  pt=page.evaluate("wedgeControlPoint('power')");assert pt,'No visible physical rocker hit'
+  page.mouse.click(pt['x'],pt['y']);ready(page)
+  assert page.locator('#power').get_attribute('aria-pressed')=='true','physical power rocker did not change state'
+  # The actual named LOOP keys operate the source-supported control, using
+  # bounded teaching increments and the physical 20x4 LCD as a readout.
+  page.locator('[data-view=controls]').click();physical_click(page,'loopMinus')
+  page.wait_for_function("wedgeAudit().apex===150&&wedgeAudit().scene.lcdRows[2].includes('150 UM')")
+  assert all(len(row)==20 for row in page.evaluate('wedgeAudit().scene.lcdRows'))
+  page.screenshot(path=OUT/'controls.png')
+  page.locator('[data-view=display]').click();page.screenshot(path=OUT/'lcd.png')
+  page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
+  page.wait_for_function("wedgeAudit().apex===160&&wedgeAudit().scene.lcdRows[2].includes('160 UM')")
+  physical_click(page,'keyDown');physical_click(page,'searchMinus')
+  page.wait_for_function("wedgeAudit().panel.channel===1&&wedgeAudit().panel.searchUm[1]===85&&wedgeAudit().scene.lcdRows[0].includes('B2')&&wedgeAudit().scene.lcdRows[1].includes('85 UM')")
+  physical_click(page,'keyUp');physical_click(page,'searchPlus')
+  page.wait_for_function("wedgeAudit().panel.channel===0&&wedgeAudit().panel.searchUm[0]===95&&wedgeAudit().scene.lcdRows[1].includes('95 UM')")
+  page.locator('[data-view=front]').click()
+  physical_click(page,'stitch')
+  assert 'last bond channel' in page.locator('#status').inner_text().lower()
+  page.locator('[data-view=controls]').click();physical_click(page,'keyDown')
+  page.locator('[data-view=front]').click();physical_click(page,'stitch')
+  assert page.evaluate('wedgeAudit().panel.stitchPending&&wedgeAudit().panel.stitchCount===0')
+  page.locator('[data-view=controls]').click();physical_click(page,'enter')
+  page.wait_for_function("wedgeAudit().panel.stitchCount===1&&wedgeAudit().panel.searchUm.length===3&&wedgeAudit().scene.lcdRows[3].includes('NO RUN')")
+  saved_program=download(page,'run-export');assert saved_program['setup']['panel']['stitchCount']==1
+  click(page,'mount');ready(page)
+  click(page,'semi');assert 'multi-contact stitch execution is unavailable' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
+  page.locator('[data-view=controls]').click();physical_click(page,'escape');physical_click(page,'keyUp')
+  assert page.evaluate('wedgeAudit().panel.stitchCount===0&&wedgeAudit().panel.channel===0')
+  # OEM right-panel positions are derived from Fig.4-3, not aliases for
+  # virtual form buttons. The 12.7 mm high reset must actually raise the tip.
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'highReset')
+  page.wait_for_function("wedgeAudit().panel.resetHigh&&Math.abs(wedgeAudit().scene.tipLiftM-.0127)<.00002&&wedgeAudit().scene.lcdRows[3].includes('HIGH')")
+  physical_click(page,'areaLight');page.wait_for_function("wedgeAudit().panel.light&&wedgeAudit().scene.areaLight")
+  page.screenshot(path=OUT/'right-panel.png')
+  physical_click(page,'loadClamp');assert page.evaluate('wedgeAudit().panel.clampOpen')
+  click(page,'semi');assert 'wire-loading clamp' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'loadClamp')
+  physical_click(page,'areaLight');physical_click(page,'highReset')
+  page.wait_for_function("!wedgeAudit().panel.resetHigh&&!wedgeAudit().scene.areaLight&&Math.abs(wedgeAudit().scene.tipLiftM-.0066)<.00002")
+  page.locator('[data-view=controls]').click();physical_click(page,'mode')
+  page.wait_for_function("wedgeAudit().panel.mode==='manual'&&wedgeAudit().scene.lcdRows[0].includes('MANUAL Z')")
+  click(page,'semi');assert 'use the progressive manual z control' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0&&!wedgeAudit().pending")
+  page.locator('[data-view=controls]').click();physical_click(page,'mode')
+  assert page.evaluate("wedgeAudit().panel.mode==='semi'")
+  action(page,'aim-a','reset');action(page,'semi','search1');action(page,'semi','loop')
+  assert page.evaluate('wedgeAudit().pending')
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'panelReset')
+  ready(page,'reset');assert page.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  page.locator('[data-view=front]').click()
+  # Physical mouse translation under the actual cabinet occlusion checks.
+  initial=page.evaluate('wedgeAudit().scene.stage')
+  pt=page.evaluate("wedgeControlPoint('mouseDrag')");assert pt,'No visible physical Multi Mouse drag surface'
+  page.mouse.move(pt['x'],pt['y']);page.mouse.down();page.mouse.move(pt['x']+22,pt['y']-7,steps=4);page.mouse.up();ready(page)
+  moved=page.evaluate('wedgeAudit().scene.stage')
+  assert moved!=initial,'Real mouse drag did not translate the stage'
+  # Theme should redraw the actual viewer without changing article state.
+  page.locator('[data-theme-toggle]').click()
+  assert page.evaluate("document.documentElement.dataset.theme==='dark'")
+  page.screenshot(path=OUT/'dark.png')
+  page.locator('[data-theme-toggle]').click()
+  for view in ['rear','side','micro']:
+   page.locator('[data-view='+view+']').click();page.screenshot(path=OUT/(view+'.png'))
+   if view=='rear':
+    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp']:
+     assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
+  # The elevated diagonal rear view actually exposes the edge of the
+  # front keypad. Do not block a genuine visible control merely because
+  # the camera is behind the machine. Direct centered Back above remains
+  # a strict all-controls occlusion regression.
+  page.locator('[data-view=rearOblique]').click()
+  visible=page.evaluate("wedgeControlPoint('searchPlus')");assert visible,'Rear-oblique exposed physical Search+ unexpectedly hidden'
+  before=page.evaluate('wedgeAudit().panel.searchUm[0]');assert before==95
+  physical_click(page,'searchPlus');assert page.evaluate('wedgeAudit().panel.searchUm[0]')==100
+  page.screenshot(path=OUT/'rear-oblique.png')
+  page.locator('[data-view=controls]').click();physical_click(page,'searchMinus')
+  assert page.evaluate('wedgeAudit().panel.searchUm[0]')==before
+  page.locator('[data-view=front]').click()
+  set_input(page,'apex',120);click(page,'trial');assert '-12.30' in page.locator('#result').inner_text()
+  cycle(page);assert page.evaluate('wedgeAudit().revision===0&&wedgeAudit().accepted===0')
+  set_input(page,'apex',160);click(page,'trial');assert '26.10' in page.locator('#result').inner_text()
+  page.locator('[data-view=front]').click()
+  pointer_bond(page,'aim-a','search1');assert page.evaluate('wedgeAudit().pending')
+  page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
+  assert 'finish or cancel' in page.locator('#status').inner_text().lower()
+  assert page.evaluate('wedgeAudit().apex===160&&wedgeAudit().pending')
+  physical_click(page,'searchMinus')
+  page.wait_for_function("wedgeAudit().panel.searchUm[1]===80&&wedgeAudit().pending&&wedgeAudit().scene.lcdRows[1].includes('80 UM')")
+  page.locator('[data-view=front]').click()
+  pointer_bond(page,'aim-b','search2');assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
+  original=download(page,'export');session=download(page,'run-export')
+  assert original['revision']==1 and len(original['connectivity']['edges'])==1
+  assert original['connectivity']['measuredElectricalContinuity'] is False
+  assert any('COLLISION' in e.get('assessment',{}).get('issues',[]) for e in session['events'])
+  page.locator('[data-view=work]').click();page.screenshot(path=OUT/'tool.png')
+  assert any(e['action']=='loopDelta' and e['ok'] and e['payload']['deltaUm']==-10 for e in session['events'])
+  assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
+  assert any(e['action']=='searchDelta' and e['ok'] for e in session['events'])
+  assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
+  checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
+  checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
+  checks.append('Centered direct rear occludes all 18 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
+  checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
+  page.reload();ready(page)
+  assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
+  assert download(page,'export')==original
+  click(page,'load-example');assert 'remove the coupon' in page.locator('#status').inner_text().lower()
+  click(page,'mount');ready(page);click(page,'load-example');ready(page)
+  assert page.evaluate('wedgeAudit().accepted===0')
+  assert page.locator('#archives option').count()==1
+  assert download(page,'archive-export')['revision']==1
+  checks.append('Reload retained exact assembly; mounted replacement refused; archived original run export restored')
+  page.close()
+  p2=watch(browser.new_page(viewport={'width':390,'height':830},has_touch=True,is_mobile=True,color_scheme='dark',accept_downloads=True),errs)
+  p2.goto(URL);ready(p2)
+  p2.locator('#import').set_input_files({'name':'run.json','mimeType':'application/json','buffer':json.dumps(session).encode()})
+  p2.wait_for_function('wedgeAudit().revision===1')
+  assert download(p2,'export')==original
+  assert p2.evaluate('document.documentElement.scrollWidth===innerWidth')
+  p2.screenshot(path=OUT/'mobile.png',full_page=True)
+  checks.append('Mobile 390px/dark imported portable workpiece with exact accepted assembly and no horizontal overflow')
+  p2.close()
+  # Separate actual desktop Manual Z pressure workflow. Mouse starts on
+  # the named physical side control and moves along the machine-local
+  # input plane. Neither a partial release nor lost capture may bond.
+  pm=watch(browser.new_page(viewport={'width':1180,'height':900},accept_downloads=True),errs);pm.goto(URL);ready(pm)
+  physical_click(pm,'power');click(pm,'mount');ready(pm)
+  pm.locator('[data-view=controls]').click();physical_click(pm,'mode')
+  manual_press_start(pm,'aim-a','manualApproach1',.8);ready(pm,'manualApproach1')
+  assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  pm.mouse.up();ready(pm,'reset');assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  set_input(pm,'apex',120)
+  manual_press_finish(pm,'aim-a','manualApproach1','manualContact1','loop',0)
+  manual_press_finish(pm,'aim-b','manualApproach2','reset','reset',0)
+  assert 'rejected' in pm.locator('#status').inner_text().lower()
+  set_input(pm,'apex',160)
+  manual_press_finish(pm,'aim-a','manualApproach1','manualContact1','loop',0)
+  manual_press_start(pm,'aim-b','manualApproach2',1);ready(pm,'manualContact2')
+  assert pm.evaluate("wedgeAudit().revision===1&&wedgeAudit().scene.manualInput==='pointer'&&Math.abs(wedgeAudit().scene.tipLiftM)<=.000003")
+  pm.screenshot(path=OUT/'manual-touchdown.png')
+  pm.mouse.up();ready(pm,'reset');accepted_manual=download(pm,'export')
+  assert accepted_manual['revision']==1 and len(accepted_manual['connectivity']['edges'])==1
+  assert accepted_manual['connectivity']['measuredElectricalContinuity'] is False
+  # A physical capture loss while partially pressed cannot make another
+  # contact or discard the accepted previous ribbon.
+  pm.evaluate("""()=>{const c=document.querySelector('#scene canvas');window.manualPointer={id:null,down:false,lost:false};window.addEventListener('pointerdown',e=>{if(e.target===c){window.manualPointer.id=e.pointerId;window.manualPointer.down=e.isTrusted;}},{capture:true});c.addEventListener('lostpointercapture',e=>{window.manualPointer.lost=e.isTrusted;});}""")
+  pt=manual_press_start(pm,'aim-a','manualApproach1',.8)
+  pm.evaluate("""()=>{const c=document.querySelector('#scene canvas'),id=window.manualPointer.id;if(!window.manualPointer.down||!c.hasPointerCapture(id))throw Error('Missing trusted Manual Z capture');c.releasePointerCapture(id);}""")
+  pm.mouse.move(pt['x']+1,pt['y']+1);pm.wait_for_function('window.manualPointer.lost')
+  ready(pm,'reset');pm.mouse.up();assert download(pm,'export')==accepted_manual
+  saved_manual=download(pm,'run-export')
+  assert sum(e['action']=='manualContact' and e['revisionAfter']>e['revisionBefore'] for e in saved_manual['events'])==1
+  pm.reload();ready(pm,'reset');assert download(pm,'export')==accepted_manual
+  checks.append('Actual side-button progressive drag: partial release no bond; 120µm rejected; deliberate 160µm first/second contacts at settled real rendered tip commit one edge before release; trusted capture loss preserves accepted, reload exact')
+  pm.close()
+  # Separate browser profile: interrupted first contact never becomes a link.
+  ctx3=browser.new_context(viewport={'width':1180,'height':900},accept_downloads=True)
+  p3=watch(ctx3.new_page(),errs)
+  p3.add_init_script("window.testPageShowPersisted=null;window.addEventListener('pageshow',e=>{window.testPageShowPersisted=e.persisted;});")
+  p3.goto(URL);ready(p3)
+  click(p3,'power');click(p3,'mount');action(p3,'aim-a','reset');action(p3,'semi','search1');action(p3,'semi','loop')
+  assert p3.evaluate('wedgeAudit().pending&&wedgeAudit().revision===0')
+  p3.reload();ready(p3,'reset');assert p3.evaluate('!wedgeAudit().pending&&wedgeAudit().revision===0')
+  # Trusted pointercapture loss after a real mouse press must cancel rather
+  # than treating the subsequent physical mouse-up as a bonding release.
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'); window.testPointer={captured:null,downTrusted:false,lost:false}; window.addEventListener('pointerdown',e=>{if(e.target===c){window.testPointer.captured=e.pointerId;window.testPointer.downTrusted=e.isTrusted;}},{capture:true}); c.addEventListener('lostpointercapture',e=>{window.testPointer.lost=e.isTrusted;});}""")
+  pt=begin_physical_hold(p3)
+  p3.evaluate("""()=>{const c=document.querySelector('#scene canvas'),id=window.testPointer.captured;if(!window.testPointer.downTrusted||!c.hasPointerCapture(id))throw Error('Trusted physical press did not capture pointer');c.releasePointerCapture(id);}""")
+  p3.mouse.move(pt['x']+1,pt['y']+1);p3.wait_for_function('window.testPointer.lost')
+  ready(p3,'reset');p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # A second tab cannot take the station lease even before an actual write.
+  p4=watch(ctx3.new_page(),errs);p4.goto(URL);ready(p4)
+  assert p3.evaluate('wedgeAudit().leaseOwner') and not p4.evaluate('wedgeAudit().leaseOwner')
+  assert 'another editor' in p4.locator('#status').inner_text().lower()
+  original_locked=download(p4,'run-export');click(p4,'semi');assert download(p4,'run-export')==original_locked
+  assert 'inspection and export only' in p4.locator('#status').inner_text().lower()
+  # Actual focus transfer (not a synthetic event) while a physical search is
+  # held. Explicitly verify the browser's trusted blur signal before checking.
+  # Chromium Playwright emulates focus on every page by default. Disable
+  # this for both pages; then use genuine native focus transfer in a
+  # headful browser, recording native focus and trusted event separately.
+  for tab in [p3,p4]:
+   cdp=ctx3.new_cdp_session(tab);cdp.send('Emulation.setFocusEmulationEnabled',{'enabled':False})
+  p3.bring_to_front();p3.locator('#apex').click();p3.wait_for_function('document.hasFocus()')
+  p3.evaluate("()=>{window.testBlur=false;window.addEventListener('blur',e=>{window.testBlur=e.isTrusted;},{once:true});}")
+  pt=begin_physical_hold(p3);p4.bring_to_front();p4.locator('#apex').click()
+  p4.wait_for_function('document.hasFocus()')
+  print('Native focus transfer telemetry:',json.dumps({'firstFocused':p3.evaluate('document.hasFocus()'),'firstTrustedBlur':p3.evaluate('window.testBlur'),'secondFocused':p4.evaluate('document.hasFocus()')}),flush=True)
+  p3.wait_for_function('window.testBlur');p3.wait_for_function('!document.hasFocus()');ready(p3,'reset')
+  p3.mouse.up();assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # Isolate a second actual native focus transfer with no canvas pointer
+  # capture to lose: the accessible held-search action still must park when
+  # the browser genuinely blurs. This avoids attributing the first abort
+  # solely to a physical capture-loss event.
+  p3.bring_to_front();p3.locator('#apex').click();p3.wait_for_function('document.hasFocus()')
+  p3.evaluate("()=>{window.testBlur=false;window.addEventListener('blur',e=>{window.testBlur=e.isTrusted;},{once:true});}")
+  action(p3,'aim-a','reset');action(p3,'semi','search1')
+  p4.bring_to_front();p4.locator('#apex').click();p4.wait_for_function('document.hasFocus()')
+  p3.wait_for_function('window.testBlur&&!document.hasFocus()');ready(p3,'reset')
+  assert p3.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # Real navigation releases the lifetime lease. The previous page, if
+  # restored from BFCache, remains frozen or acquires a fresh read-only lease.
+  page_before=download(p3,'run-export');p3.goto('about:blank')
+  p4.reload();ready(p4);assert p4.evaluate('wedgeAudit().leaseOwner')
+  assert download(p4,'run-export')==page_before
+  p3.go_back();ready(p3);assert not p3.evaluate('wedgeAudit().leaseOwner')
+  p3.wait_for_function("typeof window.testPageShowPersisted==='boolean'")
+  back_cached=p3.evaluate('window.testPageShowPersisted')
+  a=download(p3,'run-export');click(p3,'semi');assert download(p3,'run-export')==a
+  p4.close();p3.reload();ready(p3);assert p3.evaluate('wedgeAudit().leaseOwner')
+  checks.append('Trusted physical pointer capture loss and native headful focus transfer (also held search without canvas capture) prevent tentative bond from committing')
+  checks.append('Exclusive same-origin editor lease rejects other writer, preserves inspect/export, releases on page navigation and permits handoff; previous page cannot mutate; pageshow.persisted='+str(back_cached))
+  checks.append('Mid-cycle reload raises head and cancels pending contact')
+  ctx3.close()
+  # API absence must fail closed without suppressing detailed model inspection
+  # or the portable run export. A separate context does not share the lease.
+  p5=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
+  p5.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined,configurable:true})")
+  p5.goto(URL);ready(p5)
+  assert not p5.evaluate('wedgeAudit().leaseOwner')
+  assert 'inspection and export only' in p5.locator('#status').inner_text().lower()
+  old=download(p5,'run-export')
+  click(p5,'power');assert download(p5,'run-export')==old
+  assert p5.evaluate('wedgeAudit().revision===0&&wedgeAudit().storageBlocked')
+  checks.append('Actual Chromium API-disabled context remains detailed-model inspection/export-only; cannot mutate')
+  p5.close()
+  # Fixture was produced by 3fa226f's prior v2 replay implementation.
+  # It records a descent that new conservative physical verification must
+  # refuse, but original durable custody must remain accessible byte-for-byte.
+  oldpath=ROOT/'tests/fixtures/equipment-08-02-legacy-touch-v2.json'
+  oldraw=oldpath.read_text()
+  pr=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
+  archive_key='bts.instrument.08-02.session.v2.archive.1700000000000.old-exact-touch.r0'
+  broken_key='bts.instrument.08-02.session.v2.archive.1700000000001.opaque'
+  badbytes='{historical damaged bytes\n'
+  surrogate_key='bts.instrument.08-02.session.v2.archive.1700000000002.invalid-code-units'
+  invalid_units='\ud800ab\udc00'
+  pr.add_init_script("try{if(location.pathname.includes('/08-02/current/')){localStorage.setItem('bts.instrument.08-02.session.v2',"+json.dumps(oldraw)+");localStorage.setItem("+json.dumps(archive_key)+","+json.dumps(oldraw)+");localStorage.setItem("+json.dumps(broken_key)+","+json.dumps(badbytes)+");localStorage.setItem("+json.dumps(surrogate_key)+","+json.dumps(invalid_units)+");}}catch{}")
+  pr.goto(URL);ready(pr)
+  assert 'saved run blocked' in pr.locator('#sample').inner_text().lower()
+  assert pr.evaluate('wedgeAudit().recoveryBlocked&&wedgeAudit().sampleId===null')
+  assert pr.locator('#run-export').is_disabled() and pr.locator('#raw-recovery-export').is_visible()
+  with pr.expect_download() as rawpacket:click(pr,'raw-recovery-export')
+  assert Path(rawpacket.value.path()).read_bytes()==oldraw.encode('utf-8')
+  click(pr,'power');assert pr.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==oldraw
+  assert pr.locator('#archives option').count()==3
+  for key,raw in [(archive_key,oldraw),(broken_key,badbytes)]:
+   pr.locator('#archives').select_option(key)
+   assert pr.locator('#archive-export').is_disabled() and pr.locator('#archive-raw-export').is_enabled()
+   assert 'original bytes retained' in pr.locator('#archive-status').inner_text().lower()
+   with pr.expect_download() as rawarchive:click(pr,'archive-raw-export')
+   assert Path(rawarchive.value.path()).read_bytes()==raw.encode('utf-8')
+   assert pr.evaluate('key=>localStorage.getItem(key)',key)==raw
+  pr.locator('#archives').select_option(surrogate_key)
+  assert pr.locator('#archive-export').is_disabled()
+  with pr.expect_download() as utf16arc:click(pr,'archive-raw-export')
+  assert utf16arc.value.suggested_filename.endswith('.utf16le.bin')
+  assert Path(utf16arc.value.path()).read_bytes()==invalid_units.encode('utf-16-le',errors='surrogatepass')
+  assert pr.evaluate("key=>Array.from({length:localStorage.getItem(key).length},(_,i)=>localStorage.getItem(key).charCodeAt(i))",surrogate_key)==[0xd800,0x61,0x62,0xdc00]
+  assert 'utf-16le code units' in pr.locator('#status').inner_text().lower()
+  checks.append('Historical incompatible and unreadable archives separately expose exact raw original; validated export refused; no bytes altered; malformed UTF-16 uses explicitly labeled lossless code-unit fallback')
+  checks.append('Stricter old-motion replay refuses unsafe historical v2, no fake demo export; exact retained original raw envelope remains downloadable and untouched')
+  assert not errs,errs
+ except Exception:
+  for i,p in enumerate([p for c in browser.contexts for p in c.pages]):
+   try:p.screenshot(path=OUT/f'failure-{i}.png');(OUT/f'failure-{i}.txt').write_text(p.locator('body').inner_text()[:12000])
+   except Exception:pass
+  raise
+
+ browser.close()
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))

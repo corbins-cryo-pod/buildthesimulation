@@ -1,3 +1,4 @@
+import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
 import {createPalaceStartup, recoverProbeGraphics} from './palace-startup.js';
 import { createBenchReflections } from './palace-bench-reflections.js';
@@ -258,6 +259,8 @@ export default function initPalaceVR(root) {
   const referencePanel = createPalaceInroomReference({scene,announce,
     onClose:()=>announce('Reference closed. Continue exploring the laboratory.')});
   const referenceRay = new THREE.Raycaster(undefined,undefined,.035,5);
+  const nativeWedgeQA=new URL(location.href).searchParams.get('wedgeQA')==='1';
+  let nextWedgeQA=0;
   function openReference(ray,camera) {
     // A trigger press on a cabinet or an empty row of its operator panel
     // must not open the handbook behind it. Inspect explicitly switches views.
@@ -564,7 +567,7 @@ export default function initPalaceVR(root) {
     pan={origin:glide?origin:null,yaw:freeYaw,pitch,dx:clamp(delta,-.65,.65),dy:clamp(fromPitch-pitch,-.25,.25),elapsed:0};
   }
   function canUseRoute(){
-    return ready&&!closed&&!construction?.active&&!commandMenu?.isOpen&&
+    return ready&&!closed&&(!culture?.nativeWedgeActive||!renderer.xr.isPresenting||renderer.xr.getSession()?.visibilityState==='visible')&&!construction?.active&&!commandMenu?.isOpen&&
       !referencePanel.isOpen&&!environmentControls.isOpen&&!research?.visible&&
       !validation?.visible&&targetMenu.value==='parts';
   }
@@ -579,7 +582,7 @@ export default function initPalaceVR(root) {
         const {createCultureRoom}=await cultureLoad;
         if(closed||!ready||construction?.active)return;
         culture=createCultureRoom({scene,ambience,plan:installedPlan,nav,layout:roomLayout,stage,canvas,disposeModel,announce,
-          native:instruments.probe,cover:instruments.cover,go:routeStop,
+          native:instruments.probe,nativeWedge:instruments.nativeWedge,cover:instruments.cover,go:routeStop,
           presentHousing(id,on){
             if(on){
               const point=instruments.approach(id,nav,targets.blocksInstrument);
@@ -634,6 +637,12 @@ export default function initPalaceVR(root) {
     let point = destinations[index];
     if (!point) return;
     if(point.part)instruments.close();
+    if(point.instrument==='08-02'){
+      culture?.useNativeWedge();
+      const url=new URL(location.href);url.searchParams.delete('wedge');history.replaceState(history.state,'',url);
+      void startRoute('bond',3);
+      return true;
+    }
     if(point.instrument) {
       const stop=instruments.approach(point.instrument,nav,targets.blocksInstrument);
       if(!stop){announce('No clear approach to '+point.label+' in the current layout.');return;}
@@ -857,7 +866,7 @@ export default function initPalaceVR(root) {
     culture?.cancel();if(culture?.active)culture.save();
   });
   listen(document,'visibilitychange',()=>{
-    if(document.hidden&&!renderer.xr.isPresenting) culture?.pauseProbe();
+    if(document.hidden){culture?.cancelNative();if(!renderer.xr.isPresenting)culture?.pauseProbe();}
   });
   listen(window,'pagehide',()=>{culture?.cancelReset?.();culture?.pauseProbe();if(culture?.active)culture.save();});
   let dragId=null, lastX=0, lastY=0;
@@ -874,7 +883,7 @@ export default function initPalaceVR(root) {
     if (e.pointerId!==dragId) return;
     look(e.clientX-lastX,e.clientY-lastY); lastX=e.clientX; lastY=e.clientY;
   });
-  listen(canvas,'lostpointercapture',()=>{dragId=null;});
+  listen(canvas,'lostpointercapture',()=>{if(culture?.nativeInputHeld('mouse'))culture.cancelNative('mouse');dragId=null;});
   listen(canvas,'dblclick',() => {
     if (ready && !clickedConsole && !referencePanel.isOpen && targetMenu.value!=='inspect' && !renderer.xr.isPresenting && canvas.requestPointerLock) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
@@ -886,7 +895,7 @@ export default function initPalaceVR(root) {
     if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
   });
   listen(window,'keyup',e=>heldKeys.delete(e.code));
-  function resetInput(){hologramPointer.cancel();chairs.stop();heldKeys.clear();heldTouches.clear();dragId=null;}
+  function resetInput(){culture?.cancelNative();hologramPointer.cancel();chairs.stop();heldKeys.clear();heldTouches.clear();dragId=null;}
   listen(canvas,'blur',resetInput);listen(window,'blur',resetInput);listen(document,'visibilitychange',resetInput);
   for (const button of root.querySelectorAll('[data-step]')) {
     listen(button,'pointerdown',e=>{
@@ -943,8 +952,12 @@ export default function initPalaceVR(root) {
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
-  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
-    visitStation:visit=>{void startRoute(visit.key,visit.stop-1);},
+  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,nativeWedge:true,
+    blocksInstrument:(ray,id)=>targets.blocksInstrument(ray,id),
+    visitStation:visit=>{
+      if(visit.metric){culture?.useNativeWedge();const url=new URL(location.href);url.searchParams.delete('wedge');history.replaceState(history.state,'',url);}
+      void startRoute(visit.key,visit.stop-1);
+    },
     getSpecimenAction(id){
       if(id==='10-01')return {label:'Neuron validation',open:()=>{
         if(instruments.readyAt(id)&&!construction?.active)openValidation();
@@ -1026,6 +1039,7 @@ export default function initPalaceVR(root) {
   });
   listen(document,'visibilitychange',()=>{if(!document.hidden) worldSession.tick();});
   listen(window,'pageshow',()=>worldSession.tick());
+  listen(window,'pageshow',event=>{if(event.persisted)instruments.resumeNative();});
   listen(window,'pagehide',instruments.checkpoint);
   listen(document,'visibilitychange',()=>{if(document.hidden)instruments.checkpoint();});
   // Keep comparison runs isolated from the shared layout and its clock.
@@ -1321,6 +1335,13 @@ export default function initPalaceVR(root) {
     });
     item.controller.addEventListener('disconnected',()=>{if(shiftHand===item)shiftHand=shiftContact=null;item.aiming=false;item.line.visible=false;});
     item.controller.addEventListener('selectend',e=>{
+      // Native physical controls are held by the actual select input, not
+      // by a side-grip release or by teleport state. A lost hand only cancels.
+      const session=renderer.xr.getSession();
+      const lost=!renderer.xr.isPresenting||!session||session.visibilityState!=='visible'||!item.controller.visible||
+        !item.source||!Array.from(session.inputSources??[]).includes(item.source)||e.data!==item.source||
+        !!e.data?.hand&&(!item.handSpace.visible||!item.handSpace.joints.wrist?.visible||!item.handSpace.joints['index-finger-tip']?.visible);
+      if(culture?.nativeRelease(item.controller,lost)){item.aiming=false;item.line.visible=false;preview.visible=false;return;}
       if(shiftHand===item){moveContact(true);return;}
       if(e.data?.hand && (!item.handSpace.visible || !item.handSpace.joints.wrist?.visible || !item.controller.visible)){
         item.aiming=false;item.line.visible=false;return;
@@ -1512,7 +1533,11 @@ export default function initPalaceVR(root) {
       sessionRequested=session;
       if(closed){await session.end();return;}
       listen(session,'visibilitychange',()=>{
-        if(session.visibilityState!=='visible') culture?.pauseProbe();
+        if(session.visibilityState!=='visible'){culture?.cancelNative();culture?.pauseProbe();}
+      });
+      listen(session,'inputsourceschange',event=>{
+        for(const source of event.removed??[])for(const item of controllers)
+          if(item.source===source)culture?.cancelNative(item.controller);
       });
       step='starting the VR renderer';
       await renderer.xr.setSession(session);
@@ -1523,6 +1548,8 @@ export default function initPalaceVR(root) {
     }finally{startingXR=false;syncButtons();}
   });
   renderer.xr.addEventListener('sessionstart',()=>{
+    const referenceSpace=renderer.xr.getReferenceSpace();
+    if(referenceSpace)listen(referenceSpace,'reset',()=>culture?.cancelNative());
     culture?.cancel();pan=null;
     setPerformance(performanceMode);
     allDeviceDetail.vr=false;
@@ -1653,8 +1680,23 @@ export default function initPalaceVR(root) {
       scopePreview.update(time,eyePosition);
       if(culture?.active){
         if(culture.mapOpen&&camera.zoom!==1&&!renderer.xr.isPresenting){camera.zoom=1;camera.updateProjectionMatrix();}
+        if(renderer.xr.isPresenting&&culture.nativeWedgeActive){
+          const activeSession=renderer.xr.getSession();
+          const sources=Array.from(activeSession?.inputSources??[]);
+          for(const item of controllers){
+            const source=item.source;
+            if(!activeSession||activeSession.visibilityState!=='visible'||!source||!sources.includes(source)||
+               !item.controller.visible||source.hand&&(!item.handSpace.visible||
+                 !item.handSpace.joints.wrist?.visible||!item.handSpace.joints['index-finger-tip']?.visible))
+              culture.cancelNative(item.controller);
+          }
+        }
         culture.update(elapsed,canUseRoute(),controllers);
-      }
+        if(nativeWedgeQA&&time>=nextWedgeQA&&!renderer.xr.isPresenting){
+          nextWedgeQA=time+300;
+          root.dataset.wedgeAudit=JSON.stringify(culture.nativeWedgeAudit(camera));
+        }
+      }else if(nativeWedgeQA)delete root.dataset.wedgeAudit;
     }
     // Loading and research dialogs cover the canvas. Keep clocks and assets
     // progressing without submitting hidden frames to the headset or GPU.
@@ -1783,6 +1825,7 @@ export default function initPalaceVR(root) {
       benchReflections = createBenchReflections(furniture.group, originalMachines);
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
       workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
+        nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,

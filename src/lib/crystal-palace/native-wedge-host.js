@@ -1,0 +1,304 @@
+// Palace host for the single 08-02 metric root. No renderer, canvas, iframe,
+// globe-wide state, fit-to-box scale or copy of the instrument reducer.
+import {inspectPhaseWedge} from './assembly/wedge-native-witness.js';
+import {NATIVE_WEDGE_ID,NATIVE_WEDGE_METRIC,isNativeWedgeMount} from './assembly/wedge-native-layout.js';
+
+const route='/equipment-prototypes/08-02/current/';
+export async function loadNativeWedgeModules(origin=globalThis.location?.origin){
+  if(!origin)throw Error('Supply the browser origin for the station modules.');
+  const load=name=>import(/* @vite-ignore */ new URL(route+name,origin).href);
+  const [asset,rig,session,raw]=await Promise.all([load('model-asset.mjs'),load('native-rig.mjs'),load('session.mjs'),load('raw-recovery.mjs')]);
+  return {asset,rig,session,raw};
+}
+const closeEnough=(a,b)=>Math.abs(a-b)<1e-5;
+const finiteRow=row=>Array.isArray(row)&&row.length===7&&row.every(Number.isFinite)&&
+  closeEnough(row[2]*2,NATIVE_WEDGE_METRIC[0])&&closeEnough(row[3]*2,NATIVE_WEDGE_METRIC[2])&&
+  closeEnough(row[5]-row[6],NATIVE_WEDGE_METRIC[1]);
+const discardMeshGroup=group=>{group.traverse(o=>{if(o.geometry)o.geometry.dispose();});group.clear();};
+
+export async function createNativeWedgeDetail({T,loader,modules,station,disposeModel,prepareLighting,
+  invalidateShadows,announce=()=>{},storage,locks,leaseScope={retired:Promise.resolve()},now=()=>performance.now()}){
+  const api=modules??await loadNativeWedgeModules();
+  // The original self-contained prototype is read as bytes and checked by
+  // model-asset.mjs. Only one exact scene is parsed by the existing loader.
+  const group=await api.asset.detailedModel(loader);
+  let rig;
+  try {
+    group.updateMatrixWorld(true);
+    const neutral=new T.Box3().setFromObject(group,true);
+    const size=neutral.getSize(new T.Vector3());
+    if(!NATIVE_WEDGE_METRIC.every((value,i)=>closeEnough(size.toArray()[i],value)))
+      throw Error('The recovered 4523D is not its metric donor envelope.');
+    const center=neutral.getCenter(new T.Vector3()),base=group.position.clone();
+    const anchor=new T.Group();
+    anchor.name='08-02 · K&S 4523D · native metric geometry';
+    anchor.userData={stationId:NATIVE_WEDGE_ID,stationKey:'palace.bench.v1.08-02',nativeWedge:true,modelSha256:api.asset.MODEL_SHA256};
+    anchor.matrixAutoUpdate=false;anchor.visible=false;
+    anchor.add(group);
+    // Materials and named objects remain the exact donor. Do not invoke
+    // static geometry batching, cabinet bevel replacements or setLive().
+    prepareLighting?.(group);
+    rig=api.rig.createNativeRig(T,group);
+    const dry=new T.Group(),dryMat=new T.MeshStandardMaterial({color:0xc4a25b,metalness:.52,roughness:.35});
+    dry.name='08-02 · actual die-pad dry witness, no qualified bond';
+    rig.parts.origin.add(dry);
+    const bounds=new T.Box3(),pickBounds=new T.Box3();
+    let installed=station,owner=null,lease=null,journal=null,session=null,claim=null,hold=null,cycleOwner=null;
+    let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='';
+    const say=value=>{notice=value;announce(value);};
+    const fail=value=>{say(value);return {ok:false,notice:value};};
+    function align(matrix,offset){
+      anchor.matrix.copy(matrix);anchor.matrixWorldNeedsUpdate=true;
+      group.position.copy(base).add(offset);
+      anchor.updateMatrixWorld(true);
+      api.rig.validateMetricRoot(group);
+      updateBounds();
+      invalidateShadows?.();
+    }
+    function updateBounds(){
+      anchor.updateMatrixWorld(true);
+      pickBounds.setFromObject(group);
+      bounds.copy(pickBounds);
+    }
+    function place(frame){
+      if(disposed||!frame)return;
+      installed=frame;
+      // The temporary route mount may not write the saved furniture pose.
+      if(owner)return;
+      frame.updateWorldMatrix(true,false);
+      const d=frame.userData,b=d.equipmentLocalBounds;
+      if(!Array.isArray(b)||b.length!==6||!b.every(Number.isFinite)||
+         !Array.isArray(d.equipmentBasis)||d.equipmentBasis.length!==16)
+        throw Error('Missing installed 08-02 station frame.');
+      const local=new T.Box3(new T.Vector3().fromArray(b),new T.Vector3().fromArray(b,3));
+      const offset=local.getCenter(new T.Vector3()).sub(center);offset.y=local.min.y-neutral.min.y;
+      align(new T.Matrix4().fromArray(d.equipmentBasis).premultiply(frame.matrixWorld),offset);
+    }
+    const placeRoute=row=>{
+      if(!finiteRow(row))throw Error('Metric station requires its full unsized 680 × 700 mm footprint.');
+      const [x,z,,,yaw,,floor]=row;
+      align(new T.Matrix4().makeRotationY(yaw).setPosition(x,floor,z),
+        new T.Vector3(-center.x,-neutral.min.y,-center.z));
+    };
+    function dryRefresh(){
+      let next;
+      try{next=inspectPhaseWedge(claim?.bench?.(),claim?.selection?.()??{});}
+      catch{next={kind:'phase-iii-dry-compatibility',stationId:NATIVE_WEDGE_ID,ok:false,parent:null,
+        bondCreated:false,operationQualified:false,conductiveEdge:null,reason:'Actual carrier unavailable. No route is qualified.'};}
+      const key=JSON.stringify(next);
+      if(key===dryKey)return;
+      if(hold)cancel(null,'Carrier identity or registration changed; input canceled.');
+      dryKey=key;dryWitness=next;discardMeshGroup(dry);
+      // Render only the modeled wafer metal, at true micrometre dimensions.
+      // Unknown package substrate outline, N landing aperture and elevation
+      // are not invented; the current ribbon cannot fit these four pads.
+      for(const p of next.pads??[]){
+        const thickness=p.metalThicknessNm*1e-9;
+        const mesh=new T.Mesh(new T.BoxGeometry(p.sizeUm[0]*1e-6,thickness,p.sizeUm[1]*1e-6),dryMat);
+        mesh.name='Actual modeled '+p.padId+' dry metal';
+        mesh.position.set(p.packageCenterUm[0]*1e-6,-thickness/2,-p.packageCenterUm[1]*1e-6);
+        dry.add(mesh);
+      }
+      say(next.reason);
+    }
+    function apply(action){
+      if(!owner||!session||readonly||!lease?.held())return fail(lease?.notice||'08-02 is read-only. Open the station with its editor lease.');
+      if(action.type==='unsupported')return fail(action.notice||'This named control is not modeled.');
+      const d=session.device;
+      // Match the exact station reducer's geometric motion witnesses.
+      const poseReady=action.type==='release'?rig.motionReady(d):
+        action.type==='manualContact'?rig.manualContactReady(d):
+        ['press','manualStart'].includes(action.type)?rig.cyclePoseReady(d):
+        ['aim','jog'].includes(action.type)?rig.headMotionReady(d):
+        ['manualMove','searchDelta'].includes(action.type)?rig.stagePoseReady(d):undefined;
+      const cmd={...action,now:now(),poseReady};
+      let result;
+      if(claim.mode==='phase-dry'){
+        // Do not write this incompatible real specimen into the coupon
+        // journal. Power and loop-key teaching movement are reversible local
+        // setup witnesses; no press, second release, edge or revision.
+        if(!['power','loopDelta','cancel'].includes(action.type))
+          return fail(dryWitness?.reason||'This carrier is restricted to a dry geometric witness.');
+        result=api.session.advanceSession(session,cmd);
+      }else{
+        result=api.session.applyDurably(session,cmd,journal);
+        if(result.blocked)readonly=true;
+      }
+      session=result.session;if(session.device.phase==='reset')cycleOwner=null;say(result.notice);
+      rig.advance(session.device,cmd.now);updateBounds();invalidateShadows?.();
+      return result;
+    }
+    function cancel(key=null,reason='Input canceled.'){
+      if(!owner)return false;
+      if(key!==null&&hold?.key!==key&&cycleOwner!==key)return false;
+      const had=!!hold||cycleOwner!==null;hold=null;cycleOwner=null;
+      if(session&&session.device.phase!=='reset'){
+        if(!readonly&&lease?.held())apply({type:'cancel'});
+        else session=api.session.abortForStorage(session,now());
+        if(session){rig.advance(session.device,now());updateBounds();}
+      }
+      if(had||key===null)say(reason);
+      return had;
+    }
+    async function acquire(token,options){
+      if(disposed||token==null||owner!==null)return fail('08-02 already has an active owner.');
+      if(!['coupon','phase-dry'].includes(options?.mode)||
+         options?.placement?.kind!=='native-phase-iii'||options.placement.stationId!==NATIVE_WEDGE_ID||
+         !isNativeWedgeMount(options.placement)||!finiteRow(options.placement.row))
+        return fail(options?.placement?.reason||'Safe metric operating placement is required. The installed owner pose is retained, not silently moved.');
+      if(options.mode==='phase-dry'&&typeof options.bench!=='function')
+        return fail('Dry witness needs the actual Phase III carrier state.');
+      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;
+      placeRoute(options.placement.row);
+      // The previous owner may have withdrawn this exact scene's claim while
+      // Web Locks is still settling its callback. Do not mistake that known
+      // local retirement for a competing editor. This scope belongs to the
+      // host (not the donor root), so it survives switching to a comparator
+      // or evicting/reloading the model. Other tabs remain ifAvailable-only.
+      const predecessor=leaseScope.retired;
+      let retire,requested=false;
+      leaseScope.retired=new Promise(resolve=>{retire=resolve;});
+      await predecessor;
+      if(disposed||owner!==token){retire();return {ok:false,notice:'Mount canceled before acquiring the editor lease.'};}
+      const observedLocks=typeof locks?.request==='function'?{request(...args){
+        const result=locks.request(...args);
+        requested=true;
+        // This is actual request settlement, not lease.held() becoming false
+        // immediately on release. Rejected requests are retired as well.
+        void Promise.resolve(result).then(retire,retire);
+        return result;
+      }}:locks;
+      let acquired;
+      try{acquired=await api.session.acquireEditorLease(observedLocks,api.session.STORAGE_KEY);}
+      finally{if(!requested)retire();}
+      if(disposed||owner!==token){acquired.release();return {ok:false,notice:'Mount canceled before the editor lease arrived.'};}
+      lease=acquired;
+      if(options.mode==='coupon'){
+        journal=api.session.createSessionStore(storage,api.session.STORAGE_KEY,lease.held);
+        session=journal.initial;readonly=!!journal.notice||!lease.held();
+        say(journal.notice||lease.notice||'08-02 · independent inert coupon. Saved locally.');
+      }else{
+        session=api.session.createSession();
+        readonly=!lease.held();dryRefresh();
+      }
+      rig.advance(session.device,now());updateBounds();invalidateShadows?.();
+      return {ok:true,readonly,notice};
+    }
+    function releaseOwner(token,reason='Station owner released.'){
+      if(owner!==token)return false;
+      cancel(null,reason);
+      lease?.release();owner=null;lease=null;journal=null;session=null;claim=null;
+      readonly=true;hold=null;cycleOwner=null;dryKey='';dryWitness=null;discardMeshGroup(dry);
+      // Restore the exact neutral rig without rebinding a moved donor.
+      // A subsequent owner obtains a fresh typed session, not a stale pose.
+      rig.mechanism.restoreNeutral();rig.advance(api.session.createSession().device,now());
+      if(installed)place(installed);
+      invalidateShadows?.();return true;
+    }
+    function advance(time){
+      if(disposed||!owner||!session)return;
+      if(journal&&!journal.isCurrent()&&!readonly){
+        readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;
+        say('Station storage changed. Head parked; inspect or export before reload.');
+      }
+      if(claim.mode==='phase-dry')dryRefresh();
+      rig.advance(session.device,Number.isFinite(time)?time:now());
+      // Contact is never an effect of restoring or importing demand=1.
+      // Only a still-held physical Manual Z input may complete the descent.
+      const d=session.device;
+      if(hold?.kind==='manual'&&!hold.contactAttempted&&['manualApproach1','manualApproach2'].includes(d.phase)&&
+          d.manualDemand===1&&now()>=Math.max(d.manualReadyAt,d.stageReadyAt)&&rig.manualContactReady(d)){
+        hold.contactAttempted=true;apply({type:'manualContact'});
+      }
+      updateBounds();
+    }
+    function pick(token,ray,occluders=[]){
+      if(owner!==token||!session||!anchor.visible||disposed)return null;
+      return rig.pick(ray,occluders);
+    }
+    function press(token,key,ray,occluders=[]){
+      const action=pick(token,ray,occluders);
+      if(!action)return false;
+      if(readonly||!lease?.held()){fail(lease?.notice||'Read-only station.');return true;}
+      // One physical reservation, not one per tool or input modality. A
+      // second pointer/controller cannot steal or release an earlier press.
+      if(hold){fail('Release the active 08-02 input first.');return true;}
+      if(cycleOwner!==null&&cycleOwner!==key){fail('The first contact is owned by another input. Cancel before changing hands.');return true;}
+      if(action.type==='unsupported'){fail(action.notice);return true;}
+      if(claim.mode==='phase-dry'&&['gesture','mouseDrag','manualZ'].includes(action.type)){
+        dryRefresh();fail(dryWitness.reason);return true;
+      }
+      if(action.type==='gesture'){
+        if(apply({type:'press'}).ok){hold={key,kind:'gesture'};cycleOwner=key;}
+      }else if(action.type==='manualZ'){
+        const drag=rig.beginManualDrag(ray);
+        if(drag&&apply({type:'manualStart'}).ok){
+          hold={key,kind:'manual',drag,requested:0,contactAttempted:false};cycleOwner=key;
+        }
+      }else if(action.type==='mouseDrag'){
+        const drag=rig.beginMouseDrag(ray,session.device.offset);
+        if(drag)hold={key,kind:'drag',drag};
+      }else{
+        rig.pulseSurface(action,now());apply(action);
+      }
+      return true;
+    }
+    function move(token,key,ray){
+      if(owner!==token||hold?.key!==key||readonly)return false;
+      if(hold.kind==='manual'){
+        const demand=rig.manualDragDemand(ray,hold.drag);
+        if(demand!==null&&demand!==hold.requested){
+          hold.requested=demand;hold.contactAttempted=false;
+          if(demand!==session.device.manualDemand)apply({type:'manualMove',value:demand});
+        }
+        return true;
+      }
+      if(hold.kind!=='drag')return false;
+      const delta=rig.mouseDragStep(ray,hold.drag,session.device.offset);
+      if(delta?.some(x=>x!==0))apply({type:'jog',step:delta});
+      return true;
+    }
+    function release(token,key,{lost=false}={}){
+      if(owner!==token)return false;
+      if(lost&&(hold?.key===key||cycleOwner===key)){cancel(key,'Tracked input lost. No additional bond committed.');return true;}
+      if(hold?.key!==key)return false;
+      const kind=hold.kind;hold=null;
+      if(kind==='gesture')apply({type:'release'});
+      else if(kind==='manual')apply({type:'manualRelease'});
+      return true;
+    }
+    function action(token,command){
+      if(owner!==token)return fail('08-02 owner mismatch.');
+      if(hold)return fail('Release the physical control before changing setup.');
+      // The same typed reducer services accessible setup (coupon seat, pad
+      // selection, rotate and aim). Unknown commands are refused by reducer.
+      if(!['mount','ids','rotate','aim','height','trial','cancel'].includes(command?.type))
+        return fail('Use a named physical control for this operation.');
+      return apply(command);
+    }
+    function dispose(){
+      if(disposed)return;
+      if(owner!==null)releaseOwner(owner,'08-02 removed; input canceled.');
+      disposed=true;discardMeshGroup(dry);dry.removeFromParent();dryMat.dispose();
+      rig.dispose();group.removeFromParent();anchor.removeFromParent();disposeModel(group);
+    }
+    function cost(){
+      let draws=0,triangles=0;
+      group.traverseVisible(o=>{if(!o.isMesh)return;draws+=Array.isArray(o.material)?o.geometry.groups.length:1;
+        triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
+      return {draws,triangles};
+    }
+    if(station)place(station);
+    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,
+      reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
+      get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
+      get draws(){return cost().draws;},get triangles(){return cost().triangles;},
+      report(){if(claim?.mode==='phase-dry')return dryWitness;
+        if(journal?.recoveryBlocked)return {schema:'bts.ks4523d-retained-raw.v1',recoveryBlocked:true,
+          raw:journal.recoveryRaw(),notice:journal.notice};
+        return session?api.session.snapshotSession(session):null;},
+      encodeRecovery(){if(!journal?.recoveryBlocked)return null;
+        return api.raw.encodeRawRecovery('08-02-retained-raw.json',journal.recoveryRaw());},
+      get notice(){return notice;}};
+  }catch(error){rig?.dispose();group.removeFromParent();disposeModel(group);throw error;}
+}

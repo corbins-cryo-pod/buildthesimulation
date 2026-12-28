@@ -1,0 +1,184 @@
+import {createExample} from './engine.mjs';
+import {pad,projected,searchHeight,panelOf,isManualPhase,feedError,FEED_TOL_DEG} from './device.mjs';
+import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
+import {assess64D} from './compatibility.mjs';
+import {buildScene} from './scene.mjs';
+import {encodeRawRecovery} from './raw-recovery.mjs';
+const $=id=>document.getElementById(id);
+let storage;try{storage=localStorage;}catch{}
+// Acquire the station's lifetime exclusive lease before reading its current
+// saved sample. A second tab may inspect/export but cannot originate changes.
+const lease=await acquireEditorLease(navigator.locks);
+const journal=createSessionStore(storage,STORAGE_KEY,lease.held);
+let session=journal.initial,s=session.device,g,notice=journal.notice||lease.notice||'Power on, then seat the example coupon.',ok=!journal.notice&&!lease.notice,optionKey='';
+let storageBlocked=!!journal.notice||!lease.held();
+let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
+const profile=$('profile');
+function rawFile(name,raw){
+ const out=encodeRawRecovery(name,raw);
+ const href=URL.createObjectURL(new Blob([out.bytes],{type:out.type}));
+ const a=document.createElement('a');a.href=href;a.download=out.name;a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+ return out;
+}
+function file(name,value){rawFile(name,JSON.stringify(value,null,2)+'\n');}
+function paintProfile(){
+ const c=profile.getContext('2d'),w=profile.width,h=profile.height;
+ const colors=getComputedStyle(document.documentElement);const paper=colors.getPropertyValue('--scene-panel').trim()||'#232321',ink=colors.getPropertyValue('--scene-text').trim()||'#eee5d5';
+ c.fillStyle=paper;c.fillRect(0,0,w,h);
+ c.fillStyle=ink;c.textBaseline='middle';c.font='700 14px Twentieth Century, TeX Gyre Schola, Arial';
+ if(!s.mounted){c.fillText('Seat a coupon to inspect its pad map.',20,h/2);return;}
+ const ps=s.assembly.input.pads,blocks=s.assembly.input.keepouts;
+ const q=s.result;
+ if(q?.points?.length){
+  const first=q.points[0],last=q.points.at(-1),span=Math.max(q.spanUm,1);
+  const mode=Math.abs(last.xUm-first.xUm)>Math.abs(last.yUm-first.yUm)?0:1;
+  const xval=mode?'yUm':'xUm',b0=first[xval],b1=last[xval];
+  const mapX=u=>52+(w-80)*u,mapZ=v=>h-34-(h-59)*v/Math.max(200,s.apex, ...blocks.map(b=>b.topUm));
+  c.strokeStyle='#7ca493';c.beginPath();c.moveTo(52,16);c.lineTo(52,h-34);c.lineTo(w-28,h-34);c.stroke();
+  c.fillStyle=ink;c.fillText('HEIGHT / µm',72,16);c.fillText('TRACK / '+span.toFixed(0)+' µm',w-146,h-14);
+  // Only cross-sections with true lateral overlap and a known analytical gap are drawn.
+  c.fillStyle='#897b6a';
+  for(const b of blocks){if(!q.checks.find(k=>k.id===b.id&&k.gapUm!=null))continue;
+   const a=(b.minUm[mode]-b0)/(b1-b0),z=(b.maxUm[mode]-b0)/(b1-b0),lo=Math.max(0,Math.min(a,z)),hi=Math.min(1,Math.max(a,z));
+   if(hi>lo)c.fillRect(mapX(lo),mapZ(b.topUm),mapX(hi)-mapX(lo),mapZ(0)-mapZ(b.topUm));
+  }
+  c.fillStyle=q.ok?'#91c6a3':'#e48d69';
+  c.beginPath();q.points.forEach((p,i)=>c[i?'lineTo':'moveTo'](mapX((p[xval]-b0)/(b1-b0)),mapZ(p.upperZUm)));
+  for(const p of [...q.points].reverse())c.lineTo(mapX((p[xval]-b0)/(b1-b0)),mapZ(p.lowerZUm));c.closePath();c.fill();return;
+ }
+ const proj=projected(s),half=Math.max(360,...ps.map(p=>Math.abs(p.centerUm[0]-s.ctr[0])+p.sizeUm[0]/2),...blocks.flatMap(o=>[Math.abs(o.minUm[0]-s.ctr[0]),Math.abs(o.maxUm[0]-s.ctr[0])]))+40;
+ const halfY=Math.max(115,...ps.map(p=>Math.abs(p.centerUm[1]-s.ctr[1])+p.sizeUm[1]/2),...blocks.flatMap(o=>[Math.abs(o.minUm[1]-s.ctr[1]),Math.abs(o.maxUm[1]-s.ctr[1])]))+25;
+ const scale=Math.min((w-42)/(2*half),(h-52)/(2*halfY)),X=x=>w/2+(x-s.ctr[0])*scale,Y=y=>h/2-(y-s.ctr[1])*scale;
+ c.fillStyle=ink;c.fillText('OPTICAL PLAN · predicted touchdown',16,18);
+ for(const p of ps){
+  c.fillStyle='#bc9a57';c.fillRect(X(p.centerUm[0]-p.sizeUm[0]/2),Y(p.centerUm[1]+p.sizeUm[1]/2),p.sizeUm[0]*scale,p.sizeUm[1]*scale);
+  c.fillStyle='#fff4d3';c.fillText(p.id,X(p.centerUm[0]+p.sizeUm[0]/2)-5,Y(p.centerUm[1]-p.sizeUm[1]/2)+12);
+ }
+ for(const b of blocks){c.fillStyle='#827f72';c.fillRect(X(b.minUm[0]),Y(b.maxUm[1]),(b.maxUm[0]-b.minUm[0])*scale,(b.maxUm[1]-b.minUm[1])*scale);}
+ const a=(90-s.turnDeg)*Math.PI/180,fx=Math.cos(a),fy=-Math.sin(a);
+ c.strokeStyle='#e7c47d';c.beginPath();c.moveTo(w-58,h-28);c.lineTo(w-58+23*fx,h-28+23*fy);c.stroke();
+ c.fillStyle='#e7c47d';c.beginPath();c.arc(w-58+23*fx,h-28+23*fy,2.5,0,Math.PI*2);c.fill();c.fillText('Feed',w-110,h-27);
+ c.strokeStyle='#e7f8cf';c.beginPath();const x=X(proj[0]),y=Y(proj[1]);c.arc(x,y,8,0,Math.PI*2);c.moveTo(x-13,y);c.lineTo(x+13,y);c.moveTo(x,y-13);c.lineTo(x,y+13);c.stroke();
+}
+function paint(){
+ const I=s.assembly.input;
+ $('power').setAttribute('aria-pressed',String(s.power));$('mount').setAttribute('aria-pressed',String(s.mounted));
+ $('mount').textContent=s.mounted?'Remove coupon':'Seat coupon';
+ $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
+ $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad',manualApproach1:'Manual Z · first progressive descent',manualApproach2:'Manual Z · second progressive descent',manualContact1:'Manual Z · first contact held; back off to loop',manualContact2:'Manual Z · accepted second contact held; back off to reset'}[s.phase];
+ $('semi').textContent=panelOf(s).mode==='manual'?'Semi Auto disabled in MANUAL mode':s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
+ const manual=isManualPhase(s.phase);$('manual-controls').hidden=panelOf(s).mode!=='manual';
+ $('manual-start').disabled=manual;$('manual-pressure').disabled=!manual;$('manual-pressure').value=Math.round((s.manualDemand??0)*100);
+ $('manual-return').disabled=!manual;$('manual-pressure-value').textContent=Math.round((s.manualDemand??0)*100)+'%';
+ $('status').textContent=notice;$('status').classList.toggle('error',!ok);
+ $('persistence').textContent=persistence;
+ $('run-count').textContent=session.events.length+' recorded control outcomes';
+ $('export').disabled=journal.recoveryBlocked||s.assembly.bonds.length===0;
+ $('run-export').disabled=journal.recoveryBlocked;$('raw-recovery-export').hidden=!journal.recoveryBlocked;
+ $('apex').value=s.apex;$('turn').value=s.turnDeg;
+ const f=feedError(s);
+ $('feed').textContent=Math.abs(f)<=FEED_TOL_DEG?'Feed alignment: ready':'Feed alignment: '+Math.abs(f).toFixed(0)+'° off; rotate the ordered pads.';
+ 
+ const key=JSON.stringify(I.pads.map(p=>p.id));
+ if(key!==optionKey){
+   optionKey=key;
+   for(const k of ['from','to'])$(k).replaceChildren(...I.pads.map(p=>new Option(p.id,p.id)));
+ }
+ $('from').value=s.ids[0];$('to').value=s.ids[1];
+ const r=s.result;
+ $('result').textContent=r?(r.ok?'Clearance passes':'Route blocked')+
+  (r.gapUm==null?' · no intersecting obstacle':(' · '+r.gapUm.toFixed(2)+' µm minimum gap'))+
+  (r.ok?' · '+r.lengthUm.toFixed(2)+' µm route length':(' · '+r.issues[0]?.message)):s.assembly.bonds.length?'Latest accepted link preserved in the assembly.':'No trial or accepted link.';
+ paintProfile();g?.sync(s,$('phase').textContent);
+}
+function act(a){
+ if(storageBlocked||!lease.held()){notice=lease.notice||'This editor is frozen because its lease or browser storage is stale or unavailable. Export or reload.';ok=false;paint();return false;}
+ if(!g){notice='Wait for the checked detailed instrument model before operating it.';ok=false;paint();return false;}
+ if(a.type==='unsupported'){notice=a.notice||'This physical control is identified but not yet modeled.';ok=false;paint();return false;}
+ if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
+ if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
+ const poseReady=a.type==='release'?g.motionReady(s):a.type==='manualContact'?g.manualContactReady(s):
+  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):['aim','jog'].includes(a.type)?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
+ const r=applyDurably(session,{...a,now:performance.now(),poseReady},journal);
+ session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
+ storageBlocked=r.blocked;paint();return ok;
+}
+const B=(id,f)=>{$(id).onclick=f;};
+for(const k of ['power','mount','cancel','trial'])B(k,()=>act({type:k}));
+function checkSelectedArchive(){
+ const e=$('archives'),id=e.value,available=!!id;
+ $('archive-raw-export').disabled=!available;
+ if(!available){$('archive-export').disabled=true;$('archive-status').textContent='No archived run.';return;}
+ const checked=journal.archiveStatus(id);$('archive-export').disabled=!checked.valid;$('archive-status').textContent=checked.notice;
+}
+function refreshArchive(){const e=$('archives'),rows=journal.archives();
+ e.replaceChildren(...rows.map((r,i)=>new Option(r.sampleId!==null&&r.revision!==null?r.sampleId+' · r'+r.revision:'Unidentified historical archive '+(i+1)+' · raw recovery',r.id)));
+ checkSelectedArchive();
+}
+function replace(next){if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
+ const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
+ if(r.ok){session=next;s=session.device;persistence='Saved in this browser.';refreshArchive();}
+ paint();return r.ok;
+}
+B('load-example',()=>replace(createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)})));
+for(const [i,k] of ['aim-a','aim-b'].entries())B(k,()=>act({type:'aim',index:i}));
+B('semi',()=>act({type:s.phase.startsWith('search')?'release':'press'}));
+B('manual-start',()=>g?.accessibleManualStart());
+$('manual-pressure').oninput=e=>g?.accessibleManualMove(e.target.valueAsNumber/100);
+B('manual-return',()=>g?.accessibleManualRelease());
+for(const b of document.querySelectorAll('[data-jog]'))b.onclick=()=>act({type:'jog',step:b.dataset.jog.split(',').map(Number)});
+B('rotate90',()=>act({type:'rotate90'}));
+$('turn').onchange=e=>act({type:'rotate',value:e.target.valueAsNumber});
+$('apex').onchange=e=>act({type:'height',value:e.target.valueAsNumber});
+for(const k of ['from','to'])$(k).onchange=()=>act({type:'ids',from:$('from').value,to:$('to').value});
+$('example-link').onclick=e=>{e.preventDefault();file('example-pad-map.json',createExample());};
+$('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;
+ try{if(f.size>6_000_000)throw Error('Workpiece JSON must be below 6 MB.');
+  const q=JSON.parse(await f.text());if(q.schema===SESSION_SCHEMA)replace(restoreSession(q));else replace(createSession(q));}
+ catch(e){notice='Pad map not loaded: '+e.message;ok=false;paint();}finally{e.target.value='';}
+};
+B('export',()=>file('08-02-wedge-assembly.json',assemblyReceipt(session)));
+B('run-export',()=>{if(!journal.recoveryBlocked)file('08-02-workpiece-run.json',snapshotSession(session));});
+function reportRawEncoding(out){if(out.encoding!=='UTF-8'){notice='Original corrupt text preserved as '+out.encoding+' in '+out.name+'. It is not a validated JSON run.';ok=false;paint();}}
+B('raw-recovery-export',()=>{const raw=journal.recoveryRaw();if(raw!==null)reportRawEncoding(rawFile('08-02-retained-original.json',raw));});
+$('archives').onchange=checkSelectedArchive;
+B('archive-export',()=>{try{file('08-02-archived-run.json',journal.archive($('archives').value));}catch(e){checkSelectedArchive();notice='Archive cannot be exported as a verified run. Use the explicitly labeled raw archive download.';ok=false;paint();}});
+B('archive-raw-export',()=>{try{reportRawEncoding(rawFile('08-02-retained-archive-original.json',journal.archiveRaw($('archives').value)));}catch(e){notice=e.message;ok=false;paint();}});
+refreshArchive();
+for(let channel=1;channel<=64;channel++)$('compat-channel').append(new Option('Channel '+channel,String(channel)));
+function assess(){const r=assess64D(Number($('compat-channel').value),$('compat-face').value);
+ $('compat-result').textContent='Connector pin '+r.connectorPin+' · source opening '+r.openingUm.map(x=>x.toFixed(3)).join(' × ')+' µm · teaching ribbon footprint '+r.footprintUm.join(' × ')+' µm. '+r.conclusion+' Dry registration only. Board-side exposed landing remains unverified.';}
+$('compat-channel').onchange=assess;$('compat-face').onchange=assess;assess();
+window.addEventListener('storage',e=>{
+ if((e.key===STORAGE_KEY||e.key===null)&&!journal.isCurrent()){
+  storageBlocked=true;session=abortForStorage(session,performance.now());s=session.device;
+  notice='Another browser tab changed this station. Head parked; export or reload before operating.';ok=false;persistence='Current editor frozen; other tab retains its save.';paint();
+ }
+});
+// Browser pagehide includes real navigation and a move to BFCache. Park any
+// tentative contact before voluntarily releasing the lease; an abrupt crash
+// remains covered by replay recovery. A cached document may not write again
+// until a fresh load acquires the lease against the latest durable snapshot.
+window.addEventListener('pagehide',()=>{
+ if(lease.held()&&!storageBlocked&&s.phase!=='reset'){
+  const r=applyDurably(session,{type:'cancel',now:performance.now()},journal);
+  session=r.session;s=session.device;
+ }else if(s.phase!=='reset'){session=abortForStorage(session,performance.now());s=session.device;}
+ lease.release();storageBlocked=true;ok=false;
+ notice='Editor lease released during navigation. Inspect/export this snapshot, or reload to edit the current station.';
+ persistence='This page can no longer write the station journal.';paint();
+});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act({type:'cancel'});});
+window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
+paint();
+(async()=>{try{
+ g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
+ for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
+ window.wedgeControlPoint=type=>g.controlPoint(type);
+ window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,manualDemand:s.manualDemand??0,panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
+  $('vr').disabled=false;$('vr').textContent='Enter VR';
+  B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));
+ }
+}catch(e){$('loading').textContent='Machine view unavailable: '+e.message;}})();

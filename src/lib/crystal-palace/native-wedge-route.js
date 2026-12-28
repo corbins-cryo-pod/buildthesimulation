@@ -1,0 +1,200 @@
+// Scene-owned coordinator for one 08-02 station. The workbench owns the
+// Phase III carrier; this coordinator owns only the instrument session.
+import {Box3,Raycaster,Vector3} from 'three';
+const ID='08-02';
+const denied=reason=>({ok:false,message:reason});
+const fmt=mode=>mode==='coupon'?'independent inert coupon':'actual carrier · dry compatibility';
+export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksInstrument}){
+  let current=null,token=null,handle=null,mode=null,context=null,operating=false,suspended=false,seq=0,notice='';
+  let selectionKey='',choice={pad:-1,terminal:-1};
+  const say=message=>{notice=message;announce(message);};
+  const carrierSeated=()=>{const bench=context?.bench?.();return bench?.locations?.pkg===ID&&!context?.held?.().includes('pkg');};
+  function selection(){
+    const p=context?.bench?.()?.assembly,key=p?.serial+':'+p?.rev;
+    if(key!==selectionKey){selectionKey=key;choice={pad:-1,terminal:-1};}
+    return {...choice,held:context?.held?.()??[]};
+  }
+  function clearMount(){
+    const old=token;token=null;handle=null;operating=false;seq++;
+    if(old!==null)getDetail()?.releaseNative(ID,old);
+  }
+  function leave(){
+    if(!current&&token===null)return;
+    clearMount();current=null;context=null;mode=null;suspended=false;cover(ID,false);
+  }
+  async function open(next){
+    if(suspended)return denied('This cached page has released its instrument editor.');
+    if(!current?.allowed||!context)return denied(current?.reason||'No safe metric station.');
+    if(next==='coupon'&&carrierSeated())return denied('Lift and park the actual carrier before opening an independent inert coupon.');
+    clearMount();mode=next;
+    const request=++seq,claim=token=Symbol('08-02 metric route');
+    cover(ID,false);
+    const detail=getDetail();
+    const result=await detail?.claimNative(ID,claim,{mode:next,placement:current,
+      bench:()=>context?.bench?.(),selection});
+    if(request!==seq||token!==claim){detail?.releaseNative(ID,claim);return denied('Station visit changed.');}
+    if(!result?.ok){token=null;cover(ID,true);say(result?.notice||'Could not mount the 4523D. Revisit after clearing the aisle.');return denied(notice);}
+    handle=result.handle;say(result.notice||'08-02 · '+fmt(mode));return {ok:true,message:notice};
+  }
+  function configure(mount,source){
+    if(current===mount&&(token!==null||suspended)){context=source;return;}
+    clearMount();current=mount;context=source;
+    if(suspended){cover(ID,true);return;}
+    if(!mount?.allowed){cover(ID,true);say(mount?.reason||'Native 08-02 mount blocked.');return;}
+    // The independent coupon journal is never the Phase III carrier. An
+    // actual seated carrier always takes precedence as a dry-only witness.
+    void open(carrierSeated()?'phase-dry':'coupon');
+  }
+  function setOperational(value){
+    if(!value&&(operating||handle?.holding!=null||handle?.cycleOwner!=null))
+      handle?.cancel(null,'Leaving native controls; unfinished cycle canceled.');
+    operating=!!value&&!suspended;
+  }
+  function refresh(){
+    // This is called after the actual route/overlay/input eligibility and
+    // LOD visibility have been resolved, not in the streaming update loop.
+    // A hidden/away Manual Z demand cannot auto-contact for one more frame.
+    if(suspended||!handle?.anchor.visible)return;
+    if(!operating){
+      // Already canceled. Let a visible parked mechanism finish retracting,
+      // but never advance a contact while the overlay/route is inactive.
+      if(handle.holding===null&&handle.cycleOwner===null)handle.advance();
+      return;
+    }
+    if(mode==='coupon'&&carrierSeated()){
+      // The seat gate prevents a coupon from silently being displaced.
+      if(handle.report()?.setup?.mounted){say('Remove the independent coupon before seating the actual carrier.');return;}
+      void open('phase-dry');return;
+    }
+    handle.advance();
+  }
+  function suspendNavigation(){
+    if(!current||suspended)return;
+    suspended=true;clearMount();cover(ID,true);
+    say('08-02 editor released for page navigation. Restore acquires the current station state.');
+  }
+  function resumeNavigation(){
+    if(!suspended||!current)return;
+    suspended=false;
+    void open(carrierSeated()?'phase-dry':mode??'coupon');
+  }
+  function canSeatCarrier(){
+    if(!context||!handle||!operating)return denied('Visit the metric 08-02 stop and wait for its holder before seating.');
+    if(handle.readonly)return denied('The metric editor is read-only. Park the other editor or use dry inspection only.');
+    if(handle.holding!==null||handle.cycleOwner!==null)return denied('Park the active wedge input first.');
+    if(mode==='coupon'&&handle.report()?.setup?.mounted)return denied('Remove the independent inert coupon before seating the Phase III carrier.');
+    return {ok:true,message:'Dry carrier holder'};
+  }
+  function canLiftCarrier(){
+    if(!context||!handle||!operating||handle.readonly)return denied('The metric holder needs its active editor before lifting the carrier.');
+    if(handle.holding!==null||handle.cycleOwner!==null)return denied('Park the active wedge input first.');
+    return {ok:true,message:'Carrier may be lifted'};
+  }
+  function switchMode(next){
+    if(!operating||!handle)return denied('Visit the metric 08-02 fixture first.');
+    if(handle.holding!==null||handle.cycleOwner!==null)return denied('Cancel the active operation first.');
+    if(mode==='coupon'&&next==='phase-dry'&&handle.report()?.setup?.mounted)
+      return denied('Remove the independent coupon before switching to the dry carrier.');
+    if(next===mode)return {ok:true,message:fmt(mode)};
+    const result=open(next);
+    void result.then(r=>{if(!r.ok&&r.message)say(r.message);});
+    return {ok:true,message:'Switching to '+fmt(next)};
+  }
+  function surface(ray){
+    const hit=getDetail()?.pick(ray);
+    return hit?.stationId===ID?hit:null;
+  }
+  function pick(ray,occluders=[]){
+    if(!operating||!handle||!ray)return null;
+    const hit=surface(ray);
+    if(!hit||hit.distance>2.3||blocked?.(ray.ray.origin,ray.ray.direction,hit.distance))return null;
+    const clipped=new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,Math.max(0,hit.distance-.003));
+    if(blocksInstrument?.(clipped,ID))return null;
+    const action=handle.pick(token,ray,occluders);
+    if(!action)return null;
+    return {...hit,kind:'native-control',label:ID+' · '+action.surface,action};
+  }
+  function occludes(ray,distance){
+    if(!handle?.anchor.visible)return false;
+    const hit=surface(ray);return !!hit&&hit.distance<distance-.004;
+  }
+  function press(key,ray,occluders){
+    return !!pick(ray,occluders)&&handle.press(token,key,ray,occluders);
+  }
+  function move(key,ray){return !!handle?.move(token,key,ray);}
+  function release(key,lost=false){return !!handle?.release(token,key,{lost});}
+  function cancel(key=null){return !!handle?.cancel(key);}
+  function cancelUntracked(keys){
+    const owner=handle?.holding??handle?.cycleOwner;
+    if(owner!=null&&!keys.has(owner))handle.cancel(owner,'Tracked input no longer present. No additional bond committed.');
+  }
+  function occupied(key){return !!handle&&(handle.holding===key||handle.cycleOwner===key);}
+  function inputHeld(key){return !!handle&&handle.holding===key;}
+  function setup(action){const result=handle?.action(token,action);if(!result)return denied('08-02 is loading.');return result;}
+  function panel(task){
+    const controls=[];
+    function button(key,label,run){controls.push({key,label,dial:false,run});}
+    const report=handle?.report();
+    if(!handle)return {id:ID,task:task+' · loading metric holder',controls,screens:[]};
+    if(report?.recoveryBlocked)return {id:ID,task:task+' · retained raw save; inspection and export only',controls,screens:[]};
+    if(mode==='coupon'){
+      button('wedge-seat',report?.setup?.mounted?'Remove inert coupon':'Seat inert coupon',()=>setup({type:'mount'}));
+      button('wedge-aim-a','Align first coupon pad',()=>setup({type:'aim',index:0}));
+      button('wedge-aim-b','Align second coupon pad',()=>setup({type:'aim',index:1}));
+      button('wedge-rotate','Rotate coupon to 90°',()=>setup({type:'rotate',value:90}));
+      button('wedge-trial','Evaluate virtual clearance',()=>setup({type:'trial'}));
+      button('wedge-cancel','Cancel unfinished operation',()=>{cancel();});
+      button('wedge-dry','Inspect actual carrier (dry only)',()=>switchMode('phase-dry'));
+    }else if(!carrierSeated())button('wedge-coupon','Independent inert coupon',()=>switchMode('coupon'));
+    else {
+      selection();
+      for(let i=0;i<4;i++){
+        button('wedge-pad-'+i,'Select modeled die P'+(i+1),()=>{choice.pad=i;say('Selected die P'+(i+1));});
+        button('wedge-terminal-'+i,'Select package N'+(i+1),()=>{choice.terminal=i;say('Selected terminal N'+(i+1));});
+      }
+    }
+    return {id:ID,task:task+' · '+fmt(mode)+' · installed pose has unresolved neighbor clearance',controls,screens:[]};
+  }
+  function report(){
+    if(!handle||!current)return null;
+    const state=handle.report();
+    return {schema:'bts.palace-native-wedge-custody.v1',stationId:ID,stationKey:handle.anchor.userData.stationKey,
+      modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row]},
+      mode,isolatedFromPhaseIII:mode==='coupon',...(mode==='coupon'?(state?.recoveryBlocked?{recovery:state}:{couponSession:state}):{dryWitness:state}),
+      evidence:state?.recoveryBlocked?'Previous raw save retained. No saved workpiece or accepted state is loaded.':mode==='coupon'?'Inert virtual coupon. No measured assembly or evidence on the Phase III carrier.':
+        'Actual Phase III identity, modeled metal and dry incompatibility. No conductive edge or changed revision.'};
+  }
+  function exportFile(){
+    const datum=report();
+    if(!datum)return null;
+    if(datum.recovery?.recoveryBlocked){
+      const raw=handle.encodeRecovery();
+      return raw?{...raw,recovery:true}:null;
+    }
+    return {name:'08-02-'+datum.mode+'-custody.json',type:'application/json;charset=utf-8',
+      bytes:new TextEncoder().encode(JSON.stringify(datum,null,2)),recovery:false};
+  }
+  // QA-only projected screen locations, not a synthetic control API. It
+  // samples actual named geometry and consults the same nearest-hit path.
+  function projected(camera,occluders=[]){
+    if(!handle||!operating)return null;
+    camera.updateWorldMatrix(true,false);const eye=camera.getWorldPosition(new Vector3());
+    const result={};
+    for(const [key,name,type] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
+      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode']]){
+      const object=handle.group.getObjectByName(name);if(!object)continue;
+      const box=new Box3().setFromObject(object),at=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
+      outer:for(const x of [0,-.35,.35,-.49,.49])for(const y of [0,-.35,.35,-.49,.49])for(const z of [0,-.35,.35]){
+        const p=at.clone().add(new Vector3(x*size.x,y*size.y,z*size.z));
+        const ray=new Raycaster(eye,p.clone().sub(eye).normalize(),.035,2.3);
+        if(pick(ray,occluders)?.action.type!==type)continue;
+        const ndc=p.project(camera);if(Math.abs(ndc.x)>=1||Math.abs(ndc.y)>=1)continue;
+        result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];break outer;
+      }
+    }
+    return {controls:result,custody:report(),ready:true};
+  }
+  return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,occludes,panel,report,exportFile,projected,
+    get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
+    get mode(){return mode;},get notice(){return notice;}};
+}

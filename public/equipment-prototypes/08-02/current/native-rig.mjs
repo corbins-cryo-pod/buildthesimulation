@@ -1,0 +1,231 @@
+// The 08-02 physical rig has no camera, renderer, canvas, DOM, iframe or
+// imported Three instance. Inject the host's existing Three namespace;
+// this is the same rig in standalone, Palace, or a future Foundry adapter.
+// The caller owns anchor transforms and the donor's loaded geometry.
+import {bindMechanism} from './mechanism.mjs';
+import {lcdDisplay} from './lcd.mjs';
+import {rightPanel} from './right-panel.mjs';
+import {panelOf} from './device.mjs';
+const activeRoots=new WeakSet();
+const um=1e-6;
+const mk=(T,color,opts={})=>new T.MeshStandardMaterial({color,roughness:.57,...opts});
+function box(T,w,h,d,c){return new T.Mesh(new T.BoxGeometry(w,h,d),c);}
+function clearPayload(g){g.traverse(n=>{if(n.geometry)n.geometry.dispose();});g.clear();}
+function ribbon(T,q,s,c){
+ const pos=[],inds=[],half=q.stock.widthUm/2;
+ const first=q.points[0],last=q.points.at(-1),dx=last.xUm-first.xUm,dy=last.yUm-first.yUm,len=Math.hypot(dx,dy);
+ const x0=-dy*half/len, y0=dx*half/len;
+ for(const p of q.points){
+  for(const [j,z] of [[-1,p.lowerZUm],[1,p.lowerZUm],[1,p.upperZUm],[-1,p.upperZUm]])pos.push((p.xUm+x0*j-s.ctr[0])*um,z*um,-(p.yUm+y0*j-s.ctr[1])*um);
+ }
+ for(let i=1;i<q.points.length;i++){const A=(i-1)*4,B=i*4;for(let j=0;j<4;j++){const k=(j+1)%4;inds.push(A+j,B+j,B+k,A+j,B+k,A+k);}}
+ const end=(q.points.length-1)*4;inds.push(0,1,2,0,2,3,end,end+2,end+1,end,end+3,end+2);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(inds);geo.computeVertexNormals();
+ return new T.Mesh(geo,c);
+}
+function feet(T,q,s,c){
+ const first=q.points[0],last=q.points.at(-1),angle=Math.atan2(last.yUm-first.yUm,last.xUm-first.xUm);
+ return [first,last].map(p=>{const m=box(T,q.stock.footLengthUm*um,q.stock.thicknessUm*um,q.stock.footWidthUm*um,c);
+  m.position.set((p.xUm-s.ctr[0])*um,p.centerZUm*um,-(p.yUm-s.ctr[1])*um);m.rotation.y=angle;return m;});
+}
+
+// Unit metric basis; translations and rotations are supported, scaling,
+// reflection and sheared ancestors cannot be mistaken for actual equipment.
+export function validateMetricRoot(root){
+ root.updateWorldMatrix(true,false);
+ const e=root.matrixWorld.elements;
+ const cols=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]];
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const tol=1e-6;
+ if(e.some(v=>!Number.isFinite(v))||Math.abs(e[3])+Math.abs(e[7])+Math.abs(e[11])+Math.abs(e[15]-1)>tol||
+    cols.some(v=>Math.abs(dot(v,v)-1)>tol)||Math.abs(dot(cols[0],cols[1]))>tol||
+    Math.abs(dot(cols[0],cols[2]))>tol||Math.abs(dot(cols[1],cols[2]))>tol||
+    Math.abs(root.matrixWorld.determinant()-1)>tol)
+  throw Error('4523D requires a rigid, unit-scale metric installation. Do not fit or stretch the donor model.');
+ return true;
+}
+export function createNativeRig(T,root){
+ if(!T?.Raycaster||!root?.isObject3D)throw Error('Supply the host Three engine and detailed 4523D root.');
+ if(activeRoots.has(root))throw Error('This detailed 4523D root already has an active instrument rig.');
+ validateMetricRoot(root);
+ const part=name=>{const o=root.getObjectByName(name);if(!o)throw Error('Missing physical control '+name);return o;};
+ const loopPlus=part('Key_LOOP_PLUS'),loopMinus=part('Key_LOOP_MINUS'),lcdParent=part('Digital_Control');
+ const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL'),enterKey=part('Key_ENTER'),escapeKey=part('Key_ESC');
+ const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger'),right=part('Temperature_Panel'),lampMount=part('Spotlight');
+ const mechanism=bindMechanism(root);
+ const {origin,semi,mouse,power}=mechanism.parts;
+ const own={
+  coupon:mk(T,0x494d47),gold:mk(T,0xd1a751,{metalness:.42}),guard:mk(T,0xa19b93),
+  good:mk(T,0x73bc95,{metalness:.45}),bad:mk(T,0xf28252)
+ };
+ const {coupon,gold,guard,good,bad}=own;
+ const payload=new T.Group();payload.name='08-02 · physical workpiece';origin.add(payload);
+ const lcd=lcdDisplay(T,lcdParent);
+ let gen='',lastInput=null,disposed=false;
+
+ // Actions are owned by this particular physical instrument. A host can
+ // register accessibility plates without mutating unrelated object metadata.
+ const registered=new WeakMap();
+ const registerAction=(node,action)=>{
+  if(disposed||!node?.isObject3D||!action||typeof action.type!=='string')throw Error('Invalid 4523D action surface.');
+  registered.set(node,Object.freeze({...action}));
+ };
+ const helperMaterial=new T.MeshBasicMaterial({visible:false});
+ const hitArea=box(T,.023,.020,.025,helperMaterial);
+ hitArea.name='08-02 · Semi Auto hit tolerance';semi.add(hitArea);
+ registerAction(hitArea,{type:'gesture',surface:'Semi_Auto_Trigger'});
+ registerAction(semi,{type:'gesture',surface:'Semi_Auto_Trigger'});
+ registerAction(power,{type:'power',surface:'Power_Rocker'});
+ registerAction(mouse,{type:'mouseDrag',surface:'Multi_Mouse'});
+ registerAction(loopPlus,{type:'loopDelta',deltaUm:10,surface:loopPlus.name});
+ registerAction(loopMinus,{type:'loopDelta',deltaUm:-10,surface:loopMinus.name});
+ registerAction(searchPlus,{type:'searchDelta',deltaUm:5,surface:searchPlus.name});
+ registerAction(searchMinus,{type:'searchDelta',deltaUm:-5,surface:searchMinus.name});
+ registerAction(keyUp,{type:'channelStep',delta:-1,surface:keyUp.name});
+ registerAction(keyDown,{type:'channelStep',delta:1,surface:keyDown.name});
+ registerAction(modeKey,{type:'manualMode',surface:modeKey.name});
+ registerAction(manual,{type:'manualZ',surface:manual.name});
+ registerAction(stitch,{type:'stitchRequest',surface:stitch.name});
+ registerAction(enterKey,{type:'stitchConfirm',surface:enterKey.name});
+ registerAction(escapeKey,{type:'stitchEscape',surface:escapeKey.name});
+ const rightControls=rightPanel(T,right,registerAction);
+ const manualLed=new T.Mesh(new T.CircleGeometry(.0009,16),new T.MeshBasicMaterial({color:0x303a2e,toneMapped:false}));
+ manualLed.name='Virtual MANUAL mode indicator';manualLed.rotation.x=-Math.PI/2;manualLed.position.set(.008,.0012,.0035);modeKey.add(manualLed);
+ // Source Spotlight is an optional actual mechanism. This authored cone
+ // is an interactive area light, not a measured intensity or optical path.
+ const lamp=new T.SpotLight(0xffeedb,1.6,.55,Math.PI/7,.45,2);
+ lamp.name='Virtual area light';lamp.position.set(0,-.088,.075);lamp.visible=false;lampMount.add(lamp);
+ // The actual lamp/optical aim stays at the neutral bond target in machine
+ // coordinates, not at the moving specimen. Source §3.1.8 describes the
+ // optional bullseye centered under the wedge, not a tracking light.
+ root.updateWorldMatrix(true,true);
+ const lampTarget=new T.Object3D();lampTarget.name='Virtual fixed illumination target';
+ lampTarget.position.copy(root.worldToLocal(origin.getWorldPosition(new T.Vector3())));root.add(lampTarget);lamp.target=lampTarget;
+ // Identified but not yet modeled actions must not fall through to a
+ // function on an enclosing mesh (e.g. Stitch or Manual Z -> mouse drag).
+ const unsupported=(o,message)=>{if(o)registerAction(o,{type:'unsupported',surface:o.name,notice:message});};
+ const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,keyUp,keyDown,modeKey,enterKey,escapeKey]);
+ root.traverse(o=>{
+  if(o.name.startsWith('Key_')&&!supportedKeys.has(o)&&!o.name.includes(' • '))
+   unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, channel navigation, Stitch confirmation/escape and mode selection are supported.');
+ });
+ for(const [name,notice] of [['Tool_Lifter','Tool-lifter movement is identified but not yet modeled.'],['Focus_Knob_L','Physical optical focus is identified but not calibrated or modeled.'],['Focus_Knob_R','Physical optical focus is identified but not calibrated or modeled.'],['Gross_Workholder','The gross slide is identified but not yet modeled. Use supported fine movement.']])
+  unsupported(root.getObjectByName(name),notice);
+ // Artificially small visual key travel is not an OEM displacement spec.
+ // Each physical press has its own transient animation and never modifies
+ // the underlying saved operation. Both rejected and accepted presses move.
+ const keyPose=new Map([...supportedKeys,stitch].map(node=>[node,{y:node.position.y,until:0}]));
+ function pulseSurface(action,now){
+  if(!Number.isFinite(now)||!action?.surface)return;
+  for(const [node,p] of keyPose)if(node.name===action.surface)p.until=now+160;
+  rightControls.pulse(action,now);
+ }
+ const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,searchPlus,searchMinus,
+  keyUp,keyDown,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual})[type]??rightControls.get(type);
+ function pick(ray,occluders=[]){
+  if(disposed)return null;
+  validateMetricRoot(root);
+  for(const hit of ray.intersectObjects([root,...occluders],true)){
+   let o=hit.object,action=null,visible=true;
+   while(o){visible=visible&&o.visible!==false;if(!action&&registered.has(o))action=registered.get(o);o=o.parent;}
+   if(!visible)continue;
+   if(action)return action;
+   const materials=Array.isArray(hit.object.material)?hit.object.material:[hit.object.material];
+   if(materials.some(m=>m?.visible!==false&&(m?.opacity??1)>.1))return null;
+  }
+  return null;
+ }
+
+ // Record and transform drag in *instrument-local* meters. The model may
+ // be translated/yawed by the host. Ray.applyMatrix4 preserves direction
+ // under that transform; no world-X/Z or unscaled screen-pixel shortcuts.
+ const inverse=new T.Matrix4(),mouseLocal=new T.Vector3();
+ function localRay(ray){
+  validateMetricRoot(root);
+  inverse.copy(root.matrixWorld).invert();
+  return ray.ray.clone().applyMatrix4(inverse);
+ }
+ // Desktop input represents progressive thumb pressure as a normalized
+ // machine-local drag toward the Multi Mouse body. The 18 mm input span
+ // and 2.8 mm rendered button movement are teaching mappings, not an OEM
+ // measurement. A controller can supply normalized analog pressure instead.
+ function beginManualDrag(ray){
+  if(disposed)return null;
+  const local=localRay(ray),center=manual.getWorldPosition(mouseLocal).applyMatrix4(inverse);
+  const plane=new T.Plane(new T.Vector3(0,1,0),-center.y),start=local.intersectPlane(plane,new T.Vector3());
+  return start?{plane,startX:start.x,startZ:start.z}:null;
+ }
+ // Non-mutating projection of input travel, used by actual browser ray
+ // tests. Operator events still go through real pointer capture and drag.
+ function manualDragTarget(ray,demand){
+  const start=beginManualDrag(ray);if(!start||!Number.isFinite(demand)||demand<0||demand>1)return null;
+  return root.localToWorld(new T.Vector3(start.startX+.018*demand,-start.plane.constant,start.startZ));
+ }
+ function manualDragDemand(ray,drag){
+  if(disposed||!drag)return null;
+  const point=localRay(ray).intersectPlane(drag.plane,new T.Vector3());
+  return point?Math.round(Math.max(0,Math.min(1,(point.x-drag.startX)/.018))*20)/20:null;
+ }
+ function beginMouseDrag(ray,offset){
+  if(disposed||!Array.isArray(offset)||offset.length!==2||offset.some(x=>!Number.isFinite(x)))return null;
+  const local=localRay(ray);
+  mouse.getWorldPosition(mouseLocal);mouseLocal.applyMatrix4(inverse);
+  const plane=new T.Plane(new T.Vector3(0,1,0),-mouseLocal.y);
+  const origin=local.intersectPlane(plane,new T.Vector3());
+  if(!origin)return null;
+  return {plane,origin,offset:[...offset]};
+ }
+ function mouseDragStep(ray,drag,offset){
+  if(disposed||!drag||!Array.isArray(offset)||offset.length!==2||offset.some(x=>!Number.isFinite(x)))return null;
+  const point=localRay(ray).intersectPlane(drag.plane,new T.Vector3());
+  if(!point)return null;
+  const clamp=x=>Math.max(-7000,Math.min(7000,x));
+  const desired=[drag.offset[0]+(point.x-drag.origin.x)/(6*um),drag.offset[1]-(point.z-drag.origin.z)/(6*um)];
+  // Round normal fine movement to the 10µm teaching jog. At the endpoint,
+  // clamp the final absolute coordinate so a fractional rotated alignment
+  // cannot round to an out-of-travel command.
+  return desired.map((v,i)=>v>=7000?7000-offset[i]:v<=-7000?-7000-offset[i]:
+   clamp(offset[i]+Math.round((v-offset[i])/10)*10)-offset[i]);
+ }
+ function rebuild(s){
+  payload.rotation.y=s.turnDeg*Math.PI/180;
+  const key=JSON.stringify([s.assembly.input.sampleId,s.mounted,s.assembly.revision,s.assembly.pending,s.result?.fromPadId,s.result?.toPadId,s.result?.gapUm,s.result?.ok,s.apex]);
+  if(gen===key&&lastInput===s.assembly.input)return;gen=key;lastInput=s.assembly.input;clearPayload(payload);
+  if(!s.mounted)return;
+  const sub=box(T,.004,.00022,.004,coupon);sub.position.y=-.00012;payload.add(sub);
+  for(const pad of s.assembly.input.pads){
+   const mark=box(T,pad.sizeUm[0]*um,.000005,pad.sizeUm[1]*um,gold);
+   mark.position.set((pad.centerUm[0]-s.ctr[0])*um,-.000002,-(pad.centerUm[1]-s.ctr[1])*um);payload.add(mark);
+  }
+  for(const o of s.assembly.input.keepouts){const [x,y]=o.minUm,[X,Y]=o.maxUm;
+   const b=box(T,(X-x)*um,o.topUm*um,(Y-y)*um,guard);b.position.set(((X+x)/2-s.ctr[0])*um,o.topUm*.5*um,-((Y+y)/2-s.ctr[1])*um);payload.add(b);}
+  for(const b of s.assembly.bonds)if(b.points?.length>1)payload.add(ribbon(T,b,s,gold),...feet(T,b,s,gold));
+  if(s.assembly.pending){const a=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.fromPadId);
+   const lead=box(T,150*um,25*um,127*um,gold);
+   const b=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.toPadId);
+   lead.rotation.y=Math.atan2(b.centerUm[1]-a.centerUm[1],b.centerUm[0]-a.centerUm[0]);
+   lead.position.set((a.centerUm[0]-s.ctr[0])*um,12.5*um,-(a.centerUm[1]-s.ctr[1])*um);
+   payload.add(lead);
+  }
+  const q=s.result;
+  const same=q?.ok&&s.receipt&&q.fromPadId===s.receipt.fromPadId&&q.toPadId===s.receipt.toPadId;
+  if(q?.points?.length>1&&!same)payload.add(ribbon(T,q,s,q.ok?good:bad),...feet(T,q,s,q.ok?good:bad));
+ }
+
+ function advance(s,time){if(disposed)return;validateMetricRoot(root);mechanism.advance(s,time);rebuild(s);lcd.paint(s);
+  const panel=panelOf(s);rightControls.advance(s,time);lamp.visible=s.power&&panel.light;
+  manualLed.material.color.set(s.power&&panel.mode==='manual'?0x8edf63:0x303a2e);
+  for(const [node,p] of keyPose)node.position.y=p.y-(time<p.until?.0013:0);
+ }
+ function dispose(){
+  if(disposed)return;disposed=true;
+  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();rightControls.dispose();
+  lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();manualLed.removeFromParent();manualLed.geometry.dispose();manualLed.material.dispose();
+  for(const mat of Object.values(own))mat.dispose();
+  for(const [node,p] of keyPose)node.position.y=p.y;
+  mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
+  // Donor mesh/material or externally registered controls are host-owned.
+ }
+ activeRoots.add(root);
+ return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,advance,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+}

@@ -2,6 +2,7 @@ import {reliabilityPaths} from '../reliability/layout.js';
 import {imagingPaths} from '../imaging/layout.js';
 import {interfacePaths,interfaceView} from '../interface/layout.js';
 import {assemblyPaths,assemblyView} from '../assembly/layout.js';
+import {nativeWedgeView} from '../assembly/wedge-native-layout.js';
 import {foundryPaths,foundryView} from '../foundry/layout.js';
 import {installedPlan} from '../pilot/layout.js';
 import controls from '../control-viewpoints.json' with {type:'json'};
@@ -210,7 +211,8 @@ export function createRoutes(plan,nav,foundryPlan,assemblyPlan,interfacePlan,ima
   }).filter(r=>r.stops.length);
   if(installed)addWorkRoutes(routes,plan,nav,pilotItineraries);
   if(foundryPlan)addWorkRoutes(routes,foundryPlan,nav,foundryPaths,foundryView);
-  if(assemblyPlan)addWorkRoutes(routes,assemblyPlan,nav,assemblyPaths,assemblyView);
+  if(assemblyPlan)addWorkRoutes(routes,assemblyPlan,nav,assemblyPaths,
+    assemblyPlan.wedgeMount?.kind==='native-phase-iii'?nativeWedgeView:assemblyView);
   for(const [getPlan,paths] of [[interfacePlan,interfacePaths],[imagingPlan,imagingPaths],[reliabilityPlan,reliabilityPaths]]){
     if(getPlan)for(const path of paths){
       addWorkRoutes(routes,getPlan(path[0]),nav,[path],interfaceView);
