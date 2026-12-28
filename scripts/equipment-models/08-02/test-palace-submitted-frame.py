@@ -16,9 +16,9 @@ PRIOR=runpy.run_path(str(BASE))
 OBS=r"""
 // Observe actual app-created renderer context and draw calls, not a new
 // GL context. Every original getter/RAF/GL call is passed through unchanged.
-globalThis.qaSubmittedBrowserFrames=[];globalThis.qaSubmittedObserverErrors=[];globalThis.qaSubmittedContextEvents=[];
+globalThis.qaSubmittedBrowserFrames=[];globalThis.qaSubmittedWarmupFrames=[];globalThis.qaSubmittedObserverErrors=[];globalThis.qaSubmittedContextEvents=[];
 globalThis.qaSubmittedCanvas=null;globalThis.qaSubmittedGL=null;globalThis.qaSubmittedParent=null;
-let active=null,sourceId=0;const sources=new WeakMap();const observed=new Set();
+let active=null,sourceId=0;const sources=new WeakMap();const observed=new Set(),observedWarmups=new Set();
 function bind(gl){if(!gl||!gl.canvas?.matches?.('.palace-stage > canvas'))return;
  if(qaSubmittedGL&&qaSubmittedGL!==gl){qaSubmittedObserverErrors.push('another Palace GL context');return;}
  if(qaSubmittedGL)return;qaSubmittedGL=gl;qaSubmittedCanvas=gl.canvas;qaSubmittedParent=gl.canvas.parentElement;
@@ -39,6 +39,13 @@ function finish(f){
  if(!f||!f.draws||!qaSubmittedGL)return;
  try{
    const root=document.querySelector('[data-palace-vr]'),state=root?.dataset.submittedFrameQa?JSON.parse(root.dataset.submittedFrameQa):null;
+   for(const r of state?.warmupRefusals??[]){
+     if(r.phase===f.phase&&r.time===f.time&&!observedWarmups.has(r.warmupOrdinal)){
+       observedWarmups.add(r.warmupOrdinal);qaSubmittedWarmupFrames.push({...f,warmupOrdinal:r.warmupOrdinal,nonpassing:true,
+         contextHealthy:!qaSubmittedGL.isContextLost(),sameCanvas:qaSubmittedGL.canvas===qaSubmittedCanvas,
+         drawingBuffer:[qaSubmittedGL.drawingBufferWidth,qaSubmittedGL.drawingBufferHeight],raw:localStorage.getItem('bts.instrument.08-02.session.v2')});
+     }
+   }
    for(const r of state?.rows??[]){
      const id=r.contract?.epoch;
      if(r.phase===f.phase&&r.time===f.time&&!observed.has(id)){
@@ -88,7 +95,7 @@ READ=r"""
    for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=Math.floor(x0+(x1-x0)*i/16),y=Math.floor(y0+(y1-y0)*j/16);
      if(x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&document.elementFromPoint(x,y)===canvas)points.push([x,y]);}
  }
- return {url:location.href,qa:parse('submittedFrameQa'),browser:qaSubmittedBrowserFrames,observerErrors:qaSubmittedObserverErrors,
+ return {url:location.href,qa:parse('submittedFrameQa'),browser:qaSubmittedBrowserFrames,warmupBrowser:qaSubmittedWarmupFrames,observerErrors:qaSubmittedObserverErrors,
   losses:qaSubmittedContextEvents,contextHealthy:!!gl&&!gl.isContextLost(),sameCanvas:!!gl&&gl.canvas===canvas,
   sameContext:!!canvas&&canvas.getContext('webgl2')===gl,canvasConnected:!!canvas&&canvas.isConnected,
   viewport,rect:rect?[rect.x,rect.y,rect.width,rect.height]:null,points,buffer:canvas?[canvas.width,canvas.height]:null,
@@ -169,14 +176,50 @@ def healthy(q):
         and q.get('sameContext') is True and q.get('canvasConnected') is True and q.get('stageInert') is False and q.get('documentHidden') is False
         and q.get('loadingHidden') is True and 'raw' in q and q['raw'] is None and q.get('ownerLayouts')==[] and q.get('guest')==PRIOR['GUEST']['status'] and q.get('iframeCount')==0)
 
+def cold_warmup_ok(r,f,identities):
+    if not isinstance(r,dict) or not isinstance(f,dict):return False
+    c=r.get('contract',{});d=r.get('diagnostics')
+    if not (r.get('kind')=='cold-nested-counter-refusal' and r.get('scope')=='source-consistent cold nested counter diagnostic only, not a strict receipt or causal GPU claim' and r.get('verified') is False and r.get('nonpassing') is True
+        and type(r.get('warmupOrdinal')) is int and r['warmupOrdinal']==1 and type(f.get('warmupOrdinal')) is int and f['warmupOrdinal']==1 and f.get('nonpassing') is True
+        and r.get('phase')==f.get('phase')=='desktop' and numeric(r.get('time')) and r['time']==f.get('time') and integer(f.get('draws'))
+        and r.get('profile')=='balanced' and r.get('scenery')=='loaded' and r.get('lightingLoaded') is True and sorted(r.get('assets',[]))==['forest','machines','palace']
+        and type(r.get('beforeCount')) is int and r['beforeCount']==1 and type(r.get('afterCount')) is int and r['afterCount']==1
+        and r.get('beforeReason')=='await-completed-render' and r.get('afterReason')=='incorrect-after-render-callback'
+        and c.get('ok') is False and c.get('reason')=='render-footer-incomplete' and c.get('kind')=='normal-render-submission-observation' and c.get('scope')=='synthetic-source-callback-protocol-only'
+        and all(c.get(k) is False for k in ('actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','claimVerified','inputAuthority','operationQualified','stereoCoverageVerified'))
+        and all(integer(r.get(k)) and r[k]==identities.get(k) for k in ('renderer','scene','canvas','context','rig','userCamera'))
+        and r.get('actualCamera')==r.get('userCamera') and 'renderTarget' in r and r['renderTarget'] is None
+        and r.get('contextHealthy') is True and f.get('contextHealthy') is True and r.get('canvasConnected') is True and f.get('sameCanvas') is True
+        and 'raw' in r and r['raw'] is None and 'raw' in f and f['raw'] is None and buffer_ok(r.get('drawingBuffer')) and buffer_ok(f.get('drawingBuffer'))
+        and PRIOR['exact'](r['drawingBuffer'],f['drawingBuffer']) and isinstance(d,list) and len(d)==6):return False
+    def countrow(q,stage,category,frame,calls):
+        return (isinstance(q,dict) and q.get('stage')==stage and q.get('category')==category and type(q.get('frame')) is int and q['frame']==frame
+                and type(q.get('calls')) is int and q['calls']==calls)
+    if not isinstance(d[2],dict) or not integer(d[2].get('calls')):return False
+    n=d[2]['calls']
+    return (countrow(d[0],'start','outer-invocation',0,0) and type(d[0].get('startFrame')) is int and d[0]['startFrame']==0 and d[0].get('presenting') is False
+        and countrow(d[1],'before','actual-callback',0,0) and type(d[1].get('startFrame')) is int and d[1]['startFrame']==0 and d[1].get('active') is True and d[1].get('phase')=='begun'
+        and all(d[1].get(k) is True for k in ('tokenMatches','rendererMatches','sceneMatches','targetMatches'))
+        and countrow(d[2],'after','actual-callback',20,n) and type(d[2].get('startFrame')) is int and d[2]['startFrame']==0 and d[2].get('active') is True and d[2].get('phase')=='before'
+        and all(d[2].get(k) is True for k in ('tokenMatches','rendererMatches','sceneMatches','cameraMatches'))
+        and PRIOR['exact'](d[3],{'stage':'failure','category':'incorrect-after-render-callback'})
+        and countrow(d[4],'return','outer-render-return',20,n) and 'startFrame' in d[4] and d[4]['startFrame'] is None and d[4].get('active') is False and 'phase' in d[4] and d[4]['phase'] is None and d[4].get('tokenMatches') is False
+        and PRIOR['exact'](d[5],{'stage':'failure','category':'render-footer-incomplete'}))
+
 def matched(q,phase,profile):
     if not healthy(q):return False
     s=q.get('qa')
     if not isinstance(s,dict) or s.get('scope')!='actual-normal-render-callback-evidence-only' or s.get('failures')!=[] or s.get('contextEvents')!=[]:return False
     if any(s.get(k) is not False for k in ('actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','inputAuthority','operationQualified')):return False
+    warm=s.get('warmupRefusals');warmframes=q.get('warmupBrowser')
+    if type(warm) is not list or type(warmframes) is not list or len(warm)!=len(warmframes):return False
+    if phase=='desktop' and profile=='balanced':
+        if len(warm)>1 or warm and not cold_warmup_ok(warm[0],warmframes[0],s.get('identities',{})):return False
+    elif warm or warmframes:return False
     rows=[r for r in s.get('rows',[]) if r.get('phase')==phase];fs=[f for f in q.get('browser',[]) if f.get('phase')==phase]
     if len(rows)!=2 or len(fs)!=2:return False
     if not all(record_ok(r,f,phase,profile,s.get('identities',{})) for r,f in zip(rows,fs)):return False
+    if warm and not (rows[0]['time']>warm[0]['time'] and rows[0]['contract']['renderFrame']>20):return False
     if not (rows[1]['time']>rows[0]['time'] and rows[1]['contract']['epoch']>rows[0]['contract']['epoch'] and rows[1]['contract']['renderFrame']>rows[0]['contract']['renderFrame']):return False
     if phase=='xr':
         return (q.get('xr') is True and q.get('xrCanvas') is True and q.get('canvasReparented') is True and q.get('stageCanvas') is False and q.get('stereo') is True and neutral_audit(q.get('xrAudit'))
@@ -223,6 +266,37 @@ def pure():
         bad=deepcopy(h);del bad[key];assert not healthy(bad)
     for key in ('observerErrors','losses'):
         for value in (False,None,{},'',0,['loss or error']):assert not healthy({**h,key:value})
+    # Hypothetical cold refusal record only; actual independent RAF/GL draw
+    # and later two naturally scheduled strict records remain mandatory.
+    fault={k:v for k,v in c.items() if k in ('scope','kind','actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','claimVerified','inputAuthority','operationQualified','stereoCoverageVerified')}
+    fault.update(ok=False,reason='render-footer-incomplete')
+    d=[{'stage':'start','category':'outer-invocation','frame':0,'calls':0,'startFrame':0,'presenting':False},
+       {'stage':'before','category':'actual-callback','frame':0,'calls':0,'startFrame':0,'active':True,'phase':'begun','tokenMatches':True,'rendererMatches':True,'sceneMatches':True,'targetMatches':True},
+       {'stage':'after','category':'actual-callback','frame':20,'calls':333,'startFrame':0,'active':True,'phase':'before','tokenMatches':True,'rendererMatches':True,'sceneMatches':True,'cameraMatches':True},
+       {'stage':'failure','category':'incorrect-after-render-callback'},
+       {'stage':'return','category':'outer-render-return','frame':20,'calls':333,'startFrame':None,'active':False,'phase':None,'tokenMatches':False},
+       {'stage':'failure','category':'render-footer-incomplete'}]
+    warm={**r,'kind':'cold-nested-counter-refusal','scope':'source-consistent cold nested counter diagnostic only, not a strict receipt or causal GPU claim','verified':False,'nonpassing':True,'warmupOrdinal':1,
+          'contract':fault,'time':.5,'afterReason':'incorrect-after-render-callback','diagnostics':d}
+    wf={**f,'warmupOrdinal':1,'nonpassing':True,'time':.5}
+    assert cold_warmup_ok(warm,wf,identity)
+    for patch in ({'verified':True},{'nonpassing':False},{'profile':'fast'},{'beforeCount':True},{'afterReason':'await-render-return'},{'raw':'changed'},{'contextHealthy':False}):
+        assert not cold_warmup_ok({**warm,**patch},wf,identity)
+    for patch in ({'warmupOrdinal':True},{'draws':0},{'time':1},{'contextHealthy':False},{'drawingBuffer':[20,20]}):
+        assert not cold_warmup_ok(warm,{**wf,**patch},identity)
+    for idx,key,value in ((0,'frame',1),(1,'targetMatches',False),(2,'frame',19),(2,'calls',0),(2,'cameraMatches',False),(4,'calls',334),(4,'startFrame',0),(5,'category','other')):
+        bad=deepcopy(warm);bad['diagnostics'][idx][key]=value;assert not cold_warmup_ok(bad,wf,identity)
+    for target in (warm,wf):
+        bad=deepcopy(target);del bad['raw'];assert not (cold_warmup_ok(bad,wf,identity) if target is warm else cold_warmup_ok(warm,bad,identity))
+    r1=deepcopy(r);r1['contract']['renderFrame']=21;r2=deepcopy(r1);r2['time']=2.5;r2['contract'].update(epoch=2,renderFrame=22)
+    f2={**f,'time':2.5,'epoch':2};state={**h,'xr':False,'canvasReparented':False,'stageCanvas':True,'browser':[f,f2],'warmupBrowser':[wf],
+       'qa':{'scope':'actual-normal-render-callback-evidence-only','failures':[],'contextEvents':[],'actualBrowserVerified':False,'renderedSourceVerified':False,
+       'completeScene':False,'pixelVisibilityVerified':False,'inputAuthority':False,'operationQualified':False,'identities':identity,'rows':[r1,r2],'warmupRefusals':[warm]}}
+    assert matched(state,'desktop','balanced')
+    assert not matched({**state,'browser':[],'qa':{**state['qa'],'rows':[]}},'desktop','balanced')
+    assert not matched({**state,'warmupBrowser':[]},'desktop','balanced')
+    earlier=deepcopy(state);earlier['qa']['rows'][0]['contract']['renderFrame']=20;assert not matched(earlier,'desktop','balanced')
+    assert not matched(state,'desktop','fast')
     xr=deepcopy(r);xf=deepcopy(f);xr.update(phase='xr',profile='fast',scenery='deferred',lightingLoaded=False,assets=['palace','machines'],
        actualCamera=7,renderTarget=8,session=9,reference=10,frame=11,currentFrame=True)
     inputs=[{'id':1,'handedness':'left','targetRayMode':'tracked-pointer','hand':False},{'id':2,'handedness':'right','targetRayMode':'tracked-pointer','hand':False}]

@@ -6,13 +6,13 @@ import {createSubmittedFrameObserver} from './native-render-frame-observation.js
 const key='bts.instrument.08-02.session.v2';
 const scope='actual-normal-render-callback-evidence-only';
 export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas}){
- const ids=new WeakMap(),rows=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
+ const ids=new WeakMap(),rows=[],warmupRefusals=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
  const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera});
  const gl=renderer.getContext();let serial=0,active=null,latest=null,disposed=false,disabled=false;
  const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
  const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
  const publish=()=>{try{root.dataset.submittedFrameQa=JSON.stringify({scope,actualBrowserVerified:false,renderedSourceVerified:false,
-   completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,identities,rows,failures,contextEvents});}catch{}};
+   completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,identities,rows,warmupRefusals,failures,contextEvents});}catch{}};
  const failure=(reason,extra={})=>{disabled=true;failures.push({reason,...extra});publish();};
  const stock=T.Object3D.prototype;
  const beforeSaved=Object.getOwnPropertyDescriptor(scene,'onBeforeRender'),afterSaved=Object.getOwnPropertyDescriptor(scene,'onAfterRender');
@@ -60,6 +60,32 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    }catch(err){failure('context-observer-error',{message:String(err)});}
  }
  canvas.addEventListener('webglcontextlost',onContext);canvas.addEventListener('webglcontextrestored',onContext);
+ // The original strict observer MUST refuse the first cold outer render
+ // whose global frame count includes the exact source-consistent HDR
+ // PMREM 19 nested increments. Retain this nonpassing witness separately.
+ // Only later naturally scheduled strict +1 callback receipts can pass.
+ function coldNestedCounterRefusal(invocation,contract,meta,time){
+   if(invocation.phase!=='desktop'||meta.profile!=='balanced'||meta.scenery!=='loaded'||meta.lightingLoaded!==true||
+      counts.desktop!==0||counts.xr!==0||warmupRefusals.length!==0||invocation.beforeCount!==1||invocation.afterCount!==1||
+      invocation.actualCamera!==camera||invocation.target!==null||invocation.beforeReason!=='await-completed-render'||
+      invocation.afterReason!=='incorrect-after-render-callback'||contract.ok!==false||contract.reason!=='render-footer-incomplete')return false;
+   const d=observer.diagnostics();
+   if(d.length!==6||d[0].stage!=='start'||d[0].category!=='outer-invocation'||d[0].frame!==0||d[0].calls!==0||d[0].startFrame!==0||d[0].presenting!==false||
+      d[1].stage!=='before'||d[1].category!=='actual-callback'||d[1].frame!==0||d[1].calls!==0||d[1].startFrame!==0||d[1].active!==true||d[1].phase!=='begun'||
+      d[1].tokenMatches!==true||d[1].rendererMatches!==true||d[1].sceneMatches!==true||d[1].targetMatches!==true||
+      d[2].stage!=='after'||d[2].category!=='actual-callback'||d[2].frame!==20||!Number.isSafeInteger(d[2].calls)||d[2].calls<=0||d[2].startFrame!==0||d[2].active!==true||d[2].phase!=='before'||
+      d[2].tokenMatches!==true||d[2].rendererMatches!==true||d[2].sceneMatches!==true||d[2].cameraMatches!==true||
+      d[3].stage!=='failure'||d[3].category!=='incorrect-after-render-callback'||
+      d[4].stage!=='return'||d[4].category!=='outer-render-return'||d[4].frame!==20||d[4].calls!==d[2].calls||d[4].startFrame!==null||d[4].active!==false||d[4].phase!==null||d[4].tokenMatches!==false||
+      d[5].stage!=='failure'||d[5].category!=='render-footer-incomplete')return false;
+   if(renderer.getContext()!==gl||gl.isContextLost()!==false||canvas.isConnected!==true||localStorage.getItem(key)!==null)return false;
+   const record={kind:'cold-nested-counter-refusal',verified:false,nonpassing:true,scope:'source-consistent cold nested counter diagnostic only, not a strict receipt or causal GPU claim',
+     warmupOrdinal:1,phase:'desktop',time,contract,beforeCount:1,afterCount:1,beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,
+     diagnostics:d,renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera),
+     actualCamera:identify(invocation.actualCamera),renderTarget:null,contextHealthy:true,canvasConnected:true,
+     drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],profile:meta.profile,scenery:meta.scenery,assets:meta.assets,lightingLoaded:meta.lightingLoaded,raw:null};
+   warmupRefusals.push(record);publish();return true;
+ }
  function render(time,frame,meta){
    const phase=renderer.xr.isPresenting?'xr':'desktop';
    if(disposed||disabled||!installed||counts[phase]>=2)return renderer.render(scene,camera);
@@ -87,6 +113,7 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
    try{
      const contract=observer.complete(token);
      if(!contract.ok||invocation.beforeCount!==1||invocation.afterCount!==1){
+       if(coldNestedCounterRefusal(invocation,contract,meta,time))return value;
        failure('actual-callback-contract-refused',{phase,time,contract,beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,
          beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,diagnostics:observer.diagnostics()});return value;
      }

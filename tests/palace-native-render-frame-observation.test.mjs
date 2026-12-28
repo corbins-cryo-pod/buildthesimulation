@@ -188,3 +188,25 @@ test('diagnostic-only callback trace preserves exact refusal and prior counter/s
   const ok=fixture(true),receipt=ok.finish();assert.equal(receipt.ok,true);assert.deepEqual(ok.observe.diagnostics().map(q=>q.stage),['start','before','after','return']);
   assert.equal(receipt.inputAuthority,false);assert.equal(receipt.actualBrowserVerified,false);
 });
+
+test('only exact first cold Balanced nested-counter refusal retained nonpassing, later normal strict naturally invoked receipts required',async()=>{
+ const {createPalaceSubmittedFrameQA}=await import('../src/lib/crystal-palace/palace-submitted-frame-qa.js');
+ const originalStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null},configurable:true});
+ try{
+  function setup(profile='balanced'){
+   const scene=new T.Scene(),rig=new T.Group(),camera=new T.PerspectiveCamera(66,1.5,.04,80);scene.add(rig);rig.add(camera);scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   const canvas=new EventTarget();Object.defineProperty(canvas,'isConnected',{value:true});const root={dataset:{}};
+   const gl={drawingBufferWidth:1100,drawingBufferHeight:800,isContextLost:()=>false};let calls=0,increment=1;
+   const xr={isPresenting:false,enabled:true,getSession:()=>null,getFrame:()=>null};
+   const renderer={isWebGLRenderer:true,xr,info:{render:{frame:0,calls:0}},getContext:()=>gl,getRenderTarget:()=>null,getCurrentViewport:t=>t.set(0,0,1100,800),render(s,c){
+    calls++;s.onBeforeRender(renderer,s,c,null);renderer.info.render.frame+=increment;renderer.info.render.calls=333;s.onAfterRender(renderer,s,c);return calls;}};
+   const meta={inspection:false,profile,scenery:profile==='balanced'?'loaded':'deferred',assets:profile==='balanced'?['palace','machines','forest']:['palace','machines'],lightingLoaded:profile==='balanced'};
+   const qa=createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas});return {qa,renderer,step(n=1){increment=n;return qa.render(calls+1,null,meta);},data:()=>JSON.parse(root.dataset.submittedFrameQa),count:()=>calls};
+  }
+  const balanced=setup();assert.equal(balanced.step(20),1);let q=balanced.data();assert.equal(q.warmupRefusals.length,1);assert.equal(q.warmupRefusals[0].contract.ok,false);assert.equal(q.warmupRefusals[0].verified,false);assert.equal(q.warmupRefusals[0].nonpassing,true);assert.deepEqual(q.rows,[]);assert.deepEqual(q.failures,[]);
+  assert.equal(balanced.step(),2);assert.equal(balanced.step(),3);q=balanced.data();assert.deepEqual(q.rows.map(r=>r.contract.renderFrame),[21,22]);assert.deepEqual(q.failures,[]);assert.equal(q.warmupRefusals.length,1);assert.equal(balanced.count(),3);balanced.qa.dispose();
+  for(const [profile,first] of [['balanced',19],['balanced',21],['fast',20]]){const bad=setup(profile);assert.equal(bad.step(first),1);assert.equal(bad.data().warmupRefusals.length,0);assert.equal(bad.data().failures.length,1);bad.step();assert.deepEqual(bad.data().rows,[]);bad.qa.dispose();}
+  const repeated=setup();repeated.step(20);repeated.step(20);assert.equal(repeated.data().warmupRefusals.length,1);assert.equal(repeated.data().failures.length,1);assert.deepEqual(repeated.data().rows,[]);repeated.qa.dispose();
+  const natural=setup();natural.step();natural.step();assert.equal(natural.data().warmupRefusals.length,0);assert.equal(natural.data().rows.length,2);natural.qa.dispose();
+ }finally{if(originalStorage)Object.defineProperty(globalThis,'localStorage',originalStorage);else delete globalThis.localStorage;}
+});
