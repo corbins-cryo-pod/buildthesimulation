@@ -1,0 +1,112 @@
+name: Evidence-only 08-02 cooperating custody transaction fixture
+on:
+  push:
+    branches: ['equipment/qa-08-02-custody-transaction-d302']
+    paths:
+      - 'public/equipment-prototypes/08-02/current/station-custody-live-codec.mjs'
+      - 'public/equipment-prototypes/08-02/current/station-custody-transaction-foundation.mjs'
+      - 'tests/equipment-08-02-live-custody-foundation.mjs'
+      - 'scripts/equipment-models/08-02/test-station-custody-transaction-browser.py'
+      - '.github/workflows/verify-08-02-custody-transaction-d302.yml'
+permissions:
+  contents: read
+jobs:
+  transaction-fixture:
+    name: Actual headful Chrome disposable Storage transaction fixture (not live custody)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BTS_HEADFUL: '1'
+    steps:
+      - name: Initialize evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          BTS_QA_OUT="$RUNNER_TEMP/08-02-custody-transaction"
+          mkdir -p "$BTS_QA_OUT"
+          printf '%s\n' "BTS_QA_OUT=$BTS_QA_OUT" >> "$GITHUB_ENV"
+          printf '%s\n' '{"verified":false,"status":"not-attempted","scope":"Evidence-only actual disposable Web Locks/native Storage compare-write-readback substrate; no real source/receiver/scene, production writer, Quest or hardware."}' > "$BTS_QA_OUT/result.json"
+          printf '%s\n' "${{ github.sha }}" > "$BTS_QA_OUT/head-sha.txt"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pure source/custody and actual Node Web Lock transaction checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node-lock-version.txt"
+          node -e "if(typeof navigator.locks?.request!=='function')throw Error('Node Web Locks unavailable')"
+          sha256sum public/equipment-prototypes/08-02/current/*.mjs tests/fixtures/equipment-08-02-stereo-source-envelope.json tests/equipment-08-02-live-custody-foundation.mjs scripts/equipment-models/08-02/test-station-custody-opener-browser.py scripts/equipment-models/08-02/test-station-custody-transaction-browser.py | tee "$BTS_QA_OUT/source-sha256.txt"
+          cat <<'HASHES' | sha256sum --check
+          f7051eed2f77e283a04c8f293cca1374ecc6f5cf9567a25142e641d4504f55b1  public/equipment-prototypes/08-02/current/station-custody-opener.mjs
+          8b766f9f13d4782bdab3ae685083d4b396be14ec3bd0cf4b30ac07197583d3ce  public/equipment-prototypes/08-02/current/coupon-inspection-handoff.mjs
+          bc61e496a168aa471901cce027608836ba6fee94c006c8d122d87c93dbfd8c6d  public/equipment-prototypes/08-02/current/coupon-custody-envelope.mjs
+          311c2656e78b4e4189983c8a9068bcc00585d1253e0bfd0677dbdc206fce6b51  public/equipment-prototypes/08-02/current/session.mjs
+          96b99dec1fdc1353292a6960e76e7b930895a9992a2286e33d020ddfd9096af6  public/equipment-prototypes/08-02/current/program.mjs
+          73d712a1d2a7ebaac6d621094f9a0d0ad3f08828619fae707cf1e053d8badc16  tests/fixtures/equipment-08-02-stereo-source-envelope.json
+          800ec1baa37a544b219af9bfa91d8f82941516660f1a45e47e8496798fef975e  scripts/equipment-models/08-02/test-station-custody-opener-browser.py
+          13979b4e8d5890af108233140b72d5c8f4d065f47aea821fcfcd17a1d802dd34  public/equipment-prototypes/08-02/current/station-custody-live-codec.mjs
+          1dee0792ba57b6461fd2599300dcb10b56b1a56fc2e8f573f7c5e00b6f848f93  public/equipment-prototypes/08-02/current/station-custody-transaction-foundation.mjs
+          0b37a061c085bd1993e94e499b5dbc9e42eb8a1992c17b34d4e87b1225be41dd  tests/equipment-08-02-live-custody-foundation.mjs
+          HASHES
+          node --test tests/equipment-08-02-stereo-handoff.mjs tests/equipment-08-02-custody-envelope.mjs tests/equipment-08-02-station-custody-opener.mjs tests/equipment-08-02-live-custody-foundation.mjs 2>&1 | tee "$BTS_QA_OUT/pure-and-node-lock-tests.log"
+          python scripts/equipment-models/08-02/test-station-custody-opener-browser.py --pure 2>&1 | tee "$BTS_QA_OUT/prior-browser-pure-predicates.log"
+          python scripts/equipment-models/08-02/test-station-custody-transaction-browser.py --pure 2>&1 | tee "$BTS_QA_OUT/browser-pure-predicates.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact project dependencies
+        run: npm ci
+      - name: Build complete production static source
+        run: npm run build --ignore-scripts
+      - name: Prepare actual headful system Chrome 159
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          grep -Eq 'Chrome 159\.|Chromium 159\.' "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y xvfb xauth
+          fi
+          command -v xvfb-run
+          command -v xauth
+      - name: Actual disposable browser transaction and lifecycle (fixture-only writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          path=equipment-prototypes/08-02/current/station-custody-transaction-foundation.mjs
+          for source in public/equipment-prototypes/08-02/current/*.mjs; do
+            cmp "$source" "dist/${source#public/}"
+          done
+          test ! -e dist/__bts_custody_transaction__
+          test ! -e public/__bts_custody_transaction__
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            curl --silent --fail "http://127.0.0.1:4321/$path" >/dev/null && break
+            sleep 1
+          done
+          curl --silent --fail "http://127.0.0.1:4321/$path" >/dev/null
+          # The exact approved source projection/private appended lexical
+          # entry exists only in the intercepted QA module response. Its
+          # underlying imports come from the actual built dist; no QA URL
+          # or writer is made available in production files.
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-station-custody-transaction-browser.py --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve complete or partial actual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 08-02-custody-transaction
+          path: ${{ runner.temp }}/08-02-custody-transaction
+          if-no-files-found: warn
+          retention-days: 14
