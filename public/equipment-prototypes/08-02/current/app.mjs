@@ -192,6 +192,7 @@ paint();
 (async()=>{try{
  g=await buildScene($('scene'),()=>s,act,profile);$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
+ B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);

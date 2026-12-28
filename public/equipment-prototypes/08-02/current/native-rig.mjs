@@ -8,6 +8,8 @@ import {requiredSourceNode} from './model-asset.mjs';
 import {opticsOf,validOptics} from './accessories.mjs';
 import {lcdDisplay} from './lcd.mjs';
 import {rightPanel} from './right-panel.mjs';
+import {keypadVisual} from './keypad-visual.mjs';
+import {instrumentIdentity} from './identity-plate.mjs';
 import {panelOf,GROSS_SUPPORT_RADIUS_UM,MAX_REARWARD_OFFSET_UM,PAYLOAD_YAW_DEG} from './device.mjs';
 const activeRoots=new WeakSet();
 const um=1e-6;
@@ -58,6 +60,9 @@ export function createNativeRig(T,root){
  const mechanism=bindMechanism(root);
  const {origin,semi,mouse,power,gross,holder,lifter}=mechanism.parts;
  const optics=bindOptics(T,root,{visibleZoomGrip:true});
+ let keypadAppearance,identity;
+ try{keypadAppearance=keypadVisual(T,part('Keypad'));identity=instrumentIdentity(T,part('Enclosure'));}
+ catch(e){keypadAppearance?.dispose();identity?.dispose();optics.dispose();throw e;}
  const own={
   coupon:mk(T,0x494d47),gold:mk(T,0xd1a751,{metalness:.42}),guard:mk(T,0xa19b93),
   good:mk(T,0x73bc95,{metalness:.45}),bad:mk(T,0xf28252)
@@ -108,7 +113,13 @@ export function createNativeRig(T,root){
  registerAction(stitch,{type:'stitchRequest',surface:stitch.name});
  registerAction(enterKey,{type:'stitchConfirm',surface:enterKey.name});
  registerAction(escapeKey,{type:'stitchEscape',surface:escapeKey.name});
- const rightControls=rightPanel(T,right,registerAction);
+ let rightControls;
+ try{rightControls=rightPanel(T,right,registerAction);}
+ catch(e){
+  clearPayload(payload);payload.removeFromParent();lcd.dispose();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();
+  rotaryGrip.removeFromParent();collarTop.geometry.dispose();collarSide.geometry.dispose();collarMat.dispose();
+  for(const mat of Object.values(own))mat.dispose();keypadAppearance.dispose();identity.dispose();optics.dispose();mechanism.restoreNeutral();throw e;
+ }
  const manualLed=new T.Mesh(new T.CircleGeometry(.0009,16),new T.MeshBasicMaterial({color:0x303a2e,toneMapped:false}));
  manualLed.name='Virtual MANUAL mode indicator';manualLed.rotation.x=-Math.PI/2;manualLed.position.set(.008,.0012,.0035);modeKey.add(manualLed);
  // Source Spotlight is an optional actual mechanism. This authored cone
@@ -266,16 +277,16 @@ export function createNativeRig(T,root){
   const key=JSON.stringify([s.assembly.input.sampleId,s.mounted,s.assembly.revision,s.assembly.pending,s.result?.fromPadId,s.result?.toPadId,s.result?.gapUm,s.result?.ok,s.apex]);
   if(gen===key&&lastInput===s.assembly.input)return;gen=key;lastInput=s.assembly.input;clearPayload(payload);
   if(!s.mounted)return;
-  const sub=box(T,.004,.00022,.004,coupon);sub.position.y=-.00012;payload.add(sub);
+  const sub=box(T,.004,.00022,.004,coupon);sub.name='Inert coupon · '+s.assembly.input.sampleId;sub.position.y=-.00012;payload.add(sub);
   for(const pad of s.assembly.input.pads){
-   const mark=box(T,pad.sizeUm[0]*um,.000005,pad.sizeUm[1]*um,gold);
+   const mark=box(T,pad.sizeUm[0]*um,.000005,pad.sizeUm[1]*um,gold);mark.name='Physical pad '+pad.id;
    mark.position.set((pad.centerUm[0]-s.ctr[0])*um,-.000002,-(pad.centerUm[1]-s.ctr[1])*um);payload.add(mark);
   }
   for(const o of s.assembly.input.keepouts){const [x,y]=o.minUm,[X,Y]=o.maxUm;
-   const b=box(T,(X-x)*um,o.topUm*um,(Y-y)*um,guard);b.position.set(((X+x)/2-s.ctr[0])*um,o.topUm*.5*um,-((Y+y)/2-s.ctr[1])*um);payload.add(b);}
-  for(const b of s.assembly.bonds)if(b.points?.length>1)payload.add(ribbon(T,b,s,gold),...feet(T,b,s,gold));
+   const b=box(T,(X-x)*um,o.topUm*um,(Y-y)*um,guard);b.name='Physical keep-out '+o.id;b.position.set(((X+x)/2-s.ctr[0])*um,o.topUm*.5*um,-((Y+y)/2-s.ctr[1])*um);payload.add(b);}
+  for(const b of s.assembly.bonds)if(b.points?.length>1){const w=ribbon(T,b,s,gold),contacts=feet(T,b,s,gold);w.name='Accepted ribbon '+b.bondId;contacts.forEach((c,j)=>c.name='Accepted contact '+(j?b.toPadId:b.fromPadId));payload.add(w,...contacts);}
   if(s.assembly.pending){const a=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.fromPadId);
-   const lead=box(T,150*um,25*um,127*um,gold);
+   const lead=box(T,150*um,25*um,127*um,gold);lead.name='Tentative first ribbon contact '+a.id;
    const b=s.assembly.input.pads.find(p=>p.id===s.assembly.pending.toPadId);
    lead.rotation.y=Math.atan2(b.centerUm[1]-a.centerUm[1],b.centerUm[0]-a.centerUm[0]);
    lead.position.set((a.centerUm[0]-s.ctr[0])*um,12.5*um,-(a.centerUm[1]-s.ctr[1])*um);
@@ -283,7 +294,8 @@ export function createNativeRig(T,root){
   }
   const q=s.result;
   const same=q?.ok&&s.receipt&&q.fromPadId===s.receipt.fromPadId&&q.toPadId===s.receipt.toPadId;
-  if(q?.points?.length>1&&!same)payload.add(ribbon(T,q,s,q.ok?good:bad),...feet(T,q,s,q.ok?good:bad));
+  if(q?.points?.length>1&&!same){const w=ribbon(T,q,s,q.ok?good:bad),contacts=feet(T,q,s,q.ok?good:bad);w.name='Predicted ribbon route';contacts.forEach((c,j)=>c.name='Predicted contact '+(j?q.toPadId:q.fromPadId));payload.add(w,...contacts);}
+  payload.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  }
 
  function verifyAccessories(s){if(!validOptics(opticsOf(s))||s.toolLifted!==undefined&&typeof s.toolLifted!=='boolean')throw Error('Invalid source optical/lifter state.');}
@@ -304,7 +316,7 @@ export function createNativeRig(T,root){
  }
  function dispose(){
   if(disposed)return;disposed=true;
-  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();rightControls.dispose();
+  clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();rightControls.dispose();keypadAppearance.dispose();identity.dispose();
   rotaryGrip.removeFromParent();collarTop.geometry.dispose();collarSide.geometry.dispose();collarMat.dispose();
   lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();manualLed.removeFromParent();manualLed.geometry.dispose();manualLed.material.dispose();
   for(const mat of Object.values(own))mat.dispose();
@@ -313,5 +325,5 @@ export function createNativeRig(T,root){
   // Donor mesh/material or externally registered controls are host-owned.
  }
  activeRoots.add(root);
- return {root,mechanism,optics,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+ return {root,mechanism,optics,keypadAppearance,identity,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
 }

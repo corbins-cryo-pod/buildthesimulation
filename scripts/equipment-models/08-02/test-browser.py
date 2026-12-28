@@ -29,6 +29,9 @@ def pointer_bond(p,key,search):
  ready(p,search)
  expected=p.evaluate("phase=>wedgeAudit().panel.searchUm[phase==='search1'?0:1]*1e-6",search)
  p.wait_for_function('z=>Math.abs(wedgeAudit().scene.tipLiftM-z)<=.00002',arg=expected,timeout=30000)
+ before=p.evaluate('wedgeAudit().scene.viewName');p.locator('[data-view=contact]').evaluate('(e)=>e.focus({preventScroll:true})');p.keyboard.press('Enter')
+ assert p.evaluate('v=>wedgeAudit().scene.viewName===v&&wedgeAudit().scene.physicalInput===\'semi\'',before)
+ assert 'release the physical control before changing camera' in p.locator('#status').inner_text().lower()
  p.mouse.up();ready(p)
 def physical_click(p,kind):
  p.locator('#scene canvas').scroll_into_view_if_needed()
@@ -36,7 +39,7 @@ def physical_click(p,kind):
  assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt),pt
  p.mouse.click(pt['x'],pt['y']);ready(p)
 def begin_physical_hold(p):
- action(p,'aim-a','reset');p.locator('[data-view=front]').click()
+ action(p,'aim-a','reset');p.locator('[data-view=threeQuarter]').click()
  p.locator('#scene canvas').scroll_into_view_if_needed()
  pt=p.evaluate("wedgeControlPoint('gesture')");assert pt
  p.mouse.move(pt['x'],pt['y']);p.mouse.down();ready(p,'search1')
@@ -66,7 +69,7 @@ def exact_optical(p,key,value):
  if current!=value:optical_adjust(p,key,1 if current<value else -1)
  assert p.evaluate("key=>wedgeAudit().optics[key]",key)==value
 def manual_press_start(p,aim,phase,demand):
- action(p,aim);p.locator('[data-view=front]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
+ action(p,aim);p.locator('[data-view=threeQuarter]').click();p.locator('#scene canvas').scroll_into_view_if_needed()
  pt=p.evaluate("wedgeControlPoint('manualZ')");assert pt,'No visible physical Manual Z control'
  assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt)
  target=p.evaluate("q=>wedgeManualPressurePoint(q.pt,q.demand)",{'pt':pt,'demand':demand})
@@ -96,7 +99,12 @@ with sync_playwright() as w:
  try:
   page.goto(URL);ready(page)
   assert page.evaluate('wedgeAudit().leaseOwner'),page.locator('#status').inner_text()
+  page.screenshot(path=OUT/'three-quarter.png')
+  assert page.evaluate("wedgeAudit().scene.viewName==='threeQuarter'&&wedgeAudit().scene.viewFit.maximumNDC<.88&&!wedgeAudit().scene.boardVisible")
+  page.locator('[data-view=front]').click();page.wait_for_function("wedgeAudit().scene.viewName==='front'&&wedgeAudit().scene.viewFit.maximumNDC<.88")
   page.screenshot(path=OUT/'front.png')
+  page.locator('[data-view=threeQuarter]').click();click(page,'practice-panel');assert page.evaluate('wedgeAudit().scene.boardVisible')
+  page.screenshot(path=OUT/'practice-panel.png');click(page,'practice-panel');assert not page.evaluate('wedgeAudit().scene.boardVisible')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
   page.locator('#compat-channel').select_option('64');page.locator('#compat-face').select_option('bottom')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
@@ -110,7 +118,7 @@ with sync_playwright() as w:
   assert download(page,'run-export')['setup']['toolLifted'] is True
   page.reload();ready(page,'reset')
   assert page.evaluate('wedgeAudit().toolLifted&&Math.abs(wedgeAudit().scene.tipLiftM-.015)<.00002')
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   # Physical power rocker on the original detailed mesh.
   page.locator('#scene canvas').scroll_into_view_if_needed()
   pt=page.evaluate("wedgeControlPoint('power')");assert pt,'No visible physical rocker hit'
@@ -167,11 +175,11 @@ with sync_playwright() as w:
   page.wait_for_function("wedgeAudit().panel.channel===1&&wedgeAudit().panel.searchUm[1]===85&&wedgeAudit().scene.lcdRows[0].includes('B2')&&wedgeAudit().scene.lcdRows[1].includes('85 UM')")
   physical_click(page,'keyUp');physical_click(page,'searchPlus')
   page.wait_for_function("wedgeAudit().panel.channel===0&&wedgeAudit().panel.searchUm[0]===95&&wedgeAudit().scene.lcdRows[1].includes('95 UM')")
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   physical_click(page,'stitch')
   assert 'last bond channel' in page.locator('#status').inner_text().lower()
   page.locator('[data-view=controls]').click();physical_click(page,'keyDown')
-  page.locator('[data-view=front]').click();physical_click(page,'stitch')
+  page.locator('[data-view=threeQuarter]').click();physical_click(page,'stitch')
   assert page.evaluate('wedgeAudit().panel.stitchPending&&wedgeAudit().panel.stitchCount===0')
   page.locator('[data-view=controls]').click();physical_click(page,'enter')
   page.wait_for_function("wedgeAudit().panel.stitchCount===1&&wedgeAudit().panel.searchUm.length===3&&wedgeAudit().scene.lcdRows[3].includes('NO RUN')")
@@ -190,7 +198,10 @@ with sync_playwright() as w:
   assert not page.evaluate('wedgeAudit().toolLifted')
   # OEM right-panel positions are derived from Fig.4-3, not aliases for
   # virtual form buttons. The 12.7 mm high reset must actually raise the tip.
-  page.locator('[data-view=rightPanel]').click();physical_click(page,'highReset')
+  page.locator('[data-view=rightPanel]').click();physical_click(page,'setup');assert 'force calibration is not modeled' in page.locator('#status').inner_text().lower()
+  physical_click(page,'test');assert 'ultrasonic diagnostics and calibration are not modeled' in page.locator('#status').inner_text().lower()
+  assert page.evaluate("wedgeAudit().scene.temperatureStatus==='UNMODELED'")
+  physical_click(page,'highReset')
   page.wait_for_function("wedgeAudit().panel.resetHigh&&Math.abs(wedgeAudit().scene.tipLiftM-.0127)<.00002&&wedgeAudit().scene.lcdRows[3].includes('HIGH')")
   physical_click(page,'areaLight');page.wait_for_function("wedgeAudit().panel.light&&wedgeAudit().scene.areaLight")
   page.screenshot(path=OUT/'right-panel.png')
@@ -210,11 +221,15 @@ with sync_playwright() as w:
   assert page.evaluate('wedgeAudit().pending')
   page.locator('[data-view=rightPanel]').click();physical_click(page,'panelReset')
   ready(page,'reset');assert page.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   # Physical mouse translation under the actual cabinet occlusion checks.
   initial=page.evaluate('wedgeAudit().scene.stage')
   pt=page.evaluate("wedgeControlPoint('mouseDrag')");assert pt,'No visible physical Multi Mouse drag surface'
-  page.mouse.move(pt['x'],pt['y']);page.mouse.down();page.mouse.move(pt['x']+22,pt['y']-7,steps=4);page.mouse.up();ready(page)
+  page.mouse.move(pt['x'],pt['y']);page.mouse.down();page.wait_for_function("wedgeAudit().scene.physicalInput==='fine'")
+  page.locator('[data-view=front]').evaluate('(e)=>e.focus({preventScroll:true})');page.keyboard.press('Enter')
+  assert page.evaluate("wedgeAudit().scene.viewName==='threeQuarter'&&wedgeAudit().scene.physicalInput==='fine'")
+  assert 'release the physical control before changing camera' in page.locator('#status').inner_text().lower()
+  page.mouse.move(pt['x']+22,pt['y']-7,steps=4);page.mouse.up();ready(page)
   moved=page.evaluate('wedgeAudit().scene.stage')
   assert moved!=initial,'Real mouse drag did not translate the stage'
   # Actual coarse holder separate from the fine table/mouse. The source
@@ -248,7 +263,7 @@ with sync_playwright() as w:
   fixture_drag(page,'rotateDrag',90-actual_turn)
   assert abs(page.evaluate('wedgeAudit().turnDeg')-90)<=1
   if page.evaluate('wedgeAudit().turnDeg')!=90:set_input(page,'turn',90)
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   # Theme should redraw the actual viewer without changing article state.
   page.locator('[data-theme-toggle]').click()
   assert page.evaluate("document.documentElement.dataset.theme==='dark'")
@@ -270,28 +285,38 @@ with sync_playwright() as w:
   page.screenshot(path=OUT/'rear-oblique.png')
   page.locator('[data-view=controls]').click();physical_click(page,'searchMinus')
   assert page.evaluate('wedgeAudit().panel.searchUm[0]')==before
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
+  # Real source pad/ceramic external geometric macro while at actual held search.
+  action(page,'aim-a','reset');action(page,'semi','search1');page.locator('[data-view=contact]').click()
+  page.wait_for_function("wedgeAudit().scene.viewName==='contact'&&wedgeAudit().scene.contactFrame?.phase==='search1'&&Math.abs(wedgeAudit().scene.contactFrame.tipNDC[0])<.5&&Math.abs(wedgeAudit().scene.contactFrame.tipNDC[1])<.5")
+  assert 'EXTERNAL GEOMETRIC CONTACT VIEW' in page.locator('#macro-view-note').inner_text()
+  assert page.evaluate("wedgeAudit().revision===0&&!wedgeAudit().pending")
+  page.screenshot(path=OUT/'contact-search.png');action(page,'cancel','reset');page.locator('[data-view=threeQuarter]').click()
   set_input(page,'apex',120);click(page,'trial');assert '-12.30' in page.locator('#result').inner_text()
   cycle(page);assert page.evaluate('wedgeAudit().revision===0&&wedgeAudit().accepted===0')
   set_input(page,'apex',160);click(page,'trial');assert '26.10' in page.locator('#result').inner_text()
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   pointer_bond(page,'aim-a','search1');assert page.evaluate('wedgeAudit().pending')
+  page.locator('[data-view=contact]').click();page.wait_for_function("wedgeAudit().scene.contactFrame?.phase==='loop'&&Math.abs(wedgeAudit().scene.contactFrame.tipNDC[0])<.5")
+  page.screenshot(path=OUT/'contact-loop.png')
   page.locator('[data-view=controls]').click();physical_click(page,'loopPlus')
   assert 'finish or cancel' in page.locator('#status').inner_text().lower()
   assert page.evaluate('wedgeAudit().apex===160&&wedgeAudit().pending')
   physical_click(page,'searchMinus')
   page.wait_for_function("wedgeAudit().panel.searchUm[1]===80&&wedgeAudit().pending&&wedgeAudit().scene.lcdRows[1].includes('80 UM')")
-  page.locator('[data-view=front]').click()
+  page.locator('[data-view=threeQuarter]').click()
   pointer_bond(page,'aim-b','search2');assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
   original=download(page,'export');session=download(page,'run-export')
   assert original['revision']==1 and len(original['connectivity']['edges'])==1
   assert original['connectivity']['measuredElectricalContinuity'] is False
   assert any('COLLISION' in e.get('assessment',{}).get('issues',[]) for e in session['events'])
   page.locator('[data-view=work]').click();page.screenshot(path=OUT/'tool.png')
+  page.locator('[data-view=contact]').click();page.wait_for_function("wedgeAudit().scene.contactFrame?.phase==='reset'");page.screenshot(path=OUT/'contact-accepted.png')
   assert any(e['action']=='loopDelta' and e['ok'] and e['payload']['deltaUm']==-10 for e in session['events'])
   assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
   assert any(e['action']=='searchDelta' and e['ok'] for e in session['events'])
   assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
+  checks.append('Actual source cap/keypad appearance, honest unmodeled heater, optional practice panel, separate true front/three-quarter metric framing, actual external pad/ceramic macro at search/loop/parked accepted ribbon')
   checks.append('Actual independently latched unpowered/powered Tool Lifter with inferred protection travel, physical lever/head motion, reload and both-mode inhibition; High/Low reset remains separate')
   checks.append('Both actual focus knobs and source-documented visible lateral zoom grips use real angular rays; pivot lock, source-derived geometric objective view with true obstruction, durable optical state and restore')
   checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
@@ -315,8 +340,10 @@ with sync_playwright() as w:
   p2.wait_for_function('wedgeAudit().revision===1')
   assert download(p2,'export')==original
   assert p2.evaluate('document.documentElement.scrollWidth===innerWidth')
-  p2.screenshot(path=OUT/'mobile.png',full_page=True)
-  checks.append('Mobile 390px/dark imported portable workpiece with exact accepted assembly and no horizontal overflow')
+  assert p2.evaluate("wedgeAudit().scene.viewFit.maximumNDC<.88&&!wedgeAudit().scene.boardVisible")
+  p2.screenshot(path=OUT/'mobile-viewport.png');p2.screenshot(path=OUT/'mobile.png',full_page=True)
+  p2.locator('[data-view=front]').click();p2.wait_for_function("wedgeAudit().scene.viewName==='front'&&wedgeAudit().scene.viewFit.maximumNDC<.88");p2.screenshot(path=OUT/'mobile-true-front.png')
+  checks.append('Mobile 390px/dark imported portable workpiece with exact accepted assembly and no horizontal overflow; actual full metric model fits both three-quarter and true-front camera aspect')
   p2.close()
   # Separate actual desktop Manual Z pressure workflow. Mouse starts on
   # the named physical side control and moves along the machine-local
@@ -324,18 +351,46 @@ with sync_playwright() as w:
   pm=watch(browser.new_page(viewport={'width':1180,'height':900},accept_downloads=True),errs);pm.goto(URL);ready(pm)
   physical_click(pm,'power');click(pm,'mount');ready(pm)
   pm.locator('[data-view=controls]').click();physical_click(pm,'mode')
-  manual_press_start(pm,'aim-a','manualApproach1',.8);ready(pm,'manualApproach1')
+  partial=manual_press_start(pm,'aim-a','manualApproach1',.8);ready(pm,'manualApproach1')
   assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  pm.locator('[data-view=side]').evaluate('(e)=>e.focus({preventScroll:true})');pm.keyboard.press('Enter')
+  assert 'release the physical control before changing camera' in pm.locator('#status').inner_text().lower()
+  pm.mouse.move(partial['x'],partial['y'])
+  assert pm.evaluate("wedgeAudit().scene.viewName==='threeQuarter'&&wedgeAudit().scene.manualInput==='pointer'&&wedgeAudit().manualDemand===.8&&wedgeAudit().revision===0&&!wedgeAudit().pending")
   pm.mouse.up();ready(pm,'reset');assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  # A real viewport change must cancel a physically acquired ray before refit.
+  manual_press_start(pm,'aim-a','manualApproach1',.8);ready(pm,'manualApproach1');before_resize=pm.evaluate('wedgeAudit().scene.resizeCancels+wedgeAudit().scene.rayGeometryCancels')
+  pm.set_viewport_size({'width':1200,'height':900})
+  pm.wait_for_function("n=>wedgeAudit().scene.resizeCancels+wedgeAudit().scene.rayGeometryCancels>n&&wedgeAudit().phase==='reset'&&wedgeAudit().scene.manualInput===null",arg=before_resize)
+  assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  pm.mouse.up();pm.set_viewport_size({'width':1180,'height':900});ready(pm,'reset')
+  # Same dimensions, shifted true CSS canvas origin. A scroll is not a
+  # valid continuation of an acquired physical pressure ray.
+  partial=manual_press_start(pm,'aim-a','manualApproach1',.8);ready(pm,'manualApproach1')
+  before_scroll=pm.evaluate("()=>({n:wedgeAudit().scene.rayGeometryCancels,top:document.querySelector('#scene canvas').getBoundingClientRect().top,left:document.querySelector('#scene canvas').getBoundingClientRect().left,scroll:window.scrollY})")
+  shifted=pm.evaluate("()=>{window.scrollBy(0,window.scrollY>80?-80:80);return {top:document.querySelector('#scene canvas').getBoundingClientRect().top,left:document.querySelector('#scene canvas').getBoundingClientRect().left,scroll:window.scrollY}}")
+  assert shifted['scroll']!=before_scroll['scroll'] and abs(shifted['top']-before_scroll['top'])>1,(before_scroll,shifted)
+  pm.mouse.move(partial['x']+1,partial['y']+1)
+  pm.wait_for_function("n=>wedgeAudit().scene.rayGeometryCancels>n&&wedgeAudit().phase==='reset'&&wedgeAudit().scene.manualInput===null",arg=before_scroll['n'])
+  assert pm.evaluate('wedgeAudit().revision===0&&!wedgeAudit().pending')
+  pm.mouse.up();ready(pm,'reset')
   set_input(pm,'apex',120)
   manual_press_finish(pm,'aim-a','manualApproach1','manualContact1','loop',0)
   manual_press_finish(pm,'aim-b','manualApproach2','reset','reset',0)
   assert 'rejected' in pm.locator('#status').inner_text().lower()
   set_input(pm,'apex',160)
   manual_press_finish(pm,'aim-a','manualApproach1','manualContact1','loop',0)
-  manual_press_start(pm,'aim-b','manualApproach2',1);ready(pm,'manualContact2')
+  held_target=manual_press_start(pm,'aim-b','manualApproach2',1);ready(pm,'manualContact2')
   assert pm.evaluate("wedgeAudit().revision===1&&wedgeAudit().scene.manualInput==='pointer'&&Math.abs(wedgeAudit().scene.tipLiftM)<=.000003")
   pm.screenshot(path=OUT/'manual-touchdown.png')
+  # Genuine keyboard UI camera selection while the same physical pointer
+  # remains captured at the actual accepted touchdown. Never create a fake pose.
+  pm.locator('[data-view=contact]').evaluate('(e)=>e.focus({preventScroll:true})');pm.keyboard.press('Enter')
+  pm.wait_for_function("wedgeAudit().scene.contactFrame?.phase==='manualContact2'&&wedgeAudit().scene.manualInput==='pointer'&&wedgeAudit().scene.manualViewFrozen&&wedgeAudit().revision===1&&Math.abs(wedgeAudit().scene.tipLiftM)<=.000003")
+  assert pm.evaluate("Math.abs(wedgeAudit().scene.contactFrame.tipNDC[0])<.5&&Math.abs(wedgeAudit().scene.contactFrame.tipNDC[1])<.5")
+  pm.screenshot(path=OUT/'manual-touchdown-macro.png')
+  pm.mouse.move(held_target['x']+12,held_target['y']-8,steps=3)
+  assert pm.evaluate("wedgeAudit().scene.manualViewFrozen&&wedgeAudit().manualDemand===1&&wedgeAudit().phase==='manualContact2'&&wedgeAudit().revision===1")
   pm.mouse.up();ready(pm,'reset');accepted_manual=download(pm,'export')
   assert accepted_manual['revision']==1 and len(accepted_manual['connectivity']['edges'])==1
   assert accepted_manual['connectivity']['measuredElectricalContinuity'] is False
@@ -349,7 +404,7 @@ with sync_playwright() as w:
   saved_manual=download(pm,'run-export')
   assert sum(e['action']=='manualContact' and e['revisionAfter']>e['revisionBefore'] for e in saved_manual['events'])==1
   pm.reload();ready(pm,'reset');assert download(pm,'export')==accepted_manual
-  checks.append('Actual side-button progressive drag: partial release no bond; 120µm rejected; deliberate 160µm first/second contacts at settled real rendered tip commit one edge before release; trusted capture loss preserves accepted, reload exact')
+  checks.append('Physical camera changes during captured Semi/fine/partial Manual input are refused, full actual CSS canvas origin or viewport refit cancels/parks active physical ray, and accepted held Manual contact macro cannot reinterpret pointer movement; actual side-button progressive drag: partial release no bond; 120µm rejected; deliberate 160µm first/second contacts at settled real rendered tip commit one edge before release; trusted capture loss preserves accepted, reload exact')
   pm.close()
   # Same loaded machine, two independently valid historical fixture poses.
   # Direct A->B interpolation is known to cross a real source captive screw.
@@ -490,4 +545,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','tool.png','mobile.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))

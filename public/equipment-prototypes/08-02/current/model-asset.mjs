@@ -4,7 +4,7 @@
 export const MODEL_SHA256='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c';
 export const MODEL_BYTES=2761576;
 export const MODEL_SOURCE='/equipment-prototypes/08-02/';
-const named=['Stage_XY','Tool_Z','Work_Origin','Tool_Tip','Semi_Auto_Trigger','Multi_Mouse','Clamp_Jaw_Movable','Feed_Spool','Power_Rocker','Gross_Workholder','Workholder','Digital_Control','20 x 4 LCD glass','Key_LOOP_PLUS','Key_LOOP_MINUS','Stitch_Trigger','Manual_Z_Trigger','Key_SEARCH_PLUS','Key_SEARCH_MINUS','Key_UP','Key_DOWN','Key_MANUAL','Key_ENTER','Key_ESC','Temperature_Panel','Spotlight','Floating work table','Adjustable holder base flange','Tool_Lifter','Optics_Cluster','Focus_Knob_L','Focus_Knob_R'];
+const named=['Stage_XY','Tool_Z','Work_Origin','Tool_Tip','Semi_Auto_Trigger','Multi_Mouse','Clamp_Jaw_Movable','Feed_Spool','Power_Rocker','Gross_Workholder','Workholder','Digital_Control','20 x 4 LCD glass','Key_LOOP_PLUS','Key_LOOP_MINUS','Stitch_Trigger','Manual_Z_Trigger','Key_SEARCH_PLUS','Key_SEARCH_MINUS','Key_UP','Key_DOWN','Key_MANUAL','Key_ENTER','Key_ESC','Temperature_Panel','Spotlight','Floating work table','Adjustable holder base flange','Tool_Lifter','Optics_Cluster','Focus_Knob_L','Focus_Knob_R','Keypad','Enclosure','Temperature_Panel • Gray keycaps','Heater dark display'];
 export {named as REQUIRED_NODES};
 export function embeddedModel(html){
  const match=html.match(/globalThis\.BTS_MODEL="data:model\/gltf-binary;base64,([A-Za-z0-9+/=]+)"/);

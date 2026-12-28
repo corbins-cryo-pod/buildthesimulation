@@ -298,8 +298,7 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  try{
   const {GLTFLoader}=await import('../public/simulations/foundry/cleanroom-gltf.js');
   const source=await detailedModel(new GLTFLoader(),{fetchAsset:async()=>({ok:true,text:async()=>html})});
-  const fake=root.getObjectByName('Optics_Cluster'),parent=fake.parent;fake.removeFromParent();
-  parent.add(requiredSourceNode(source,'Optics_Cluster'));
+  for(const name of ['Optics_Cluster','Temperature_Panel','Keypad']){const fake=root.getObjectByName(name),parent=fake.parent;fake.removeFromParent();parent.add(requiredSourceNode(source,name));}
  }finally{hooks.deregister();}
  const {Scene,Raycaster,Mesh,BoxGeometry,MeshBasicMaterial}=THost;
  const world=new Scene(),desk=new Group();world.add(desk);desk.add(root);
