@@ -297,6 +297,19 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
         if(journal?.recoveryBlocked)return {schema:'bts.ks4523d-retained-raw.v1',recoveryBlocked:true,
           raw:journal.recoveryRaw(),notice:journal.notice};
         return session?api.session.snapshotSession(session):null;},
+      // Read-only actual mechanism witness for the opt-in browser route
+      // acceptance. No advance, action, settle override or command is exposed.
+      poseWitness(){
+        if(!session)return null;
+        const d=session.device,t=now(),search=d.phase.startsWith('search');
+        return {phase:d.phase,visible:anchor.visible,readonly,
+          holding:hold?.key==='mouse'?'mouse':hold?'tracked':null,
+          cycleOwner:cycleOwner==='mouse'?'mouse':cycleOwner!==null?'tracked':null,
+          headReady:t>=d.headReadyAt&&rig.headMotionReady(d),
+          cycleReady:['reset','loop'].includes(d.phase)&&t>=Math.max(d.headReadyAt,d.stageReadyAt)&&rig.cyclePoseReady(d),
+          releaseReady:search&&t>=Math.max(d.searchReadyAt,d.stageReadyAt)&&rig.motionReady(d),
+          notice};
+      },
       encodeRecovery(){if(!journal?.recoveryBlocked)return null;
         return api.raw.encodeRawRecovery('08-02-retained-raw.json',journal.recoveryRaw());},
       get notice(){return notice;}};

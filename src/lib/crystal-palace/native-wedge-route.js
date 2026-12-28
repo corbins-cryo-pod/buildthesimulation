@@ -130,6 +130,32 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   }
   function occupied(key){return !!handle&&(handle.holding===key||handle.cycleOwner===key);}
   function inputHeld(key){return !!handle&&handle.holding===key;}
+  // Canvas focus may move to the actual operator setup buttons between the
+  // two released contacts. Preserve only the same desktop owner's released
+  // loop; a held input, an outside/hidden target or a real window/visibility
+  // loss must still cancel. This is not permission to change input owners.
+  function setupControl(target,stage){
+    const control=target?.closest?.('.culture-strip [data-route="controls"], .palace-workflow-panel button');
+    return control&&stage?.contains?.(target)&&stage.contains(control)?control:null;
+  }
+  function setupFocusSource(target,stage){return !!setupControl(target,stage);}
+  function preserveSetupFocus(event,canvas,stage){
+    if(!operating||!handle||handle.cycleOwner!=='mouse')return false;
+    const phase=handle.report()?.setup?.phase;
+    const fromCanvas=event?.type==='blur'&&event.target===canvas;
+    const fromSetup=event?.type==='focusout'&&setupFocusSource(event.target,stage);
+    if(!fromCanvas&&!fromSetup)return false;
+    // Return to the physical canvas while the same owner is still in the
+    // loop, or has just pressed search2 in the pointerdown dispatcher. This
+    // focus gain is not loss of the newly-held second input.
+    if(fromSetup&&event.relatedTarget===canvas)
+      return phase==='loop'&&handle.holding===null||phase==='search2'&&handle.holding==='mouse';
+    if(handle.holding!==null||phase!=='loop')return false;
+    const control=setupControl(event.relatedTarget,stage);
+    if(!control||control.disabled||control.closest('[hidden]')||!control.getClientRects?.().length)return false;
+    const style=control.ownerDocument?.defaultView?.getComputedStyle(control);
+    return !style||style.visibility==='visible';
+  }
   function setup(action){const result=handle?.action(token,action);if(!result)return denied('08-02 is loading.');return result;}
   function panel(task){
     const controls=[];
@@ -192,9 +218,10 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         result[key]=[(ndc.x+1)/2,(1-ndc.y)/2];break outer;
       }
     }
-    return {controls:result,custody:report(),ready:true};
+    const pose=handle.poseWitness();
+    return {controls:result,custody:report(),pose,ready:!!handle.anchor.visible};
   }
-  return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,occludes,panel,report,exportFile,projected,
+  return {configure,leave,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
     get mode(){return mode;},get notice(){return notice;}};
 }

@@ -895,8 +895,31 @@ export default function initPalaceVR(root) {
     if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
   });
   listen(window,'keyup',e=>heldKeys.delete(e.code));
-  function resetInput(){culture?.cancelNative();hologramPointer.cancel();chairs.stop();heldKeys.clear();heldTouches.clear();dragId=null;}
+  function resetInput(event){
+    // A released contact's same desktop owner may move focus into the
+    // visible route controls to align pad two. Actual held inputs, unrelated
+    // focus, route/overlay ineligibility, and window/visibility loss cancel.
+    const setupHandoff=!renderer.xr.isPresenting&&culture?.nativeWedgeActive&&canUseRoute()&&
+      instruments.nativeWedge?.preserveSetupFocus(event,canvas,stage);
+    if(!setupHandoff)culture?.cancelNative();
+    hologramPointer.cancel();chairs.stop();heldKeys.clear();heldTouches.clear();dragId=null;
+  }
   listen(canvas,'blur',resetInput);listen(window,'blur',resetInput);listen(document,'visibilitychange',resetInput);
+  // Chained keyboard/button focus must remain inside the native setup or
+  // return to its physical canvas. Leaving the panel for unrelated DOM is
+  // not a valid same-owner handoff, even if this window remains focused.
+  listen(stage,'focusout',event=>{
+    if(!culture?.nativeWedgeActive||!instruments.nativeWedge?.setupFocusSource(event.target,stage))return;
+    if(renderer.xr.isPresenting||!canUseRoute()||
+       !instruments.nativeWedge.preserveSetupFocus(event,canvas,stage))culture.cancelNative();
+  },{capture:true});
+  // The supported Close button removes its own DOM. Return focus before
+  // that removal rather than treating the deliberate return as lost input.
+  listen(stage,'click',event=>{
+    const close=event.target?.closest?.('.palace-workflow-panel button[aria-label="Close instrument controls"]');
+    if(close&&stage.contains(close)&&culture?.nativeWedgeActive&&canUseRoute()&&!renderer.xr.isPresenting)
+      canvas.focus({preventScroll:true});
+  },{capture:true});
   for (const button of root.querySelectorAll('[data-step]')) {
     listen(button,'pointerdown',e=>{
       if (!ready) return;
@@ -2035,6 +2058,10 @@ export default function initPalaceVR(root) {
   };
   listen(canvas,'webglcontextlost',()=>{
     if (closed) return;
+    // The physical input loses its rendered witness immediately. Preserve
+    // accepted history but cancel the unfinished native contact before the
+    // existing interrupted-graphics screen; never resume it on restore.
+    culture?.cancelNative();
     ready = false;
     const current = new URL(location.href);
     if (startup.direct || current.searchParams.get('route') === 'probes') {

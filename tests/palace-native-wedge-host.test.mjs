@@ -509,3 +509,97 @@ test('settled second native Manual Z contact honors current tracking, lost wrist
   h.release(owner,controller);advance(800);setXR(false);
   room.end();assert.equal(manager.active,false);assert.equal(proxy.visible,true);
 });
+
+test('released same desktop cycle survives only visible routed setup focus, while held or unrelated blur cancels',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,ready,advanceClock}=await routeFixture(t,actual);
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02'),owner=h.owner;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  assert.ok(h.press(owner,'mouse',rayTo(h,'power','Power_Rocker')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);
+  const focusCanvas={};
+  // DOM-relatedTarget fixture exercises the exact policy used by Palace
+  // resetInput. Browser verification independently uses real button clicks.
+  function button({inside=true,visible=true,recognized=true,disabled=false}={}){
+    return {inside,disabled,closest(query){
+      if(query==='[hidden]')return visible?null:this;
+      return recognized?this:null;
+    },getClientRects:()=>visible?[{}]:[],ownerDocument:{defaultView:{getComputedStyle:()=>({visibility:visible?'visible':'hidden'})}}};
+  }
+  const external=button({inside:false}),unrelated=button({recognized:false}),hidden=button({visible:false}),disabled=button({disabled:true});
+  const controls=button(),panel=button();
+  const stage={contains:node=>!!node.inside};
+  function blur(to,event={type:'blur',target:focusCanvas}){
+    const preserved=manager.preserveSetupFocus({...event,relatedTarget:to},focusCanvas,stage);
+    if(!preserved)room.cancelNative();
+    return preserved;
+  }
+  function first({release=true}={}){
+    advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(700);
+    assert.ok(h.press(owner,'mouse',rayTo(h,'gesture','Semi_Auto_Trigger')));
+    assert.equal(h.report().setup.phase,'search1');advance(800);
+    if(release){assert.ok(h.release(owner,'mouse'));advance(700);assert.equal(h.report().setup.phase,'loop');}
+    assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
+  }
+  function reset(){
+    assert.equal(h.report().setup.phase,'reset');assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
+  }
+  first({release:false});assert.equal(blur(controls),false);reset();
+  assert.equal(h.release(owner,'mouse'),false);
+  for(const target of [external,unrelated,hidden,disabled]){
+    first();assert.equal(blur(target),false);reset();
+  }
+  // Leaving a valid setup control for unrelated/outside/null/disabled
+  // same-window DOM must cancel even though the canvas itself is not blurred.
+  const chained=(from,to)=>blur(to,{type:'focusout',target:from});
+  assert.equal(manager.setupFocusSource(controls,stage),true);
+  assert.equal(manager.setupFocusSource(external,stage),false);
+  for(const target of [external,unrelated,null,hidden,disabled]){
+    first();assert.equal(blur(controls),true);
+    assert.equal(chained(controls,target),false);reset();
+  }
+  first();assert.equal(blur(controls,{type:'blur',target:{}}),false);reset();
+  first();assert.equal(blur(controls,{type:'visibilitychange',target:focusCanvas}),false);reset();
+  // The actual context-loss callback invokes this same native cancellation.
+  // Interrupt a physically held, partial second search; retain the first
+  // accepted contact event but never create the pending conductive edge.
+  first();
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(700);
+  assert.ok(h.press(owner,'mouse',rayTo(h,'gesture','Semi_Auto_Trigger')));
+  assert.equal(h.report().setup.phase,'search2');advance(100);
+  assert.equal(h.poseWitness().releaseReady,false);
+  const beforeContextLoss=h.report().events;
+  assert.ok(beforeContextLoss.some(e=>e.action==='release'&&e.ok&&e.phaseAfter==='loop'));
+  assert.ok(room.cancelNative());reset();
+  assert.deepEqual(h.report().events.slice(0,beforeContextLoss.length),beforeContextLoss);
+  assert.equal(h.report().events.at(-1).action,'cancel');assert.equal(h.release(owner,'mouse'),false);
+  first();
+  assert.equal(h.cycleOwner,'mouse');assert.equal(h.holding,null);
+  assert.equal(blur(controls),true);assert.equal(chained(controls,panel),true);
+  assert.equal(chained(panel,focusCanvas),true); // supported Close
+  assert.equal(blur(panel),true);
+  assert.equal(h.cycleOwner,'mouse');assert.equal(h.report().setup.phase,'loop');
+  const align=manager.panel('Metric 4523D').controls.find(c=>c.key==='wedge-aim-b');
+  assert.ok(align);align.run();advance(700);
+  assert.equal(h.report().events.at(-1).action,'aim');
+  assert.equal(h.report().events.at(-1).payload.index,1);
+  assert.ok(h.press(owner,'other-hand',rayTo(h,'gesture','Semi_Auto_Trigger')));
+  assert.equal(h.holding,null);assert.equal(h.cycleOwner,'mouse');assert.equal(h.report().setup.phase,'loop');
+  assert.ok(h.press(owner,'mouse',rayTo(h,'gesture','Semi_Auto_Trigger')));
+  assert.equal(h.report().setup.phase,'search2');
+  // Pointerdown can reserve the second contact before the DOM refocuses
+  // the same canvas. That focus gain is not lost pointer capture.
+  assert.equal(chained(panel,focusCanvas),true);
+  assert.equal(h.poseWitness().holding,'mouse');assert.equal(h.poseWitness().cycleOwner,'mouse');
+  assert.equal(h.poseWitness().releaseReady,false);advance(800);
+  assert.equal(h.poseWitness().releaseReady,true);
+  assert.ok(h.release(owner,'mouse'));advance(700);
+  assert.equal(h.report().setup.phase,'reset');assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
+  const accepted=h.report();
+  room.cancelNative(); // an already parked accepted operation is retained
+  assert.deepEqual(h.report().operations,accepted.operations);
+  assert.equal(h.report().revision,accepted.revision);
+  room.end();
+});
