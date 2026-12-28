@@ -114,7 +114,8 @@ async arg=>{
  const key=arg.key,h=globalThis.qaOwnerHandle??null;
  const query=await navigator.locks.query();
  const order=rows=>rows.map(x=>({name:x.name,mode:x.mode,clientId:x.clientId??null})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
- return {doc:qaOwnerDoc,url:location.href,raw:localStorage.getItem(key),
+ return {doc:qaOwnerDoc,url:location.href,title:document.title,readyState:document.readyState,
+  timeOrigin:performance.timeOrigin,browserTime:performance.now(),raw:localStorage.getItem(key),
   storage:Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]),
   report:h?.report()??null,rawSnapshot:h?.rawSnapshot()??null,
   comparison:h?.compareCurrentLiteral(arg.expected)??null,
@@ -333,6 +334,43 @@ def pagehide_receipt(owner,peer,observed,console_rows):
         if not equal({k:row[k] for k in PAGEHIDE_KEYS},event):return None
     return event
 
+PAGESHOW_KEYS={'kind','trusted','persisted','doc','url','browserTime','timeOrigin'}
+
+def returned_pageshow(q,owner,hidden,away_doc,raw,home):
+    # Actual returned document state and its own preserved init-script
+    # lifecycle log; no new DOMContentLoaded is required by a BFCache
+    # restore. A missing or malformed event/state is still a refusal.
+    if not isinstance(q,dict) or q.get('url')!=home or q.get('title')!='Inert readiness QA' or q.get('readyState') not in ('interactive','complete'):return None
+    if (not isinstance(q.get('doc'),str) or not q['doc'] or q['doc']==away_doc
+        or not finite_time(q.get('timeOrigin')) or not finite_time(q.get('browserTime'))
+        or not isinstance(q.get('events'),list) or not lock_count(q,0)):return None
+    cached=q['doc']==owner['doc']
+    if cached:
+        if (hidden.get('persisted') is not True or q['timeOrigin']!=owner['timeOrigin'] or not refused(q,'closed',raw)):return None
+        hides=[e for e in q['events'] if isinstance(e,dict) and e.get('relayToken')==owner['token']]
+        if len(hides)!=1 or not equal(hides[0],hidden):return None
+    elif not no_handle(q,raw):return None
+    # A pre-navigation pageshow (persisted:false) may still be present in
+    # the retained document's log. Require exactly one later pageshow,
+    # using that same document's clock and event fields; not a fresh
+    # document interpreted as restored, nor a late/stale old event.
+    rows=[e for e in q['events'] if isinstance(e,dict) and e.get('kind')=='pageshow' and e.get('doc')==q['doc']
+          and (not cached or not finite_time(e.get('browserTime')) or e['browserTime']>hidden['browserTime'])]
+    if len(rows)!=1:return None
+    e=rows[0]
+    if (e.keys()!=PAGESHOW_KEYS or e['trusted'] is not True or e['persisted'] is not cached or e['url']!=home
+        or not equal(e['timeOrigin'],q['timeOrigin']) or not finite_time(e['browserTime']) or e['browserTime']>q['browserTime']):return None
+    return e
+
+def pageshow_console_matches(event,rows):
+    # Optional context console stream may replay the same event on
+    # restoration. Do not count duplicates as distinct lifecycle proofs.
+    if not isinstance(rows,list):return False
+    for row in rows:
+        if (not isinstance(row,dict) or row.keys()!=PAGESHOW_KEYS|{'context','observedMonotonic'} or row['context']!='primary'
+            or not finite_time(row['observedMonotonic']) or not equal({k:row[k] for k in PAGESHOW_KEYS},event)):return False
+    return True
+
 def pure():
     from copy import deepcopy
     raw=FIXTURE.read_bytes();assert hashlib.sha256(raw).hexdigest()==FIXTURE_SHA
@@ -441,6 +479,33 @@ def pure():
     for bad in [{**console,'trusted':False},{**console,'persisted':True},{**console,'relayToken':'b'*32},{**console,'context':'other'},{**console,'extra':True}]:
         assert pagehide_receipt(owner,peer,observed,[bad]) is None;malformed+=1
     print(f'Pure relay receipt shape/dedup/actual-document correlation: {malformed} malformed cases rejected; no browser lifecycle claim.')
+    # Hypothetical back-state fixtures only. Actual restored source bytes,
+    # trusted pageshow, and service lock query remain mandatory in Chrome.
+    persisted_hide={**event,'persisted':True}
+    cached_event={'kind':'pageshow','trusted':True,'persisted':True,'doc':'owner','url':url,'browserTime':30,'timeOrigin':10}
+    initial_show={**cached_event,'persisted':False,'browserTime':5}
+    cached=deepcopy(stale);cached.update(doc='owner',url=url,title='Inert readiness QA',readyState='complete',timeOrigin=10,browserTime=31,raw=text,storage=[[KEY,text]],
+      events=[initial_show,persisted_hide,cached_event],locks={'held':[],'pending':[]})
+    cached['report']['status']='closed';cached['comparison']['status']='closed'
+    assert equal(returned_pageshow(cached,owner,persisted_hide,'away',text,url),cached_event)
+    fresh_event={**cached_event,'doc':'fresh','persisted':False,'timeOrigin':40,'browserTime':5}
+    fresh={**cached,'doc':'fresh','timeOrigin':40,'browserTime':7,'events':[fresh_event],'report':None,'rawSnapshot':None,'comparison':None}
+    assert equal(returned_pageshow(fresh,owner,persisted_hide,'away',text,url),fresh_event)
+    back_bad=0
+    for key,value in [('url',url+'?other'),('title','wrong'),('readyState','loading'),('doc','away'),('timeOrigin',11),('browserTime',29),
+                      ('raw',text+' '),('locks',{'held':[{'name':KEY,'mode':'exclusive'}],'pending':[]}),('events',[])]:
+        assert returned_pageshow({**cached,key:value},owner,persisted_hide,'away',text,url) is None;back_bad+=1
+    for changed in ({**cached_event,'trusted':False},{**cached_event,'persisted':False},{**cached_event,'browserTime':24},
+                    {**cached_event,'doc':'foreign'},{**cached_event,'timeOrigin':11},{**cached_event,'extra':1}):
+        assert returned_pageshow({**cached,'events':[initial_show,persisted_hide,changed]},owner,persisted_hide,'away',text,url) is None;back_bad+=1
+    for events in ([initial_show,cached_event],[persisted_hide,cached_event,cached_event],[initial_show,{**persisted_hide,'relayToken':'wrong'},cached_event]):
+        assert returned_pageshow({**cached,'events':events},owner,persisted_hide,'away',text,url) is None;back_bad+=1
+    assert returned_pageshow(cached,owner,event,'away',text,url) is None
+    assert returned_pageshow({**fresh,'report':cached['report']},owner,persisted_hide,'away',text,url) is None
+    co={**cached_event,'context':'primary','observedMonotonic':101}
+    assert pageshow_console_matches(cached_event,[]) and pageshow_console_matches(cached_event,[co,co])
+    assert not pageshow_console_matches(cached_event,[{**co,'persisted':False}])
+    print(f'Pure exact return state, trusted actual-document event and zero-lock matcher: {back_bad} malformed cases rejected; no browser lifecycle claim.')
 
 def run(a):
     from playwright.sync_api import sync_playwright
@@ -588,6 +653,15 @@ def run(a):
             witness=result['pagehideRelay'];rows=relay_console_rows(witness['owner'],True)
             assert witness['verified'] is True and equal(pagehide_receipt(witness['owner'],witness['peer'],witness['peerReceipt'],rows),witness['event'])
             witness['finalConsoleRows']=rows;witness['consoleCorroborated']=bool(rows);save()
+        def recheck_back():
+            witness=result['backObservation'];event=witness['event'];hidden=witness['oldPagehide']
+            # Original pre-hide console replay may arrive when reattaching
+            # to the old document. Only later pageshow events for this
+            # exact returned document may corroborate its own event log.
+            rows=[e for e in result['events'] if e.get('kind')=='pageshow' and e.get('doc')==event['doc'] and
+                  (witness['oldDoc']!=event['doc'] or not finite_time(e.get('browserTime')) or e['browserTime']>hidden['browserTime'])]
+            assert pageshow_console_matches(event,rows)
+            witness['consoleRows']=rows;witness['consoleCorroborated']=bool(rows);save()
         def wait_no_lock(label,p,expected,status='closed'):
             return wait(label,p,lambda q:refused(q,status,expected) and lock_count(q,0),expected)
         def check_writes():
@@ -624,17 +698,33 @@ def run(a):
             hidden=observe_navigation_release(observer,a0,owner_arm,peer_arm)
             assert len(hidden)==1 and hidden[0]['trusted'] is True and isinstance(hidden[0]['persisted'],bool),hidden
             assert act('close-observation-peer-channel',lambda:observer.evaluate('()=>qaClosePagehidePeer()')) is True
-            act('ordinary-back',lambda:a0.go_back(wait_until='domcontentloaded',timeout=BUDGET*1000))
-            back=wait('actual-back',a0,lambda q:q['url']==origin+PATH+'home' and lock_count(q,0)
-                      and (refused(q,'closed',raw) if q['doc']==original_doc else no_handle(q,raw)),raw)
+            # One genuine browser history traversal, with the same
+            # measured 30s command threshold. BFCache can restore a live
+            # document without emitting another DOMContentLoaded.
+            try:
+                act('ordinary-back',lambda:a0.go_back(wait_until='commit',timeout=BUDGET*1000))
+            except BaseException:
+                diag={'scope':'Failure-only observation, never a pass or second navigation','commandException':traceback.format_exc(),
+                      'observedMonotonic':time.monotonic(),'playwrightReportedURL':a0.url}
+                result['backCommandFailure']=diag;save()
+                for label,p in [('actualLivePeer',observer),('returnedDocumentIfObservable',a0)]:
+                    try:diag[label]=read(p,raw)
+                    except BaseException:diag[label+'Error']=traceback.format_exc()
+                    save()
+                raise
+            away_doc=result['pagehideRelay']['away']['state']['doc'];home=origin+PATH+'home'
+            back=wait('actual-back',a0,lambda q:returned_pageshow(q,owner_arm,hidden[0],away_doc,raw,home) is not None,raw)
+            restored=[returned_pageshow(back,owner_arm,hidden[0],away_doc,raw,home)]
+            assert restored[0] is not None
+            result['backObservation']={'scope':'Actual returned document own trusted pageshow log; exact current read-only/zero lock separately observed.',
+                'event':restored[0],'oldDoc':original_doc,'awayDoc':away_doc,'returnedDoc':back['doc'],'oldPagehide':hidden[0]};save()
             if back['doc']==original_doc:
-                restored=await_event('trusted-cached-pageshow',a0,lambda e:e['context']=='primary' and e.get('doc')==original_doc and e.get('kind')=='pageshow' and e.get('persisted') is True)
                 assert hidden[0]['persisted'] is True and restored[-1]['trusted'] is True
                 assert refused(back,'closed',raw)
                 result['bfcache']={'verified':True,'status':'actual-persisted-return','pagehide':hidden[0],'pageshow':restored[-1]}
             else:
                 assert back['report'] is None and no_handle(back,raw)
-                result['bfcache']={'verified':False,'status':'navigation-only-or-cache-evicted','pagehide':hidden[0],'returnedDoc':back['doc']}
+                result['bfcache']={'verified':False,'status':'navigation-only-or-cache-evicted','pagehide':hidden[0],'returnedDoc':back['doc'],'pageshow':restored[0]}
             save()
             launch(a0,reuse=True);wait('explicit-reopen',a0,lambda q:verify_source(q,raw,source) and lock_count(q,1),raw)
             launch(a0,reuse=True,rapid=True)
@@ -737,7 +827,7 @@ def run(a):
             seed(x,'retained',None,'remove-fixture',remove=True);launch(x,reuse=True)
             q=wait('actual-no-saved-run',x,lambda q:empty_source(q) and lock_count(q,0),None)
             assert q['storage']==[] and q['raw'] is None and q['report']['activeRun'] is None and q['report']['programBank'] is None and q['comparison']['literalMatchesObserved'] is False
-            recheck_relay();clean();check_writes();result['verified']=True;save()
+            recheck_relay();recheck_back();clean();check_writes();result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
         finally:
@@ -749,7 +839,7 @@ def run(a):
             try:b.close()
             except Exception as e:result['errors'].append({'kind':'browser-close','error':str(e)})
             if result['verified']:
-                try:recheck_relay();clean();check_writes()
+                try:recheck_relay();recheck_back();clean();check_writes()
                 except BaseException:result['verified']=False;result['failure']=traceback.format_exc();save();raise
             save()
 
