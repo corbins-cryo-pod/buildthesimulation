@@ -55,7 +55,7 @@ def box(points,r,view):
     x,y,w,h=r; pts=[(x+(p[0]+1)*w/2,y+(1-p[1])*h/2) for p in points]
     b=[math.ceil(min(p[0] for p in pts)),math.ceil(min(p[1] for p in pts)),math.floor(max(p[0] for p in pts)),math.floor(max(p[1] for p in pts))]
     return b if b[0]>=0 and b[1]>=0 and b[2]<=view[0] and b[3]<=view[1] and b[2]-b[0]>=100 and b[3]-b[1]>=60 else None
-TYPO_LINES=(('08-02 · K&S 4523D',240,150,700,'#dbc395'),('MANUAL WEDGE BONDER',420,130,400,'#f7ebd5'),
+TYPO_LINES=(('08-02 · K&S 4523D',240,150,700,'#dbc395'),('MANUAL WEDGE BONDER',420,128,400,'#f7ebd5'),
     ('READ-ONLY · NO MEDIA',600,140,400,'#f7ebd5'),('NO LICENSED COPY',780,150,400,'#dbc395'),
     ('K&S MANUAL PORTAL',960,150,400,'#f7ebd5'),('KTH PHOTO GALLERY',1140,150,400,'#f7ebd5'))
 TYPO_ROW_KEYS={'text','baseline','maxWidth','font','colour','width','left','right','ascent','descent'}

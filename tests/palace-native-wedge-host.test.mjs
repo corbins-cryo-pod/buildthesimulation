@@ -3344,7 +3344,7 @@ test('local fixed reference presentation reuses one actual plane and rights-safe
   assert.ok(measured.slice(-6).every(a=>Number.isFinite(a.actualBoundingBoxAscent)&&Number.isFinite(a.actualBoundingBoxDescent)));
   assert.deepEqual(reading.map(a=>a.text),['08-02 · K&S 4523D','MANUAL WEDGE BONDER','READ-ONLY · NO MEDIA','NO LICENSED COPY','K&S MANUAL PORTAL','KTH PHOTO GALLERY']);
   assert.deepEqual(reading.map(a=>a.y),[240,420,600,780,960,1140]);
-  assert.deepEqual(reading.map(a=>parseInt(a.font.split(' ')[1])),[150,130,140,150,150,150]);
+  assert.deepEqual(reading.map(a=>parseInt(a.font.split(' ')[1])),[150,128,140,150,150,150]);
   assert.ok(reading.every(a=>a.x===55&&a.max===1690&&['#f7ebd5','#dbc395'].includes(a.colour)));
   assert.ok(reading.every(a=>!a.text.includes('http')&&!a.text.includes('Close')));
   const actualWorld=new T.Matrix4().fromArray([0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]);

@@ -133,7 +133,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
       if(dataState!=='ready'||!fixed.contentReady){
         line('REFERENCE LOADING',420,150);line('READ-ONLY',600,160,PALETTE[3]);
       }else{
-        line('MANUAL WEDGE BONDER',420,130);
+        line('MANUAL WEDGE BONDER',420,128);
         line('READ-ONLY · NO MEDIA',600,140);
         line('NO LICENSED COPY',780,150,PALETTE[3]);
         line('K&S MANUAL PORTAL',960,150);
