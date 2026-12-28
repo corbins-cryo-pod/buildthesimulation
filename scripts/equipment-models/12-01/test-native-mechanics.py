@@ -231,6 +231,16 @@ root.traverse(n=>{if(n.isMesh)track(n.material);});
 assert.equal(sourceGeometry.size,170);assert.equal(sourceMaterials.size,13);assert.equal(disposal.size,184);
 a.matrixAutoUpdate=false;a.matrix.copy(placement.frame);a.add(root);scene.add(a,placement.tableModel.group);scene.updateMatrixWorld(true);
 const owner=Symbol();assert(rig.acquire(owner).ok);
+// The exact authenticated donor node has parent-local z=.043..., while
+// its parent translates z by -.024999883... into the donor-root frame.
+// Keep these distinct in the Node and browser position witnesses.
+const reticle=root.getObjectByName('V12_TeachingCoupon');assert(reticle&&reticle.parent.name===T.PropertyBinding.sanitizeNodeName('12-01 · 1:1 placement'));
+const originalParentLocal=[0,.0729999989271164,.0430000014603138],parentTranslation=[0,0,-.02499988302588463];
+const mountedRootLocal=[0,.0729999989271164,.01800011843442917],parkedParentLocal=[-.04,.06920000235550117,.0430000014603138],parkedRootLocal=[-.04,.06920000235550117,.01800011843442917];
+const equalMetric=(actual,expected)=>actual.length===3&&expected.length===3&&actual.every((v,i)=>Number.isFinite(v)&&Math.abs(v-expected[i])<=2e-8);
+function reticlePose(){assert.equal(root.getObjectByName('V12_TeachingCoupon'),reticle);assert.deepEqual(reticle.parent.position.toArray(),parentTranslation);
+ return {parentLocal:reticle.position.toArray(),rootLocal:reticle.getWorldPosition(new T.Vector3()).applyMatrix4(root.matrixWorld.clone().invert()).toArray()};}
+const originalReticlePose=reticlePose();assert.deepEqual(originalReticlePose.parentLocal,originalParentLocal);assert(equalMetric(originalReticlePose.rootLocal,mountedRootLocal));
 const c=placement.receipt;
 assert.equal(c.audit.totalStations,199);assert.equal(c.audit.lamps,23);assert.equal(c.actualFootCapHits.length,20);assert(c.originalReach.distanceM>.6&&c.candidateReach.distanceM<=.6);
 const controls=['coarse','fine','zoom','hip','lamp','spot-face','spot-barrel','eye-left','eye-right','marker'],projections=[];
@@ -265,15 +275,17 @@ operate('marker','stage.marker');assert.equal(rig.report().state.stageXmm,-2);
 assert(rig.panelCommand(owner,'stage.origin').ok);settle();
 assert(!rig.transfer(owner,'park').ok);
 for(let i=0;i<3;i++)operate('coarse','coarse.up',true);
-assert(rig.transfer(owner,'park').ok);settle();sample('parked');
+assert(rig.transfer(owner,'park').ok);settle();
+const parkedReticlePose=reticlePose();assert(equalMetric(parkedReticlePose.parentLocal,parkedParentLocal));assert(equalMetric(parkedReticlePose.rootLocal,parkedRootLocal));sample('parked');
 assert(!rig.panelCommand(owner,'stage.right').ok);assert(rig.transfer(owner,'restore').ok);settle();
+const restoredReticlePose=reticlePose();assert.deepEqual(restoredReticlePose.parentLocal,originalParentLocal);assert(equalMetric(restoredReticlePose.rootLocal,mountedRootLocal));
 assert.equal(rig.report().state.reticle,'mounted');assert(rig.panelCommand(owner,'iris').ok);
 assert.equal(rig.report().state.aperture,'stopped');
 rig.dispose();placement.tableModel.dispose();root.removeFromParent();
 for(const v of [...sourceGeometry,...sourceMaterials])v.dispose();
 assert([...disposal.values()].every(n=>n===1));
 console.log(JSON.stringify({pureStockSource:true,actualBrowserVerified:false,actualWebGLVerified:false,sourceGeometry:handle.geometry,
- placement:c,projections,sourceGeometryDisposed:sourceGeometry.size,sourceMaterialsDisposed:sourceMaterials.size,spotCloneDisposed:1,everyOwnedResourceOnce:true,
+ placement:c,projections,reticlePoseEvidence:{original:originalReticlePose,parked:parkedReticlePose,restored:restoredReticlePose,parentTranslation},sourceGeometryDisposed:sourceGeometry.size,sourceMaterialsDisposed:sourceMaterials.size,spotCloneDisposed:1,everyOwnedResourceOnce:true,
  operationQualified:false,storageWrites:0}));
 """
     out.mkdir(parents=True,exist_ok=True)
@@ -531,7 +543,8 @@ def test_browser(args):
                         assert any(x['canvasVisibleFraction']>=.99 and x['canvasCenterHit'] is True and
                                    abs(x['reticleLocal'][0]-a['parts']['V12_TeachingCoupon']['position'][0])>1e-5 and
                                    abs(x['reticleLocal'][0]-b['parts']['V12_TeachingCoupon']['position'][0])>1e-5 for x in motion)
-                        assert vec(b['parts']['V12_TeachingCoupon']['position'],[-.04,.06920000235550117,.01800011843442917])
+                        # Object3D.position is parent-local, not donor-root-local.
+                        assert vec(b['parts']['V12_TeachingCoupon']['position'],[-.04,.06920000235550117,.0430000014603138])
                         parked_capture=capture('06-original-reticle-parked')
                         assert parked_capture['lastFrame']['signature']['cameraMatrix']==before['lastFrame']['signature']['cameraMatrix']
                         assert parked_capture['lastFrame']['signature']['projection']==before['lastFrame']['signature']['projection']
