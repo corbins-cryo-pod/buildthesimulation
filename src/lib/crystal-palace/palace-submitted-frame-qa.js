@@ -2,12 +2,13 @@
 // operation, visibility, scene authority, or normal queryless rendering.
 // Wrap the existing normal renderer.render call once, preserve callbacks,
 // arguments, returns and errors. No extra draw/update or GL readback.
-import {createSubmittedFrameObserver} from './native-render-frame-observation.js';
+import {createSubmittedFrameObserver,createIwerExternalFramebufferObservation} from './native-render-frame-observation.js';
 const key='bts.instrument.08-02.session.v2';
 const scope='actual-normal-render-callback-evidence-only';
-export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas}){
+export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null}){
  const ids=new WeakMap(),rows=[],warmupRefusals=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
- const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera});
+ const iwerDefaultFramebuffer=iwerQA?createIwerExternalFramebufferObservation({renderer,canvas,IWER:iwerQA.IWER,device:iwerQA.device,system:iwerQA.system}):null;
+ const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera,iwerDefaultFramebuffer});
  const gl=renderer.getContext();let serial=0,active=null,latest=null,disposed=false,disabled=false;
  const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
  const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
@@ -46,6 +47,7 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
      catch(e){failure('after-observer-error',{message:String(e)});}}
    return value;
  }
+ if(iwerQA&&!iwerDefaultFramebuffer)failure('iwer-default-framebuffer-observer-setup-refused');
  if(stockHook('onBeforeRender')&&stockHook('onAfterRender')){
    try{scene.onBeforeRender=beforeHook;scene.onAfterRender=afterHook;installed=true;}
    catch(e){restore('onBeforeRender',beforeHook,beforeSaved);restore('onAfterRender',afterHook,afterSaved);failure('scene-hook-installation-refused',{message:String(e)});}
@@ -137,7 +139,7 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
  function dispose(){disposed=true;
    canvas.removeEventListener('webglcontextlost',onContext);canvas.removeEventListener('webglcontextrestored',onContext);
    restore('onBeforeRender',beforeHook,beforeSaved);restore('onAfterRender',afterHook,afterSaved);
-   observer.abort();
+   observer.abort();iwerDefaultFramebuffer?.dispose();
  }
  publish();return {render,dispose};
 }

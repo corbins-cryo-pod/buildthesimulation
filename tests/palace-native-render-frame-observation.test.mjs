@@ -210,3 +210,78 @@ test('only exact first cold Balanced nested-counter refusal retained nonpassing,
   const natural=setup();natural.step();natural.step();assert.equal(natural.data().warmupRefusals.length,0);assert.equal(natural.data().rows.length,2);natural.qa.dispose();
  }finally{if(originalStorage)Object.defineProperty(globalThis,'localStorage',originalStorage);else delete globalThis.localStorage;}
 });
+
+test('isolated synthetic IWER default-framebuffer source proof requires actual observed existing null setter, generic mismatch still refuses',async()=>{
+ const {createIwerExternalFramebufferObservation}=await import('../src/lib/crystal-palace/native-render-frame-observation.js');
+ // Deliberately synthetic emulated classes and real Three target/cameras;
+ // this exercises the private source protocol, not actual IWER/browser/GL.
+ class XRDevice{stereoEnabled=true;}class XRSystem{}class XRSession{}class XRFrame{}class XRWebGLLayer{}
+ const IWER={XRDevice,XRSystem,XRSession,XRFrame,XRWebGLLayer};
+ function setup(){
+  const f=fixture(true);f.layer=f.xr.layer;const canvas={width:1100,height:800,isConnected:true};f.gl.canvas=canvas;f.gl.drawingBufferWidth=1100;f.gl.drawingBufferHeight=800;
+  Object.setPrototypeOf(f.session,XRSession.prototype);Object.setPrototypeOf(f.frame,XRFrame.prototype);Object.setPrototypeOf(f.layer,XRWebGLLayer.prototype);
+  f.layer.framebuffer=null;f.layer.context=f.gl;f.layer.framebufferWidth=1100;f.layer.framebufferHeight=800;f.target.setSize(1033,566);
+  for(let i=0;i<2;i++){f.eyes[i].viewport.set(i*550,0,550,800);f.rawViews[i].rawViewport={x:i*550,y:0,width:550,height:800};}
+  let calls=0,throwSetter=false;const sentinel={sourceReturn:true};const original=function(...args){calls++;assert.equal(this,f.renderer);if(throwSetter)throw Error('setter fixture error');return sentinel;};
+  f.renderer.setRenderTargetFramebuffer=original;
+  const evidence=createIwerExternalFramebufferObservation({renderer:f.renderer,canvas,IWER,device:new XRDevice(),system:new XRSystem()});assert.ok(evidence);
+  const observer=createSubmittedFrameObserver({T,renderer:f.renderer,scene:f.scene,rig:f.rig,camera:f.camera,iwerDefaultFramebuffer:evidence});
+  const start=()=>observer.begin({mode:'normal-direct',inspection:false,cinematic:false,reflection:false,frame:f.xr.frame,time:123});
+  const before=t=>observer.before(t,f.renderer,f.scene,f.array,f.target),after=t=>observer.after(t,f.renderer,f.scene,f.array);
+  const setter=(target=f.target,fb=null)=>f.renderer.setRenderTargetFramebuffer(target,fb);
+  return {f,canvas,evidence,observer,start,before,after,setter,original,sentinel,calls:()=>calls,throw(){throwSetter=true;},restore(){throwSetter=false;}};
+ }
+ const x=setup();assert.equal(x.setter(),x.sentinel);assert.equal(x.calls(),1);
+ // Existing generic helper still refuses the same actual wrapper mismatch.
+ const generic=x.f.start();assert.equal(x.f.before(generic).reason,'before-render-source-unavailable');
+ assert.equal(x.f.observe.diagnostics().find(r=>r.category==='xr-target-layer-dimensions-differ')?.category,'xr-target-layer-dimensions-differ');
+ const token=x.start();assert.equal(x.before(token).reason,'await-completed-render');x.f.footer();assert.equal(x.after(token).reason,'await-render-return');const q=x.observer.complete(token);
+ assert.equal(q.ok,true,q.reason);assert.equal(q.layerKind,'iwer-default-framebuffer');assert.equal(q.bufferSource,'actual-null-external-layer-and-drawing-buffer');
+ assert.deepEqual(q.buffer,[1100,800]);assert.deepEqual(q.wrapperBuffer,[1033,566]);assert.deepEqual(q.views.map(v=>v.viewport),[[0,0,550,800],[550,0,550,800]]);
+ assert.equal(q.externalTargetSequence,1);assert.equal(q.stereoCoverageVerified,false);assert.equal(q.actualBrowserVerified,false);assert.equal(q.inputAuthority,false);
+ assert.equal(x.calls(),1);x.evidence.dispose();assert.equal(x.f.renderer.setRenderTargetFramebuffer,x.original);
+ for(const mutate of [y=>{},y=>y.setter(y.f.target,{}),y=>{y.setter();y.f.xr.frame={...y.f.frame};},y=>{y.setter();y.f.layer.framebuffer={};},y=>{y.setter();y.f.layer.context={};},y=>{y.setter();y.canvas.width=1099;},y=>{y.setter();y.f.target.width=1034;},y=>{y.setter();y.f.renderer.setRenderTargetFramebuffer=()=>{};}]){
+   const y=setup();mutate(y);const t=y.start();assert.equal(y.before(t).ok,false);y.f.footer();assert.equal(y.after(t).ok,false);assert.equal(y.observer.complete(t).ok,false);y.evidence.dispose();
+ }
+ const y=setup();y.throw();assert.throws(()=>y.setter(),/setter fixture error/);assert.equal(y.calls(),1);assert.equal(y.before(y.start()).ok,false);y.evidence.dispose();
+ const stale=setup();assert.equal(stale.setter(),stale.sentinel);stale.throw();assert.throws(()=>stale.setter(),/setter fixture error/);assert.equal(stale.calls(),2);
+ const rejected=stale.start();assert.equal(stale.before(rejected).reason,'before-render-source-unavailable');stale.f.footer();assert.equal(stale.after(rejected).ok,false);assert.equal(stale.observer.complete(rejected).ok,false);
+ stale.restore();assert.equal(stale.setter(),stale.sentinel);assert.equal(stale.calls(),3);const fresh=stale.start();assert.equal(stale.before(fresh).reason,'await-completed-render');stale.f.footer();assert.equal(stale.after(fresh).reason,'await-render-return');
+ const freshReceipt=stale.observer.complete(fresh);assert.equal(freshReceipt.ok,true,freshReceipt.reason);assert.equal(freshReceipt.externalTargetSequence,2);assert.equal(stale.calls(),3);stale.evidence.dispose();
+});
+
+test('exact browser observer script synthetic call-through tracks default per-eye draw runs without GL queries or extra calls',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const py=await readFile(new URL('../scripts/equipment-models/08-02/test-palace-submitted-frame.py',import.meta.url),'utf8'),OBS=py.match(/OBS=r"""([\s\S]*?)"""/)[1];
+ const calls=[],root={dataset:{}},sentinel={original:true};
+ class WebGL2RenderingContext{
+  constructor(canvas){this.canvas=canvas;this.FRAMEBUFFER=0x8D40;this.DRAW_FRAMEBUFFER=0x8CA9;this.READ_FRAMEBUFFER=0x8CA8;this.drawingBufferWidth=1100;this.drawingBufferHeight=800;}
+  createFramebuffer(){calls.push(['create']);return {};}
+  deleteFramebuffer(...a){calls.push(['delete',...a]);return sentinel;}
+  bindFramebuffer(...a){calls.push(['bind',...a]);if(a[0]===-1)throw Error('synthetic original bind failure');return sentinel;}
+  viewport(...a){calls.push(['viewport',...a]);return sentinel;}
+  drawElements(...a){calls.push(['elements',...a]);return sentinel;}
+  drawArrays(...a){calls.push(['arrays',...a]);return sentinel;}
+  drawElementsInstanced(...a){calls.push(['instanced-elements',...a]);return sentinel;}
+  drawArraysInstanced(...a){calls.push(['instanced-arrays',...a]);return sentinel;}
+  isContextLost(){return false;}
+ }
+ class HTMLCanvasElement{constructor(){this.parentElement={};this.context=new WebGL2RenderingContext(this);}matches(){return true;}getContext(...a){calls.push(['context',...a]);return this.context;}addEventListener(){}}
+ class XRDevice{stereoEnabled=true;}class XRSystem{async requestSession(){return session;}}class XRSession{async requestReferenceSpace(){return reference;}requestAnimationFrame(cb){return cb(123,frame);}}class XRFrame{constructor(session){this.session=session;}getViewerPose(r){assert.equal(r,reference);return {views};}}class XRWebGLLayer{constructor(context){this.context=context;this.framebuffer=null;this.framebufferWidth=1100;this.framebufferHeight=800;}getViewport(v){return v.vp;}}
+ const IWER={XRDevice,XRSystem,XRSession,XRFrame,XRWebGLLayer},questEmu=new XRDevice(),system=new XRSystem(),canvas=new HTMLCanvasElement(),gl=canvas.context;
+ const session=new XRSession(),frame=new XRFrame(session),reference={},I=new T.Matrix4().toArray(),views=[{eye:'left',vp:{x:0,y:0,width:550,height:800},transform:{matrix:I},projectionMatrix:I},{eye:'right',vp:{x:550,y:0,width:550,height:800},transform:{matrix:I},projectionMatrix:I}];
+ session.renderState={baseLayer:new XRWebGLLayer(gl)};session.inputSources=[];
+ const ctx={URL,location:{href:'https://example.test/?submittedFrameQA=1&submittedFrameIwerQA=1'},window:{requestAnimationFrame:cb=>cb(1)},HTMLCanvasElement,WebGL2RenderingContext,document:{querySelector:()=>root},navigator:{xr:system},IWER,questEmu,localStorage:{getItem:()=>null},performance:{now:()=>1}};
+ runInNewContext(OBS,ctx);assert.equal(canvas.getContext('webgl2'),gl);ctx.qaObserveSubmittedXR();const actual=await system.requestSession('immersive-vr');assert.equal(actual,session);assert.equal(await actual.requestReferenceSpace('local-floor'),reference);
+ const shadow=gl.createFramebuffer();actual.requestAnimationFrame(()=>{
+   assert.equal(gl.bindFramebuffer(gl.FRAMEBUFFER,shadow),sentinel);assert.equal(gl.viewport(0,0,16,16),sentinel);assert.equal(gl.drawElements(4,3,5123,0),sentinel);
+   assert.equal(gl.bindFramebuffer(gl.FRAMEBUFFER,null),sentinel);assert.equal(gl.viewport(0,0,550,800),sentinel);assert.equal(gl.drawArrays(4,0,3),sentinel);assert.equal(gl.drawElementsInstanced(4,3,5123,0,2),sentinel);
+   assert.equal(gl.viewport(550,0,550,800),sentinel);assert.equal(gl.drawArraysInstanced(4,0,3,2),sentinel);
+   root.dataset.submittedFrameQa=JSON.stringify({rows:[{phase:'xr',time:123,contract:{epoch:1}}]});
+ });
+ const rows=JSON.parse(JSON.stringify(ctx.qaSubmittedBrowserFrames));assert.equal(rows.length,1);assert.equal(rows[0].draws,4);assert.equal(rows[0].actualNullExternal,true);assert.equal(rows[0].actualIwerClasses,true);
+ assert.deepEqual(rows[0].glDrawRuns.map(r=>[r.state.framebuffer,r.state.viewport,r.count]),[[1,[0,0,16,16],1],[null,[0,0,550,800],2],[null,[550,0,550,800],1]]);
+ assert.equal(rows[0].glStartSerial,0);assert.equal(rows[0].glEndSerial,5);assert.equal(ctx.qaSubmittedObserverErrors.length,0);
+ assert.deepEqual(calls.map(x=>x[0]),['context','create','bind','viewport','elements','bind','viewport','arrays','instanced-elements','viewport','instanced-arrays']);
+ assert.equal(gl.deleteFramebuffer(shadow),sentinel);assert.throws(()=>gl.bindFramebuffer(-1,null),/synthetic original bind failure/);assert.equal(calls.at(-1)[0],'bind');
+});

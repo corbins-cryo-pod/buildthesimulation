@@ -6,7 +6,7 @@ call or synthetic input, no physical Quest claim.
 """
 import argparse, hashlib, json, math, os, runpy, shutil, time, traceback
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 KEY='bts.instrument.08-02.session.v2'
 ROOT='[data-palace-vr]'
@@ -30,14 +30,52 @@ const get=HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext=function(...args){const value=get.apply(this,args);
  try{if(args[0]==='webgl2'&&value)bind(value);}catch(e){qaSubmittedObserverErrors.push(String(e));}return value;};
 const W=WebGL2RenderingContext.prototype;
+// Independent observation of actual draw-buffer binding and viewport, from
+// genuine existing GL calls only. No getParameter/getError/readPixels or
+// forced graphics operation. A default binding must have an actual observed
+// null bind witness; unknown/deleted current state is not inferred healthy.
+let glSerial=0,fbSerial=0,drawBinding=null,lastViewport=null;
+const framebuffers=new WeakMap();
+const iwerParams=new URL(location.href).searchParams;
+const observeIwerGL=iwerParams.getAll('submittedFrameQA').length===1&&iwerParams.get('submittedFrameQA')==='1'&&
+  iwerParams.getAll('submittedFrameIwerQA').length===1&&iwerParams.get('submittedFrameIwerQA')==='1'&&
+  !!globalThis.questEmu&&!!globalThis.IWER&&questEmu instanceof IWER.XRDevice;
+if(observeIwerGL){
+const realCreateFramebuffer=W.createFramebuffer;
+W.createFramebuffer=function(...args){const result=realCreateFramebuffer.apply(this,args);
+ try{if(this===qaSubmittedGL&&result)framebuffers.set(result,++fbSerial);}catch(e){qaSubmittedObserverErrors.push(String(e));}return result;};
+const realDeleteFramebuffer=W.deleteFramebuffer;
+W.deleteFramebuffer=function(...args){const result=realDeleteFramebuffer.apply(this,args);
+ try{if(this===qaSubmittedGL&&args[0]){const id=framebuffers.get(args[0]);if(drawBinding?.id===id)drawBinding=null;framebuffers.delete(args[0]);}}catch(e){qaSubmittedObserverErrors.push(String(e));}return result;};
+const realBindFramebuffer=W.bindFramebuffer;
+W.bindFramebuffer=function(...args){const result=realBindFramebuffer.apply(this,args);
+ try{if(this===qaSubmittedGL){
+  const [target,fb]=args;
+  if(target===this.FRAMEBUFFER||target===this.DRAW_FRAMEBUFFER){const id=fb===null?null:framebuffers.get(fb);drawBinding=fb===null||Number.isSafeInteger(id)&&id>0?{id,ordinal:++glSerial,target}:null;}
+  else if(target!==this.READ_FRAMEBUFFER)qaSubmittedObserverErrors.push('unknown actual framebuffer bind target');
+ }}catch(e){qaSubmittedObserverErrors.push(String(e));}return result;};
+const realViewport=W.viewport;
+W.viewport=function(...args){const result=realViewport.apply(this,args);
+ try{if(this===qaSubmittedGL)lastViewport=args.length===4&&args.every(Number.isSafeInteger)?{rect:[...args],ordinal:++glSerial}:null;}
+ catch(e){qaSubmittedObserverErrors.push(String(e));}return result;};
+}
+function observeDraw(gl,f){
+ if(!observeIwerGL||f.phase!=='xr')return;
+ const r={bindingKnown:drawBinding!==null,framebuffer:drawBinding?.id??null,bindOrdinal:drawBinding?.ordinal??null,bindTarget:drawBinding?.target??null,
+  viewport:lastViewport?.rect?.slice()??null,viewportOrdinal:lastViewport?.ordinal??null,drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]};
+ const tail=f.glDrawRuns.at(-1);
+ if(tail&&JSON.stringify(tail.state)===JSON.stringify(r))tail.count++;
+ else f.glDrawRuns.push({state:r,count:1});
+}
 for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
  const real=W[name];W[name]=function(...args){const value=real.apply(this,args);
-   try{if(!qaSubmittedGL)bind(this);if(active&&this===qaSubmittedGL)active.draws++;}
+   try{if(!qaSubmittedGL)bind(this);if(active&&this===qaSubmittedGL){active.draws++;observeDraw(this,active);}}
    catch(e){qaSubmittedObserverErrors.push(String(e));}return value;};
 }
 function finish(f){
  if(!f||!f.draws||!qaSubmittedGL)return;
  try{
+   if(f.phase==='xr')f.glEndSerial=glSerial;
    const root=document.querySelector('[data-palace-vr]'),state=root?.dataset.submittedFrameQa?JSON.parse(root.dataset.submittedFrameQa):null;
    for(const r of state?.warmupRefusals??[]){
      if(r.phase===f.phase&&r.time===f.time&&!observedWarmups.has(r.warmupOrdinal)){
@@ -72,7 +110,9 @@ globalThis.qaObserveSubmittedXR=()=>{
      try{
        const layer=session.renderState.baseLayer,pose=reference&&frame.getViewerPose(reference);
        if(layer&&pose&&layer.context===qaSubmittedGL&&layer.context.canvas===qaSubmittedCanvas&&frame.session===session){
-         f={phase:'xr',time,draws:0,frameSession:true,framebuffer:[layer.framebufferWidth,layer.framebufferHeight],
+         f={phase:'xr',time,draws:0,glDrawRuns:[],glStartSerial:glSerial,frameSession:true,framebuffer:[layer.framebufferWidth,layer.framebufferHeight],
+           actualNullExternal:layer.framebuffer===null,actualLayerContext:layer.context===qaSubmittedGL,
+           actualIwerClasses:questEmu instanceof IWER.XRDevice&&navigator.xr instanceof IWER.XRSystem&&session instanceof IWER.XRSession&&frame instanceof IWER.XRFrame&&layer instanceof IWER.XRWebGLLayer,
            stereo:questEmu.stereoEnabled,views:pose.views.map(v=>{const p=layer.getViewport(v);
              return {eye:v.eye,viewport:[p.x,p.y,p.width,p.height],projection:Array.from(v.projectionMatrix),transform:Array.from(v.transform.matrix)};}),
            inputs:Array.from(session.inputSources).map(s=>{if(!sources.has(s))sources.set(s,++sourceId);
@@ -130,7 +170,7 @@ def neutral_audit(z):
         and p.get('holding','missing') is None and p.get('cycleOwner','missing') is None
         and all(p.get(k) is True for k in ('headReady','stageReady','grossReady','neutralHolder','accessoryReady','cycleReady'))
         and tag.get('sampled')==9 and tag.get('visible')==9 and all(x.get('visible') is True for x in tag.get('samples',[])) and len(tag.get('samples',[]))==9)
-def record_ok(r,f,phase,profile,identities):
+def record_ok(r,f,phase,profile,identities,emulator=False):
     if not isinstance(r,dict) or not isinstance(f,dict):return False
     c=r.get('contract',{});views=c.get('views')
     if not (r.get('phase')==phase and f.get('phase')==phase and numeric(r.get('time')) and r['time']==f.get('time')
@@ -154,7 +194,7 @@ def record_ok(r,f,phase,profile,identities):
             and rect_ok(views[0].get('viewport'),c.get('buffer')) and PRIOR['exact'](c['buffer'],f['drawingBuffer'])
             and PRIOR['exact'](views[0]['viewport'],[0,0,*f['drawingBuffer']]) and type(views[0].get('layers')) is int and views[0]['layers']==r['sourceCameraLayers']
             and vec(views[0].get('matrixWorld'),16) and vec(views[0].get('projectionMatrix'),16))
-    if not (c.get('layerKind')=='base-layer' and c.get('viewportLayout')=='non-overlapping-shared-framebuffer-rectangles'
+    if not (c.get('layerKind')==('iwer-default-framebuffer' if emulator else 'base-layer') and c.get('viewportLayout')=='non-overlapping-shared-framebuffer-rectangles'
         and r.get('currentFrame') is True and all(integer(r.get(k)) for k in ('session','reference','frame','renderTarget'))
         and f.get('frameSession') is True and f.get('stereo') is True and PRIOR['exact'](f.get('framebuffer'),c.get('buffer'))
         and isinstance(f.get('views'),list) and len(f['views'])==len(views)==2):return False
@@ -169,7 +209,32 @@ def record_ok(r,f,phase,profile,identities):
     def inputs(s):
         if not isinstance(s,list) or len(s)!=2 or not all(integer(x.get('id')) and x.get('hand') is False and x.get('targetRayMode')=='tracked-pointer' for x in s):return False
         return sorted(x.get('handedness') for x in s)==['left','right'] and len({x['id'] for x in s})==2
-    return inputs(r.get('inputSources')) and inputs(f.get('inputs'))
+    return inputs(r.get('inputSources')) and inputs(f.get('inputs')) and (not emulator or iwer_default_draws_ok(c,f,views))
+
+def iwer_default_draws_ok(c,f,views):
+    if not (c.get('bufferSource')=='actual-null-external-layer-and-drawing-buffer' and buffer_ok(c.get('wrapperBuffer'))
+        and integer(c.get('externalTargetSequence')) and f.get('actualNullExternal') is True and f.get('actualLayerContext') is True and f.get('actualIwerClasses') is True
+        and buffer_ok(f.get('drawingBuffer')) and PRIOR['exact'](c['buffer'],f['drawingBuffer']) and PRIOR['exact'](c['buffer'],f.get('framebuffer'))
+        and type(f.get('glStartSerial')) is int and f['glStartSerial']>=0 and integer(f.get('glEndSerial')) and f['glEndSerial']>f['glStartSerial']):return False
+    runs=f.get('glDrawRuns')
+    if not isinstance(runs,list) or not runs:return False
+    eye_rects=[v['viewport'] for v in views];eye_counts=[0,0];total=0;last_eye=-1;last_bind=0;last_viewport=0
+    for run in runs:
+        if not isinstance(run,dict) or set(run)!={'state','count'} or not integer(run.get('count')):return False
+        z=run['state']
+        if not isinstance(z,dict) or set(z)!={'bindingKnown','framebuffer','bindOrdinal','bindTarget','viewport','viewportOrdinal','drawingBuffer'}:return False
+        if z['bindingKnown'] is not True or not integer(z['bindOrdinal']) or z['bindTarget'] not in (0x8D40,0x8CA9) or type(z['bindTarget']) is not int or not integer(z['viewportOrdinal']):return False
+        if not last_bind<=z['bindOrdinal']<=f['glEndSerial'] or not last_viewport<=z['viewportOrdinal']<=f['glEndSerial'] or z['bindOrdinal']==z['viewportOrdinal']:return False
+        last_bind=z['bindOrdinal'];last_viewport=z['viewportOrdinal']
+        if not buffer_ok(z['drawingBuffer']) or not vec(z['viewport'],4) or not all(type(x) is int for x in z['viewport']) or z['viewport'][2]<=0 or z['viewport'][3]<=0:return False
+        total+=run['count']
+        if z['framebuffer'] is None:
+            if not PRIOR['exact'](z['drawingBuffer'],c['buffer']) or z['viewportOrdinal']<=f['glStartSerial']:return False
+            matches=[i for i,v in enumerate(eye_rects) if PRIOR['exact'](z['viewport'],v)]
+            if len(matches)!=1 or matches[0]<last_eye:return False
+            last_eye=matches[0];eye_counts[last_eye]+=run['count']
+        elif not integer(z['framebuffer']):return False
+    return total==f.get('draws') and all(n>0 for n in eye_counts)
 
 def healthy(q):
     return (isinstance(q,dict) and type(q.get('observerErrors')) is list and q['observerErrors']==[] and type(q.get('losses')) is list and q['losses']==[] and q.get('contextHealthy') is True and q.get('sameCanvas') is True
@@ -208,6 +273,8 @@ def cold_warmup_ok(r,f,identities):
 
 def matched(q,phase,profile):
     if not healthy(q):return False
+    query=parse_qs(urlsplit(q.get('url','')).query,keep_blank_values=True) if isinstance(q.get('url',''),str) else {}
+    emulator=phase=='xr' and query.get('submittedFrameIwerQA')==['1'] and query.get('submittedFrameQA')==['1']
     s=q.get('qa')
     if not isinstance(s,dict) or s.get('scope')!='actual-normal-render-callback-evidence-only' or s.get('failures')!=[] or s.get('contextEvents')!=[]:return False
     if any(s.get(k) is not False for k in ('actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','inputAuthority','operationQualified')):return False
@@ -218,13 +285,14 @@ def matched(q,phase,profile):
     elif warm or warmframes:return False
     rows=[r for r in s.get('rows',[]) if r.get('phase')==phase];fs=[f for f in q.get('browser',[]) if f.get('phase')==phase]
     if len(rows)!=2 or len(fs)!=2:return False
-    if not all(record_ok(r,f,phase,profile,s.get('identities',{})) for r,f in zip(rows,fs)):return False
+    if not all(record_ok(r,f,phase,profile,s.get('identities',{}),emulator) for r,f in zip(rows,fs)):return False
     if warm and not (rows[0]['time']>warm[0]['time'] and rows[0]['contract']['renderFrame']>20):return False
     if not (rows[1]['time']>rows[0]['time'] and rows[1]['contract']['epoch']>rows[0]['contract']['epoch'] and rows[1]['contract']['renderFrame']>rows[0]['contract']['renderFrame']):return False
     if phase=='xr':
         return (q.get('xr') is True and q.get('xrCanvas') is True and q.get('canvasReparented') is True and q.get('stageCanvas') is False and q.get('stereo') is True and neutral_audit(q.get('xrAudit'))
             and all(rows[0][k]==rows[1][k] for k in ('session','reference','actualCamera','renderTarget'))
             and rows[0]['frame']!=rows[1]['frame']
+            and (not emulator or rows[1]['contract']['externalTargetSequence']>rows[0]['contract']['externalTargetSequence'])
             and PRIOR['exact'](rows[0]['inputSources'],rows[1]['inputSources']) and PRIOR['exact'](fs[0]['inputs'],fs[1]['inputs']))
     return q.get('xr') is False and q.get('canvasReparented') is False and q.get('stageCanvas') is True
 
@@ -315,6 +383,23 @@ def pure():
     bad=deepcopy(xr);bad['contract']['views'][1]['layers']=3;assert not record_ok(bad,xf,'xr','fast',identity)
     bad=deepcopy(xr);other=deepcopy(xf);bad['contract']['views'][1]['viewport']=[0,0,10,20];other['views'][1]['viewport']=[0,0,10,20]
     assert not record_ok(bad,other,'xr','fast',identity)
+    # Synthetic exact IWER source/independent actual-call observation shape;
+    # only the real pinned IWER browser can establish this later evidence.
+    ir=deepcopy(xr);ix=deepcopy(xf);ir['contract'].update(layerKind='iwer-default-framebuffer',bufferSource='actual-null-external-layer-and-drawing-buffer',wrapperBuffer=[13,16],externalTargetSequence=1)
+    ir['drawingBuffer']=[20,20];ix.update(drawingBuffer=[20,20],actualNullExternal=True,actualLayerContext=True,actualIwerClasses=True,glStartSerial=10,glEndSerial=17,draws=8)
+    def draw_run(fb,bind,vp,rect,count):return {'state':{'bindingKnown':True,'framebuffer':fb,'bindOrdinal':bind,'bindTarget':0x8D40,'viewport':rect,'viewportOrdinal':vp,'drawingBuffer':[20,20]},'count':count}
+    ix['glDrawRuns']=[draw_run(3,11,12,[0,0,4,4],2),draw_run(None,13,14,[0,0,10,20],3),draw_run(None,13,15,[10,0,10,20],3)]
+    assert record_ok(ir,ix,'xr','fast',identity,True)
+    assert not record_ok(ir,ix,'xr','fast',identity)
+    assert not record_ok(xr,xf,'xr','fast',identity,True)
+    for key,value in [('actualNullExternal',False),('actualLayerContext',False),('actualIwerClasses',False),('glStartSerial',15),('glEndSerial',14),('draws',7),('framebuffer',[13,16])]:
+        assert not record_ok(ir,{**ix,key:value},'xr','fast',identity,True)
+    for key,value in [('wrapperBuffer',[True,16]),('externalTargetSequence',0),('bufferSource','generic')]:
+        bad=deepcopy(ir);bad['contract'][key]=value;assert not record_ok(bad,ix,'xr','fast',identity,True)
+    for idx,key,value in ((0,'framebuffer',None),(1,'bindingKnown',False),(1,'bindOrdinal',None),(1,'bindTarget',0x8CA8),(1,'viewport',[0,0,13,16]),(1,'viewportOrdinal',10),(1,'drawingBuffer',[13,16]),(2,'framebuffer',4),(2,'viewport',[0,0,10,20]),(2,'viewportOrdinal',13)):
+        bad=deepcopy(ix);bad['glDrawRuns'][idx]['state'][key]=value;assert not record_ok(ir,bad,'xr','fast',identity,True)
+    bad=deepcopy(ix);bad['glDrawRuns'][1]['count']=0;assert not record_ok(ir,bad,'xr','fast',identity,True)
+    bad=deepcopy(ix);bad['glDrawRuns'].append(draw_run(None,13,16,[0,0,20,20],1));bad['draws']+=1;assert not record_ok(ir,bad,'xr','fast',identity,True)
     print('Pure callback/identity/geometry predicates passed; no actual browser claim.')
 
 def run(a):
@@ -326,7 +411,7 @@ def run(a):
     def save():(out/'result.json').write_text(json.dumps(result,indent=2))
     save();chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium');assert chrome and os.environ.get('BTS_HEADFUL')=='1'
     xr=a.mode=='xr';profile='fast' if xr else 'balanced'
-    query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1' if xr else 'submittedFrameQA=1'
+    query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1&submittedFrameIwerQA=1' if xr else 'submittedFrameQA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])

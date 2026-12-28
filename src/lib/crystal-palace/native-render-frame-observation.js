@@ -2,7 +2,58 @@
 // No render, scene/cache update, GL sync/readback, input, claim or action.
 // The actual host must later bind its own normal direct render invocation
 // and genuine renderer callbacks; local tests supply synthetic XR frames.
-export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
+// Separate isolated IWER default-framebuffer QA evidence. Generic physical
+// XR/base-layer and projection-layer guards remain strict. This brand only
+// observes the real existing source setter on this actual renderer instance;
+// no target resize, new GL operation or renderer mutation beyond pass-through.
+const iwerExternalEvidence=new WeakMap();
+export function createIwerExternalFramebufferObservation({renderer,canvas,IWER,device,system}={}){
+ try{
+  if(!renderer?.isWebGLRenderer||!IWER||!(device instanceof IWER.XRDevice)||!(system instanceof IWER.XRSystem)||
+     device.stereoEnabled!==true||!canvas||!renderer.xr)return null;
+  const gl=renderer.getContext(),descriptor=Object.getOwnPropertyDescriptor(renderer,'setRenderTargetFramebuffer');
+  if(!gl||gl.canvas!==canvas||!descriptor||!Object.hasOwn(descriptor,'value')||typeof descriptor.value!=='function'||descriptor.writable!==true)return null;
+  const original=descriptor.value;let sequence=0,current=null,disposed=false;
+  const dimensions=(w,h)=>Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0?[w,h]:null;
+  const same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
+  function snap(target){
+   const xr=renderer.xr,session=xr.getSession(),reference=xr.getReferenceSpace(),frame=xr.getFrame(),layer=xr.getBaseLayer();
+   if(!xr.isPresenting||!(session instanceof IWER.XRSession)||!(frame instanceof IWER.XRFrame)||frame.session!==session||
+      session.visibilityState!=='visible'||!reference||!(layer instanceof IWER.XRWebGLLayer)||session.renderState?.baseLayer!==layer||
+      layer.framebuffer!==null||layer.context!==gl||renderer.getContext()!==gl||gl.canvas!==canvas||canvas.isConnected!==true||
+      !target?.isWebGLRenderTarget||device.stereoEnabled!==true)return null;
+   const buffer=dimensions(gl.drawingBufferWidth,gl.drawingBufferHeight),layerBuffer=dimensions(layer.framebufferWidth,layer.framebufferHeight),
+         wrapperBuffer=dimensions(target.width,target.height),canvasBuffer=dimensions(canvas.width,canvas.height);
+   if(!buffer||!wrapperBuffer||!same(buffer,layerBuffer)||!same(buffer,canvasBuffer))return null;
+   return {xr,session,reference,frame,layer,target,buffer,wrapperBuffer};
+  }
+  function wrapped(...args){
+   // Always preserve actual method argument/this/return/exception. An
+   // observation error cannot modify or replace the existing operation.
+   // Retire the prior witness before the real next setter. A throw or
+   // reentrant call cannot leave an older null-framebuffer proof current.
+   current=null;
+   let value;try{value=original.apply(this,args);}catch(error){current=null;throw error;}
+   try{
+    if(!disposed&&this===renderer&&args.length===2&&args[1]===null){const s=snap(args[0]);if(s)current={...s,sequence:++sequence};}
+   }catch{}
+   return value;
+  }
+  Object.defineProperty(renderer,'setRenderTargetFramebuffer',{...descriptor,value:wrapped});
+  function observe(s){
+   try{
+    if(disposed||!current||Object.getOwnPropertyDescriptor(renderer,'setRenderTargetFramebuffer')?.value!==wrapped||renderer.getRenderTarget()!==s.target)return null;
+    const q=snap(s.target);
+    if(!q||['xr','session','reference','frame','layer','target'].some(k=>q[k]!==current[k]||q[k]!==s[k])||
+       !same(q.buffer,current.buffer)||!same(q.wrapperBuffer,current.wrapperBuffer))return null;
+    return {sequence:current.sequence,buffer:q.buffer.slice(),wrapperBuffer:q.wrapperBuffer.slice()};
+   }catch{return null;}
+  }
+  const owner=Object.freeze({dispose(){disposed=true;current=null;if(Object.getOwnPropertyDescriptor(renderer,'setRenderTargetFramebuffer')?.value===wrapped)Object.defineProperty(renderer,'setRenderTargetFramebuffer',descriptor);}});
+  iwerExternalEvidence.set(owner,observe);return owner;
+ }catch{return null;}
+}
+export function createSubmittedFrameObserver({T,renderer,scene,rig,camera,iwerDefaultFramebuffer=null}={}){
   const scope='synthetic-source-callback-protocol-only';
   const receipt=(ok,reason,fields={})=>Object.freeze({kind:'normal-render-submission-observation',scope,ok,reason,
     actualBrowserVerified:false,renderedSourceVerified:false,completeScene:false,pixelVisibilityVerified:false,
@@ -117,11 +168,17 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
       binding=s.xr.getBinding();if(!binding||typeof binding.getViewSubImage!=='function')return no('xr-projection-layer-binding');
       readViewport=v=>binding.getViewSubImage(s.layer,v)?.viewport; // metadata only, no texture reads
     }else return no('xr-render-state-layer-unavailable');
-    if(!layerBounds||!exact(layerBounds,targetBounds))return no('xr-target-layer-dimensions-differ',{layerKind,layerBounds,targetBounds});
+    let effectiveBounds=targetBounds,external=null;
+    if(iwerDefaultFramebuffer!==null&&layerKind==='base-layer'){
+      const observe=iwerExternalEvidence.get(iwerDefaultFramebuffer);external=observe?.(s)??null;
+      if(!external||!exact(external.buffer,layerBounds)||!exact(external.wrapperBuffer,targetBounds))
+        return no('iwer-default-framebuffer-source-unavailable',{layerBounds,targetBounds});
+      effectiveBounds=external.buffer;layerKind='iwer-default-framebuffer';
+    }else if(!layerBounds||!exact(layerBounds,targetBounds))return no('xr-target-layer-dimensions-differ',{layerKind,layerBounds,targetBounds});
     const views=[];
     for(let i=0;i<2;i++){
       const view=pose.views[i],eye=actualCamera.cameras[i],rawMatrix=matrix(view.transform?.matrix),rawProjection=matrix(view.projectionMatrix);
-      const current=snapshotCamera(eye,stage,'xr-eye-'+i+'-camera'),rawViewport=viewport(readViewport(view),targetBounds),eyeViewport=viewport(eye.viewport,targetBounds);
+      const current=snapshotCamera(eye,stage,'xr-eye-'+i+'-camera'),rawViewport=viewport(readViewport(view),effectiveBounds),eyeViewport=viewport(eye.viewport,effectiveBounds);
       const expectedMask=mask&(i===0?0b011:0b101);
       const eyeIndex=i;
       if(!rigid(rawMatrix))return no('xr-raw-eye-transform',{eyeIndex});
@@ -138,16 +195,18 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
     // eye rectangles must be distinct/non-overlapping for a stereo
     // callback observation. XRProjectionLayer may have separate texture
     // layout/slices; viewport metadata alone proves no stereo coverage.
-    if(layerKind==='base-layer'){
+    if(layerKind==='base-layer'||layerKind==='iwer-default-framebuffer'){
       const [a,b]=views.map(v=>v.viewport);
       if(Math.min(a[0]+a[2],b[0]+b[2])>Math.max(a[0],b[0])&&
          Math.min(a[1]+a[3],b[1]+b[3])>Math.max(a[1],b[1]))return no('xr-base-layer-viewports-overlap',{viewports:[a,b]});
     }
-    return {actualCamera,rig:currentRig.elements.slice(),sourceMask,target:s.target,buffer:targetBounds,array,views,binding,layerKind};
+    return {actualCamera,rig:currentRig.elements.slice(),sourceMask,target:s.target,buffer:effectiveBounds,array,views,binding,layerKind,
+      ...(external?{wrapperBuffer:external.wrapperBuffer,externalTargetSequence:external.sequence}:{})};
   }
   function same(a,b){
     return !!a&&!!b&&a.actualCamera===b.actualCamera&&a.target===b.target&&a.binding===b.binding&&a.layerKind===b.layerKind&&a.sourceMask===b.sourceMask&&
-      exact(a.rig,b.rig)&&exact(a.buffer,b.buffer)&&(a.array===b.array||cameraEqual(a.array,b.array))&&
+      exact(a.rig,b.rig)&&exact(a.buffer,b.buffer)&&(a.wrapperBuffer===b.wrapperBuffer||exact(a.wrapperBuffer,b.wrapperBuffer))&&
+      a.externalTargetSequence===b.externalTargetSequence&&(a.array===b.array||cameraEqual(a.array,b.array))&&
       a.views.length===b.views.length&&a.views.every((v,i)=>{
         const q=b.views[i];return v.eye===q.eye&&v.camera===q.camera&&exact(v.viewport,q.viewport)&&cameraEqual(v,q)&&
           (v.rawTransform===q.rawTransform||exact(v.rawTransform,q.rawTransform))&&(v.rawProjection===q.rawProjection||exact(v.rawProjection,q.rawProjection));
@@ -221,7 +280,8 @@ export function createSubmittedFrameObserver({T,renderer,scene,rig,camera}={}){
       const result=receipt(true,'synthetic-complete-submission-callback-protocol',{epoch:s.token.serial,
         renderFrame:infoFrame(),calls:renderer.info.render.calls,presenting:s.presenting,views:Object.freeze(views),
         buffer:Object.freeze(q.buffer.slice()),layerKind:q.layerKind,
-        viewportLayout:q.layerKind==='base-layer'?'non-overlapping-shared-framebuffer-rectangles':q.layerKind==='projection-layer'?'per-view-metadata-only':'desktop'});
+        viewportLayout:q.layerKind==='base-layer'||q.layerKind==='iwer-default-framebuffer'?'non-overlapping-shared-framebuffer-rectangles':q.layerKind==='projection-layer'?'per-view-metadata-only':'desktop',
+        ...(q.layerKind==='iwer-default-framebuffer'?{bufferSource:'actual-null-external-layer-and-drawing-buffer',wrapperBuffer:Object.freeze(q.wrapperBuffer.slice()),externalTargetSequence:q.externalTargetSequence}:{})});
       last={result,s,q};active=null;return result;
     }catch{return fail('render-footer-unavailable');}
   }

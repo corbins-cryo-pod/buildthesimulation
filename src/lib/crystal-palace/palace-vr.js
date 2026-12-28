@@ -287,7 +287,8 @@ export default function initPalaceVR(root) {
   camera.rotation.order = 'YXZ';
   camera.position.y = 1.62;
   rig.add(camera);
-  const submittedFrameQA=firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas}):null;
+  const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
+    iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   const reliabilityButton=root.querySelector('.palace-reliability-enter');
