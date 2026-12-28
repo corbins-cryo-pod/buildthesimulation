@@ -1,0 +1,85 @@
+name: Isolated 08-02 ordinary studio reflection comparison
+on:
+  push:
+    branches: ['equipment/qa-08-02-studio-pmrem-2448']
+    paths:
+      - '.github/workflows/verify-08-02-standalone-studio-comparison.yml'
+      - 'scripts/equipment-models/08-02/test-standalone-studio-comparison.py'
+      - 'public/equipment-prototypes/08-02/current/studio-light.mjs'
+      - 'tests/equipment-08-02-studio-light.mjs'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Preseed honest evidence
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/studio-comparison"
+          mkdir -p "$out"
+          printf '{"verified":false,"visualQualityAccepted":false,"phase":"setup"}\n' > "$out/result.json"
+          printf '%s\n' "$GITHUB_SHA" > "$out/candidate-head.txt"
+          printf '%s\n' '2448a2949d0f02910a5f3f43b29c46084741ca41' > "$out/baseline-head.txt"
+          echo "STUDIO_OUT=$out" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: baseline
+          ref: 2448a2949d0f02910a5f3f43b29c46084741ca41
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            candidate/package-lock.json
+            baseline/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact normal source and both built distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline rev-parse HEAD)" = '2448a2949d0f02910a5f3f43b29c46084741ca41'
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C candidate rev-list --parents -n1 HEAD)" = "$GITHUB_SHA 2448a2949d0f02910a5f3f43b29c46084741ca41"
+          printf '%s\n' '.github/workflows/verify-08-02-standalone-studio-comparison.yml' 'public/equipment-prototypes/08-02/current/studio-light.mjs' 'scripts/equipment-models/08-02/test-standalone-studio-comparison.py' 'tests/equipment-08-02-studio-light.mjs' | sort > "$STUDIO_OUT/expected-paths.txt"
+          git -C candidate diff --name-only 2448a2949d0f02910a5f3f43b29c46084741ca41 HEAD | sort > "$STUDIO_OUT/actual-paths.txt"
+          diff -u "$STUDIO_OUT/expected-paths.txt" "$STUDIO_OUT/actual-paths.txt"
+          test "$(git -C baseline hash-object public/equipment-prototypes/08-02/current/studio-light.mjs)" != "$(git -C candidate hash-object public/equipment-prototypes/08-02/current/studio-light.mjs)"
+          printf '%s  %s\n' 'a2b0e658fb54f6e229e9b170a48481d06f710f6ec5a45b1961d2969def95dc96' baseline/public/equipment-prototypes/08-02/current/studio-light.mjs '2d47df3a03c237b930b2094f44e3c4669e2184cf90788e8f082a3f5d2ebb3302' candidate/public/equipment-prototypes/08-02/current/studio-light.mjs | sha256sum --check
+          (cd candidate; node --test tests/equipment-08-02-studio-light.mjs) | tee "$STUDIO_OUT/source-protocol.log"
+          for source in baseline candidate; do
+            (cd "$source"; npm ci; npm run build --ignore-scripts) 2>&1 | tee "$STUDIO_OUT/$source-build.log"
+          done
+      - name: Actual headful Chrome prerequisites and pure predicates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 pillow==11.3.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$STUDIO_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          PYTHONDONTWRITEBYTECODE=1 python candidate/scripts/equipment-models/08-02/test-standalone-studio-comparison.py --pure | tee "$STUDIO_OUT/pure.log"
+      - name: One actual matched queryless source comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 30m xvfb-run -a -s "-screen 0 1600x1200x24" python candidate/scripts/equipment-models/08-02/test-standalone-studio-comparison.py --baseline baseline/dist --candidate candidate/dist --artifacts "$STUDIO_OUT" 2>&1 | tee "$STUDIO_OUT/browser.log"
+      - name: Preserve both actual and partial evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 08-02-ordinary-studio-reflection-comparison
+          path: ${{ runner.temp }}/studio-comparison
+          if-no-files-found: warn
+          retention-days: 14
