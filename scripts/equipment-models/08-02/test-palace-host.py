@@ -72,7 +72,12 @@ def wait_ready(page,mode,installed=None):
       const q=JSON.parse(e.dataset.wedgeAudit);return q?.ready&&q.custody?.mode===mode?'ready':false;}""",arg=mode,timeout=180_000).json_value()
     if result=="contextlost":
         raise PalaceContextLost("Actual Palace WebGL context lost before route readiness.")
-    q=audit(page)
+    return validate_ready(page,audit(page),installed)
+
+def validate_ready(page,q,installed=None):
+    # The explicit placement barrier can supply its already verified current
+    # sample; every existing placement, source and context assertion still
+    # executes, without a second readiness wait or stale DOM reread.
     assert q["custody"]["modelSha256"]=="50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c"
     w=q["custody"]["placement"]["row"]
     installed=args.installed_owner if installed is None else installed
@@ -108,8 +113,9 @@ def positive_integer(value):
 def positive_dimensions(value):
     return isinstance(value,list) and len(value)==2 and all(positive_integer(n) for n in value)
 
-def fast_render_matches(state,mode):
+def fast_render_matches(state,mode,expected_installed=None):
     r=state.get("render");q=state.get("audit")
+    require_installed=args.installed_owner if expected_installed is None else expected_installed
     if not isinstance(r,dict) or not ready_native(q,mode) or not ready_native(r.get("native"),mode):
         return False
     assets=r.get("assets")
@@ -117,7 +123,7 @@ def fast_render_matches(state,mode):
         isinstance(assets,list) and len(assets)==2 and set(assets)=={"palace","machines"} and \
         r.get("lightingLoaded") is False and all(positive_integer(r.get(k)) for k in ("calls","triangles","geometries","textures","nearbyDetail")) and \
         all(positive_dimensions(r.get(k)) and positive_dimensions(state.get(k)) and r[k]==state[k] for k in ("drawingBuffer","viewport")) and \
-        q["custody"]==r["native"]["custody"] and (not args.installed_owner or q["custody"].get("placement",{}).get("mode")=="installed-owner")
+        q["custody"]==r["native"]["custody"] and (not require_installed or q["custody"].get("placement",{}).get("mode")=="installed-owner")
 
 def fast_evidence(page,label,mode):
     # Both current native readiness and the witness from the actual rendered
@@ -167,6 +173,134 @@ def fast_evidence(page,label,mode):
     (artifact/f"fast-{label}.json").write_text(json.dumps(result,indent=2))
     print("FAST RENDER OBSERVATION",label,json.dumps(r),flush=True)
     return result
+
+def object_or_empty(v):
+    return v if isinstance(v,dict) else {}
+
+def expected_placement(custody,installed):
+    p=object_or_empty(custody.get("placement"))
+    row=p.get("row")
+    # The actual certified rows in both prior rendered artifacts. Keep the
+    # existing micrometre-level positional/rotary float tolerance; match the
+    # full seven-value row and exact extent, while current/render equality
+    # below requires literally the same custody/row from the actual frame.
+    expected=([9.26,2.0217,.34,.35,-.11921,1.43,.9] if installed else
+              [-5.591771887626027,-6.320887005019802,.34,.35,.71157,1.43,.9])
+    return p.get("kind")=="native-phase-iii" and p.get("mode")==("installed-owner" if installed else None) and \
+        p.get("tableId")==("custom:25" if installed else None) and isinstance(row,list) and len(row)==7 and \
+        all(type(v) in (float,int) and abs(v-e)<1e-6 for v,e in zip(row,expected)) and row[2:4]==[.34,.35] and abs(row[5]-row[6]-.53)<1e-7
+
+def placement_sample(page,capture=False):
+    # A single browser task observes the route choice, actual graphics
+    # context, current native audit, last rendered frame and exact raw
+    # instrument envelope. Never call application controls or synthesize
+    # a new claim in this read-only witness.
+    return page.evaluate("""a=>{const root=document.querySelector('[data-wedge-render]'),c=document.querySelector('.palace-stage > canvas'),
+      title=document.querySelector('.culture-strip b'),button=document.querySelector('.culture-strip [data-route="wedgePlacement"]'),
+      u=new URL(location.href),gl=c?.getContext('webgl2'),rect=button?.getBoundingClientRect();
+      if(a.capture)window.wedgePlacementQARenderer={canvas:c,context:gl};
+      const original=window.wedgePlacementQARenderer;
+      return {sameCanvas:!!c&&c===original?.canvas,sameContext:!!gl&&gl===original?.context,render:root?.dataset.wedgeRender?JSON.parse(root.dataset.wedgeRender):null,
+        audit:root?.dataset.wedgeAudit?JSON.parse(root.dataset.wedgeAudit):null,
+        drawingBuffer:c?[c.width,c.height]:null,viewport:[window.innerWidth,window.innerHeight],
+        losses:window.wedgePalaceContextLost,actualContextLost:gl?gl.isContextLost():null,
+        interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+        stageInert:document.querySelector('.palace-stage')?.inert===true,documentHidden:document.hidden,
+        route:u.searchParams.get('route'),stop:u.searchParams.get('stop'),placementParam:u.searchParams.get('wedgePlacement'),
+        title:title?.textContent??null,placementButton:button?.textContent??null,
+        placementButtonVisible:!!button&&!button.hidden&&!!rect?.width&&!!rect?.height,
+        iframeCount:document.querySelectorAll('iframe[data-instrument="08-02"]').length,
+        raw:localStorage.getItem(a.key)};}""",arg={"key":PROGRAM_STORAGE_KEY,"capture":capture})
+
+def placement_source_matches(q,installed,accepted):
+    # The internal owner token is not serialised. The opt-in projected audit
+    # exists only for the live operating handle and nearest actual control
+    # rays. Observe that physical claim/source plus its exact typed receipt,
+    # rather than manufacture a token or rely on a screenshot.
+    c=q["custody"];p=q["pose"];program=object_or_empty(c.get("program"))
+    memory=object_or_empty(program.get("memory"));screen=object_or_empty(program.get("screen"))
+    slots=accepted["programBank"].get("slots")
+    if not isinstance(slots,list):return False
+    slot=next((v for v in slots if isinstance(v,dict) and v.get("slot")==memory.get("slot")),None)
+    tag=object_or_empty(object_or_empty(p.get("visualSource")).get("identityPrint"))
+    ray=object_or_empty(object_or_empty(q.get("worldRays")).get("power"))
+    control=object_or_empty(q.get("controls")).get("power")
+    def vector(v,n):
+        return isinstance(v,list) and len(v)==n and all(type(x) in (int,float) and abs(x)<1e6 for x in v)
+    return expected_placement(c,installed) and c.get("schema")=="bts.palace-native-wedge-custody.v1" and \
+        c.get("stationId")=="08-02" and c.get("stationKey")=="palace.bench.v1.08-02" and c.get("isolatedFromPhaseIII") is True and \
+        c.get("couponSession")==accepted.get("activeRun") and program.get("status")=="editor" and program.get("available") is True and \
+        memory.get("revision")==accepted["programBank"].get("revision") and memory.get("count")==len(slots) and \
+        slot is not None and memory.get("slot")==screen.get("slot") and memory.get("slotRevision")==slot.get("revision") and screen.get("dialog","missing") is None and \
+        p.get("phase")=="reset" and p.get("holding","missing") is None and p.get("cycleOwner","missing") is None and p.get("headReady") is True and p.get("stageReady") is True and \
+        tag.get("attachedToOriginal") is True and tag.get("sourceName")=="Enclosure • Muted porcelain enamel" and \
+        ray.get("surface")=="Power_Rocker" and vector(ray.get("origin"),3) and vector(ray.get("direction"),3) and vector(control,2) and \
+        all(0<=v<=1 for v in control) and (ray["origin"][0]-c["placement"]["row"][0])**2+(ray["origin"][2]-c["placement"]["row"][1])**2<9
+
+def placement_switch_matches(state,mode,installed,expected_raw):
+    if not isinstance(state,dict) or state.get("raw")!=expected_raw or state.get("losses")!=0 or state.get("actualContextLost") is not False or \
+        state.get("interrupted") is not False or state.get("stageInert") is not False or state.get("documentHidden") is not False or \
+        state.get("sameCanvas") is not True or state.get("sameContext") is not True:
+        return False
+    if state.get("route")!="bond" or state.get("stop")!="4" or state.get("placementParam")!=("installed" if installed else None) or \
+        state.get("placementButtonVisible") is not True or state.get("iframeCount")!=0 or \
+        state.get("placementButton")!=("Explicit temporary metric visit" if installed else "Installed owner visit") or \
+        ("INSTALLED owner 4523D / custom:25" if installed else "metric 4523D / temporary visit") not in (state.get("title") or ""):
+        return False
+    try:
+        accepted=json.loads(expected_raw)
+    except (TypeError,ValueError):
+        return False
+    if not isinstance(accepted,dict) or accepted.get("schema")!="bts.ks4523d.station.v1" or not isinstance(accepted.get("activeRun"),dict) or not isinstance(accepted.get("programBank"),dict):
+        return False
+    if not fast_render_matches(state,mode,expected_installed=installed):
+        return False
+    current=state["audit"];frame=state["render"]["native"]
+    return placement_source_matches(current,installed,accepted) and placement_source_matches(frame,installed,accepted)
+
+def check_switch_context(state):
+    check_context(state)
+    assert state.get("actualContextLost") is False and state.get("sameCanvas") is True and state.get("sameContext") is True,"Original live renderer no longer available"
+    assert state.get("route")=="bond" and state.get("stop")=="4","The actual Bond 4 route changed during placement switch"
+
+def wait_placement_switch(page,mode,installed,expected_raw,before,label):
+    # The previous ready coupon may remain in both throttled QA attributes
+    # after the real route command. Require the *new* current and rendered
+    # placement (not solely coupon mode) in the original 180-second budget.
+    # No retries, reloads, or screenshot-based acceptance.
+    deadline=time.monotonic()+180
+    proof={"expectedInstalled":installed,"before":before,"first":None,"last":None,"matched":None,"samples":0,"unmatched":0,"verified":False}
+    out=artifact/f"placement-switch-{label}.json"
+    last_summary=None
+    try:
+        check_switch_context(before)
+        assert before["raw"]==expected_raw,"Station bytes changed before placement switch"
+        assert placement_switch_matches(before,mode,not installed,expected_raw),"Prior actual rendered placement was not the opposite certified visit"
+        while time.monotonic()<deadline:
+            state=placement_sample(page)
+            proof["samples"]+=1
+            if proof["first"] is None:proof["first"]=state
+            proof["last"]=state
+            current=object_or_empty(state.get("audit"));frame=object_or_empty(object_or_empty(state.get("render")).get("native"))
+            summary={"param":state.get("placementParam"),"title":state.get("title"),
+                     "currentPlacement":object_or_empty(current.get("custody")).get("placement"),
+                     "renderedPlacement":object_or_empty(frame.get("custody")).get("placement"),
+                     "currentReady":current.get("ready"),"frameReady":frame.get("ready"),
+                     "rawExact":state.get("raw")==expected_raw}
+            if summary!=last_summary:
+                print("ACTUAL PLACEMENT SWITCH SAMPLE",label,json.dumps(summary),flush=True);last_summary=summary
+            check_switch_context(state)
+            assert state["raw"]==expected_raw,"Station bytes changed while waiting for placement switch"
+            if time.monotonic()<=deadline and placement_switch_matches(state,mode,installed,expected_raw):
+                proof["matched"]=state
+                q=validate_ready(page,state["audit"],installed)
+                proof["verified"]=True
+                return q
+            proof["unmatched"]+=1
+            if time.monotonic()<deadline:page.wait_for_timeout(250)
+        raise AssertionError("Actual current and rendered placement switch not verified within 180s: "+label+" "+json.dumps(last_summary))
+    finally:
+        out.write_text(json.dumps(proof,indent=2))
 
 def point(page,key):
     page.wait_for_function("""key=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;return !!JSON.parse(e.dataset.wedgeAudit)?.controls?.[key]}""",arg=key)
@@ -1110,13 +1244,15 @@ with sync_playwright() as pw:
                 # Genuine explicit physical route selection, not a second
                 # instrument or a storage rewrite. The prior accepted bank
                 # and coupon envelope must survive both mount preparations.
+                before=placement_sample(page,capture=True)
                 page.locator('.culture-strip [data-route="wedgePlacement"]').click()
-                temp=wait_ready(page,"coupon",installed=False)
+                temp=wait_placement_switch(page,"coupon",False,typed_raw,before,"to-temporary")
                 assert temp["custody"]["placement"].get("mode") is None
                 assert program_storage(page)==typed_raw
                 page.screenshot(path=str(artifact/"explicit-temporary-alternative.png"))
+                before=placement_sample(page)
                 page.locator('.culture-strip [data-route="wedgePlacement"]').click()
-                selected=wait_ready(page,"coupon")
+                selected=wait_placement_switch(page,"coupon",True,typed_raw,before,"to-installed")
                 assert selected["custody"]["placement"]["mode"]=="installed-owner"
                 assert program_storage(page)==typed_raw
                 fast_evidence(page,"installed-return-after-explicit-choice","coupon")
