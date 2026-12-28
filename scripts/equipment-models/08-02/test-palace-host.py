@@ -341,16 +341,87 @@ def wait_tool_state(page,protected):
     context_intact(page)
     return verify_rendered_optics(page)
 
+# One strict matcher for the actual optical telemetry. A dry observation
+# requires an explicit null journal index; a coupon observation must point to
+# an accepted scopeSet event after the caller's captured event count.
+OPTICAL_SETTING_MATCHER = """(q,a)=>{
+  const c=q?.custody,p=q?.pose;
+  const value=c?.accessories?.settings?.[a.field],integerTick=Number.isInteger(value);
+  const delta=integerTick&&Number.isInteger(a.start)?value-a.start:null;
+  const eventMatch=a.mode==='coupon'&&Number.isInteger(a.before)&&a.before>=0&&
+    Array.isArray(c?.couponSession?.events)&&c.couponSession.events.slice(a.before).some(e=>
+      e.action==='scopeSet'&&e.ok===true&&e.payload?.field===a.field&&e.payload?.value===value);
+  const dryGate=a.mode==='phase-dry'&&a.before===null;
+  const matches=p?.holding==='mouse'&&c?.mode===a.mode&&integerTick&&delta!==null&&delta>=2&&delta<=6&&
+    (dryGate||eventMatch);
+  return {matches,expected:a,observed:{mode:c?.mode??null,holding:p?.holding??null,value:value??null,
+    integerTick,delta,eventMatch,dryGate,eventCount:c?.couponSession?.events?.length??null,
+    rendered:p?.renderedAccessories??null}};
+}"""
+
+def check_optical_matcher_contract():
+    # Deterministic unit checks of the *test predicate*, not browser motion
+    # evidence. Real movement/geometry is still mandatory below.
+    contract=r"""
+import assert from 'node:assert/strict';
+const match = (MATCHER);
+const dry={custody:{mode:'phase-dry',accessories:{settings:{focusTick:4}}},
+  pose:{holding:'mouse'}},request={field:'focusTick',start:0,mode:'phase-dry',before:null};
+const edit=(q,f)=>{q=structuredClone(q);f(q);return q;};
+const result=(q=dry,a=request)=>match(q,a).matches;
+assert.equal(result(),true);
+for(const before of [undefined,0,-1,'0'])assert.equal(result(dry,{...request,before}),false);
+for(const mode of ['coupon','legacy',null])assert.equal(result(dry,{...request,mode}),false);
+for(const holding of [null,'foreign',false,undefined])
+  assert.equal(result(edit(dry,q=>q.pose.holding=holding)),false);
+for(const value of [1,7,4.5,'4',true,null])
+  assert.equal(result(edit(dry,q=>q.custody.accessories.settings.focusTick=value)),false);
+const e={action:'scopeSet',ok:true,payload:{field:'focusTick',value:4}};
+const coupon=edit(dry,q=>{q.custody.mode='coupon';q.custody.couponSession={events:[e]};});
+const a={...request,mode:'coupon',before:0};
+assert.equal(result(coupon,a),true);
+for(const before of [null,undefined,1,-1,'0'])assert.equal(result(coupon,{...a,before}),false);
+for(const f of [e=>e.action='cancel',e=>e.ok=false,e=>e.ok='true',e=>e.payload.field='zoomTick',
+               e=>e.payload.value=5])
+  assert.equal(result(edit(coupon,q=>f(q.custody.couponSession.events[0])),a),false);
+assert.equal(result(edit(coupon,q=>delete q.custody.couponSession),a),false);
+console.log('Optical telemetry matcher unit contract passed; actual browser geometry remains required.');
+"""
+    subprocess.run(["node","--input-type=module","-e",contract.replace("MATCHER",OPTICAL_SETTING_MATCHER)],check=True)
+
+check_optical_matcher_contract()
+
 def wait_optical_setting(page,field,start,mode,before=None):
     # Local scene tests verify exact four ticks on the source angular ray.
     # The headful browser uses actual screen pixels and records the realized
     # tick within a small bounded range, never claiming OEM optical accuracy.
-    page.wait_for_function("""a=>{const q=JSON.parse(document.querySelector('[data-wedge-audit]').dataset.wedgeAudit),c=q?.custody;
-      const value=c?.accessories?.settings?.[a.field];
-      return q?.pose?.holding==='mouse'&&c?.mode===a.mode&&Number.isInteger(value)&&
-        value-a.start>=2&&value-a.start<=6&&
-        (a.before===null||c.couponSession?.events.slice(a.before).some(e=>e.action==='scopeSet'&&e.ok&&e.payload.field===a.field&&e.payload.value===value));}""",
-      arg={"field":field,"start":start,"mode":mode,"before":before},polling=250,timeout=180_000)
+    # Sample the same strict gate through read-only evaluation; keep explicit
+    # JSON null for the dry path. Prior actual telemetry held focus=4 while
+    # Playwright's injected wait_for_function timed out (cause not proven).
+    wanted={"field":field,"start":start,"mode":mode,"before":before}
+    deadline=time.monotonic()+180
+    state=None;last=None
+    script="""raw=>{const a=JSON.parse(raw),node=document.querySelector('[data-wedge-audit]'),
+      q=node?JSON.parse(node.dataset.wedgeAudit):null,c=document.querySelector('.palace-stage > canvas');
+      const sample=("""+OPTICAL_SETTING_MATCHER+""")(q,a);
+      return {...sample,losses:window.wedgePalaceContextLost,
+        interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+        stageInert:document.querySelector('.palace-stage')?.inert===true,
+        pointerCapture:{trustedPointerId:window.wedgePointerId??null,lost:window.wedgeLostCapture??null,
+          captured:!!c&&Number.isInteger(window.wedgePointerId)&&c.hasPointerCapture(window.wedgePointerId)}};
+    }"""
+    while time.monotonic()<deadline:
+        state=page.evaluate(script,json.dumps(wanted))
+        check_context(state)
+        summary={key:state[key] for key in ("matches","expected","observed","pointerCapture")}
+        if summary!=last:
+            last=summary
+            print("ACTUAL OPTICAL SAMPLE",json.dumps(summary),flush=True)
+        if time.monotonic()<=deadline and state["matches"] is True:
+            break
+        if time.monotonic()<deadline:page.wait_for_timeout(250)
+    else:
+        raise AssertionError("Actual held optical setting timed out after 180s: "+json.dumps({"expected":wanted,"lastObserved":state},sort_keys=True))
     context_intact(page);verify_rendered_optics(page)
     return audit(page)["custody"]["accessories"]["settings"][field]
 
