@@ -69,7 +69,17 @@ def edge(page,hand,value,expected,cancel=False):
     return events
 def enter(page):
     page.locator('.palace-vr-enter').click()
-    return wait(page,lambda q:q.get('ready') and q.get('sessionVisible') and q.get('sourceCount',0)>=2 and 'power' in q.get('worldRays',{}))
+    q=wait(page,lambda q:q.get('ready') and q.get('sessionVisible') and q.get('sourceCount',0)>=2 and 'power' in q.get('worldRays',{}))
+    # IWER 2.9.0 moves its *actual* baseLayer.context.canvas to an immersive
+    # container. The exact renderer canvas/context captured while desktop
+    # is still live and is the active session's base layer, not a new canvas.
+    witness=page.evaluate("""()=>{const c=qaRendererCanvas,gl=qaRendererContext,layer=qaXRSession.renderState.baseLayer;
+      const q={connected:c.isConnected,reparented:c.parentElement!==qaRendererParent,contextIdentity:c.getContext('webgl2')===gl,
+        baseLayerIdentity:layer.context===gl,baseLayerCanvas:layer.context.canvas===c,healthy:!gl.isContextLost(),
+        originalSelectorAbsent:document.querySelector('.palace-stage > canvas')===null};
+      qaRendererWitnesses.push(q);return q;}""")
+    assert all(witness.values()),witness
+    return q
 with sync_playwright() as pw:
     chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
     assert chrome
@@ -79,6 +89,13 @@ with sync_playwright() as pw:
     try:
         page.goto(url,wait_until='domcontentloaded')
         wait(page,lambda q:q.get('ready') and q.get('custody',{}).get('mode')=='coupon' and not q['pose']['readonly'],False)
+        initial=page.evaluate("""()=>{const c=document.querySelector('.palace-stage > canvas'),gl=c?.getContext('webgl2');
+          if(!c||!gl)return null;globalThis.qaRendererCanvas=c;globalThis.qaRendererContext=gl;globalThis.qaRendererParent=c.parentElement;
+          globalThis.qaRendererWitnesses=[];globalThis.qaRendererEvents=[];
+          for(const type of ['webglcontextlost','webglcontextrestored'])c.addEventListener(type,e=>qaRendererEvents.push({
+            type,trusted:e.isTrusted,sameCanvas:e.target===c,contextLost:gl.isContextLost()}));
+          return {connected:c.isConnected,contextIdentity:gl.canvas===c,healthy:!gl.isContextLost()};}""")
+        assert initial and all(initial.values()),initial
         enter(page)
         # Real end-only on physical discrete button: not a power mutation.
         ray=aim(page,'power','right');before=raw(page)
@@ -130,19 +147,51 @@ with sync_playwright() as pw:
         enter(page);aim(page,'semi','right')
         edge(page,'right',True,['selectstart']);pose(page,'search1',ready='releaseReady')
         preloss=run(page)
-        actual=page.evaluate("""()=>{const gl=document.querySelector('.palace-stage > canvas').getContext('webgl2');
-          const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;
-          ext.loseContext();return gl.isContextLost();}""")
-        assert actual is True
+        loss=page.evaluate("""key=>{const c=qaRendererCanvas,gl=qaRendererContext,layer=qaXRSession.renderState.baseLayer;
+          const live=c.isConnected&&c.parentElement!==qaRendererParent&&c.getContext('webgl2')===gl&&layer.context===gl&&layer.context.canvas===c&&!gl.isContextLost();
+          const ext=gl.getExtension('WEBGL_lose_context');if(!live||!ext)return {live,extension:!!ext,lost:false};
+          globalThis.qaRendererLossExtension=ext;const eventsBefore=qaRendererEvents.length;
+          ext.loseContext();const lost=gl.isContextLost(),eventsImmediately=qaRendererEvents.length;
+          // Same task, before the trusted loss event: request release via
+          // real IWER controller input, never an app/DOM action. The runtime
+          // may not emit select once its lost frame stream has stopped.
+          const xrEventsBeforeRelease=xrEvents.length;
+          questEmu.controllers.right.updateButtonValue('trigger',0);
+          const envelope=JSON.parse(localStorage.getItem(key)),run=envelope.activeRun??envelope;
+          return {live,extension:true,lost,eventsBefore,eventsImmediately,releaseRequested:true,immediateRevision:run.revision,
+            immediateOperations:run.operations.length,xrEventsBeforeRelease,xrEventsAfterRelease:xrEvents.length};}""",key)
+        actual=loss['lost'];assert actual is True
+        assert loss['live'] is True and loss['extension'] is True and loss['eventsBefore']==loss['eventsImmediately']==0,loss
+        assert loss['releaseRequested'] is True and loss['immediateRevision']==preloss['revision']==0 and loss['immediateOperations']==0,loss
         page.wait_for_function("document.querySelector('.palace-stage').inert===true")
+        page.wait_for_function("qaRendererEvents.some(e=>e.type==='webglcontextlost'&&e.trusted&&e.sameCanvas&&e.contextLost)")
+        assert page.evaluate("qaRendererContext.isContextLost()") is True
         after=run(page);assert after['revision']==preloss['revision']==0 and not after['operations']
         assert after['events'][:len(preloss['events'])]==preloss['events']
         assert after['events'][len(preloss['events']):] and after['events'][-1]['action']=='cancel'
         assert after['setup']['phase']=='reset'
+        assert len(after['events'])==len(preloss['events'])+1
+        parked=raw(page)
+        # The actual context can be restored, but the interrupted Palace and
+        # native input lease must stay retired. End the real IWER session
+        # if it has not already ended, then restore the identical context.
+        page.evaluate("()=>{if(!xrEvents.some(e=>e.kind==='end'&&e.session===xrSessions.indexOf(qaXRSession)))return qaXRSession.end();}")
+        page.wait_for_function("qaRendererCanvas.parentElement===qaRendererParent&&qaRendererCanvas.getContext('webgl2')===qaRendererContext")
+        page.evaluate("qaRendererLossExtension.restoreContext()")
+        page.wait_for_function("qaRendererEvents.some(e=>e.type==='webglcontextrestored'&&e.trusted&&e.sameCanvas&&!e.contextLost)&&!qaRendererContext.isContextLost()")
+        assert page.evaluate("document.querySelector('.palace-stage').inert===true") is True
+        assert raw(page)==parked
+        peer=page.context.new_page()
+        try:
+            peer.goto(args.base.rstrip('/')+'/robots.txt',wait_until='domcontentloaded')
+            assert peer.evaluate("k=>navigator.locks.request(k,{mode:'exclusive',ifAvailable:true},lock=>!!lock)",key) is True
+            assert raw(peer)==parked
+        finally:peer.close()
         assert not errors,errors
-        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual},indent=2))
+        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual,'loss':loss,'rendererIdentity':page.evaluate('qaRendererWitnesses'),'rendererEvents':page.evaluate('qaRendererEvents'),'successorLease':True},indent=2))
         page.screenshot(path=str(out/'parked-context-loss.png'))
     finally:
         (out/'events.json').write_text(json.dumps(page.evaluate('xrEvents'),indent=2))
         (out/'errors.json').write_text(json.dumps(errors,indent=2))
+        (out/'renderer-witness.json').write_text(json.dumps(page.evaluate("()=>({identity:globalThis.qaRendererWitnesses??[],events:globalThis.qaRendererEvents??[]})"),indent=2))
         b.close()
