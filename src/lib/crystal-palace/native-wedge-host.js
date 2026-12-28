@@ -1,6 +1,7 @@
 // Palace host for the single 08-02 metric root. No renderer, canvas, iframe,
 // globe-wide state, fit-to-box scale or copy of the instrument reducer.
-import {observeNativeReferenceAnchorCurrent} from './native-reference-geometry.js';
+import {observeNativeReferenceAnchorCurrent,hasNativeReferenceSceneMembership} from './native-reference-geometry.js';
+import {scopedInventoryReferenceHit} from './native-scoped-opaque-hit.js';
 import {inspectPhaseWedge} from './assembly/wedge-native-witness.js';
 import {NATIVE_WEDGE_ID,NATIVE_WEDGE_METRIC,isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 
@@ -248,7 +249,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     }
     function observeReferenceModal(expectedOwner,modalToken){
       const r=referenceBlock,invalid=reason=>Object.freeze({valid:false,reason,inputAuthority:false,operationQualified:false});
-      if(!r||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal)
+      if(!r||r.virtual===true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal)
         return invalid('reference-modal-identity-unavailable');
       if(staleReferenceJournals.has(r)||!currentReferenceJournal()){
         // Observation revokes only local modal/input authority. The old
@@ -278,9 +279,67 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       referenceBlock=Object.freeze({token,owner:expectedOwner,claim:c,session:s,journal:j,placement:c.placement,plan});
       return Object.freeze({token,inputAuthority:false,operationQualified:false});
     }
-    function endReferenceModal(expectedOwner,modalToken){
+    const virtualReferenceReceipt=(valid,reason)=>Object.freeze({kind:'08-02-virtual-source-reference',valid,reason,
+      nonphysical:true,clearanceCurrent:false,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+    function virtualSourceCurrent(expectedOwner,placement,expectedLease){
+      try{
+        const own=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!Object.hasOwn(d,'value'))throw Error('unsupported');return d.value;};
+        const stable=()=>{const data=own(anchor,'userData');return owner===expectedOwner&&claim?.mode==='coupon'&&claim.placement===placement&&readonly===false&&lease===expectedLease&&lease?.held()===true&&
+          own(data,'stationId')===NATIVE_WEDGE_ID&&own(data,'stationKey')==='palace.bench.v1.08-02'&&own(data,'modelSha256')===api.asset.MODEL_SHA256&&
+          hasNativeReferenceSceneMembership(observationScene,anchor,{direct:true})&&hasNativeReferenceSceneMembership(observationScene,group)&&
+          hasNativeReferenceSceneMembership(observationScene,installed);};
+        return stable()&&observeReferenceParked(expectedOwner,placement).valid&&stable();
+      }catch{return false;}
+    }
+    // Distinct unbound, nonphysical reader modality. The existing certified
+    // physical modal remains unchanged and cannot consume this token. The
+    // initial nominal plan is admission only, never a current clearance claim.
+    // Read-only local attribution; never returns a machine action or
+    // substitutes caller-supplied inventory verification for the actual rig.
+    function observeVirtualReferenceNameplate(expectedOwner,{scene,roots,origin,direction,layerMask,lightingOwner}={},epoch){
+      const c=claim,s=session,j=journal,l=lease;
+      if(!inputAllowed(epoch)||scene!==observationScene||!c||!s||!j||!currentReferenceJournal()||!virtualSourceCurrent(expectedOwner,c.placement,l)||
+         !Array.isArray(roots)||roots.some(r=>r===group||!hasNativeReferenceSceneMembership(scene,r)))return null;
+      const hit=scopedInventoryReferenceHit({T,scene,donor:group,roots:[group,...roots],origin,direction,length:2.3,layerMask,lightingOwner},rig,api.rig.isNativeInventorySource);
+      if(!hit.ok||!virtualSourceCurrent(expectedOwner,c.placement,l)||!currentReferenceJournal()||claim!==c||session!==s||journal!==j||!inputAllowed(epoch))return null;
+      return hit;
+    }
+    function beginVirtualReferenceModal(expectedOwner,plan,epoch){
+      const c=claim,s=session,j=journal,l=lease;
+      if(!inputAllowed(epoch)||typeof expectedOwner!=='symbol'||owner!==expectedOwner||!c||!s||!j||c.placement?.placementMode!=='installed-owner'||
+         !currentReferenceJournal()||!virtualSourceCurrent(expectedOwner,c.placement,l)||
+         !observeNativeReferenceAnchorCurrent(plan,{T,scene:observationScene,placement:c.placement,donor:group})||
+         !virtualSourceCurrent(expectedOwner,c.placement,l)||!currentReferenceJournal()||claim!==c||session!==s||journal!==j||referenceBlock!==null)return null;
+      const token=Symbol('08-02 virtual source reader');
+      referenceBlock=Object.freeze({virtual:true,token,owner:expectedOwner,claim:c,session:s,journal:j,placement:c.placement,lease:l});
+      return Object.freeze({token,kind:'08-02-virtual-source-reference',nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false});
+    }
+    function observeVirtualReferenceModal(expectedOwner,modalToken){
       const r=referenceBlock;
-      const current=()=>r&&referenceBlock===r&&r.token===modalToken&&r.owner===expectedOwner&&owner===expectedOwner&&claim===r.claim&&journal===r.journal;
+      if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session)
+        return virtualReferenceReceipt(false,'virtual-reference-identity-unavailable');
+      if(staleReferenceJournals.has(r)||!currentReferenceJournal()){
+        retireReferenceJournal(r);return virtualReferenceReceipt(false,'reference-storage-retired');
+      }
+      if(retiredReferences.has(r))return virtualReferenceReceipt(false,'virtual-reference-retired');
+      if(!virtualSourceCurrent(expectedOwner,r.placement,r.lease)||referenceBlock!==r||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session){
+        retiredReferences.add(r);return virtualReferenceReceipt(false,'virtual-reference-source-unavailable');
+      }
+      if(!currentReferenceJournal()){retireReferenceJournal(r);return virtualReferenceReceipt(false,'reference-storage-retired');}
+      if(referenceBlock!==r||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session||lease!==r.lease||lease?.held()!==true){
+        retiredReferences.add(r);return virtualReferenceReceipt(false,'virtual-reference-source-unavailable');
+      }
+      return virtualReferenceReceipt(true,'current-readonly-virtual-source-no-clearance-claim');
+    }
+    function retireVirtualReferenceModal(expectedOwner,modalToken){
+      const r=referenceBlock;if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal)return false;
+      retiredReferences.add(r);return true;
+    }
+    function endVirtualReferenceModal(expectedOwner,modalToken){return finishReferenceModal(expectedOwner,modalToken,true);}
+    function endReferenceModal(expectedOwner,modalToken){return finishReferenceModal(expectedOwner,modalToken,false);}
+    function finishReferenceModal(expectedOwner,modalToken,virtual){
+      const r=referenceBlock;
+      const current=()=>r&&((r.virtual===true)===virtual)&&referenceBlock===r&&r.token===modalToken&&r.owner===expectedOwner&&owner===expectedOwner&&claim===r.claim&&journal===r.journal;
       if(!current())return null;
       const readonlyClose=()=>{
         if(!current())return null;
@@ -292,9 +351,16 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       };
       if(staleReferenceJournals.has(r)||!currentReferenceJournal())return readonlyClose();
       if(session!==r.session)return null;
-      const parked=observeReferenceParked(expectedOwner,r.placement).valid;
+      const parked=virtual?virtualSourceCurrent(expectedOwner,r.placement,r.lease):observeReferenceParked(expectedOwner,r.placement).valid;
       if(!current())return null;
       if(!currentReferenceJournal())return readonlyClose();
+      if(virtual&&current()&&session===r.session&&(!parked||retiredReferences.has(r))){
+        // Retired virtual display can close without an input epoch. A new
+        // ordinary visit/lease claim must be explicitly acquired; no writer
+        // is unblocked merely because the nonphysical graphic disappeared.
+        referenceBlock=null;inputEpoch=Symbol('08-02 retired virtual reference (unissued)');
+        return Object.freeze({epoch:null,readonly:readonly===true,revisitRequired:true,inputAuthority:false,operationQualified:false});
+      }
       if(!parked||!current()||session!==r.session)return null;
       referenceBlock=null;inputEpoch=Symbol('08-02 fresh post-reference input');
       return Object.freeze({epoch:inputEpoch,inputAuthority:false,operationQualified:false});
@@ -581,10 +647,15 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     // Named actual safety-only route path: never calls advance/rig.advance.
     function referenceModalSafety(expectedOwner,modalToken){
       const r=referenceBlock;
-      if(!r||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner)
+      if(!r||r.virtual===true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner)
         return Object.freeze({valid:false,reason:'reference-modal-identity-unavailable',inputAuthority:false,operationQualified:false});
       if(!frameSafety())return Object.freeze({valid:false,reason:'reference-modal-interrupted',inputAuthority:false,operationQualified:false});
       return observeReferenceModal(expectedOwner,modalToken);
+    }
+    function virtualReferenceModalSafety(expectedOwner,modalToken){
+      const r=referenceBlock;if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner)return virtualReferenceReceipt(false,'virtual-reference-identity-unavailable');
+      if(!frameSafety())return virtualReferenceReceipt(false,'reference-modal-interrupted');
+      return observeVirtualReferenceModal(expectedOwner,modalToken);
     }
     function advance(time){
       if(!frameSafety()||referenceBlock!==null)return;
@@ -765,7 +836,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return {draws,triangles};
     }
     if(station)place(station);
-    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,observeValidity,observeReferenceParked,beginReferenceModal,observeReferenceModal,endReferenceModal,referenceModalSafety,
+    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,observeValidity,observeReferenceParked,beginReferenceModal,observeReferenceModal,endReferenceModal,referenceModalSafety,beginVirtualReferenceModal,observeVirtualReferenceNameplate,observeVirtualReferenceModal,retireVirtualReferenceModal,endVirtualReferenceModal,virtualReferenceModalSafety,
       reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
       get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
       get draws(){return cost().draws;},get triangles(){return cost().triangles;},

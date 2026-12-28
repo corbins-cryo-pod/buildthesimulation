@@ -1,5 +1,7 @@
-import { CanvasTexture, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Vector3, Vector4, WebGLRenderer } from 'three';
+import { CanvasTexture, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, SRGBColorSpace, Vector3, Vector4, WebGLRenderer } from 'three';
 import { hasNativeReferenceSceneMembership, observeNativeReferenceAnchorCurrent } from './native-reference-geometry.js';
+import {readVirtualReferencePresentationGrant} from './native-wedge-route.js';
+import {sampleReferenceDesktopPointer,sameReferenceDesktopPair,virtualReferenceDrawGeometry} from './native-reference-desktop.js';
 import { sourceIndex08, sourceAction08, requestSource08 } from './palace-08-02-reference.js';
 import { PALACE_EQUIPMENT_JSON, PALACE_EQUIPMENT_SCHEMA, isStationId, localMediaUrl } from './palace-equipment-contract.js';
 
@@ -8,6 +10,7 @@ const fixturePresenters=new WeakMap();
 export function inertReferenceFixturePresenter(panel,scene){
   const p=fixturePresenters.get(panel);return p?.scene===scene?p.open:null;
 }
+export function virtualReferenceFixturePresenter(panel,scene){const p=fixturePresenters.get(panel);return p?.scene===scene?p.openVirtual:null;}
 
 const W = 1800, H = 1240, PALETTE = ['#2a2722','#3a3227','#f7ebd5','#dbc395','#bcaa8b'];
 const FONT = 'system-ui, sans-serif';
@@ -49,7 +52,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
       node.matrixAutoUpdate===false&&node.matrixWorldAutoUpdate===true&&node.matrixWorld.equals(f.matrix)&&node.matrix.equals(f.matrix)&&node.geometry===f.geometry&&node.material===f.material&&
       node.material.map===texture&&texture.image===surface&&node.material.depthTest===true&&
       node.material.depthWrite===true&&node.renderOrder===0&&
-      observeNativeReferenceAnchorCurrent(f.plan,{...f.scope,scene});
+      (f.virtual===true?f.grant.current():observeNativeReferenceAnchorCurrent(f.plan,{...f.scope,scene}));
   }
   function retireFixedIfStale(){
     if(fixed&&!fixedCurrent()){close();return true;}return false;
@@ -113,6 +116,32 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     controls=[];
     context.fillStyle=PALETTE[0];context.fillRect(0,0,W,H);
     context.strokeStyle='#7f684b';context.lineWidth=5;context.strokeRect(10,10,W-20,H-20);
+    // Distinct virtual reader is nonphysical and never asserts current
+    // clearance. The tested dense/static and earlier inert fixed content
+    // remain intact; only this local fixture draws an actual Close affordance.
+    if(fixed?.virtual===true){
+      const f=fixed,metrics=[];f.typography=null;f.lastDraw=null;f.closeDown=null;
+      const line=(text,x,y,size,colour=PALETTE[2],weight=400,maxWidth=1690)=>{
+        context.fillStyle=colour;context.font=weight+' '+size+'px '+FONT;const m=context.measureText(text);
+        context.fillText(text,x,y,maxWidth);metrics.push(Object.freeze({text,baseline:Object.freeze([x,y]),maxWidth,font:context.font,colour:context.fillStyle,
+          width:m.width,left:m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,ascent:m.actualBoundingBoxAscent,descent:m.actualBoundingBoxDescent}));
+      };
+      line('08-02 · K&S 4523D',55,240,150,PALETTE[3],700);
+      if(dataState!=='ready'||!f.contentReady){line('REFERENCE LOADING',55,420,150);finishDraw();return;}
+      line('MANUAL WEDGE BONDER',55,375,128);
+      line('VIRTUAL · READ-ONLY',55,510,140);
+      line('CLEARANCE UNKNOWN',55,645,140);
+      line('NO LICENSED COPY',55,780,150,PALETTE[3]);
+      line('K&S PORTAL',55,930,135,PALETTE[3],400,1000);
+      const gallery=referenceContent(record,'08-02','photos')[0];
+      line(sourceAction08(gallery)?.kind==='facility-gallery'?'KTH GALLERY':'KTH UNKNOWN',55,1095,140,PALETTE[3],400,1000);
+      context.fillStyle=PALETTE[1];context.fillRect(1100,800,645,420);context.strokeStyle='#dbc395';context.lineWidth=5;context.strokeRect(1100,800,645,420);
+      line('CLOSE',1140,1060,150,PALETTE[2],650,565);
+      finishDraw();
+      if(fixed===f&&f.contentReady&&f.contentSerial===serial&&metrics.length===8&&metrics.every(a=>[a.width,a.left,a.right,a.ascent,a.descent].every(Number.isFinite)))
+        f.typography=Object.freeze({surface,contentSerial:serial,textureVersion:texture.version,lines:Object.freeze(metrics)});
+      return;
+    }
     // The fixed half-metre plate is ~223–268 CSS px wide at the
     // verified operator camera. Do not reuse the dense 2.05 m reader's
     // type sizes or paint buttons that this inert fixture cannot operate.
@@ -339,11 +368,47 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     if(!fixedCurrent()){close();return false;}
     load();return !!fixed;
   }
+  function openVirtualFixture(permit){
+    const grant=readVirtualReferencePresentationGrant(permit,scene);
+    if(!grant||disposed||fixed||node?.visible||!identityScene()||!grant.current())return false;
+    init();if(!node||!hasNativeReferenceSceneMembership(scene,node,{direct:true})||node.geometry!==ownedGeometry||node.material!==ownedMaterial||ownedMaterial.map!==texture||texture.image!==surface)return false;
+    const saved={matrix:node.matrix.clone(),world:node.matrixWorld.clone(),auto:node.matrixAutoUpdate,needs:node.matrixWorldNeedsUpdate,worldAuto:node.matrixWorldAutoUpdate,order:node.renderOrder,depthTest:node.material.depthTest,depthWrite:node.material.depthWrite};
+    const matrix=new Matrix4().fromArray(grant.matrix).multiply(new Matrix4().makeScale(scaleFixed,scaleFixed,scaleFixed));
+    fixed={virtual:true,grant,saved,matrix,geometry:node.geometry,material:node.material,contentSerial:null,contentReady:false,lastDraw:null,closeDown:null};
+    node.matrixAutoUpdate=false;node.matrix.copy(matrix);node.matrixWorldNeedsUpdate=true;node.material.depthTest=true;node.material.depthWrite=true;node.renderOrder=0;node.visible=true;node.updateMatrixWorld(true);
+    releaseMedia();station={id:'08-02',label:'Kulicke & Soffa 4523D'};record=null;tab='documents';item=null;listPage=0;focus=-1;
+    if(!fixedCurrent()){close();return false;}load();return !!fixed;
+  }
+  function virtualCloseEdge(f,event,phase){
+    try{
+    if(fixed!==f||f.virtual!==true||retireFixedIfStale())return null;
+    const previous=f.closeDown;f.closeDown=null;
+    const sample=sampleReferenceDesktopPointer({T:f.grant.T,canvas:f.grant.canvas,camera:f.grant.camera,event,phase}),last=f.lastDraw,d=last?.receipt;
+    const eq=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+    // A replaced/lost texture or renderer cannot supply another close
+    // target from this retired paint. Hide/retire without a new epoch.
+    if(d&&(last.renderer.domElement!==f.grant.canvas||last.renderer.getContext()!==last.gl||last.gl.isContextLost()!==false||d.textureVersion!==texture.version)){close();return null;}
+    if(!sample||!d||!virtualReferenceDrawGeometry(f.grant.T,d)||!eq(sample.rect,d.cssRect)||!eq(sample.world,d.cameraWorld)||!eq(sample.projection,d.cameraProjection)||!eq(node.matrixWorld.toArray(),d.matrixWorld))return null;
+    const ray=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,2.3);ray.layers.mask=sample.layerMask;
+    const hit=ray.intersectObject(node,false)[0];if(!hit?.uv||hit.object!==node||!Number.isInteger(hit.faceIndex))return null;
+    const x=hit.uv.x*W,y=(1-hit.uv.y)*H;if(x<1100||x>=1745||y<800||y>=1220||f.grant.blockedClose(sample,hit.point.toArray())||!fixedCurrent())return null;
+    // Blocker observation may synchronously invalidate the admitted paint.
+    // Never act on a retired draw or touch a replacement presentation.
+    if(fixed!==f||f.lastDraw!==last)return null;
+    if(last.renderer.domElement!==f.grant.canvas||last.renderer.getContext()!==last.gl||last.gl.isContextLost()!==false||d.textureVersion!==texture.version){if(fixed===f)close();return null;}
+    if(fixed!==f||f.lastDraw!==last)return null;
+    if(phase==='pointerdown'){f.closeDown={sample,face:hit.faceIndex,x,y,version:texture.version};return Object.freeze({armed:true,inputAuthority:false,operationQualified:false});}
+    if(!previous||!sameReferenceDesktopPair(previous.sample,sample)||previous.face!==hit.faceIndex||previous.version!==texture.version||Math.abs(previous.x-x)>1e-8||Math.abs(previous.y-y)>1e-8)return null;
+    const closed=f.grant.finish();close();return closed;
+    }catch{f.closeDown=null;return null;}
+  }
   function observeFixedFixture(){
     const unqualified={inputAuthority:false,operationQualified:false,renderedVisibilityVerified:false};
     if(!fixed||retireFixedIfStale())return Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'fixed-presentation-unavailable',...unqualified});
     const contentReady=fixed.contentReady===true&&fixed.contentSerial===serial&&dataState==='ready'&&
       record?.id==='08-02'&&sourceAction08(item)?.kind==='manufacturer-portal';
+    if(fixed.virtual===true)return Object.freeze({kind:'virtual-reference-presentation',valid:contentReady,panelIdentityCurrent:true,geometryValid:false,
+      nonphysical:true,clearanceCurrent:false,completeScene:false,contentReady,reason:contentReady?'virtual-content-ready':'virtual-content-pending',...unqualified});
     return Object.freeze({valid:contentReady,geometryValid:true,contentReady,
       reason:contentReady?'fixed-content-ready':'fixed-content-pending',...unqualified});
   }
@@ -359,7 +424,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
       typography.contentSerial===serial&&f.contentSerial===serial&&typography.textureVersion===texture.version;
     if(!currentTypography())return null;
     const canvas=renderer.domElement,gl=renderer.getContext();
-    if(!canvas||!gl||gl.isContextLost()!==false)return null;
+    if(!canvas||!gl||gl.isContextLost()!==false||f.virtual===true&&(canvas!==f.grant.canvas||camera!==f.grant.camera))return null;
     const dimensions=()=>{const r=canvas.getBoundingClientRect(),v=renderer.getCurrentViewport(new Vector4());
       return {cssRect:[r.left,r.top,r.width,r.height],buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
         canvas:[canvas.width,canvas.height],viewport:v.toArray()};};
@@ -382,7 +447,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         if(corners.some(a=>!finiteList(a)))return;
         receipt={frameId,nodeId:node.id,geometryId:g.id,materialId:m.id,textureId:texture.id,textureVersion:texture.version,
           texturePixels:[surface.width,surface.height],typography:Object.freeze({contentSerial:typography.contentSerial,textureVersion:typography.textureVersion,lines:typography.lines}),matrixWorld:world,cameraWorld:view,cameraProjection:projection,cornersNdc:corners,...d,
-          sourceDrawObserved:true,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false};
+          sourceDrawObserved:true,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false,...(f.virtual===true?{nonphysical:true,clearanceCurrent:false}:{})};
       }catch{receipt=null;}
     };
     const restore=()=>{if(drawLease?.hook===hook)drawLease=null;if(node.onAfterRender===hook)delete node.onAfterRender;};
@@ -395,7 +460,14 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
            !eq(receipt.cameraProjection,camera.projectionMatrix.toArray())||
            !eq(receipt.matrixWorld,node.matrixWorld.toArray())||receipt.textureVersion!==texture.version)return null;
         const now=dimensions();if(Object.keys(now).some(k=>!eq(now[k],receipt[k])))return null;
-        return Object.freeze(receipt);
+        const current=Object.freeze(receipt);
+        if(f.virtual===true){
+          // An unreadable/unusable virtual Close is not a current input
+          // surface. Retire the local pane rather than trapping controls.
+          if(!virtualReferenceDrawGeometry(f.grant.T,current)){close();return null;}
+          f.lastDraw=Object.freeze({receipt:current,renderer,gl});
+        }
+        return current;
       }catch{return null;}
     }});
   }
@@ -412,6 +484,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
       node.matrix.copy(s.matrix);node.matrixWorld.copy(s.world);node.matrixAutoUpdate=s.auto;node.matrixWorldAutoUpdate=s.worldAuto;
       node.matrixWorldNeedsUpdate=s.needs;node.renderOrder=s.order;
       previous.material.depthTest=s.depthTest;previous.material.depthWrite=s.depthWrite;
+      if(previous.virtual===true)previous.grant.invalidate();
       // Do not invoke the old static route-reset callback for this unbound
       // presentation fixture. No actual route is opened/closed here.
       return;
@@ -456,6 +529,14 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         depthTest:node.material.depthTest,depthWrite:node.material.depthWrite,renderOrder:node.renderOrder,
         matrix:node.matrix.toArray(),inputAuthority:false,operationQualified:false}),
     });
+  },openVirtual(permit){
+    if(!openVirtualFixture(permit))return null;const f=fixed;
+    return Object.freeze({observe:()=>fixed===f?observeFixedFixture():Object.freeze({valid:false,geometryValid:false,contentReady:false,reason:'virtual-presentation-retired'}),
+      armDraw:(renderer,camera,frameId)=>fixed===f?armFixedFixtureDraw(f,renderer,camera,frameId):null,
+      closeEdge:(event,phase)=>virtualCloseEdge(f,event,phase),
+      cancelCloseEdge:()=>{if(fixed===f)f.closeDown=null;},
+      retire:()=>{if(fixed!==f)return false;close();return true;},
+      state:()=>Object.freeze({mode:fixed===f?'virtual':'static-closed',nodeId:node.id,textureId:texture.id,visible:node.visible,nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false})});
   }}));
   return api;
 }

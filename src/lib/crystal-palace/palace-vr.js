@@ -1,3 +1,4 @@
+import {sampleReferenceDesktopPointer,sameReferenceDesktopPair} from './native-reference-desktop.js';
 import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
 import {createNativeWedgeXRInput} from './native-wedge-xr-input.js';
@@ -269,6 +270,10 @@ export default function initPalaceVR(root) {
   const referenceQAEnabled=[...firstParams.keys()].length===Object.keys(referenceQAParams).length&&
     Object.entries(referenceQAParams).every(([k,v])=>firstParams.getAll(k).length===1&&firstParams.get(k)===v);
   const referenceQA=referenceQAEnabled?{phase:'awaiting',fixture:null,frame:0,draws:[],observation:null,closedPanel:null,closedSource:null,reason:null,gl:null,deadline:null}:null;
+  // Distinct explicit evidence URL. No auto-open or ordinary/default mode.
+  const virtualParams={...referenceQAParams,wedgeVirtualReferenceQA:'1'};delete virtualParams.wedgeReferenceQA;
+  const virtualEnabled=[...firstParams.keys()].length===Object.keys(virtualParams).length&&Object.entries(virtualParams).every(([k,v])=>firstParams.getAll(k).length===1&&firstParams.get(k)===v);
+  const virtualQA=virtualEnabled?{phase:'setup',owner:null,view:null,epoch:null,pointer:null,frame:0,draws:[],edges:[],reason:null,gl:null,deadline:null,observation:null,closedPanel:null}:null;
   let nextWedgeQA=0,nextWedgeRenderQA=0;
   function openReference(ray,camera) {
     // A trigger press on a cabinet or an empty row of its operator panel
@@ -602,8 +607,8 @@ export default function initPalaceVR(root) {
   }
   // Keep the existing route input gate untouched. Only the current inert
   // fixture may keep its real scene visible through the modal safety branch.
-  function referenceQAOuterClear(){
-    return !!(referenceQA&&ready&&!closed&&!graphicsInterrupted&&!document.hidden&&isVisible&&
+  function referenceQAOuterClear(mode=referenceQA){
+    return !!(mode&&ready&&!closed&&!graphicsInterrupted&&!document.hidden&&isVisible&&
       observePalaceGraphics()&&!renderer.xr.isPresenting&&performanceMode==='fast'&&!construction?.active&&
       !commandMenu?.isOpen&&!environmentControls.isOpen&&!research?.visible&&!validation?.visible&&
       !instruments.active&&!housingView&&targetMenu.value==='parts'&&culture?.active&&culture.pilotActive&&
@@ -611,6 +616,88 @@ export default function initPalaceVR(root) {
       document.pointerLockElement===null&&!heldKeys.size&&!heldTouches.size&&!patch?.isHolding()&&
       !equipmentGrab?.pointerHeld&&!controllers.some(hand=>equipmentGrab?.isHolding(hand.controller))&&
       !hologram.grip.active&&!shiftHand);
+  }
+  function virtualOuterClear(){
+    if(!referenceQAOuterClear(virtualQA))return false;
+    const q=new URL(location.href).searchParams;
+    return [...q.keys()].length===Object.keys(virtualParams).length&&Object.entries(virtualParams).every(([k,v])=>q.getAll(k).length===1&&q.get(k)===v);
+  }
+  function virtualPublish(){
+    const r=virtualQA;if(!r)return;
+    // Evidence-only noninteractive status. No node at all for ordinary URLs
+    // or setup before the genuine explicit arm; no layout/canvas change.
+    if(r.phase!=='setup'){
+      if(!r.badge){
+        const badge=document.createElement('div');badge.dataset.wedgeVirtualReferenceBadge='';
+        badge.setAttribute('role','status');badge.setAttribute('aria-live','polite');
+        Object.assign(badge.style,{position:'absolute',top:'8px',left:'8px',width:'136px',boxSizing:'border-box',padding:'6px',
+          zIndex:'25',pointerEvents:'none',background:'#2a2722',color:'#f7ebd5',border:'1px solid #dbc395',font:'700 11px/1.2 system-ui, sans-serif',whiteSpace:'pre-line'});
+        stage.append(badge);r.badge=badge;
+      }
+      const label={armed:'ARMED',active:'ACTIVE',closed:'CLOSED','fresh-down':'FRESH INPUT',complete:'COMPLETE',failed:'RETIRED'}[r.phase];
+      const text='QA EVIDENCE\nREAD-ONLY · '+label;
+      if(r.badge.textContent!==text)r.badge.textContent=text;
+    }
+    root.dataset.wedgeVirtualReferenceAudit=JSON.stringify({scope:'explicit desktop virtual nonphysical source reader QA; known scoped blockers only',phase:r.phase,reason:r.reason,
+      outerEligible:r.phase==='setup'&&virtualOuterClear()&&!referencePanel.isOpen,view:r.phase==='setup'&&ready?{cameraWorld:camera.matrixWorld.toArray(),cameraProjection:camera.projectionMatrix.toArray(),canvas:[canvas.width,canvas.height]}:null,
+      observation:r.observation,draws:r.draws,edges:r.edges,closedPanel:r.closedPanel,privateEpochAvailable:typeof r.epoch==='symbol',sameRendererContext:r.gl!==null&&observePalaceGraphics()&&renderer.getContext()===r.gl,
+      inputAuthority:false,operationQualified:false,completeScene:false,clearanceCurrent:false});
+  }
+  function virtualRetire(reason){
+    const r=virtualQA;if(!r||!['armed','active','closed','fresh-down'].includes(r.phase))return;
+    culture?.cancelVirtualReferenceDesktopPair();r.view?.cancelCloseEdge();r.view?.retire();
+    if(r.phase==='fresh-down')nativeDesktopView.interrupt();
+    r.view=null;r.epoch=null;r.pointer=null;r.owner=null;r.observation=null;r.phase='failed';r.reason=reason;announce('Virtual reference QA retired · '+reason);virtualPublish();
+  }
+  function virtualArm(e){
+    const r=virtualQA;if(!r||r.phase!=='setup'||!(e instanceof KeyboardEvent)||!e.isTrusted||e.repeat||e.code!=='KeyR'||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.target!==canvas||document.activeElement!==canvas)return false;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!virtualOuterClear()||referencePanel.isOpen||!canUseRoute())return true;
+    const a=culture.nativeWedgeAudit(camera),d=a?.custody;
+    if(a?.ready!==true||d?.mode!=='coupon'||d.placement?.mode!=='installed-owner'||d.couponSession?.revision!==1||d.couponSession?.operations?.length!==1||d.program?.memory?.revision!==1||a.pose?.readonly!==false)return true;
+    const owner=culture.nativeXRClaim();if(!owner||!culture.observeReferenceParked(owner,false).valid)return true;
+    r.owner=owner;r.phase='armed';r.gl=renderer.getContext();r.deadline=performance.now()+90000;
+    announce('Virtual reference QA · read-only evidence · select actual nameplate');virtualPublish();return true;
+  }
+  function virtualVisible(){return !!(virtualQA?.phase==='active'&&performance.now()<=virtualQA.deadline&&virtualOuterClear()&&culture?.referenceOpen&&referencePanel.isOpen);}
+  function virtualCanvasEdge(e){
+    const r=virtualQA;if(!r||r.phase==='setup')return false;
+    // Once armed, never pass a miss, abandoned edge or queued input into
+    // the culture/ordinary picker. The only exception is the explicit
+    // fresh post-Close actual rocker action, using its private epoch.
+    e.preventDefault();e.stopImmediatePropagation();
+    if(r.phase==='failed'||r.phase==='complete')return true;
+    if(performance.now()>r.deadline||!virtualOuterClear()||renderer.getContext()!==r.gl){virtualRetire('current-outer-gate-unavailable');return true;}
+    const phase=e.type;
+    if(phase==='pointercancel'||phase==='pointermove'){
+      if(phase==='pointercancel'||e.buttons!==0){culture.cancelVirtualReferenceDesktopPair();r.view?.cancelCloseEdge();if(r.phase==='fresh-down')virtualRetire('fresh-input-canceled');}
+      return true;
+    }
+    if(!['pointerdown','pointerup'].includes(phase)||!e.isTrusted||!e.isPrimary||e.button!==0||e.target!==canvas){
+      culture.cancelVirtualReferenceDesktopPair();r.view?.cancelCloseEdge();if(r.phase==='fresh-down')virtualRetire('invalid-fresh-edge');return true;
+    }
+    if(r.phase==='armed'){
+      const hit=culture.virtualReferenceDesktopEdge(r.owner,furniture.group,camera,e,phase,referencePanel,false,undefined,lamps);
+      r.edges.push({phase,kind:'nameplate',accepted:!!hit,face:hit?.faceIndex??null,point:hit?.pointWorldM??null});
+      if(hit?.presentation){r.view=hit.presentation;r.phase='active';r.deadline=performance.now()+90000;announce('Virtual reference QA · read-only · clearance unknown');}
+    }else if(r.phase==='active'){
+      const receipt=r.view.closeEdge(e,phase);r.edges.push({phase,kind:'close',accepted:!!receipt});
+      if(receipt?.epoch){r.closedPanel=r.view.state();r.view=null;r.observation=null;r.phase='closed';r.epoch=receipt.epoch;r.deadline=performance.now()+90000;announce('Virtual reference QA · closed · deliberate fresh rocker input only');}
+      else if(!referencePanel.isOpen)virtualRetire('virtual-pane-retired');
+    }else if(r.phase==='closed'&&phase==='pointerdown'){
+      // Real fresh action through the ordinary native pointer dispatcher,
+      // after exact current source hit, never generic or queued fallback.
+      const sampled=sampleReferenceDesktopPointer({T:THREE,canvas,camera,event:e,phase});if(!sampled)return true;
+      const ray=desktopPatchRay(e);if(!canUseRoute()||!culture.virtualReferenceFreshPower(r.owner,ray,r.epoch)||!nativeDesktopView.validate())return true;
+      if(!culture.pointer('down',e,ray,r.epoch)){virtualRetire('fresh-rocker-refused');return true;}
+      nativeDesktopView.begin();r.pointer=sampled;r.phase='fresh-down';r.edges.push({phase,kind:'fresh-rocker',accepted:true});
+    }else if(r.phase==='fresh-down'&&phase==='pointerup'){
+      const sampled=sampleReferenceDesktopPointer({T:THREE,canvas,camera,event:e,phase});
+      if(!sameReferenceDesktopPair(r.pointer,sampled)||!nativeDesktopView.validate()){virtualRetire('fresh-release-refused');return true;}
+      const handled=culture.pointer('up',e,desktopPatchRay(e),r.epoch);nativeDesktopView.validate();
+      r.edges.push({phase,kind:'fresh-rocker',accepted:true,dispatcherHandled:handled===true});r.phase='complete';r.pointer=null;r.epoch=null;r.owner=null;announce('Virtual reference QA · complete');
+    }
+    virtualPublish();return true;
   }
   function referenceQAPublish(){
     if(!referenceQA)return null;
@@ -878,7 +965,7 @@ export default function initPalaceVR(root) {
     canvas,camera,hologram,listen,onTap:(ray,item)=>identifyAnatomy(ray,item)||research?.target(ray,item),
     beginShift:(ray,item)=>research?.beginShift(ray,item),
     rayFor(event){const ray=desktopPatchRay(event);ray.far=12;return ray;},
-    enabled:()=>ready && !renderer.xr.isPresenting && !construction?.active && !commandMenu?.isOpen &&
+    enabled:()=>ready && (!virtualQA||virtualQA.phase==='setup') && !renderer.xr.isPresenting && !construction?.active && !commandMenu?.isOpen &&
       !environmentControls.isOpen && !referencePanel.isOpen &&
       !patch?.isHolding() && !equipmentGrab?.pointerHeld && dragId===null,
     blocked:(origin,direction,distance)=>nav.blocksWallControl(origin,direction,distance)
@@ -886,6 +973,7 @@ export default function initPalaceVR(root) {
   let clickedConsole = false;
   listen(canvas, 'pointerdown', event => {
     clickedConsole = false;
+    if(virtualCanvasEdge(event)){clickedConsole=true;return;}
     if(referenceQA?.fixture){clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;}
     if (!ready || renderer.xr.isPresenting || event.button !== 0 || !event.isPrimary) return;
     if(culture?.active&&canUseRoute()&&!nativeDesktopView.validate()){
@@ -925,6 +1013,7 @@ export default function initPalaceVR(root) {
   }, {capture:true});
   for(const [event,type] of [['pointermove','move'],['pointerup','up'],['pointercancel','cancel']]){
     listen(canvas,event,e=>{
+      if(virtualCanvasEdge(e))return;
       if(!culture?.active||!e.isPrimary||renderer.xr.isPresenting||!canUseRoute())return;
       // Cancel before reprojecting a captured native input or accepting a
       // release. A changed view must not deepen Manual Z or turn a knob.
@@ -944,6 +1033,7 @@ export default function initPalaceVR(root) {
   },{capture:true});
   // Zoom around the operator's focus without moving the headset or a held part.
   listen(canvas,'wheel',e=>{
+    if(virtualQA&&virtualQA.phase!=='setup'){e.preventDefault();e.stopImmediatePropagation();return;}
     if(!culture?.pilotActive||culture.mapOpen||renderer.xr.isPresenting||!canUseRoute())return;
     e.preventDefault();e.stopImmediatePropagation();
     if(e.deltaY)nativeDesktopView.interrupt();
@@ -977,13 +1067,14 @@ export default function initPalaceVR(root) {
       try { canvas.requestPointerLock()?.catch?.(()=>{}); } catch {}
     }
   });
-  listen(window,'keydown', e=>{if(referenceQA?.fixture){e.preventDefault();e.stopImmediatePropagation();return;}if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
+  listen(window,'keydown', e=>{if(virtualArm(e))return;if(virtualQA&&['armed','active','closed','fresh-down'].includes(virtualQA.phase)){if(e.code==='Escape'&&e.isTrusted)virtualRetire('explicit-cancel');e.preventDefault();e.stopImmediatePropagation();return;}if(referenceQA?.fixture){e.preventDefault();e.stopImmediatePropagation();return;}if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
   listen(canvas,'keydown',e => {
     if(referencePanel.key(e.code)){e.preventDefault();return;}
     if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
   });
   listen(window,'keyup',e=>heldKeys.delete(e.code));
   function resetInput(event){
+    if(virtualQA&&['armed','active','closed','fresh-down'].includes(virtualQA.phase))virtualRetire('ordinary-external-input-interruption');
     if(renderer.xr.isPresenting)nativeXR?.cancelAll('XR input reset.');
     // A released contact's same desktop owner may move focus into the
     // visible route controls to align pad two. Actual held inputs, unrelated
@@ -1848,7 +1939,14 @@ export default function initPalaceVR(root) {
         // Cancel before tracking the old screen ray or progressive contact.
         if(!renderer.xr.isPresenting)nativeDesktopView.validate();
         const visibleReferenceQA=referenceQAVisibility();
-        culture.update(elapsed,visibleReferenceQA||canUseRoute(),controllers);
+        const visibleVirtualQA=virtualVisible();
+        if(virtualQA&&['armed','active','closed','fresh-down'].includes(virtualQA.phase)&&(!virtualOuterClear()||performance.now()>virtualQA.deadline||virtualQA.phase==='active'&&!visibleVirtualQA))virtualRetire('actual-route-or-pane-unavailable');
+        culture.update(elapsed,visibleReferenceQA||visibleVirtualQA&&virtualQA?.phase==='active'||canUseRoute(),controllers);
+        if(virtualQA?.phase==='active'){
+          virtualQA.observation=virtualQA.view.observe();
+          if(!culture.referenceOpen||!referencePanel.isOpen||(!virtualQA.observation.valid&&virtualQA.observation.reason!=='virtual-content-pending'))virtualRetire('actual-modal-or-source-retired');
+        }
+        if(virtualQA)virtualPublish();
         if(referenceQA?.fixture){
           if(!visibleReferenceQA||!culture.referenceOpen){referenceQAEnd(performance.now()>referenceQA.deadline?'bounded-presentation-window-expired':'actual-route-or-presentation-unavailable');}
           else{
@@ -1885,7 +1983,14 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if(!palaceGraphicsAvailable())return;
     if (benchmark) renderer.info.reset();
-    if(referenceQA?.fixture&&referenceQA.observation?.valid===true&&referenceQA.draws.length<6){
+    if(virtualQA?.phase==='active'&&virtualQA.observation?.valid===true&&virtualQA.draws.length<6){
+      const r=virtualQA,v=r.view,armed=v.armDraw(renderer,camera,++r.frame);
+      if(!armed){virtualRetire('actual-virtual-draw-admission-refused');renderPalace();}
+      else{
+        let observed;try{renderPalace();}finally{observed=armed.finish();}
+        if(r.view===v){if(!observed||!observePalaceGraphics()||renderer.getContext()!==r.gl)virtualRetire('actual-virtual-draw-unavailable');else{r.draws.push(observed);virtualPublish();}}
+      }
+    }else if(referenceQA?.fixture&&referenceQA.observation?.valid===true&&referenceQA.draws.length<6){
       const r=referenceQA,f=r.fixture,armed=f.armDraw(renderer,camera,++r.frame);
       if(!armed){referenceQAEnd('actual-draw-admission-refused');renderPalace();}
       else{
@@ -2236,6 +2341,7 @@ export default function initPalaceVR(root) {
     research?.dispose();validation?.dispose();hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
     culture?.dispose();workingDetail?.dispose();equipmentLOD?.dispose();
     if(referenceQA){referenceQA.fixture=null;delete root.wedgeReferenceFixtureQA;delete root.dataset.wedgeReferenceAudit;}
+    if(virtualQA){virtualQA.view=null;virtualQA.owner=null;virtualQA.epoch=null;virtualQA.badge?.remove();virtualQA.badge=null;delete root.dataset.wedgeVirtualReferenceAudit;}
     targets.dispose();
     benchReflections?.dispose();
     furniture?.dispose();
@@ -2276,6 +2382,7 @@ export default function initPalaceVR(root) {
       return;
     }
     if(referenceQA?.fixture)referenceQAEnd('actual-graphics-interruption');
+    if(virtualQA)virtualRetire('actual-graphics-interruption');
     referencePanel.close();loadingScreen.hidden=false;syncButtons();
     // Persistent recovery notice: subsequent asynchronous load/route status
     // cannot erase it, and this document never resumes an interrupted rig.
@@ -2295,6 +2402,7 @@ export default function initPalaceVR(root) {
     })});
     referenceQAPublish();
   }
+  if(virtualQA)virtualPublish();
   load();
   return dispose;
 }

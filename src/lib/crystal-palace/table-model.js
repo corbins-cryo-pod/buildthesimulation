@@ -17,9 +17,14 @@ function turned(profile) {
   return new LatheGeometry(profile.map(([r,h])=>new Vector2(r,h)),24);
 }
 
+// Actual constructor-owned known furniture motion receipt. It is not a
+// geometry, immutable raw-buffer, collision or visible-scene certificate.
+const referenceFurniture=new WeakMap();
+export function observeTableReferenceEpoch(group){return referenceFurniture.get(group)?.receipt??null;}
 export function createTableModel(layout) {
   const group=new Group();
   group.name='Crystal Palace | fitted steel worktables';
+  const referenceState={receipt:Object.freeze({kind:'known-table-source-epoch'})};referenceFurniture.set(group,referenceState);
   const controls=[],occluders=[],heads=[],batches=new Map(),moving=[],staticTops=[],plaques=[];
   const finishes=createPalaceFinishes();
   const steel=paint('Directional satin stainless',0xd4d9d8,.87,.29);
@@ -306,6 +311,7 @@ export function createTableModel(layout) {
   const lampPositions=heads.map((head,i)=>({id:'bench-lamp-'+i,x:0,y:0,z:0,dx:0,dy:-1,dz:0,power:3.4,range:2.8,angle:.93,penumbra:.64}));
   const origin=new Vector3(),direction=new Vector3();
   function updateLights(){
+    let changed=false;
     for(const driver of moving){
       const {object,last,items}=driver;
       object.updateWorldMatrix(false,false);
@@ -314,10 +320,10 @@ export function createTableModel(layout) {
       for(const {batch,index,local} of items){
         batch.mesh.setMatrixAt(index,matrix.multiplyMatrices(last,local));
         batch.mesh.instanceMatrix.addUpdateRange(index*16,16);
-        batch.mesh.instanceMatrix.needsUpdate=true;
+        batch.mesh.instanceMatrix.needsUpdate=true;changed=true;
       }
     }
-
+    if(changed)referenceState.receipt=Object.freeze({kind:'known-table-source-epoch'});
   }
   function lampSources(){
     for(let i=0;i<heads.length;i++){
@@ -331,6 +337,7 @@ export function createTableModel(layout) {
   }
   function setLampLevel(value){glass.emissiveIntensity=1.9*Math.max(0,Math.min(1,value));}
   function dispose(){
+    referenceFurniture.delete(group);
     group.removeFromParent();
     finishes.dispose();
     for(const batch of batches.values())batch.mesh.dispose();

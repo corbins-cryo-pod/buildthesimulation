@@ -865,6 +865,19 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
          pilot?.referenceInputAllowed?.(epoch)===false)return null;
       return pilot.beginReferenceModal(expectedToken,scene,benchRoot,epoch);
     },
+    // Private installed route source is taken from the actual pilot owner;
+    // no caller-provided equivalent plan or live reader/input wiring.
+    beginVirtualReferenceModal(expectedToken,benchRoot,outerOverlay,epoch){
+      if(!observeReferenceParked(expectedToken,outerOverlay).valid||!installedSelected()||stale||pilot?.referenceInputAllowed?.(epoch)===false)return null;
+      return pilot.beginVirtualReferenceModal(expectedToken,scene,benchRoot,epoch);
+    },
+    cancelVirtualReferenceDesktopPair(){pilot?.cancelVirtualReferenceDesktopPair?.();},
+    virtualReferenceDesktopEdge(expectedToken,benchRoot,camera,event,phase,panel,outerOverlay,epoch,lightingOwner){
+      if(!observeReferenceParked(expectedToken,outerOverlay).valid||!installedSelected()||stale||pilot?.referenceInputAllowed?.(epoch)===false){pilot?.cancelVirtualReferenceDesktopPair?.();return null;}
+      return pilot.virtualReferenceDesktopEdge(expectedToken,scene,benchRoot,canvas,camera,event,phase,panel,epoch,lightingOwner);
+    },
+    observeVirtualReferenceModal:(expectedToken,modalToken)=>pilot?.observeVirtualReferenceModal?.(expectedToken,modalToken)??null,
+    endVirtualReferenceModal:(expectedToken,modalToken)=>pilot?.endVirtualReferenceModal?.(expectedToken,modalToken)??null,
     beginReferencePresentationFixture(benchRoot,outerOverlay,presenter){
       if(!referenceParkedContext(outerOverlay)||!installedSelected()||stale||
          pilot?.referenceInputAllowed?.(undefined)===false)return null;
@@ -875,6 +888,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     get referenceOpen(){return !!pilot?.referenceOpen;},
     nativeXREligible:()=>!displays.open&&!!pilot?.nativeXREligible?.(),
     nativeXRClaim:()=>pilot?.nativeXRClaim?.()??null,
+    virtualReferenceFreshPower(expectedOwner,ray,epoch){
+      return referenceParkedContext(false)&&installedSelected()&&!stale&&pilot?.virtualReferenceFreshPower?.(expectedOwner,ray,epoch)===true;
+    },
     nativeXRPlacementClaim:()=>!displays.open?(pilot?.nativeXRPlacementClaim?.()??null):null,
     nativeXRTarget:(controller,ray)=>!displays.open?pilot?.nativeXRTarget?.(controller,ray):null,
     nativeXRPress:(owner,controller,ray,admitted,allowPlacement)=>!displays.open&&!!pilot?.nativeXRPress?.(owner,controller,ray,admitted,allowPlacement),

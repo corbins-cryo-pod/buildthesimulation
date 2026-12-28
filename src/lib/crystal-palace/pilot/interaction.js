@@ -821,6 +821,18 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
       if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid)return null;
       return nativeWedge.beginReferenceModal(expectedToken,{T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan},epoch);
     },
+    // Dormant source-specific virtual-reader semantics fixture only.
+    beginVirtualReferenceModal(expectedToken,scene,benchRoot,epoch){
+      if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid)return null;
+      return nativeWedge.beginVirtualReferenceModal(expectedToken,{T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan},epoch);
+    },
+    cancelVirtualReferenceDesktopPair(){nativeWedge?.cancelVirtualReferenceDesktopPair();},
+    virtualReferenceDesktopEdge(expectedToken,scene,benchRoot,canvas,camera,event,phase,panel,epoch,lightingOwner){
+      if(!referenceAllowed(epoch)||!observeReferenceParked(expectedToken).valid){nativeWedge?.cancelVirtualReferenceDesktopPair();return null;}
+      return nativeWedge.virtualReferenceDesktopEdge(expectedToken,{T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan,knownRoots:nativeOccluders(),lightingOwner,canvas,camera,event,phase,panel},epoch);
+    },
+    observeVirtualReferenceModal:(expectedToken,modalToken)=>nativeActive()?nativeWedge.observeVirtualReferenceModal(expectedToken,modalToken):null,
+    endVirtualReferenceModal:(expectedToken,modalToken)=>nativeActive()?nativeWedge.endVirtualReferenceModal(expectedToken,modalToken):null,
     beginReferencePresentationFixture(scene,benchRoot,presenter){
       if(!referenceAllowed(undefined)||!referenceParkedContext())return null;
       return nativeWedge.beginReferencePresentationFixture({T,scene,bench:benchRoot,routeCard:card.mesh,registeredPlan:plan},presenter);
@@ -832,6 +844,12 @@ export function createWorkbench({root,nav,ambience,cover,view,command,tell,point
     get referenceOpen(){return referenceOpen();},
     nativeXREligible(){return referenceAllowed()&&nativeActive()&&active&&station==='08-02'&&!resetGate.pending&&!plan.pilotBlocked.has('08-02')&&nativeWedge.xrClaim(true)!==null;},
     nativeXRClaim(){return referenceAllowed()&&nativeActive()?nativeWedge.xrClaim():null;},
+    // Explicit desktop evidence-only fresh physical rocker admission.
+    virtualReferenceFreshPower(expectedOwner,ray,epoch){
+      if(!referenceAllowed(epoch)||!nativeActive()||nativeWedge.xrClaim(true,epoch)!==expectedOwner)return false;
+      const h=pick('mouse',ray,false,epoch);
+      return h?.kind==='native-control'&&h.action?.type==='power'&&nativeWedge.xrClaim(true,epoch)===expectedOwner;
+    },
     nativeXRPlacementClaim,
     nativeXRTarget(controller,ray){
       if(!referenceAllowed())return null;

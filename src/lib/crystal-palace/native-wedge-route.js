@@ -1,9 +1,14 @@
 // Scene-owned coordinator for one 08-02 station. The workbench owns the
 // Phase III carrier; this coordinator owns only the instrument session.
-import {Box3,Raycaster,Vector3} from 'three';
-import {measureNativeReferenceAnchor} from './native-reference-geometry.js';
-import {inertReferenceFixturePresenter} from './palace-inroom-reference.js';
-import {isNativeWedgeMount} from './assembly/wedge-native-layout.js';
+import {Box3,Matrix4,Raycaster,Vector3} from 'three';
+import {measureNativeReferenceAnchor,hasNativeReferenceSceneMembership,observeNativeReferenceBenchSegment} from './native-reference-geometry.js';
+import {inertReferenceFixturePresenter,virtualReferenceFixturePresenter} from './palace-inroom-reference.js';
+import {isNativeWedgeMount,observedNativeWedgeRegisteredRows} from './assembly/wedge-native-layout.js';
+import {observeTableReferenceEpoch} from './table-model.js';
+import {sampleReferenceDesktopPointer,sameReferenceDesktopPair} from './native-reference-desktop.js';
+const virtualPresentationGrants=new WeakMap();
+// Exact source-owned fixture grant; an arbitrary lookalike cannot open a pane.
+export function readVirtualReferencePresentationGrant(grant,scene){const r=virtualPresentationGrants.get(grant);return r?.scene===scene?r:null;}
 const ID='08-02';
 const denied=reason=>({ok:false,message:reason});
 const fmt=mode=>mode==='coupon'?'independent inert coupon':'actual carrier · dry compatibility';
@@ -28,7 +33,7 @@ const sameSafeMount=(a,b)=>isNativeWedgeMount(a)&&isNativeWedgeMount(b)&&
   (a===b||JSON.stringify(a)===JSON.stringify(b));
 export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksInstrument}){
   let current=null,token=null,handle=null,mode=null,context=null,operating=false,suspended=false,seq=0,notice='';
-  let reference=null,referenceEpoch,retiredForeignReference=false;
+  let reference=null,referenceEpoch,retiredForeignReference=false,pendingVirtualPointer=null;
   const referenceInputAllowed=epoch=>reference===null&&(referenceEpoch===undefined?epoch===undefined:typeof referenceEpoch==='symbol'&&epoch===referenceEpoch);
   let selectionKey='',choice={pad:-1,terminal:-1};
   const say=message=>{notice=message;announce(message);};
@@ -39,7 +44,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {...choice,held:context?.held?.()??[]};
   }
   function clearMount(){
-    const old=token;reference=null;referenceEpoch=undefined;token=null;handle=null;operating=false;seq++;
+    const old=token;reference=null;referenceEpoch=undefined;pendingVirtualPointer=null;token=null;handle=null;operating=false;seq++;
     if(old!==null)getDetail()?.releaseNative(ID,old);
   }
   function invalidateInstalledPlacement(){
@@ -76,6 +81,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function configure(mount,source){
     if(!preflightReferenceOwner())return;
     if(retiredForeignReference){retiredForeignReference=false;suspended=false;}
+    if(reference?.virtual===true&&current!==mount){externalReferenceDeactivate();if(reference!==null)return;}
     if(sameSafeMount(current,mount)&&(token!==null||suspended)){
       // Retain the same scene owner (including a pending lease request).
       // The live workpiece callbacks must still follow the current plan.
@@ -89,6 +95,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     void open(carrierSeated()?'phase-dry':'coupon');
   }
   function setOperational(value){
+    if(!value)pendingVirtualPointer=null;
     if(!preflightReferenceOwner())return;
     if(!value&&reference!==null)externalReferenceDeactivate();
     if(!preflightReferenceOwner())return;
@@ -237,6 +244,99 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     reference=Object.freeze({modal:modal.token,handle:h,owner:c,placement:p,plan,epoch,seq});
     return Object.freeze({token:modal.token,inputAuthority:false,operationQualified:false});
   }
+  const virtualResult=(valid,reason)=>Object.freeze({kind:'08-02-virtual-source-reference',valid,reason,
+    nonphysical:true,clearanceCurrent:false,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+  function tableVirtualScope(scene,bench,registeredPlan,placement){
+    try{
+      const own=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!Object.hasOwn(d,'value'))throw Error('unsupported');return d.value;};
+      const epoch=observeTableReferenceEpoch(bench);
+      if(!epoch||!hasNativeReferenceSceneMembership(scene,bench,{direct:true})||own(bench,'visible')!==true||own(scene,'visible')!==true||
+         !observedNativeWedgeRegisteredRows(registeredPlan,placement))return null;
+      const matrix=n=>{const m=own(n,'matrixAutoUpdate')===true?new Matrix4().compose(own(n,'position'),own(n,'quaternion'),own(n,'scale')):own(n,'matrix');return m.elements.every(Number.isFinite)?m:null;};
+      const a=matrix(scene),b=matrix(bench);if(!a||!b||observeTableReferenceEpoch(bench)!==epoch||!hasNativeReferenceSceneMembership(scene,bench,{direct:true}))return null;
+      return Object.freeze({epoch,scene,bench,registeredPlan,matrix:Object.freeze(a.clone().multiply(b).toArray())});
+    }catch{return null;}
+  }
+  function virtualScopeCurrent(r){
+    const q=tableVirtualScope(r.scope.scene,r.scope.bench,r.scope.registeredPlan,r.placement);
+    return !!q&&q.epoch===r.scope.epoch&&q.matrix.every((v,i)=>v===r.scope.matrix[i]);
+  }
+  // Separate local semantics only. No live reader or general UI caller.
+  // A current nominal plan is checked at admission, then discarded as
+  // clearance evidence; this type is nonphysical and claims no visibility.
+  // Actual source-owned desktop fixture. No live Palace dispatcher uses
+  // this. A miss does not become a generic device or machine action.
+  function cancelVirtualReferenceDesktopPair(){pendingVirtualPointer=null;}
+  function virtualReferenceDesktopEdge(expectedToken,{T,scene,bench,routeCard,registeredPlan,knownRoots=[],lightingOwner,canvas,camera,event,phase,panel}={},epoch){
+    const h=handle,c=token,p=current,previous=pendingVirtualPointer;pendingVirtualPointer=null;
+    let abortPresentation=null;
+    try{
+    if(!referenceInputAllowed(epoch)||typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||mode!=='coupon'||!h||h.owner!==c||
+       p?.placementMode!=='installed-owner'||!observeReferenceParked(c).valid)return null;
+    const sample=sampleReferenceDesktopPointer({T,canvas,camera,event,phase}),scope=tableVirtualScope(scene,bench,registeredPlan,p),present=virtualReferenceFixturePresenter(panel,scene);
+    if(!sample||!scope||!present||!Array.isArray(knownRoots))return null;
+    const roots=[routeCard,...knownRoots];
+    const hit=h.observeVirtualReferenceNameplate(c,{scene,roots,origin:sample.origin,direction:sample.direction,layerMask:sample.layerMask,lightingOwner},epoch);
+    if(!hit||!observeNativeReferenceBenchSegment({T,scene,bench,origin:sample.origin,point:hit.pointWorldM}).ok)return null;
+    const ray=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,hit.distanceM);ray.layers.mask=sample.layerMask;
+    if(blocked?.(ray.ray.origin,ray.ray.direction,hit.distanceM)||blocksInstrument?.(ray,ID)||getDetail()?.pick(ray,ID)?.distance<hit.distanceM)return null;
+    if(handle!==h||token!==c||current!==p||h.owner!==c||!virtualScopeCurrent({scope,placement:p})||!observeReferenceParked(c).valid)return null;
+    const result=Object.freeze({kind:'08-02-virtual-reference-source-edge',phase,faceIndex:hit.faceIndex,pointWorldM:hit.pointWorldM,
+      completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+    if(phase==='pointerdown'){
+      pendingVirtualPointer={sample,hit,h,c,p,scope,epoch,seq,roots,canvas,camera,panel};return result;
+    }
+    if(!previous||previous.h!==h||previous.c!==c||previous.p!==p||previous.epoch!==epoch||previous.seq!==seq||previous.scope.epoch!==scope.epoch||
+       previous.scope.scene!==scope.scene||previous.scope.bench!==scope.bench||previous.scope.registeredPlan!==scope.registeredPlan||previous.scope.matrix.some((v,i)=>v!==scope.matrix[i])||previous.panel!==panel||
+       previous.roots.length!==roots.length||previous.roots.some((r,i)=>r!==roots[i])||!sameReferenceDesktopPair(previous.sample,sample)||
+       previous.hit.faceIndex!==hit.faceIndex||previous.hit.pointWorldM.some((v,i)=>Math.abs(v-hit.pointWorldM[i])>1e-9))return null;
+    // Still a scoped, nonauthorizing nameplate observation. The following
+    // dormant fixture is distinct from all live machine controls.
+    const modal=beginVirtualReferenceModal(c,{T,scene,bench,routeCard,registeredPlan},epoch),r=reference;
+    if(!modal||!referenceCurrent(r)||r.modal!==modal.token)return null;
+    const grant=Object.freeze({});
+    const currentGrant=()=>referenceCurrent(r)&&observeVirtualReferenceModal(c,r.modal).valid;
+    const finish=()=>referenceCurrent(r)?endVirtualReferenceModal(c,r.modal):null;
+    const invalidate=()=>{if(!referenceCurrent(r))return false;h.retireVirtualReferenceModal(c,r.modal);return !!finish();};
+    abortPresentation=invalidate;
+    const knownScope=roots.map(node=>({node,visible:node.visible,parent:node.parent}));
+    const blockedClose=(sample,point)=>{
+      try{
+      if(!currentGrant()||knownScope.some(a=>a.node.visible!==a.visible||a.node.parent!==a.parent||!hasNativeReferenceSceneMembership(scene,a.node))||!observeNativeReferenceBenchSegment({T,scene,bench,origin:sample.origin,point}).ok)return true;
+      const length=new Vector3().fromArray(sample.origin).distanceTo(new Vector3().fromArray(point));
+      const rr=new Raycaster(new Vector3().fromArray(sample.origin),new Vector3().fromArray(sample.direction),.035,length);rr.layers.mask=sample.layerMask;
+      if(blocked?.(rr.ray.origin,rr.ray.direction,length)||blocksInstrument?.(rr,ID)||getDetail()?.pick(rr)?.distance<length)return true;
+      const visible=o=>{for(let n=o;n;n=n.parent)if(n.visible===false)return false;return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.visible!==false);};
+      return rr.intersectObjects([h.group,...roots],true).some(x=>x.distance<length&&visible(x.object))||!currentGrant();
+      }catch{return true;}
+    };
+    virtualPresentationGrants.set(grant,Object.freeze({T,scene,canvas,camera,matrix:r.initialMatrix,current:currentGrant,finish,invalidate,blockedClose}));
+    const view=present(grant);if(!view){invalidate();return null;}
+    abortPresentation=null;return Object.freeze({...result,modalToken:modal.token,presentation:view});
+    }catch{if(abortPresentation)abortPresentation();return null;}
+  }
+  function beginVirtualReferenceModal(expectedToken,{T,scene,bench,routeCard,registeredPlan}={},epoch){
+    const h=handle,c=token,p=current;
+    if(!referenceInputAllowed(epoch)||typeof expectedToken!=='symbol'||expectedToken!==c||!operating||suspended||mode!=='coupon'||
+       !h||h.owner!==c||p?.placementMode!=='installed-owner'||!observeReferenceParked(c).valid)return null;
+    const scope=tableVirtualScope(scene,bench,registeredPlan,p);if(!scope)return null;
+    const plan=measureNativeReferenceAnchor({T,scene,placement:p,donor:h.group,bench,routeCard,registeredPlan});
+    if(!plan.ok||handle!==h||token!==c||current!==p||!operating||suspended||!virtualScopeCurrent({scope,placement:p}))return null;
+    const modal=h.beginVirtualReferenceModal(c,plan,epoch);if(!modal)return null;
+    reference=Object.freeze({virtual:true,modal:modal.token,handle:h,owner:c,placement:p,scope,epoch,seq,initialMatrix:Object.freeze(plan.worldMatrix.slice())});
+    if(!virtualScopeCurrent(reference))h.retireVirtualReferenceModal(c,modal.token);
+    return Object.freeze({token:modal.token,kind:'08-02-virtual-source-reference',nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false});
+  }
+  function observeVirtualReferenceModal(expectedToken,modalToken){
+    const r=reference;
+    if(!referenceCurrent(r)||r.virtual!==true||r.owner!==expectedToken||r.modal!==modalToken||!operating||suspended)
+      return virtualResult(false,'virtual-reference-route-unavailable');
+    if(!virtualScopeCurrent(r)){r.handle.retireVirtualReferenceModal(r.owner,r.modal);return virtualResult(false,'known-furniture-or-layout-change');}
+    const result=r.handle.observeVirtualReferenceModal(r.owner,r.modal);
+    if(!referenceCurrent(r))return virtualResult(false,'virtual-reference-route-unavailable');
+    if(!virtualScopeCurrent(r)){r.handle.retireVirtualReferenceModal(r.owner,r.modal);return virtualResult(false,'known-furniture-or-layout-change');}
+    return result;
+  }
   // Inert QA-only presenter bridge. The existing modal admission owns the
   // exact plan/owner; this closure never exposes a claim, plan, epoch or
   // operation method to its outer caller.
@@ -301,7 +401,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   const referenceCurrent=r=>referenceScope(r)&&handle.owner===token;
   function observeReferenceModal(expectedToken,modalToken){
     const r=reference;
-    if(!referenceCurrent(r)||r.owner!==expectedToken||r.modal!==modalToken||!operating||suspended)
+    if(!referenceCurrent(r)||r.virtual===true||r.owner!==expectedToken||r.modal!==modalToken||!operating||suspended)
       return Object.freeze({valid:false,reason:'reference-route-unavailable',inputAuthority:false,operationQualified:false});
     return r.handle.observeReferenceModal(r.owner,r.modal);
   }
@@ -335,17 +435,25 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   function referenceFrameSafety(){
     const r=reference;
     if(!referenceCurrent(r)){retireLostReferenceOwner(r);return false;}
-    const result=r.handle.referenceModalSafety(r.owner,r.modal);
+    const result=r.virtual===true?r.handle.virtualReferenceModalSafety(r.owner,r.modal):r.handle.referenceModalSafety(r.owner,r.modal);
     if(retireLostReferenceOwner(r))return false;
+    if(r.virtual===true&&referenceCurrent(r)&&!virtualScopeCurrent(r)){r.handle.retireVirtualReferenceModal(r.owner,r.modal);return false;}
     return referenceCurrent(r)&&result.valid===true;
   }
   function endReferenceModal(expectedToken,modalToken){
     const r=reference;
-    if(!referenceCurrent(r)||r.owner!==expectedToken||r.modal!==modalToken)return null;
+    if(!referenceCurrent(r)||r.virtual===true||r.owner!==expectedToken||r.modal!==modalToken)return null;
     const closed=r.handle.endReferenceModal(r.owner,r.modal);
     if(!closed||!referenceCurrent(r))return null;
     reference=null;referenceEpoch=closed.epoch??null;
     return Object.freeze({epoch:closed.epoch,readonly:closed.readonly===true,inputAuthority:false,operationQualified:false});
+  }
+  function endVirtualReferenceModal(expectedToken,modalToken){
+    const r=reference;if(!referenceCurrent(r)||r.virtual!==true||r.owner!==expectedToken||r.modal!==modalToken)return null;
+    if(!virtualScopeCurrent(r))r.handle.retireVirtualReferenceModal(r.owner,r.modal);
+    const closed=r.handle.endVirtualReferenceModal(r.owner,r.modal);if(!closed||!referenceCurrent(r))return null;
+    reference=null;referenceEpoch=closed.epoch??null;
+    return Object.freeze({epoch:closed.epoch,readonly:closed.readonly===true,revisitRequired:closed.revisitRequired===true,inputAuthority:false,operationQualified:false});
   }
   function externalReferenceDeactivate(){
     if(!preflightReferenceOwner())return;
@@ -353,7 +461,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     // Genuine external overlay/deactivation only, not normal modal open/close.
     // No input receipt leaves this path. A failed close stays blocked until
     // original owner invalidation/route release.
-    const closed=r.handle.endReferenceModal(r.owner,r.modal);
+    const closed=r.virtual===true?r.handle.endVirtualReferenceModal(r.owner,r.modal):r.handle.endReferenceModal(r.owner,r.modal);
     if(closed&&referenceCurrent(r)){reference=null;referenceEpoch=null;}
   }
   function occupied(key){return !!handle&&(handle.holding===key||handle.cycleOwner===key);}
@@ -580,7 +688,7 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     return {controls:result,dragTargets,opticalDragTargets,worldRays,sourceTagView:sourceTagView(camera,eye,occluders),
       custody:report(),pose,ready:!!handle.anchor.visible};
   }
-  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,observeValidity,observeReferenceParked,beginReferenceModal,beginReferencePresentationFixture,observeReferenceModal,endReferenceModal,referenceFrameSafety,referenceInputAllowed,externalReferenceDeactivate,protectsForeignReferenceOwner,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
+  return {configure,leave,invalidateInstalledPlacement,setOperational,refresh,suspendNavigation,resumeNavigation,canSeatCarrier,canLiftCarrier,switchMode,pick,press,move,release,cancel,cancelUntracked,xrClaim,observeValidity,observeReferenceParked,beginReferenceModal,beginReferencePresentationFixture,observeReferenceModal,endReferenceModal,beginVirtualReferenceModal,virtualReferenceDesktopEdge,cancelVirtualReferenceDesktopPair,observeVirtualReferenceModal,endVirtualReferenceModal,referenceFrameSafety,referenceInputAllowed,externalReferenceDeactivate,protectsForeignReferenceOwner,occupied,inputHeld,setupFocusSource,preserveSetupFocus,occludes,panel,report,exportFile,projected,
     get referenceOpen(){return reference!==null;},get active(){return !!current;},get suspended(){return suspended;},get ready(){return !!handle&&handle.owner===token;},get holding(){return handle?.holding!==null&&handle?.holding!==undefined;},
     get mode(){return mode;},get notice(){return handle?.notice??notice;}};
 }
