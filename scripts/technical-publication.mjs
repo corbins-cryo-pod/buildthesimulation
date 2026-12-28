@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {readFile, rename, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import postcss from 'postcss';
+import {correctArchive08ReferenceLinks} from './equipment-08-02-archive-publication.mjs';
 
 const Mark = 'data-bts-technical';
 const paletteLink = '/styles/technical-publication.css';
@@ -156,7 +157,8 @@ export async function brandTechnicalPublication(root, out){
     // The pinned evidence is checked before the presentation layer is added.
     if(job.sha&&checksum(b)!==job.sha)throw new Error(`Technical source drift: ${job.path}`);
     const original=b.toString('utf8');
-    const dressed=job.path.endsWith('.css')?restyleCSS(original,{file:job.path}):restyleHTML(original,job.kind,theme,job.path);
+    const corrected=correctArchive08ReferenceLinks(original,job);
+    const dressed=job.path.endsWith('.css')?restyleCSS(corrected,{file:job.path}):restyleHTML(corrected,job.kind,theme,job.path);
     if(dressed!==original)await atomic(file,dressed);
     verify['/'+job.path]=checksum(dressed);
   }
