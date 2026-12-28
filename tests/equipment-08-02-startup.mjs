@@ -70,6 +70,16 @@ test('actual app initialization catch retires editor on source 503, preserves ac
   set('__startupSourceGate',assetGate);set('window',globalThis);set('addEventListener',()=>{});set('getComputedStyle',()=>({getPropertyValue:()=>''}));set('Option',class{constructor(t,v){this.text=t;this.value=v}});set('localStorage',storage);
   URL.createObjectURL=blob=>{exported=blob;return 'blob:test-startup';};URL.revokeObjectURL=()=>{};
   await import(app);
+  // The source-design comparison stays readable and cannot change the
+  // canonical workpiece or bank even before the checked model has arrived.
+  assert.match(node('compat-result').textContent,/author connector channel 64.*cannot fit/);
+  assert.match(node('compat-board').textContent,/PCB-L01.*203\.2 × 50\.8 µm.*connector row 32/);
+  node('compat-channel').value='64';node('compat-channel').onchange();
+  node('compat-face').value='bottom';node('compat-face').onchange();
+  assert.match(node('compat-result').textContent,/author connector channel 64.*Intan acquisition channel 32 \(zero-based\)/);
+  assert.match(node('compat-board').textContent,/PCB-R01.*measured continuity remain unverified/);
+  assert.match(node('compat-round').textContent,/344\.753 µm planar span.*3\.547 µm.*101\.6 µm.*Round stock is not enabled/);
+  assert.equal(storage.getItem(STORAGE_KEY),raw);assert.equal(storage.length,1);
   // The actual source request is still held. Unseated canonical custody
   // would permit a normal-ready handoff, so refusal here specifically
   // exercises the new initialization gate.

@@ -12,6 +12,7 @@ on:
       - 'scripts/equipment-models/08-02/**'
       - 'tests/equipment-08-02-*.mjs'
       - 'tests/fixtures/equipment-08-02-*.json'
+      - 'docs/equipment-development/08-02-source/**'
       - '.github/workflows/equipment-08-02-browser.yml'
   push:
     branches: [main, equipment/rebuild-08-02-reference]
@@ -26,6 +27,7 @@ on:
       - 'scripts/equipment-models/08-02/**'
       - 'tests/equipment-08-02-*.mjs'
       - 'tests/fixtures/equipment-08-02-*.json'
+      - 'docs/equipment-development/08-02-source/**'
       - '.github/workflows/equipment-08-02-browser.yml'
   workflow_dispatch:
 permissions:
@@ -48,8 +50,10 @@ jobs:
           python-version: '3.12'
       - name: Install project dependencies
         run: npm ci
+      - name: Regenerate exact pinned 64D PCB design evidence without writes
+        run: python scripts/equipment-models/08-02/extract-64d-pcb.py --check
       - name: Test exact 08-02 geometry and workpiece replay
-        run: node --test tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-program.mjs tests/equipment-08-02-program-session.mjs tests/equipment-08-02-keypad-shape.mjs tests/equipment-08-02-lcd-glyph.mjs tests/equipment-08-02-identity-front.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-startup.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
+        run: node --test tests/equipment-08-02-64d-source.mjs tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-program.mjs tests/equipment-08-02-program-session.mjs tests/equipment-08-02-keypad-shape.mjs tests/equipment-08-02-lcd-glyph.mjs tests/equipment-08-02-identity-front.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-startup.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
       - name: Build production routes
         run: npm run build --ignore-scripts
       - name: Prepare Playwright and runner browser

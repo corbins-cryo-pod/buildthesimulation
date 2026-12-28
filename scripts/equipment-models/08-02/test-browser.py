@@ -133,8 +133,27 @@ with sync_playwright() as w:
   show_view(page,'threeQuarter');click(page,'practice-panel');ready(page);assert page.evaluate('wedgeAudit().scene.boardVisible')
   page.screenshot(path=OUT/'practice-panel.png');click(page,'practice-panel');assert not page.evaluate('wedgeAudit().scene.boardVisible')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
+  state_witness='()=>{const a=wedgeAudit();return {revision:a.revision,events:a.events,accepted:a.accepted,phase:a.phase,sample:a.sampleId,raw:localStorage.getItem("bts.instrument.08-02.session.v2")}}'
+  before_dry=page.evaluate(state_witness)
+  assert 'author connector channel 64' in page.locator('#compat-result').inner_text()
+  assert 'PCB-L01' in page.locator('#compat-board').inner_text()
+  assert 'source D17 copper landing 203.2 × 50.8 µm (fully exposed)' in page.locator('#compat-board').inner_text()
+  assert 'nominal registered via drill' in page.locator('#compat-board').inner_text()
+  assert 'D11/D12 land coordinates match both faces, not the entire trace polygons' in page.locator('#compat-board').inner_text()
+  assert 'connector row 32' in page.locator('#compat-board').inner_text()
   page.locator('#compat-channel').select_option('64');page.locator('#compat-face').select_option('bottom')
   assert 'cannot fit' in page.locator('#compat-result').inner_text()
+  assert 'author connector channel 64' in page.locator('#compat-result').inner_text()
+  assert 'Intan acquisition channel 32 (zero-based)' in page.locator('#compat-result').inner_text()
+  assert 'PCB-R01' in page.locator('#compat-board').inner_text()
+  assert 'measured continuity remain unverified' in page.locator('#compat-board').inner_text()
+  click(page,'compat-round-toggle')
+  r=page.locator('#compat-round').inner_text()
+  assert '344.753 µm planar span' in r and '3.547 µm' in r and '101.6 µm' in r and 'Round stock is not enabled' in r
+  page.locator('#compat-fit').screenshot(path=OUT/'64d-source-dry-comparison.png')
+  click(page,'compat-round-toggle')
+  assert page.evaluate(state_witness)==before_dry
+  checks.append('Exact nominal 64D dry source landing/trace and separate author connector/acquisition mapping in the actual read-only page; ribbon refusal and unknown mounted heights retained, inert round-tool comparator cannot change workpiece or durable journal')
   # The independently latched physical Tool Lifter works even unpowered.
   initial_lifter=page.evaluate('wedgeAudit().scene.lifterQuaternion')
   show_view(page,'lifter');physical_click(page,'toolLifter')
@@ -783,4 +802,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png','startup-source-failure.png','startup-late-failure.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','64d-source-dry-comparison.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png','startup-source-failure.png','startup-late-failure.png']]},indent=2))
