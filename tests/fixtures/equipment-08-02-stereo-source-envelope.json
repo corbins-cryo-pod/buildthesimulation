@@ -1,0 +1,1421 @@
+{
+  "schema": "bts.ks4523d.station.v1",
+  "activeRun": {
+    "schema": "bts.ks4523d-session.v2",
+    "stationId": "08-02",
+    "sampleId": "package-fanout-01",
+    "revision": 1,
+    "padMap": {
+      "schema": "bts.wedge-pad-map.v1",
+      "units": "um",
+      "coordinateFrame": "package-local-z-up",
+      "sampleId": "package-fanout-01",
+      "revision": 0,
+      "history": [],
+      "marginUm": 15,
+      "pads": [
+        {
+          "id": "PAD-A",
+          "netId": "SENSE-1",
+          "centerUm": [
+            0,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        },
+        {
+          "id": "PAD-B",
+          "netId": "SENSE-1",
+          "centerUm": [
+            500,
+            0,
+            0
+          ],
+          "sizeUm": [
+            200,
+            180
+          ]
+        }
+      ],
+      "keepouts": [
+        {
+          "id": "LID",
+          "minUm": [
+            200,
+            -50
+          ],
+          "maxUm": [
+            300,
+            50
+          ],
+          "topUm": 115
+        }
+      ]
+    },
+    "operations": [
+      {
+        "fromPadId": "PAD-A",
+        "toPadId": "PAD-B",
+        "stockId": "ribbon-25x127",
+        "loopHeightUm": 160
+      }
+    ],
+    "orientationWitnesses": [
+      {
+        "bondId": "08-02:r1",
+        "contactIds": [
+          "PAD-A",
+          "PAD-B"
+        ],
+        "holderAngleDeg": 90,
+        "feedErrorDeg": -3.5083546492674384e-15
+      }
+    ],
+    "programWitnesses": [
+      {
+        "bondId": "08-02:r1",
+        "first": {
+          "schema": "bts.ks4523d.program.v1",
+          "channel": 1,
+          "mode": "standard",
+          "timeMode": null,
+          "tailMode": null,
+          "sourceSlot": {
+            "slot": 2,
+            "revision": 1
+          },
+          "searchUm": 90,
+          "powerHundredth": 2,
+          "timeTenth": null,
+          "forceTenth": null,
+          "loopUm": 160,
+          "tailTenth": null,
+          "tearTenth": null,
+          "calibrated": false
+        },
+        "second": {
+          "schema": "bts.ks4523d.program.v1",
+          "channel": 2,
+          "mode": "standard",
+          "timeMode": null,
+          "tailMode": null,
+          "sourceSlot": null,
+          "searchUm": 95,
+          "powerHundredth": 3,
+          "timeTenth": null,
+          "forceTenth": null,
+          "loopUm": 160,
+          "tailTenth": null,
+          "tearTenth": null,
+          "calibrated": false
+        }
+      }
+    ],
+    "setup": {
+      "power": true,
+      "mounted": true,
+      "ids": [
+        "PAD-A",
+        "PAD-B"
+      ],
+      "turnDeg": 90,
+      "offset": [
+        -1.5308084989341916e-14,
+        -250
+      ],
+      "grossOffset": [
+        0,
+        0
+      ],
+      "apex": 160,
+      "phase": "reset",
+      "panel": {
+        "mode": "semi",
+        "searchUm": [
+          90,
+          95
+        ],
+        "channel": 0,
+        "resetHigh": false,
+        "light": false,
+        "clampOpen": false,
+        "stitchCount": 0,
+        "stitchPending": false
+      },
+      "manualDemand": 0,
+      "optics": {
+        "focusTick": 4,
+        "zoomTick": 4,
+        "pitchDeg": 0,
+        "yawDeg": 0,
+        "pivotLocked": true
+      },
+      "toolLifted": false,
+      "program": {
+        "config": {
+          "schema": "bts.ks4523d.program.v1",
+          "mode": "standard",
+          "timeMode": null,
+          "tailMode": null,
+          "wires": [
+            {
+              "channels": [
+                {
+                  "searchUm": 90,
+                  "powerHundredth": 2,
+                  "timeTenth": null,
+                  "forceTenth": null
+                },
+                {
+                  "searchUm": 95,
+                  "powerHundredth": 3,
+                  "timeTenth": null,
+                  "forceTenth": null
+                }
+              ],
+              "loopUm": 160,
+              "tailTenth": null,
+              "tearTenth": null
+            }
+          ]
+        },
+        "cursor": {
+          "screen": "channel",
+          "wire": 0,
+          "channel": 0,
+          "field": "powerHundredth"
+        },
+        "view": "status",
+        "dialog": null,
+        "slot": 2,
+        "sourceSlot": null
+      }
+    },
+    "events": [
+      {
+        "index": 1,
+        "sampleId": "package-fanout-01",
+        "action": "power",
+        "epoch": 0,
+        "payload": {
+          "type": "power",
+          "now": 93816.29999999993
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual panel on. Seat the inert coupon."
+      },
+      {
+        "index": 2,
+        "sampleId": "package-fanout-01",
+        "action": "mount",
+        "epoch": 0,
+        "payload": {
+          "type": "mount",
+          "now": 112533
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Coupon seated. Align the first pad."
+      },
+      {
+        "index": 3,
+        "sampleId": "package-fanout-01",
+        "action": "grossJog",
+        "epoch": 0,
+        "payload": {
+          "type": "grossJog",
+          "now": 134498.79999999993,
+          "step": [
+            15000,
+            0
+          ],
+          "grossPoseReady": true,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Gross workholder positioned (1:1 coarse motion; fine mouse unchanged).",
+        "grossSweep": {
+          "hull": [
+            [
+              0,
+              0
+            ],
+            [
+              15000,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "index": 4,
+        "sampleId": "package-fanout-01",
+        "action": "grossJog",
+        "epoch": 0,
+        "payload": {
+          "type": "grossJog",
+          "now": 149585,
+          "step": [
+            35000,
+            21000
+          ],
+          "grossPoseReady": true,
+          "poseReady": true
+        },
+        "ok": false,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Authored flange sweep meets the right captive table screw. Choose a clear gross route around the captive table screws."
+      },
+      {
+        "index": 5,
+        "sampleId": "package-fanout-01",
+        "action": "rotate",
+        "epoch": 0,
+        "payload": {
+          "type": "rotate",
+          "now": 171777.09999999998,
+          "value": 125,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Coupon rotated. Reposition the first pad."
+      },
+      {
+        "index": 6,
+        "sampleId": "package-fanout-01",
+        "action": "grossJog",
+        "epoch": 1,
+        "payload": {
+          "type": "grossJog",
+          "now": 69789.90000000002,
+          "step": [
+            -15000,
+            0
+          ],
+          "grossPoseReady": true,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Gross workholder positioned (1:1 coarse motion; fine mouse unchanged).",
+        "grossSweep": {
+          "hull": [
+            [
+              0,
+              0
+            ],
+            [
+              15000,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "sampleId": "package-fanout-01",
+        "action": "rotate",
+        "epoch": 1,
+        "payload": {
+          "type": "rotate",
+          "now": 95874.40000000002,
+          "value": 90,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Coupon rotated. Reposition the first pad."
+      },
+      {
+        "index": 8,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 117480.09999999998,
+          "value": 4,
+          "field": "focusTick",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Common focus changed (authored carriage travel)."
+      },
+      {
+        "index": 9,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 209153.5,
+          "value": 4,
+          "field": "zoomTick",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual optical field changed (S6 comparator, not calibrated)."
+      },
+      {
+        "index": 10,
+        "sampleId": "package-fanout-01",
+        "action": "scopeLock",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeLock",
+          "now": 235518,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Microscope pivot released for virtual alignment."
+      },
+      {
+        "index": 11,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 246636.5,
+          "value": 1,
+          "field": "pitchDeg",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual microscope alignment changed."
+      },
+      {
+        "index": 12,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 253701.80000000005,
+          "value": -1,
+          "field": "yawDeg",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual microscope alignment changed."
+      },
+      {
+        "index": 13,
+        "sampleId": "package-fanout-01",
+        "action": "scopeLock",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeLock",
+          "now": 261228.5,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Microscope pivot locked."
+      },
+      {
+        "index": 14,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 283228.80000000005,
+          "value": 2,
+          "field": "pitchDeg",
+          "poseReady": true
+        },
+        "ok": false,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Release the microscope pivot lock with the head settled at reset or loop before changing alignment."
+      },
+      {
+        "index": 15,
+        "sampleId": "package-fanout-01",
+        "action": "scopeLock",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeLock",
+          "now": 309573.1,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Microscope pivot released for virtual alignment."
+      },
+      {
+        "index": 16,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 320622.5,
+          "value": 0,
+          "field": "pitchDeg",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual microscope alignment changed."
+      },
+      {
+        "index": 17,
+        "sampleId": "package-fanout-01",
+        "action": "scopeSet",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeSet",
+          "now": 327549.9,
+          "value": 0,
+          "field": "yawDeg",
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual microscope alignment changed."
+      },
+      {
+        "index": 18,
+        "sampleId": "package-fanout-01",
+        "action": "scopeLock",
+        "epoch": 1,
+        "payload": {
+          "type": "scopeLock",
+          "now": 335005.9,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Microscope pivot locked."
+      },
+      {
+        "index": 19,
+        "sampleId": "package-fanout-01",
+        "action": "toolLifter",
+        "epoch": 1,
+        "payload": {
+          "type": "toolLifter",
+          "now": 371923,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Manual Tool Lifter raised; head protected, bonding inhibited (authored travel)."
+      },
+      {
+        "index": 20,
+        "sampleId": "package-fanout-01",
+        "action": "press",
+        "epoch": 1,
+        "payload": {
+          "type": "press",
+          "now": 379483.5,
+          "poseReady": true
+        },
+        "ok": false,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Lower the manual Tool Lifter before bonding."
+      },
+      {
+        "index": 21,
+        "sampleId": "package-fanout-01",
+        "action": "manualMode",
+        "epoch": 1,
+        "payload": {
+          "type": "manualMode",
+          "now": 386951.70000000007
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Manual Z mode selected. Use the progressive side button; Semi Auto is disabled."
+      },
+      {
+        "index": 22,
+        "sampleId": "package-fanout-01",
+        "action": "manualStart",
+        "epoch": 1,
+        "payload": {
+          "type": "manualStart",
+          "now": 394402.6,
+          "poseReady": true
+        },
+        "ok": false,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Lower the manual Tool Lifter before bonding."
+      },
+      {
+        "index": 23,
+        "sampleId": "package-fanout-01",
+        "action": "manualMode",
+        "epoch": 1,
+        "payload": {
+          "type": "manualMode",
+          "now": 401800.30000000005
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Semi Auto selected."
+      },
+      {
+        "index": 24,
+        "sampleId": "package-fanout-01",
+        "action": "toolLifter",
+        "epoch": 2,
+        "payload": {
+          "type": "toolLifter",
+          "now": 61685.5,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Manual Tool Lifter lowered; head returns to its programmed reset height."
+      },
+      {
+        "index": 25,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 69096.5,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 26,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 76916.6000000001,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 27,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 84527.80000000005,
+          "key": "down"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Program cursor: timeTenth."
+      },
+      {
+        "index": 28,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 92057.3999999999,
+          "key": "down"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Program cursor: forceTenth."
+      },
+      {
+        "index": 29,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 99582.1000000001,
+          "key": "down"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Program cursor: powerHundredth."
+      },
+      {
+        "index": 30,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 107426.6000000001,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 31,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 114959.8999999999,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 32,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 122489.6000000001,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 33,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 130291.30000000005,
+          "key": "search",
+          "delta": 1,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected virtual geometry waypoint changed."
+      },
+      {
+        "index": 34,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 137881.69999999995,
+          "key": "search",
+          "delta": -1,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected virtual geometry waypoint changed."
+      },
+      {
+        "index": 35,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 145486.5,
+          "key": "loop",
+          "delta": 1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected virtual geometry waypoint changed."
+      },
+      {
+        "index": 36,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 153033,
+          "key": "loop",
+          "delta": -1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected virtual geometry waypoint changed."
+      },
+      {
+        "index": 37,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 160661.80000000005,
+          "key": "save"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Save to virtual program slot 1? Select slot then ENTER or ESC."
+      },
+      {
+        "index": 38,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 168185.30000000005,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual memory slot 2 selected."
+      },
+      {
+        "index": 39,
+        "sampleId": "package-fanout-01",
+        "action": "programSave",
+        "epoch": 2,
+        "payload": {
+          "type": "programSave",
+          "now": 186732.5,
+          "config": {
+            "schema": "bts.ks4523d.program.v1",
+            "mode": "standard",
+            "timeMode": null,
+            "tailMode": null,
+            "wires": [
+              {
+                "channels": [
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 2,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  },
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 3,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  }
+                ],
+                "loopUm": 160,
+                "tailTenth": null,
+                "tearTenth": null
+              }
+            ]
+          },
+          "slot": 2,
+          "slotRevision": 1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual program saved to slot 2 (raw display settings; no hardware calibration)."
+      },
+      {
+        "index": 40,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 209078.8999999999,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 41,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 216626.5,
+          "key": "load"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Load from virtual program slot 2? Select slot then ENTER or ESC."
+      },
+      {
+        "index": 42,
+        "sampleId": "package-fanout-01",
+        "action": "programLoad",
+        "epoch": 2,
+        "payload": {
+          "type": "programLoad",
+          "now": 235144.3999999999,
+          "config": {
+            "schema": "bts.ks4523d.program.v1",
+            "mode": "standard",
+            "timeMode": null,
+            "tailMode": null,
+            "wires": [
+              {
+                "channels": [
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 2,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  },
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 3,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  }
+                ],
+                "loopUm": 160,
+                "tailTenth": null,
+                "tearTenth": null
+              }
+            ]
+          },
+          "slot": 2,
+          "slotRevision": 1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual program loaded from slot 2 (raw display settings; no hardware calibration)."
+      },
+      {
+        "index": 43,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 2,
+        "payload": {
+          "type": "programKey",
+          "now": 242550,
+          "key": "load"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Load from virtual program slot 2? Select slot then ENTER or ESC."
+      },
+      {
+        "index": 44,
+        "sampleId": "package-fanout-01",
+        "action": "programLoad",
+        "epoch": 2,
+        "payload": {
+          "type": "programLoad",
+          "now": 261309.1000000001,
+          "config": {
+            "schema": "bts.ks4523d.program.v1",
+            "mode": "standard",
+            "timeMode": null,
+            "tailMode": null,
+            "wires": [
+              {
+                "channels": [
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 2,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  },
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 3,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  }
+                ],
+                "loopUm": 160,
+                "tailTenth": null,
+                "tearTenth": null
+              }
+            ]
+          },
+          "slot": 2,
+          "slotRevision": 1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual program loaded from slot 2 (raw display settings; no hardware calibration)."
+      },
+      {
+        "index": 45,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 3,
+        "payload": {
+          "type": "programKey",
+          "now": 15098.699999999953,
+          "key": "plus"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Selected raw program field changed; not a calibrated hardware setting."
+      },
+      {
+        "index": 46,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 3,
+        "payload": {
+          "type": "programKey",
+          "now": 16281.299999999814,
+          "key": "load"
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Load from virtual program slot 2? Select slot then ENTER or ESC."
+      },
+      {
+        "index": 47,
+        "sampleId": "package-fanout-01",
+        "action": "programLoad",
+        "epoch": 3,
+        "payload": {
+          "type": "programLoad",
+          "now": 19463.59999999986,
+          "config": {
+            "schema": "bts.ks4523d.program.v1",
+            "mode": "standard",
+            "timeMode": null,
+            "tailMode": null,
+            "wires": [
+              {
+                "channels": [
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 2,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  },
+                  {
+                    "searchUm": 90,
+                    "powerHundredth": 3,
+                    "timeTenth": null,
+                    "forceTenth": null
+                  }
+                ],
+                "loopUm": 160,
+                "tailTenth": null,
+                "tearTenth": null
+              }
+            ]
+          },
+          "slot": 2,
+          "slotRevision": 1
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Virtual program loaded from slot 2 (raw display settings; no hardware calibration)."
+      },
+      {
+        "index": 48,
+        "sampleId": "package-fanout-01",
+        "action": "aim",
+        "epoch": 4,
+        "payload": {
+          "type": "aim",
+          "now": 73695.1000000001,
+          "index": 0,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Fine stage positioned."
+      },
+      {
+        "index": 49,
+        "sampleId": "package-fanout-01",
+        "action": "press",
+        "epoch": 4,
+        "payload": {
+          "type": "press",
+          "now": 84822.1000000001,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "search1",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "At search height. Fine-align, then release the Multi Mouse."
+      },
+      {
+        "index": 50,
+        "sampleId": "package-fanout-01",
+        "action": "cancel",
+        "epoch": 4,
+        "payload": {
+          "type": "cancel",
+          "now": 91512.30000000005
+        },
+        "ok": true,
+        "phaseBefore": "search1",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Cycle canceled; no tentative bond was committed."
+      },
+      {
+        "index": 51,
+        "sampleId": "package-fanout-01",
+        "action": "aim",
+        "epoch": 4,
+        "payload": {
+          "type": "aim",
+          "now": 110387.40000000014,
+          "index": 0,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Fine stage positioned."
+      },
+      {
+        "index": 52,
+        "sampleId": "package-fanout-01",
+        "action": "press",
+        "epoch": 4,
+        "payload": {
+          "type": "press",
+          "now": 121988.20000000019,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "reset",
+        "phaseAfter": "search1",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "At search height. Fine-align, then release the Multi Mouse."
+      },
+      {
+        "index": 53,
+        "sampleId": "package-fanout-01",
+        "action": "release",
+        "epoch": 4,
+        "payload": {
+          "type": "release",
+          "now": 125518.6000000001,
+          "recordProgram": true,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "search1",
+        "phaseAfter": "loop",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "First virtual bond recorded. Move to the second pad at loop height."
+      },
+      {
+        "index": 54,
+        "sampleId": "package-fanout-01",
+        "action": "programKey",
+        "epoch": 4,
+        "payload": {
+          "type": "programKey",
+          "now": 133344.80000000005,
+          "key": "search",
+          "delta": 1,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "loop",
+        "phaseAfter": "loop",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Bond 2 search set to 95 \u00b5m."
+      },
+      {
+        "index": 55,
+        "sampleId": "package-fanout-01",
+        "action": "aim",
+        "epoch": 4,
+        "payload": {
+          "type": "aim",
+          "now": 152395.80000000005,
+          "index": 1,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "loop",
+        "phaseAfter": "loop",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "Fine stage positioned."
+      },
+      {
+        "index": 56,
+        "sampleId": "package-fanout-01",
+        "action": "press",
+        "epoch": 4,
+        "payload": {
+          "type": "press",
+          "now": 163807.6000000001,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "loop",
+        "phaseAfter": "search2",
+        "revisionBefore": 0,
+        "revisionAfter": 0,
+        "notice": "At search height. Fine-align, then release the Multi Mouse."
+      },
+      {
+        "index": 57,
+        "sampleId": "package-fanout-01",
+        "action": "release",
+        "epoch": 4,
+        "payload": {
+          "type": "release",
+          "now": 167342.40000000014,
+          "recordProgram": true,
+          "poseReady": true
+        },
+        "ok": true,
+        "phaseBefore": "search2",
+        "phaseAfter": "reset",
+        "revisionBefore": 0,
+        "revisionAfter": 1,
+        "notice": "Second virtual bond complete. One link committed; wedge returned to reset.",
+        "assessment": {
+          "kind": "simulated",
+          "gapUm": 26.099999999999994,
+          "issues": []
+        }
+      }
+    ]
+  },
+  "programBank": {
+    "schema": "bts.ks4523d.program-bank.v1",
+    "revision": 1,
+    "slots": [
+      {
+        "slot": 2,
+        "revision": 1,
+        "program": {
+          "schema": "bts.ks4523d.program.v1",
+          "mode": "standard",
+          "timeMode": null,
+          "tailMode": null,
+          "wires": [
+            {
+              "channels": [
+                {
+                  "searchUm": 90,
+                  "powerHundredth": 2,
+                  "timeTenth": null,
+                  "forceTenth": null
+                },
+                {
+                  "searchUm": 90,
+                  "powerHundredth": 3,
+                  "timeTenth": null,
+                  "forceTenth": null
+                }
+              ],
+              "loopUm": 160,
+              "tailTenth": null,
+              "tearTenth": null
+            }
+          ]
+        }
+      }
+    ],
+    "events": [
+      {
+        "index": 1,
+        "slot": 2,
+        "priorRevision": 0,
+        "program": {
+          "schema": "bts.ks4523d.program.v1",
+          "mode": "standard",
+          "timeMode": null,
+          "tailMode": null,
+          "wires": [
+            {
+              "channels": [
+                {
+                  "searchUm": 90,
+                  "powerHundredth": 2,
+                  "timeTenth": null,
+                  "forceTenth": null
+                },
+                {
+                  "searchUm": 90,
+                  "powerHundredth": 3,
+                  "timeTenth": null,
+                  "forceTenth": null
+                }
+              ],
+              "loopUm": 160,
+              "tailTenth": null,
+              "tearTenth": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
