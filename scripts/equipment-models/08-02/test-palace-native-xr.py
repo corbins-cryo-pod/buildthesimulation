@@ -31,11 +31,29 @@ navigator.xr.requestSession=async(...a)=>{
 // and live GL/renderer event state to distinguish a compositor error from
 // a Palace application error at the loss/restore boundary.
 globalThis.qaBrowserErrorEvents=[];
+// IWER 2.9.0's additional immersive base-layer clear reads COLOR_CLEAR_VALUE
+// before invoking the application callback. On lost WebGL that returns null;
+// its unguarded [0] caused the actual external onDeviceFrame errors in 84284.
+// Use IWER's documented host option only while the deliberately lost context
+// is unavailable. Healthy rendering and actual WebXR input stay unchanged;
+// this is an emulator limitation workaround, not a Palace/runtime fix.
+globalThis.qaIwerLossClear=null;
+globalThis.qaRestoreIwerLossClear=phase=>{
+ const w=qaIwerLossClear;
+ if(w&&w.restoredAt===null){
+   questEmu.frameClearEnabled=w.before;
+   w.after=questEmu.frameClearEnabled;
+   w.restoredAt=phase;
+   w.contextLostAtRestore=qaRendererContext.isContextLost();
+ }
+ return w;
+};
 window.addEventListener('error',e=>{
  const gl=globalThis.qaRendererContext;
  qaBrowserErrorEvents.push({trusted:e.isTrusted,message:e.message,filename:e.filename,line:e.lineno,column:e.colno,
   stack:e.error?.stack??null,timeMs:performance.now(),contextLost:gl?gl.isContextLost():null,
-  rendererEvents:(globalThis.qaRendererEvents??[]).map(x=>x.type),phase:globalThis.qaLossPhase??'before-loss'});
+  rendererEvents:(globalThis.qaRendererEvents??[]).map(x=>x.type),phase:globalThis.qaLossPhase??'before-loss',
+  frameClearEnabled:questEmu.frameClearEnabled});
 });'''
 def audit(page,xr=True):
     return page.evaluate("""xr=>{const e=document.querySelector(xr?'[data-wedge-xr-audit]':'[data-wedge-audit]');return e?JSON.parse(xr?e.dataset.wedgeXrAudit:e.dataset.wedgeAudit):null;}""",xr)
@@ -87,7 +105,8 @@ def enter(page):
     witness=page.evaluate("""()=>{const c=qaRendererCanvas,gl=qaRendererContext,layer=qaXRSession.renderState.baseLayer;
       const q={connected:c.isConnected,reparented:c.parentElement!==qaRendererParent,contextIdentity:c.getContext('webgl2')===gl,
         baseLayerIdentity:layer.context===gl,baseLayerCanvas:layer.context.canvas===c,healthy:!gl.isContextLost(),
-        originalSelectorAbsent:document.querySelector('.palace-stage > canvas')===null};
+        originalSelectorAbsent:document.querySelector('.palace-stage > canvas')===null,
+        frameClearDefault:questEmu.frameClearEnabled===true};
       qaRendererWitnesses.push(q);return q;}""")
     assert all(witness.values()),witness
     return q
@@ -96,10 +115,14 @@ with sync_playwright() as pw:
     assert chrome
     b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
     context=b.new_context(viewport={'width':1100,'height':800})
-    page=context.new_page();page.set_default_timeout(180000);errors=[];error_details=[];phase='startup'
+    page=context.new_page();page.set_default_timeout(180000);errors=[];error_details=[];console_errors=[];phase='startup'
     def page_error(e):
         errors.append(str(e))
         error_details.append({'message':str(e),'stack':getattr(e,'stack',None),'monotonicS':time.monotonic(),'lastHarnessPhase':phase})
+    def console_error(message):
+        if message.type=='error':
+            console_errors.append({'message':message.text,'location':message.location,'monotonicS':time.monotonic(),'lastHarnessPhase':phase})
+    page.on('console',console_error)
     page.on('pageerror',page_error);page.add_init_script(script=code)
     try:
         page.goto(url,wait_until='domcontentloaded')
@@ -109,7 +132,7 @@ with sync_playwright() as pw:
           globalThis.qaRendererWitnesses=[];globalThis.qaRendererEvents=[];
           for(const type of ['webglcontextlost','webglcontextrestored'])c.addEventListener(type,e=>qaRendererEvents.push({
             type,trusted:e.isTrusted,sameCanvas:e.target===c,contextLost:gl.isContextLost()}));
-          return {connected:c.isConnected,contextIdentity:gl.canvas===c,healthy:!gl.isContextLost()};}""")
+          return {connected:c.isConnected,contextIdentity:gl.canvas===c,healthy:!gl.isContextLost(),frameClearDefault:questEmu.frameClearEnabled===true};}""")
         assert initial and all(initial.values()),initial
         enter(page)
         # Real end-only on physical discrete button: not a power mutation.
@@ -167,8 +190,17 @@ with sync_playwright() as pw:
           const ext=gl.getExtension('WEBGL_lose_context');if(!live||!ext)return {live,extension:!!ext,lost:false};
           globalThis.qaRendererLossExtension=ext;const eventsBefore=qaRendererEvents.length;
           globalThis.qaLossPhase='lose-context-requested';
+          const frameClearBefore=questEmu.frameClearEnabled;
           ext.loseContext();const lost=gl.isContextLost(),eventsImmediately=qaRendererEvents.length;
           globalThis.qaLossPhase='actual-loss-before-queued-event';
+          if(lost){
+            // In the same task, after real GL loss and before the same actual
+            // controller release. No healthy frame or loss event is skipped.
+            globalThis.qaIwerLossClear={scope:'IWER 2.9.0 lost-context pre-callback clear workaround only',
+              actualContextLost:lost,before:frameClearBefore,during:null,after:null,restoredAt:null,contextLostAtRestore:null};
+            questEmu.frameClearEnabled=false;
+            qaIwerLossClear.during=questEmu.frameClearEnabled;
+          }
           // Same task, before the trusted loss event: request release via
           // real IWER controller input, never an app/DOM action. The runtime
           // may not emit select once its lost frame stream has stopped.
@@ -176,10 +208,13 @@ with sync_playwright() as pw:
           questEmu.controllers.right.updateButtonValue('trigger',0);
           const envelope=JSON.parse(localStorage.getItem(key)),run=envelope.activeRun??envelope;
           return {live,extension:true,lost,eventsBefore,eventsImmediately,releaseRequested:true,immediateRevision:run.revision,
-            immediateOperations:run.operations.length,xrEventsBeforeRelease,xrEventsAfterRelease:xrEvents.length};}""",key)
+            immediateOperations:run.operations.length,xrEventsBeforeRelease,xrEventsAfterRelease:xrEvents.length,
+            iwerFrameClear:qaIwerLossClear};}""",key)
         actual=loss['lost'];assert actual is True
         assert loss['live'] is True and loss['extension'] is True and loss['eventsBefore']==loss['eventsImmediately']==0,loss
         assert loss['releaseRequested'] is True and loss['immediateRevision']==preloss['revision']==0 and loss['immediateOperations']==0,loss
+        frame_clear=loss['iwerFrameClear']
+        assert frame_clear['actualContextLost'] is True and frame_clear['before'] is True and frame_clear['during'] is False and frame_clear['after'] is None,frame_clear
         phase='await-trusted-loss'
         page.wait_for_function("document.querySelector('.palace-stage').inert===true")
         page.wait_for_function("qaRendererEvents.some(e=>e.type==='webglcontextlost'&&e.trusted&&e.sameCanvas&&e.contextLost)")
@@ -198,6 +233,8 @@ with sync_playwright() as pw:
         phase='await-trusted-restore'
         page.evaluate("()=>{globalThis.qaLossPhase='restore-requested';qaRendererLossExtension.restoreContext();}")
         page.wait_for_function("qaRendererEvents.some(e=>e.type==='webglcontextrestored'&&e.trusted&&e.sameCanvas&&!e.contextLost)&&!qaRendererContext.isContextLost()")
+        frame_clear=page.evaluate("qaRestoreIwerLossClear('trusted-context-restored')")
+        assert frame_clear['before'] is True and frame_clear['during'] is False and frame_clear['after'] is True and frame_clear['restoredAt']=='trusted-context-restored' and frame_clear['contextLostAtRestore'] is False,frame_clear
         assert page.evaluate("document.querySelector('.palace-stage').inert===true") is True
         assert raw(page)==parked
         phase='successor-lease'
@@ -208,11 +245,18 @@ with sync_playwright() as pw:
             assert peer.evaluate("k=>navigator.locks.request(k,{mode:'exclusive',ifAvailable:true},lock=>!!lock)",key) is True
             assert raw(peer)==parked
         finally:peer.close()
+        (out/'console-errors.json').write_text(json.dumps(console_errors,indent=2))
         assert not errors,errors
-        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual,'loss':loss,'rendererIdentity':page.evaluate('qaRendererWitnesses'),'rendererEvents':page.evaluate('qaRendererEvents'),'successorLease':True},indent=2))
+        assert not console_errors,console_errors
+        (out/'result.json').write_text(json.dumps({'scope':'IWER 2.9.0 actual software controller event runtime; no physical Quest','events':page.evaluate('xrEvents'),'initialRay':ray,'finalRun':run(page),'realContextLost':actual,'loss':loss,'rendererIdentity':page.evaluate('qaRendererWitnesses'),'rendererEvents':page.evaluate('qaRendererEvents'),'successorLease':True,'iwerFrameClear':frame_clear},indent=2))
         page.screenshot(path=str(out/'parked-context-loss.png'))
     finally:
         try:
+            # Also restore the exact prior flag on any failure. Idempotent
+            # after healthy restoration; no app action or error is suppressed.
+            frame_clear_cleanup=page.evaluate("globalThis.qaRestoreIwerLossClear?.('failure-cleanup')??null")
+            (out/'iwer-frame-clear.json').write_text(json.dumps(frame_clear_cleanup,indent=2))
+            (out/'console-errors.json').write_text(json.dumps(console_errors,indent=2))
             (out/'events.json').write_text(json.dumps(page.evaluate('xrEvents'),indent=2))
             (out/'errors.json').write_text(json.dumps(errors,indent=2))
             (out/'pageerror-details.json').write_text(json.dumps(error_details,indent=2))
