@@ -3,7 +3,7 @@ Requires built dist and a locally bundled pinned IWER dependency, see workflow.
 The opt-in audit is read-only actual nearest source rays/custody. No app action
 or successful XR event is injected: only emulator controller trigger states.
 """
-import argparse, json, os, time, shutil, math, hashlib
+import argparse, json, os, time, shutil, math, hashlib, traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -146,15 +146,112 @@ def aim(page,name,hand):
       }""",[ray,hand])
     page.wait_for_timeout(250)
     return ray
+EDGE_TIMINGS=[]
+EDGE_BUDGET_SECONDS=30.0
+EDGE_SETTLE_MS=250
+# One browser task captures the boundary and issues the existing single
+# controller command. No forced frame, source substitution or event injection.
+EDGE_COMMAND = """([hand,v,cancel])=>{
+  const session=globalThis.qaXRSession,gl=globalThis.qaRendererContext;
+  const sources=Array.from(session?.inputSources??[]).filter(s=>s.handedness===hand&&!s.hand);
+  const receipt={eventStart:xrEvents.length,rawStart:qaCardRaw.length,serial:qaCardFrames.at(-1)?.serial??0,
+    timeOrigin:performance.timeOrigin,session:xrSessions.indexOf(session),sourceBefore:null,
+    sourcePresent:sources.length===1,sessionVisible:session?.visibilityState==='visible',
+    healthy:!!gl&&!gl.isContextLost()&&gl===qaRendererCanvas.getContext('webgl2'),issued:false};
+  if(!receipt.sourcePresent||!receipt.sessionVisible||!receipt.healthy||receipt.session<0)return receipt;
+  // Allocate the existing *diagnostic* ID for this exact actual source now,
+  // before its first select event. Do not alter the source or emulator.
+  if(!sourceIds.has(sources[0]))sourceIds.set(sources[0],++nextSource);
+  receipt.sourceBefore=sourceIds.get(sources[0]);
+  const c=questEmu.controllers[hand];receipt.browserIssued=performance.now();
+  receipt.issued=true;
+  if(cancel)c.setButtonValueImmediate('trigger',v);else c.updateButtonValue('trigger',v);
+  receipt.browserReturned=performance.now();return receipt;
+}"""
+# Actual registered event/ray slices from the same browser task and clock.
+# This is observation only, independent of injected RAF polling.
+EDGE_SAMPLE = """([eventStart,rawStart,hand])=>{
+  const session=globalThis.qaXRSession,gl=globalThis.qaRendererContext;
+  const sources=Array.from(session?.inputSources??[]).filter(s=>s.handedness===hand&&!s.hand);
+  const result={events:xrEvents.slice(eventStart),raw:qaCardRaw.slice(rawStart),serial:qaCardFrames.at(-1)?.serial??0,
+    timeOrigin:performance.timeOrigin,session:xrSessions.indexOf(session),
+    source:sources.length===1?(sourceIds.get(sources[0])??null):null,sourcePresent:sources.length===1,
+    sessionVisible:session?.visibilityState==='visible',
+    healthy:!!gl&&!gl.isContextLost()&&gl===qaRendererCanvas.getContext('webgl2')};
+  result.browserNow=performance.now();return result;
+}"""
+def edge_observation(command,sample,expected,hand,issued,returned,received,deadline):
+    # Python monotonic timestamps bound the *whole* operation, including the
+    # controller command, sampling and settle. Browser timestamps establish
+    # actual event order on its own unchanged timeOrigin. Never accept a
+    # post-deadline observation even if its browser event timestamp looks timely.
+    def number(x):return type(x) in (int,float) and math.isfinite(x)
+    if not all(number(x) for x in (issued,returned,received,deadline)) or not issued<=returned<=received<=deadline or deadline!=issued+EDGE_BUDGET_SECONDS:return 'late'
+    if not isinstance(command,dict) or not isinstance(sample,dict):return 'invalid'
+    if not command.get('issued') is True or not all(command.get(k) is True and sample.get(k) is True for k in ('sourcePresent','sessionVisible','healthy')):return 'unavailable'
+    start,end,now=(command.get('browserIssued'),command.get('browserReturned'),sample.get('browserNow'))
+    if not all(number(x) for x in (start,end,now,command.get('timeOrigin'),sample.get('timeOrigin'))) or not start<=end<=now or now-start>EDGE_BUDGET_SECONDS*1000:return 'late'
+    session=command.get('session')
+    if (not type(session) is int or session<0 or not int_is(sample.get('session'),session) or
+        command['timeOrigin']!=sample['timeOrigin'] or not type(command.get('serial')) is int or
+        not type(sample.get('serial')) is int or sample['serial']<command['serial']):return 'invalid'
+    prior,source=command.get('sourceBefore'),sample.get('source')
+    if type(prior) is not int or prior<=0 or not int_is(source,prior):return 'invalid'
+    events,actual=sample.get('events'),sample.get('raw')
+    if not isinstance(events,list) or not isinstance(actual,list) or len(events)!=len(actual) or len(events)>len(expected):return 'invalid'
+    for e,r,k in zip(events,actual,expected):
+        if (not isinstance(e,dict) or not isinstance(r,dict) or not type(source) is int or source<=0 or
+            any(v.get('kind')!=k or v.get('hand')!=hand or not int_is(v.get('source'),source)
+                or not int_is(v.get('session'),session) or v.get('frame') is not True for v in (e,r))):return 'invalid'
+        stamp=r.get('time')
+        if not number(stamp) or not start<=stamp<=now or stamp-start>EDGE_BUDGET_SECONDS*1000:return 'late'
+        if not finite_list(r.get('matrix'),16):return 'invalid'
+    if any(a['time']>b['time'] for a,b in zip(actual,actual[1:])):return 'invalid'
+    return 'complete' if len(events)==len(expected) else 'waiting'
 def edge(page,hand,value,expected,cancel=False):
-    n=page.evaluate('xrEvents.length')
-    page.evaluate("""([hand,v,cancel])=>{const c=questEmu.controllers[hand];if(cancel)c.setButtonValueImmediate('trigger',v);else c.updateButtonValue('trigger',v);}""",[hand,int(value),cancel])
-    page.wait_for_function('n=>xrEvents.length>n',arg=n,timeout=30000)
-    page.wait_for_timeout(250)
-    events=page.evaluate('n=>xrEvents.slice(n).filter(e=>e.kind.startsWith("select"))',n)
-    assert [e['kind'] for e in events]==expected,events
-    assert all(e['hand']==hand and e['frame'] and e['source'] for e in events),events
-    return events
+    record={'hand':hand,'value':int(value),'expected':list(expected),'cancel':bool(cancel),'budgetSeconds':EDGE_BUDGET_SECONDS,'settleMs':EDGE_SETTLE_MS,
+            'samples':[],'verified':False}
+    EDGE_TIMINGS.append(record);save('edge-timings.json',EDGE_TIMINGS)
+    issued=time.monotonic();deadline=issued+EDGE_BUDGET_SECONDS
+    record['commandStartedMonotonic']=issued;record['deadlineMonotonic']=deadline;save('edge-timings.json',EDGE_TIMINGS)
+    try:
+        command=page.evaluate(EDGE_COMMAND,[hand,int(value),cancel])
+        returned=time.monotonic();record['commandReturnedMonotonic']=returned;record['command']=command
+        save('edge-timings.json',EDGE_TIMINGS)
+        assert returned<=deadline and isinstance(command,dict) and command.get('issued') is True,('Controller edge unavailable or command deadline exceeded',record)
+        n=command['eventStart'];raw_n=command['rawStart']
+        def observe(phase):
+            at=time.monotonic()
+            assert at<=deadline,('Edge deadline before sample',phase,record)
+            sample=page.evaluate(EDGE_SAMPLE,[n,raw_n,hand])
+            received=time.monotonic()
+            state=edge_observation(command,sample,expected,hand,issued,returned,received,deadline)
+            row={'phase':phase,'sampleStartedMonotonic':at,'sampleReturnedMonotonic':received,'status':state,'observation':sample}
+            record['samples'].append(row);save('edge-timings.json',EDGE_TIMINGS)
+            assert state in ('waiting','complete'),('Controller edge observation failed',phase,state,record)
+            return state,sample
+        while True:
+            status,sample=observe('poll')
+            if status=='complete':break
+            remaining=deadline-time.monotonic()
+            assert remaining>0,('Controller edge deadline without matching event',record)
+            page.wait_for_timeout(min(150,remaining*1000))
+        first_complete=sample
+        record['settleStartedMonotonic']=time.monotonic()
+        assert deadline-record['settleStartedMonotonic']>=EDGE_SETTLE_MS/1000,('No time for original 250ms settle',record)
+        page.wait_for_timeout(EDGE_SETTLE_MS)
+        record['settleReturnedMonotonic']=time.monotonic()
+        status,sample=observe('settled')
+        assert status=='complete' and record['settleReturnedMonotonic']-record['settleStartedMonotonic']>=EDGE_SETTLE_MS/1000,record
+        assert json_equal(sample['events'],first_complete['events']) and json_equal(sample['raw'],first_complete['raw']),record
+        events=sample['events']
+        assert [e['kind'] for e in events]==expected,events
+        assert all(e['hand']==hand and e['frame'] and e['source'] for e in events),events
+        record['verified']=True;save('edge-timings.json',EDGE_TIMINGS)
+        return events
+    except BaseException:
+        record['verified']=False;record['failure']=traceback.format_exc();record['failedMonotonic']=time.monotonic()
+        save('edge-timings.json',EDGE_TIMINGS);raise
 def enter(page):
     page.locator('.palace-vr-enter').click()
     q=wait(page,lambda q:q.get('ready') and q.get('sessionVisible') and q.get('sourceCount',0)>=2 and 'power' in q.get('worldRays',{}))
@@ -528,6 +625,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:console_errors.append({'message':m.text,'location':m.location}) if m.type=='error' else None)
     page.add_init_script(script=code);save('result.json',result)
+    save('edge-timings.json',EDGE_TIMINGS)
     stereo_witness={}
     save('stereo-config.json',stereo_witness)
     try:
