@@ -40,6 +40,18 @@ def physical_click(p,kind):
  pt=p.evaluate("kind=>wedgeControlPoint(kind)",kind);assert pt,'No visible physical '+kind+' surface'
  assert p.evaluate("q=>document.elementFromPoint(q.x,q.y)?.tagName==='CANVAS'",pt),pt
  p.mouse.click(pt['x'],pt['y']);ready(p)
+def program_channel(p,channel,field='powerHundredth'):
+ show_view(p,'controls')
+ for _ in range(24):
+  c=p.evaluate('wedgeAudit().program.cursor')
+  if c.get('screen')=='channel' and c['wire']==0 and c['channel']==channel and c['field']==field:return
+  if c.get('screen')=='modes' or c.get('wire',0)>0 or c.get('channel',0)>channel:physical_click(p,'keyUp')
+  elif c.get('channel',0)<channel:physical_click(p,'keyDown')
+  elif c['field']=='tearTenth':physical_click(p,'keyLeft')
+  else:
+   fields=['powerHundredth','timeTenth','forceTenth']
+   physical_click(p,'keyUp' if fields.index(c['field'])>fields.index(field) else 'keyDown')
+ raise AssertionError('Actual keypad cursor did not reach selected channel/field')
 def begin_physical_hold(p):
  action(p,'aim-a','reset');show_view(p,'threeQuarter')
  p.locator('#scene canvas').scroll_into_view_if_needed();ready(p)
@@ -173,33 +185,68 @@ with sync_playwright() as w:
   optical_drag(page,'focusLeft','opticsLeft',0);exact_optical(page,'focusTick',0)
   optical_drag(page,'zoomRight','opticsRight',0);exact_optical(page,'zoomTick',0)
   assert page.evaluate("wedgeAudit().optics.focusTick===0&&wedgeAudit().optics.zoomTick===0&&wedgeAudit().optics.pitchDeg===0&&wedgeAudit().optics.pivotLocked")
-  # The actual named LOOP keys operate the source-supported control, using
-  # bounded teaching increments and the physical 20x4 LCD as a readout.
-  show_view(page,'controls');physical_click(page,'loopMinus')
-  page.wait_for_function("wedgeAudit().apex===150&&wedgeAudit().scene.lcdRows[2].includes('150 UM')")
+  # Source-informed shaped D keypad: real common-parameter cursor,
+  # dedicated settings on the terminal channel, physical SAVE/LOAD bank.
+  show_view(page,'controls')
+  assert page.evaluate("wedgeAudit().program.config.wires[0].channels.every(c=>c.powerHundredth===null&&c.timeTenth===null&&c.forceTenth===null)")
+  physical_click(page,'keyPlus')
+  page.wait_for_function("wedgeAudit().program.config.wires[0].channels[0].powerHundredth===1&&wedgeAudit().scene.lcdRows[1].includes('0.01')")
+  program_channel(page,1);physical_click(page,'keyPlus');physical_click(page,'keyPlus')
+  assert page.evaluate("wedgeAudit().program.config.wires[0].channels[1].powerHundredth===2")
+  physical_click(page,'keyDown');physical_click(page,'keyDown');physical_click(page,'keyRight')
+  assert page.evaluate("wedgeAudit().program.cursor.field==='tearTenth'")
+  physical_click(page,'keyPlus');physical_click(page,'tailPlus')
+  assert page.evaluate("wedgeAudit().program.config.wires[0].tearTenth===1&&wedgeAudit().program.config.wires[0].tailTenth===1")
+  physical_click(page,'keyLeft');physical_click(page,'keyDown')
+  assert page.evaluate("wedgeAudit().program.cursor.screen==='modes'&&wedgeAudit().program.cursor.field==='timeMode'")
+  physical_click(page,'keyPlus');physical_click(page,'keyDown');physical_click(page,'keyMinus')
+  assert page.evaluate("wedgeAudit().program.config.timeMode==='long'&&wedgeAudit().program.config.tailMode==='short'")
+  program_channel(page,1);physical_click(page,'loopMinus')
+  page.wait_for_function("wedgeAudit().apex===150&&wedgeAudit().scene.lcdRows[1].includes('150U')")
   assert all(len(row)==20 for row in page.evaluate('wedgeAudit().scene.lcdRows'))
   page.screenshot(path=OUT/'controls.png')
   show_view(page,'display');page.screenshot(path=OUT/'lcd.png')
   show_view(page,'controls');physical_click(page,'loopPlus')
-  page.wait_for_function("wedgeAudit().apex===160&&wedgeAudit().scene.lcdRows[2].includes('160 UM')")
-  physical_click(page,'keyDown');physical_click(page,'searchMinus')
-  page.wait_for_function("wedgeAudit().panel.channel===1&&wedgeAudit().panel.searchUm[1]===85&&wedgeAudit().scene.lcdRows[0].includes('B2')&&wedgeAudit().scene.lcdRows[1].includes('85 UM')")
-  physical_click(page,'keyUp');physical_click(page,'searchPlus')
-  page.wait_for_function("wedgeAudit().panel.channel===0&&wedgeAudit().panel.searchUm[0]===95&&wedgeAudit().scene.lcdRows[1].includes('95 UM')")
-  show_view(page,'threeQuarter')
-  physical_click(page,'stitch')
-  assert 'last bond channel' in page.locator('#status').inner_text().lower()
-  show_view(page,'controls');physical_click(page,'keyDown')
+  page.wait_for_function("wedgeAudit().apex===160&&wedgeAudit().scene.lcdRows[1].includes('160U')")
+  physical_click(page,'keySave');physical_click(page,'keyPlus')
+  page.wait_for_function("wedgeAudit().program.dialog==='save'&&wedgeAudit().program.slot===2&&wedgeAudit().scene.lcdRows[0].includes('SAVE')&&wedgeAudit().scene.lcdRows[2].includes('EMPTY SLOT')")
+  show_view(page,'display');page.screenshot(path=OUT/'save-program-lcd.png')
+  show_view(page,'controls');physical_click(page,'enter')
+  assert page.evaluate("wedgeAudit().programMemory.revision===1&&wedgeAudit().programMemory.count===1&&wedgeAudit().program.sourceSlot.slot===2")
+  assert page.evaluate("JSON.parse(localStorage.getItem('bts.instrument.08-02.session.v2')).schema==='bts.ks4523d.station.v1'")
+  physical_click(page,'keyPlus');assert page.evaluate("wedgeAudit().program.config.wires[0].channels[1].powerHundredth===3")
+  physical_click(page,'keyLoad');page.wait_for_function("wedgeAudit().scene.lcdRows[2].includes('OCCUPIED R1')");physical_click(page,'enter')
+  assert page.evaluate("wedgeAudit().program.config.wires[0].channels[1].powerHundredth===2&&wedgeAudit().programMemory.revision===1")
+  page.locator('#program-access summary').click()
+  bank=download(page,'program-bank-export');assert bank['slots'][0]['slot']==2 and bank['revision']==1
+  before_bank=page.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")
+  page.locator('#program-bank-preview').set_input_files({'name':'bank.json','mimeType':'application/json','buffer':json.dumps(bank).encode()})
+  page.wait_for_function("document.getElementById('program-preview-result').textContent.includes('1 identical')")
+  assert page.evaluate("localStorage.getItem('bts.instrument.08-02.session.v2')")==before_bank
+  page.locator('#program-access summary').click()
+  program_channel(page,1);physical_click(page,'searchMinus')
+  page.wait_for_function("wedgeAudit().panel.channel===1&&wedgeAudit().panel.searchUm[1]===85&&wedgeAudit().scene.lcdRows[0].includes('B2')&&wedgeAudit().scene.lcdRows[0].includes('85U')")
+  program_channel(page,0);physical_click(page,'searchPlus')
+  page.wait_for_function("wedgeAudit().panel.channel===0&&wedgeAudit().panel.searchUm[0]===95&&wedgeAudit().scene.lcdRows[0].includes('95U')")
+  show_view(page,'threeQuarter');physical_click(page,'stitch')
+  assert 'last programmed bond channel' in page.locator('#status').inner_text().lower()
+  program_channel(page,1)
   show_view(page,'threeQuarter');physical_click(page,'stitch')
   assert page.evaluate('wedgeAudit().panel.stitchPending&&wedgeAudit().panel.stitchCount===0')
   show_view(page,'controls');physical_click(page,'enter')
-  page.wait_for_function("wedgeAudit().panel.stitchCount===1&&wedgeAudit().panel.searchUm.length===3&&wedgeAudit().scene.lcdRows[3].includes('NO RUN')")
+  page.wait_for_function("wedgeAudit().panel.stitchCount===1&&wedgeAudit().panel.searchUm.length===3&&wedgeAudit().scene.lcdRows[0].includes('B3')")
   saved_program=download(page,'run-export');assert saved_program['setup']['panel']['stitchCount']==1
   click(page,'mount');ready(page)
-  click(page,'semi');assert 'multi-contact stitch execution is unavailable' in page.locator('#status').inner_text().lower()
+  click(page,'semi');assert 'multi-wire/stitch schedules' in page.locator('#status').inner_text().lower()
   assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
-  show_view(page,'controls');physical_click(page,'escape');physical_click(page,'keyUp')
-  assert page.evaluate('wedgeAudit().panel.stitchCount===0&&wedgeAudit().panel.channel===0')
+  show_view(page,'controls');physical_click(page,'escape')
+  assert page.evaluate('wedgeAudit().panel.stitchCount===0')
+  program_channel(page,1);physical_click(page,'keyAdd')
+  assert page.evaluate('wedgeAudit().program.config.wires.length===2')
+  click(page,'semi');assert 'multi-wire/stitch schedules' in page.locator('#status').inner_text().lower()
+  show_view(page,'controls');physical_click(page,'escape')
+  assert page.evaluate('wedgeAudit().program.config.wires.length===1')
+  program_channel(page,0)
   show_view(page,'lifter');physical_click(page,'toolLifter')
   click(page,'semi');assert 'lower the manual tool lifter' in page.locator('#status').inner_text().lower()
   show_view(page,'controls');physical_click(page,'mode');click(page,'manual-start')
@@ -283,7 +330,7 @@ with sync_playwright() as w:
   for view in ['rear','side','micro']:
    show_view(page,view);page.screenshot(path=OUT/(view+'.png'))
    if view=='rear':
-    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp','grossDrag','rotateDrag','toolLifter','focusLeft','focusRight','zoomLeft','zoomRight','ocularLeft','ocularRight']:
+    for control in ['power','gesture','mouseDrag','loopPlus','loopMinus','searchPlus','searchMinus','keyUp','keyDown','keyLeft','keyRight','keyPlus','keyMinus','keyAdd','keySave','keyLoad','tailPlus','tailMinus','mode','enter','escape','stitch','manualZ','panelReset','highReset','areaLight','loadClamp','grossDrag','rotateDrag','toolLifter','focusLeft','focusRight','zoomLeft','zoomRight','ocularLeft','ocularRight']:
      assert page.evaluate("control=>wedgeControlPoint(control)===null",control),'Rear ray selected a cabinet-occluded physical control: '+control
   # The elevated diagonal rear view actually exposes the edge of the
   # front keypad. Do not block a genuine visible control merely because
@@ -323,17 +370,19 @@ with sync_playwright() as w:
   assert any('COLLISION' in e.get('assessment',{}).get('issues',[]) for e in session['events'])
   show_view(page,'work');page.screenshot(path=OUT/'tool.png')
   show_view(page,'contact');page.wait_for_function("wedgeAudit().scene.contactFrame?.phase==='reset'");page.screenshot(path=OUT/'contact-accepted.png')
-  assert any(e['action']=='loopDelta' and e['ok'] and e['payload']['deltaUm']==-10 for e in session['events'])
-  assert any(e['action']=='loopDelta' and not e['ok'] for e in session['events'])
-  assert any(e['action']=='searchDelta' and e['ok'] for e in session['events'])
+  assert any(e['action']=='programKey' and e['ok'] and e['payload'].get('key')=='loop' and e['payload'].get('delta')==-1 for e in session['events'])
+  assert any(e['action']=='programKey' and not e['ok'] and e['payload'].get('key')=='loop' for e in session['events'])
+  assert any(e['action']=='programKey' and e['ok'] and e['payload'].get('key')=='search' for e in session['events'])
+  assert original['programWitnesses'][0]['first']['powerHundredth']==1 and original['programWitnesses'][0]['second']['powerHundredth']==2
+  assert original['programWitnesses'][0]['second']['searchUm']==80 and not original['programWitnesses'][0]['second']['calibrated']
   assert any(e['action']=='panelReset' and e['ok'] for e in session['events'])
   checks.append('Actual source cap/keypad appearance, honest unmodeled heater, optional practice panel, separate true front/three-quarter metric framing, actual external pad/ceramic macro at search/loop/parked accepted ribbon')
   checks.append('Actual independently latched unpowered/powered Tool Lifter with inferred protection travel, physical lever/head motion, reload and both-mode inhibition; High/Low reset remains separate')
   checks.append('Both actual focus knobs and source-documented visible lateral zoom grips use real angular rays; pivot lock, source-derived geometric objective view with true obstruction, durable optical state and restore')
-  checks.append('Actual physical LOOP−/+ keys update model 20×4 LCD and durable operation; refuse in-cycle change; physical Stitch+ENTER programs an extra channel, >2 execution refused, ESC removes it')
+  checks.append('All 18 photo-derived source-named D keypad controls with physical cursor/±, dedicated Search/Loop/Tail, modes and raw Tear. Actual SAVE slot2, readout, LOAD exact roundtrip, separate bank export/import preview without writes. Stitch+ENTER and ADD schedule only; extra execution refused; ESC removes.')
   checks.append('Actual source-mapped B1/B2 Search controls and Manual-mode guard; physical high/low reset motion, light and loading-clamp interlock, reset cancels pending without edge')
   checks.append('Actual supported gross 1:1 drag, captive-screw-blocked lateral route vs reachable forward 60mm, independently witnessed physical rotary collar, fine stage/mouse unchanged, unreachable fine aim refuses, recenter and actual rotation restore')
-  checks.append('Centered direct rear occludes all 27 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
+  checks.append('Centered direct rear occludes all 36 named physical controls; genuine exposed Search+ on elevated rear oblique remains operable and restores its prior value')
   checks.append('Physical model rocker, direct stage drag, two actual Multi Mouse holds; theme, blocked and passing ribbon; finite geometry exports')
   page.reload();ready(page)
   assert page.evaluate('wedgeAudit().revision===1&&wedgeAudit().accepted===1')
@@ -341,6 +390,7 @@ with sync_playwright() as w:
   click(page,'load-example');assert 'remove the coupon' in page.locator('#status').inner_text().lower()
   click(page,'mount');ready(page);click(page,'load-example');ready(page)
   assert page.evaluate('wedgeAudit().accepted===0')
+  assert page.evaluate('wedgeAudit().programMemory.count===1&&wedgeAudit().programMemory.revision===1&&wedgeAudit().program.config.wires[0].channels[0].powerHundredth===1')
   assert page.locator('#archives option').count()==1
   assert download(page,'archive-export')['revision']==1
   checks.append('Reload retained exact assembly; mounted replacement refused; archived original run export restored')
@@ -350,6 +400,7 @@ with sync_playwright() as w:
   p2.locator('#import').set_input_files({'name':'run.json','mimeType':'application/json','buffer':json.dumps(session).encode()})
   p2.wait_for_function('wedgeAudit().revision===1')
   assert download(p2,'export')==original
+  assert p2.evaluate('wedgeAudit().programMemory.count===0&&wedgeAudit().programMemory.revision===0')
   assert p2.evaluate('document.documentElement.scrollWidth===innerWidth')
   assert p2.evaluate("wedgeAudit().scene.viewFit.maximumNDC<.88&&!wedgeAudit().scene.boardVisible")
   p2.screenshot(path=OUT/'mobile-viewport.png');p2.screenshot(path=OUT/'mobile.png',full_page=True)
@@ -554,6 +605,25 @@ with sync_playwright() as w:
   assert p5.evaluate('wedgeAudit().revision===0&&wedgeAudit().storageBlocked')
   checks.append('Actual Chromium API-disabled context remains detailed-model inspection/export-only; cannot mutate')
   p5.close()
+  # Actual unavailable browser storage is different from a retained corrupt
+  # raw save, or an absent WebLock. Neither a storage getter exception nor
+  # a real getItem exception may make the detailed neutral inspector fail
+  # during initial paint, or invent an empty instrument bank.
+  for reason,script in [('getter',"Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Getter denied','SecurityError');},configurable:true})"),('read',"Object.defineProperty(Storage.prototype,'getItem',{value(){throw new DOMException('Read denied','SecurityError');},configurable:true})")]:
+   px=watch(browser.new_page(viewport={'width':1080,'height':900},accept_downloads=True),errs)
+   px.add_init_script(script);px.goto(URL);ready(px,'reset')
+   assert px.evaluate("wedgeAudit().storageBlocked&&!wedgeAudit().leaseOwner&&wedgeAudit().programMemoryUnavailable&&wedgeAudit().programMemory===null&&wedgeAudit().unsavedInspection&&!wedgeAudit().recoveryBlocked")
+   assert 'unsaved neutral example inspection' in px.locator('#sample').inner_text().lower()
+   px.locator('#program-access summary').click()
+   assert 'memory unavailable' in px.locator('#program-memory-status').inner_text().lower()
+   assert px.locator('#program-bank-export').is_disabled() and px.locator('#program-bank-preview').is_disabled()
+   assert not px.locator('#raw-recovery-export').is_visible() and px.locator('#run-export').is_enabled()
+   neutral=download(px,'run-export');assert neutral['revision']==0 and neutral['setup']['power'] is False
+   click(px,'power');assert download(px,'run-export')==neutral
+   ready(px,'reset') # refusal repaints its status; require the actual new frame
+   assert px.evaluate("wedgeAudit().scene.render.finalPainted&&wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
+   print('Storage unavailable detailed inspection:',reason,flush=True);px.close()
+  checks.append('Actual Chromium throwing localStorage getter and getItem preserve detailed neutral inspection, unavailable bank/no fictitious slots, frozen controls and explicit portable unsaved example export')
   # Fixture was produced by 3fa226f's prior v2 replay implementation.
   # It records a descent that new conservative physical verification must
   # refuse, but original durable custody must remain accessible byte-for-byte.
@@ -598,4 +668,4 @@ with sync_playwright() as w:
   raise
 
  browser.close()
-print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))
+print(json.dumps({'scope':'Chromium WebGL software rendering and DOM access; no physical headset','checks':checks,'screenshots':[str(OUT/x) for x in ['front.png','three-quarter.png','practice-panel.png','manual-tool-lifter.png','lifter-protected-lcd.png','optics-left.png','optics-right.png','geometric-objective.png','gross.png','gross-forward.png','rotary-fixture.png','controls.png','lcd.png','save-program-lcd.png','right-panel.png','manual-touchdown.png','manual-touchdown-macro.png','tool.png','contact-search.png','contact-loop.png','contact-accepted.png','mobile.png','mobile-viewport.png','mobile-true-front.png','dark.png','rear.png','rear-oblique.png','side.png','micro.png']]},indent=2))

@@ -49,19 +49,20 @@ export function validateMetricRoot(root){
   throw Error('4523D requires a rigid, unit-scale metric installation. Do not fit or stretch the donor model.');
  return true;
 }
-export function createNativeRig(T,root){
+export function createNativeRig(T,root,{programMemory=()=>null}={}){
  if(!T?.Raycaster||!root?.isObject3D)throw Error('Supply the host Three engine and detailed 4523D root.');
  if(activeRoots.has(root))throw Error('This detailed 4523D root already has an active instrument rig.');
  validateMetricRoot(root);
  const part=name=>{const o=root.getObjectByName(name);if(!o)throw Error('Missing physical control '+name);return o;};
  const loopPlus=part('Key_LOOP_PLUS'),loopMinus=part('Key_LOOP_MINUS'),lcdParent=part('Digital_Control');
  const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL'),enterKey=part('Key_ENTER'),escapeKey=part('Key_ESC');
+ const keyLeft=part('Key_LEFT'),keyRight=part('Key_RIGHT'),keyPlus=part('Key_ADDVALUE'),keyMinus=part('Key_SUBVALUE'),keyAdd=part('Key_ADD'),keySave=part('Key_SAVE'),keyLoad=part('Key_LOAD'),tailPlus=part('Key_TAIL_PLUS'),tailMinus=part('Key_TAIL_MINUS');
  const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger'),right=part('Temperature_Panel'),lampMount=part('Spotlight');
  const mechanism=bindMechanism(root);
  const {origin,semi,mouse,power,gross,holder,lifter}=mechanism.parts;
  const optics=bindOptics(T,root,{visibleZoomGrip:true});
  let keypadAppearance,identity;
- try{keypadAppearance=keypadVisual(T,part('Keypad'));identity=instrumentIdentity(T,part('Enclosure'));}
+ try{keypadAppearance=keypadVisual(T,part('Keypad'),{photoShape:true});identity=instrumentIdentity(T,part('Enclosure'));}
  catch(e){keypadAppearance?.dispose();identity?.dispose();optics.dispose();throw e;}
  const own={
   coupon:mk(T,0x494d47),gold:mk(T,0xd1a751,{metalness:.42}),guard:mk(T,0xa19b93),
@@ -102,17 +103,14 @@ export function createNativeRig(T,root){
  const collarTop=new T.Mesh(new T.RingGeometry(.050,.063,64),collarMat);collarTop.rotation.x=-Math.PI/2;collarTop.position.y=.0434;rotaryGrip.add(collarTop);
  const collarSide=new T.Mesh(new T.CylinderGeometry(.063,.063,.0124,64,1,true),collarMat);collarSide.position.y=.037;rotaryGrip.add(collarSide);
  registerAction(rotaryGrip,{type:'rotateDrag',surface:rotaryGrip.name});
- registerAction(loopPlus,{type:'loopDelta',deltaUm:10,surface:loopPlus.name});
- registerAction(loopMinus,{type:'loopDelta',deltaUm:-10,surface:loopMinus.name});
- registerAction(searchPlus,{type:'searchDelta',deltaUm:5,surface:searchPlus.name});
- registerAction(searchMinus,{type:'searchDelta',deltaUm:-5,surface:searchMinus.name});
- registerAction(keyUp,{type:'channelStep',delta:-1,surface:keyUp.name});
- registerAction(keyDown,{type:'channelStep',delta:1,surface:keyDown.name});
+ for(const [node,key,delta] of [[loopPlus,'loop',1],[loopMinus,'loop',-1],[searchPlus,'search',1],[searchMinus,'search',-1],[tailPlus,'tail',1],[tailMinus,'tail',-1],
+  [keyUp,'up'],[keyDown,'down'],[keyLeft,'left'],[keyRight,'right'],[keyPlus,'plus'],[keyMinus,'minus'],[keyAdd,'add'],[keySave,'save'],[keyLoad,'load']])
+  registerAction(node,{type:'programKey',key,surface:node.name,...(delta?{delta}:{})});
  registerAction(modeKey,{type:'manualMode',surface:modeKey.name});
  registerAction(manual,{type:'manualZ',surface:manual.name});
- registerAction(stitch,{type:'stitchRequest',surface:stitch.name});
- registerAction(enterKey,{type:'stitchConfirm',surface:enterKey.name});
- registerAction(escapeKey,{type:'stitchEscape',surface:escapeKey.name});
+ registerAction(stitch,{type:'programKey',key:'stitch',surface:stitch.name});
+ registerAction(enterKey,{type:'programKey',key:'enter',surface:enterKey.name});
+ registerAction(escapeKey,{type:'programKey',key:'escape',surface:escapeKey.name});
  let rightControls;
  try{rightControls=rightPanel(T,right,registerAction);}
  catch(e){
@@ -120,8 +118,9 @@ export function createNativeRig(T,root){
   rotaryGrip.removeFromParent();collarTop.geometry.dispose();collarSide.geometry.dispose();collarMat.dispose();
   for(const mat of Object.values(own))mat.dispose();keypadAppearance.dispose();identity.dispose();optics.dispose();mechanism.restoreNeutral();throw e;
  }
- const manualLed=new T.Mesh(new T.CircleGeometry(.0009,16),new T.MeshBasicMaterial({color:0x303a2e,toneMapped:false}));
- manualLed.name='Virtual MANUAL mode indicator';manualLed.rotation.x=-Math.PI/2;manualLed.position.set(.008,.0012,.0035);modeKey.add(manualLed);
+ // The selected source-photo geometry has an integrated printed virtual
+ // MANUAL indication; no separate LED mesh floating over the new cap.
+ const manualLed=null;
  // Source Spotlight is an optional actual mechanism. This authored cone
  // is an interactive area light, not a measured intensity or optical path.
  const lamp=new T.SpotLight(0xffeedb,1.6,.55,Math.PI/7,.45,2);
@@ -135,10 +134,10 @@ export function createNativeRig(T,root){
  // Identified but not yet modeled actions must not fall through to a
  // function on an enclosing mesh (e.g. Stitch or Manual Z -> mouse drag).
  const unsupported=(o,message)=>{if(o)registerAction(o,{type:'unsupported',surface:o.name,notice:message});};
- const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,keyUp,keyDown,modeKey,enterKey,escapeKey]);
+ const supportedKeys=new Set([loopPlus,loopMinus,searchPlus,searchMinus,tailPlus,tailMinus,keyUp,keyDown,keyLeft,keyRight,keyPlus,keyMinus,keyAdd,keySave,keyLoad,modeKey,enterKey,escapeKey]);
  root.traverse(o=>{
   if(o.name.startsWith('Key_')&&!supportedKeys.has(o)&&!o.name.includes(' • '))
-   unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, channel navigation, Stitch confirmation/escape and mode selection are supported.');
+   unsupported(o,'This physical keypad key is identified but not modeled in the selected 4523D configuration.');
  });
 
  // Artificially small visual key travel is not an OEM displacement spec.
@@ -151,7 +150,7 @@ export function createNativeRig(T,root){
   rightControls.pulse(action,now);
  }
  const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,searchPlus,searchMinus,
-  keyUp,keyDown,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual,grossDrag:gross,rotateDrag:rotaryGrip,toolLifter:lifter,ocularLeft:optics.parts.get('Ocular barrel 0.004'),ocularRight:optics.parts.get('Ocular barrel 1.004')})[type]??optics.controlFor(type)??rightControls.get(type);
+  keyUp,keyDown,keyLeft,keyRight,keyPlus,keyMinus,keyAdd,keySave,keyLoad,tailPlus,tailMinus,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual,grossDrag:gross,rotateDrag:rotaryGrip,toolLifter:lifter,ocularLeft:optics.parts.get('Ocular barrel 0.004'),ocularRight:optics.parts.get('Ocular barrel 1.004')})[type]??optics.controlFor(type)??rightControls.get(type);
  const under=(node,parent)=>{for(let o=node;o;o=o.parent)if(o===parent)return true;return false;};
  const visibleObject=node=>{for(let o=node;o;o=o.parent)if(o.visible===false)return false;return true;};
  const opaque=node=>{const materials=Array.isArray(node.material)?node.material:[node.material];return materials.some(m=>m?.visible!==false&&(m?.opacity??1)>.1);};
@@ -299,9 +298,11 @@ export function createNativeRig(T,root){
  }
 
  function verifyAccessories(s){if(!validOptics(opticsOf(s))||s.toolLifted!==undefined&&typeof s.toolLifted!=='boolean')throw Error('Invalid source optical/lifter state.');}
- function advance(s,time){if(disposed)return;validateMetricRoot(root);verifyAccessories(s);mechanism.advance(s,time);optics.advance(s);rebuild(s);lcd.paint(s);
+ function advance(s,time){if(disposed)return;validateMetricRoot(root);verifyAccessories(s);mechanism.advance(s,time);optics.advance(s);rebuild(s);
+  let bankInfo=null;try{if(s.program?.dialog==='save'||s.program?.dialog==='load')bankInfo=programMemory(s);}catch{}
+  lcd.paint(s,bankInfo);
   const panel=panelOf(s);rightControls.advance(s,time);lamp.visible=s.power&&panel.light;
-  manualLed.material.color.set(s.power&&panel.mode==='manual'?0x8edf63:0x303a2e);
+  keypadAppearance.manualIndicator(s.power&&panel.mode==='manual');
   for(const [node,p] of keyPose)node.position.y=p.y-(time<p.until?.0013:0);
  }
  // Explicit historical pose restoration on the SAME loaded root. This is
@@ -318,7 +319,7 @@ export function createNativeRig(T,root){
   if(disposed)return;disposed=true;
   clearPayload(payload);payload.removeFromParent();hitArea.geometry.dispose();hitArea.removeFromParent();helperMaterial.dispose();lcd.dispose();rightControls.dispose();keypadAppearance.dispose();identity.dispose();
   rotaryGrip.removeFromParent();collarTop.geometry.dispose();collarSide.geometry.dispose();collarMat.dispose();
-  lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();manualLed.removeFromParent();manualLed.geometry.dispose();manualLed.material.dispose();
+  lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();
   for(const mat of Object.values(own))mat.dispose();
   for(const [node,p] of keyPose)node.position.y=p.y;
   optics.dispose();mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);

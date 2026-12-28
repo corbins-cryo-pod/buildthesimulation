@@ -1,6 +1,7 @@
 import {createExample,createAssembly,beginBond,finishBond,cancelBond,previewBond,exportAssembly} from './engine.mjs';
 import {totalOffset,pointEnvelope,extendEnvelope,sweptPivotClear} from './pivot-clearance.mjs';
 import {grossSweep} from './fixture-clearance.mjs';
+import {programTransition,programExecutable,syncLegacyProgram,processContact,processReceipts} from './program-controls.mjs';
 import {defaultOptics,opticsOf,validOptics,toolLiftedOf,TOOL_LIFTER_PROTECT_UM,minFocusTick} from './accessories.mjs';
 export {opticsOf,toolLiftedOf} from './accessories.mjs';
 export const STOCK='ribbon-25x127', SEARCH_UM=90, FEED_TOL_DEG=8;
@@ -75,7 +76,7 @@ const centered=s=>{const p=expected(s);return projected(s).every((v,i)=>Math.abs
 // target as the exact actual position at the next substep.
 const parkingClear=(s,height,box=pointEnvelope(totalOffset(s)))=>sweptPivotClear(s,height,parkedHeight(s),box);
 const nextStageEnvelope=(s,q)=>{const gross=grossOffsetOf(s),total=q.map((v,i)=>v+gross[i]);return s.phase==='reset'?pointEnvelope(total):extendEnvelope(s.stageEnvelope??pointEnvelope(totalOffset(s)),total);};
-export function run(s,a){
+function runGeometry(s,a){
  const now=a?.now===undefined?0:a.now;
  try{
   if(!a||typeof a.type!=='string'||!Number.isFinite(now)||now<0)return fail(s,'Invalid virtual control or clock.');
@@ -310,5 +311,43 @@ export function run(s,a){
   if(a.type==='release'||a.type==='manualContact')return {...punch(s,{assembly:cancelBond(s.assembly),phase:'reset',panel:panelPatch(s,{channel:0}),manualDemand:0,manualReadyAt:0,...(a.type==='manualContact'?{headReadyAt:now+410}:{})},die(e)),ok:false};
   return fail(s,die(e));
  }
+}
+// Preserve the existing geometric reducer and all old action replay
+// semantics. New program actions/witnesses are explicit and separately typed.
+export function run(s,a){
+ try{
+  // Dedicated Search remains real during held Semi Auto alignment, while
+  // a changing loop is intentionally refused for the fixed pending route.
+  if(a?.type==='programKey'&&a.key==='search'&&(s.phase.startsWith('search')||s.phase==='loop'))a={type:'searchDelta',deltaUm:a.delta*5,now:a.now,poseReady:a.poseReady};
+  else if(a?.type==='programKey'&&a.key==='loop'&&s.phase!=='reset')a={type:'loopDelta',deltaUm:a.delta*10,now:a.now};
+  if(s.program?.dialog&&a?.type==='manualMode')return fail(s,'Confirm or escape the visible programming prompt before changing operation mode.');
+  if(['programKey','programSave','programLoad','programAdopt'].includes(a?.type)){
+   const now=a.now===undefined?0:a.now;
+   if(!Number.isFinite(now)||now<0)return fail(s,'Invalid virtual control or clock.');
+   const r=programTransition(s,a,panelOf(s));return punch(s,r.patch,r.notice);
+  }
+  if(['release','manualContact'].includes(a?.type)&&a.recordProgram!==undefined&&typeof a.recordProgram!=='boolean')return fail(s,'Invalid process-program witness flag.');
+  if(['press','manualStart'].includes(a?.type)&&!programExecutable(s,panelOf(s)))
+   return fail(s,'Resolve the program confirmation and use one two-contact wire. Multi-wire/Stitch schedules are programming-only in this fixture.');
+  if(s.program&&['stitchRequest','stitchConfirm','stitchEscape'].includes(a?.type)&&s.program.config.wires.length>1)
+   return fail(s,'Use the actual program cursor and Stitch/ESC keys for a multi-wire schedule.');
+  const r=runGeometry(s,a);
+  if(r.state===s)return r;
+  let next=syncLegacyProgram(s,r.state,a,panelOf(s),panelOf(r.state));
+  // Capture the actual per-contact program at the recorded contact event.
+  // A legacy event without the new explicit witness flag contributes null,
+  // never a guessed historical recipe or later slot configuration.
+  if(r.ok&&['release','manualContact'].includes(a.type)){
+   if(!s.assembly.pending&&next.assembly.pending&&a.recordProgram===true)
+    next={...next,pendingProgram:processContact(s,panelOf(s),0)};
+   if(next.assembly.revision>s.assembly.revision){
+    const b=next.assembly.bonds.at(-1),first=s.pendingProgram??null;
+    const second=a.recordProgram===true?processContact(s,panelOf(s),1):null;
+    next={...next,programWitnesses:[...processReceipts(s),{bondId:b.bondId,first,second}],pendingProgram:null};
+   }
+  }
+  if(!next.assembly.pending&&next.pendingProgram)next={...next,pendingProgram:null};
+  return {...r,state:next};
+ }catch(e){return fail(s,die(e));}
 }
 export {exportAssembly};

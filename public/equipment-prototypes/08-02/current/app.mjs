@@ -1,16 +1,21 @@
 import {createExample} from './engine.mjs';
 import {pad,projected,searchHeight,panelOf,isManualPhase,grossOffsetOf,feedError,FEED_TOL_DEG,opticsOf,toolLiftedOf} from './device.mjs';
 import {fieldDiameterM,minFocusTick} from './accessories.mjs';
-import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA} from './session.mjs';
+import {createSession,applyDurably,abortForStorage,STORAGE_KEY,snapshotSession,restoreSession,assemblyReceipt,createSessionStore,acquireEditorLease,SESSION_SCHEMA,adoptWorkingProgram} from './session.mjs';
 import {assess64D} from './compatibility.mjs';
 import {buildScene} from './scene.mjs';
 import {encodeRawRecovery} from './raw-recovery.mjs';
+import {programScreen} from './program-controls.mjs';
+import {channelCount} from './program.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=localStorage;}catch{}
 // Acquire the station's lifetime exclusive lease before reading its current
 // saved sample. A second tab may inspect/export but cannot originate changes.
 const lease=await acquireEditorLease(navigator.locks);
 const journal=createSessionStore(storage,STORAGE_KEY,lease.held);
+// No readable storage means no active instrument memory can be inspected or
+// owned. Keep the neutral example and its explicit portable export available.
+if(journal.programUnavailable&&!journal.recoveryBlocked)lease.release();
 let session=journal.initial,s=session.device,g,notice=journal.notice||lease.notice||'Power on, then seat the example coupon.',ok=!journal.notice&&!lease.notice,optionKey='';
 let storageBlocked=!!journal.notice||!lease.held(),graphicsLost=false;
 let persistence=journal.notice||lease.notice||'This editor holds the station lease; each operation is saved in this browser.';
@@ -63,9 +68,23 @@ function paintProfile(){
 }
 function paint(){
  const I=s.assembly.input;
+ const program=programScreen(s,panelOf(s)),c=program.cursor,config=program.config,field=c.field;
+ const wire=c.screen==='channel'?config.wires[c.wire]:null,ch=wire?.channels[c.channel];
+ const selectField=program.dialog==='save'||program.dialog==='load'?'slot':field;
+ const labels={powerHundredth:'Power (raw ×0.01)',timeTenth:'Time (raw ×0.1)',forceTenth:'Force (raw ×0.1)',tearTenth:'Tear (raw ×0.1)',timeMode:'Time scale',tailMode:'Tail scale',slot:'Virtual memory slot'};
+ $('program-position').textContent=(program.dialog?'Confirmation · '+program.dialog:c.screen==='channel'?'Wire '+(c.wire+1)+' · bond '+(c.channel+1)+' · '+labels[field]:'Standard · '+labels[field])+' · '+channelCount(config)+' of 6 channels';
+ $('program-value-label').textContent=labels[selectField]||'Raw display value';
+ const isMode=!program.dialog&&c.screen==='modes',isSlot=['save','load'].includes(program.dialog);
+ $('program-mode-value').hidden=!isMode;$('program-raw-value').hidden=isMode;
+ const val=isSlot?program.slot:isMode?config[field]:field==='tearTenth'?wire?.tearTenth:ch?.[field];
+ if(isMode)$('program-mode-value').value=val??'';
+ else{const box=$('program-raw-value');box.value=val??'';box.min=isSlot?1:0;box.max=isSlot?200:field==='powerHundredth'?999:99;}
+ const memory=journal.programInfo(program.slot);
+ $('program-memory-status').textContent=memory?memory.count+' / 200 slots · bank r'+memory.revision+' · slot '+program.slot+(memory.slotRevision===null?' empty':' contains saved r'+memory.slotRevision+(program.dialog==='save'?' (ENTER overwrites this slot)':'')):journal.recoveryBlocked?'Instrument memory recovery blocked; retained raw save only.':'Instrument program memory unavailable; browser storage cannot be read. No slot status or bank fabricated.';
+ $('program-bank-export').disabled=journal.programUnavailable;$('program-bank-preview').disabled=journal.programUnavailable;
  $('power').setAttribute('aria-pressed',String(s.power));$('mount').setAttribute('aria-pressed',String(s.mounted));
  $('mount').textContent=s.mounted?'Remove coupon':'Seat coupon';
- $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
+ $('sample').textContent=journal.recoveryBlocked?'Saved run blocked by current verification; original bytes retained. Neutral machine inspection only.':journal.programUnavailable?'Browser storage unavailable. Unsaved neutral example inspection only; portable example export available.':I.sampleId+' · assembly r'+s.assembly.revision+' · '+s.assembly.bonds.length+' accepted link(s)';
  $('phase').textContent={reset:'Reset · head raised',search1:'First search · '+searchHeight(s)+' µm above pad',loop:'First bond pending · move to second pad',search2:'Second search · '+searchHeight(s)+' µm above pad',manualApproach1:'Manual Z · first progressive descent',manualApproach2:'Manual Z · second progressive descent',manualContact1:'Manual Z · first contact held; back off to loop',manualContact2:'Manual Z · accepted second contact held; back off to reset'}[s.phase];
  if(toolLiftedOf(s))$('phase').textContent='Manual Tool Lifter · head protected';
  $('semi').textContent=toolLiftedOf(s)?'Lower Tool Lifter before bonding':panelOf(s).mode==='manual'?'Semi Auto disabled in MANUAL mode':s.phase.startsWith('search')?'Multi Mouse: release to bond':'Multi Mouse: hold for search';
@@ -108,9 +127,9 @@ function act(a){
  if(a.type==='rotate90')a={type:'rotate',value:(s.turnDeg+90)%360};
  if(a.type==='toggleHeight')a={type:'height',value:s.apex===120?160:120};
  const poseReady=a.type==='release'?g.motionReady(s):a.type==='manualContact'?g.manualContactReady(s):
-  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):(['aim','jog','grossJog','rotate','toolLifter','scopeLock'].includes(a.type)||a.type==='scopeSet'&&['pitchDeg','yawDeg'].includes(a.field))?g.headMotionReady(s):['manualMove','searchDelta'].includes(a.type)?g.stagePoseReady(s):undefined;
+  ['press','manualStart'].includes(a.type)?g.cyclePoseReady(s):(['aim','jog','grossJog','rotate','toolLifter','scopeLock'].includes(a.type)||a.type==='scopeSet'&&['pitchDeg','yawDeg'].includes(a.field))?g.headMotionReady(s):(['manualMove','searchDelta'].includes(a.type)||a.type==='programKey'&&a.key==='search')?g.stagePoseReady(s):undefined;
  if(a.type!=='cancel'&&!g.checkGraphicsAvailable())return false;
- const r=applyDurably(session,{...a,now:performance.now(),poseReady,...(a.type==='grossJog'?{grossPoseReady:g.grossPoseReady(s)}:{})},journal);
+ const r=applyDurably(session,{...a,now:performance.now(),poseReady,...(['release','manualContact'].includes(a.type)?{recordProgram:true}:{}),...(a.type==='grossJog'?{grossPoseReady:g.grossPoseReady(s)}:{})},journal);
  session=r.session;s=session.device;notice=r.notice;ok=r.ok;if(r.persistence)persistence=r.persistence;
  storageBlocked=r.blocked;paint();return ok;
 }
@@ -131,7 +150,7 @@ function refreshArchive(){const e=$('archives'),rows=journal.archives();
 function replace(next){if(g&&!g.checkGraphicsAvailable())return false;if(storageBlocked||!lease.held()){notice=lease.notice||'Export or reload the frozen editor before changing samples.';ok=false;paint();return false;}
  const r=journal.replace(session,next);notice=r.notice;ok=r.ok;
  if(r.ok){
-  session=next;s=session.device;persistence='Saved in this browser.';
+  session=r.session??next;s=session.device;persistence='Saved in this browser.';
   // Successful durable replacement/restore changes the historical parked
   // configuration, not the current physical actuation path. Snap the same
   // rig before the next frame. A refused save never changes the old pose.
@@ -141,7 +160,7 @@ function replace(next){if(g&&!g.checkGraphicsAvailable())return false;if(storage
  }
  paint();return r.ok&&ok;
 }
-B('load-example',()=>replace(createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)})));
+B('load-example',()=>replace(adoptWorkingProgram(session,createSession({...createExample(),sampleId:'package-fanout-'+Date.now().toString(36)}))));
 for(const [i,k] of ['aim-a','aim-b'].entries())B(k,()=>act({type:'aim',index:i}));
 B('semi',()=>act({type:s.phase.startsWith('search')?'release':'press'}));
 B('manual-start',()=>g?.accessibleManualStart());
@@ -157,11 +176,20 @@ for(const k of ['from','to'])$(k).onchange=()=>act({type:'ids',from:$('from').va
 $('example-link').onclick=e=>{e.preventDefault();file('example-pad-map.json',createExample());};
 $('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;
  try{if(f.size>6_000_000)throw Error('Workpiece JSON must be below 6 MB.');
-  const q=JSON.parse(await f.text());if(q.schema===SESSION_SCHEMA)replace(restoreSession(q));else replace(createSession(q));}
+  const q=JSON.parse(await f.text());if(q.schema===SESSION_SCHEMA)replace(restoreSession(q));else replace(adoptWorkingProgram(session,createSession(q)));}
  catch(e){notice='Pad map not loaded: '+e.message;ok=false;paint();}finally{e.target.value='';}
 };
 B('export',()=>file('08-02-wedge-assembly.json',assemblyReceipt(session)));
 B('run-export',()=>{if(!journal.recoveryBlocked)file('08-02-workpiece-run.json',snapshotSession(session));});
+for(const b of document.querySelectorAll('[data-program-key]'))b.onclick=()=>{const [key,delta]=b.dataset.programKey.split(',');act({type:'programKey',key,...(delta?{delta:Number(delta)}:{})});};
+B('program-apply',()=>{const p=programScreen(s,panelOf(s)),mode=!p.dialog&&p.cursor.screen==='modes',box=mode?$('program-mode-value'):$('program-raw-value');
+ const value=mode?box.value||null:box.value===''?null:box.valueAsNumber;act({type:'programKey',key:'setRaw',value});});
+B('program-bank-export',()=>{try{file('08-02-instrument-program-bank.json',journal.programBank());}catch(e){notice=e.message;ok=false;paint();}});
+$('program-bank-preview').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{
+ if(f.size>2_000_000)throw Error('Program bank JSON must be below 2 MB.');
+ const r=journal.programPreview(JSON.parse(await f.text())),counts={new:0,same:0,conflict:0};r.slots.forEach(x=>counts[x.status]++);
+ $('program-preview-result').textContent='Preview only · '+counts.new+' new, '+counts.same+' identical, '+counts.conflict+' conflicting slot(s). No storage writes. Imported bank replacement/merge is not yet enabled.';
+ }catch(e){$('program-preview-result').textContent='Bank preview refused: '+e.message;}finally{e.target.value='';}};
 function reportRawEncoding(out){if(out.encoding!=='UTF-8'){notice='Original corrupt text preserved as '+out.encoding+' in '+out.name+'. It is not a validated JSON run.';ok=false;paint();}}
 B('raw-recovery-export',()=>{const raw=journal.recoveryRaw();if(raw!==null)reportRawEncoding(rawFile('08-02-retained-original.json',raw));});
 $('archives').onchange=checkSelectedArchive;
@@ -214,14 +242,14 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.phase!=='reset')act
 window.addEventListener('bts:themechange',paint);document.fonts?.ready.then(paint);
 paint();
 (async()=>{try{
- g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss);$('loading').remove();paint();
+ g=await buildScene($('scene'),()=>s,act,profile,freezeAfterGraphicsLoss);g.setProgramMemory(state=>journal.programInfo(programScreen(state,panelOf(state)).slot));$('loading').remove();paint();
  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>g.view(b.dataset.view);
  B('practice-panel',()=>g.togglePractice());
  window.wedgeControlPoint=type=>g.controlPoint(type);
  window.wedgeManualPressurePoint=(pt,demand)=>g.manualPressurePoint(pt,demand);
  window.wedgeFixturePoint=(pt,kind,value)=>g.fixturePoint(pt,kind,value);
  window.wedgeOpticalPoint=(pt,control,value)=>g.opticalPoint(pt,control,value);
- window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,graphicsLost,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
+ window.wedgeAudit=()=>({leaseOwner:lease.held(),storageBlocked,graphicsLost,phase:s.phase,readyAt:Math.max(s.searchReadyAt,s.stageReadyAt,s.headReadyAt,s.manualReadyAt??0),now:performance.now(),revision:s.assembly.revision,apex:s.apex,offset:[...s.offset],grossOffset:[...grossOffsetOf(s)],turnDeg:s.turnDeg,manualDemand:s.manualDemand??0,optics:{...opticsOf(s)},toolLifted:toolLiftedOf(s),panel:{...panelOf(s),searchUm:[...panelOf(s).searchUm]},program:programScreen(s,panelOf(s)),programMemory:journal.programInfo(programScreen(s,panelOf(s)).slot),programMemoryUnavailable:journal.programUnavailable,unsavedInspection:journal.programUnavailable&&!journal.recoveryBlocked,pending:!!s.assembly.pending,accepted:s.assembly.bonds.length,events:session.events.length,sampleId:journal.recoveryBlocked?null:s.assembly.input.sampleId,recoveryBlocked:journal.recoveryBlocked,feedErrorDeg:feedError(s),result:s.result,scene:g.audit()});
  if(await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)){
   $('vr').disabled=false;$('vr').textContent='Enter VR';
   B('vr',()=>g.enter().catch(e=>{notice=e.message;ok=false;paint();}));

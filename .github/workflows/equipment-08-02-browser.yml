@@ -49,7 +49,7 @@ jobs:
       - name: Install project dependencies
         run: npm ci
       - name: Test exact 08-02 geometry and workpiece replay
-        run: node --test tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
+        run: node --test tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-program.mjs tests/equipment-08-02-program-session.mjs tests/equipment-08-02-keypad-shape.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
       - name: Build production routes
         run: npm run build --ignore-scripts
       - name: Prepare Playwright and runner browser
