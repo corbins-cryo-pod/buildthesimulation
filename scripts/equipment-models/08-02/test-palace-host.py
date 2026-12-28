@@ -595,6 +595,176 @@ def optical_browser_exhibit(page):
     assert not audit(page)["pose"]["toolProtected"] and coupon(page)["setup"]["optics"]==parked["couponSession"]["setup"]["optics"]
     context_intact(page)
 
+PROGRAM_STORAGE_KEY="bts.instrument.08-02.session.v2"
+
+def program_storage(page):
+    return page.evaluate("key=>localStorage.getItem(key)",PROGRAM_STORAGE_KEY)
+
+def wait_program(page,label,predicate):
+    # Actual current rig/physical LCD telemetry. Avoid an injected polling
+    # predicate in this heavy renderer; no retries or synthesized state.
+    deadline=time.monotonic()+180
+    state=None;last=None
+    while time.monotonic()<deadline:
+        state=page.evaluate("""()=>{const root=document.querySelector('[data-wedge-audit]');
+          return {q:root?JSON.parse(root.dataset.wedgeAudit):null,losses:window.wedgePalaceContextLost,
+            interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+            stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
+        check_context(state)
+        q=state["q"] or {};c=q.get("custody") or {};p=c.get("program") or {};screen=p.get("screen") or {}
+        summary={"mode":c.get("mode"),"status":p.get("status"),"dialog":screen.get("dialog"),
+            "cursor":screen.get("cursor"),"memory":p.get("memory"),"lcdRows":p.get("lcdRows"),
+            "notice":(q.get("pose") or {}).get("notice")}
+        if summary!=last:
+            last=summary;print("ACTUAL NATIVE PROGRAMME",label,json.dumps(summary),flush=True)
+        pose=q.get("pose") or {}
+        correct_scope=c.get("mode")=="coupon" and p.get("status")=="editor" or c.get("mode")=="phase-dry" and p.get("status")=="dry-no-memory"
+        if time.monotonic()<=deadline and q.get("ready") is True and pose.get("visible") is True and pose.get("readonly") is False and correct_scope and predicate(q,c,p,screen):
+            context_intact(page);return q
+        if time.monotonic()<deadline:page.wait_for_timeout(250)
+    raise AssertionError("Actual native programme witness timed out after 180s: "+json.dumps({"label":label,"lastObserved":state},sort_keys=True))
+
+def program_power(screen,index,value):
+    wires=screen.get("config",{}).get("wires",[])
+    channels=wires[0].get("channels",[]) if wires else []
+    if index>=len(channels) or "powerHundredth" not in channels[index]:return False
+    actual=channels[index]["powerHundredth"]
+    return actual is None if value is None else type(actual) is int and actual==value
+
+def program_physical(page,key,predicate):
+    physical(page,key)
+    return wait_program(page,key,predicate)
+
+def program_bank_download(page):
+    expect(page.locator('.culture-strip [data-route="wedgeProgramExport"]')).to_be_visible()
+    before=program_storage(page)
+    with page.expect_download(timeout=180_000) as event:
+        page.locator('.culture-strip [data-route="wedgeProgramExport"]').click()
+    bank=json.loads(event.value.path().read_text())
+    assert bank["schema"]=="bts.ks4523d.program-bank.v1" and program_storage(page)==before
+    context_intact(page)
+    return bank
+
+def standalone_program_state(page,label,predicate):
+    # Handoff uses the actual other instrument entry on the same origin,
+    # never two heavyweight renderers side by side. Its verified final-paint
+    # and lease evidence is separate from Palace's own canvas telemetry.
+    deadline=time.monotonic()+180;last=None
+    while time.monotonic()<deadline:
+        state=page.evaluate("""()=>({q:typeof window.wedgeAudit==='function'?window.wedgeAudit():null,
+          loading:document.querySelector('#loading')?.textContent??null})""")
+        q=state["q"] or {};scene=q.get("scene") or {};render=scene.get("render") or {}
+        if q.get("graphicsLost") or render.get("graphicsLost"):
+            raise AssertionError("Actual standalone graphics interrupted during native handoff")
+        if "Machine view unavailable" in (state.get("loading") or ""):
+            raise AssertionError(state["loading"])
+        summary={"leaseOwner":q.get("leaseOwner"),"blocked":q.get("storageBlocked"),"phase":q.get("phase"),
+            "memory":q.get("programMemory"),"program":q.get("program"),"lcdRows":scene.get("lcdRows"),
+            "finalPainted":render.get("finalPainted"),"loading":state.get("loading")}
+        if summary!=last:
+            last=summary;print("ACTUAL STANDALONE HANDOFF",label,json.dumps(summary),flush=True)
+        if time.monotonic()<=deadline and q.get("leaseOwner") is True and q.get("storageBlocked") is False and q.get("graphicsLost") is False and \
+            q.get("phase")=="reset" and scene.get("cyclePoseReady") is True and render.get("finalPainted") is True and q.get("now",0)>=q.get("readyAt",float("inf")) and predicate(q):
+            return q
+        if time.monotonic()<deadline:page.wait_for_timeout(250)
+    raise AssertionError("Actual standalone handoff witness timed out: "+json.dumps({"label":label,"lastObserved":last},sort_keys=True))
+
+def standalone_program_key(page,key,predicate):
+    page.locator('#scene canvas').scroll_into_view_if_needed()
+    standalone_program_state(page,"ready for "+key,lambda q:True)
+    pt=page.evaluate("key=>window.wedgeControlPoint(key)",key)
+    assert pt and page.evaluate("p=>document.elementFromPoint(p.x,p.y)?.tagName==='CANVAS'",pt),key
+    page.mouse.click(pt["x"],pt["y"])
+    return standalone_program_state(page,key,predicate)
+
+def programme_browser_exhibit(page):
+    q=wait_program(page,"initial known empty bank",lambda q,c,p,s:
+        c.get("mode")=="coupon" and p.get("status")=="editor" and p.get("memory",{}).get("count")==0 and
+        s.get("cursor")=={"screen":"channel","wire":0,"channel":0,"field":"powerHundredth"} and program_power(s,0,None))
+    assert q["custody"]["couponSession"]["revision"]==0
+    # Real source-shaped cap rays edit independent raw B1/B2 settings.
+    for value in (1,2):
+        program_physical(page,"keyPlus",lambda q,c,p,s,v=value:program_power(s,0,v))
+    for channel,field in ((0,"timeTenth"),(0,"forceTenth"),(1,"powerHundredth")):
+        program_physical(page,"keyDown",lambda q,c,p,s,ch=channel,f=field:s.get("cursor",{}).get("channel")==ch and s["cursor"]["field"]==f)
+    for value in (1,2,3):
+        program_physical(page,"keyPlus",lambda q,c,p,s,v=value:program_power(s,1,v))
+    program_physical(page,"searchPlus",lambda q,c,p,s:s["config"]["wires"][0]["channels"][1]["searchUm"]==95)
+    assert coupon(page)["events"][-1]["payload"]["poseReady"] is True
+    program_physical(page,"searchMinus",lambda q,c,p,s:s["config"]["wires"][0]["channels"][1]["searchUm"]==90)
+    program_physical(page,"loopPlus",lambda q,c,p,s:s["config"]["wires"][0]["loopUm"]==170)
+    program_physical(page,"loopMinus",lambda q,c,p,s:s["config"]["wires"][0]["loopUm"]==160)
+    program_physical(page,"keySave",lambda q,c,p,s:s.get("dialog")=="save" and "SAVE" in p["lcdRows"][0] and "EMPTY SLOT" in p["lcdRows"][2])
+    program_physical(page,"keyPlus",lambda q,c,p,s:s.get("slot")==2 and "SLOT 002" in p["lcdRows"][1])
+    assert json.loads(program_storage(page))["schema"]=="bts.ks4523d-session.v2"
+    page.screenshot(path=str(artifact/"native-programme-save-lcd.png"))
+    program_physical(page,"enter",lambda q,c,p,s:s.get("sourceSlot")=={"slot":2,"revision":1} and p.get("memory",{}).get("revision")==1)
+    first=json.loads(program_storage(page));bank=program_bank_download(page)
+    assert first["schema"]=="bts.ks4523d.station.v1" and first["activeRun"]==coupon(page)
+    assert first["programBank"]==bank and bank["revision"]==1 and bank["slots"][0]["slot"]==2
+    assert bank["slots"][0]["program"]["wires"][0]["channels"][0]["powerHundredth"]==2
+    assert bank["slots"][0]["program"]["wires"][0]["channels"][1]["powerHundredth"]==3
+    portable=save(page,"coupon")
+    assert portable["couponSession"]==first["activeRun"] and "programBank" not in portable["couponSession"]
+    (artifact/"programme-native-saved.json").write_text(json.dumps(portable,indent=2))
+    (artifact/"programme-instrument-bank.json").write_text(json.dumps(bank,indent=2))
+    program_physical(page,"keyPlus",lambda q,c,p,s:program_power(s,1,4) and s.get("sourceSlot") is None)
+    program_physical(page,"keyLoad",lambda q,c,p,s:s.get("dialog")=="load" and "OCCUPIED R1" in p["lcdRows"][2])
+    program_physical(page,"enter",lambda q,c,p,s:program_power(s,1,3) and s.get("sourceSlot")=={"slot":2,"revision":1})
+    assert json.loads(program_storage(page))["programBank"]==bank
+    # Legitimate physical prompt to visible accessible ENTER keeps the
+    # same parked programme owner, unlike a real window/route interruption.
+    program_physical(page,"keyLoad",lambda q,c,p,s:s.get("dialog")=="load")
+    panel(page,["Program · ENTER · confirm screen"])
+    wait_program(page,"visible setup confirmation",lambda q,c,p,s:s.get("dialog") is None and s.get("sourceSlot")=={"slot":2,"revision":1} and c["couponSession"]["events"][-1]["action"]=="programLoad")
+    assert json.loads(program_storage(page))["programBank"]==bank
+    # Real same-origin standalone route adopts the exact existing native
+    # lease, bank and current coupon. Use its real physical keypad and then
+    # return the actual active workpiece to Palace, never an imported copy.
+    native_before=program_storage(page);context_intact(page)
+    page.goto(origin+"/equipment-prototypes/08-02/current/",wait_until="domcontentloaded")
+    standalone=standalone_program_state(page,"adopt native Save",lambda q:
+        q.get("programMemory",{}).get("revision")==1 and q.get("sampleId")==first["activeRun"]["sampleId"] and
+        q.get("program",{}).get("sourceSlot")=={"slot":2,"revision":1})
+    assert program_storage(page)==native_before and standalone["revision"]==0
+    (artifact/"programme-standalone-initial.json").write_text(json.dumps(standalone,indent=2))
+    page.locator('[data-view="controls"]').click()
+    standalone_program_state(page,"physical controls",lambda q:q["scene"]["viewName"]=="controls")
+    standalone_program_key(page,"keyPlus",lambda q:program_power(q["program"],0,3) and q["program"]["sourceSlot"] is None)
+    standalone_program_key(page,"keyLoad",lambda q:q["program"]["dialog"]=="load" and "OCCUPIED R1" in q["scene"]["lcdRows"][2])
+    standalone=standalone_program_key(page,"enter",lambda q:program_power(q["program"],0,2) and q["program"]["sourceSlot"]=={"slot":2,"revision":1})
+    standalone_raw=program_storage(page);standalone_envelope=json.loads(standalone_raw)
+    assert standalone_envelope["programBank"]==bank and standalone_envelope["activeRun"]["sampleId"]==first["activeRun"]["sampleId"]
+    assert standalone_envelope["activeRun"]["events"][-1]["action"]=="programLoad"
+    (artifact/"programme-standalone-return.json").write_text(json.dumps(standalone_envelope,indent=2))
+    page.screenshot(path=str(artifact/"programme-standalone-physical-controls.png"))
+    standalone_program_state(page,"intact before transfer",lambda q:True)
+    page.goto(route,wait_until="domcontentloaded");wait_ready(page,"coupon")
+    fast_evidence(page,"programme-handoff","coupon")
+    wait_program(page,"native re-adopts exact standalone workpiece",lambda q,c,p,s:
+        p.get("status")=="editor" and p.get("memory",{}).get("revision")==1 and c.get("couponSession")==standalone_envelope["activeRun"])
+    assert program_storage(page)==standalone_raw and program_bank_download(page)==bank
+    (artifact/"programme-native-return.json").write_text(json.dumps(audit(page)["custody"],indent=2))
+    context_intact(page)
+    return bank
+
+def dry_programme_refusals(page,typed_raw):
+    q=wait_program(page,"dry bank isolation",lambda q,c,p,s:
+        c.get("mode")=="phase-dry" and p.get("status")=="dry-no-memory" and p.get("available") is False)
+    assert q["custody"]["program"]["memory"] is None and q["custody"]["program"]["screen"] is None
+    expect(page.locator('.culture-strip [data-route="wedgeProgramExport"]')).to_be_hidden()
+    physical(page,"power")
+    program_physical(page,"loopPlus",lambda q,c,p,s:"170" in p["lcdRows"][2] and p.get("memory") is None)
+    program_physical(page,"loopMinus",lambda q,c,p,s:"160" in p["lcdRows"][2] and p.get("memory") is None)
+    assert audit(page)["pose"]["dryProgramRefusal"] is None and program_storage(page)==typed_raw
+    for count,(key,name,delta) in enumerate((("keySave","save",None),("keyLoad","load",None),("enter","enter",None),("searchPlus","search",1)),1):
+        program_physical(page,key,lambda q,c,p,s,n=count,k=name,d=delta:"dry geometric witness" in q["pose"]["notice"] and
+            p.get("memory") is None and q["pose"].get("dryProgramRefusal")=={"count":n,"key":k,"delta":d})
+        assert program_storage(page)==typed_raw
+    data=audit(page)
+    (artifact/"programme-dry-refused.json").write_text(json.dumps({"custody":data["custody"],"dryProgramRefusal":data["pose"]["dryProgramRefusal"]},indent=2))
+    page.screenshot(path=str(artifact/"programme-dry-refused.png"))
+
 def dry_optical_browser_exhibit(page):
     # Dry accessories operate the same physical rig, but are local-only
     # settings. Neither accepted coupon state nor canonical carrier changes.
@@ -617,7 +787,7 @@ def dry_optical_browser_exhibit(page):
     page.screenshot(path=str(artifact/"optical-dry-inspection.png"))
     context_intact(page)
 
-def initial_route(page,mode):
+def initial_route(page,mode,expected_existing_raw=None):
     global context_recoveries
     page.goto(route,wait_until="domcontentloaded")
     try:
@@ -633,8 +803,14 @@ def initial_route(page,mode):
         lock=page.evaluate("""()=>{const s=document.querySelector('.palace-stage'),p=document.querySelector('.palace-status');return {inert:s?.inert===true,statusOutside:s&&p?!s.contains(p):false};}""")
         assert lock["inert"] and lock["statusOutside"],lock
         print("Observed startup context loss; one reported reload of the same full route from clean state.",flush=True)
-        saved=page.evaluate("JSON.parse(localStorage.getItem('bts.instrument.08-02.session.v2')||'null')")
-        assert saved is None or (saved["revision"]==0 and not saved["events"])
+        raw=program_storage(page);saved=json.loads(raw) if raw else None
+        if expected_existing_raw is None:
+            if saved and saved.get("schema")=="bts.ks4523d.station.v1":saved=saved["activeRun"]
+            assert saved is None or (saved["revision"]==0 and not saved["events"])
+        else:
+            # The separate dry context is seeded with an *actual* prior
+            # accepted browser envelope, not a blank or fabricated bank.
+            assert mode=="phase-dry" and raw==expected_existing_raw
         if mode=="phase-dry":
             current=page.evaluate("JSON.parse(localStorage.getItem('palace.foundry.1')).assembly")
             assert current["serial"]==parent["serial"] and current["rev"]==parent["rev"] and current["bonds"]==parent["bonds"]
@@ -697,6 +873,7 @@ def dump_failure(page,label="failure"):
                   captured:!!c&&Number.isInteger(window.wedgePointerId)&&c.hasPointerCapture(window.wedgePointerId)},
                 statusOutsideStage:node('.palace-stage')&&node('.palace-status')?!node('.palace-stage').contains(node('.palace-status')):null,
                 audit:node('[data-wedge-audit]')?.dataset.wedgeAudit??null,
+                standaloneAudit:typeof window.wedgeAudit==='function'?window.wedgeAudit():null,
                 render:node('[data-wedge-render]')?.dataset.wedgeRender??null,status:state('.palace-status'),
                 shared:state('[data-world-status]'),loading:state('.palace-loading'),route:state('.culture-strip'),
                 routeTitle:state('.culture-strip b'),routeSubtitle:state('.culture-strip span'),
@@ -766,6 +943,7 @@ with sync_playwright() as pw:
             pose(page,"headReady","reset")
             gross_browser_exhibit(page)
             optical_browser_exhibit(page)
+            bank=programme_browser_exhibit(page)
             aim(page,0,"reset")
             # Actual trusted pointer capture is interrupted, not an artificial
             # positive release. The geometry must remain at revision zero.
@@ -778,6 +956,9 @@ with sync_playwright() as pw:
             aim(page,0,"reset")
             actual_release(page,"search1","loop",0)
             pose(page,"headReady","loop")
+            # Real released-loop Search edits only the second contact.
+            program_physical(page,"searchPlus",lambda q,c,p,s:s["config"]["wires"][0]["channels"][1]["searchUm"]==95)
+            assert coupon(page)["events"][-1]["payload"]["poseReady"] is True
             # The real route controls receive DOM focus to align the second pad.
             # Preserve its released mouse owner, verify this accepted aim, and
             # wait for the real search2 mechanism while the actual pointer is held.
@@ -785,6 +966,14 @@ with sync_playwright() as pw:
             assert audit(page)["pose"]["cycleOwner"]=="mouse"
             actual_release(page,"search2","reset",1)
             data=save(page,"coupon");assert data["isolatedFromPhaseIII"] and len(data["couponSession"]["operations"])==1
+            receipt=data["couponSession"]["programWitnesses"][0]
+            assert receipt["first"]["powerHundredth"]==2 and receipt["second"]["powerHundredth"]==3
+            assert receipt["first"]["searchUm"]==90 and receipt["second"]["searchUm"]==95
+            assert receipt["first"]["sourceSlot"]=={"slot":2,"revision":1} and receipt["second"]["sourceSlot"] is None
+            assert not receipt["first"]["calibrated"] and not receipt["second"]["calibrated"]
+            assert all(e["payload"]["recordProgram"] is True for e in data["couponSession"]["events"] if e["action"]=="release" and e["ok"])
+            assert json.loads(program_storage(page))["programBank"]==bank
+            (artifact/"programme-contact-witness.json").write_text(json.dumps(receipt,indent=2))
             page.screenshot(path=str(artifact/"inert-coupon-accepted.png"))
             page.locator('.culture-strip [data-route="next"]').click()
             page.wait_for_function("()=>new URL(location.href).searchParams.get('stop')==='5'")
@@ -793,18 +982,26 @@ with sync_playwright() as pw:
             context_intact(page)
             page.reload(wait_until="domcontentloaded");wait_ready(page,"coupon");revision(page,1)
             fast_evidence(page,"desktop-reload","coupon")
+            typed_raw=program_storage(page);accepted_envelope=json.loads(typed_raw)
+            assert accepted_envelope["programBank"]==bank and accepted_envelope["activeRun"]==coupon(page)
+            (artifact/"programme-accepted-envelope.json").write_text(json.dumps(accepted_envelope,indent=2))
             assert not errors,errors
             context_intact(page)
             desktop.close()
 
             dry=browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion="reduce",accept_downloads=True)
             dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem('palace.foundry.1'))localStorage.setItem('palace.foundry.1',"+json.dumps(seed)+");")
+            # The actual preceding accepted desktop instrument envelope is
+            # copied into this independent dry test context, never forged.
+            dry.add_init_script(script="if(location.origin==="+json.dumps(origin)+"&&!localStorage.getItem("+json.dumps(PROGRAM_STORAGE_KEY)+"))localStorage.setItem("+json.dumps(PROGRAM_STORAGE_KEY)+","+json.dumps(typed_raw)+");")
             page=dry.new_page();watch(page);page.set_default_timeout(180_000);errors=[];page.on("pageerror",lambda err:errors.append(str(err)))
-            q=initial_route(page,"phase-dry")
+            q=initial_route(page,"phase-dry",typed_raw)
             assert q["custody"]["dryWitness"]["parent"]["serial"]==parent["serial"]
             assert q["custody"]["dryWitness"]["parent"]["revision"]==parent["rev"]
             stage(page).scroll_into_view_if_needed()
             fast_evidence(page,"dry-entry","phase-dry")
+            assert program_storage(page)==typed_raw
+            dry_programme_refusals(page,typed_raw)
             assert q.get("dragTargets",{})=={} and q["pose"]["neutralHolder"]
             for count,key in enumerate(["gross","collar"],1):
                 physical(page,key)
@@ -831,6 +1028,7 @@ with sync_playwright() as pw:
             page.wait_for_function("""()=>{const e=document.querySelector('[data-wedge-audit]');return !e||JSON.parse(e.dataset.wedgeAudit)===null}""")
             page.wait_for_function("()=>!!localStorage.getItem('palace.foundry.wedge-legacy.1')")
             assert state()==before
+            assert program_storage(page)==typed_raw
             page.screenshot(path=str(artifact/"legacy-isolated-comparator.png"))
             page.locator('.culture-strip [data-route="wedgeComparator"]').click();wait_ready(page,"phase-dry")
             assert state()==before
@@ -840,6 +1038,8 @@ with sync_playwright() as pw:
             expect(stage(page)).to_be_visible()
             expect(page.locator('.culture-strip [data-route="wedgeComparator"]')).to_be_visible()
             fast_evidence(page,"narrow","phase-dry")
+            assert program_storage(page)==typed_raw and audit(page)["custody"]["program"]["status"]=="dry-no-memory"
+            expect(page.locator('.culture-strip [data-route="wedgeProgramExport"]')).to_be_hidden()
             page.screenshot(path=str(artifact/"metric-narrow.png"))
             assert not errors,errors
             context_intact(page)

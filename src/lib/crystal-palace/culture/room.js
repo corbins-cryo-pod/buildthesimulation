@@ -189,7 +189,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="runExport" title="Download the active experiment’s recovery JSON" hidden>Save run</button><button data-route="package" data-device-link hidden>Package</button><button data-route="controls" hidden title="Operate this instrument">Controls</button><button data-route="wedgeComparator" hidden>Legacy teaching comparator</button><button data-route="wedgeMode" hidden>Actual carrier dry witness</button><button data-route="wedgeExport" hidden>Export 08-02 custody</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="runExport" title="Download the active experiment’s recovery JSON" hidden>Save run</button><button data-route="package" data-device-link hidden>Package</button><button data-route="controls" hidden title="Operate this instrument">Controls</button><button data-route="wedgeComparator" hidden>Legacy teaching comparator</button><button data-route="wedgeMode" hidden>Actual carrier dry witness</button><button data-route="wedgeExport" hidden>Export 08-02 custody</button><button data-route="wedgeProgramExport" hidden>Export 08-02 program bank</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
   stage.append(bar);
   const panel=presentHousing&&workflowPanel(stage,command);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
@@ -381,6 +381,9 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     bar.querySelector('[data-route="wedgeComparator"]').textContent=legacyWedge?'Metric 4523D':'Legacy teaching comparator';
     bar.querySelector('[data-route="wedgeMode"]').hidden=!wedgeStop||legacyWedge;
     bar.querySelector('[data-route="wedgeExport"]').hidden=!wedgeStop||legacyWedge;
+    // Explicit separate instrument bank export; never part of the Phase
+    // III run or comparator and never possible on an unavailable bank.
+    bar.querySelector('[data-route="wedgeProgramExport"]').hidden=true;
     drive.hidden=!probing;
     bar.querySelector('[data-route="handoff"]').hidden=!probing;
     if(probing)syncDrive();
@@ -439,12 +442,14 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
         const report=pilot.nativeWedgeReport();const next=report?.mode==='coupon'?'phase-dry':'coupon';
         const result=pilot.nativeWedgeMode(next);tell(result.message,4);return;
       }
-      if(!legacyWedge&&action==='wedgeExport'){
-        const file=pilot.nativeWedgeExportFile();
-        if(!file)return tell('Wait for the metric holder to load.');
+      if(!legacyWedge&&['wedgeExport','wedgeProgramExport'].includes(action)){
+        const bank=action==='wedgeProgramExport';
+        const file=pilot.nativeWedgeExportFile(bank?'program-bank':'custody');
+        if(!file)return tell(bank?'The instrument programme bank is unavailable in this visit.':'Wait for the metric holder to load.');
         const url=URL.createObjectURL(new Blob([file.bytes],{type:file.type}));
         const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
-        setTimeout(()=>URL.revokeObjectURL(url),30000);tell(file.recovery?'Original retained raw save export requested · '+file.encoding:'Versioned 08-02 custody export requested',3);return;
+        setTimeout(()=>URL.revokeObjectURL(url),30000);tell(file.recovery?'Original retained raw save export requested · '+file.encoding:
+          file.programBank?'Separate instrument-owned programme bank export requested':'Versioned 08-02 custody export requested',3);return;
       }
     }
     if(panel&&action==='controls'&&pilot&&!isProbe(route)){
@@ -713,6 +718,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
         const report=pilot.nativeWedgeReport?.();
         bar.querySelector('[data-route="wedgeMode"]').textContent=report?.mode==='phase-dry'?'Independent inert coupon':'Actual carrier dry witness';
         bar.querySelector('[data-route="wedgeExport"]').textContent=report?.recovery?.recoveryBlocked?'Export retained raw save':'Export 08-02 custody';
+        bar.querySelector('[data-route="wedgeProgramExport"]').hidden=report?.mode!=='coupon'||report?.program?.available!==true;
       }
       if(line!==subtitle.textContent)subtitle.textContent=line;
       highlight.visible=false;

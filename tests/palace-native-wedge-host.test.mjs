@@ -33,6 +33,7 @@ import * as rigApi from '../public/equipment-prototypes/08-02/current/native-rig
 import * as sessionApi from '../public/equipment-prototypes/08-02/current/session.mjs';
 import * as rawRecovery from '../public/equipment-prototypes/08-02/current/raw-recovery.mjs';
 import * as deviceApi from '../public/equipment-prototypes/08-02/current/device.mjs';
+import * as programApi from '../public/equipment-prototypes/08-02/current/program-controls.mjs';
 import {assess64D} from '../public/equipment-prototypes/08-02/current/compatibility.mjs';
 
 const room={...footprints,stations:{...footprints.stations,[cupId]:cupFootprint,...looseFootprints}};
@@ -129,7 +130,10 @@ test('actual Phase III package lineage, pad solids and all bias extremes fail ri
   assert.equal(dry.operationQualified,false);
 });
 function memory(){
-  const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),
+  const m=new Map(),writes=new Map();let refusedRead=null,refusedWrite=null;
+  return {getItem(k){if(k===refusedRead)throw Error('storage read unavailable');return m.get(k)??null;},
+    setItem(k,v){if(k===refusedWrite)throw Error('quota');m.set(k,v);writes.set(k,(writes.get(k)??0)+1);},
+    refuseRead:key=>{refusedRead=key;},refuseWrite:key=>{refusedWrite=key;},writes:key=>writes.get(key)??0,
     key:i=>[...m.keys()][i]??null,get length(){return m.size;}};
 }
 function editorLocks(){
@@ -178,7 +182,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   let time=0,disposed=0;
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),
     disposeModel(group){disposed++;group.traverse(o=>{o.geometry?.dispose();if(o.material)o.material.dispose();});},
-    base:new URL('https://example.test/models/'),nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi}})});
+    base:new URL('https://example.test/models/'),nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   t.after(()=>detail.dispose());
   const first=Symbol('bond-route'),mounted=await detail.claimNative('08-02',first,{mode:'coupon',placement});
   assert.equal(mounted.ok,true);assert.equal(mounted.readonly,false);
@@ -241,6 +245,9 @@ test('single native asset in the host working-detail scene, physical rays own ho
   assert.equal(h.press(first,'desktop',semi),true);advance(600);
   assert.equal(h.release(first,'desktop'),true);
   assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
+  assert.deepEqual(h.report().programWitnesses.map(w=>[w.first.channel,w.second.channel]),[[1,2]]);
+  assert.ok(h.report().programWitnesses.every(w=>w.first.calibrated===false&&w.second.calibrated===false));
+  assert.ok(h.report().events.filter(e=>e.action==='release'&&e.ok).every(e=>e.payload.recordProgram===true));
   const saved=storage.getItem(sessionApi.STORAGE_KEY);
   assert.equal(JSON.parse(saved).revision,1);
 
@@ -302,7 +309,7 @@ test('single native asset in the host working-detail scene, physical rays own ho
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,0);
 });
 
-async function routeFixture(t,actual,roomNav=nav){
+async function routeFixture(t,actual,roomNav=nav,archiveRun){
   const html=await readFile(new URL('../public/equipment-prototypes/08-02/index.html',import.meta.url),'utf8');
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async url=>{
@@ -329,12 +336,12 @@ async function routeFixture(t,actual,roomNav=nav){
   let time=0,feet,note='',xr=false;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi}})});
+    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
   const room=createCultureRoom({scene,plan,nav:roomNav,layout,stage,canvas:element(),cover,nativeWedge:manager,
-    announce:s=>note=s,disposeModel:noop,onRoute:noop,
+    announce:s=>note=s,disposeModel:noop,onRoute:noop,archiveRun,
     go(p){feet=p;camera.position.set(p.x,1.64,p.z);camera.rotation.set(Math.atan2(p.aimHeight-1.64,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();},
     view:()=>({xr,feet,eye:camera.position,yaw:feet.yaw,direction:camera.getWorldDirection(new T.Vector3())})});
   t.after(()=>{room.dispose();detail.dispose();});
@@ -511,6 +518,9 @@ test('settled second native Manual Z contact honors current tracking, lost wrist
   advanceClock(1000);room.update(.033,true,tracked({}));
   assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
   assert.equal(contactCount(),before+1);
+  assert.deepEqual(h.report().programWitnesses.map(w=>[w.first.channel,w.second.channel]),[[1,2]]);
+  assert.ok(h.report().programWitnesses.every(w=>w.first.calibrated===false&&w.second.calibrated===false));
+  assert.ok(h.report().events.filter(e=>e.action==='manualContact'&&e.ok).every(e=>e.payload.recordProgram===true));
   h.release(owner,controller);advance(800);setXR(false);
   room.end();assert.equal(manager.active,false);assert.equal(proxy.visible,true);
 });
@@ -1248,5 +1258,199 @@ test('actual native tracked optical ray loses ownership before another demand, a
   assert.ok(h.action(owner,{type:'scopeSet',field:'focusTick',value:-6}).ok);footprint();
   assert.equal(h.report().revision,0);assert.equal(h.report().operations.length,0);
   assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
+  room.end();
+});
+
+test('actual native programme keypad, LCD, bank SAVE/LOAD and shared station custody survive navigation without raw memory shortcuts',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,manager,camera,storage,locks,step,ready}=await routeFixture(t,actual);
+  const key=sessionApi.STORAGE_KEY,whole=()=>JSON.parse(storage.getItem(key));
+  const at=p=>{const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;};
+  const mouse={pointerId:1,clientX:100,clientY:100};
+  const q=()=>room.nativeWedgeAudit(camera);
+  const click=(name,action=null,delta=undefined)=>{
+    const h=detail.get('08-02'),p=q().controls[name];assert.ok(p,name+' is a real visible nearest route control');
+    const ray=at(p),hit=h.rig.pick(ray);assert.ok(hit);
+    if(action){assert.equal(hit.type,'programKey');assert.equal(hit.key,action);assert.equal(hit.delta,delta);}
+    assert.ok(room.pointer('down',mouse,ray),name);room.pointer('up',mouse,ray);step(3);
+  };
+  const status=()=>manager.report().program;
+  const bank=()=>JSON.parse(new TextDecoder().decode(manager.exportFile('program-bank').bytes));
+  const program=()=>status().screen;
+  const rawPower=i=>program().config.wires[0].channels[i].powerHundredth;
+  const goPanel=(key,dir=1)=>{const entry=manager.panel('Metric').controls.find(c=>c.key===key);assert.ok(entry,key);entry.run(dir);step(3);};
+  room.start('bond',3);await ready();
+  const h=detail.get('08-02');
+  assert.equal(status().status,'editor');assert.equal(status().memory.count,0);assert.deepEqual(bank().slots,[]);
+  assert.equal(storage.getItem(key),null,'Opening the station does not fabricate a saved run or write a bank');
+  click('power');
+  click('keyPlus','plus');click('keyPlus','plus');assert.equal(rawPower(0),2);
+  for(let i=0;i<3;i++)click('keyDown','down');
+  assert.equal(program().cursor.channel,1);
+  for(let i=0;i<3;i++)click('keyPlus','plus');
+  assert.equal(rawPower(1),3);
+  click('searchPlus','search',1);
+  assert.equal(program().config.wires[0].channels[1].searchUm,95);
+  assert.equal(h.report().events.at(-1).payload.poseReady,true);
+  click('searchMinus','search',-1);
+  click('loopPlus','loop',1);assert.equal(h.report().setup.apex,170);
+  click('loopMinus','loop',-1);assert.equal(h.report().setup.apex,160);
+  click('keySave','save');
+  assert.equal(program().dialog,'save');assert.match(status().lcdRows[0],/VIRTUAL SAVE/);
+  assert.match(status().lcdRows[2],/EMPTY SLOT/);
+  click('keyPlus','plus');assert.equal(program().slot,2);
+  assert.match(status().lcdRows[1],/SLOT 002/);
+  assert.equal(whole().schema,sessionApi.SESSION_SCHEMA,'No bank envelope before explicit physical confirmation');
+  const beforeConfirm=storage.writes(key);
+  click('enter','enter');const first=whole();
+  assert.equal(storage.writes(key),beforeConfirm+1,'One atomic active+bank write for confirmed SAVE');
+  assert.equal(first.schema,sessionApi.STATION_SAVE_SCHEMA);assert.equal(first.programBank.revision,1);
+  assert.deepEqual(first.activeRun,h.report());assert.deepEqual(status().memory,{revision:1,count:1,slot:2,slotRevision:1});
+  assert.equal(first.programBank.slots[0].program.wires[0].channels[0].powerHundredth,2);
+  assert.equal(first.programBank.slots[0].program.wires[0].channels[1].powerHundredth,3);
+  const portable=JSON.parse(new TextDecoder().decode(manager.exportFile().bytes));
+  assert.equal(portable.couponSession.schema,sessionApi.SESSION_SCHEMA);
+  assert.equal(Object.hasOwn(portable.couponSession,'programBank'),false);
+  assert.deepEqual(bank(),first.programBank);
+  assert.equal(h.action(h.owner,{type:'programSave',slot:3,config:program().config}).ok,false);
+  assert.deepEqual(whole(),first);
+  click('keyPlus','plus');assert.equal(rawPower(1),4);assert.equal(program().sourceSlot,null);
+  click('keyLoad','load');assert.equal(program().dialog,'load');assert.match(status().lcdRows[2],/OCCUPIED R1/);
+  click('enter','enter');assert.deepEqual(program().sourceSlot,{slot:2,revision:1});
+  assert.equal(rawPower(1),3);assert.deepEqual(whole().programBank,first.programBank);
+  // Actual visible same-window setup focus may continue a parked prompt;
+  // unrelated/window loss and route exit cancel without committing a slot.
+  const canvas={},button={inside:true,disabled:false,closest:q=>q==='[hidden]'?null:button,getClientRects:()=>[{}],
+    ownerDocument:{defaultView:{getComputedStyle:()=>({visibility:'visible'})}}};
+  const stage={contains:o=>o?.inside===true};
+  click('keySave','save');assert.ok(manager.preserveSetupFocus({type:'blur',target:canvas,relatedTarget:button},canvas,stage));
+  assert.ok(manager.preserveSetupFocus({type:'focusout',target:button,relatedTarget:canvas},canvas,stage));
+  assert.equal(manager.preserveSetupFocus({type:'blur',target:{},relatedTarget:button},canvas,stage),false);
+  assert.ok(room.cancelNative());assert.equal(program().dialog,null);assert.deepEqual(whole().programBank,first.programBank);
+  click('keyLoad','load');room.command('next');step(4);
+  assert.equal(whole().activeRun.setup.program.dialog,null);assert.deepEqual(whole().programBank,first.programBank);
+  room.command('back');await ready();assert.equal(program().dialog,null);
+  click('keySave','save');manager.suspendNavigation();
+  assert.equal(whole().activeRun.setup.program.dialog,null);assert.deepEqual(whole().programBank,first.programBank);
+  manager.resumeNavigation();await ready();assert.equal(program().dialog,null);
+  // A genuine competing same-origin editor (the identical standalone
+  // station store) receives the exact durable bank, cannot be stolen,
+  // and the parked native inspector cannot originate a memory operation.
+  manager.suspendNavigation();await new Promise(r=>setTimeout(r,0));
+  const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());
+  const standalone=sessionApi.createSessionStore(storage,key,peer.held);
+  assert.deepEqual(standalone.programBank(),first.programBank);
+  manager.resumeNavigation();await ready();assert.equal(detail.get('08-02').readonly,true);
+  const heldBytes=storage.getItem(key);click('keySave','save');assert.equal(storage.getItem(key),heldBytes);
+  assert.deepEqual(bank(),first.programBank);
+  const edit=sessionApi.applyDurably(standalone.initial,{type:'programKey',key:'plus',now:100000},standalone);
+  assert.ok(edit.ok,edit.notice);assert.deepEqual(standalone.programBank(),first.programBank);
+  // An old read-only view cannot export a bank as if current after a peer change.
+  step(2);assert.equal(status().status,'stale-reload');assert.equal(manager.exportFile('program-bank'),null);
+  peer.release();await new Promise(r=>setTimeout(r,0));assert.equal(detail.get('08-02').readonly,true);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();
+  assert.equal(detail.get('08-02').readonly,false);assert.deepEqual(detail.get('08-02').report(),sessionApi.snapshotSession(edit.session));
+  assert.deepEqual(bank(),first.programBank);
+  // A quota failure after the real SAVE prompt is accepted must not mutate
+  // either the active run or slot. It freezes the native editor until reload.
+  click('keySave','save');const beforeFailure=storage.getItem(key);
+  storage.refuseWrite(key);click('enter','enter');storage.refuseWrite(null);
+  assert.equal(storage.getItem(key),beforeFailure);assert.equal(detail.get('08-02').readonly,true);
+  assert.deepEqual(whole().programBank,first.programBank);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();
+  assert.equal(detail.get('08-02').readonly,false);assert.equal(program().dialog,'save');
+  // A fresh explicit cancel after quota recovery never confirms a memory slot.
+  assert.ok(room.cancelNative());assert.equal(program().dialog,null);assert.deepEqual(whole().programBank,first.programBank);
+  // Report the persisted loaded raw values on a physical two-contact
+  // independent coupon. Each live contact records its own channel witness.
+  click('keyLoad','load');click('enter','enter');
+  goPanel('wedge-seat');step(25);goPanel('wedge-aim-a');step(25);
+  const current=detail.get('08-02'),owner=current.owner,semi=rayTo(current,'gesture','Semi_Auto_Trigger');
+  assert.ok(current.press(owner,'mouse',semi));step(25);assert.ok(current.release(owner,'mouse'));step(25);
+  assert.equal(current.report().setup.phase,'loop');assert.equal(current.report().setup.pendingProgram.powerHundredth,2);
+  // In released loop the actual Search key remains the existing geometric
+  // operation and must possess the real settled stage witness.
+  click('searchPlus','search',1);assert.equal(current.report().events.at(-1).payload.poseReady,true);step(25);
+  goPanel('wedge-aim-b');step(25);assert.ok(current.press(owner,'mouse',semi));step(25);
+  assert.ok(current.release(owner,'mouse'));step(25);
+  assert.equal(current.report().revision,1);
+  const witness=current.report().programWitnesses[0];
+  assert.equal(witness.first.powerHundredth,2);assert.equal(witness.second.powerHundredth,3);
+  assert.deepEqual(witness.first.sourceSlot,{slot:2,revision:1});
+  assert.equal(witness.first.calibrated,false);assert.equal(witness.second.calibrated,false);
+  assert.equal(witness.first.searchUm,90);assert.equal(witness.second.searchUm,95);
+  assert.equal(witness.second.sourceSlot,null);
+  assert.ok(current.report().events.filter(e=>e.action==='release'&&e.ok).every(e=>e.payload.recordProgram===true));
+  assert.deepEqual(whole().programBank,first.programBank);
+  const final=whole().activeRun;room.end();assert.equal(manager.active,false);
+  assert.deepEqual(whole().activeRun,final);assert.equal(scene.getObjectsByProperty('name','08-02 · K&S 4523D · native metric geometry').length,1);
+});
+
+test('native dry, legacy comparator and archived Phase III reset never read a live bank into the carrier or write its bytes',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';
+  const archived=[];
+  const {room,detail,manager,camera,storage,locks,step,ready}=await routeFixture(t,actual,nav,async(raw,route,ids)=>{archived.push({raw,route,ids});});
+  const key=sessionApi.STORAGE_KEY,lease=await sessionApi.acquireEditorLease(locks),store=sessionApi.createSessionStore(storage,key,lease.held);
+  let state=store.initial,clock=0;
+  for(const action of [{type:'power'},{type:'programKey',key:'plus'},{type:'programKey',key:'save'},{type:'programKey',key:'enter'}]){
+    const r=sessionApi.applyDurably(state,{...action,now:clock+=1000},store);assert.ok(r.ok,r.notice);state=r.session;
+  }
+  const raw=storage.getItem(key),writes=storage.writes(key),bank=store.programBank();lease.release();await new Promise(r=>setTimeout(r,0));
+  room.start('bond',3);await ready();const h=detail.get('08-02'),e={pointerId:1,clientX:100,clientY:100};
+  const click=(name,keyName)=>{
+    const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);
+    if(keyName)assert.equal(h.rig.pick(ray).key,keyName);
+    assert.ok(room.pointer('down',e,ray));room.pointer('up',e,ray);step(3);
+  };
+  assert.equal(manager.report().program.status,'dry-no-memory');assert.equal(manager.report().program.screen,null);
+  assert.equal(manager.report().program.memory,null);assert.equal(manager.exportFile('program-bank'),null);
+  assert.ok(!manager.panel('Metric').controls.some(c=>c.key.startsWith('wedge-program-')));
+  assert.equal(h.action(h.owner,{type:'programKey',key:'save'}).ok,false);
+  assert.equal(h.poseWitness(true).dryProgramRefusal,null,'Accessible refusal cannot fabricate a physical-hit witness');
+  click('power');click('loopPlus','loop');
+  assert.match(manager.report().program.lcdRows[2],/170/);
+  click('loopMinus','loop');assert.match(manager.report().program.lcdRows[2],/160/);
+  assert.equal(h.poseWitness(true).dryProgramRefusal,null);
+  for(const [i,[name,keyName,delta]] of [['keySave','save',null],['keyLoad','load',null],['enter','enter',null],['searchPlus','search',1]].entries()){
+    click(name,keyName);assert.match(h.notice,/dry geometric witness/);
+    assert.deepEqual(h.poseWitness(true).dryProgramRefusal,{count:i+1,key:keyName,delta});
+    assert.equal(h.poseWitness().dryProgramRefusal,undefined);
+    assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  }
+  assert.equal(manager.report().dryWitness.parent.serial,actual.assembly.serial);
+  assert.equal(manager.report().dryWitness.bondCreated,false);
+  assert.equal(manager.report().program.screen,null);assert.deepEqual(JSON.parse(raw).programBank,bank);
+  room.command('wedgeComparator');step(4);room.save();
+  assert.ok(storage.getItem('palace.foundry.wedge-legacy.1'));assert.equal(storage.getItem(key),raw);
+  room.command('wedgeComparator');await ready();
+  assert.equal(manager.report().program.status,'dry-no-memory');assert.equal(storage.writes(key),writes);
+  // Real Phase III route reset reaches the existing archive-before-replace
+  // transaction with an injected durable archive seam, not the bank store.
+  room.command('reset');assert.equal(await room.command('reset'),true);
+  assert.equal(archived.length,1);assert.ok(restore(JSON.parse(archived[0].raw)));
+  assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  room.end();
+});
+
+test('native coupon storage-unavailable inspection releases lease and never fabricates a bank; unknown raw envelope remains exact',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,storage,locks,ready,step,camera}=await routeFixture(t,actual);
+  const key=sessionApi.STORAGE_KEY;storage.refuseRead(key);
+  room.start('bond',3);await ready();
+  let info=manager.report();assert.equal(info.program.status,'storage-unavailable');assert.equal(info.program.memory,null);
+  assert.equal(info.program.available,false);assert.equal(detail.get('08-02').readonly,true);
+  assert.match(info.evidence,/unsaved neutral example/i);assert.match(manager.notice,/Unsaved neutral inert coupon inspection only/);
+  assert.equal(info.couponSession.revision,0);
+  assert.equal(manager.exportFile('program-bank'),null);
+  await new Promise(r=>setTimeout(r,0));const other=await sessionApi.acquireEditorLease(locks);assert.ok(other.held());other.release();
+  storage.refuseRead(null);const unknown='{"schema":"bts.ks4523d.station.future","opaque":"'+String.fromCharCode(0xd800)+'"}';
+  storage.setItem(key,unknown);const before=storage.writes(key);
+  manager.suspendNavigation();manager.resumeNavigation();await ready();
+  info=manager.report();assert.equal(info.recovery.recoveryBlocked,true);assert.equal(info.program.status,'retained-raw');
+  assert.equal(info.program.screen,null);assert.equal(info.program.available,false);assert.equal(manager.exportFile('program-bank'),null);
+  const file=manager.exportFile();assert.equal(file.encoding,'UTF-16LE code units (no BOM)');
+  assert.deepEqual([...file.bytes],Array.from({length:unknown.length},(_,i)=>unknown.charCodeAt(i)).flatMap(c=>[c&255,c>>>8]));
+  assert.equal(storage.getItem(key),unknown);assert.equal(storage.writes(key),before);
   room.end();
 });

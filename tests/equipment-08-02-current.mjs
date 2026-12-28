@@ -107,9 +107,9 @@ test('storage failure or stale concurrent write cannot silently replace sample',
  assert.equal(store.replace(current.current,newer).ok,true);
  assert.equal(store.archives().length,1);
  assert.deepEqual(assemblyReceipt(restoreSession(store.archive(store.archives()[0].id))),assemblyReceipt(current.current));
- const nextWriter=createSessionStore(storage);assert.equal(nextWriter.write(newer).ok,true);
+ const nextWriter=createSessionStore(storage);assert.equal(nextWriter.write(newer).ok,false,'An older in-memory epoch is not the recovered current run.');assert.equal(nextWriter.write(nextWriter.initial).ok,true);
  storage.setItem(STORAGE_KEY,'corrupt-or-stale');
- assert.equal(nextWriter.write(newer).ok,false);assert.equal(storage.getItem(STORAGE_KEY),'corrupt-or-stale');
+ assert.equal(nextWriter.write(nextWriter.initial).ok,false);assert.equal(storage.getItem(STORAGE_KEY),'corrupt-or-stale');
 });
 
 test('older revision of the same identity is refused even after removing coupon',()=>{
@@ -298,8 +298,7 @@ test('injected rig shares host primitives, metric drag in rotated parent frame, 
  try{
   const {GLTFLoader}=await import('../public/simulations/foundry/cleanroom-gltf.js');
   const source=await detailedModel(new GLTFLoader(),{fetchAsset:async()=>({ok:true,text:async()=>html})});
-  const fake=root.getObjectByName('Optics_Cluster'),parent=fake.parent;fake.removeFromParent();
-  parent.add(requiredSourceNode(source,'Optics_Cluster'));
+  for(const name of ['Optics_Cluster','Temperature_Panel','Keypad']){const fake=root.getObjectByName(name),parent=fake.parent;fake.removeFromParent();parent.add(requiredSourceNode(source,name));}
  }finally{hooks.deregister();}
  const {Scene,Raycaster,Mesh,BoxGeometry,MeshBasicMaterial}=THost;
  const world=new Scene(),desk=new Group();world.add(desk);desk.add(root);
@@ -599,7 +598,10 @@ test('production GLTFLoader validates exact authored LCD name after sanitization
   assert.ok(grossSweep(grossOffsetOf(old.current.device),grossOffsetOf(fresh.current.device)).obstruction);
   const savedB=restoreSession(snapshotSession(fresh.current)),same=createNativeRig(THost,scene);
   same.restoreParkedPose(old.current.device,0);const storeMemory=mem(),journal=createSessionStore(storeMemory);
-  assert.equal(journal.write(old.current).ok,true);const prior=storeMemory.getItem(STORAGE_KEY),write=storeMemory.setItem;
+  // Establish the distinct historical sample through explicit verified handoff,
+  // not the ordinary journal write reserved for the current specimen.
+  old.current=restoreSession(snapshotSession(old.current));
+  assert.equal(journal.write(old.current).ok,false);assert.equal(journal.replace(journal.initial,old.current).ok,true);const prior=storeMemory.getItem(STORAGE_KEY),write=storeMemory.setItem;
   storeMemory.setItem=(k,v)=>{if(k===STORAGE_KEY)throw Error('active quota fault');write(k,v);};
   assert.equal(journal.replace(old.current,savedB).ok,false);
   assert.equal(storeMemory.getItem(STORAGE_KEY),prior);assert.ok(Math.abs(same.parts.gross.position.x-.050)<1e-9&&Math.abs(same.parts.gross.position.z-.030)<1e-9);

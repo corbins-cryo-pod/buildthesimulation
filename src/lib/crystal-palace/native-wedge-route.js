@@ -5,6 +5,19 @@ import {isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 const ID='08-02';
 const denied=reason=>({ok:false,message:reason});
 const fmt=mode=>mode==='coupon'?'independent inert coupon':'actual carrier · dry compatibility';
+// QA rays and accessible actions use these exact source keypad surfaces,
+// not a second programme controller or a raw memory transaction shortcut.
+const programmeKeys=[
+ ['loopPlus','Key_LOOP_PLUS','loop',1,'Loop +'],['loopMinus','Key_LOOP_MINUS','loop',-1,'Loop −'],
+ ['searchPlus','Key_SEARCH_PLUS','search',1,'Search +'],['searchMinus','Key_SEARCH_MINUS','search',-1,'Search −'],
+ ['tailPlus','Key_TAIL_PLUS','tail',1,'Tail +'],['tailMinus','Key_TAIL_MINUS','tail',-1,'Tail −'],
+ ['keyUp','Key_UP','up',undefined,'Cursor up'],['keyDown','Key_DOWN','down',undefined,'Cursor down'],
+ ['keyLeft','Key_LEFT','left',undefined,'Cursor left'],['keyRight','Key_RIGHT','right',undefined,'Cursor right'],
+ ['keyPlus','Key_ADDVALUE','plus',undefined,'Selected value / slot +'],['keyMinus','Key_SUBVALUE','minus',undefined,'Selected value / slot −'],
+ ['keyAdd','Key_ADD','add',undefined,'ADD another wire schedule'],['keySave','Key_SAVE','save',undefined,'SAVE · choose virtual slot'],
+ ['keyLoad','Key_LOAD','load',undefined,'LOAD · choose virtual slot'],['enter','Key_ENTER','enter',undefined,'ENTER · confirm screen'],
+ ['escape','Key_ESC','escape',undefined,'ESC · cancel / return'],['stitch','Stitch_Trigger','stitch',undefined,'Stitch · request extra channel']
+];
 // Replanning after an unrelated equipment settlement can return a fresh,
 // structurally identical certificate. Only the authentic frozen layout
 // certificates qualify; all serialized placement/operator fields must be
@@ -153,8 +166,15 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   }
   function setupFocusSource(target,stage){return !!setupControl(target,stage);}
   function preserveSetupFocus(event,canvas,stage){
-    if(!operating||!handle||handle.cycleOwner!=='mouse')return false;
+    if(!operating||!handle)return false;
     const phase=handle.report()?.setup?.phase;
+    const released=handle.cycleOwner==='mouse';
+    // The parked programming prompt is independent of a contact owner.
+    // Its same-window visible setup↔canvas navigation may continue, but
+    // genuine window/visibility/route/overlay loss cancels it.
+    const prompt=phase==='reset'&&handle.holding===null&&handle.cycleOwner===null&&!handle.readonly&&
+      !!handle.programStatus()?.screen?.dialog;
+    if(!released&&!prompt)return false;
     const fromCanvas=event?.type==='blur'&&event.target===canvas;
     const fromSetup=event?.type==='focusout'&&setupFocusSource(event.target,stage);
     if(!fromCanvas&&!fromSetup)return false;
@@ -162,8 +182,8 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
     // loop, or has just pressed search2 in the pointerdown dispatcher. This
     // focus gain is not loss of the newly-held second input.
     if(fromSetup&&event.relatedTarget===canvas)
-      return phase==='loop'&&handle.holding===null||phase==='search2'&&handle.holding==='mouse';
-    if(handle.holding!==null||phase!=='loop')return false;
+      return prompt||released&&(phase==='loop'&&handle.holding===null||phase==='search2'&&handle.holding==='mouse');
+    if(!prompt&&(handle.holding!==null||phase!=='loop'))return false;
     const control=setupControl(event.relatedTarget,stage);
     if(!control||control.disabled||control.closest('[hidden]')||!control.getClientRects?.().length)return false;
     const style=control.ownerDocument?.defaultView?.getComputedStyle(control);
@@ -194,6 +214,10 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       button('wedge-trial','Evaluate virtual clearance',()=>setup({type:'trial'}));
       button('wedge-cancel','Cancel unfinished operation',()=>{cancel();});
       button('wedge-dry','Inspect actual carrier (dry only)',()=>switchMode('phase-dry'));
+      // Identical typed keys and actual cap animation. ENTER must still
+      // confirm a visible SAVE/LOAD prompt through the instrument store.
+      if(!handle.readonly)for(const [key,,name,delta,label] of programmeKeys)
+        button('wedge-program-'+key,'Program · '+label,()=>setup({type:'programKey',key:name,...(delta===undefined?{}:{delta})}));
     }else if(!carrierSeated())button('wedge-coupon','Independent inert coupon',()=>switchMode('coupon'));
     else {
       selection();
@@ -216,15 +240,19 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
   }
   function report(){
     if(!handle||!current)return null;
-    const state=handle.report();
+    const state=handle.report(),program=handle.programStatus?.()??null;
     return {schema:'bts.palace-native-wedge-custody.v1',stationId:ID,stationKey:handle.anchor.userData.stationKey,
       modelSha256:handle.anchor.userData.modelSha256,placement:{kind:current.kind,row:[...current.row]},
       mode,isolatedFromPhaseIII:mode==='coupon',...(mode==='coupon'?(state?.recoveryBlocked?{recovery:state}:{couponSession:state}):{dryWitness:state}),
-      accessories:handle.accessories?.()??null,
-      evidence:state?.recoveryBlocked?'Previous raw save retained. No saved workpiece or accepted state is loaded.':mode==='coupon'?'Inert virtual coupon. No measured assembly or evidence on the Phase III carrier.':
+      accessories:handle.accessories?.()??null,program,
+      evidence:state?.recoveryBlocked?'Previous raw save retained. No saved workpiece or accepted state is loaded.':
+        mode==='coupon'&&program?.status==='storage-unavailable'?'Browser storage unavailable; unsaved neutral example inspection only. No saved workpiece or bank loaded.':
+        mode==='coupon'?'Inert virtual coupon. No measured assembly or evidence on the Phase III carrier.':
         'Actual Phase III identity, modeled metal and dry incompatibility. No conductive edge or changed revision.'};
   }
-  function exportFile(){
+  function exportFile(kind='custody'){
+    if(kind==='program-bank')return mode==='coupon'?handle?.encodeProgramBank?.()??null:null;
+    if(kind!=='custody')return null;
     const datum=report();
     if(!datum)return null;
     if(datum.recovery?.recoveryBlocked){
@@ -247,8 +275,9 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
       if(Math.abs(p.x)<1&&Math.abs(p.y)<1&&Math.abs(p.z)<1)
         collection[key]=[(p.x+1)/2,(1-p.y)/2];
     };
-    for(const [key,name,type,control] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
-      ['mouse','Multi_Mouse','mouseDrag'],['loopPlus','Key_LOOP_PLUS','loopDelta'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag'],
+    for(const [key,name,type,control,programKey,delta] of [['power','Power_Rocker','power'],['semi','Semi_Auto_Trigger','gesture'],
+      ['mouse','Multi_Mouse','mouseDrag'],['manual','Manual_Z_Trigger','manualZ'],['mode','Key_MANUAL','manualMode'],['gross','Gross_Workholder','grossDrag'],['collar','Rotary_Collar_Grip','rotateDrag'],
+      ...programmeKeys.map(([key,name,programKey,delta])=>[key,name,'programKey',null,programKey,delta]),
       ['toolLifter',null,'toolLifter'],['focusLeft',null,'opticsTurn','focusLeft'],['focusRight',null,'opticsTurn','focusRight'],
       ['zoomLeft',null,'opticsTurn','zoomLeft'],['zoomRight',null,'opticsTurn','zoomRight'],
       ['ocularLeft',null,'scopeView'],['ocularRight',null,'scopeView']]){
@@ -263,9 +292,15 @@ export function createNativeWedgeRoute({getDetail,cover,announce,blocked,blocksI
         // The opt-in projection must describe the same whole-workbench
         // nearest hit a real pointer would receive, including a carrier grip
         // or other routed tool ahead of the native instrument surface.
+        // The shaped cap search can reject an unrelated local source hit
+        // before the more expensive whole-scene nearest-hit calculation.
+        // Every reported coordinate STILL passes the full existing resolver.
+        const matches=action=>action?.type===type&&(!control||action.control===control)&&
+          (type!=='scopeView'||action.surface===object.name)&&
+          (type!=='programKey'||action.key===programKey&&action.delta===delta&&action.surface===object.name);
+        if(type==='programKey'&&!matches(handle.pick(token,ray,occluders)))continue;
         const hit=select?select(ray):pick(ray,occluders);
-        if(hit?.kind!=='native-control'||hit.action?.type!==type||
-           control&&hit.action?.control!==control||type==='scopeView'&&hit.action?.surface!==object.name)continue;
+        if(hit?.kind!=='native-control'||!matches(hit.action))continue;
         const ndc=p.project(camera);if(Math.abs(ndc.x)>=1||Math.abs(ndc.y)>=1)continue;
         if(type==='opticsTurn'&&pose?.accessoryReady&&!pose.readonly){
           const candidate={};
