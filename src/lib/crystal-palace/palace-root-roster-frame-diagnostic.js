@@ -5,16 +5,18 @@ import {observeWorkingDetailRootRoster} from './working-detail.js';
 import {observeCultureRootRoster} from './culture/room.js';
 import {observeTableRootRoster} from './table-model.js';
 import {observeLampRootRoster} from './palace-lamps.js';
+import {observePalaceGltfProducer} from './gltf-source-root-provenance.js';
 const scope='direct-source-root-roster-callback-diagnostic-only';
 const limits={completeScene:false,subtreeCoverage:false,sourceTransformVerified:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false};
-export function createRootRosterFrameDiagnostic(scene,identify){
- let active=null,detail=null,culture=null,table=null,lighting=null;
+export function createRootRosterFrameDiagnostic(scene,identify,gltfQA=false){
+ let active=null,detail=null,culture=null,table=null,lighting=null,gltf=null;
  const bind=(kind,owner)=>{
   if(!owner||typeof owner!=='object')return false;
   if(kind==='detail'&&detail===null)detail=owner;
   else if(kind==='culture'&&culture===null)culture=owner;
   else if(kind==='table'&&table===null)table=owner;
   else if(kind==='lighting'&&lighting===null)lighting=owner;
+  else if(kind==='gltf'&&gltfQA&&gltf===null)gltf=owner;
   else return false;return true;
  };
  function capture(){
@@ -37,9 +39,24 @@ export function createRootRosterFrameDiagnostic(scene,identify){
    if(!qs.every(add))return {available:false,reason:'source-owner-roster-unavailable'};
    ownerReports.push({kind,owner:identify(owner),status:'source-observed',count:qs.length});
   }
+  let gltfSources=null;
+  if(gltfQA){
+   const entries=gltf?observePalaceGltfProducer(gltf,scene):null;
+   if(!entries||entries.length!==2)return {available:false,reason:'gltf-source-producer-unavailable'};
+   gltfSources=[];
+   for(const q of entries){
+    const s=q.source;
+    if(s&&!add({...s,source:q.id+'-gltf-source'}))return {available:false,reason:'gltf-source-root-identity-conflict'};
+    const direct=q.object!==null&&actual.includes(q.object);
+    gltfSources.push({id:q.id,status:q.status,url:q.url,sha:q.sha,parseCount:q.parseCount,identity:q.object?identify(q.object):null,direct,
+      reason:q.reason,children:s?s.directSourceChildren.map(c=>({identity:identify(c.object),nodeIndex:c.nodeIndex,visible:c.visible})):null,
+      assetGitBlob:s?.assetGitBlob??null});
+   }
+   ownerReports.push({kind:'gltf',owner:identify(gltf),status:'source-observed',count:gltfSources.filter(s=>s.status==='source-observed').length});
+  }
   const label=(o,k)=>{const v=sourceOwn(o,k);return typeof v==='string'?v.slice(0,160):null;};
   const roots=actual.map(o=>({identity:identify(o),visible:sourceOwnVisible(o),name:label(o,'name'),type:label(o,'type'),known:known.get(o)??null}));
-  return {available:true,scene:identify(scene),roots,owners:ownerReports,knownCount:known.size,unknownCount:actual.length-known.size,visibilityFlagsComplete:roots.every(r=>typeof r.visible==='boolean')};
+  return {available:true,scene:identify(scene),roots,owners:ownerReports,knownCount:known.size,unknownCount:actual.length-known.size,visibilityFlagsComplete:roots.every(r=>typeof r.visible==='boolean'),...(gltfQA?{gltfSources}:{})};
  }
  function begin(token){if(active||!token)return false;active={token,samples:[]};return true;}
  function sample(token,stage){

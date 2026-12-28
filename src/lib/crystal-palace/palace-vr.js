@@ -1,5 +1,6 @@
 import {createNativeWedgeDetail} from './native-wedge-host.js';
 import {createPalaceSubmittedFrameQA} from './palace-submitted-frame-qa.js';
+import {createObservedPalaceSourceLoader} from './gltf-source-root-provenance.js';
 import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
 import {createNativeWedgeXRInput} from './native-wedge-xr-input.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
@@ -289,8 +290,9 @@ export default function initPalaceVR(root) {
   rig.add(camera);
   const submittedFrameTableQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'&&firstParams.getAll('submittedFrameTableQA').length===1&&firstParams.get('submittedFrameTableQA')==='1';
   const submittedFrameRootRosterQA=submittedFrameTableQA&&firstParams.getAll('submittedFrameRootRosterQA').length===1&&firstParams.get('submittedFrameRootRosterQA')==='1';
+  const submittedFrameGltfRosterQA=submittedFrameRootRosterQA&&firstParams.getAll('submittedFrameGltfRosterQA').length===1&&firstParams.get('submittedFrameGltfRosterQA')==='1';
   const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
-    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
+    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,gltfRosterQA:submittedFrameGltfRosterQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
   if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('lighting',lamps);
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
@@ -1842,7 +1844,9 @@ export default function initPalaceVR(root) {
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
 
-  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltfSourceLoader=submittedFrameGltfRosterQA?createObservedPalaceSourceLoader(scene):null;
+  const loader=gltfSourceLoader?gltfSourceLoader.loader:new GLTFLoader();if(!gltfSourceLoader)loader.setMeshoptDecoder(MeshoptDecoder);
+  if(gltfSourceLoader)submittedFrameQA.bindRootRosterSource('gltf',gltfSourceLoader);
   const loaded=new Set();
   const modelFiles = {
     palace: 'palace-detail.glb?v=atrium1',
@@ -1876,7 +1880,7 @@ export default function initPalaceVR(root) {
     const canopyImage = id === 'forest' ? loadCanopyAtlas(renderer,abort.signal) : null;
     const bytes=await response.arrayBuffer();
     if(closed||graphicsInterrupted)return;
-    const gltf=await loader.parseAsync(bytes,new URL('.',url).href);
+    const gltf=gltfSourceLoader?await gltfSourceLoader.parseModel(id,url.href,bytes):await loader.parseAsync(bytes,new URL('.',url).href);
     if(closed||graphicsInterrupted){disposeModel(gltf.scene);return;}
     gltf.scene.name='Simulation Laboratory | '+id;
     if (id === 'palace') {
@@ -1910,6 +1914,7 @@ export default function initPalaceVR(root) {
     }
     if (id !== 'forest') lamps.prepare(gltf.scene);
     scene.add(gltf.scene);
+    if(gltfSourceLoader)gltfSourceLoader.observeAttached(id);
     if (id === 'forest') {
       // The embedded image remains usable while the headset or desktop
       // atlas arrives. Its alpha silhouette also feeds the cached shadow.
@@ -2187,6 +2192,7 @@ export default function initPalaceVR(root) {
     scene.environment = null;
     reflectionMap?.dispose();
     // floorShadows owns its contact texture.
+    gltfSourceLoader?.retire();
     disposeModel(scene);renderer.dispose();root.replaceChildren();instances.delete(root);
   };
   function interruptPalaceGraphics(){

@@ -7,7 +7,7 @@ import {createTableCpuFrameDiagnostic} from './palace-table-cpu-frame-diagnostic
 import {createRootRosterFrameDiagnostic} from './palace-root-roster-frame-diagnostic.js';
 const key='bts.instrument.08-02.session.v2';
 const scope='actual-normal-render-callback-evidence-only';
-export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false,rootRosterQA=false}){
+export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false,rootRosterQA=false,gltfRosterQA=false}){
  const ids=new WeakMap(),rows=[],warmupRefusals=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
  const iwerDefaultFramebuffer=iwerQA?createIwerExternalFramebufferObservation({renderer,canvas,IWER:iwerQA.IWER,device:iwerQA.device,system:iwerQA.system}):null;
  const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera,iwerDefaultFramebuffer});
@@ -15,7 +15,7 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
  const tableFrames=[];let tableDiagnostic=null,tableIdentity=null;
  function setTableSource(tableRoot,lighting,floor){if(!tableQA||tableDiagnostic)return false;tableDiagnostic=createTableCpuFrameDiagnostic(scene,tableRoot,lighting,floor);tableIdentity={root:identify(tableRoot),lighting:identify(lighting),floor:identify(floor),scene:identify(scene)};return true;}
  const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
- const rosterFrames=[],rosterDiagnostic=rootRosterQA?createRootRosterFrameDiagnostic(scene,identify):null;
+ const rosterFrames=[],rosterDiagnostic=rootRosterQA?createRootRosterFrameDiagnostic(scene,identify,gltfRosterQA):null;
  const bindRootRosterSource=(kind,owner)=>rosterDiagnostic?.bind(kind,owner)??false;
  const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
  const publish=()=>{try{root.dataset.submittedFrameQa=JSON.stringify({scope,actualBrowserVerified:false,renderedSourceVerified:false,

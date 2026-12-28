@@ -487,14 +487,19 @@ def table_frames_evidence(q):
     return {'scope':TABLE_SCOPE,'captured':True,'source':source,'frames':summary,'actualUploadVerified':False,'renderedVisibilityVerified':False,'tableFrameVerified':False,'inputAuthority':False,'operationQualified':False}
 
 ROSTER_SCOPE='direct-source-root-roster-callback-diagnostic-only'
+# Exact ordered raw scene.nodes arrays from the pinned GLB decoder inputs.
+GLTF_ROOT_NODES={'palace':[*range(37),42,43,44,45,46],
+                 'machines':[6,21,39,48,55,77,98,122,149,156,178,213,261,285,318,339,367,434,461,488,518,539,546,612,657,710,737,741,748,766,787,791]}
 ROSTER_LIMITS=('completeScene','subtreeCoverage','sourceTransformVerified','renderedVisibilityVerified','inputAuthority','operationQualified')
-def roster_sample_ok(s,scene):
+def roster_sample_ok(s,scene,gltf=False):
     if not isinstance(s,dict) or s.get('available') is not True or s.get('scene')!=scene or not integer(s.get('scene')):return False
     roots=s.get('roots');owners=s.get('owners')
-    if not isinstance(roots,list) or not roots or not isinstance(owners,list) or len(owners)!=4:return False
+    if not isinstance(roots,list) or not roots or not isinstance(owners,list) or len(owners)!=(5 if gltf else 4):return False
     if any(not isinstance(o,dict) or not isinstance(o.get('kind'),str) for o in owners):return False
-    if [o['kind'] for o in owners]!=['detail','culture','table','lighting']:return False
-    ids=set();owner_ids=set();nested_ids=set();parent_ids=set();counts={'detail':0,'culture':0,'table':0,'lighting':0}
+    if [o['kind'] for o in owners]!=['detail','culture','table','lighting']+(['gltf'] if gltf else []):return False
+    if ('gltfSources' in s) is not gltf:return False
+    ids=set();owner_ids=set();nested_ids=set();parent_ids=set();counts={'detail':0,'culture':0,'table':0,'lighting':0};gltf_roots={}
+    if gltf:counts['gltf']=0
     for r in roots:
         if not isinstance(r,dict) or set(r)!={'identity','visible','name','type','known'} or not integer(r['identity']) or r['identity'] in ids or r['identity']==scene or type(r['visible']) is not bool:return False
         ids.add(r['identity'])
@@ -503,6 +508,10 @@ def roster_sample_ok(s,scene):
         if k is None:continue
         if not isinstance(k,dict) or set(k)!={'source','group','workbench'} or type(k['source']) is not str:return False
         kind={'native-working-detail-08-02':'detail','culture-room-source':'culture','fitted-table-source':'table','palace-lamp-source':'lighting'}.get(k['source'])
+        if gltf and k['source'] in ('palace-gltf-source','machines-gltf-source'):
+            kind='gltf';sourceid=k['source'].split('-')[0]
+            if sourceid in gltf_roots:return False
+            gltf_roots[sourceid]=r['identity']
         if kind is None:return False
         counts[kind]+=1
         if kind=='detail':
@@ -528,11 +537,32 @@ def roster_sample_ok(s,scene):
         elif o['status']=='not-created-or-bound':
             if o['owner'] is not None or o['count']!=0 or o['kind']!='culture':return False
         else:return False
+    if gltf:
+        sources=s.get('gltfSources')
+        if not isinstance(sources,list) or len(sources)!=2 or any(not isinstance(v,dict) for v in sources) or [v.get('id') for v in sources]!=['palace','machines']:return False
+        pinned={'palace':('palace-detail.glb','1b359c7ec811244d21f7d6726d061fbba8108d0ef1543f5fbcfc180e8afd5701','32a9749cb198ad9256695c1cd000bab12721ee02',42,47),'machines':('machines-grab.glb','4edbc4e8d0f84a6d4dbf6ddb51569d303de2164e95550609f615d300fc0d6a90','5484b2f3cad534bc111e504722612ce3ea7a92a4',32,792)}
+        seen=set()
+        for v in sources:
+            if set(v)!={'id','status','url','sha','parseCount','identity','direct','reason','children','assetGitBlob'} or type(v['parseCount']) is not int or v['parseCount']!=1 or not integer(v['identity']) or v['identity'] in seen or v['identity'] not in ids or v['direct'] is not True:return False
+            seen.add(v['identity']);filename,sha,git,childcount,nodecount=pinned[v['id']]
+            # These evidence fixtures navigate the exact loopback production path.
+            if v['url']!='http://127.0.0.1:4321/models/crystal-palace-vr/'+filename+'?v=atrium1' or v['sha']!=sha:return False
+            if v['status']=='source-observed':
+                if v['reason'] is not None or v['assetGitBlob']!=git or gltf_roots.get(v['id'])!=v['identity'] or not isinstance(v['children'],list) or len(v['children'])!=childcount:return False
+                indices=set()
+                for c in v['children']:
+                    if not isinstance(c,dict) or set(c)!={'identity','nodeIndex','visible'} or not integer(c['identity']) or c['identity'] in nested_ids or type(c['nodeIndex']) is not int or not 0<=c['nodeIndex']<nodecount or c['nodeIndex'] in indices or type(c['visible']) is not bool:return False
+                    nested_ids.add(c['identity']);indices.add(c['nodeIndex'])
+                if [c['nodeIndex'] for c in v['children']]!=GLTF_ROOT_NODES[v['id']]:return False
+            elif v['status']=='source-unknown':
+                if v['id'] in gltf_roots or v['children'] is not None or v['assetGitBlob'] is not None or v['reason'] not in ('source-parser-association-unavailable','source-root-preparation-association-changed','source-root-current-association-unavailable'):return False
+                if next(r for r in roots if r['identity']==v['identity'])['known'] is not None:return False
+            else:return False
     if nested_ids & (ids|owner_ids|{scene}) or parent_ids & (ids|owner_ids|{scene}):return False
     if counts['detail']>1 or counts['culture']>1:return False
     return type(s.get('knownCount')) is int and s['knownCount']==sum(counts.values()) and type(s.get('unknownCount')) is int and s['unknownCount']==len(roots)-s['knownCount'] and s.get('visibilityFlagsComplete') is True and counts['table']==counts['lighting']==1
 
-def roster_frames_evidence(q):
+def roster_frames_evidence(q,gltf=False):
     if not isinstance(q,dict) or not isinstance(q.get('qa'),dict):return None
     qa=q['qa'];frames=qa.get('rosterFrames');rows=qa.get('rows');warmups=qa.get('warmupRefusals');ids=qa.get('identities',{})
     if not all(isinstance(v,list) for v in (frames,rows,warmups)) or not frames or len(frames)!=len(rows)+len(warmups) or len(frames)>5:return None
@@ -548,16 +578,18 @@ def roster_frames_evidence(q):
             if type(d.get('epoch')) is not int or d['epoch']!=c['epoch'] or d['epoch']!=serial or type(d.get('renderFrame')) is not int or d['renderFrame']!=c['renderFrame']:return None
         elif d.get('epoch','missing') is not None or d.get('renderFrame','missing') is not None:return None
         stages=d.get('stages')
-        if not isinstance(stages,list) or len(stages)!=3 or any(not isinstance(s,dict) or s.get('stage')!=k or not roster_sample_ok(s.get('observation'),f['scene']) for s,k in zip(stages,('before','after','return'))):return None
+        if not isinstance(stages,list) or len(stages)!=3 or any(not isinstance(s,dict) or s.get('stage')!=k or not roster_sample_ok(s.get('observation'),f['scene'],gltf) for s,k in zip(stages,('before','after','return'))):return None
         obs=stages[0]['observation']
         if not all(PRIOR['exact'](s['observation'],obs) for s in stages):return None
         stable=current
         if d.get('stablePartialInventory') is not stable or d.get('allActualDirectRootsKnown') is not (stable and obs['unknownCount']==0):return None
         reason='normal-frame-contract-unavailable' if not current else 'unknown-direct-source-roots-retained' if obs['unknownCount'] else 'all-direct-roots-known-subset-only'
         if d.get('reason')!=reason:return None
-        summary.append({'phase':f['phase'],'time':f['time'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'knownCount':obs['knownCount'],'unknownCount':obs['unknownCount'],'stablePartialInventory':stable})
+        summary.append({'phase':f['phase'],'time':f['time'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'knownCount':obs['knownCount'],'unknownCount':obs['unknownCount'],'stablePartialInventory':stable,**({'gltfSources':obs['gltfSources']} if gltf else {})})
     if expected:return None
-    return {'scope':ROSTER_SCOPE,'captured':True,'frames':summary,**{k:False for k in ROSTER_LIMITS}}
+    complete=[r for r in summary if r['stablePartialInventory']]
+    extension=gltf and bool(complete) and all(r['gltfSources'][1]['status']=='source-observed' for r in complete)
+    return {'scope':ROSTER_SCOPE,'captured':True,'frames':summary,**{k:False for k in ROSTER_LIMITS},**({'machineSourceExtensionVerified':extension} if gltf else {})}
 
 def roster_diagnostic_pure():
     # Synthetic shape only; exact actual source fixture is separate.
@@ -604,6 +636,43 @@ def roster_diagnostic_pure():
         o=s['observation'];o['owners'][1].update(owner=11,status='source-observed',count=1);o['knownCount']+=1
         o['roots'].append(dict(identity=20,visible=True,name=None,type='Group',known=dict(source='culture-room-source',group=None,workbench=dict(layer=30,visible=True,card=31,cardVisible=True,strip=32,stripVisible=True,items=[dict(id='a',object=33,mesh=34,parent=30,visible=True),dict(id='b',object=35,mesh=36,parent=30,visible=False)]))))
     assert roster_frames_evidence(valid)['captured'],'genuine nested shared parent alias retained'
+    # Synthetic valid source scope (actual parser fixture is independent).
+    gltf=deepcopy(q)
+    for s in gltf['qa']['rosterFrames'][0]['diagnostic']['stages']:
+        o=s['observation'];o['owners'].append(owner('gltf',11,'source-observed',1));o['knownCount']+=1;o['unknownCount']+=1
+        o['roots'].extend([dict(identity=20,visible=True,name='palace',type='Group',known=None),dict(identity=21,visible=True,name='machines',type='Group',known=dict(source='machines-gltf-source',group=None,workbench=None))])
+        prefix='http://127.0.0.1:4321/models/crystal-palace-vr/'
+        o['gltfSources']=[dict(id='palace',status='source-unknown',url=prefix+'palace-detail.glb?v=atrium1',sha='1b359c7ec811244d21f7d6726d061fbba8108d0ef1543f5fbcfc180e8afd5701',parseCount=1,identity=20,direct=True,reason='source-root-preparation-association-changed',children=None,assetGitBlob=None),
+          dict(id='machines',status='source-observed',url=prefix+'machines-grab.glb?v=atrium1',sha='4edbc4e8d0f84a6d4dbf6ddb51569d303de2164e95550609f615d300fc0d6a90',parseCount=1,identity=21,direct=True,reason=None,children=[dict(identity=30+i,nodeIndex=n,visible=True) for i,n in enumerate(GLTF_ROOT_NODES['machines'])],assetGitBlob='5484b2f3cad534bc111e504722612ce3ea7a92a4')]
+    assert roster_frames_evidence(gltf,True)['captured']
+    for key,value in [('identity',20),('parseCount',True),('parseCount',2),('direct',False),('url','wrong'),('sha','wrong'),('assetGitBlob','wrong'),('children',[]),('reason','untrusted')]:
+        bad=deepcopy(gltf)
+        for s in bad['qa']['rosterFrames'][0]['diagnostic']['stages']:s['observation']['gltfSources'][1][key]=value
+        assert roster_frames_evidence(bad,True) is None,key
+    assert roster_frames_evidence(gltf,True)['machineSourceExtensionVerified'] is True
+    for mode in ('wrong-order','wrong-raw-index','synthetic-sequence','unknown-only'):
+        bad=deepcopy(gltf)
+        for s in bad['qa']['rosterFrames'][0]['diagnostic']['stages']:
+            o=s['observation'];m=o['gltfSources'][1]
+            if mode=='wrong-order':m['children'][0],m['children'][1]=m['children'][1],m['children'][0]
+            elif mode=='wrong-raw-index':m['children'][0]['nodeIndex']=0
+            elif mode=='synthetic-sequence':
+                for i,c in enumerate(m['children']):c['nodeIndex']=i
+            else:
+                m.update(status='source-unknown',children=None,assetGitBlob=None,reason='source-root-current-association-unavailable')
+                o['roots'][-1]['known']=None;o['knownCount']-=1;o['unknownCount']+=1;o['owners'][-1]['count']=0
+        r=roster_frames_evidence(bad,True)
+        if mode=='unknown-only':assert r['captured'] is True and r['machineSourceExtensionVerified'] is False
+        else:assert r is None,mode
+    # Architecture is allowed to stay explicitly unknown after actual prep;
+    # if it ever attests, its own exact independently pinned order is mandatory.
+    goodpalace=deepcopy(gltf)
+    for s in goodpalace['qa']['rosterFrames'][0]['diagnostic']['stages']:
+        o=s['observation'];v=o['gltfSources'][0];v.update(status='source-observed',reason=None,assetGitBlob='32a9749cb198ad9256695c1cd000bab12721ee02',children=[dict(identity=100+i,nodeIndex=n,visible=True) for i,n in enumerate(GLTF_ROOT_NODES['palace'])])
+        o['roots'][-2]['known']=dict(source='palace-gltf-source',group=None,workbench=None);o['knownCount']+=1;o['unknownCount']-=1;o['owners'][-1]['count']+=1
+    assert roster_frames_evidence(goodpalace,True)['machineSourceExtensionVerified'] is True
+    for s in goodpalace['qa']['rosterFrames'][0]['diagnostic']['stages']:s['observation']['gltfSources'][0]['children'][-1]['nodeIndex']=41
+    assert roster_frames_evidence(goodpalace,True) is None
     print('Pure roster diagnostic source/identity/unknown/non-authority predicates passed; no browser claim.')
 
 def table_diagnostic_pure():
@@ -646,6 +715,7 @@ def run(a):
     query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1&submittedFrameIwerQA=1' if xr else 'submittedFrameQA=1'
     if a.table_diagnostic:query+='&submittedFrameTableQA=1'
     if a.root_roster_diagnostic:query+='&submittedFrameRootRosterQA=1'
+    if a.gltf_roster_diagnostic:query+='&submittedFrameGltfRosterQA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -726,10 +796,10 @@ def run(a):
             assert all(r['status']<400 for r in result['responses']) and not result['errors'] and not result['warnings']
             if a.root_roster_diagnostic:
                 result['frameCallbackVerified']=True
-                final_roster=roster_frames_evidence(after);prior_roster=roster_frames_evidence(before)
+                final_roster=roster_frames_evidence(after,a.gltf_roster_diagnostic);prior_roster=roster_frames_evidence(before,a.gltf_roster_diagnostic)
                 initial_state=result['actual-healthy-stereo-callbacks' if xr else 'actual-normal-balanced-callbacks']
                 prefix_state=result['neutral-installed-fast-desktop'] if xr else initial_state
-                roster_history=final_roster is not None and prior_roster is not None and roster_frames_evidence(initial_state) is not None and roster_frames_evidence(prefix_state) is not None and PRIOR['exact'](before['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](initial_state['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](prefix_state['qa']['rosterFrames'],after['qa']['rosterFrames'][:len(prefix_state['qa']['rosterFrames'])])
+                roster_history=final_roster is not None and prior_roster is not None and roster_frames_evidence(initial_state,a.gltf_roster_diagnostic) is not None and roster_frames_evidence(prefix_state,a.gltf_roster_diagnostic) is not None and PRIOR['exact'](before['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](initial_state['qa']['rosterFrames'],after['qa']['rosterFrames']) and PRIOR['exact'](prefix_state['qa']['rosterFrames'],after['qa']['rosterFrames'][:len(prefix_state['qa']['rosterFrames'])])
                 result['rootRosterDiagnostic']=final_roster if roster_history else {'scope':ROSTER_SCOPE,'captured':False,'reason':'strict current source roster samples unavailable or changed history',**{k:False for k in ROSTER_LIMITS}}
                 save()
             if a.table_diagnostic:
@@ -743,12 +813,14 @@ def run(a):
                 result['tableDiagnostic']=final if exact_history else {'scope':TABLE_SCOPE,'captured':False,'tableFrameVerified':False,'actualUploadVerified':False,'renderedVisibilityVerified':False,'inputAuthority':False,'operationQualified':False,'reason':'strict actual table CPU samples unavailable or changed history'}
                 save();assert exact_history,'Actual table CPU diagnostic incomplete; original callback gate independently passed'
             if a.root_roster_diagnostic:assert roster_history,'Actual direct source roster diagnostic incomplete; original callback and table gates separate'
+            if a.gltf_roster_diagnostic:assert final_roster['machineSourceExtensionVerified'] is True,'Complete partial diagnostics retained; actual machine GLTF extension not verified'
             result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
-    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');a=p.parse_args()
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');p.add_argument('--gltf-roster-diagnostic',action='store_true');a=p.parse_args()
+    if a.gltf_roster_diagnostic and not a.root_roster_diagnostic:p.error('--gltf-roster-diagnostic requires --root-roster-diagnostic')
     if a.root_roster_diagnostic and not a.table_diagnostic:p.error('--root-roster-diagnostic requires --table-diagnostic')
     if a.pure:
         pure()
