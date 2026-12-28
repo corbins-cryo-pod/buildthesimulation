@@ -273,6 +273,15 @@ def pure():
         return {**record,'stateBefore':deepcopy(state),'stateAfter':deepcopy(state)}
     l=witnessed(l,lq);d=witnessed(d,dq)
     assert same_canvas_local_capture(l,d,lq,dq,(815,639),(815,639))
+    # Actual 1e34 failure was the unsaved in-memory crop tuple, not a
+    # geometric, theme, source or state difference. Match the exact runtime
+    # shape before JSON serialization; capture stores list(box) explicitly.
+    live_l={**l,'crop':tuple(l['crop'])};live_d={**d,'crop':tuple(d['crop'])}
+    assert local_crop_signature(live_l) is None and local_crop_signature(live_d) is None
+    assert not same_canvas_local_capture(live_l,live_d,lq,dq,(815,639),(815,639))
+    live_l['crop']=list(live_l['crop']);live_d['crop']=list(live_d['crop'])
+    assert exact(live_l,l) and exact(live_d,d)
+    assert same_canvas_local_capture(live_l,live_d,lq,dq,(815,639),(815,639))
     for k,v in [('crop',[26,262,841,900]),('canvas',[26,260.5,815.796875,640]),('viewport',[1439,1000])]:
         bad={**d,k:v};assert not same_canvas_local_capture(l,bad,lq,dq,(815,639),(815,639))
     for k,v in [('canvasId',8),('contextId',9),('buffer',[816,640]),('width',816),('rect',[26,260.59375,815.7,640])]:
@@ -379,7 +388,7 @@ def run(a):
                     image=Image.open(io.BytesIO(png));assert image.size==(size['width'],size['height'])
                     crop=image.convert('RGB').crop(box);counts=crop.getcolors(crop.width*crop.height)
                     assert counts and len(counts)>=16 and max(n for n,_ in counts)<.97*crop.width*crop.height
-                    result['screenshots'].append({'mode':mode,'file':name+'.png','sha256':sha(png),'elapsed':elapsed,'viewport':list(image.size),'canvas':rect,'crop':box,'uniqueColors':len(counts),'theme':q['theme'],'palette':q['palette'],'stateBefore':q,'stateAfter':after,'scope':'actual visible canvas crop only, no dimensional/pixel accuracy claim'});save()
+                    result['screenshots'].append({'mode':mode,'file':name+'.png','sha256':sha(png),'elapsed':elapsed,'viewport':list(image.size),'canvas':rect,'crop':list(box),'uniqueColors':len(counts),'theme':q['theme'],'palette':q['palette'],'stateBefore':q,'stateAfter':after,'scope':'actual visible canvas crop only, no dimensional/pixel accuracy claim'});save()
                     return crop,q
                 def note_shot(note):
                     note.scroll_into_view_if_needed(timeout=30000);before=clean(read());r=note.bounding_box();assert r and r['width']>0 and r['height']>0 and r['y']>=0 and r['y']+r['height']<=size['height'] and r['x']>=0 and r['x']+r['width']<=size['width']
