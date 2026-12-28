@@ -1,0 +1,241 @@
+"""Evidence-only actual responsive layout gate. No operation, forced draw, or live tenant."""
+import argparse, json, os, runpy, shutil, time, traceback
+from pathlib import Path
+from urllib.parse import urlsplit,parse_qsl
+
+WIDTHS=(320,360,390,414,480,481,1100)
+MEASURE=r"""()=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),
+ bar=stage?.querySelector(':scope > .culture-strip'),canvas=stage?.querySelector(':scope > canvas');
+ const rect=e=>{if(!e)return null;const q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom];};
+ const shown=e=>!!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden';
+ const item=e=>{const range=document.createRange();range.selectNodeContents(e);
+  const textRects=Array.from(range.getClientRects(),r=>[r.left,r.top,r.right,r.bottom]).filter(r=>r[2]>r[0]&&r[3]>r[1]);
+  const r=rect(e),cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;
+  const hit=document.elementFromPoint(cx,cy),s=getComputedStyle(e);
+  return {id:e.dataset.route??e.className??null,tag:e.tagName,hidden:e.hidden,eligible:!e.closest('[hidden]'),shown:shown(e),disabled:e.disabled??false,
+   label:e.textContent.trim(),aria:e.getAttribute('aria-label'),rect:r,textRects,display:s.display,whiteSpace:s.whiteSpace,
+   overflowX:s.overflowX,overflowY:s.overflowY,client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight,e.scrollLeft,e.scrollTop],
+   hit:hit===e||e.contains(hit)};};
+ const metric=e=>e?{rect:rect(e),client:[e.clientWidth,e.clientHeight],scroll:[e.scrollWidth,e.scrollHeight,e.scrollLeft,e.scrollTop],
+  display:getComputedStyle(e).display,grid:getComputedStyle(e).gridTemplateColumns,
+  overflowX:getComputedStyle(e).overflowX,overflowY:getComputedStyle(e).overflowY}:null;
+ return {viewport:[innerWidth,innerHeight],page:{client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,x:scrollX},
+  root:metric(root),stage:metric(stage),canvas:metric(canvas),bar:metric(bar),
+  title:bar?.querySelector('div')?item(bar.querySelector('div')):null,
+  actions:Array.from(bar?.querySelectorAll('button')??[],item),
+  holo:stage?.querySelector('.palace-hologram-open')?item(stage.querySelector('.palace-hologram-open')):null,
+  lighting:stage?.querySelector('.palace-environment > summary')?item(stage.querySelector('.palace-environment > summary')):null,
+  environment:metric(stage?.querySelector('.palace-environment')),
+  workflow:metric(stage?.querySelector('.palace-workflow-panel')),
+  workflowButtons:Array.from(stage?.querySelectorAll('.palace-workflow-panel button')??[],item),
+  selects:Array.from(root?.querySelectorAll('.palace-actions select')??[],item)};}"""
+CHECK_BUTTON=r"""e=>{const r=e.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(e);
+ const t=Array.from(range.getClientRects(),q=>[q.left,q.top,q.right,q.bottom]).filter(q=>q[2]>q[0]&&q[3]>q[1]);
+ const stage=e.closest('.palace-stage'),root=e.closest('[data-palace-vr]');
+ const clip=[0,0,document.documentElement.clientWidth,document.documentElement.clientHeight],ancestors=[];
+ const intersect=(q,x,y)=>{if(x){clip[0]=Math.max(clip[0],q[0]);clip[2]=Math.min(clip[2],q[2]);}
+  if(y){clip[1]=Math.max(clip[1],q[1]);clip[3]=Math.min(clip[3],q[3]);}};
+ for(let a=e.parentElement;a;a=a.parentElement){
+   const b=a.getBoundingClientRect(),s=getComputedStyle(a),x=a===stage||a===root||s.overflowX!=='visible',
+     y=a===stage||a===root||s.overflowY!=='visible';
+   if(!x&&!y)continue;
+   const q=[b.left+a.clientLeft,b.top+a.clientTop,b.left+a.clientLeft+a.clientWidth,b.top+a.clientTop+a.clientHeight];
+   intersect(q,x,y);ancestors.push({tag:a.tagName,className:typeof a.className==='string'?a.className:null,clip:q,x,y});
+ }
+ const points=[];for(const [u,v] of [[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){
+   const x=r.left+r.width*u,y=r.top+r.height*v,hit=document.elementFromPoint(x,y);
+   points.push({x,y,matches:hit===e||e.contains(hit)});
+ }
+ return {rect:[r.left,r.top,r.right,r.bottom],textRects:t,clip,ancestors,points,focused:document.activeElement===e,
+   hidden:!!e.closest('[hidden]'),disabled:e.disabled??false,shown:e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden',
+   scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,
+   pageX:scrollX,pageWidth:document.documentElement.scrollWidth,pageClient:document.documentElement.clientWidth,stageX:stage?.scrollLeft??null};}"""
+
+def contained(a,b,eps=1):
+    return len(a)==len(b)==4 and a[0]>=b[0]-eps and a[1]>=b[1]-eps and a[2]<=b[2]+eps and a[3]<=b[3]+eps
+
+def overlap(a,b):
+    return min(a[2],b[2])-max(a[0],b[0])>1 and min(a[3],b[3])-max(a[1],b[1])>1
+
+def horizontal_inside(a,b,eps=.25):
+    return a[0]>=b[0]-eps and a[2]<=b[2]+eps and a[2]>a[0]
+
+def rect_hit(p,r):
+    return r[0]<=p['x']<=r[2] and r[1]<=p['y']<=r[3] and p['matches'] is True
+
+def label_ok(x):
+    r=x['rect'];clip=x['clip']
+    return (x['shown'] is True and x['hidden'] is False and contained(r,clip,.25)
+        and bool(x['textRects']) and all(contained(t,r,.25) and contained(t,clip,.25) for t in x['textRects'])
+        and len(x['points'])==5 and len({(p['x'],p['y']) for p in x['points']})==5
+        and all(rect_hit(p,r) and rect_hit(p,clip) for p in x['points']))
+
+def button_ok(x):
+    r=x['rect'];clip=x['clip']
+    return (label_ok(x) and r[2]-r[0]>=44-1 and r[3]-r[1]>=44-1
+      and (x['disabled'] is True or x['focused'] is True)
+      and x['scrollWidth']<=x['clientWidth']+1 and x['scrollHeight']<=x['clientHeight']+1)
+
+
+def horizontal_ok(s):
+    root,stage,canvas=s['root'],s['stage'],s['canvas']
+    bar=s.get('bar')
+    return (s['page']['scroll']<=s['page']['client']+1 and abs(s['page']['x'])<=1
+            and all(x['scroll'][0]<=x['client'][0]+1 and abs(x['scroll'][2])<=1 for x in (root,stage))
+            and horizontal_inside(root['rect'],[0,0,s['page']['client'],1]) and horizontal_inside(stage['rect'],root['rect'])
+            and contained(canvas['rect'],stage['rect'],.25)
+            and (not bar or bar['display']=='none' or horizontal_inside(bar['rect'],stage['rect']))
+            and all(horizontal_inside(x['rect'],root['rect']) for x in s.get('selects',[]) if x['shown']))
+
+
+def pure():
+    good=dict(rect=[0,0,60,44],textRects=[[2,2,58,20]],clip=[0,0,60,44],
+              points=[{'x':x,'y':y,'matches':True} for x,y in [(30,22),(12,9),(48,9),(12,35),(48,35)]],
+              focused=True,hidden=False,disabled=False,shown=True,scrollWidth=60,clientWidth=60,scrollHeight=44,clientHeight=44)
+    assert button_ok(good) and label_ok(good)
+    for change in [dict(hidden=True),dict(focused=False),dict(rect=[0,0,60,32]),dict(textRects=[[-2,2,58,20]]),
+      dict(scrollWidth=80),dict(rect=[0,-20,60,44]),dict(clip=[0,15,60,44]),
+      dict(points=[{**p,'matches':False} if i==2 else p for i,p in enumerate(good['points'])]),
+      dict(points=[good['points'][0]]*5)]:
+        assert not button_ok({**good,**change})
+    assert overlap([0,0,50,50],[25,25,60,60]) and not overlap([0,0,50,50],[50,0,60,50])
+    m={'page':{'scroll':390,'client':390,'x':0},'root':{'scroll':[325,800,0,0],'client':[325,800],'rect':[25,0,350,800]},
+       'stage':{'scroll':[323,530,0,0],'client':[323,530],'rect':[25,0,350,532]},'canvas':{'rect':[26,1,349,531]}}
+    assert horizontal_ok(m)
+    assert not horizontal_ok({**m,'page':{'scroll':400,'client':390,'x':0}})
+    assert not horizontal_ok({**m,'canvas':{'rect':[23,1,346,531]}})
+    assert not horizontal_ok({**m,'root':{**m['root'],'rect':[25,0,348,800]},'stage':{**m['stage'],'rect':[24,0,349,532]}})
+    assert not horizontal_ok({**m,'bar':{'rect':[20,0,350,100],'display':'grid'}})
+    print('Pure layout predicates passed; no actual browser or visual claim.')
+
+def main(a):
+    from playwright.sync_api import sync_playwright
+    prior=runpy.run_path(str(Path(__file__).with_name('test-palace-balanced.py')))
+    origin=a.base.rstrip('/');assert prior['safe_origin'](origin)
+    out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
+    url=origin+'/simulations/crystal-palace/';world=origin+'/api/palace/world'
+    width=a.width;viewport={'width':width,'height':844 if width<=481 else 800}
+    result={'verified':False,'focusScope':'Programmatic focus after ordinary scroll, not a verified keyboard Tab sequence.','scope':'Actual read-only default Balanced DOM/CSS walkthrough on loopback; no GPU, Quest or operation claim',
+       'width':width,'viewport':viewport,'measurements':{},'controls':{},'requests':[],'errors':[],'warnings':[],'fixture':[]}
+    def save():(out/'result.json').write_text(json.dumps(result,indent=2))
+    chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
+    assert chrome and os.environ.get('BTS_HEADFUL')=='1'
+    save()
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+        c=b.new_context(viewport=viewport,device_scale_factor=1,accept_downloads=True);page=c.new_page()
+        def guest(route):
+            req=route.request;h=req.all_headers();status,body=prior['guest_response'](req.method,req.url,world,h)
+            result['fixture'].append({'method':req.method,'url':req.url,'status':status,'cookie':bool(h.get('cookie')),'authorization':bool(h.get('authorization'))})
+            route.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body))
+        c.route(world,guest)
+        page.on('request',lambda r:result['requests'].append({'method':r.method,'url':r.url}))
+        page.on('requestfailed',lambda r:result['errors'].append(str(r.failure)))
+        page.on('response',lambda r:result['errors'].append('HTTP '+str(r.status)+' '+r.url) if r.status>=400 else None)
+        page.on('pageerror',lambda e:result['errors'].append(str(e)))
+        page.on('console',lambda m:result['errors'].append(m.text) if m.type=='error' else result['warnings'].append(m.text) if m.type=='warning' else None)
+        page.add_init_script("""window.btsBalancedLosses=0;window.addEventListener('webglcontextlost',e=>{if(e.isTrusted&&e.target.matches?.('.palace-stage > canvas'))window.btsBalancedLosses++;},true)""")
+        started=time.monotonic();key=prior['KEY'];renderer_bound=False
+        def state():return page.evaluate(prior['SAMPLE'],key)
+        def clean(s):
+            assert s['raw'] is None and s['losses']==0 and s['contextLost'] is False and s['stageInert'] is False and not s['documentHidden'],s
+            assert s['guest']==prior['GUEST'],s
+            assert (s['sameCanvas'] is True and s['sameContext'] is True) if renderer_bound else (s['sameCanvas'] is None and s['sameContext'] is None),s
+            assert not result['errors'] and 'graphics' not in dict(parse_qsl(urlsplit(s['url']).query))
+        def stage(label,predicate):
+            deadline=time.monotonic()+300
+            while time.monotonic()<deadline:
+                s=state();result['lastState']=s
+                if s['losses'] or s['contextLost'] is True or s['stageInert'] is True or renderer_bound and (s['sameCanvas'] is not True or s['sameContext'] is not True):raise AssertionError('Actual context interrupted')
+                if predicate(s):clean(s);save();return
+                page.wait_for_timeout(250)
+            raise AssertionError('Bounded stage deadline: '+label)
+        def measure(label):
+            q=page.evaluate(MEASURE);result['measurements'][label]=q;save();return q
+        def screenshot(label):
+            clean(state());page.screenshot(path=str(out/(label+'.png')),full_page=False,timeout=60000);clean(state())
+        def check_buttons(selector,label,min_touch=True):
+            observed=[];found=page.locator(selector)
+            assert found.count()>0
+            for i in range(found.count()):
+                ctl=found.nth(i)
+                # Normal user scroll/focus; no button action or hidden control.
+                ctl.evaluate("e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})")
+                if not ctl.is_disabled():ctl.focus()
+                q=ctl.evaluate(CHECK_BUTTON);observed.append(q);result['controls'][label]=observed;save()
+                if min_touch:
+                    assert button_ok(q),q
+                    assert q['pageWidth']<=q['pageClient']+1 and abs(q['pageX'])<=1 and (q['stageX'] is None or abs(q['stageX'])<=1),q
+            clean(state())
+        def export(label):
+            with page.expect_download(timeout=300000) as d:page.locator('.culture-strip [data-route="wedgeExport"]').click(timeout=300000)
+            assert d.value.suggested_filename=='08-02-coupon-custody.json'
+            x=json.loads(d.value.path().read_text());assert prior['model_ok'](x)
+            raw=d.value.path().read_bytes()
+            assert type(x['couponSession']['revision']) is int and x['couponSession']['revision']==0
+            assert type(x['program']['memory']['revision']) is int and type(x['program']['memory']['count']) is int
+            (out/(label+'.json')).write_bytes(raw);clean(state());return raw
+        try:
+            page.goto(url,wait_until='domcontentloaded',timeout=300000)
+            def ready(s):return s['loadingHidden'] is True and s['locationEnabled'] and s['instrument'] and s['garden'] and s['guest']==prior['GUEST']
+            stage('queryless',lambda s:ready(s) and s['url']==url and not s['controlVisible'] and s['routeTitle'] is None)
+            page.evaluate("""()=>{const canvas=document.querySelector('.palace-stage > canvas'),gl=canvas.getContext('webgl2');
+                window.btsBalancedRenderer={canvas,gl};}""")
+            renderer_bound=True;clean(state())
+            page.locator('.palace-stage').scroll_into_view_if_needed(timeout=300000)
+            cold=measure('cold');screenshot('cold');assert horizontal_ok(cold),cold
+            assert cold['holo']['shown'] and cold['lighting']['shown'] and not overlap(cold['holo']['rect'],cold['lighting']['rect']),cold
+            assert all(horizontal_inside(x['rect'],cold['root']['rect']) for x in cold['selects'] if x['shown']),cold
+            if width<=480:check_buttons('.palace-hologram-open, .palace-environment > summary','cold-overlays')
+            page.locator('.palace-environment > summary').click(timeout=300000)
+            weather=measure('lighting-open');screenshot('lighting-open');assert horizontal_ok(weather),weather
+            assert contained(weather['environment']['rect'],weather['stage']['rect'])
+            if width<=480:check_buttons('.palace-environment > summary','lighting-summary')
+            page.locator('.palace-environment > summary').click(timeout=300000)
+            select=page.locator('.palace-destination select');value=select.locator('optgroup[label="Instrument register"] option[data-bench="08-02"]').get_attribute('value');assert value
+            select.select_option(value=value,timeout=300000)
+            def native(s):return ready(s) and s['url']==url+'?route=bond&stop=4' and s['controlVisible'] and s['exportVisible'] and 'metric 4523D / temporary visit' in (s['routeTitle'] or '') and not s['iframeCount']
+            stage('native-editor',lambda s:native(s) and page.locator('.culture-strip [data-route="wedgeProgramExport"]').is_visible())
+            route=measure('native');screenshot('native');assert horizontal_ok(route),route
+            assert route['bar']['display']==('grid' if width<=480 else 'flex'),route
+            assert all(not x['shown'] for x in route['actions'] if not x['eligible']),route
+            if width>480:result['desktopScope']='Inherited flex and page/stage horizontal geometry only; not every desktop toolbar label or touch target qualified.'
+            if width<=480:
+                assert all(x['shown'] for x in route['actions'] if x['eligible']),route
+                visible=[x for x in route['actions'] if x['shown']]
+                assert all(not overlap(x['rect'],y['rect']) for i,x in enumerate(visible) for y in visible[i+1:]),route
+                assert route['bar']['scroll'][0]<=route['bar']['client'][0]+1 and route['bar']['scroll'][2]==0
+                assert route['title']['textRects'] and all(contained(x,route['title']['rect']) for x in route['title']['textRects'])
+                assert horizontal_inside(route['title']['rect'],route['bar']['rect'])
+                title=page.locator('.culture-strip > div').first;title.evaluate("e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})")
+                title_obs=title.evaluate(CHECK_BUTTON);result['controls']['route-title']=title_obs;save();assert label_ok(title_obs),title_obs
+                check_buttons('.culture-strip > button:not([hidden]), .culture-strip > .probe-drive:not([hidden]) button:not([hidden])','route')
+            page.locator('.culture-strip [data-route="controls"]').click(timeout=300000)
+            page.get_by_role('button',name='Seat inert coupon',exact=True).wait_for(state='visible',timeout=300000)
+            pane=measure('controls-open');screenshot('controls-open');assert horizontal_ok(pane),pane
+            if width<=480:check_buttons('.palace-workflow-panel button:not([hidden])','workflow')
+            page.get_by_role('button',name='Close instrument controls',exact=True).click(timeout=300000)
+            first=export('native-entry-custody')
+            garden=select.locator('optgroup[label="Garden paths"] option').filter(has_text='Garden · fern bank').get_attribute('value');assert garden
+            select.select_option(value=garden,timeout=300000);stage('garden',lambda s:ready(s) and s['status']=='At Garden · fern bank.' and not s['controlVisible'])
+            garden_layout=measure('garden');screenshot('garden');assert horizontal_ok(garden_layout)
+            select.select_option(value=value,timeout=300000);stage('native-return',native)
+            assert export('native-return-custody')==first
+            final=measure('native-return');screenshot('native-return');assert horizontal_ok(final)
+            assert result['fixture']==[{'method':'GET','url':world,'status':200,'cookie':False,'authorization':False}]
+            assert all(r['method']=='GET' and r['url'].startswith(origin+'/') for r in result['requests'])
+            assert not result['errors'] and not result['warnings'];clean(state());result['verified']=True
+        except BaseException:
+            result['failure']=traceback.format_exc()
+            try:result['lastState']=state();result['failureLayout']=page.evaluate(MEASURE)
+            except Exception as e:result['diagnosticError']=str(e)
+            raise
+        finally:
+            result['elapsedSeconds']=time.monotonic()-started;save();c.close();b.close()
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--base',default='http://127.0.0.1:4321');p.add_argument('--artifacts');p.add_argument('--width',type=int,choices=WIDTHS);p.add_argument('--pure',action='store_true');a=p.parse_args()
+    if a.pure:pure()
+    else:
+        assert a.artifacts and a.width
+        main(a)

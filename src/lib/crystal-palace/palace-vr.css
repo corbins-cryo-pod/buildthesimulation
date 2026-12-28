@@ -185,3 +185,72 @@
   .culture-strip [data-route=controls] {font-size:12px;}
   .culture-strip:has([data-route=controls]:not([hidden])) [data-device-link] {display:none;}
 }
+
+/* Narrow screen only: keep the entire physical-route control set reachable
+   without squeezing labels or changing the source-owned buttons. */
+@media (max-width:480px) {
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip:not([hidden]) {
+    left:4px;right:4px;top:4px;width:auto;transform:none;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+    max-height:min(42%,15rem);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div {
+    grid-column:1/-1;grid-row:1;min-width:0;padding:7px 8px;order:0;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > div > :is(b,span) {
+    white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip button {
+    min-width:0;min-height:44px;padding:6px 8px;white-space:normal;
+    overflow-wrap:anywhere;border:0;border-top:1px solid #758476;border-right:1px solid #758476;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip > :is([data-route=cycle],[data-device-link]):not([hidden]) {
+    display:block;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive:not([hidden]) {
+    grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive [data-route=automatic] {min-width:0;}
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .culture-strip .probe-drive output {
+    grid-column:1/-1;overflow-wrap:anywhere;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study):not(.route-active) > .palace-hologram-open,
+  [data-palace-vr] > .palace-stage:not(.palace-study):not(.route-active) > .palace-environment:not([open]) {
+    width:calc((100% - 1.5rem)/2);max-width:none;min-width:0;min-height:44px;box-sizing:border-box;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study):not(.route-active) > .palace-hologram-open {
+    top:.5rem;left:.5rem;padding:.35rem .45rem;white-space:normal;overflow-wrap:anywhere;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-environment {
+    top:.5rem;right:.5rem;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-environment > summary {
+    min-width:0;min-height:44px;padding:.3rem .45rem;gap:.25rem;overflow-wrap:anywhere;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-environment > summary::after {flex-shrink:0;}
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-environment[open] {
+    width:calc(100% - 1rem);max-width:calc(100% - 1rem);max-height:calc(100% - 1rem);z-index:5;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-environment .palace-environment-body {
+    width:100%;min-width:0;max-width:100%;padding:.4rem .6rem;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) .palace-environment-body > label {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:.35rem;overflow-wrap:anywhere;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) .palace-environment select {min-width:0;max-width:100%;}
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-workflow-panel:not([hidden]) {min-width:0;}
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-workflow-panel :is(header,nav,.station-actions > div) {
+    flex-wrap:wrap;min-width:0;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-workflow-panel :is(strong,span,button) {
+    min-width:0;overflow-wrap:anywhere;white-space:normal;
+  }
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-workflow-panel header strong {flex:1 1 12rem;}
+  [data-palace-vr] > .palace-stage:not(.palace-study) > .palace-workflow-panel button {min-height:44px;min-width:44px;}
+  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) {min-width:0;max-width:100%;}
+  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions > :is(.palace-destination,.palace-target) {
+    flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;
+  }
+  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions :is(button,select) {max-width:100%;min-width:0;}
+  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions select {width:100%;}
+}
