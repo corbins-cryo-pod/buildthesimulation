@@ -2,6 +2,7 @@
 // The same metric root and reducer state can be supplied by the standalone
 // viewer or an installed-room adapter without a second renderer.
 import {searchHeight,resetHeight,panelOf,isManualPhase,isManualApproach,manualHeight,activeChannel,headTargetUm,LOOP_TOOL_CLEARANCE_UM,PAYLOAD_YAW_DEG,grossOffsetOf} from './device.mjs';
+import {toolLiftedOf,TOOL_LIFTER_LEVER_DEG} from './accessories.mjs';
 import {PIVOT_FORWARD_UM,PIVOT_VERTICAL_UM,VIRTUAL_STAGE_MARGIN_UM} from './pivot-clearance.mjs';
 const UM=1e-6;
 // Rigid pivot dimensions are authored, not measured manufacturer geometry.
@@ -18,12 +19,12 @@ export function bindMechanism(root){
  const part=n=>{const o=root.getObjectByName(n);if(!o)throw Error('Missing 4523D mechanism '+n);return o;};
  const stage=part('Stage_XY'),head=part('Tool_Z'),origin=part('Work_Origin'),tip=part('Tool_Tip'),
   semi=part('Semi_Auto_Trigger'),mouse=part('Multi_Mouse'),jaw=part('Clamp_Jaw_Movable'),
-  spool=part('Feed_Spool'),power=part('Power_Rocker'),manual=part('Manual_Z_Trigger'),gross=part('Gross_Workholder'),holder=part('Workholder');
+  spool=part('Feed_Spool'),power=part('Power_Rocker'),manual=part('Manual_Z_Trigger'),gross=part('Gross_Workholder'),holder=part('Workholder'),lifter=part('Tool_Lifter');
  const stage0=stage.position.clone(),head0=head.quaternion.clone(),semi0=semi.position.clone(),
-  mouse0=mouse.position.clone(),manual0=manual.position.clone(),gross0=gross.position.clone(),holder0=holder.quaternion.clone(),jaw0=jaw.position.x,spool0=spool.quaternion.clone(),power0=power.quaternion.clone();
+  mouse0=mouse.position.clone(),manual0=manual.position.clone(),gross0=gross.position.clone(),holder0=holder.quaternion.clone(),jaw0=jaw.position.x,spool0=spool.quaternion.clone(),power0=power.quaternion.clone(),lifter0=lifter.quaternion.clone();
  const yawAxis=holder.position.clone().set(0,1,0),turnQ=holder0.clone(),holderTarget=holder0.clone();
  const targetHolder=s=>holderTarget.copy(holder0).multiply(turnQ.setFromAxisAngle(yawAxis,(s.turnDeg-PAYLOAD_YAW_DEG)*Math.PI/180));
- let actualH=RESET_M,contactUntil=0,lastPhase='reset',previous=null;
+ let actualH=RESET_M,lifterAngle=0,contactUntil=0,lastPhase='reset',previous=null;
  function advance(s,t){
   const target=headTargetUm(s)*UM;
   if(s.phase!==lastPhase){
@@ -36,6 +37,9 @@ export function bindMechanism(root){
   if(first&&s.phase==='reset')actualH=target;
   else actualH+=((contactUntil>t?0:target)-actualH)*a;
   head.quaternion.copy(head0);head.rotateX(headAngle(actualH));
+  const lt=(toolLiftedOf(s)?TOOL_LIFTER_LEVER_DEG:0)*Math.PI/180;
+  if(first)lifterAngle=lt;else lifterAngle+=(lt-lifterAngle)*a;
+  lifter.quaternion.copy(lifter0);lifter.rotateX(lifterAngle);
   const px=stage0.x+s.offset[0]*UM,pz=stage0.z-s.offset[1]*UM;
   if(first){stage.position.x=px;stage.position.z=pz;}
   else{stage.position.x+=(px-stage.position.x)*a;stage.position.z+=(pz-stage.position.z)*a;}
@@ -60,7 +64,7 @@ export function bindMechanism(root){
   return {fine,g,total:[fine[0]+g[0],fine[1]+g[1]],yaw:holder.quaternion.angleTo(targetHolder(s))};}
  function stagePoseReady(s){const e=stageErrors(s);return previous!==null&&Math.hypot(...e.fine)<=6*UM&&Math.hypot(...e.g)<=6*UM&&Math.hypot(...e.total)<=STAGE_SETTLE_UM*UM&&e.yaw<=.00005;}
  function grossPoseReady(s){const e=stageErrors(s);return previous!==null&&Math.hypot(...e.g)<=6*UM;}
- function headMotionReady(s){return previous!==null&&Math.abs(actualH-headTargetUm(s)*UM)<=12*UM;}
+ function headMotionReady(s){const lever=(toolLiftedOf(s)?TOOL_LIFTER_LEVER_DEG:0)*Math.PI/180;return previous!==null&&Math.abs(actualH-headTargetUm(s)*UM)<=12*UM&&Math.abs(lifterAngle-lever)<=.0005;}
  function cyclePoseReady(s){return stagePoseReady(s)&&headMotionReady(s);}
  function motionReady(s){return stagePoseReady(s)&&Math.abs(actualH-searchHeight(s)*UM)<=HEAD_SETTLE_UM*UM;}
  // Exact rendered tip relative to the selected physical pad in its rotating
@@ -83,9 +87,9 @@ export function bindMechanism(root){
  // head or moved stage as its new neutral origin.
  function restoreNeutral(){
   stage.position.copy(stage0);head.quaternion.copy(head0);semi.position.copy(semi0);mouse.position.copy(mouse0);manual.position.copy(manual0);gross.position.copy(gross0);holder.quaternion.copy(holder0);
-  jaw.position.x=jaw0;spool.quaternion.copy(spool0);power.quaternion.copy(power0);
+  jaw.position.x=jaw0;spool.quaternion.copy(spool0);power.quaternion.copy(power0);lifter.quaternion.copy(lifter0);lifterAngle=0;
   actualH=RESET_M;contactUntil=0;lastPhase='reset';previous=null;
  }
- return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power,manual,gross,holder},advance,motionReady,stagePoseReady,grossPoseReady,headMotionReady,cyclePoseReady,manualContactReady,restoreNeutral,
+ return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power,manual,gross,holder,lifter},advance,motionReady,stagePoseReady,grossPoseReady,headMotionReady,cyclePoseReady,manualContactReady,restoreNeutral,
   get actualH(){return actualH;}};
 }

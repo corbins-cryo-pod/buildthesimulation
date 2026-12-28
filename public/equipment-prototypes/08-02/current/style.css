@@ -32,3 +32,5 @@ h2{font:400 clamp(27px,3vw,36px)/1.06 var(--title)}aside h2{font:700 1.06rem/1.2
 select{max-width:100%;padding:.3rem}#archives{max-width:12rem}
 #persistence{font-size:.85rem;border-left:2px solid var(--rule);padding-left:.5rem}
 @media(max-width:850px){.work{grid-template-columns:1fr}#scene{height:min(62dvh,450px)}}
+
+#scope-view-note{padding:5px 8px;margin:0;border-bottom:1px solid var(--rule);font:700 .77rem/1.35 var(--technical);color:var(--ink);background:var(--paper)}

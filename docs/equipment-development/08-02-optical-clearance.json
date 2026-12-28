@@ -1,0 +1,26 @@
+{
+  "schema": "bts.4523d-optical-clearance.v1",
+  "donorSha256": "50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c",
+  "headTrianglesExcludingRotatingSpool": 3632,
+  "movingOpticalTrianglesExcludingZoom": 2664,
+  "headSamples": 151,
+  "opticalConfigurations": 19125,
+  "ySlabMm": 1,
+  "headResidualBoundMm": 0.054100744760238136,
+  "headMarginMm": 0.5,
+  "opticResidualBoundMm": 0.8253748673429893,
+  "opticMarginMm": 1,
+  "spoolRadiusMm": 25.400001780529614,
+  "headUpperBoundMm": 308.947240907767,
+  "fixedOpticLowerMm": 332.4999773782172,
+  "movingOpticLowerMm": 279.0574467486339,
+  "enhancedZoomLowerBoundMm": 384.85370899077196,
+  "worstConservativeGapMm": 4.723097926825432,
+  "worstConfiguration": {
+    "yawDeg": -3,
+    "pitchDeg": 3,
+    "focusMm": 2,
+    "slabLowerMm": 279
+  },
+  "claim": "Authored source-model conservative geometric separation only; no full CAD/hardware safety or optical calibration claim."
+}

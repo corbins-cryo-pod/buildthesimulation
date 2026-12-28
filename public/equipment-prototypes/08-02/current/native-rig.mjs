@@ -3,6 +3,9 @@
 // this is the same rig in standalone, Palace, or a future Foundry adapter.
 // The caller owns anchor transforms and the donor's loaded geometry.
 import {bindMechanism} from './mechanism.mjs';
+import {bindOptics} from './optics-rig.mjs';
+import {requiredSourceNode} from './model-asset.mjs';
+import {opticsOf,validOptics} from './accessories.mjs';
 import {lcdDisplay} from './lcd.mjs';
 import {rightPanel} from './right-panel.mjs';
 import {panelOf,GROSS_SUPPORT_RADIUS_UM,MAX_REARWARD_OFFSET_UM,PAYLOAD_YAW_DEG} from './device.mjs';
@@ -53,7 +56,8 @@ export function createNativeRig(T,root){
  const searchPlus=part('Key_SEARCH_PLUS'),searchMinus=part('Key_SEARCH_MINUS'),keyUp=part('Key_UP'),keyDown=part('Key_DOWN'),modeKey=part('Key_MANUAL'),enterKey=part('Key_ENTER'),escapeKey=part('Key_ESC');
  const manual=part('Manual_Z_Trigger'),stitch=part('Stitch_Trigger'),right=part('Temperature_Panel'),lampMount=part('Spotlight');
  const mechanism=bindMechanism(root);
- const {origin,semi,mouse,power,gross,holder}=mechanism.parts;
+ const {origin,semi,mouse,power,gross,holder,lifter}=mechanism.parts;
+ const optics=bindOptics(T,root,{visibleZoomGrip:true});
  const own={
   coupon:mk(T,0x494d47),gold:mk(T,0xd1a751,{metalness:.42}),guard:mk(T,0xa19b93),
   good:mk(T,0x73bc95,{metalness:.45}),bad:mk(T,0xf28252)
@@ -78,6 +82,13 @@ export function createNativeRig(T,root){
  registerAction(power,{type:'power',surface:'Power_Rocker'});
  registerAction(mouse,{type:'mouseDrag',surface:'Multi_Mouse'});
  registerAction(gross,{type:'grossDrag',surface:'Gross_Workholder'});
+ registerAction(requiredSourceNode(root,'Tool_Lifter • Anodized charcoal'),{type:'toolLifter',surface:lifter.name});
+ for(const name of ['focusLeft','focusRight','zoomLeft','zoomRight']){
+  const o=optics.controlFor(name);registerAction(o,{type:'opticsTurn',control:name,surface:o.name});
+ }
+ for(const name of ['Ocular barrel 0.004','Ocular barrel 1.004']){
+  const o=optics.parts.get(name);registerAction(o,{type:'scopeView',surface:o.name});
+ }
  // The collar is merged into the donor's graphite housing mesh. Author a
  // narrow grip region around its physically visible 125mm wheel at y37mm;
  // never replace the actual collar mesh. Real occluders still win the ray.
@@ -118,8 +129,7 @@ export function createNativeRig(T,root){
   if(o.name.startsWith('Key_')&&!supportedKeys.has(o)&&!o.name.includes(' • '))
    unsupported(o,'This physical keypad key is identified but not yet modeled. Search/Loop, channel navigation, Stitch confirmation/escape and mode selection are supported.');
  });
- for(const [name,notice] of [['Tool_Lifter','Tool-lifter movement is identified but not yet modeled.'],['Focus_Knob_L','Physical optical focus is identified but not calibrated or modeled.'],['Focus_Knob_R','Physical optical focus is identified but not calibrated or modeled.']])
-  unsupported(root.getObjectByName(name),notice);
+
  // Artificially small visual key travel is not an OEM displacement spec.
  // Each physical press has its own transient animation and never modifies
  // the underlying saved operation. Both rejected and accepted presses move.
@@ -130,7 +140,7 @@ export function createNativeRig(T,root){
   rightControls.pulse(action,now);
  }
  const physicalControl=type=>({power,gesture:semi,mouseDrag:mouse,loopPlus,loopMinus,searchPlus,searchMinus,
-  keyUp,keyDown,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual,grossDrag:gross,rotateDrag:rotaryGrip})[type]??rightControls.get(type);
+  keyUp,keyDown,mode:modeKey,enter:enterKey,escape:escapeKey,stitch,manualZ:manual,grossDrag:gross,rotateDrag:rotaryGrip,toolLifter:lifter,ocularLeft:optics.parts.get('Ocular barrel 0.004'),ocularRight:optics.parts.get('Ocular barrel 1.004')})[type]??optics.controlFor(type)??rightControls.get(type);
  const under=(node,parent)=>{for(let o=node;o;o=o.parent)if(o===parent)return true;return false;};
  const visibleObject=node=>{for(let o=node;o;o=o.parent)if(o.visible===false)return false;return true;};
  const opaque=node=>{const materials=Array.isArray(node.material)?node.material:[node.material];return materials.some(m=>m?.visible!==false&&(m?.opacity??1)>.1);};
@@ -276,7 +286,8 @@ export function createNativeRig(T,root){
   if(q?.points?.length>1&&!same)payload.add(ribbon(T,q,s,q.ok?good:bad),...feet(T,q,s,q.ok?good:bad));
  }
 
- function advance(s,time){if(disposed)return;validateMetricRoot(root);mechanism.advance(s,time);rebuild(s);lcd.paint(s);
+ function verifyAccessories(s){if(!validOptics(opticsOf(s))||s.toolLifted!==undefined&&typeof s.toolLifted!=='boolean')throw Error('Invalid source optical/lifter state.');}
+ function advance(s,time){if(disposed)return;validateMetricRoot(root);verifyAccessories(s);mechanism.advance(s,time);optics.advance(s);rebuild(s);lcd.paint(s);
   const panel=panelOf(s);rightControls.advance(s,time);lamp.visible=s.power&&panel.light;
   manualLed.material.color.set(s.power&&panel.mode==='manual'?0x8edf63:0x303a2e);
   for(const [node,p] of keyPose)node.position.y=p.y-(time<p.until?.0013:0);
@@ -287,8 +298,8 @@ export function createNativeRig(T,root){
  // cross actual source screws or the combined rear clearance stop.
  function restoreParkedPose(s,time){
   if(disposed||s.phase!=='reset')throw Error('Restore only a verified parked 4523D state.');
-  validateMetricRoot(root);
-  mechanism.restoreNeutral();rightControls.restoreNeutral();for(const p of keyPose.values())p.until=0;
+  validateMetricRoot(root);verifyAccessories(s);
+  mechanism.restoreNeutral();optics.restoreNeutral();rightControls.restoreNeutral();for(const p of keyPose.values())p.until=0;
   advance(s,time);
  }
  function dispose(){
@@ -298,9 +309,9 @@ export function createNativeRig(T,root){
   lamp.removeFromParent();lampTarget.removeFromParent();lamp.dispose?.();manualLed.removeFromParent();manualLed.geometry.dispose();manualLed.material.dispose();
   for(const mat of Object.values(own))mat.dispose();
   for(const [node,p] of keyPose)node.position.y=p.y;
-  mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
+  optics.dispose();mechanism.restoreNeutral();root.updateWorldMatrix(true,true);activeRoots.delete(root);
   // Donor mesh/material or externally registered controls are host-owned.
  }
  activeRoots.add(root);
- return {root,mechanism,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
+ return {root,mechanism,optics,parts:mechanism.parts,payload,hitArea,lcd,rightControls,lamp,manualLed,physicalControl,registerAction,pick,pulseSurface,beginMouseDrag,mouseDragStep,beginManualDrag,manualDragDemand,manualDragTarget,beginGrossDrag,grossDragStep,grossDragTarget,beginRotateDrag,rotateDragValue,rotateDragTarget,advance,restoreParkedPose,motionReady:mechanism.motionReady,stagePoseReady:mechanism.stagePoseReady,grossPoseReady:mechanism.grossPoseReady,headMotionReady:mechanism.headMotionReady,cyclePoseReady:mechanism.cyclePoseReady,manualContactReady:mechanism.manualContactReady,dispose};
 }
