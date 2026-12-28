@@ -1,9 +1,9 @@
 """Evidence-only actual responsive layout gate. No operation, forced draw, or live tenant."""
-import argparse, json, os, runpy, shutil, time, traceback
+import argparse, json, os, runpy, shutil, time, traceback, hashlib
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qsl
 
-WIDTHS=(320,360,390,414,480,481,1100)
+WIDTHS=(320,360,390,414,480,481,620,621,1100)
 MEASURE=r"""()=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),
  bar=stage?.querySelector(':scope > .culture-strip'),canvas=stage?.querySelector(':scope > canvas');
  const rect=e=>{if(!e)return null;const q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom];};
@@ -89,6 +89,27 @@ def horizontal_ok(s):
 
 
 def pure():
+    # Exact scoped source delta on the evidence branch, not a claim of
+    # real CSS layout at the new boundary. Preserve all prior CSS bytes.
+    css=(Path(__file__).resolve().parents[3]/'src/lib/crystal-palace/palace-vr.css').read_bytes()
+    appended_css=b'\n/* Inherited compact toolbar breakpoint: contain only below-canvas labels\n   and their selects; preserve their horizontal flex row and the route grid\n   remains narrow-screen only. */\n@media (min-width:481px) and (max-width:620px) {\n  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions > :is(.palace-destination,.palace-target) {\n    flex:1 1 100%;min-width:0;max-width:100%;\n  }\n  [data-palace-vr]:has(> .palace-stage:not(.palace-study)) > .palace-actions > :is(.palace-destination,.palace-target) > select {\n    flex:1 1 0;min-width:0;max-width:100%;box-sizing:border-box;\n  }\n}\n'
+    assert css.endswith(appended_css)
+    assert hashlib.sha256(css[:-len(appended_css)]).hexdigest()=='c58ca195ac13ceb938b3bd6eb9ebd9de6978aeb2ffe95bcd47b522a54a6861f2'
+    # The actual healthy width481 cold artifact is still a strict failure
+    # until real browser evidence proves containment. No tolerance widening.
+    actual481={'page':{'scroll':469,'client':466,'x':0},
+      'root':{'scroll':[444,1972,0,0],'client':[416,1972],'rect':[25,297.96875,441,2269.6875]},
+      'stage':{'scroll':[414,530,0,0],'client':[414,530],'rect':[25,297.96875,441,829.6875]},
+      'canvas':{'rect':[26,298.96875,440,828.6875]},
+      'selects':[{'shown':True,'rect':[108.640625,1347.1875,469.390625,1391.1875]},
+                 {'shown':True,'rect':[130.828125,1397.578125,420.609375,1441.578125]}]}
+    assert not horizontal_ok(actual481)
+    bounded={**actual481,'page':{**actual481['page'],'scroll':466},
+      'root':{**actual481['root'],'scroll':[416,1972,0,0]},
+      'selects':[{'shown':True,'rect':[108.640625,1347.1875,441,1391.1875]},actual481['selects'][1]]}
+    assert horizontal_ok(bounded)  # hypothetical geometry only
+    for edge in (441.5,469.390625):
+        assert not horizontal_ok({**bounded,'selects':[{'shown':True,'rect':[108.640625,1347.1875,edge,1391.1875]}]})
     good=dict(rect=[0,0,60,44],textRects=[[2,2,58,20]],clip=[0,0,60,44],
               points=[{'x':x,'y':y,'matches':True} for x,y in [(30,22),(12,9),(48,9),(12,35),(48,35)]],
               focused=True,hidden=False,disabled=False,shown=True,scrollWidth=60,clientWidth=60,scrollHeight=44,clientHeight=44)
@@ -199,6 +220,98 @@ def pure():
                   'points':[{**v,'y':v['y']+dy} for v in q['points']]}
         assert button_ok(centered),width
         assert not button_ok({**centered,'points':[{**v,'matches':False} if i==4 else v for i,v in enumerate(centered['points'])]}),width
+    # Exact first failed pane action from each 4dc20 mobile artifact.
+    # The hypothetical centered geometry is not a new browser observation.
+    measured_pane={320: {'rect': [45, 692.21875, 245, 741.71875],
+           'clip': [33, 468.21875, 257, 741.21875],
+           'textRects': [[55, 699.21875, 202.921875, 715.21875], [55, 717.96875, 85.609375, 733.96875]],
+           'points': [{'x': 145, 'y': 716.96875, 'matches': True},
+                      {'x': 85, 'y': 702.11875, 'matches': True},
+                      {'x': 205, 'y': 702.11875, 'matches': True},
+                      {'x': 85, 'y': 731.81875, 'matches': True},
+                      {'x': 205, 'y': 731.81875, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 198,
+           'clientWidth': 198,
+           'scrollHeight': 48,
+           'clientHeight': 48},
+     360: {'rect': [45, 697.71875, 285, 741.71875],
+           'clip': [33, 468.21875, 297, 741.21875],
+           'textRects': [[55, 711.34375, 157.296875, 727.34375]],
+           'points': [{'x': 165, 'y': 719.71875, 'matches': True},
+                      {'x': 93, 'y': 706.51875, 'matches': True},
+                      {'x': 237, 'y': 706.51875, 'matches': True},
+                      {'x': 93, 'y': 732.91875, 'matches': True},
+                      {'x': 237, 'y': 732.91875, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 238,
+           'clientWidth': 238,
+           'scrollHeight': 42,
+           'clientHeight': 42},
+     390: {'rect': [45, 697.734375, 315, 741.734375],
+           'clip': [33, 468.234375, 327, 741.234375],
+           'textRects': [[55, 711.359375, 186.03125, 727.359375]],
+           'points': [{'x': 180, 'y': 719.734375, 'matches': True},
+                      {'x': 99, 'y': 706.534375, 'matches': True},
+                      {'x': 261, 'y': 706.534375, 'matches': True},
+                      {'x': 99, 'y': 732.934375, 'matches': True},
+                      {'x': 261, 'y': 732.934375, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 268,
+           'clientWidth': 268,
+           'scrollHeight': 42,
+           'clientHeight': 42},
+     414: {'rect': [45, 697.734375, 339, 741.734375],
+           'clip': [33, 468.234375, 351, 741.234375],
+           'textRects': [[55, 711.359375, 186.03125, 727.359375]],
+           'points': [{'x': 192, 'y': 719.734375, 'matches': True},
+                      {'x': 103.80000000000001, 'y': 706.534375, 'matches': True},
+                      {'x': 280.20000000000005, 'y': 706.534375, 'matches': True},
+                      {'x': 103.80000000000001, 'y': 732.934375, 'matches': True},
+                      {'x': 280.20000000000005, 'y': 732.934375, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 292,
+           'clientWidth': 292,
+           'scrollHeight': 42,
+           'clientHeight': 42},
+     480: {'rect': [45, 697.984375, 405, 741.984375],
+           'clip': [33, 468.234375, 417, 741.234375],
+           'textRects': [[55, 711.609375, 186.03125, 727.609375]],
+           'points': [{'x': 225, 'y': 719.984375, 'matches': True},
+                      {'x': 117, 'y': 706.784375, 'matches': True},
+                      {'x': 333, 'y': 706.784375, 'matches': True},
+                      {'x': 117, 'y': 733.184375, 'matches': True},
+                      {'x': 333, 'y': 733.184375, 'matches': True}],
+           'focused': True,
+           'hidden': False,
+           'disabled': False,
+           'shown': True,
+           'scrollWidth': 358,
+           'clientWidth': 358,
+           'scrollHeight': 42,
+           'clientHeight': 42}}
+    for width,q in measured_pane.items():
+        assert q['rect'][3]-q['clip'][3] in (.5,.75) and all(v['matches'] is True for v in q['points'])
+        assert not label_ok(q) and not button_ok(q),width
+        assert all(contained(t,q['rect'],.25) and contained(t,q['clip'],.25) for t in q['textRects'])
+        dy=(q['clip'][1]+q['clip'][3]-q['rect'][1]-q['rect'][3])/2
+        def shift_pane(r):return [r[0],r[1]+dy,r[2],r[3]+dy]
+        centered={**q,'rect':shift_pane(q['rect']),'textRects':[shift_pane(t) for t in q['textRects']],
+                  'points':[{**v,'y':v['y']+dy} for v in q['points']]}
+        assert button_ok(centered),width
+        assert not button_ok({**centered,'points':[{**v,'matches':False} if i==4 else v for i,v in enumerate(centered['points'])]}),width
     print('Pure layout predicates passed; no actual browser or visual claim.')
 
 def main(a):
@@ -253,9 +366,9 @@ def main(a):
             for i in range(found.count()):
                 ctl=found.nth(i)
                 # Normal user scroll/focus; no button action or hidden control.
-                if label=='route':
-                    # Center the actual scrollable route action once; nearest
-                    # alignment left a measured .75px edge under the scrollport.
+                if label in ('route','workflow'):
+                    # Center each actual scrollable action once; nearest
+                    # alignment left measured .5–.75px edges under scrollports.
                     # Focus must not shift the centered scroll position.
                     ctl.evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
                     if not ctl.is_disabled():ctl.evaluate("e=>e.focus({preventScroll:true})")
@@ -300,6 +413,8 @@ def main(a):
             assert route['bar']['display']==('grid' if width<=480 else 'flex'),route
             assert all(not x['shown'] for x in route['actions'] if not x['eligible']),route
             if width>480:result['desktopScope']='Inherited flex and page/stage horizontal geometry only; not every desktop toolbar label or touch target qualified.'
+            if 480<width<=620:result['belowCanvasScope']='New compact destination/target label and select containment only; route toolbar stays inherited flex, no all-controls touch qualification.'
+            elif width>620:result['belowCanvasScope']='Inherited below-canvas layout and route toolbar; geometry-only boundary observation.'
             if width<=480:
                 assert all(x['shown'] for x in route['actions'] if x['eligible']),route
                 visible=[x for x in route['actions'] if x['shown']]

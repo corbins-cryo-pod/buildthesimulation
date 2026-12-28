@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [320, 360, 390, 414, 480, 481, 1100]
+        width: [320, 360, 390, 414, 480, 481, 620, 621, 1100]
     env:
       BTS_HEADFUL: '1'
     steps:
