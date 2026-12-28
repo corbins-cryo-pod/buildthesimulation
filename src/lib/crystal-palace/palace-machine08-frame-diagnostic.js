@@ -2,7 +2,8 @@
 // ordinary submitted-frame callback. No draw, input, GPU/upload or complete
 // scene/visibility claim. Unsupported current high/covered source is unknown.
 import {describePalaceGltfOriginal08_01,observePalaceGltfOriginal08_01Bound} from './gltf-source-root-provenance.js';
-import {observeWorkingDetailNominalAnchor} from './working-detail.js';
+import {observeWorkingDetailNominalAnchor,observeWorkingDetailResting08Source} from './working-detail.js';
+import {observeRestReceiptIdentities} from './working-08-01-rest-source.js';
 import {inspectNominalStockLocalTransform} from './original-08-01-nominal-source.js';
 import {sourcePathToRoot,sourceOwn} from './scene-source-membership.js';
 const scope='original-08-01-nominal-callback-diagnostic-only';
@@ -13,7 +14,7 @@ const exact=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.ev
 const finite=a=>Array.isArray(a)&&a.every(Number.isFinite);
 const near=(a,b,tol)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=tol);
 const integer=n=>Number.isSafeInteger(n)&&n>0;
-export function createMachine08FrameDiagnostic(T,scene,identify){
+export function createMachine08FrameDiagnostic(T,scene,identify,{replacementQA=false}={}){
  let frameOwner=null,targets=null,gltf=null,detail=null,initialRow=null,active=null;
  function bind(kind,value){
   if(!value||typeof value!=='object')return false;
@@ -87,7 +88,20 @@ export function createMachine08FrameDiagnostic(T,scene,identify){
       materialHook:result.materialHook,fragmentProbe:result.fragmentProbe,far:c.currentAnchor?result.far:null,
       nominalPlanSeparated:c.currentAnchor?null:result.far};
   }
-  return {available:true,source,corridor:c,cameraMasks:layers,bound,refusal};
+  const replacement=()=>{
+   if(!source||!source.covered)return {bound:null,reason:'original-not-currently-covered'};
+   if(c.currentAnchor!==true)return {bound:null,reason:'current-native-corridor-unavailable'};
+   const r=observeWorkingDetailResting08Source(detail,scene),ids=observeRestReceiptIdentities(r);
+   if(!r||!ids||r.lampChainVerified!==true||ids.station!==q.station)return {bound:null,reason:'current-authenticated-resting-replacement-unavailable'};
+   const home=ids.registeredPlacement?.homeDelta,delta=ids.registeredPlacement?.registeredDelta;
+   if(!exact(home,delta))return {bound:null,reason:'replacement-registered-placement-moved'};
+   if(layers.some(m=>!(m&ids.anchorMask)||!(m&ids.groupMask)||ids.rows.some(row=>row.visible&&!(m&row.mask))))return {bound:null,reason:'replacement-eye-layer-excluded'};
+   const box=new T.Box3(new T.Vector3(...r.nominalWorldBox.slice(0,3)),new T.Vector3(...r.nominalWorldBox.slice(3)));
+   const short=new T.Box3().setFromPoints(c.points.map(p=>new T.Vector3(...p))).expandByScalar(1e-7);
+   return {bound:{...r,anchor:identify(ids.anchor),group:identify(ids.group),station:identify(ids.station),anchorMask:ids.anchorMask,groupMask:ids.groupMask,anchorWorld:ids.anchorWorld,groupWorld:ids.groupWorld,groupLocal:ids.groupLocal,registeredPlacement:ids.registeredPlacement,
+     rows:ids.rows.map(row=>({...row,object:identify(row.object),geometry:identify(row.geometry),material:identify(row.material)})),far:!box.intersectsBox(short)},reason:null};
+  };
+  return {available:true,source,corridor:c,cameraMasks:layers,bound,refusal,...(replacementQA?{replacement:replacement()}:{})};
  }
  function begin(token){if(active||!token)return false;active={token,samples:[]};return true;}
  function sample(token,stage,camera){
@@ -102,9 +116,12 @@ export function createMachine08FrameDiagnostic(T,scene,identify){
   const stable=all&&samples.slice(1).every(s=>JSON.stringify(s.observation)===JSON.stringify(q));
   const layers=frameContractCompleted&&Array.isArray(contract.views)&&q?.cameraMasks?exact(q.cameraMasks,contract.views.map(v=>v.layers)):false;
   const diagnosticCaptured=frameContractCompleted&&stable&&layers;
+  const replacementDiagnosticCaptured=replacementQA&&diagnosticCaptured&&q?.replacement!==undefined;
+  const nominalRestingReplacementBoundVerified=replacementDiagnosticCaptured&&q.corridor.currentAnchor===true&&q.replacement.bound!==null&&q.replacement.reason===null;
   const nominalOverviewBoundVerified=diagnosticCaptured&&q.corridor.currentAnchor===true&&q.bound!==null&&q.refusal===null;
   return {scope,...limits,frameContractCompleted,epoch:frameContractCompleted?contract.epoch:null,renderFrame:frameContractCompleted?contract.renderFrame:null,
     diagnosticCaptured,nominalOverviewBoundVerified,far:nominalOverviewBoundVerified?q.bound.far:null,
+    ...(replacementQA?{replacementDiagnosticCaptured,nominalRestingReplacementBoundVerified,replacementFar:nominalRestingReplacementBoundVerified?q.replacement.bound.far:null}:{}),
     stages:samples,reason:!frameContractCompleted?'normal-frame-unavailable':!all?'source-samples-unavailable':!stable?'source-samples-changed':!layers?'actual-frame-layer-mismatch':q.refusal??(q.corridor.currentAnchor===true?'current-original-nominal-bound':'pre-anchor-plan-diagnostic-only')};
  }
  return Object.freeze({bind,begin,sample,finish});

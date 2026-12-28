@@ -784,7 +784,119 @@ def machine08_sample_ok(q,roster,views,scene):
     separated=machine08_far(b['worldBox'],c['points'])
     return (b['far'] is separated and b['nominalPlanSeparated'] is None) if current else (b['far'] is None and b['nominalPlanSeparated'] is separated)
 
-def machine08_frames_evidence(q):
+
+REST08_SHA='53f5935bcd0375f195e01e3055b94ba803167e96c543a1343056581cdcc9262b'
+REST08_GZIP_SHA='6fc1d517fda1c9aecb3dfb2b0e8d010ecfe46c37af177ee8fe759b842c746bb7'
+REST08_FINISH=[0,1,2,4,6,9,10]
+REST08_STOCK=[3,5,7,8,11]
+REST08_DEFAULT_POSE=[11.531148477618297,0,-10.683569639881405,-1.5135]
+REST08_BATCH={0:(23,13488),1:(79,30780),2:(8,4512),3:(4,5508),4:(32,9408),6:(8,3483),9:(3,828)}
+def matrix_mul(a,b):return [sum(a[4*k+r]*b[4*c+k] for k in range(4)) for c in range(4) for r in range(4)]
+def xform_point(m,p):return [m[12+i]+sum(p[j]*m[4*j+i] for j in range(3)) for i in range(3)]
+def bounds_points(points):return [min(p[i] for p in points) for i in range(3)]+[max(p[i] for p in points) for i in range(3)]
+def box_corners(box):return [[x,y,z] for x in (box[0],box[3]) for y in (box[1],box[4]) for z in (box[2],box[5])]
+from functools import lru_cache
+@lru_cache(maxsize=1)
+def rest08_expected():
+    # Independent actual pinned asset decode, using only referenced vertices.
+    import gzip, struct
+    raw=(Path(__file__).resolve().parents[3]/'public/simulations/crystal-palace/working-models/08-01.glb.gz').read_bytes()
+    assert len(raw)==232700 and hashlib.sha256(raw).hexdigest()==REST08_GZIP_SHA
+    data=gzip.decompress(raw);assert len(data)==1400244 and hashlib.sha256(data).hexdigest()==REST08_SHA
+    n=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+n]);blob=memoryview(data)[28+n:]
+    def accessor(i,fmt,components):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];size=struct.calcsize(fmt)*components
+        start=v.get('byteOffset',0)+a.get('byteOffset',0);stride=v.get('byteStride',size)
+        assert stride>=size and a.get('normalized',False) is False and not a.get('sparse')
+        return [struct.unpack_from('<'+fmt*components,blob,start+k*stride) for k in range(a['count'])]
+    rows=[];by_mat={}
+    for i,node in enumerate(j['nodes']):
+        primitive=j['meshes'][node['mesh']]['primitives'][0];mid=primitive['material'];m=node['matrix']
+        assert j['accessors'][primitive['attributes']['POSITION']]['componentType']==5126
+        pos=accessor(primitive['attributes']['POSITION'],'f',3);ix=primitive['indices'];comp=j['accessors'][ix]['componentType'];idx=accessor(ix,{5123:'H',5125:'I'}[comp],1)
+        pts=[pos[k[0]] for k in idx];visible=mid not in REST08_BATCH
+        rows.append((i,mid,len(idx),visible,bounds_points(pts) if visible else None,m if visible else None))
+        if not visible:
+            # The genuine merge produces float32 positions after source
+            # transforms; independently reproduce rounding of each coordinate.
+            by_mat.setdefault(mid,[]).extend(tuple(struct.unpack('<f',struct.pack('<f',v))[0] for v in xform_point(m,p)) for p in pts)
+    assert len(rows)==164 and sum(r[2] for r in rows)==72351
+    for mid,pts in by_mat.items():
+        assert len(pts)==REST08_BATCH[mid][1]
+        rows.append((None,mid,len(pts),True,bounds_points(pts),[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]))
+    assert len(rows)==171
+    return rows
+@lru_cache(maxsize=1)
+def rest08_authored_placement():
+    import gzip,struct
+    root=Path(__file__).resolve().parents[3]
+    original=(root/'public/models/crystal-palace-vr/machines-grab.glb').read_bytes()
+    assert hashlib.sha256(original).hexdigest()==MACHINE08_SHA
+    n=struct.unpack_from('<I',original,12)[0];j=json.loads(original[20:20+n]);cell=j['nodes'][787];station=j['nodes'][776]
+    assert 776 in cell['children'] and station['extras']['equipmentId']=='08-01'
+    ident=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+    assert all(not any(k in node for k in ('translation','rotation','scale')) and PRIOR['exact'](node.get('matrix',ident),ident) for node in (cell,station))
+    e=station['extras'];basis=e['equipmentBasis'];bounds=e['equipmentLocalBounds']
+    raw=(root/'public/simulations/crystal-palace/working-models/08-01.glb.gz').read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==REST08_GZIP_SHA
+    decoded=gzip.decompress(raw);assert hashlib.sha256(decoded).hexdigest()==REST08_SHA
+    n=struct.unpack_from('<I',decoded,12)[0];model=json.loads(decoded[20:20+n]);b=model['scenes'][0]['extras']['equipmentBounds']
+    group=ident.copy();group[12]=(bounds[0]+bounds[3]-b[0]-b[3])/2;group[13]=bounds[1]-b[1];group[14]=(bounds[2]+bounds[5]-b[2]-b[5])/2
+    x,y,z,yaw=REST08_DEFAULT_POSE;cy,sy=math.cos(yaw),math.sin(yaw);delta=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,x,y,z,1]
+    return basis,bounds,ident,delta,group
+def rigid_affine(m):
+    if not vec(m,16) or not PRIOR['exact'](m[3:16:4],[0,0,0,1]):return False
+    columns=[m[i:i+3] for i in (0,4,8)]
+    dot=lambda a,b:sum(x*y for x,y in zip(a,b))
+    if any(abs(dot(a,b)-(i==j))>1e-6 for i,a in enumerate(columns) for j,b in enumerate(columns)):return False
+    a,b,c=columns;det=a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0])
+    return abs(det-1)<1e-6
+def replacement_sample_ok(v,obs,roster,scene):
+    if not isinstance(v,dict) or set(v)!={'bound','reason'}:return False
+    src=obs['source'];c=obs['corridor'];b=v['bound'];masks=obs['cameraMasks']
+    if not src or not src['covered']:return b is None and v['reason']=='original-not-currently-covered'
+    if c.get('currentAnchor') is not True:return b is None and v['reason']=='current-native-corridor-unavailable'
+    if b is None:return v['reason'] in ('current-authenticated-resting-replacement-unavailable','replacement-eye-layer-excluded','replacement-registered-placement-moved')
+    if src.get('held') is not False or src.get('articulated') is not False or type(src.get('representations')) is not int or src['representations']!=1 or not PRIOR['exact'](src.get('visibleFlags'),[True]*6) or not PRIOR['exact'](src.get('layerMasks'),[1,1,1,1,1,0]):return False
+    keys={'kind','sourceSha','originalNodes','batches','visibleMeshes','hiddenOriginals','indexReferences','batchIndexReferences','maxBatchReferenceResidualM','finishMaterialIds','stockMaterialIds','nominalWorldBox','lampChainVerified','actualUploadVerified','renderedVisibilityVerified','completeScene','inputAuthority','operationQualified','anchor','group','station','anchorMask','groupMask','anchorWorld','groupWorld','groupLocal','registeredPlacement','rows','far'}
+    if v['reason'] is not None or not isinstance(b,dict) or set(b)!=keys or b['kind']!='08-01-resting-source-known-lamp-chain' or b['sourceSha']!=REST08_SHA or b['lampChainVerified'] is not True or any(b[k] is not False for k in MACHINE08_LIMITS):return False
+    if not PRIOR['exact']([b[k] for k in ('originalNodes','batches','visibleMeshes','hiddenOriginals','indexReferences','batchIndexReferences')],[164,7,14,157,72351,68007]) or not numeric(b['maxBatchReferenceResidualM']) or not 0<=b['maxBatchReferenceResidualM']<=1e-7 or not PRIOR['exact'](b['finishMaterialIds'],REST08_FINISH) or not PRIOR['exact'](b['stockMaterialIds'],REST08_STOCK):return False
+    if not all(integer(b[k]) for k in ('anchor','group','station')) or len({b[k] for k in ('anchor','group','station')})!=3 or b['station']!=src['station']:return False
+    roots=roster['roots'];owner_ids={o['owner'] for o in roster.get('owners',[]) if o['owner'] is not None}
+    existing={scene,*owner_ids,*[r['identity'] for r in roots],src['root'],src['cell'],src['station'],src['mesh'],c['anchor'],c['group'],c['installed'],c['claim']}
+    for g in roster['gltfSources']:existing.update(x['identity'] for x in g.get('children') or [])
+    for r in roots:
+        k=r.get('known') or {};w=k.get('workbench')
+        if k.get('group') is not None:existing.add(k['group'])
+        if w:existing.update(w[x] for x in ('layer','card','strip'));existing.update(i[x] for i in w['items'] for x in ('object','mesh','parent'))
+    direct=next((r for r in roots if r['identity']==b['anchor']),None)
+    if not direct or direct['known'] is not None or direct['visible'] is not True or b['anchor'] in {src['root'],src['cell'],src['station'],src['mesh'],c['anchor'],c['group'],c['installed'],c['claim'],scene}|owner_ids or b['group'] in existing:return False
+    if not PRIOR['exact']([b['anchorMask'],b['groupMask']],[1,1]) or any(not m&1 for m in masks):return False
+    placement=b['registeredPlacement'];basis,bounds,original,delta,group=rest08_authored_placement()
+    if not isinstance(placement,dict) or set(placement)!={'basis','localBounds','originalStationWorld','currentStationWorld','registeredDelta','homeDelta'}:return False
+    if not close(placement['basis'],basis,0) or not close(placement['localBounds'],bounds,0) or not close(placement['originalStationWorld'],original):return False
+    if not all(rigid_affine(placement[k]) for k in ('originalStationWorld','currentStationWorld','registeredDelta','homeDelta')) or not close(placement['registeredDelta'],delta,1e-9) or not close(placement['homeDelta'],delta,1e-9) or not close(placement['currentStationWorld'],matrix_mul(delta,original),1e-9):return False
+    if not all(rigid_affine(b[k]) for k in ('anchorWorld','groupWorld','groupLocal')) or not close(b['groupLocal'],group,1e-8) or not close(b['anchorWorld'],matrix_mul(placement['currentStationWorld'],basis),1e-8) or not close(b['groupWorld'],matrix_mul(b['anchorWorld'],group),1e-8):return False
+    rows=b['rows'];expected=rest08_expected()
+    if not isinstance(rows,list) or len(rows)!=171:return False
+    used=existing|{b['group']};materials={};boxes=[]
+    for r,(index,mid,refs,visible,local,localmat) in zip(rows,expected):
+        if not isinstance(r,dict) or set(r)!={'object','geometry','material','sourceIndex','materialId','visible','mask','indexReferences','localBox','worldMatrix'} or not PRIOR['exact']([r['sourceIndex'],r['materialId'],r['indexReferences'],r['visible'],r['mask']],[index,mid,refs,visible,1]):return False
+        o,g,m=(r[k] for k in ('object','geometry','material'))
+        if not all(integer(x) for x in (o,g,m)) or o==g or o in used or g in used or o in materials.values() or g in materials.values() or m in used or m in (o,g):return False
+        used.update((o,g))
+        if mid in materials and materials[mid]!=m or mid not in materials and m in materials.values():return False
+        materials[mid]=m
+        if not visible:
+            if r['localBox'] is not None or r['worldMatrix'] is not None:return False
+            continue
+        if not vec(r['localBox'],6) or not close(r['localBox'],local) or not vec(r['worldMatrix'],16) or not close(r['worldMatrix'],matrix_mul(b['groupWorld'],localmat)):return False
+        boxes.extend(xform_point(r['worldMatrix'],p) for p in box_corners(r['localBox']))
+    if len(materials)!=12 or not vec(b['nominalWorldBox'],6):return False
+    box=bounds_points(boxes);padded=[v+(-1e-7 if i<3 else 1e-7) for i,v in enumerate(box)]
+    return close(b['nominalWorldBox'],padded) and b['far'] is machine08_far(b['nominalWorldBox'],c['points'])
+
+def machine08_frames_evidence(q,replacement=False):
     if not isinstance(q,dict) or not isinstance(q.get('qa'),dict):return None
     qa=q['qa'];frames=qa.get('machineFrames');rows=qa.get('rows');rosters=qa.get('rosterFrames');ids=qa.get('identities',{})
     if not all(isinstance(v,list) for v in (frames,rows,rosters)) or not frames or len(frames)!=len(rows) or len(frames)!=len(rosters) or len(frames)>4:return None
@@ -794,19 +906,22 @@ def machine08_frames_evidence(q):
         if not isinstance(f,dict) or set(f)!={'phase','time','invocationSerial','renderer','scene','canvas','context','diagnostic','error'} or f['error'] is not None:return None
         if not all(f[k]==r[k]==row[k] for k in ('phase','time','renderer','scene','canvas','context')) or not all(integer(f[k]) and f[k]==ids.get(k) for k in ('renderer','scene','canvas','context')):return None
         d=f['diagnostic'];c=row['contract']
-        if not isinstance(d,dict) or set(d)!={'scope',*MACHINE08_LIMITS,'frameContractCompleted','epoch','renderFrame','diagnosticCaptured','nominalOverviewBoundVerified','far','stages','reason'} or d['scope']!=MACHINE08_SCOPE or any(d[k] is not False for k in MACHINE08_LIMITS):return None
+        if not isinstance(d,dict) or set(d)!=({'scope',*MACHINE08_LIMITS,'frameContractCompleted','epoch','renderFrame','diagnosticCaptured','nominalOverviewBoundVerified','far','stages','reason'}|({'replacementDiagnosticCaptured','nominalRestingReplacementBoundVerified','replacementFar'} if replacement else set())) or d['scope']!=MACHINE08_SCOPE or any(d[k] is not False for k in MACHINE08_LIMITS):return None
         if d['frameContractCompleted'] is not True or c.get('ok') is not True or not integer(d['epoch']) or d['epoch']!=c['epoch'] or d['epoch']!=f['invocationSerial'] or d['epoch']!=r['invocationSerial'] or not integer(d['renderFrame']) or d['renderFrame']!=c['renderFrame']:return None
         obs=d['stages'];rr=r['diagnostic']['stages']
-        if not isinstance(obs,list) or len(obs)!=3 or any(not isinstance(s,dict) or set(s)!={'stage','observation'} or s['stage']!=k or not machine08_sample_ok(s['observation'],rr[i]['observation'],c['views'],f['scene']) for i,(s,k) in enumerate(zip(obs,('before','after','return')))):return None
+        if not isinstance(obs,list) or len(obs)!=3 or any(not isinstance(s,dict) or set(s)!={'stage','observation'} or s['stage']!=k or not machine08_sample_ok({k:v for k,v in s['observation'].items() if not replacement or k!='replacement'},rr[i]['observation'],c['views'],f['scene']) or replacement and not replacement_sample_ok(s['observation'].get('replacement'),s['observation'],rr[i]['observation'],f['scene']) for i,(s,k) in enumerate(zip(obs,('before','after','return')))):return None
         first=obs[0]['observation']
         if not all(PRIOR['exact'](s['observation'],first) for s in obs) or d['diagnosticCaptured'] is not True:return None
         bound=first['bound'];current=first['corridor']['kind']=='current-anchor-nominal-segment';verified=current and bound is not None and first['refusal'] is None
         if d['nominalOverviewBoundVerified'] is not verified or d['far'] is not (bound['far'] if verified else None):return None
         if d['reason']!=(first['refusal'] or ('current-original-nominal-bound' if current else 'pre-anchor-plan-diagnostic-only')):return None
+        if replacement:
+            rv=first['replacement'];positive=current and rv['bound'] is not None and rv['reason'] is None
+            if d['replacementDiagnosticCaptured'] is not True or d['nominalRestingReplacementBoundVerified'] is not positive or d['replacementFar'] is not (rv['bound']['far'] if positive else None):return None
         summary.append({'phase':f['phase'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'sourceIdentityObserved':first['source'] is not None,
-          'currentAnchorObserved':current,'nominalOverviewBoundVerified':verified,'far':d['far'],'reason':d['reason']})
+          'currentAnchorObserved':current,'nominalOverviewBoundVerified':verified,'far':d['far'],'reason':d['reason'],**({'replacementDiagnosticCaptured':True,'nominalRestingReplacementBoundVerified':positive,'replacementFar':d['replacementFar'],'replacementReason':rv['reason']} if replacement else {})})
     return {'scope':MACHINE08_SCOPE,'diagnosticCaptured':True,'frames':summary,**{k:False for k in MACHINE08_LIMITS},
-      'anyCurrentAnchorObserved':any(s['currentAnchorObserved'] for s in summary),'anyNominalOverviewBoundVerified':any(s['nominalOverviewBoundVerified'] for s in summary)}
+      'anyCurrentAnchorObserved':any(s['currentAnchorObserved'] for s in summary),'anyNominalOverviewBoundVerified':any(s['nominalOverviewBoundVerified'] for s in summary),**({'replacementDiagnosticCaptured':True,'anyNominalRestingReplacementBoundVerified':any(s['nominalRestingReplacementBoundVerified'] for s in summary)} if replacement else {})}
 
 def machine08_diagnostic_pure():
     from copy import deepcopy
@@ -849,6 +964,16 @@ def machine08_diagnostic_pure():
       'diagnosticCaptured':True,'nominalOverviewBoundVerified':False,'far':None,'stages':[{'stage':k,'observation':deepcopy(pre)} for k in ('before','after','return')],'reason':'pre-anchor-plan-diagnostic-only'}
     qa['machineFrames']=[dict(phase='desktop',time=2.,invocationSerial=1,**qa['identities'],diagnostic=diag,error=None)]
     assert machine08_frames_evidence(full)['diagnosticCaptured']
+    extension=deepcopy(full);ed=extension['qa']['machineFrames'][0]['diagnostic']
+    ed.update(replacementDiagnosticCaptured=True,nominalRestingReplacementBoundVerified=False,replacementFar=None)
+    for sample in ed['stages']:sample['observation']['replacement']={'bound':None,'reason':'original-not-currently-covered'}
+    assert machine08_frames_evidence(extension,True)['replacementDiagnosticCaptured'] is True
+    assert machine08_frames_evidence(extension,True)['anyNominalRestingReplacementBoundVerified'] is False
+    for key,value in [('replacementDiagnosticCaptured',False),('nominalRestingReplacementBoundVerified',True),('replacementFar',True)]:
+        malformed=deepcopy(extension);malformed['qa']['machineFrames'][0]['diagnostic'][key]=value;assert machine08_frames_evidence(malformed,True) is None
+    malformed=deepcopy(extension);malformed['qa']['machineFrames'][0]['diagnostic']['stages'][1]['observation']['replacement']['reason']='current-authenticated-resting-replacement-unavailable'
+    assert machine08_frames_evidence(malformed,True) is None
+
     for key,value in [('diagnosticCaptured',False),('nominalOverviewBoundVerified',True),('far',True),('epoch',2),('operationQualified',True)]:
         bad=deepcopy(full);bad['qa']['machineFrames'][0]['diagnostic'][key]=value;assert machine08_frames_evidence(bad) is None,key
     bad=deepcopy(full);bad['qa']['machineFrames'][0]['diagnostic']['stages'][1]['observation']['source']['layerMasks'][5]=2;assert machine08_frames_evidence(bad) is None
@@ -872,6 +997,7 @@ def run(a):
     if a.root_roster_diagnostic:query+='&submittedFrameRootRosterQA=1'
     if a.gltf_roster_diagnostic:query+='&submittedFrameGltfRosterQA=1'
     if a.machine08_diagnostic:query+='&submittedFrameMachine08QA=1'
+    if a.replacement08_diagnostic:query+='&submittedFrameMachine08ReplacementQA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -971,17 +1097,21 @@ def run(a):
             if a.root_roster_diagnostic:assert roster_history,'Actual direct source roster diagnostic incomplete; original callback and table gates separate'
             if a.gltf_roster_diagnostic:assert final_roster['machineSourceExtensionVerified'] is True,'Complete partial diagnostics retained; actual machine GLTF extension not verified'
             if a.machine08_diagnostic:
-                end=machine08_frames_evidence(after);prior=machine08_frames_evidence(before)
+                end=machine08_frames_evidence(after,a.replacement08_diagnostic);prior=machine08_frames_evidence(before,a.replacement08_diagnostic)
                 prefix_state=result['neutral-installed-fast-desktop'];initial_state=result['actual-healthy-stereo-callbacks']
-                machine_history=end is not None and prior is not None and machine08_frames_evidence(initial_state) is not None and machine08_frames_evidence(prefix_state) is not None and PRIOR['exact'](before['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](initial_state['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](prefix_state['qa']['machineFrames'],after['qa']['machineFrames'][:len(prefix_state['qa']['machineFrames'])])
+                machine_history=end is not None and prior is not None and machine08_frames_evidence(initial_state,a.replacement08_diagnostic) is not None and machine08_frames_evidence(prefix_state,a.replacement08_diagnostic) is not None and PRIOR['exact'](before['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](initial_state['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](prefix_state['qa']['machineFrames'],after['qa']['machineFrames'][:len(prefix_state['qa']['machineFrames'])])
                 result['machine08Diagnostic']=end if machine_history else {'scope':MACHINE08_SCOPE,'diagnosticCaptured':False,'reason':'strict actual nominal source samples unavailable or changed history',**{k:False for k in MACHINE08_LIMITS}}
                 save();assert machine_history,'Actual nominal original 08-01 diagnostic incomplete; original source/normal callback gates separate'
+                if a.replacement08_diagnostic:
+                    result['replacement08Diagnostic']={k:v for k,v in end.items() if k in ('replacementDiagnosticCaptured','anyNominalRestingReplacementBoundVerified','frames')}
+                    save()
             result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
-    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');p.add_argument('--gltf-roster-diagnostic',action='store_true');p.add_argument('--machine08-diagnostic',action='store_true');a=p.parse_args()
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');p.add_argument('--gltf-roster-diagnostic',action='store_true');p.add_argument('--machine08-diagnostic',action='store_true');p.add_argument('--replacement08-diagnostic',action='store_true');a=p.parse_args()
+    if a.replacement08_diagnostic and not a.machine08_diagnostic:p.error('--replacement08-diagnostic requires --machine08-diagnostic')
     if a.machine08_diagnostic and (not a.gltf_roster_diagnostic or a.mode!='xr'):p.error('--machine08-diagnostic requires all prior diagnostics and --mode xr')
     if a.gltf_roster_diagnostic and not a.root_roster_diagnostic:p.error('--gltf-roster-diagnostic requires --root-roster-diagnostic')
     if a.root_roster_diagnostic and not a.table_diagnostic:p.error('--root-roster-diagnostic requires --table-diagnostic')

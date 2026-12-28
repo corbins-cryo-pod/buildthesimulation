@@ -4,9 +4,16 @@ import {createPalaceFinishes} from './palace-finishes.js';
 import {cabinetBevel, instrumentFinish, usesCabinetBevel} from './instrument-finishes.js';
 import {instrumentDefinition,stationIds} from './instrument-definitions.js';
 import {observeNativeWedgeAnchorSource,observeNativeWedgeNominalAnchor} from './native-wedge-host.js';
-import {sourceOwn} from './scene-source-membership.js';
+import {sourceOwn,sourcePathToRoot} from './scene-source-membership.js';
+import * as T from 'three';
+import {describePinnedOriginal08_01,describePalaceGltfOriginal08_01} from './gltf-source-root-provenance.js';
+import {inspectNominalStockLocalTransform} from './original-08-01-nominal-source.js';
+import {parseWorking08RestSource,captureWorking08FinishPredecessors,captureWorking08RestBatches,observeWorking08RestSource} from './working-08-01-rest-source.js';
 
-const workingRootOwners=new WeakMap(),workingNominalAnchorOwners=new WeakMap();
+const workingRootOwners=new WeakMap(),workingNominalAnchorOwners=new WeakMap(),workingRest08Owners=new WeakMap(),workingRest08Handles=new WeakMap();
+export function observeWorkingDetailResting08Source(owner,scene){
+ try{return workingRest08Owners.get(owner)?.(scene)??null;}catch{return null;}
+}
 export function observeWorkingDetailNominalAnchor(owner,scene){
  try{return workingNominalAnchorOwners.get(owner)?.(scene)??null;}catch{return null;}
 }
@@ -36,8 +43,8 @@ function restingGeometry(mesh) {
 
 // Collect resting opaque meshes by material and layout. Keep the originals for
 // live transforms and readouts. Transparent parts retain their original sort order.
-function batchRestingModel(group) {
-  const sets=new Map(),batches=[],originals=[];
+function batchRestingModel(group,sourceCapture=false) {
+  const sets=new Map(),batches=[],originals=[],sourceBatches=sourceCapture?[]:null;
   group.traverseVisible(mesh=>{
     if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.morphTargetInfluences||
       mesh.matrixWorld.determinant()<=0||Array.isArray(mesh.material)||mesh.material.transparent)return;
@@ -58,15 +65,16 @@ function batchRestingModel(group) {
     batch.castShadow=members.some(mesh=>mesh.castShadow);
     batch.receiveShadow=members.some(mesh=>mesh.receiveShadow);
     group.add(batch);batches.push(batch);originals.push(...members);
+    if(sourceBatches)sourceBatches.push(Object.freeze({mesh:batch,members:Object.freeze(members.slice())}));
     for(const mesh of members)mesh.visible=false;
   }
-  return {setLive(live){
+  return {sourceBatches,setLive(live){
     for(const batch of batches)batch.visible=!live;
     for(const mesh of originals)mesh.visible=live;
   }};
 }
 
-function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows) {
+function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows,restingSource=null,finishOwner=null,authoredPlacement=null,restingLightingOwner=null,restingFrameOwner=null) {
   const native=group.userData.equipmentBounds;
   if(!Array.isArray(native)||native.length!==6||!native.every(Number.isFinite))throw Error('Missing instrument bounds');
   const nativeBox=new Box3(new Vector3().fromArray(native),new Vector3().fromArray(native,3));
@@ -90,8 +98,10 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
     if(node.userData.benchMeshKey)byKey.set(node.userData.benchMeshKey,binding);
     byIndex.set(node.userData.benchMeshIndex,binding);
   });
+  const restCapture=restingSource!==null&&authoredPlacement!==null&&captureWorking08FinishPredecessors(restingSource,group,finishOwner);
   prepareLighting?.(group);
-  const batch=batchRestingModel(group);
+  const batch=batchRestingModel(group,restCapture);
+  const restComplete=restCapture&&captureWorking08RestBatches(restingSource,group,batch.sourceBatches);
   let draws=0,triangles=0;
   group.traverseVisible(node=>{
     if(!node.geometry)return;
@@ -178,13 +188,30 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
     pickBounds.copy(nativePick).applyMatrix4(group.matrixWorld);
   }
   place(station);
-  return {anchor,group,bounds,pickBounds,get draws(){return visibleDraws;},get triangles(){return visibleTriangles;},setLive,reset,place};
+  const handle={anchor,group,bounds,pickBounds,get draws(){return visibleDraws;},get triangles(){return visibleTriangles;},setLive,reset,place};
+  if(restComplete){
+    const expectedGroup=inspectNominalStockLocalTransform(T,group)?.matrix;
+    workingRest08Handles.set(handle,(scene,currentStation,currentPlacement)=>{
+      if(live||extras.size!==0||currentStation!==station||!expectedGroup||!anchor.visible)return null;
+      const chain=sourcePathToRoot(station,scene);
+      if(!chain)return null;
+      const src=authoredPlacement.basis;
+      const world=new Matrix4();
+      for(const n of chain.slice().reverse()){const tr=inspectNominalStockLocalTransform(T,n,n===scene?restingFrameOwner:null);if(!tr||!tr.visible)return null;world.multiply(new Matrix4().fromArray(tr.matrix));}
+      const expectedAnchor=world.multiply(new Matrix4().fromArray(src)).toArray();
+      return observeWorking08RestSource(restingSource,scene,anchor,group,station,expectedGroup,expectedAnchor,restingLightingOwner,restingFrameOwner,currentPlacement);
+    });
+  }
+  return handle;
 }
 
 export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
-  base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null,sourceNominalQA=false}) {
+  base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null,sourceNominalQA=false,sourceResting08QA=null}) {
   const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}])),nativeRootRecords=new Map();
   let nominalAnchorEverCreated=false;
+  const restingOverviewOwner=sourceOwn(sourceResting08QA,'overviewOwner')??null;
+  const restingLightingOwner=sourceOwn(sourceResting08QA,'lightingOwner')??null;
+  const restingFrameOwner=sourceOwn(sourceResting08QA,'frameOwner')??null;
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   // Scene-local editor retirement survives native/comparator mesh eviction.
   const wedgeLeaseScope={retired:Promise.resolve()};
@@ -257,7 +284,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   async function load(entry) {
     transfers++;entry.loading=true;
-    let group,native;
+    let group,native,restingSource=null;
     const wantsNative=entry.id==='08-02'&&nativeWedgeFactory&&!entry.legacy08;
     try{
       if(wantsNative){
@@ -277,15 +304,23 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
       if(!response.ok)throw Error('HTTP '+response.status);
       // A CDN may have already decoded the asset based on Content-Encoding.
       let bytes=await response.arrayBuffer();
-      const prefix=new Uint8Array(bytes,0,Math.min(bytes.byteLength,2));
-      if(prefix[0]===31&&prefix[1]===139){
-        bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      if(restingOverviewOwner&&entry.id==='08-01'){
+        if(stopped||(!entry.wanted&&!entry.pinned))return;
+        const parsed=await parseWorking08RestSource(loader,url.href,bytes,base.href);
+        group=parsed.gltf.scene;restingSource=parsed.source;
+      }else{
+        const prefix=new Uint8Array(bytes,0,Math.min(bytes.byteLength,2));
+        if(prefix[0]===31&&prefix[1]===139){
+          bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        }
+        if(stopped||(!entry.wanted&&!entry.pinned))return;
+        group=(await loader.parseAsync(bytes,base.href)).scene;
       }
-      if(stopped||(!entry.wanted&&!entry.pinned))return;
-      group=(await loader.parseAsync(bytes,base.href)).scene;
       const station=targets.portFrame(entry.id);
       if(stopped||!station||entry.id==='08-02'&&nativeWedgeFactory&&!entry.legacy08||(!entry.wanted&&!entry.pinned))return;
-      const handle=createHandle(entry.id,group,station,prepare,prepareLighting,invalidateShadows);group=null;
+      const original=restingSource!==null?(describePinnedOriginal08_01(restingOverviewOwner,scene,targets)??describePalaceGltfOriginal08_01(restingOverviewOwner,scene,targets)):null;
+      const authoredPlacement=original?.station===station&&original.placementCurrent?original.authoredPlacement??null:null;
+      const handle=createHandle(entry.id,group,station,prepare,prepareLighting,invalidateShadows,restingSource,finishes,authoredPlacement,restingLightingOwner,restingFrameOwner);group=null;
       handle.clearLive=()=>release(entry.id);
       entry.cost={draws:handle.draws,triangles:handle.triangles};
       entry.handle=handle;scene.add(handle.anchor);
@@ -466,5 +501,15 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     if(!q||entry.handle!==q.handle)return Object.freeze({status:'unknown'});
     const source=observeNativeWedgeNominalAnchor(q.handle,scene);
     return source?Object.freeze({status:'current',source}):Object.freeze({status:'unknown'});
-  });return result;
+  });
+  if(restingOverviewOwner)workingRest08Owners.set(result,currentScene=>{
+    if(stopped||currentScene!==scene||!enabled||replacements.has('08-01'))return null;
+    const entry=entries.get('08-01'),handle=entry?.handle;
+    if(!handle||!entry.wanted||!handle.anchor.visible)return null;
+    const original=describePinnedOriginal08_01(restingOverviewOwner,scene,targets)??describePalaceGltfOriginal08_01(restingOverviewOwner,scene,targets);
+    if(!original||!original.placementCurrent||!original.covered||original.representations!==1||original.held||original.articulated||
+       original.layerMasks[5]!==0||original.visibleFlags.some(v=>v!==true))return null;
+    return workingRest08Handles.get(handle)?.(scene,original.station,Object.freeze({...original.authoredPlacement,...original.registeredPlacement}))??null;
+  });
+  return result;
 }

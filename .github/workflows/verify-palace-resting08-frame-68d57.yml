@@ -1,0 +1,109 @@
+name: Evidence-only Palace original and resting 08-01 nominal source callback diagnostic
+on:
+  push:
+    branches: ['equipment/qa-08-02-resting08-frame-68d57']
+    paths:
+      - 'src/lib/crystal-palace/palace-lamps.js'
+      - 'src/lib/crystal-palace/working-08-01-rest-source.js'
+      - 'tests/palace-working-08-01-rest-source.test.mjs'
+      - 'src/lib/crystal-palace/equipment-targets.js'
+      - 'src/lib/crystal-palace/gltf-source-root-provenance.js'
+      - 'src/lib/crystal-palace/original-08-01-nominal-source.js'
+      - 'src/lib/crystal-palace/native-wedge-host.js'
+      - 'src/lib/crystal-palace/working-detail.js'
+      - 'src/lib/crystal-palace/palace-machine08-frame-diagnostic.js'
+      - 'src/lib/crystal-palace/palace-submitted-frame-qa.js'
+      - 'src/lib/crystal-palace/palace-vr.js'
+      - 'tests/palace-original-08-01-bound.test.mjs'
+      - 'tests/palace-native-wedge-host.test.mjs'
+      - 'scripts/equipment-models/08-02/test-palace-submitted-frame.py'
+      - '.github/workflows/verify-palace-resting08-frame-68d57.yml'
+permissions:
+  contents: read
+jobs:
+  submitted-frame:
+    name: Actual normal callback plus original and resting 08-01 nominal source diagnostic (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [xr]
+    env:
+      BTS_HEADFUL: '1'
+    steps:
+      - name: Initialize evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/resting08-frame-${{ matrix.mode }}"
+          mkdir -p "$out"
+          printf '%s\n' "BTS_QA_OUT=$out" >> "$GITHUB_ENV"
+          printf '%s\n' '${{ github.sha }}' > "$out/head-sha.txt"
+          printf '%s\n' '{"verified":false,"status":"not-attempted","scope":"Actual ordinary callback plus original and resting 08-01 nominal source diagnostic only; no actual visibility/upload/input/operation, direct hand or physical Quest."}' > "$out/result.json"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Exact source callback protocol and test predicates
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "if(require('./node_modules/three/package.json').version!=='0.182.0')throw Error('Unexpected Three version')"
+          sha256sum src/lib/crystal-palace/equipment-targets.js src/lib/crystal-palace/original-08-01-nominal-source.js src/lib/crystal-palace/palace-machine08-frame-diagnostic.js tests/palace-original-08-01-bound.test.mjs src/lib/crystal-palace/gltf-source-root-provenance.js tests/palace-gltf-source-root-provenance.test.mjs src/lib/crystal-palace/scene-source-membership.js src/lib/crystal-palace/scene-source-root-roster.js src/lib/crystal-palace/palace-root-roster-frame-diagnostic.js src/lib/crystal-palace/native-wedge-host.js src/lib/crystal-palace/working-detail.js src/lib/crystal-palace/pilot/interaction.js src/lib/crystal-palace/culture/room.js tests/palace-native-wedge-host.test.mjs src/lib/crystal-palace/native-render-frame-observation.js src/lib/crystal-palace/table-model.js src/lib/crystal-palace/palace-finishes.js src/lib/crystal-palace/palace-probes.js src/lib/crystal-palace/palace-lamps.js src/lib/crystal-palace/floor-lighting.js src/lib/crystal-palace/palace-submitted-frame-qa.js src/lib/crystal-palace/palace-vr.js tests/palace-native-render-frame-observation.test.mjs scripts/equipment-models/08-02/test-palace-submitted-frame.py | tee "$BTS_QA_OUT/source-sha256.txt"
+          node --test tests/palace-native-render-frame-observation.test.mjs 2>&1 | tee "$BTS_QA_OUT/fixture-tests.log"
+          node --test --test-name-pattern="actual recovered route source private anchor|actual original 08-01 nominal callback diagnostic" tests/palace-native-wedge-host.test.mjs 2>&1 | tee "$BTS_QA_OUT/root-roster-source-test.log"
+          node --test tests/palace-gltf-source-root-provenance.test.mjs tests/palace-original-08-01-bound.test.mjs tests/crystal-palace-equipment-targets.test.mjs 2>&1 | tee "$BTS_QA_OUT/gltf-source-test.log"
+          sha256sum public/simulations/crystal-palace/working-models/08-01.glb.gz src/lib/crystal-palace/working-08-01-rest-source.js tests/palace-working-08-01-rest-source.test.mjs | tee -a "$BTS_QA_OUT/source-sha256.txt"
+          node --test tests/palace-working-08-01-rest-source.test.mjs tests/palace-probe-startup.test.mjs 2>&1 | tee "$BTS_QA_OUT/resting-source-test.log"
+          python scripts/equipment-models/08-02/test-palace-submitted-frame.py --pure --mode xr --table-diagnostic --root-roster-diagnostic --gltf-roster-diagnostic --machine08-diagnostic --replacement08-diagnostic 2>&1 | tee "$BTS_QA_OUT/browser-pure-predicates.log"
+      - run: npm run build --ignore-scripts
+      - name: Bundle exact IWER 2.9.0 stereo emulator
+        if: matrix.mode == 'xr'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/iwer"
+          npm install --prefix "$RUNNER_TEMP/iwer" --no-audit --save-exact --ignore-scripts iwer@2.9.0
+          node -e "const pin=require(process.argv[1]).packages['node_modules/iwer'];if(pin.version!=='2.9.0'||pin.integrity!=='sha512-lNHWRFdCEblkpKQMnJqjBop7hoTljtSBFmK1W2z3jbCGevVnVWs98zwxdivXmpINPdYeWJNwxgIETn8aIzmF0w==')throw Error('Unexpected exact IWER package integrity')" "$RUNNER_TEMP/iwer/package-lock.json"
+          printf '%s\n' "import * as IWER from 'iwer';globalThis.IWER=IWER;" > "$RUNNER_TEMP/iwer/entry.js"
+          node_modules/.bin/esbuild "$RUNNER_TEMP/iwer/entry.js" --bundle --format=iife --platform=browser --outfile="$BTS_QA_OUT/iwer.bundle.js"
+          cp "$RUNNER_TEMP/iwer/package-lock.json" "$BTS_QA_OUT/iwer-package-lock.json"
+          sha256sum "$BTS_QA_OUT/iwer.bundle.js" > "$BTS_QA_OUT/iwer-bundle.sha256"
+          printf '%s\n' "IWER_BUNDLE=$BTS_QA_OUT/iwer.bundle.js" >> "$GITHUB_ENV"
+      - name: Prepare real headful system Chrome 159
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          grep -Eq 'Chrome 159\.|Chromium 159\.' "$BTS_QA_OUT/browser-version.txt"
+          printf '%s\n' "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
+      - name: Actual bounded original and resting source diagnostic on existing normal callbacks (unknown retained)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          timeout --signal=TERM --kill-after=30s 20m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-submitted-frame.py --mode '${{ matrix.mode }}' --table-diagnostic --root-roster-diagnostic --gltf-roster-diagnostic --machine08-diagnostic --replacement08-diagnostic --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve actual or partial callback evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palace-resting08-frame-${{ matrix.mode }}
+          path: ${{ runner.temp }}/resting08-frame-${{ matrix.mode }}
+          if-no-files-found: warn
+          retention-days: 14

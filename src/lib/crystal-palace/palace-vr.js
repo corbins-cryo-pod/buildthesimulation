@@ -294,8 +294,9 @@ export default function initPalaceVR(root) {
   const submittedFrameMachine08QA=submittedFrameGltfRosterQA&&[['submittedFrameMachine08QA','1'],['submittedFrameIwerQA','1'],
     ['route','bond'],['stop','4'],['graphics','fast'],['wedgePlacement','installed'],['wedgeQA','1'],['wedgeXRQA','1']]
     .every(([k,v])=>firstParams.getAll(k).length===1&&firstParams.get(k)===v);
+  const submittedFrameMachine08ReplacementQA=submittedFrameMachine08QA&&firstParams.getAll('submittedFrameMachine08ReplacementQA').length===1&&firstParams.get('submittedFrameMachine08ReplacementQA')==='1';
   const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
-    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,gltfRosterQA:submittedFrameGltfRosterQA,machine08QA:submittedFrameMachine08QA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
+    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,gltfRosterQA:submittedFrameGltfRosterQA,machine08QA:submittedFrameMachine08QA,machine08ReplacementQA:submittedFrameMachine08ReplacementQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
   if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('lighting',lamps);
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
@@ -1977,7 +1978,7 @@ export default function initPalaceVR(root) {
       targets.register(gltf.scene);
       benchReflections = createBenchReflections(furniture.group, originalMachines);
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
-      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,...(submittedFrameMachine08QA?{sourceNominalQA:true}:{}),
+      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,...(submittedFrameMachine08QA?{sourceNominalQA:true}:{}),...(submittedFrameMachine08ReplacementQA?{sourceResting08QA:{overviewOwner:gltfSourceLoader,lightingOwner:lamps,frameOwner:submittedFrameQA}}:{}),
         nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
           graphicsAvailable:palaceGraphicsAvailable,...(submittedFrameRootRosterQA?{sourceRosterScene:scene}:{}),...(submittedFrameMachine08QA?{sourceNominalQA:true}:{})}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});

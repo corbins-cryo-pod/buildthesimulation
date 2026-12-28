@@ -14,10 +14,10 @@ const pinned=Object.freeze({
  palace:Object.freeze({file:'palace-detail.glb',size:2596824,sha:'1b359c7ec811244d21f7d6726d061fbba8108d0ef1543f5fbcfc180e8afd5701',git:'32a9749cb198ad9256695c1cd000bab12721ee02',roots:42,nodes:47,meshes:42}),
  machines:Object.freeze({file:'machines-grab.glb',size:1992228,sha:'4edbc4e8d0f84a6d4dbf6ddb51569d303de2164e95550609f615d300fc0d6a90',git:'5484b2f3cad534bc111e504722612ce3ea7a92a4',roots:32,nodes:792,meshes:241})
 });
-const parseAsync=GLTFLoader.prototype.parseAsync,parse=GLTFLoader.prototype.parse,setMeshoptDecoder=GLTFLoader.prototype.setMeshoptDecoder;
+const parseAsync=GLTFLoader.prototype.parseAsync,parse=GLTFLoader.prototype.parse,setMeshoptDecoder=GLTFLoader.prototype.setMeshoptDecoder,register=GLTFLoader.prototype.register;
 const fixedLength=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'byteLength').get;
 const resizable=Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'resizable')?.get;
-const stock=()=>[['parseAsync',parseAsync],['parse',parse],['setMeshoptDecoder',setMeshoptDecoder]].every(([k,v])=>Object.getOwnPropertyDescriptor(GLTFLoader.prototype,k)?.value===v);
+const stock=()=>[['parseAsync',parseAsync],['parse',parse],['setMeshoptDecoder',setMeshoptDecoder],['register',register]].every(([k,v])=>Object.getOwnPropertyDescriptor(GLTFLoader.prototype,k)?.value===v);
 function privateBytes(bytes,size){
  try{
   if(Object.getPrototypeOf(bytes??{})!==ArrayBuffer.prototype||Reflect.ownKeys(bytes).length!==0||fixedLength.call(bytes)!==size||resizable?.call(bytes)===true)return null;
@@ -26,6 +26,29 @@ function privateBytes(bytes,size){
  }catch{return null;}
 }
 const owners=new WeakMap(),loaderOwners=new WeakMap();
+// The actual existing source-created shared loader is branded at creation,
+// before it is returned to ordinary callers. No supplied loader can register.
+const workingStockLoaders=new WeakMap();
+function dataArray(a,n){
+ if(!Array.isArray(a)||Object.getPrototypeOf(a)!==Array.prototype||sourceOwn(a,'length')!==n||Reflect.ownKeys(a).length!==n+1)return null;
+ const values=[];for(let i=0;i<n;i++){const v=sourceOwn(a,String(i));if(v===undefined)return null;values.push(v);}return values;
+}
+function recordWorkingStockLoader(loader){
+ const plugins=sourceOwn(loader,'pluginCallbacks'),callbacks=dataArray(plugins,17);
+ const keys=['manager','crossOrigin','withCredentials','path','resourcePath','requestHeader','dracoLoader','ktx2Loader','meshoptDecoder'];
+ const config=keys.map(k=>sourceOwn(loader,k)),header=config[5];
+ if(!callbacks||callbacks.some(v=>typeof v!=='function')||!header||Object.getPrototypeOf(header)!==Object.prototype||Reflect.ownKeys(header).length!==0)return;
+ workingStockLoaders.set(loader,{plugins,callbacks,keys,config,header});
+}
+export function isSourceCreatedWorkingStockLoader(loader){
+ try{
+  const q=workingStockLoaders.get(loader),plugins=sourceOwn(loader,'pluginCallbacks');
+  if(!q||!stock()||Object.getPrototypeOf(loader)!==GLTFLoader.prototype||plugins!==q.plugins||q.keys.some((k,i)=>sourceOwn(loader,k)!==q.config[i])||
+    Reflect.ownKeys(q.header).length!==0||['parseAsync','parse','register','setMeshoptDecoder'].some(k=>Object.hasOwn(loader,k)))return false;
+  const callbacks=dataArray(plugins,17);return !!callbacks&&callbacks.every((v,i)=>v===q.callbacks[i]);
+ }catch{return false;}
+}
+
 // Only the one original pinned cell/station/mesh association audited here.
 // Other overview equipment and replacement/high-detail/covered versions
 // remain unknown. This is not a full-root or rendered visibility proof.
@@ -37,6 +60,11 @@ function capture08_01(decoded,scene,{frameOwner=null,lightingOwner=null}={}){
   const station=child(cell,776),assembly=child(station,783),mesh=child(assembly,769);
   if(!station||!assembly||!mesh||sourceOwn(associations.get(mesh),'meshes')!==235||
      sourceChildren(station)?.length!==1||sourceChildren(assembly)?.length!==1||sourceChildren(mesh)?.length!==0)return null;
+  const userData=sourceOwn(station,'userData'),basis=sourceOwn(userData,'equipmentBasis'),localBounds=sourceOwn(userData,'equipmentLocalBounds');
+  const authoredBasis=dataArray(basis,16),authoredBounds=dataArray(localBounds,6);
+  if(!authoredBasis||!authoredBounds||![...authoredBasis,...authoredBounds].every(Number.isFinite))return null;
+  const authoredCurrent=()=>sourceOwn(station,'userData')===userData&&sourceOwn(userData,'equipmentBasis')===basis&&sourceOwn(userData,'equipmentLocalBounds')===localBounds&&
+    [dataArray(basis,16),dataArray(localBounds,6)].every((a,i)=>a&&a.every((v,j)=>Object.is(v,[authoredBasis,authoredBounds][i][j])));
   const nodes=[scene,root,cell,station,assembly,mesh],classes=[T.Scene,T.Group,T.Object3D,T.Object3D,T.Object3D,T.Mesh];
   const exactClasses=()=>nodes.every((n,i)=>Object.getPrototypeOf(n)===classes[i].prototype&&
     (i===5||!['isMesh','isInstancedMesh','isSkinnedMesh','isBatchedMesh','geometry','instanceMatrix','skeleton'].some(k=>Object.hasOwn(n,k))));
@@ -83,13 +111,17 @@ function capture08_01(decoded,scene,{frameOwner=null,lightingOwner=null}={}){
   };
   function describe(targets){
    try{
-    if(!currentPath())return null;
+    if(!currentPath()||!authoredCurrent())return null;
     const status=observeOriginalOverviewStatus(targets,root,station,mesh);
     const current=nodes.map((n,i)=>inspectNominalStockLocalTransform(T,n,i===0?frameOwner:null));
     if(!status||current.some(r=>!r))return null;
     const source=sourceMesh.observe();
+    const currentStationWorld=new T.Matrix4();for(const r of current.slice(0,4))currentStationWorld.multiply(new T.Matrix4().fromArray(r.matrix));
     return Object.freeze({root,cell,station,mesh,sourceIndices:Object.freeze([787,776,783,769,235]),assetSha256:pinned.machines.sha,
+      authoredPlacement:Object.freeze({basis:Object.freeze(authoredBasis.slice()),localBounds:Object.freeze(authoredBounds.slice())}),
+      registeredPlacement:Object.freeze({originalStationWorld:Object.freeze(stationWorld.toArray()),currentStationWorld:Object.freeze(currentStationWorld.toArray()),registeredDelta:status.registeredDelta,homeDelta:status.homeDelta}),
       covered:status.covered,representations:status.representations,held:status.held,articulated:status.articulated,
+      placementCurrent:same(status.originalWorld,stationWorld.elements)&&same(current[3].matrix,status.expectedLocal)&&current.every((r,i)=>i===3||same(r.matrix,original[i].matrix)),
       visibleFlags:Object.freeze(current.map(r=>r.visible)),layerMasks:Object.freeze(current.map(r=>r.layerMask)),
       materialHook:source?.materialHook??null,fragmentProbe:source?.fragmentProbe??null});
    }catch{return null;}
@@ -176,20 +208,22 @@ export function createObservedPalaceSourceLoader(scene,{machine08QAOwner=null,li
   Object.freeze({frameOwner:machine08QAOwner,lightingOwner}):null;
  if(Object.getPrototypeOf(scene??{})!==Scene.prototype||sourceOwn(scene,'parent')!==null||!stock())throw Error('Current Palace QA source loader unavailable.');
  const loader=new GLTFLoader();setMeshoptDecoder.call(loader,MeshoptDecoder);
+ recordWorkingStockLoader(loader);
  const current=()=>stock()&&loader.parseAsync===parseAsync&&loader.parse===parse&&loader.meshoptDecoder===MeshoptDecoder;
  const records=new Map(),calls=new Map();let retired=false;
  async function parseModel(id,url,bytes){
   if(retired||!current())throw Error('Current Palace QA source loader changed.');
   const p=typeof id==='string'&&Object.hasOwn(pinned,id)?pinned[id]:null,approved=p?approvedURL(id,url):null;
-  let copy=approved?privateBytes(bytes,p.size):null,sha=null,reason=approved?'source-bytes-unsupported':'source-url-unapproved';
+  let copy=approved&&isSourceCreatedWorkingStockLoader(loader)?privateBytes(bytes,p.size):null,sha=null,reason=approved?'source-bytes-or-loader-unsupported':'source-url-unapproved';
   if(copy){try{sha=hex(await crypto.subtle.digest('SHA-256',copy));reason=sha===p.sha?null:'source-digest-mismatch';}catch{reason='source-digest-unavailable';}}
   if(retired||!current())throw Error('Current Palace QA source loader changed.');
+  if(reason===null&&!isSourceCreatedWorkingStockLoader(loader))reason='source-loader-customized';
   // One real stock parse. Unapproved URL/digest must still get its original
   // bytes, not a retry or substituted known asset.
   if(p)calls.set(id,(calls.get(id)??0)+1);
   const gltf=await parseAsync.call(loader,reason===null?copy:bytes,new URL('.',url).href);
   let handle=null;
-  if(reason===null&&!retired&&current()){
+  if(reason===null&&!retired&&current()&&isSourceCreatedWorkingStockLoader(loader)){
    try{const decoded=parserRoots(gltf,p);
     if(decoded)handle=rootHandle(id,approved,p,decoded,scene,machine08Source);else reason='source-parser-association-unavailable';
    }catch{reason='source-parser-association-unavailable';}
@@ -239,4 +273,8 @@ export function observePalaceGltfOriginal08_01Bound(owner,scene,targets,origin,e
 
 export function describePalaceGltfOriginal08_01(owner,scene,targets){
  try{const q=loaderOwners.get(owner);return q?.scene===scene?q.describe08(targets):null;}catch{return null;}
+}
+
+export function describePinnedOriginal08_01(owner,scene,targets){
+ try{const q=owners.get(owner);return q?.scene===scene&&q.observeCurrent()?q.observe08?.describe(targets)??null:null;}catch{return null;}
 }

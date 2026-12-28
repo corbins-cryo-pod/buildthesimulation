@@ -8,6 +8,7 @@ import { fixtures } from './palace-fixtures.js';
 import { createPalaceIrradiance, irradianceGLSL } from './palace-irradiance.js';
 import { createPalaceProbes, observedMaterialHook, hasStockMaterialHookChain, hasStockMaterialRenderHook } from './palace-probes.js';
 import {captureOwnedTableFinishSources,observeCapturedTableFinishPredecessor} from './table-model.js';
+import {captureOwnedWorking08FinishSources,observeCapturedWorking08FinishPredecessor} from './working-08-01-rest-source.js';
 import {sourceSceneRoot,sourceOwnVisible} from './scene-source-membership.js';
 const lampRootOwners=new WeakMap();
 export function observeLampRootRoster(owner,scene){const observe=lampRootOwners.get(owner);return observe?observe(scene):null;}
@@ -163,7 +164,7 @@ if (palaceLampLevel > 0.001 || palaceBenchLevel > 0.001) {
 
 // Actual module-private owner instance binding. A caller-provided object
 // or mutable public observation method cannot manufacture this provenance.
-const lampObservationOwners=new WeakMap(),tableLampObservationOwners=new WeakMap(),lampSceneOwners=new WeakMap(),tableLampPredecessorOwners=new WeakMap();
+const lampObservationOwners=new WeakMap(),tableLampObservationOwners=new WeakMap(),lampSceneOwners=new WeakMap(),tableLampPredecessorOwners=new WeakMap(),working08LampOwners=new WeakMap();
 // Exact source-created lamp owner and scene identity, not a supplied boolean.
 export function observeOwnedLampScene(owner,scene){return lampSceneOwners.get(owner)?.(scene)===true;}
 export function observeOwnedNominalVertexHook(owner,material){
@@ -180,6 +181,11 @@ export function observeOwnedTableNominalVertexHook(owner,root,mesh,material){
 }
 export function observeCapturedTableLampPredecessor(owner,root,mesh,material,receipt,compile,key){
  const observe=tableLampPredecessorOwners.get(owner);return observe?observe(root,mesh,material,receipt,compile,key):Object.freeze({kind:'palace-table-finish-lamp-hook',ok:false,reason:'unrecognized-lamp-owner',renderedVisibilityVerified:false,operationQualified:false,inputAuthority:false});
+}
+// Exact source-created 08-01 root/material predecessor, not a generic
+// shader whitelist or material-name classification.
+export function observeOwnedWorking08NominalVertexHook(owner,root,material,id){
+ try{return working08LampOwners.get(owner)?.(root,material,id)??null;}catch{return null;}
 }
 export function createPalaceLamps(scene) {
   const group=new Group();
@@ -221,13 +227,14 @@ export function createPalaceLamps(scene) {
   const bench=createBenchField(),benchTexture=new Data3DTexture(bench.bytes,BENCH_FIELD.nx,BENCH_FIELD.ny,BENCH_FIELD.nz);
   benchTexture.format=RGBAFormat;benchTexture.minFilter=benchTexture.magFilter=LinearFilter;benchTexture.needsUpdate=true;
   const level={value:0}, benchLevel={value:1}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)}, benchColour={value:new Color(0xffe7c2)};
-  const prepared=new WeakSet(),nominalVertexHooks=new WeakMap(),nominalTableHooks=new WeakMap();let observationDisposed=false;
+  const prepared=new WeakSet(),nominalVertexHooks=new WeakMap(),nominalTableHooks=new WeakMap(),nominalWorking08Hooks=new WeakMap();let observationDisposed=false;
   const serviceDiffusers=new Set();
   function prepare(root) {
     // Only the exact private table factory root can return source receipts.
     // Capture all genuine batches before the first shared material is
     // wrapped. No callback is executed by this observational capture.
     const tableSources=captureOwnedTableFinishSources(root);
+    const working08Sources=captureOwnedWorking08FinishSources(root);
     root.traverse(node=>{
       if (!node.isMesh) return;
       for (const surface of [].concat(node.material)) {
@@ -240,6 +247,8 @@ export function createPalaceLamps(scene) {
         const stockBase=hasStockMaterialHookChain(surface);
         const capturedPrevious=observedMaterialHook(surface,'onBeforeCompile'),capturedPreviousKey=observedMaterialHook(surface,'customProgramCacheKey');
         const tableEntries=tableSources?.filter(q=>q.material===surface)??[];
+        const working08=working08Sources?.find(q=>q.material===surface);
+        const exactWorking08Base=working08&&observeCapturedWorking08FinishPredecessor(root,surface,working08,capturedPrevious,capturedPreviousKey);
         const exactTableBase=tableEntries.some(q=>q.mesh===node&&observeCapturedTableFinishPredecessor(root,node,surface,q.receipt,capturedPrevious,capturedPreviousKey).ok===true);
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
         surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v3';
@@ -272,6 +281,9 @@ export function createPalaceLamps(scene) {
            (!probe||probes.observeFragmentHook(surface,lampCompile,lampKey)))
           nominalTableHooks.set(surface,Object.freeze({root,entries:Object.freeze(tableEntries.slice()),previous:capturedPrevious,
             previousKey:capturedPreviousKey,lampCompile,lampKey,finalCompile,finalKey,probe}));
+        if(exactWorking08Base&&previous===capturedPrevious&&lampCompile&&lampKey&&finalCompile&&finalKey&&
+          (!probe||probes.observeFragmentHook(surface,lampCompile,lampKey)))
+          nominalWorking08Hooks.set(surface,Object.freeze({root,receipt:working08,previous:capturedPrevious,previousKey:capturedPreviousKey,lampCompile,lampKey,finalCompile,finalKey,probe}));
         surface.needsUpdate=true;
       }
     });
@@ -322,6 +334,16 @@ export function createPalaceLamps(scene) {
       if(!predecessor)capturedTableLampReceipts.set(result,Object.freeze({q,root,mesh,surface}));return result;
     }catch{return refuse('table-lamp-hook-observation-unavailable');}
   }
+  function observeWorking08NominalVertexHook(root,surface,id){
+    const q=nominalWorking08Hooks.get(surface);
+    if(observationDisposed||!q||q.root!==root||q.receipt.id!==id||!hasStockMaterialRenderHook(surface)||
+      observedMaterialHook(surface,'onBeforeCompile')!==q.finalCompile||observedMaterialHook(surface,'customProgramCacheKey')!==q.finalKey||
+      q.probe&&!probes.observeFragmentHook(surface,q.lampCompile,q.lampKey)||
+      !observeCapturedWorking08FinishPredecessor(root,surface,q.receipt,q.previous,q.previousKey))return null;
+    return Object.freeze({kind:'working-08-01-exact-finish-lamp-hook-chain',ok:true,id,profile:q.receipt.profile,
+      stockBase:true,finishPositionVaryingOnly:q.receipt.profile!==null,lampWorldPositionVaryingOnly:true,
+      fragmentProbe:q.probe,renderedVisibilityVerified:false,operationQualified:false,inputAuthority:false});
+  }
   prepare(group);
   scene.add(group);
   let pendingSources=[],lastCapture=-Infinity;
@@ -371,7 +393,7 @@ export function createPalaceLamps(scene) {
       const found=new Set();for(let i=0;i<n;i++){const child=ownData(children,String(i));if(!child||found.has(child)||ownData(child,'parent')!==scene)return false;found.add(child);}
       return found.has(group);
     }catch{return false;}
-  });lampObservationOwners.set(result,observeNominalVertexHook);tableLampObservationOwners.set(result,observeTableNominalVertexHook);tableLampPredecessorOwners.set(result,(root,mesh,surface,receipt,compile,key)=>observeTableNominalVertexHook(root,mesh,surface,{receipt,compile,key}));
+  });lampObservationOwners.set(result,observeNominalVertexHook);working08LampOwners.set(result,observeWorking08NominalVertexHook);tableLampObservationOwners.set(result,observeTableNominalVertexHook);tableLampPredecessorOwners.set(result,(root,mesh,surface,receipt,compile,key)=>observeTableNominalVertexHook(root,mesh,surface,{receipt,compile,key}));
   lampRootOwners.set(result,currentScene=>!observationDisposed&&currentScene===scene&&sourceSceneRoot(scene,group)?
     Object.freeze({object:group,source:'palace-lamp-source',visible:sourceOwnVisible(group),sourceOwnershipOnly:true}):null);return result;
 }

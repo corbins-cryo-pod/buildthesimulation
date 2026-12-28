@@ -468,7 +468,8 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     if(!rep||!registrations.get(root)?.some(r=>r.station===station&&r.rep===rep)||
        rep.binding.node!==stationNode||rep.meshes.length!==1||rep.meshes[0].mesh!==mesh)return null;
     return Object.freeze({covered:covered.has('08-01')||layerMasks.has(mesh),representations:station.representations.size,
-      held:station.holds.size!==0,articulated:station.parts.size!==0});
+      held:station.holds.size!==0,articulated:station.parts.size!==0,registeredDelta:Object.freeze(station.delta.toArray()),homeDelta:Object.freeze(homeDelta(station).toArray()),originalWorld:Object.freeze(rep.binding.originalWorld.toArray()),
+      expectedLocal:Object.freeze(new Matrix4().multiplyMatrices(rep.binding.parentInverse,station.delta).multiply(rep.binding.originalWorld).toArray())});
   });
   return owner;
 }

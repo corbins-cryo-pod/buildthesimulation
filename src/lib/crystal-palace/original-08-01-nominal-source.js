@@ -156,3 +156,41 @@ export function inspectNominalStockLocalTransform(T,node,frameOwner=null){
   const m=local(T,node);if(m.elements[15]!==1)return null;
  return Object.freeze({matrix:Object.freeze(m.toArray()),visible:visible(node),layerMask:layers(T,node)});}catch{return null;}
 }
+
+// Exact CPU geometry component only for the authenticated resting source
+// producer. Never validates material hooks, visibility, workpiece or input.
+export function captureExactRestGeometry(T,mesh){
+ try{
+  const g=own(mesh,'geometry'),m=own(mesh,'material');
+  if(!exactOrdinarySourceMesh(T,mesh,g))return null;stockObjectHook(T,mesh);
+  const attrs=own(g,'attributes'),idx=own(g,'index'),range=own(g,'drawRange'),groups=own(g,'groups'),morph=own(g,'morphAttributes');
+  if(idx===null||list(groups).length!==0||own(range,'start')!==0||own(range,'count')!==Infinity||Reflect.ownKeys(morph).length!==0)return null;
+  const keys=Reflect.ownKeys(attrs);if(keys.some(k=>typeof k!=='string'))return null;
+  function buffer(a){
+   const q=stockGpuMetadata(T,a),raw=q.raw,owner=q.owner,version=own(owner,'version'),usage=own(owner,'usage');
+   const bytes=new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength),copy=new Uint8Array(bytes.length);
+   for(let i=0;i<copy.length;i++)copy[i]=bytes[i];
+   return {a,q,version,usage,copy,rawBuffer:raw.buffer,byteOffset:raw.byteOffset,byteLength:raw.byteLength};
+  }
+  const saved=keys.map(k=>buffer(own(attrs,k))),index=buffer(idx),initial=localBound(T,g);
+  const summary=Object.freeze({localBox:Object.freeze([...initial.b.min.toArray(),...initial.b.max.toArray()]),positions:initial.positionCount,
+    indexReferences:index.q.count,triangles:initial.triangles});
+  function same(prior,a){
+   if(a!==prior.a)return false;const q=stockGpuMetadata(T,a),raw=q.raw;
+   if(Object.keys(prior.q).some(k=>!Object.is(q[k],prior.q[k]))||own(q.owner,'version')!==prior.version||own(q.owner,'usage')!==prior.usage||
+      raw.buffer!==prior.rawBuffer||raw.byteOffset!==prior.byteOffset||raw.byteLength!==prior.byteLength)return false;
+   const bytes=new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength);if(bytes.length!==prior.copy.length)return false;
+   for(let i=0;i<bytes.length;i++)if(bytes[i]!==prior.copy[i])return false;return true;
+  }
+  return Object.freeze({initial:summary,observe(){
+   try{
+    if(!exactOrdinarySourceMesh(T,mesh,g)||own(mesh,'geometry')!==g||own(mesh,'material')!==m||own(g,'attributes')!==attrs||own(g,'index')!==idx||
+       own(g,'drawRange')!==range||own(range,'start')!==0||own(range,'count')!==Infinity||own(g,'groups')!==groups||list(groups).length!==0||
+       own(g,'morphAttributes')!==morph||Reflect.ownKeys(morph).length!==0)return null;
+    stockObjectHook(T,mesh);const current=Reflect.ownKeys(attrs);
+    if(current.length!==keys.length||current.some((k,i)=>k!==keys[i]||!same(saved[i],own(attrs,k)))||!same(index,idx))return null;
+    return summary;
+   }catch{return null;}
+  }});
+ }catch{return null;}
+}

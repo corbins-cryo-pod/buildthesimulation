@@ -2363,12 +2363,12 @@ test('actual original 08-01 nominal callback diagnostic keeps pre-anchor plan, a
  lamps.prepare(gltf.scene);scene.add(gltf.scene);assert.ok(loader.observeAttached('machines'));
  const targets=createEquipmentTargets({sourceNominalQA:true});targets.setDefaultPoses(plan.defaultPoses);targets.register(gltf.scene);
  const ids=new WeakMap();let id=0;const identify=o=>{if(!ids.has(o))ids.set(o,++id);return ids.get(o);};
- const diagnostic=createMachine08FrameDiagnostic(T,scene,identify);
- for(const [kind,owner] of [['frame',qa],['targets',targets],['gltf',loader],['detail',detail],['plan',plan.revisedFootprints.stations['08-02']]])assert.ok(diagnostic.bind(kind,owner),kind);
- function sample(cam=camera,{between=()=>{},complete=true,layers=[cam.layers.mask]}={}){
-  const token={};assert.ok(diagnostic.begin(token));assert.ok(diagnostic.sample(token,'before',cam));between();
-  assert.ok(diagnostic.sample(token,'after',cam));assert.ok(diagnostic.sample(token,'return',cam));
-  return diagnostic.finish(token,complete,{ok:true,epoch:1,renderFrame:7,views:layers.map(layers=>({layers}))});
+ const diagnostic=createMachine08FrameDiagnostic(T,scene,identify),replacementDiagnostic=createMachine08FrameDiagnostic(T,scene,identify,{replacementQA:true});
+ for(const [kind,owner] of [['frame',qa],['targets',targets],['gltf',loader],['detail',detail],['plan',plan.revisedFootprints.stations['08-02']]]){assert.ok(diagnostic.bind(kind,owner),kind);assert.ok(replacementDiagnostic.bind(kind,owner),kind);}
+ function sample(cam=camera,{between=()=>{},complete=true,layers=[cam.layers.mask],observer=diagnostic}={}){
+  const token={};assert.ok(observer.begin(token));assert.ok(observer.sample(token,'before',cam));between();
+  assert.ok(observer.sample(token,'after',cam));assert.ok(observer.sample(token,'return',cam));
+  return observer.finish(token,complete,{ok:true,epoch:1,renderFrame:7,views:layers.map(layers=>({layers}))});
  }
  const before=sample();assert.equal(before.diagnosticCaptured,true);assert.equal(before.nominalOverviewBoundVerified,false);assert.equal(before.far,null);
  assert.equal(before.stages[0].observation.corridor.kind,'nominal-plan-pre-anchor');assert.equal(before.stages[0].observation.bound.nominalPlanSeparated,true);
@@ -2382,6 +2382,10 @@ test('actual original 08-01 nominal callback diagnostic keeps pre-anchor plan, a
  assert.deepEqual(allCache(),cache);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
  const source=describePalaceGltfOriginal08_01(loader,scene,targets);assert.equal(source.covered,false);
  targets.coverInstrument('08-01',true);const covered=sample();assert.equal(covered.diagnosticCaptured,true);assert.equal(covered.nominalOverviewBoundVerified,false);assert.equal(covered.far,null);assert.equal(covered.reason,'original-overview-covered');
+ const replacementUnknown=sample(camera,{observer:replacementDiagnostic});assert.equal(replacementUnknown.replacementDiagnosticCaptured,true);
+ assert.equal(replacementUnknown.nominalRestingReplacementBoundVerified,false);assert.equal(replacementUnknown.replacementFar,null);
+ assert.deepEqual(replacementUnknown.stages[0].observation.replacement,{bound:null,reason:'current-authenticated-resting-replacement-unavailable'});
+ assert.equal(sample(camera,{observer:replacementDiagnostic,complete:false}).replacementDiagnosticCaptured,false);
  targets.coverInstrument('08-01',false);assert.equal(sample().far,true);
  const offset=frame.matrix.elements[12];frame.matrix.elements[12]+=.05;
  const drift=sample();assert.equal(drift.diagnosticCaptured,true);assert.equal(drift.nominalOverviewBoundVerified,false);assert.equal(drift.stages[0].observation.corridor.kind,'unknown');frame.matrix.elements[12]=offset;

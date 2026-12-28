@@ -14,7 +14,7 @@ const submittedSceneOwners=new WeakMap();
 export function observeOwnedSubmittedFrameScene(owner,scene){
  try{return submittedSceneOwners.get(owner)?.(scene)===true;}catch{return false;}
 }
-export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false,rootRosterQA=false,gltfRosterQA=false,machine08QA=false}){
+export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas,iwerQA=null,tableQA=false,rootRosterQA=false,gltfRosterQA=false,machine08QA=false,machine08ReplacementQA=false}){
  const ids=new WeakMap(),rows=[],warmupRefusals=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
  const iwerDefaultFramebuffer=iwerQA?createIwerExternalFramebufferObservation({renderer,canvas,IWER:iwerQA.IWER,device:iwerQA.device,system:iwerQA.system}):null;
  const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera,iwerDefaultFramebuffer});
@@ -24,7 +24,7 @@ export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,c
  const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
  const rosterFrames=[],rosterDiagnostic=rootRosterQA?createRootRosterFrameDiagnostic(scene,identify,gltfRosterQA):null;
  const bindRootRosterSource=(kind,owner)=>rosterDiagnostic?.bind(kind,owner)??false;
- const machineFrames=[],machineDiagnostic=machine08QA?createMachine08FrameDiagnostic(T,scene,identify):null;
+ const machineFrames=[],machineDiagnostic=machine08QA?createMachine08FrameDiagnostic(T,scene,identify,{replacementQA:machine08ReplacementQA}):null;
  const bindMachine08Source=(kind,owner)=>machineDiagnostic?.bind(kind,owner)??false;
  const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
  const publish=()=>{try{root.dataset.submittedFrameQa=JSON.stringify({scope,actualBrowserVerified:false,renderedSourceVerified:false,
