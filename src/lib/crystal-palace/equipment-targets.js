@@ -4,6 +4,15 @@ const jointDefinitions=Object.fromEntries(stationIds.map(id=>[id,instrumentDefin
 import { getEquipmentMass } from './equipment-masses.js';
 
 const IDENTITY = new Matrix4();
+// Private registration observations are nonauthority and never call a
+// station transform, pick, update, physics, or state writer.
+const targetOwners=new WeakMap(),targetOverviewStatusOwners=new WeakMap();
+export function observeOriginalOverviewStatus(owner,root,stationNode,mesh){
+ try{return targetOverviewStatusOwners.get(owner)?.(root,stationNode,mesh)??null;}catch{return null;}
+}
+export function observeOriginalOverviewBinding(owner,root,stationNode,mesh,id){
+  try{return targetOwners.get(owner)?.(root,stationNode,mesh,id)??null;}catch{return null;}
+}
 
 function aroundPivot(pivot, rotation) {
   const offset = new Vector3().copy(pivot).applyMatrix4(rotation).negate().add(pivot);
@@ -95,7 +104,7 @@ function partValue(part, startValue, first, current, orientationDelta) {
 }
 
 export function createEquipmentTargets({ definitions = jointDefinitions, onStationTransform, onPartTransform,
-  constrainRelease, occluded, onCommit } = {}) {
+  constrainRelease, occluded, onCommit, sourceNominalQA=false } = {}) {
   const covered=new Set(), layerMasks=new WeakMap();
   const stations = new Map(), registrations = new Map(), sessions = new Set();
   const intersection = new Vector3();
@@ -441,6 +450,25 @@ export function createEquipmentTargets({ definitions = jointDefinitions, onStati
     }
     return null;
   }
-  return { coverInstrument, register, unregister, pick, begin, reset, restore, visitMoved, portFrame, setPhysics, setDefaultPoses, applyPhysicsPose,
+  const owner={ coverInstrument, register, unregister, pick, begin, reset, restore, visitMoved, portFrame, setPhysics, setDefaultPoses, applyPhysicsPose,
     snapshot: () => structuredClone(saved), dispose };
+  targetOwners.set(owner,(root,stationNode,mesh,id)=>{
+    if(id!=='08-01'||covered.has(id))return null;
+    const station=stations.get(id),rep=station?.overview;
+    if(!rep||station.representations.size!==1||station.parts.size!==0||station.holds.size!==0||
+       !registrations.get(root)?.some(r=>r.station===station&&r.rep===rep)||
+       rep.binding.node!==stationNode||rep.meshes.length!==1||rep.meshes[0].mesh!==mesh||rep.meshes[0].partId!==null||
+       layerMasks.has(mesh))return null;
+    const {parentInverse,originalWorld}=rep.binding;
+    return Object.freeze({expectedLocal:Object.freeze(new Matrix4().multiplyMatrices(parentInverse,station.delta).multiply(originalWorld).toArray()),
+      originalWorld:Object.freeze(originalWorld.toArray()),singleOriginalRepresentation:true});
+  });
+  if(sourceNominalQA)targetOverviewStatusOwners.set(owner,(root,stationNode,mesh)=>{
+    const station=stations.get('08-01'),rep=station?.overview;
+    if(!rep||!registrations.get(root)?.some(r=>r.station===station&&r.rep===rep)||
+       rep.binding.node!==stationNode||rep.meshes.length!==1||rep.meshes[0].mesh!==mesh)return null;
+    return Object.freeze({covered:covered.has('08-01')||layerMasks.has(mesh),representations:station.representations.size,
+      held:station.holds.size!==0,articulated:station.parts.size!==0});
+  });
+  return owner;
 }

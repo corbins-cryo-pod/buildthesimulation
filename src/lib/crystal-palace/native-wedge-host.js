@@ -4,7 +4,10 @@ import {inspectPhaseWedge} from './assembly/wedge-native-witness.js';
 import {NATIVE_WEDGE_ID,NATIVE_WEDGE_METRIC,isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 import {sourceOwn,sourceSceneRoot,sourceChildren,sourceDirectChild,sourceOwnVisible} from './scene-source-membership.js';
 
-const nativeAnchorSourceOwners=new WeakMap();
+const nativeAnchorSourceOwners=new WeakMap(),nativeNominalAnchorOwners=new WeakMap();
+export function observeNativeWedgeNominalAnchor(handle,scene){
+ try{return nativeNominalAnchorOwners.get(handle)?.(scene)??null;}catch{return null;}
+}
 export function observeNativeWedgeAnchorSource(handle,scene,anchor,group){const observe=nativeAnchorSourceOwners.get(handle);return observe?observe(scene,anchor,group):null;}
 
 const route='/equipment-prototypes/08-02/current/';
@@ -22,7 +25,7 @@ const discardMeshGroup=group=>{group.traverse(o=>{if(o.geometry)o.geometry.dispo
 
 export async function createNativeWedgeDetail({T,loader,modules,station,disposeModel,prepareLighting,
   invalidateShadows,announce=()=>{},storage,locks,signal,graphicsAvailable=()=>true,
-  leaseScope={retired:Promise.resolve()},sourceRosterScene=null,now=()=>performance.now()}){
+  leaseScope={retired:Promise.resolve()},sourceRosterScene=null,sourceNominalQA=false,now=()=>performance.now()}){
   const interrupted=()=>{if(signal?.aborted||!graphicsAvailable())throw Error('Native 08-02 source load canceled.');};
   interrupted();
   const api=modules??await loadNativeWedgeModules();
@@ -41,7 +44,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     const size=neutral.getSize(new T.Vector3());
     if(!NATIVE_WEDGE_METRIC.every((value,i)=>closeEnough(size.toArray()[i],value)))
       throw Error('The recovered 4523D is not its metric donor envelope.');
-    const center=neutral.getCenter(new T.Vector3()),base=group.position.clone();
+    const center=neutral.getCenter(new T.Vector3()),base=group.position.clone(),sourceRotation=sourceNominalQA?group.quaternion.clone():null,sourceScale=sourceNominalQA?group.scale.clone():null;
     const anchor=new T.Group();
     anchor.name='08-02 · K&S 4523D · native metric geometry';
     anchor.userData={stationId:NATIVE_WEDGE_ID,stationKey:'palace.bench.v1.08-02',nativeWedge:true,modelSha256:api.asset.MODEL_SHA256};
@@ -595,6 +598,28 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(disposed||scene!==sourceRosterScene||currentAnchor!==anchor||currentGroup!==group||sourceOwn(result,'anchor')!==anchor||sourceOwn(result,'group')!==group||
          !sourceSceneRoot(scene,anchor)||sourceChildren(anchor)?.length!==1||!sourceDirectChild(anchor,group)||sourceOwnVisible(group)===null)return null;
       return Object.freeze({object:anchor,source:'native-working-detail-08-02',visible:sourceOwnVisible(anchor),group,sourceOwnershipOnly:true});
-    });return result;
+    });
+    // QA nominal anchor source only. No poseWitness, placementAvailable,
+    // renderer, lease query, reducer, input, or scene/cache update.
+    if(sourceRosterScene&&sourceNominalQA)nativeNominalAnchorOwners.set(result,scene=>{
+      if(disposed||scene!==sourceRosterScene||owner===null||!session||installedFrameLost||claim?.mode!=='coupon'||
+         claim?.placement?.placementMode!=='installed-owner'||!isNativeWedgeMount(claim.placement)||!finiteRow(claim.placement.row)||
+         !sourceSceneRoot(scene,anchor)||sourceChildren(anchor)?.length!==1||!sourceDirectChild(anchor,group)||
+         sourceOwnVisible(anchor)!==true||sourceOwnVisible(group)!==true||sourceOwn(result,'anchor')!==anchor||sourceOwn(result,'group')!==group)return null;
+      const dense=(value,n)=>{
+        if(!Array.isArray(value)||sourceOwn(value,'length')!==n||Reflect.ownKeys(value).length!==n+1)return null;
+        const copy=[];for(let i=0;i<n;i++){const v=sourceOwn(value,String(i));if(!Number.isFinite(v))return null;copy.push(v);}return copy;
+      };
+      const data=sourceOwn(installed,'userData'),bounds=dense(sourceOwn(data,'equipmentLocalBounds'),6),basis=dense(sourceOwn(data,'equipmentBasis'),16);
+      if(!bounds||!basis||!closeEnough(bounds[3]-bounds[0],NATIVE_WEDGE_METRIC[0])||
+         !closeEnough(bounds[4]-bounds[1],NATIVE_WEDGE_METRIC[1])||!closeEnough(bounds[5]-bounds[2],NATIVE_WEDGE_METRIC[2]))return null;
+      const localCenter=new T.Vector3((bounds[0]+bounds[3])/2,bounds[1],(bounds[2]+bounds[5])/2);
+      const offset=new T.Vector3((bounds[0]+bounds[3])/2,(bounds[1]+bounds[4])/2,(bounds[2]+bounds[5])/2).sub(center);offset.y=bounds[1]-neutral.min.y;
+      const expectedGroup=new T.Matrix4().compose(base.clone().add(offset),sourceRotation,sourceScale);
+      return Object.freeze({anchor,group,installed,claimIdentity:claim,placement:claim.placement,
+        sourceSha:api.asset.MODEL_SHA256,basis:Object.freeze(basis.slice()),localCenter:Object.freeze(localCenter.toArray()),
+        expectedGroup:Object.freeze(expectedGroup.toArray()),inputAuthority:false,operationQualified:false});
+    });
+    return result;
   }catch(error){rig?.dispose();group.removeFromParent();disposeModel(group);throw error;}
 }

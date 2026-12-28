@@ -3,10 +3,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalaceFinishes} from './palace-finishes.js';
 import {cabinetBevel, instrumentFinish, usesCabinetBevel} from './instrument-finishes.js';
 import {instrumentDefinition,stationIds} from './instrument-definitions.js';
-import {observeNativeWedgeAnchorSource} from './native-wedge-host.js';
+import {observeNativeWedgeAnchorSource,observeNativeWedgeNominalAnchor} from './native-wedge-host.js';
 import {sourceOwn} from './scene-source-membership.js';
 
-const workingRootOwners=new WeakMap();
+const workingRootOwners=new WeakMap(),workingNominalAnchorOwners=new WeakMap();
+export function observeWorkingDetailNominalAnchor(owner,scene){
+ try{return workingNominalAnchorOwners.get(owner)?.(scene)??null;}catch{return null;}
+}
 export function observeWorkingDetailRootRoster(owner,scene){const observe=workingRootOwners.get(owner);return observe?observe(scene):null;}
 
 
@@ -179,8 +182,9 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
 }
 
 export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
-  base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null}) {
+  base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null,sourceNominalQA=false}) {
   const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}])),nativeRootRecords=new Map();
+  let nominalAnchorEverCreated=false;
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
   // Scene-local editor retirement survives native/comparator mesh eviction.
   const wedgeLeaseScope={retired:Promise.resolve()};
@@ -264,7 +268,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
         const handle=native;native=null;
         handle.clearLive=()=>release(entry.id);
         entry.cost={draws:handle.draws,triangles:handle.triangles};
-        entry.handle=handle;nativeRootRecords.set(entry,Object.freeze({handle,anchor:sourceOwn(handle,'anchor'),group:sourceOwn(handle,'group')}));scene.add(handle.anchor);
+        entry.handle=handle;nativeRootRecords.set(entry,Object.freeze({handle,anchor:sourceOwn(handle,'anchor'),group:sourceOwn(handle,'group')}));if(sourceNominalQA)nominalAnchorEverCreated=true;scene.add(handle.anchor);
         show(entry,enabled&&entry.wanted);
         return;
       }
@@ -451,5 +455,16 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
       const source=observeNativeWedgeAnchorSource(q.handle,scene,q.anchor,q.group);if(!source)return null;roots.push(source);
     }
     return Object.freeze(roots);
+  });
+  if(sourceNominalQA)workingNominalAnchorOwners.set(result,currentScene=>{
+    if(stopped||currentScene!==scene)return null;
+    const entry=entries.get('08-02'),q=nativeRootRecords.get(entry);
+    // A known current loaded root lacking a current installed claim is
+    // not pre-anchor, and cannot fall back to the nominal plan.
+    if(!entry||entry.legacy08)return Object.freeze({status:'unknown'});
+    if(!q&&!entry.handle)return Object.freeze({status:nominalAnchorEverCreated?'unknown':'pre-anchor'});
+    if(!q||entry.handle!==q.handle)return Object.freeze({status:'unknown'});
+    const source=observeNativeWedgeNominalAnchor(q.handle,scene);
+    return source?Object.freeze({status:'current',source}):Object.freeze({status:'unknown'});
   });return result;
 }

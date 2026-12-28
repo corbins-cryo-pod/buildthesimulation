@@ -291,8 +291,11 @@ export default function initPalaceVR(root) {
   const submittedFrameTableQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'&&firstParams.getAll('submittedFrameTableQA').length===1&&firstParams.get('submittedFrameTableQA')==='1';
   const submittedFrameRootRosterQA=submittedFrameTableQA&&firstParams.getAll('submittedFrameRootRosterQA').length===1&&firstParams.get('submittedFrameRootRosterQA')==='1';
   const submittedFrameGltfRosterQA=submittedFrameRootRosterQA&&firstParams.getAll('submittedFrameGltfRosterQA').length===1&&firstParams.get('submittedFrameGltfRosterQA')==='1';
+  const submittedFrameMachine08QA=submittedFrameGltfRosterQA&&[['submittedFrameMachine08QA','1'],['submittedFrameIwerQA','1'],
+    ['route','bond'],['stop','4'],['graphics','fast'],['wedgePlacement','installed'],['wedgeQA','1'],['wedgeXRQA','1']]
+    .every(([k,v])=>firstParams.getAll(k).length===1&&firstParams.get(k)===v);
   const submittedFrameQA=firstParams.getAll('submittedFrameQA').length===1&&firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas,
-    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,gltfRosterQA:submittedFrameGltfRosterQA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
+    tableQA:submittedFrameTableQA,rootRosterQA:submittedFrameRootRosterQA,gltfRosterQA:submittedFrameGltfRosterQA,machine08QA:submittedFrameMachine08QA,iwerQA:firstParams.getAll('submittedFrameIwerQA').length===1&&firstParams.get('submittedFrameIwerQA')==='1'?{IWER:globalThis.IWER,device:globalThis.questEmu,system:navigator.xr}:null}):null;
 
   if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('lighting',lamps);
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
@@ -1008,6 +1011,7 @@ export default function initPalaceVR(root) {
     return hand;
   });
   const equipmentTargets = createEquipmentTargets({
+    ...(submittedFrameMachine08QA?{sourceNominalQA:true}:{}),
     occluded: (origin, direction, distance, id) => nav?.blocksGrab(origin, direction, distance, id) ?? false,
     onStationTransform(id, bounds, delta, phase) {
       nav?.setStationPose(id, bounds, delta, phase);
@@ -1020,6 +1024,7 @@ export default function initPalaceVR(root) {
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
+  if(submittedFrameMachine08QA)submittedFrameQA.bindMachine08Source('targets',equipmentTargets);
   const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,nativeWedge:true,
     blocksInstrument:(ray,id)=>targets.blocksInstrument(ray,id),
     visitStation:visit=>{
@@ -1844,9 +1849,10 @@ export default function initPalaceVR(root) {
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
 
-  const gltfSourceLoader=submittedFrameGltfRosterQA?createObservedPalaceSourceLoader(scene):null;
+  const gltfSourceLoader=submittedFrameGltfRosterQA?(submittedFrameMachine08QA?createObservedPalaceSourceLoader(scene,{machine08QAOwner:submittedFrameQA,lightingOwner:lamps}):createObservedPalaceSourceLoader(scene)):null;
   const loader=gltfSourceLoader?gltfSourceLoader.loader:new GLTFLoader();if(!gltfSourceLoader)loader.setMeshoptDecoder(MeshoptDecoder);
   if(gltfSourceLoader)submittedFrameQA.bindRootRosterSource('gltf',gltfSourceLoader);
+  if(submittedFrameMachine08QA)submittedFrameQA.bindMachine08Source('gltf',gltfSourceLoader);
   const loaded=new Set();
   const modelFiles = {
     palace: 'palace-detail.glb?v=atrium1',
@@ -1971,11 +1977,12 @@ export default function initPalaceVR(root) {
       targets.register(gltf.scene);
       benchReflections = createBenchReflections(furniture.group, originalMachines);
       benchReflections.setEnabled(!!cinematic && !renderer.xr.isPresenting && !construction?.active);
-      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,
+      workingDetail=createWorkingDetail({scene,targets:equipmentTargets,loader,disposeModel,prepareLighting:lamps.prepare,...(submittedFrameMachine08QA?{sourceNominalQA:true}:{}),
         nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T:THREE,storage:patchStorage,locks:navigator.locks,announce,
-          graphicsAvailable:palaceGraphicsAvailable,...(submittedFrameRootRosterQA?{sourceRosterScene:scene}:{})}),
+          graphicsAvailable:palaceGraphicsAvailable,...(submittedFrameRootRosterQA?{sourceRosterScene:scene}:{}),...(submittedFrameMachine08QA?{sourceNominalQA:true}:{})}),
         signal:abort.signal,invalidateShadows:daylight.invalidateShadows});
       if(submittedFrameRootRosterQA)submittedFrameQA.bindRootRosterSource('detail',workingDetail);
+      if(submittedFrameMachine08QA)submittedFrameQA.bindMachine08Source('detail',workingDetail);
       equipmentLOD = createEquipmentLOD({
         overview: gltf.scene, base, loader, signal: abort.signal, disposeModel, targets, placedStations:revisedStationRows,
         prepareModel: group => {
@@ -2014,6 +2021,7 @@ export default function initPalaceVR(root) {
         const benches = createApprovedPalaceLayout(roomFootprints,layout,[...controlViewpoints,cupView,handlingView],approvedLayout);
         revisedStationRows=benches.revisedFootprints.stations;
         installedPlan=benches;installedWalls=layout.walls;
+        if(submittedFrameMachine08QA)submittedFrameQA.bindMachine08Source('plan',benches.revisedFootprints.stations['08-02']);
         const workstationView={id:'microfab-workstation',label:'Microfabrication · private workstation',x:-4.37,z:-4.37,y:0,yaw:-3*Math.PI/4,pitch:-.25};
         const revisedLayout={...layout,landmarks:[...layout.landmarks.map(p=>revisedControls.find(c=>c.id===p.id)??p),workstationView]};
         roomLayout=revisedLayout;

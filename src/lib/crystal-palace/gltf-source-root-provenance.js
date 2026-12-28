@@ -2,6 +2,9 @@
 // No live Palace wiring, generic registration, subtree/geometry coverage,
 // input authority, renderer/GPU or scene/cache mutation.
 import {Group,Scene} from 'three';
+import * as T from 'three';
+import {observeOriginalOverviewBinding,observeOriginalOverviewStatus} from './equipment-targets.js';
+import {captureOriginalNominalStockMesh,inspectNominalStockLocalTransform} from './original-08-01-nominal-source.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {sourceChildren,sourceOwn,sourceSceneRoot,sourceOwnVisible} from './scene-source-membership.js';
@@ -23,6 +26,79 @@ function privateBytes(bytes,size){
  }catch{return null;}
 }
 const owners=new WeakMap(),loaderOwners=new WeakMap();
+// Only the one original pinned cell/station/mesh association audited here.
+// Other overview equipment and replacement/high-detail/covered versions
+// remain unknown. This is not a full-root or rendered visibility proof.
+function capture08_01(decoded,scene,{frameOwner=null,lightingOwner=null}={}){
+ try{
+  const {root,parser,rows}=decoded,associations=parser.associations;
+  const cell=rows.find(r=>r.nodeIndex===787)?.node;if(!cell)return null;
+  const child=(parent,id)=>sourceChildren(parent)?.find(n=>sourceOwn(associations.get(n),'nodes')===id);
+  const station=child(cell,776),assembly=child(station,783),mesh=child(assembly,769);
+  if(!station||!assembly||!mesh||sourceOwn(associations.get(mesh),'meshes')!==235||
+     sourceChildren(station)?.length!==1||sourceChildren(assembly)?.length!==1||sourceChildren(mesh)?.length!==0)return null;
+  const nodes=[scene,root,cell,station,assembly,mesh],classes=[T.Scene,T.Group,T.Object3D,T.Object3D,T.Object3D,T.Mesh];
+  const exactClasses=()=>nodes.every((n,i)=>Object.getPrototypeOf(n)===classes[i].prototype&&
+    (i===5||!['isMesh','isInstancedMesh','isSkinnedMesh','isBatchedMesh','geometry','instanceMatrix','skeleton'].some(k=>Object.hasOwn(n,k))));
+  if(!exactClasses())return null;
+  const original=nodes.map((n,i)=>inspectNominalStockLocalTransform(T,n,i===0?frameOwner:null));
+  if(original.some(r=>!r))return null;
+  const sourceMesh=captureOriginalNominalStockMesh(T,mesh,scene,lightingOwner),initial=sourceMesh?.initial;if(!initial||initial.positions!==635||initial.indexReferences!==2622||initial.triangles!==874)return null;
+  const children=[cell,station,assembly,mesh].map(sourceChildren),assoc=[cell,station,assembly,mesh].map(n=>associations.get(n));
+  if(children.some(r=>!r)||assoc.some(a=>!a))return null;
+  const stationWorld=new T.Matrix4();
+  for(const r of original.slice(0,4))stationWorld.multiply(new T.Matrix4().fromArray(r.matrix));
+  const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i])||v===b[i]);
+  const currentPath=()=>parser.associations===associations&&sourceSceneRoot(scene,root)&&exactClasses()&&
+       [cell,station,assembly,mesh].every((n,i)=>associations.get(n)===assoc[i]&&sourceOwn(assoc[i],'nodes')===[787,776,783,769][i]&&same(sourceChildren(n),children[i]))&&sourceOwn(assoc[3],'meshes')===235;
+  const observe=(targets,origin,endpoint,layerMask)=>{
+   try{
+    if(!Array.isArray(origin)||!Array.isArray(endpoint)||Reflect.ownKeys(origin).length!==4||Reflect.ownKeys(endpoint).length!==4||
+      ![0,1,2].every(i=>Number.isFinite(sourceOwn(origin,String(i)))&&Number.isFinite(sourceOwn(endpoint,String(i))))||
+      !Number.isInteger(layerMask)||layerMask< -2147483648||layerMask>4294967295||(layerMask|0)===0)return null;
+    const a=new T.Vector3(sourceOwn(origin,'0'),sourceOwn(origin,'1'),sourceOwn(origin,'2')),
+      b=new T.Vector3(sourceOwn(endpoint,'0'),sourceOwn(endpoint,'1'),sourceOwn(endpoint,'2')),len=a.distanceTo(b);
+    if(len<=1e-9||len>.054+1e-9)return null;
+    const rep=observeOriginalOverviewBinding(targets,root,station,mesh,'08-01');
+    if(!rep||!same(rep.originalWorld,stationWorld.elements))return null;
+    if(parser.associations!==associations||!sourceSceneRoot(scene,root)||
+       ![cell,station,assembly,mesh].every((n,i)=>associations.get(n)===assoc[i]&&sourceOwn(assoc[i],'nodes')===[787,776,783,769][i]&&
+          same(sourceChildren(n),children[i]))||sourceOwn(assoc[3],'meshes')!==235)return null;
+    if(!exactClasses())return null;
+    const current=nodes.map((n,i)=>inspectNominalStockLocalTransform(T,n,i===0?frameOwner:null));
+    if(current.some(r=>!r||!r.visible)||!(current[5].layerMask&layerMask)||
+      current.some((r,i)=>r.layerMask!==original[i].layerMask||!same(r.matrix,i===3?rep.expectedLocal:original[i].matrix)))return null;
+    const q=sourceMesh.observe();if(!q)return null;
+    const world=new T.Matrix4();for(const r of current)world.multiply(new T.Matrix4().fromArray(r.matrix));
+    // Guarded affine current world transform of the complete original
+    // indexed bound; no cached matrixWorld nor boundingBox read/update.
+    const box=new T.Box3(new T.Vector3(...q.localBox.slice(0,3)),new T.Vector3(...q.localBox.slice(3))).applyMatrix4(world).expandByScalar(1e-7);
+    const corridor=new T.Box3().setFromPoints([a,b]).expandByScalar(1e-7);
+    const far=!box.intersectsBox(corridor);
+    return Object.freeze({kind:'original-08-01-nominal-source-bound',station:'08-01',nodeIndex:776,meshNodeIndex:769,meshIndex:235,
+       positions:q.positions,indexReferences:q.indexReferences,triangles:q.triangles,assetSha256:pinned.machines.sha,
+       worldMatrix:Object.freeze(world.toArray()),worldBox:Object.freeze([...box.min.toArray(),...box.max.toArray()]),
+       object:mesh,far,nominalSourceOnly:true,materialHook:q.materialHook,fragmentProbe:q.fragmentProbe,renderedVisibilityVerified:false,actualUploadVerified:false,completeScene:false,inputAuthority:false,operationQualified:false});
+   }catch{return null;}
+  };
+  function describe(targets){
+   try{
+    if(!currentPath())return null;
+    const status=observeOriginalOverviewStatus(targets,root,station,mesh);
+    const current=nodes.map((n,i)=>inspectNominalStockLocalTransform(T,n,i===0?frameOwner:null));
+    if(!status||current.some(r=>!r))return null;
+    const source=sourceMesh.observe();
+    return Object.freeze({root,cell,station,mesh,sourceIndices:Object.freeze([787,776,783,769,235]),assetSha256:pinned.machines.sha,
+      covered:status.covered,representations:status.representations,held:status.held,articulated:status.articulated,
+      visibleFlags:Object.freeze(current.map(r=>r.visible)),layerMasks:Object.freeze(current.map(r=>r.layerMask)),
+      materialHook:source?.materialHook??null,fragmentProbe:source?.fragmentProbe??null});
+   }catch{return null;}
+  }
+  return Object.freeze({observe,describe});
+ }catch{return null;}
+}
+
+
 const hex=buffer=>Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,'0')).join('');
 const scope={kind:'pinned-gltf-source-root-identity',scope:'source-provenance-only',sourceTransformVerified:false,subtreeCoverage:false,geometryVerified:false,renderedVisibilityVerified:false,actualUploadVerified:false,completeScene:false,inputAuthority:false,operationQualified:false};
 function approvedURL(id,value){
@@ -50,7 +126,7 @@ function parserRoots(gltf,p){
 // A new actual stock parser is created here; callers may supply bytes,
 // an explicit supported source URL and intended scene only, never a
 // parser, root, registration, association, or verifier.
-export async function parsePinnedPalaceSourceRoot(id,urlValue,bytes,scene){
+export async function parsePinnedPalaceSourceRoot(id,urlValue,bytes,scene,{lightingOwner=null}={}){
  if(typeof id!=='string'||!Object.hasOwn(pinned,id)||Object.getPrototypeOf(scene??{})!==Scene.prototype||sourceOwn(scene,'parent')!==null||
    Object.getPrototypeOf(bytes??{})!==ArrayBuffer.prototype)return null;
  const p=pinned[id],url=approvedURL(id,urlValue);
@@ -63,10 +139,11 @@ export async function parsePinnedPalaceSourceRoot(id,urlValue,bytes,scene){
  const gltf=await parseAsync.call(loader,copy,new URL('.',url).href);
  if(!stock()||loader.parseAsync!==parseAsync||loader.parse!==parse||loader.meshoptDecoder!==MeshoptDecoder)return null;
  const decoded=parserRoots(gltf,p);if(!decoded)throw Error('Exact pinned GLTF scene-source parser association unavailable.');
- return rootHandle(id,url,p,decoded,scene);
+ return rootHandle(id,url,p,decoded,scene,{lightingOwner});
 }
-function rootHandle(id,url,p,decoded,scene){
+function rootHandle(id,url,p,decoded,scene,machine08Source=null){
  const {root,parser,rows}=decoded,associations=parser.associations;
+ const observe08=id==='machines'&&machine08Source!==null?capture08_01(decoded,scene,machine08Source):null;
  let attached=false,retired=false;
  const observeCurrent=()=>{
   if(retired)return null;
@@ -83,7 +160,7 @@ function rootHandle(id,url,p,decoded,scene){
     directSourceChildren:Object.freeze(rows.map(r=>Object.freeze({object:r.node,nodeIndex:r.nodeIndex,visible:sourceOwnVisible(r.node)}))),rootOwnershipOnly:true});
  };
  const result=Object.freeze({root,retire(){retired=true;}});
- owners.set(result,Object.freeze({scene,observeCurrent}));return result;
+ owners.set(result,Object.freeze({scene,observeCurrent,observe08}));return result;
 }
 export function observePinnedPalaceSourceRoot(owner,scene){
  try{const q=owners.get(owner);return q?.scene===scene?q.observeCurrent():null;}catch{return null;}
@@ -92,7 +169,11 @@ export function observePinnedPalaceSourceRoot(owner,scene){
 // QA-only source producer of the existing shared Palace loader. The same
 // actual loader also remains available for ordinary nested machine loads.
 // Root provenance accepts no caller-supplied root or parser registration.
-export function createObservedPalaceSourceLoader(scene){
+export function createObservedPalaceSourceLoader(scene,{machine08QAOwner=null,lightingOwner=null}={}){
+ // Optional dormant source prerequisite only. Without both actual owners
+ // the existing observed root loader has no machine-bound capture path.
+ const machine08Source=machine08QAOwner!==null&&lightingOwner!==null?
+  Object.freeze({frameOwner:machine08QAOwner,lightingOwner}):null;
  if(Object.getPrototypeOf(scene??{})!==Scene.prototype||sourceOwn(scene,'parent')!==null||!stock())throw Error('Current Palace QA source loader unavailable.');
  const loader=new GLTFLoader();setMeshoptDecoder.call(loader,MeshoptDecoder);
  const current=()=>stock()&&loader.parseAsync===parseAsync&&loader.parse===parse&&loader.meshoptDecoder===MeshoptDecoder;
@@ -110,7 +191,7 @@ export function createObservedPalaceSourceLoader(scene){
   let handle=null;
   if(reason===null&&!retired&&current()){
    try{const decoded=parserRoots(gltf,p);
-    if(decoded)handle=rootHandle(id,approved,p,decoded,scene);else reason='source-parser-association-unavailable';
+    if(decoded)handle=rootHandle(id,approved,p,decoded,scene,machine08Source);else reason='source-parser-association-unavailable';
    }catch{reason='source-parser-association-unavailable';}
   }else if(reason===null)reason='source-loader-changed-after-parse';
   const old=records.get(id);if(old?.handle)old.handle.retire();
@@ -135,8 +216,27 @@ export function createObservedPalaceSourceLoader(scene){
   }));
  }
  const result=Object.freeze({loader,parseModel,observeAttached,retire(){retired=true;for(const q of records.values())q.handle?.retire();}});
- loaderOwners.set(result,{scene,observe});return result;
+ loaderOwners.set(result,{scene,observe,observe08(targets,origin,endpoint,layerMask){
+  if(retired||!current()||machine08Source===null)return null;
+  const q=records.get('machines');
+  return q?.attached&&q.handle?observePinnedOriginal08_01Bound(q.handle,scene,targets,origin,endpoint,layerMask):null;
+ },describe08(targets){
+  if(retired||!current()||machine08Source===null)return null;
+  const q=records.get('machines'),h=q?.attached&&q.handle?owners.get(q.handle):null;
+  return h?.observeCurrent()?h.observe08?.describe(targets)??null:null;
+ }});return result;
 }
 export function observePalaceGltfProducer(owner,scene){
  try{const q=loaderOwners.get(owner);return q?.scene===scene?q.observe():null;}catch{return null;}
+}
+
+export function observePinnedOriginal08_01Bound(owner,scene,targets,origin,endpoint,layerMask=1){
+ try{const q=owners.get(owner);return q?.scene===scene&&q.observeCurrent()?q.observe08?.observe(targets,origin,endpoint,layerMask)??null:null;}catch{return null;}
+}
+export function observePalaceGltfOriginal08_01Bound(owner,scene,targets,origin,endpoint,layerMask=1){
+ try{const q=loaderOwners.get(owner);return q?.scene===scene?q.observe08(targets,origin,endpoint,layerMask):null;}catch{return null;}
+}
+
+export function describePalaceGltfOriginal08_01(owner,scene,targets){
+ try{const q=loaderOwners.get(owner);return q?.scene===scene?q.describe08(targets):null;}catch{return null;}
 }

@@ -354,7 +354,7 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   let time=0,feet=roomNav.spawn??{x:0,y:0,z:0,yaw:0},note='',xr=false,eyeHeight=1.64;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
   const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,...(observe?.roster?{sourceRosterScene:scene}:{}),modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
+    ...(observe?.machine08?{sourceNominalQA:true}:{}),nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,...(observe?.roster?{sourceRosterScene:scene}:{}),...(observe?.machine08?{sourceNominalQA:true}:{}),modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
@@ -2340,4 +2340,58 @@ test('actual recovered route source private anchor, CultureRoom card and items, 
  const originalParent=pkg.parent,itemOrder=originalParent.children.indexOf(pkg.object);layer.add(pkg.object);assert.equal(read().reason,'culture-source-unavailable');originalParent.add(pkg.object);originalParent.children.splice(originalParent.children.indexOf(pkg.object),1);originalParent.children.splice(itemOrder,0,pkg.object);assert.equal(read().knownRoots.length,4);
  const fake=new T.Group();fake.name=h.anchor.name;scene.add(fake);assert.deepEqual(read().unknownRoots,[proxy,frame,fake]);scene.remove(fake);
  assert.equal(h.owner,owner);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+});
+
+test('actual original 08-01 nominal callback diagnostic keeps pre-anchor plan, actual recovered native anchor, covered and changed source distinct',async t=>{
+ const {createMachine08FrameDiagnostic}=await import('../src/lib/crystal-palace/palace-machine08-frame-diagnostic.js');
+ const {createObservedPalaceSourceLoader,describePalaceGltfOriginal08_01}=await import('../src/lib/crystal-palace/gltf-source-root-provenance.js');
+ const {createEquipmentTargets}=await import('../src/lib/crystal-palace/equipment-targets.js');
+ const {createPalaceSubmittedFrameQA}=await import('../src/lib/crystal-palace/palace-submitted-frame-qa.js');
+ const {createPalaceLamps}=await import('../src/lib/crystal-palace/palace-lamps.js');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ const {room,detail,scene,camera,storage,ready,frame}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{roster:true,machine08:true});
+ // Recovered real native donor/route plus exact source registration and
+ // original machines decoder. Only wrapper protocol/camera frame contract
+ // is synthetic. The route fixture installed station uses original raw
+ // source extras and actual approved layout transform.
+ const rig=new T.Group();scene.add(rig);rig.add(camera);
+ let renders=0;const gl={isContextLost:()=>false},canvas=new EventTarget(),qa=createPalaceSubmittedFrameQA({T,root:{dataset:{}},renderer:{getContext:()=>gl,render(){renders++;throw Error('no render');}},scene,rig,camera,canvas});
+ const lamps=createPalaceLamps(scene);t.after(()=>{qa.dispose();lamps.dispose();});
+ const loader=createObservedPalaceSourceLoader(scene,{machine08QAOwner:qa,lightingOwner:lamps});
+ const data=await readFile(new URL('../public/models/crystal-palace-vr/machines-grab.glb',import.meta.url));
+ const gltf=await loader.parseModel('machines','https://buildthesimulation.com/models/crystal-palace-vr/machines-grab.glb?v=atrium1',data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+ lamps.prepare(gltf.scene);scene.add(gltf.scene);assert.ok(loader.observeAttached('machines'));
+ const targets=createEquipmentTargets({sourceNominalQA:true});targets.setDefaultPoses(plan.defaultPoses);targets.register(gltf.scene);
+ const ids=new WeakMap();let id=0;const identify=o=>{if(!ids.has(o))ids.set(o,++id);return ids.get(o);};
+ const diagnostic=createMachine08FrameDiagnostic(T,scene,identify);
+ for(const [kind,owner] of [['frame',qa],['targets',targets],['gltf',loader],['detail',detail],['plan',plan.revisedFootprints.stations['08-02']]])assert.ok(diagnostic.bind(kind,owner),kind);
+ function sample(cam=camera,{between=()=>{},complete=true,layers=[cam.layers.mask]}={}){
+  const token={};assert.ok(diagnostic.begin(token));assert.ok(diagnostic.sample(token,'before',cam));between();
+  assert.ok(diagnostic.sample(token,'after',cam));assert.ok(diagnostic.sample(token,'return',cam));
+  return diagnostic.finish(token,complete,{ok:true,epoch:1,renderFrame:7,views:layers.map(layers=>({layers}))});
+ }
+ const before=sample();assert.equal(before.diagnosticCaptured,true);assert.equal(before.nominalOverviewBoundVerified,false);assert.equal(before.far,null);
+ assert.equal(before.stages[0].observation.corridor.kind,'nominal-plan-pre-anchor');assert.equal(before.stages[0].observation.bound.nominalPlanSeparated,true);
+ room.start('bond',3);await ready();const h=detail.get('08-02'),raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+ const allCache=()=>{const a=[];scene.traverse(n=>a.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate]));return a;};
+ const cache=allCache(),current=sample();
+ console.log('Actual recovered native anchor nominal diagnostic fixture',JSON.stringify(current.stages[0].observation.corridor),current.reason);
+ assert.equal(current.diagnosticCaptured,true);assert.equal(current.nominalOverviewBoundVerified,true);assert.equal(current.far,true);
+ const observed=current.stages[0].observation;assert.equal(observed.corridor.kind,'current-anchor-nominal-segment');
+ assert.equal(observed.corridor.anchor,identify(h.anchor));assert.equal(observed.corridor.sourceSurfaceContact,false);assert.equal(observed.bound.indexReferences,2622);
+ assert.deepEqual(allCache(),cache);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+ const source=describePalaceGltfOriginal08_01(loader,scene,targets);assert.equal(source.covered,false);
+ targets.coverInstrument('08-01',true);const covered=sample();assert.equal(covered.diagnosticCaptured,true);assert.equal(covered.nominalOverviewBoundVerified,false);assert.equal(covered.far,null);assert.equal(covered.reason,'original-overview-covered');
+ targets.coverInstrument('08-01',false);assert.equal(sample().far,true);
+ const offset=frame.matrix.elements[12];frame.matrix.elements[12]+=.05;
+ const drift=sample();assert.equal(drift.diagnosticCaptured,true);assert.equal(drift.nominalOverviewBoundVerified,false);assert.equal(drift.stages[0].observation.corridor.kind,'unknown');frame.matrix.elements[12]=offset;
+ const pos=h.group.position.x;h.group.position.x+=.01;assert.equal(sample().stages[0].observation.corridor.kind,'unknown');h.group.position.x=pos;
+ assert.equal(sample(camera,{complete:false}).diagnosticCaptured,false);
+ assert.equal(sample(camera,{layers:[2]}).diagnosticCaptured,false);
+ const changed=sample(camera,{between:()=>targets.coverInstrument('08-01',true)});assert.equal(changed.diagnosticCaptured,false);targets.coverInstrument('08-01',false);
+ const eyes=[new T.PerspectiveCamera(),new T.PerspectiveCamera()];eyes[0].layers.mask=3;eyes[1].layers.mask=5;
+ const stereo=sample(new T.ArrayCamera(eyes),{layers:[3,5]});assert.equal(stereo.diagnosticCaptured,true);assert.equal(stereo.far,true);
+ assert.equal(renders,0);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+ room.end();const retired=sample();assert.equal(retired.stages[0].observation.corridor.kind,'unknown');assert.equal(retired.far,null);
+ detail.dispose();assert.equal(sample().stages[0].observation.corridor.kind,'unknown');
 });

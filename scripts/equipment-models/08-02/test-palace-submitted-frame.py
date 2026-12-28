@@ -674,6 +674,7 @@ def roster_diagnostic_pure():
     for s in goodpalace['qa']['rosterFrames'][0]['diagnostic']['stages']:s['observation']['gltfSources'][0]['children'][-1]['nodeIndex']=41
     assert roster_frames_evidence(goodpalace,True) is None
     print('Pure roster diagnostic source/identity/unknown/non-authority predicates passed; no browser claim.')
+    return gltf
 
 def table_diagnostic_pure():
     # Hypothetical Python shape only. Real table/source positive and explicit
@@ -703,6 +704,160 @@ def table_diagnostic_pure():
     bad=deepcopy(q);bad['qa']['tableFrames'][0]['diagnostic']['stages'][1]['visibleMeshes'].pop();assert table_frames_evidence(bad) is None
     print('Pure table CPU diagnostic shape/identity/pending/non-authority predicates passed; no actual browser claim.')
 
+
+MACHINE08_SCOPE='original-08-01-nominal-callback-diagnostic-only'
+MACHINE08_LIMITS=('completeScene','renderedVisibilityVerified','actualUploadVerified','inputAuthority','operationQualified')
+MACHINE08_ROW=[9.26,2.0217,.34,.35,-0.11920999999999982,1.4300000000000002,.9]
+MACHINE08_SHA='4edbc4e8d0f84a6d4dbf6ddb51569d303de2164e95550609f615d300fc0d6a90'
+NATIVE08_SHA='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
+MACHINE08_HOOK='exact-stock-lamp-hook-chain'
+def machine08_points(m,c):
+    return [[m[12+i]+(c[0]-.265)*m[i]+(c[1]+.157)*m[4+i]+(c[2]+.038+d)*m[8+i] for i in range(3)] for d in (.04,0)]
+def machine08_world_box(m):
+    # Independent exact raw indexed local UINT16 envelope from the pinned
+    # actual mesh235 (all 2622 index references) and source matrix.
+    pts=[[m[12+i]+x*m[i]+y*m[4+i]+z*m[8+i] for i in range(3)] for x in (2220,4409) for y in (3262,4601) for z in (3547,5882)]
+    return [min(p[i] for p in pts)-1e-7 for i in range(3)]+[max(p[i] for p in pts)+1e-7 for i in range(3)]
+def machine08_far(box,points):
+    return any(box[i+3]<min(p[i] for p in points)-1e-7 or box[i]>max(p[i] for p in points)+1e-7 for i in range(3))
+def machine08_sample_ok(q,roster,views,scene):
+    if not isinstance(q,dict) or set(q)!={'available','source','corridor','cameraMasks','bound','refusal'} or q['available'] is not True:return False
+    masks=q['cameraMasks']
+    if not isinstance(masks,list) or not 1<=len(masks)<=2 or any(type(x) is not int or x==0 or not -(2**31)<=x<2**31 for x in masks) or not PRIOR['exact'](masks,[v['layers'] for v in views]):return False
+    src=q['source'];roots=roster['roots'];root_ids={x['identity'] for x in roots};machine=roster['gltfSources'][1]
+    # The previously strict roster matcher proves these identity roles.
+    # New nested source roles must not alias ANY independently described
+    # root/owner/known child/item/parent; only the separately matched
+    # machine root/cell and native anchor/group may share their actual IDs.
+    known_ids=root_ids|{scene}|{o['owner'] for o in roster.get('owners',[]) if o['owner'] is not None}
+    for gltf_source in roster['gltfSources']:
+        known_ids.update(c['identity'] for c in gltf_source.get('children') or [])
+    for r in roots:
+        k=r.get('known')
+        if not k:continue
+        if k.get('group') is not None:known_ids.add(k['group'])
+        w=k.get('workbench')
+        if w:
+            known_ids.update(w[v] for v in ('layer','card','strip'))
+            known_ids.update(i[v] for i in w['items'] for v in ('object','mesh','parent'))
+    if src is not None:
+        keys={'root','cell','station','mesh','assetSha256','sourceIndices','covered','representations','held','articulated','visibleFlags','layerMasks','materialHook','fragmentProbe'}
+        if not isinstance(src,dict) or set(src)!=keys or not all(integer(src[k]) for k in ('root','cell','station','mesh')) or len({src[k] for k in ('root','cell','station','mesh')})!=4:return False
+        if machine['status']!='source-observed' or src['root']!=machine['identity'] or src['root'] not in root_ids or any(src[k] in root_ids|{scene} for k in ('cell','station','mesh')) or src['cell']!=next((c['identity'] for c in machine['children'] if c['nodeIndex']==787),None):return False
+        if src['station'] in known_ids or src['mesh'] in known_ids:return False
+        if src['assetSha256']!=MACHINE08_SHA or not PRIOR['exact'](src['sourceIndices'],[787,776,783,769,235]) or not integer(src['representations']) or any(type(src[k]) is not bool for k in ('covered','held','articulated')):return False
+        if not isinstance(src['visibleFlags'],list) or len(src['visibleFlags'])!=6 or any(type(v) is not bool for v in src['visibleFlags']):return False
+        if not isinstance(src['layerMasks'],list) or len(src['layerMasks'])!=6 or any(type(v) is not int or not -(2**31)<=v<2**31 for v in src['layerMasks']):return False
+        if src['materialHook'] not in (None,MACHINE08_HOOK) or (src['fragmentProbe'] is not None if src['materialHook'] is None else type(src['fragmentProbe']) is not bool):return False
+    c=q['corridor'];b=q['bound'];refusal=q['refusal']
+    if not isinstance(c,dict) or c.get('kind') not in ('unknown','nominal-plan-pre-anchor','current-anchor-nominal-segment'):return False
+    native=next((r for r in roots if r.get('known') and r['known']['source']=='native-working-detail-08-02'),None)
+    current=c['kind']=='current-anchor-nominal-segment'
+    if c['kind']=='unknown':
+        if set(c)!={'kind','reason'} or c['reason'] not in ('original-installed-plan-unavailable','working-detail-source-unavailable','current-native-anchor-unavailable','current-native-source-or-installed-row-changed','current-native-anchor-or-group-frame-unavailable','current-native-installed-frame-mismatch'):return False
+    else:
+        if not PRIOR['exact'](c.get('row'),MACHINE08_ROW) or c.get('currentAnchor') is not current or c.get('sourceSurfaceContact') is not False or not isinstance(c.get('points'),list) or len(c['points'])!=2 or not all(vec(p,3) for p in c['points']):return False
+        if current:
+            if set(c)!={'kind','row','points','anchor','group','installed','claim','sourceSha','anchorWorld','localCenter','currentAnchor','sourceSurfaceContact'} or not native or c['anchor']!=native['identity'] or c['group']!=native['known']['group'] or c['sourceSha']!=NATIVE08_SHA:return False
+            if not all(integer(c[k]) for k in ('anchor','group','installed','claim')) or len({c[k] for k in ('anchor','group','installed','claim')})!=4 or any(c[k] in root_ids|{scene} for k in ('group','installed','claim')):return False
+            if c['installed'] in known_ids or c['claim'] in known_ids or (src is not None and {c[k] for k in ('anchor','group','installed','claim')}&{src[k] for k in ('root','cell','station','mesh')}):return False
+            m=c['anchorWorld'];center=c['localCenter']
+            if not vec(m,16) or not vec(center,3) or not PRIOR['exact'](m[3:16:4],[0,0,0,1]):return False
+            x,z,_,_,yaw,_,base=MACHINE08_ROW;cy,sy=math.cos(yaw),math.sin(yaw)
+            if any(abs(m[i]-v)>1e-5 for i,v in zip((0,1,2,4,5,6,8,9,10),(cy,0,-sy,0,1,0,sy,0,cy))):return False
+            bottom=[m[12+i]+sum(center[j]*m[4*j+i] for j in range(3)) for i in range(3)]
+            if math.dist(bottom,[x,base,z])>=.0001:return False
+        else:
+            if set(c)!={'kind','row','points','currentAnchor','sourceSurfaceContact'} or native is not None:return False
+            x,z,_,_,yaw,_,base=MACHINE08_ROW;cy,sy=math.cos(yaw),math.sin(yaw)
+            m=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,x,base,z,1];center=[0,0,0]
+        if not all(close(p,e) for p,e in zip(c['points'],machine08_points(m,center))) or not abs(math.dist(*c['points'])-.04)<1e-6:return False
+    why=('current-original-overview-unavailable' if src is None else 'original-overview-covered' if src['covered'] else
+      'multiple-or-high-overview-representations' if src['representations']!=1 else 'held-or-articulated-original-unavailable' if src['held'] or src['articulated'] else
+      'original-overview-hidden-or-layer-excluded' if not all(src['visibleFlags']) or any(not (m&src['layerMasks'][5]) for m in masks) else
+      'current-original-lamp-or-geometry-source-unavailable' if src['materialHook']!=MACHINE08_HOOK else 'current-nominal-corridor-unavailable' if c['kind']=='unknown' else None)
+    if why is not None:return b is None and refusal==why
+    if b is None:return refusal=='current-original-nominal-bound-unavailable'
+    if refusal is not None or not isinstance(b,dict) or set(b)!={'positions','indexReferences','triangles','worldMatrix','worldBox','materialHook','fragmentProbe','far','nominalPlanSeparated'}:return False
+    if not PRIOR['exact']([b[k] for k in ('positions','indexReferences','triangles')],[635,2622,874]) or b['materialHook']!=MACHINE08_HOOK or b['fragmentProbe'] is not src['fragmentProbe'] or not vec(b['worldMatrix'],16) or not vec(b['worldBox'],6):return False
+    if not PRIOR['exact'](b['worldMatrix'][3:16:4],[0,0,0,1]) or not close(b['worldBox'],machine08_world_box(b['worldMatrix'])):return False
+    separated=machine08_far(b['worldBox'],c['points'])
+    return (b['far'] is separated and b['nominalPlanSeparated'] is None) if current else (b['far'] is None and b['nominalPlanSeparated'] is separated)
+
+def machine08_frames_evidence(q):
+    if not isinstance(q,dict) or not isinstance(q.get('qa'),dict):return None
+    qa=q['qa'];frames=qa.get('machineFrames');rows=qa.get('rows');rosters=qa.get('rosterFrames');ids=qa.get('identities',{})
+    if not all(isinstance(v,list) for v in (frames,rows,rosters)) or not frames or len(frames)!=len(rows) or len(frames)!=len(rosters) or len(frames)>4:return None
+    if not roster_frames_evidence(q,True):return None
+    summary=[]
+    for f,row,r in zip(frames,rows,rosters):
+        if not isinstance(f,dict) or set(f)!={'phase','time','invocationSerial','renderer','scene','canvas','context','diagnostic','error'} or f['error'] is not None:return None
+        if not all(f[k]==r[k]==row[k] for k in ('phase','time','renderer','scene','canvas','context')) or not all(integer(f[k]) and f[k]==ids.get(k) for k in ('renderer','scene','canvas','context')):return None
+        d=f['diagnostic'];c=row['contract']
+        if not isinstance(d,dict) or set(d)!={'scope',*MACHINE08_LIMITS,'frameContractCompleted','epoch','renderFrame','diagnosticCaptured','nominalOverviewBoundVerified','far','stages','reason'} or d['scope']!=MACHINE08_SCOPE or any(d[k] is not False for k in MACHINE08_LIMITS):return None
+        if d['frameContractCompleted'] is not True or c.get('ok') is not True or not integer(d['epoch']) or d['epoch']!=c['epoch'] or d['epoch']!=f['invocationSerial'] or d['epoch']!=r['invocationSerial'] or not integer(d['renderFrame']) or d['renderFrame']!=c['renderFrame']:return None
+        obs=d['stages'];rr=r['diagnostic']['stages']
+        if not isinstance(obs,list) or len(obs)!=3 or any(not isinstance(s,dict) or set(s)!={'stage','observation'} or s['stage']!=k or not machine08_sample_ok(s['observation'],rr[i]['observation'],c['views'],f['scene']) for i,(s,k) in enumerate(zip(obs,('before','after','return')))):return None
+        first=obs[0]['observation']
+        if not all(PRIOR['exact'](s['observation'],first) for s in obs) or d['diagnosticCaptured'] is not True:return None
+        bound=first['bound'];current=first['corridor']['kind']=='current-anchor-nominal-segment';verified=current and bound is not None and first['refusal'] is None
+        if d['nominalOverviewBoundVerified'] is not verified or d['far'] is not (bound['far'] if verified else None):return None
+        if d['reason']!=(first['refusal'] or ('current-original-nominal-bound' if current else 'pre-anchor-plan-diagnostic-only')):return None
+        summary.append({'phase':f['phase'],'epoch':d['epoch'],'renderFrame':d['renderFrame'],'sourceIdentityObserved':first['source'] is not None,
+          'currentAnchorObserved':current,'nominalOverviewBoundVerified':verified,'far':d['far'],'reason':d['reason']})
+    return {'scope':MACHINE08_SCOPE,'diagnosticCaptured':True,'frames':summary,**{k:False for k in MACHINE08_LIMITS},
+      'anyCurrentAnchorObserved':any(s['currentAnchorObserved'] for s in summary),'anyNominalOverviewBoundVerified':any(s['nominalOverviewBoundVerified'] for s in summary)}
+
+def machine08_diagnostic_pure():
+    from copy import deepcopy
+    x,z,_,_,yaw,_,base=MACHINE08_ROW;cy,sy=math.cos(yaw),math.sin(yaw);m=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,x,base,z,1]
+    source={'root':13,'cell':17,'station':18,'mesh':19,'assetSha256':MACHINE08_SHA,'sourceIndices':[787,776,783,769,235],
+      'covered':False,'representations':1,'held':False,'articulated':False,'visibleFlags':[True]*6,'layerMasks':[1]*6,'materialHook':MACHINE08_HOOK,'fragmentProbe':True}
+    roster={'roots':[{'identity':13,'known':{'source':'machines-gltf-source'}},{'identity':21,'known':{'source':'native-working-detail-08-02','group':22}}],
+      'gltfSources':[{}, {'status':'source-observed','identity':13,'children':[{'identity':17,'nodeIndex':787},{'identity':25,'nodeIndex':741}]}],
+      'owners':[{'owner':26}]}
+    corridor={'kind':'current-anchor-nominal-segment','row':MACHINE08_ROW,'points':machine08_points(m,[0,0,0]),'anchor':21,'group':22,'installed':23,'claim':24,'sourceSha':NATIVE08_SHA,'anchorWorld':m,'localCenter':[0,0,0],'currentAnchor':True,'sourceSurfaceContact':False}
+    world=[.000275926781,0,0,0,0,.000275926781,0,0,0,0,.000275926781,0,10,0,1,1]
+    box=machine08_world_box(world);separated=machine08_far(box,corridor['points'])
+    bound={'positions':635,'indexReferences':2622,'triangles':874,'worldMatrix':world,'worldBox':box,'materialHook':MACHINE08_HOOK,'fragmentProbe':True,'far':separated,'nominalPlanSeparated':None}
+    obs={'available':True,'source':source,'corridor':corridor,'cameraMasks':[1],'bound':bound,'refusal':None}
+    check=lambda v:machine08_sample_ok(v,roster,[{'layers':1}],2)
+    assert check(obs)
+    for key,value in [('far',not separated),('positions',True),('indexReferences',2621),('worldBox',[0]*6)]:
+        bad=deepcopy(obs);bad['bound'][key]=value;assert not check(bad),key
+    for key,value in [('mesh',13),('cell',99),('covered',True),('sourceIndices',[0]*5),('materialHook',None),('layerMasks',[0]*6)]:
+        bad=deepcopy(obs);bad['source'][key]=value;assert not check(bad),key
+    for key,value in [('anchor',99),('sourceSurfaceContact',True),('currentAnchor',False),('points',[[0,0,0],[0,0,0]])]:
+        bad=deepcopy(obs);bad['corridor'][key]=value;assert not check(bad),key
+    # Every stage can be identically forged; source vs native claim and
+    # unrelated ordered direct GLTF child aliases must still fail.
+    for role,value in [('mesh',corridor['claim']),('station',25),('mesh',26),('station',corridor['installed']),('mesh',corridor['group'])]:
+        bad=deepcopy(obs);bad['source'][role]=value;assert not check(bad),(role,value)
+    for role,value in [('claim',source['cell']),('installed',25),('claim',26)]:
+        bad=deepcopy(obs);bad['corridor'][role]=value;assert not check(bad),(role,value)
+    covered=deepcopy(obs);covered['source']['covered']=True;covered['source']['layerMasks'][5]=0;covered['bound']=None;covered['refusal']='original-overview-covered';assert check(covered)
+    unknown=deepcopy(obs);unknown['source']=None;unknown['bound']=None;unknown['refusal']='current-original-overview-unavailable';assert check(unknown)
+    pre=deepcopy(obs);pre['corridor']={k:v for k,v in corridor.items() if k in ('kind','row','points','currentAnchor','sourceSurfaceContact')};pre['corridor'].update(kind='nominal-plan-pre-anchor',currentAnchor=False)
+    pre['bound'].update(far=None,nominalPlanSeparated=separated)
+    pre_roster=deepcopy(roster);pre_roster['roots'].pop()
+    assert machine08_sample_ok(pre,pre_roster,[{'layers':1}],2) and not check(pre)
+    # Cross-check every actual frame association predicate using the old
+    # synthetic exact GLTF roster shape, rather than testing only a sample.
+    full=roster_diagnostic_pure();qa=full['qa'];row=qa['rows'][0];rf=qa['rosterFrames'][0];row.update(qa['identities']);row['contract']['views']=[{'layers':1}]
+    rp=rf['diagnostic']['stages'][0]['observation'];pre['source'].update(root=rp['gltfSources'][1]['identity'],cell=next(c['identity'] for c in rp['gltfSources'][1]['children'] if c['nodeIndex']==787),station=80,mesh=81)
+    diag={'scope':MACHINE08_SCOPE,**{k:False for k in MACHINE08_LIMITS},'frameContractCompleted':True,'epoch':1,'renderFrame':3,
+      'diagnosticCaptured':True,'nominalOverviewBoundVerified':False,'far':None,'stages':[{'stage':k,'observation':deepcopy(pre)} for k in ('before','after','return')],'reason':'pre-anchor-plan-diagnostic-only'}
+    qa['machineFrames']=[dict(phase='desktop',time=2.,invocationSerial=1,**qa['identities'],diagnostic=diag,error=None)]
+    assert machine08_frames_evidence(full)['diagnosticCaptured']
+    for key,value in [('diagnosticCaptured',False),('nominalOverviewBoundVerified',True),('far',True),('epoch',2),('operationQualified',True)]:
+        bad=deepcopy(full);bad['qa']['machineFrames'][0]['diagnostic'][key]=value;assert machine08_frames_evidence(bad) is None,key
+    bad=deepcopy(full);bad['qa']['machineFrames'][0]['diagnostic']['stages'][1]['observation']['source']['layerMasks'][5]=2;assert machine08_frames_evidence(bad) is None
+    bad=deepcopy(full);other_child=next(c['identity'] for c in rp['gltfSources'][1]['children'] if c['nodeIndex']==741)
+    for stage in bad['qa']['machineFrames'][0]['diagnostic']['stages']:stage['observation']['source']['station']=other_child
+    assert machine08_frames_evidence(bad) is None
+
+    print('Pure original 08-01 nominal source shape/corridor/covered/unknown predicates passed (no actual browser).')
+
 def run(a):
     from playwright.sync_api import sync_playwright
     origin=a.base.rstrip('/');assert PRIOR['safe_origin'](origin)
@@ -716,6 +871,7 @@ def run(a):
     if a.table_diagnostic:query+='&submittedFrameTableQA=1'
     if a.root_roster_diagnostic:query+='&submittedFrameRootRosterQA=1'
     if a.gltf_roster_diagnostic:query+='&submittedFrameGltfRosterQA=1'
+    if a.machine08_diagnostic:query+='&submittedFrameMachine08QA=1'
     url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
@@ -814,16 +970,24 @@ def run(a):
                 save();assert exact_history,'Actual table CPU diagnostic incomplete; original callback gate independently passed'
             if a.root_roster_diagnostic:assert roster_history,'Actual direct source roster diagnostic incomplete; original callback and table gates separate'
             if a.gltf_roster_diagnostic:assert final_roster['machineSourceExtensionVerified'] is True,'Complete partial diagnostics retained; actual machine GLTF extension not verified'
+            if a.machine08_diagnostic:
+                end=machine08_frames_evidence(after);prior=machine08_frames_evidence(before)
+                prefix_state=result['neutral-installed-fast-desktop'];initial_state=result['actual-healthy-stereo-callbacks']
+                machine_history=end is not None and prior is not None and machine08_frames_evidence(initial_state) is not None and machine08_frames_evidence(prefix_state) is not None and PRIOR['exact'](before['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](initial_state['qa']['machineFrames'],after['qa']['machineFrames']) and PRIOR['exact'](prefix_state['qa']['machineFrames'],after['qa']['machineFrames'][:len(prefix_state['qa']['machineFrames'])])
+                result['machine08Diagnostic']=end if machine_history else {'scope':MACHINE08_SCOPE,'diagnosticCaptured':False,'reason':'strict actual nominal source samples unavailable or changed history',**{k:False for k in MACHINE08_LIMITS}}
+                save();assert machine_history,'Actual nominal original 08-01 diagnostic incomplete; original source/normal callback gates separate'
             result['verified']=True;save()
         except BaseException:
             result['verified']=False;result['failure']=traceback.format_exc();save();raise
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
-    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');p.add_argument('--gltf-roster-diagnostic',action='store_true');a=p.parse_args()
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');p.add_argument('--table-diagnostic',action='store_true');p.add_argument('--root-roster-diagnostic',action='store_true');p.add_argument('--gltf-roster-diagnostic',action='store_true');p.add_argument('--machine08-diagnostic',action='store_true');a=p.parse_args()
+    if a.machine08_diagnostic and (not a.gltf_roster_diagnostic or a.mode!='xr'):p.error('--machine08-diagnostic requires all prior diagnostics and --mode xr')
     if a.gltf_roster_diagnostic and not a.root_roster_diagnostic:p.error('--gltf-roster-diagnostic requires --root-roster-diagnostic')
     if a.root_roster_diagnostic and not a.table_diagnostic:p.error('--root-roster-diagnostic requires --table-diagnostic')
     if a.pure:
         pure()
         if a.table_diagnostic:table_diagnostic_pure()
         if a.root_roster_diagnostic:roster_diagnostic_pure()
+        if a.machine08_diagnostic:machine08_diagnostic_pure()
     else:assert a.artifacts;run(a)
