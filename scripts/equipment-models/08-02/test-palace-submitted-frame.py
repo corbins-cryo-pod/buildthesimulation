@@ -1,0 +1,341 @@
+"""Actual healthy normal render callback source evidence, not input/visibility.
+
+Desktop is full Balanced with an explicit QA flag; stereo IWER 2.9.0 uses
+the explicit Fast installed route. No deliberate loss/reload, no renderer
+call or synthetic input, no physical Quest claim.
+"""
+import argparse, hashlib, json, math, os, runpy, shutil, time, traceback
+from pathlib import Path
+from urllib.parse import urlsplit
+
+KEY='bts.instrument.08-02.session.v2'
+ROOT='[data-palace-vr]'
+BASE=Path(__file__).resolve().with_name('test-palace-balanced.py')
+PRIOR=runpy.run_path(str(BASE))
+
+OBS=r"""
+// Observe actual app-created renderer context and draw calls, not a new
+// GL context. Every original getter/RAF/GL call is passed through unchanged.
+globalThis.qaSubmittedBrowserFrames=[];globalThis.qaSubmittedObserverErrors=[];globalThis.qaSubmittedContextEvents=[];
+globalThis.qaSubmittedCanvas=null;globalThis.qaSubmittedGL=null;globalThis.qaSubmittedParent=null;
+let active=null,sourceId=0;const sources=new WeakMap();const observed=new Set();
+function bind(gl){if(!gl||!gl.canvas?.matches?.('.palace-stage > canvas'))return;
+ if(qaSubmittedGL&&qaSubmittedGL!==gl){qaSubmittedObserverErrors.push('another Palace GL context');return;}
+ if(qaSubmittedGL)return;qaSubmittedGL=gl;qaSubmittedCanvas=gl.canvas;qaSubmittedParent=gl.canvas.parentElement;
+ for(const n of ['webglcontextlost','webglcontextrestored'])qaSubmittedCanvas.addEventListener(n,e=>{
+   qaSubmittedContextEvents.push({type:n,trusted:e.isTrusted,sameCanvas:e.target===qaSubmittedCanvas,rawLost:gl.isContextLost(),time:performance.now()});
+ });
+}
+const get=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(...args){const value=get.apply(this,args);
+ try{if(args[0]==='webgl2'&&value)bind(value);}catch(e){qaSubmittedObserverErrors.push(String(e));}return value;};
+const W=WebGL2RenderingContext.prototype;
+for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
+ const real=W[name];W[name]=function(...args){const value=real.apply(this,args);
+   try{if(!qaSubmittedGL)bind(this);if(active&&this===qaSubmittedGL)active.draws++;}
+   catch(e){qaSubmittedObserverErrors.push(String(e));}return value;};
+}
+function finish(f){
+ if(!f||!f.draws||!qaSubmittedGL)return;
+ try{
+   const root=document.querySelector('[data-palace-vr]'),state=root?.dataset.submittedFrameQa?JSON.parse(root.dataset.submittedFrameQa):null;
+   for(const r of state?.rows??[]){
+     const id=r.contract?.epoch;
+     if(r.phase===f.phase&&r.time===f.time&&!observed.has(id)){
+       observed.add(id);qaSubmittedBrowserFrames.push({...f,epoch:id,contextHealthy:!qaSubmittedGL.isContextLost(),
+         sameCanvas:qaSubmittedGL.canvas===qaSubmittedCanvas,drawingBuffer:[qaSubmittedGL.drawingBufferWidth,qaSubmittedGL.drawingBufferHeight],raw:localStorage.getItem('bts.instrument.08-02.session.v2')});
+     }
+   }
+ }catch(e){qaSubmittedObserverErrors.push(String(e));}
+}
+const desktopRAF=window.requestAnimationFrame;
+window.requestAnimationFrame=function(callback){return desktopRAF.call(this,function(time){
+ const old=active,f={phase:'desktop',time,draws:0};active=f;
+ try{return callback.call(this,time);}finally{active=old;finish(f);}
+ });};
+globalThis.qaObserveSubmittedXR=()=>{
+ const original=navigator.xr.requestSession.bind(navigator.xr);
+ navigator.xr.requestSession=async(...args)=>{
+   const session=await original(...args);globalThis.qaSubmittedSession=session;let reference=null;
+   const requestRef=session.requestReferenceSpace.bind(session);
+   session.requestReferenceSpace=async(...a)=>{const value=await requestRef(...a);if(a[0]==='local-floor')reference=value;return value;};
+   const raf=session.requestAnimationFrame.bind(session);
+   session.requestAnimationFrame=callback=>raf((time,frame)=>{
+     const old=active;let f=null;
+     try{
+       const layer=session.renderState.baseLayer,pose=reference&&frame.getViewerPose(reference);
+       if(layer&&pose&&layer.context===qaSubmittedGL&&layer.context.canvas===qaSubmittedCanvas&&frame.session===session){
+         f={phase:'xr',time,draws:0,frameSession:true,framebuffer:[layer.framebufferWidth,layer.framebufferHeight],
+           stereo:questEmu.stereoEnabled,views:pose.views.map(v=>{const p=layer.getViewport(v);
+             return {eye:v.eye,viewport:[p.x,p.y,p.width,p.height],projection:Array.from(v.projectionMatrix),transform:Array.from(v.transform.matrix)};}),
+           inputs:Array.from(session.inputSources).map(s=>{if(!sources.has(s))sources.set(s,++sourceId);
+             return {id:sources.get(s),handedness:s.handedness,targetRayMode:s.targetRayMode,hand:!!s.hand};})};
+       }
+     }catch(e){qaSubmittedObserverErrors.push(String(e));}
+     active=f;
+     try{return callback(time,frame);}finally{active=old;finish(f);}
+   });
+   return session;
+ };
+};
+"""
+READ=r"""
+()=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector('.palace-stage'),canvas=qaSubmittedCanvas,gl=qaSubmittedGL;
+ const parse=k=>{try{return root?.dataset[k]?JSON.parse(root.dataset[k]):null;}catch{return null;}};
+ const rect=canvas?.getBoundingClientRect();const viewport=[innerWidth,innerHeight];
+ const points=[];
+ if(rect&&canvas.isConnected){const x0=Math.max(0,rect.left),x1=Math.min(innerWidth,rect.right),y0=Math.max(0,rect.top),y1=Math.min(innerHeight,rect.bottom);
+   for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=Math.floor(x0+(x1-x0)*i/16),y=Math.floor(y0+(y1-y0)*j/16);
+     if(x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&document.elementFromPoint(x,y)===canvas)points.push([x,y]);}
+ }
+ return {url:location.href,qa:parse('submittedFrameQa'),browser:qaSubmittedBrowserFrames,observerErrors:qaSubmittedObserverErrors,
+  losses:qaSubmittedContextEvents,contextHealthy:!!gl&&!gl.isContextLost(),sameCanvas:!!gl&&gl.canvas===canvas,
+  sameContext:!!canvas&&canvas.getContext('webgl2')===gl,canvasConnected:!!canvas&&canvas.isConnected,
+  viewport,rect:rect?[rect.x,rect.y,rect.width,rect.height]:null,points,buffer:canvas?[canvas.width,canvas.height]:null,
+  stageInert:stage?.inert??null,loadingHidden:stage?.querySelector('.palace-loading')?.hidden??null,
+  documentHidden:document.hidden,raw:localStorage.getItem('bts.instrument.08-02.session.v2'),
+  ownerLayouts:Object.keys(localStorage).filter(k=>k.startsWith('palace.owner-draft.')||k.startsWith('palace.furniture-studio.')),
+  guest:document.querySelector('[data-world-status]')?.textContent??null,iframeCount:document.querySelectorAll('iframe[data-instrument="08-02"]').length,
+  audit:parse('wedgeAudit'),xrAudit:parse('wedgeXrAudit'),routeTitle:stage?.querySelector('.culture-strip:not([hidden]) b')?.textContent??null,
+  xr:!!globalThis.qaSubmittedSession&&qaSubmittedSession.visibilityState==='visible',
+  xrCanvas:!!globalThis.qaSubmittedSession&&qaSubmittedSession.renderState.baseLayer?.context===gl&&gl?.canvas===canvas,
+  canvasReparented:!!canvas&&canvas.parentElement!==qaSubmittedParent,stageCanvas:stage?.querySelector(':scope > canvas')===canvas,
+  stereo:globalThis.questEmu?.stereoEnabled??null};
+}
+"""
+
+def numeric(x):return type(x) in (int,float) and math.isfinite(x)
+def vec(v,n):return isinstance(v,list) and len(v)==n and all(numeric(x) for x in v)
+def integer(x):return type(x) is int and x>0
+def close(a,b,tol=1e-7):return isinstance(a,list) and isinstance(b,list) and len(a)==len(b) and all(numeric(x) and numeric(y) and abs(x-y)<=tol*max(1,abs(x),abs(y)) for x,y in zip(a,b))
+def multiply(a,b):return [sum(a[i+4*k]*b[k+4*j] for k in range(4)) for j in range(4) for i in range(4)]
+def buffer_ok(b):return isinstance(b,list) and len(b)==2 and all(integer(x) for x in b)
+def rect_ok(v,b):return (vec(v,4) and all(type(x) is int for x in v) and vec(b,2) and all(integer(x) for x in b)
+    and v[0]>=0 and v[1]>=0 and v[2]>0 and v[3]>0 and v[0]+v[2]<=b[0] and v[1]+v[3]<=b[1])
+def neutral_audit(z):
+    if not isinstance(z,dict) or z.get('ready') is not True:return False
+    c=z.get('custody',{});p=z.get('pose',{});placement=c.get('placement',{});tag=z.get('sourceTagView',{})
+    return (c.get('schema')=='bts.palace-native-wedge-custody.v1' and c.get('stationId')=='08-02' and c.get('modelSha256')==PRIOR['SOURCE']
+        and c.get('mode')=='coupon' and c.get('isolatedFromPhaseIII') is True and placement.get('mode')=='installed-owner' and placement.get('tableId')=='custom:25'
+        and close(placement.get('row'),[9.26,2.0217,.34,.35,-.11921,1.43,.9],1e-7)
+        and PRIOR['exact'](c.get('couponSession'),PRIOR['NEUTRAL_COUPON']) and PRIOR['exact'](c.get('accessories'),PRIOR['NEUTRAL_ACCESSORIES'])
+        and PRIOR['exact'](c.get('program'),PRIOR['EMPTY_PROGRAM']) and p.get('phase')=='reset' and p.get('visible') is True and p.get('readonly') is False
+        and p.get('holding','missing') is None and p.get('cycleOwner','missing') is None
+        and all(p.get(k) is True for k in ('headReady','stageReady','grossReady','neutralHolder','accessoryReady','cycleReady'))
+        and tag.get('sampled')==9 and tag.get('visible')==9 and all(x.get('visible') is True for x in tag.get('samples',[])) and len(tag.get('samples',[]))==9)
+def record_ok(r,f,phase,profile,identities):
+    if not isinstance(r,dict) or not isinstance(f,dict):return False
+    c=r.get('contract',{});views=c.get('views')
+    if not (r.get('phase')==phase and f.get('phase')==phase and numeric(r.get('time')) and r['time']==f.get('time')
+        and r.get('sourceCallbacksObserved') is True and type(r.get('beforeCount')) is int and r['beforeCount']==1
+        and type(r.get('afterCount')) is int and r['afterCount']==1 and r.get('beforeReason')=='await-completed-render' and r.get('afterReason')=='await-render-return'
+        and c.get('ok') is True and c.get('scope')=='synthetic-source-callback-protocol-only' and c.get('kind')=='normal-render-submission-observation'
+        and all(c.get(k) is False for k in ('actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','claimVerified','inputAuthority','operationQualified','stereoCoverageVerified'))
+        and integer(c.get('epoch')) and c['epoch']==f.get('epoch') and integer(c.get('renderFrame')) and integer(c.get('calls')) and integer(f.get('draws'))
+        and 'raw' in r and r['raw'] is None and 'raw' in f and f['raw'] is None and r.get('contextHealthy') is True and f.get('contextHealthy') is True
+        and buffer_ok(r.get('drawingBuffer')) and buffer_ok(f.get('drawingBuffer')) and PRIOR['exact'](r['drawingBuffer'],f['drawingBuffer'])
+        and r.get('canvasConnected') is True and f.get('sameCanvas') is True and r.get('profile')==profile
+        and all(integer(r.get(k)) and r[k]==identities.get(k) for k in ('renderer','scene','canvas','context','rig','userCamera'))
+        and integer(r.get('actualCamera')) and vec(r.get('rigWorld'),16) and type(r.get('sourceCameraLayers')) is int
+        and isinstance(views,list) and c.get('presenting') is (phase=='xr')):return False
+    if profile=='balanced':
+        if r.get('scenery')!='loaded' or r.get('lightingLoaded') is not True or sorted(r.get('assets',[]))!=['forest','machines','palace']:return False
+    elif r.get('scenery')!='deferred' or r.get('lightingLoaded') is not False or sorted(r.get('assets',[]))!=['machines','palace']:return False
+    if phase=='desktop':
+        return (c.get('layerKind')=='desktop' and c.get('viewportLayout')=='desktop' and len(views)==1 and views[0].get('eye')=='desktop'
+            and r.get('actualCamera')==r.get('userCamera') and all(r.get(k,'missing') is None for k in ('renderTarget','session','reference','frame','currentFrame','inputSources'))
+            and rect_ok(views[0].get('viewport'),c.get('buffer')) and PRIOR['exact'](c['buffer'],f['drawingBuffer'])
+            and PRIOR['exact'](views[0]['viewport'],[0,0,*f['drawingBuffer']]) and type(views[0].get('layers')) is int and views[0]['layers']==r['sourceCameraLayers']
+            and vec(views[0].get('matrixWorld'),16) and vec(views[0].get('projectionMatrix'),16))
+    if not (c.get('layerKind')=='base-layer' and c.get('viewportLayout')=='non-overlapping-shared-framebuffer-rectangles'
+        and r.get('currentFrame') is True and all(integer(r.get(k)) for k in ('session','reference','frame','renderTarget'))
+        and f.get('frameSession') is True and f.get('stereo') is True and PRIOR['exact'](f.get('framebuffer'),c.get('buffer'))
+        and isinstance(f.get('views'),list) and len(f['views'])==len(views)==2):return False
+    for i,(v,w) in enumerate(zip(views,f['views'])):
+        mask=(r['sourceCameraLayers']|6)&(3 if i==0 else 5)
+        if not (v.get('eye')==w.get('eye')==('left' if i==0 else 'right') and rect_ok(v.get('viewport'),c['buffer'])
+            and PRIOR['exact'](v.get('viewport'),w.get('viewport')) and type(v.get('layers')) is int and v['layers']==mask
+            and vec(v.get('projectionMatrix'),16) and close(v['projectionMatrix'],w.get('projection'))
+            and vec(w.get('transform'),16) and close(v.get('matrixWorld'),multiply(r['rigWorld'],w['transform']))):return False
+    a,b=[v['viewport'] for v in views]
+    if min(a[0]+a[2],b[0]+b[2])>max(a[0],b[0]) and min(a[1]+a[3],b[1]+b[3])>max(a[1],b[1]):return False
+    def inputs(s):
+        if not isinstance(s,list) or len(s)!=2 or not all(integer(x.get('id')) and x.get('hand') is False and x.get('targetRayMode')=='tracked-pointer' for x in s):return False
+        return sorted(x.get('handedness') for x in s)==['left','right'] and len({x['id'] for x in s})==2
+    return inputs(r.get('inputSources')) and inputs(f.get('inputs'))
+
+def healthy(q):
+    return (isinstance(q,dict) and type(q.get('observerErrors')) is list and q['observerErrors']==[] and type(q.get('losses')) is list and q['losses']==[] and q.get('contextHealthy') is True and q.get('sameCanvas') is True
+        and q.get('sameContext') is True and q.get('canvasConnected') is True and q.get('stageInert') is False and q.get('documentHidden') is False
+        and q.get('loadingHidden') is True and 'raw' in q and q['raw'] is None and q.get('ownerLayouts')==[] and q.get('guest')==PRIOR['GUEST']['status'] and q.get('iframeCount')==0)
+
+def matched(q,phase,profile):
+    if not healthy(q):return False
+    s=q.get('qa')
+    if not isinstance(s,dict) or s.get('scope')!='actual-normal-render-callback-evidence-only' or s.get('failures')!=[] or s.get('contextEvents')!=[]:return False
+    if any(s.get(k) is not False for k in ('actualBrowserVerified','renderedSourceVerified','completeScene','pixelVisibilityVerified','inputAuthority','operationQualified')):return False
+    rows=[r for r in s.get('rows',[]) if r.get('phase')==phase];fs=[f for f in q.get('browser',[]) if f.get('phase')==phase]
+    if len(rows)!=2 or len(fs)!=2:return False
+    if not all(record_ok(r,f,phase,profile,s.get('identities',{})) for r,f in zip(rows,fs)):return False
+    if not (rows[1]['time']>rows[0]['time'] and rows[1]['contract']['epoch']>rows[0]['contract']['epoch'] and rows[1]['contract']['renderFrame']>rows[0]['contract']['renderFrame']):return False
+    if phase=='xr':
+        return (q.get('xr') is True and q.get('xrCanvas') is True and q.get('canvasReparented') is True and q.get('stageCanvas') is False and q.get('stereo') is True and neutral_audit(q.get('xrAudit'))
+            and all(rows[0][k]==rows[1][k] for k in ('session','reference','actualCamera','renderTarget'))
+            and rows[0]['frame']!=rows[1]['frame']
+            and PRIOR['exact'](rows[0]['inputSources'],rows[1]['inputSources']) and PRIOR['exact'](fs[0]['inputs'],fs[1]['inputs']))
+    return q.get('xr') is False and q.get('canvasReparented') is False and q.get('stageCanvas') is True
+
+def pure():
+    # Actual numeric contract shape unit checks only, not a browser result.
+    I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];assert multiply(I,I)==I
+    assert rect_ok([0,0,10,20],[10,20]) and not rect_ok([0,0,11,20],[10,20]) and not rect_ok([False,0,10,20],[10,20])
+    assert close(I,I) and not close(I,I[:-1]+[2])
+    identity={k:i for i,k in enumerate(('renderer','scene','canvas','context','rig','userCamera'),1)}
+    c={'ok':True,'scope':'synthetic-source-callback-protocol-only','kind':'normal-render-submission-observation','epoch':1,'renderFrame':1,'calls':5,
+       'actualBrowserVerified':False,'renderedSourceVerified':False,'completeScene':False,'pixelVisibilityVerified':False,'claimVerified':False,
+       'inputAuthority':False,'operationQualified':False,'stereoCoverageVerified':False,'presenting':False,
+       'views':[{'eye':'desktop','viewport':[0,0,10,20],'layers':1,'matrixWorld':I,'projectionMatrix':I}],'buffer':[10,20],'layerKind':'desktop','viewportLayout':'desktop'}
+    r={**identity,'phase':'desktop','time':1.5,'sourceCallbacksObserved':True,'beforeCount':1,'afterCount':1,'beforeReason':'await-completed-render','afterReason':'await-render-return',
+       'contract':c,'raw':None,'contextHealthy':True,'canvasConnected':True,'profile':'balanced','scenery':'loaded','lightingLoaded':True,'assets':['palace','machines','forest'],
+       'drawingBuffer':[10,20],'actualCamera':identity['userCamera'],'rigWorld':I,'sourceCameraLayers':1,'renderTarget':None,'session':None,'reference':None,'frame':None,'currentFrame':None,'inputSources':None}
+    f={'phase':'desktop','time':1.5,'epoch':1,'draws':5,'raw':None,'contextHealthy':True,'sameCanvas':True,'drawingBuffer':[10,20]}
+    assert record_ok(r,f,'desktop','balanced',identity)
+    for k,v in [('time',2),('beforeCount',True),('contextHealthy',False),('raw','bad'),('profile','fast'),('actualCamera',99),('canvas',False)]:
+        assert not record_ok({**r,k:v},f,'desktop','balanced',identity)
+    for k,v in [('renderedSourceVerified',True),('calls',False),('epoch',2),('pixelVisibilityVerified',True),('presenting',True)]:
+        assert not record_ok({**r,'contract':{**c,k:v}},f,'desktop','balanced',identity)
+    assert not record_ok(r,{**f,'draws':0},'desktop','balanced',identity)
+    from copy import deepcopy
+    for key in ('raw','drawingBuffer'):
+        bad=deepcopy(r);del bad[key];assert not record_ok(bad,f,'desktop','balanced',identity)
+        bad=deepcopy(f);del bad[key];assert not record_ok(r,bad,'desktop','balanced',identity)
+    for malformed in ([0,20],[True,20],[10.,20],[10],None):
+        assert not record_ok({**r,'drawingBuffer':malformed},f,'desktop','balanced',identity)
+        assert not record_ok(r,{**f,'drawingBuffer':malformed},'desktop','balanced',identity)
+    for viewport in ([0,0,1,1],[1,0,9,20],[0,1,10,19]):
+        bad=deepcopy(r);bad['contract']['views'][0]['viewport']=viewport
+        assert not record_ok(bad,f,'desktop','balanced',identity)
+    assert not record_ok(r,{**f,'drawingBuffer':[20,20]},'desktop','balanced',identity)
+    h={'observerErrors':[],'losses':[],'contextHealthy':True,'sameCanvas':True,'sameContext':True,'canvasConnected':True,'stageInert':False,
+       'documentHidden':False,'loadingHidden':True,'raw':None,'ownerLayouts':[],'guest':PRIOR['GUEST']['status'],'iframeCount':0}
+    assert healthy(h)
+    for key in ('observerErrors','losses','raw'):
+        bad=deepcopy(h);del bad[key];assert not healthy(bad)
+    for key in ('observerErrors','losses'):
+        for value in (False,None,{},'',0,['loss or error']):assert not healthy({**h,key:value})
+    xr=deepcopy(r);xf=deepcopy(f);xr.update(phase='xr',profile='fast',scenery='deferred',lightingLoaded=False,assets=['palace','machines'],
+       actualCamera=7,renderTarget=8,session=9,reference=10,frame=11,currentFrame=True)
+    inputs=[{'id':1,'handedness':'left','targetRayMode':'tracked-pointer','hand':False},{'id':2,'handedness':'right','targetRayMode':'tracked-pointer','hand':False}]
+    xr['inputSources']=inputs;xf.update(phase='xr',frameSession=True,stereo=True,framebuffer=[20,20],inputs=inputs)
+    views=[];rawviews=[]
+    for i,eye in enumerate(('left','right')):
+        raw=I.copy();raw[12]=-.032 if i==0 else .032
+        vp=[10*i,0,10,20];views.append({'eye':eye,'viewport':vp,'layers':3 if i==0 else 5,'matrixWorld':raw,'projectionMatrix':I})
+        rawviews.append({'eye':eye,'viewport':vp,'transform':raw,'projection':I})
+    xr['contract'].update(presenting=True,views=views,buffer=[20,20],layerKind='base-layer',viewportLayout='non-overlapping-shared-framebuffer-rectangles')
+    xf['views']=rawviews
+    assert record_ok(xr,xf,'xr','fast',identity)
+    for patch in [{'stereo':False},{'frameSession':False},{'framebuffer':[10,20]},{'inputs':[inputs[0],inputs[0]]}]:
+        assert not record_ok(xr,{**xf,**patch},'xr','fast',identity)
+    bad=deepcopy(xf);bad['views'][1]['transform'][12]+=.01;assert not record_ok(xr,bad,'xr','fast',identity)
+    bad=deepcopy(xr);bad['contract']['views'][1]['layers']=3;assert not record_ok(bad,xf,'xr','fast',identity)
+    bad=deepcopy(xr);other=deepcopy(xf);bad['contract']['views'][1]['viewport']=[0,0,10,20];other['views'][1]['viewport']=[0,0,10,20]
+    assert not record_ok(bad,other,'xr','fast',identity)
+    print('Pure callback/identity/geometry predicates passed; no actual browser claim.')
+
+def run(a):
+    from playwright.sync_api import sync_playwright
+    origin=a.base.rstrip('/');assert PRIOR['safe_origin'](origin)
+    out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
+    result={'verified':False,'mode':a.mode,'scope':'Actual healthy normal callback evidence only; no deliberate loss/reload, source pixel visibility, workpiece input or Quest.',
+            'requests':[],'responses':[],'errors':[],'warnings':[],'fixture':[]}
+    def save():(out/'result.json').write_text(json.dumps(result,indent=2))
+    save();chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium');assert chrome and os.environ.get('BTS_HEADFUL')=='1'
+    xr=a.mode=='xr';profile='fast' if xr else 'balanced'
+    query='route=bond&stop=4&graphics=fast&wedgePlacement=installed&wedgeQA=1&wedgeXRQA=1&submittedFrameQA=1' if xr else 'submittedFrameQA=1'
+    url=origin+'/simulations/crystal-palace/?'+query;world=origin+'/api/palace/world'
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+        c=b.new_context(viewport={'width':1100,'height':800},device_scale_factor=1,service_workers='block')
+        def route(r):
+            req=r.request;headers=req.all_headers();u=req.url
+            result['requests'].append({'url':u,'method':req.method,'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))})
+            if u==world:
+                status,body=PRIOR['guest_response'](req.method,u,world,headers);result['fixture'].append({'url':u,'method':req.method,'status':status})
+                r.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body));return
+            if u.startswith(origin+'/') and req.method=='GET' and not urlsplit(u).path.startswith('/api/') and not headers.get('cookie') and not headers.get('authorization'):
+                r.continue_();return
+            result['errors'].append({'unexpectedRequest':u});r.abort('blockedbyclient')
+        c.route('**/*',route)
+        c.on('response',lambda r:result['responses'].append({'url':r.url,'status':r.status}))
+        c.on('requestfailed',lambda r:result['errors'].append({'failure':r.failure,'url':r.url}))
+        c.on('weberror',lambda e:result['errors'].append(str(e.error)))
+        c.on('console',lambda m:result['errors'].append(m.text) if m.type=='error' else result['warnings'].append(m.text) if m.type=='warning' else None)
+        if xr:
+            code=Path(os.environ['IWER_BUNDLE']).read_text()+"""
+;globalThis.questEmu=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:true});questEmu.installRuntime({forceInstall:true});
+"""+OBS+";qaObserveSubmittedXR();"
+        else:code=OBS
+        c.add_init_script(code);page=c.new_page();page.set_default_timeout(180000)
+        def read():return page.evaluate(READ)
+        def clean(q):
+            assert not result['errors'] and not result['warnings'] and not q['observerErrors'] and not q['losses'],q
+            assert not q['qa'] or not q['qa']['failures'],q
+        def wait(label,pred,seconds=300):
+            deadline=time.monotonic()+seconds;last=None
+            while time.monotonic()<=deadline:
+                last=read();clean(last)
+                if time.monotonic()<=deadline and pred(last):
+                    result[label]=last;save();return last
+                page.wait_for_timeout(200)
+            result[label+'-timeout']=last;save();raise AssertionError('Actual bounded '+label+' unavailable')
+        try:
+            page.goto(url,wait_until='domcontentloaded',timeout=300000)
+            if xr:
+                q=wait('neutral-installed-fast-desktop',lambda s: matched(s,'desktop','fast') and neutral_audit(s['audit']))
+                assert q['raw'] is None and 'INSTALLED owner 4523D / custom:25' in (q['routeTitle'] or '')
+                page.locator('.palace-vr-enter').click(timeout=180000)
+                q=wait('actual-healthy-stereo-callbacks',lambda s:matched(s,'xr','fast'))
+            else:
+                q=wait('actual-normal-balanced-callbacks',lambda s:matched(s,'desktop','balanced'))
+                assert q['url']==url and q['routeTitle'] is None and q['audit'] is None
+            # One real viewport screenshot, no forced frame or locator retry.
+            # Independent actual hit-test pixels are inside existing canvas.
+            before=read();clean(before);assert matched(before,'xr' if xr else 'desktop',profile)
+            assert len(before['points'])>=30
+            image=page.screenshot(path=str(out/'actual-healthy-viewport.png'),full_page=False,animations='allow',scale='css',timeout=60000)
+            result['screenshotSHA256']=hashlib.sha256(image).hexdigest()
+            after=read();clean(after);assert matched(after,'xr' if xr else 'desktop',profile)
+            assert PRIOR['exact'](before['viewport'],after['viewport']) and PRIOR['exact'](before['rect'],after['rect']) and PRIOR['exact'](before['buffer'],after['buffer'])
+            points=[p for p in before['points'] if p in after['points']];assert len(points)>=30
+            metrics=PRIOR['capture_pixels'](image,before['viewport'],points);assert PRIOR['nonblank'](metrics),metrics
+            result['screenshot']={'scope':'Actual same current healthy stage viewport; not exact recorded frame pixel claim','metrics':metrics,'before':before,'after':after};save()
+            assert result['fixture']==[{'url':world,'method':'GET','status':200}],result['fixture']
+            assert all(r['status']<400 for r in result['responses']) and not result['errors'] and not result['warnings']
+        except BaseException:
+            result['failure']=traceback.format_exc()
+            try:result['lastState']=read()
+            except Exception as e:result['diagnosticError']=str(e)
+            save();raise
+        finally:
+            # Context-wide observers remain active through real cleanup.
+            # A cleanup exception or late failed request cannot leave a
+            # pre-emptively verified partial artifact.
+            cleanup=[]
+            for label,close_fn in [('context',c.close),('browser',b.close)]:
+                try:close_fn()
+                except BaseException:
+                    cleanup.append({'stage':label,'traceback':traceback.format_exc()})
+            result['cleanup']={'completed':not cleanup,'errors':cleanup}
+            save()
+        try:
+            assert result['cleanup']['completed'] is True and not result['cleanup']['errors']
+            assert all(r['status']<400 for r in result['responses']) and not result['errors'] and not result['warnings']
+            result['verified']=True;save()
+        except BaseException:
+            result['verified']=False;result['failure']=traceback.format_exc();save();raise
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--mode',choices=('desktop','xr'),default='desktop');p.add_argument('--base',default='http://127.0.0.1:4321')
+    p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');a=p.parse_args()
+    if a.pure:pure()
+    else:assert a.artifacts;run(a)

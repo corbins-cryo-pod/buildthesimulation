@@ -1,0 +1,115 @@
+// Isolated evidence branch instrumentation only. Never used for input,
+// operation, visibility, scene authority, or normal queryless rendering.
+// Wrap the existing normal renderer.render call once, preserve callbacks,
+// arguments, returns and errors. No extra draw/update or GL readback.
+import {createSubmittedFrameObserver} from './native-render-frame-observation.js';
+const key='bts.instrument.08-02.session.v2';
+const scope='actual-normal-render-callback-evidence-only';
+export function createPalaceSubmittedFrameQA({T,root,renderer,scene,rig,camera,canvas}){
+ const ids=new WeakMap(),rows=[],failures=[],contextEvents=[],counts={desktop:0,xr:0};
+ const observer=createSubmittedFrameObserver({T,renderer,scene,rig,camera});
+ const gl=renderer.getContext();let serial=0,active=null,latest=null,disposed=false,disabled=false;
+ const identify=o=>{if(o===null||o===undefined)return null;if(!ids.has(o))ids.set(o,++serial);return ids.get(o);};
+ const identities={renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),rig:identify(rig),userCamera:identify(camera)};
+ const publish=()=>{try{root.dataset.submittedFrameQa=JSON.stringify({scope,actualBrowserVerified:false,renderedSourceVerified:false,
+   completeScene:false,pixelVisibilityVerified:false,inputAuthority:false,operationQualified:false,identities,rows,failures,contextEvents});}catch{}};
+ const failure=(reason,extra={})=>{disabled=true;failures.push({reason,...extra});publish();};
+ const stock=T.Object3D.prototype;
+ const beforeSaved=Object.getOwnPropertyDescriptor(scene,'onBeforeRender'),afterSaved=Object.getOwnPropertyDescriptor(scene,'onAfterRender');
+ // The current actual Scene has stock hooks. Unknown caller hooks are not
+ // instrumented; ordinary existing render still happens unchanged.
+ const method=(object,name)=>{
+   for(let p=object;p;p=Object.getPrototypeOf(p)){
+     const d=Object.getOwnPropertyDescriptor(p,name);
+     if(d)return Object.hasOwn(d,'value')?d.value:null;
+   }return null;
+ };
+ const stockHook=name=>method(scene,name)===stock[name];
+ const restore=(name,owned,previous)=>{
+   if(method(scene,name)===owned){
+     if(previous)Object.defineProperty(scene,name,previous);else delete scene[name];
+   }
+ };
+ let installed=false;
+ const beforeOriginal=stock.onBeforeRender,afterOriginal=stock.onAfterRender;
+ function beforeHook(...args){
+   const value=beforeOriginal.apply(this,args);
+   if(active){try{
+     active.beforeCount++;active.actualCamera=args[2];active.target=args[3];
+     active.beforeReason=observer.before(active.token,...args).reason;
+   }catch(e){failure('before-observer-error',{message:String(e)});}}
+   return value;
+ }
+ function afterHook(...args){
+   const value=afterOriginal.apply(this,args);
+   if(active){try{active.afterCount++;active.afterReason=observer.after(active.token,...args).reason;}
+     catch(e){failure('after-observer-error',{message:String(e)});}}
+   return value;
+ }
+ if(stockHook('onBeforeRender')&&stockHook('onAfterRender')){
+   try{scene.onBeforeRender=beforeHook;scene.onAfterRender=afterHook;installed=true;}
+   catch(e){restore('onBeforeRender',beforeHook,beforeSaved);restore('onAfterRender',afterHook,afterSaved);failure('scene-hook-installation-refused',{message:String(e)});}
+ }else failure('unknown-existing-scene-hook');
+ function onContext(e){
+   try{
+    const old=latest?observer.observeCurrent(latest):null;
+    contextEvents.push({type:e.type,trusted:e.isTrusted,sameCanvas:e.target===canvas,contextIdentity:renderer.getContext()===gl,
+      rawContextLost:gl.isContextLost(),oldReceiptAvailable:old?.ok===true,timeMs:performance.now()});
+    if(e.type==='webglcontextlost')disabled=true;
+    publish();
+   }catch(err){failure('context-observer-error',{message:String(err)});}
+ }
+ canvas.addEventListener('webglcontextlost',onContext);canvas.addEventListener('webglcontextrestored',onContext);
+ function render(time,frame,meta){
+   const phase=renderer.xr.isPresenting?'xr':'desktop';
+   if(disposed||disabled||!installed||counts[phase]>=2)return renderer.render(scene,camera);
+   // Wait only for naturally reached requested scenery readiness; do not
+   // force frames or let an early incomplete scene stand in for the gate.
+   const assets=new Set(meta.assets);
+   const readyProfile=meta.profile==='balanced'?meta.scenery==='loaded'&&meta.lightingLoaded===true&&assets.size===3&&
+     ['palace','machines','forest'].every(x=>assets.has(x)):
+     meta.profile==='fast'&&meta.scenery==='deferred'&&meta.lightingLoaded===false&&assets.size===2&&assets.has('palace')&&assets.has('machines');
+   if(!readyProfile)return renderer.render(scene,camera);
+   if(method(scene,'onBeforeRender')!==beforeHook||method(scene,'onAfterRender')!==afterHook){
+     failure('current-scene-hook-changed');return renderer.render(scene,camera);
+   }
+   let token;
+   try{token=observer.begin({mode:'normal-direct',inspection:meta.inspection,cinematic:false,reflection:false,
+     frame:phase==='xr'?frame:null,time});}
+   catch(e){failure('begin-observer-error',{message:String(e)});return renderer.render(scene,camera);}
+   if(token.kind!=='local-render-invocation'){failure(token.reason,{phase,time});return renderer.render(scene,camera);}
+   const invocation={token,phase,beforeCount:0,afterCount:0,actualCamera:null,target:null,beforeReason:null,afterReason:null};
+   active=invocation;
+   let value;
+   try{value=renderer.render(scene,camera);}
+   catch(e){observer.abort();failure('actual-render-threw',{phase,time,message:String(e)});throw e;}
+   finally{active=null;}
+   try{
+     const contract=observer.complete(token);
+     if(!contract.ok||invocation.beforeCount!==1||invocation.afterCount!==1){
+       failure('actual-callback-contract-refused',{phase,time,contract,beforeCount:invocation.beforeCount,afterCount:invocation.afterCount});return value;
+     }
+     const session=phase==='xr'?renderer.xr.getSession():null,reference=phase==='xr'?renderer.xr.getReferenceSpace():null;
+     const inputSources=session?Array.from(session.inputSources??[]).map(s=>({id:identify(s),handedness:s.handedness,
+       targetRayMode:s.targetRayMode,hand:!!s.hand})):null;
+     const record={phase,time,completedAt:performance.now(),contract,sourceCallbacksObserved:true,
+       beforeCount:invocation.beforeCount,afterCount:invocation.afterCount,beforeReason:invocation.beforeReason,afterReason:invocation.afterReason,
+       renderer:identify(renderer),scene:identify(scene),canvas:identify(canvas),context:identify(gl),
+       actualCamera:identify(invocation.actualCamera),userCamera:identify(camera),rig:identify(rig),renderTarget:identify(invocation.target),
+       session:identify(session),reference:identify(reference),frame:phase==='xr'?identify(frame):null,
+       currentFrame:phase==='xr'?renderer.xr.getFrame()===frame:null,contextHealthy:renderer.getContext()===gl&&!gl.isContextLost(),canvasConnected:canvas.isConnected,
+       inputSources,rigWorld:rig.matrixWorld.toArray(),sourceCameraLayers:camera.layers.mask,
+       drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+       profile:meta.profile,scenery:meta.scenery,assets:meta.assets,lightingLoaded:meta.lightingLoaded,
+       raw:localStorage.getItem(key)};
+     latest=contract;counts[phase]++;rows.push(record);publish();
+   }catch(e){failure('completed-observer-error',{phase,time,message:String(e)});}
+   return value;
+ }
+ function dispose(){disposed=true;
+   canvas.removeEventListener('webglcontextlost',onContext);canvas.removeEventListener('webglcontextrestored',onContext);
+   restore('onBeforeRender',beforeHook,beforeSaved);restore('onAfterRender',afterHook,afterSaved);
+   observer.abort();
+ }
+ publish();return {render,dispose};
+}

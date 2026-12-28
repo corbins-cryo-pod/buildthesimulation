@@ -1,4 +1,5 @@
 import {createNativeWedgeDetail} from './native-wedge-host.js';
+import {createPalaceSubmittedFrameQA} from './palace-submitted-frame-qa.js';
 import {createNativeDesktopViewGuard} from './native-wedge-input-view.js';
 import {createNativeWedgeXRInput} from './native-wedge-xr-input.js';
 import {createInstrumentInspection} from './instrument-inspection.js';
@@ -286,6 +287,7 @@ export default function initPalaceVR(root) {
   camera.rotation.order = 'YXZ';
   camera.position.y = 1.62;
   rig.add(camera);
+  const submittedFrameQA=firstParams.get('submittedFrameQA')==='1'?createPalaceSubmittedFrameQA({T:THREE,root,renderer,scene,rig,camera,canvas}):null;
 
   let updateArchitecture, updatePlants, updateAtriumDoors, equipmentLOD, workingDetail, equipmentGrab, floorShadows, furniture, physics, construction, originalNav, exteriorWalk;
   const reliabilityButton=root.querySelector('.palace-reliability-enter');
@@ -326,7 +328,7 @@ export default function initPalaceVR(root) {
   }
   let housingView=null;
   const inspectInstrument=createInstrumentInspection();
-  function renderPalace(){
+  function renderPalace(time,frame){
     if(housingView&&!renderer.xr.isPresenting&&canUseRoute()&&
         inspectInstrument(renderer,scene,workingDetail?.get(housingView),stage.clientWidth,stage.clientHeight,camera.zoom))return;
     if (cinematic && !renderer.xr.isPresenting) {
@@ -335,6 +337,7 @@ export default function initPalaceVR(root) {
       }
       cinematic.render(scene);
     }
+    else if(submittedFrameQA) submittedFrameQA.render(time,frame,{inspection:!!housingView,profile:performanceMode,scenery:startup.scenery,assets:[...loaded],lightingLoaded:!!reflectionMap});
     else renderer.render(scene,camera);
   }
   if (firstParams.get('graphics') === 'cinematic') setPerformance('cinematic');
@@ -1818,7 +1821,7 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if(!palaceGraphicsAvailable())return;
     if (benchmark) renderer.info.reset();
-    renderPalace();
+    renderPalace(time,frame);
     if(!palaceGraphicsAvailable())return;
     if(nativeWedgeQA&&!renderer.xr.isPresenting&&time>=nextWedgeRenderQA){
       nextWedgeRenderQA=time+1000;
@@ -2152,7 +2155,7 @@ export default function initPalaceVR(root) {
   listen(retry,'click',load);
   const dispose=()=>{
     if(closed)return;nativeXR?.close();nativeXR=null;closed=true;worldSession.dispose();instruments.dispose();equipmentGrab.dispose();abort.abort();
-    resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);
+    resize.disconnect();observer.disconnect();renderer.setAnimationLoop(null);submittedFrameQA?.dispose();
     renderer.xr.getSession()?.end()?.catch(()=>{});
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     research?.dispose();validation?.dispose();hologramPointer.cancel();hologram.dispose();apps.dispose();ambience.dispose();chairs.dispose();commandMenu?.dispose();avatar.dispose();monitors.dispose();construction?.dispose();
