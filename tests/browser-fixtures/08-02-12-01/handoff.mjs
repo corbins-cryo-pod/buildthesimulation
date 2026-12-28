@@ -171,10 +171,14 @@ Object.defineProperty(window,'handoffQA',{value:Object.freeze({audit:()=>audit(f
 function createEnvironment(){
  // Neutral fixture-only illumination. No additional scene geometry/root,
  // no source material replacement and no claim of real microscope light.
- const data=new Uint8Array(32*16*4);for(let y=0;y<16;y++)for(let x=0;x<32;x++){
-  const i=(y*32+x)*4,v=Math.round(95+135*Math.sin(Math.PI*(y+.5)/16)+20*Math.cos(2*Math.PI*x/32));data.set([v,Math.min(255,v+3),Math.min(255,v+7),255],i);
+ // Three r182 derives cube face size from equirect width / 4. The
+ // stock CubeUV shader requires at least a 16-texel face (LOD_MIN=4).
+ // Keep the same authored normalized gradient; only its sampling changes.
+ const width=128,height=64;
+ const data=new Uint8Array(width*height*4);for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=(y*width+x)*4,v=Math.round(95+135*Math.sin(Math.PI*(y+.5)/height)+20*Math.cos(2*Math.PI*x/width));data.set([v,Math.min(255,v+3),Math.min(255,v+7),255],i);
  }
- const tex=new T.DataTexture(data,32,16,T.RGBAFormat);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;track(tex,'fixture-illumination');return tex;
+ const tex=new T.DataTexture(data,width,height,T.RGBAFormat);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;track(tex,'fixture-illumination');return tex;
 }
 function installDrawObserver(){
  glOwn=Object.getOwnPropertyDescriptor(gl,'drawElements');originalDraw=gl.drawElements;originalDirect=renderer.renderBufferDirect;

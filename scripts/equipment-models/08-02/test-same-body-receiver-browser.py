@@ -567,6 +567,45 @@ need(typeof SharedArrayBuffer==='undefined','fixture constructor is present');co
     test=subprocess.run(["node","--input-type=module"],input=absent.encode(),capture_output=True);assert test.returncode==0,test.stderr.decode()
     for rel in ("browser-authority.mjs","handoff.mjs"):
         r=subprocess.run(["node","--input-type=module","--check"],input=(ROOT/FIXTURE/rel).read_bytes(),capture_output=True);assert r.returncode==0,r.stderr
+    # Test the exact fixture environment generator using the installed
+    # stock Three r182 DataTexture. This is source-only, not a GL render.
+    # The exact vendor build is also pinned to the installed npm build
+    # by source_preflight; use it here instead of reimplementing Three.
+    for name in ("three.module.js","three.core.js"):
+        assert sha((ROOT/"public/vendor/three"/name).read_bytes())==THREE["node_modules/three/build/"+name]
+    stock=(ROOT/"public/vendor/three/three.module.js").read_text()
+    assert "const LOD_MIN = 4;" in stock and "this._setSize( texture.image.width / 4 );" in stock
+    assert "#define cubeUV_minMipLevel 4.0" in stock and "#define cubeUV_minTileSize 16.0" in stock
+    handoff=(ROOT/FIXTURE/"handoff.mjs").read_text()
+    env=handoff[handoff.index("function createEnvironment(){"):handoff.index("function installDrawObserver(){")]
+    env_test="""import * as T from './public/vendor/three/three.module.js';
+import assert from 'node:assert/strict';
+let tracked=[];
+const track=(o,k)=>tracked.push([o,k]);
+"""+env+"""
+const tex=createEnvironment(),{data,width,height}=tex.image;
+const cubeFace=w=>2**Math.floor(Math.log2(w/4));
+assert.equal(T.REVISION,'182');
+assert.equal(cubeFace(32),8);assert.ok(cubeFace(32)<16);
+assert.equal(cubeFace(width),32);assert.ok(cubeFace(width)>=16);
+assert.deepEqual([width,height,data.length],[128,64,128*64*4]);
+assert.ok(data instanceof Uint8Array && tex.isDataTexture);
+assert.equal(tex.type,T.UnsignedByteType);assert.equal(tex.format,T.RGBAFormat);
+assert.equal(tex.mapping,T.EquirectangularReflectionMapping);assert.equal(tex.colorSpace,T.SRGBColorSpace);
+assert.equal(tex.version,1);assert.deepEqual(tracked,[[tex,'fixture-illumination']]);
+for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+ // Independently evaluate the original authored gradient in normalized
+ // coordinates at every new texel; no color/intensity/material alteration.
+ const theta=Math.PI*((y+.5)/height),phi=2*Math.PI*(x/width);
+ const v=Math.round(95+135*Math.sin(theta)+20*Math.cos(phi));
+ assert.deepEqual([...data.subarray((y*width+x)*4,(y*width+x+1)*4)],
+                  [v,Math.min(255,v+3),Math.min(255,v+7),255]);
+}
+tex.dispose();
+"""
+    test=subprocess.run(["node","--input-type=module"],cwd=ROOT,input=env_test.encode(),capture_output=True)
+    assert test.returncode==0,test.stderr.decode()
+    assert "scene.environment=environment;scene.environmentIntensity=1.5;" in handoff
     orig=(ROOT/ARCHIVE).read_bytes();assert sha(orig)==ARCHIVE_SHA and u16(orig.decode())==MOUNTED_SHA
     # Verify the exact current QA source/receiver original modules remain
     # public baseline (guard not removed) and projection contains the
