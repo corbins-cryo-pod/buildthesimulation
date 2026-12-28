@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
@@ -49,14 +50,17 @@ assert.ok(restore(JSON.parse(JSON.stringify(s))));console.log(JSON.stringify(s))
 seed=subprocess.check_output(["node","--input-type=module","-e",seed_script],text=True).strip()
 parent=json.loads(seed)["assembly"]
 
-def context_intact(page):
-    state=page.evaluate("""()=>({losses:window.wedgePalaceContextLost,
-      interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
-      stageInert:document.querySelector('.palace-stage')?.inert===true})""")
+def check_context(state):
     if state["interrupted"] or state.get("losses",0)>0:
         raise PalaceContextLost("Actual Palace context loss on this document.")
     assert state.get("losses")==0,"Missing actual canvas context-loss telemetry"
     assert state["stageInert"] is False,"Healthy native route must not be inert"
+
+def context_intact(page):
+    state=page.evaluate("""()=>({losses:window.wedgePalaceContextLost,
+      interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+      stageInert:document.querySelector('.palace-stage')?.inert===true})""")
+    check_context(state)
 
 def wait_ready(page,mode):
     result=page.wait_for_function("""mode=>{
@@ -119,12 +123,35 @@ def phase(page,value):
 def revision(page,value):
     page.wait_for_function("""value=>{const e=document.querySelector('[data-wedge-audit]');return !!e&&JSON.parse(e.dataset.wedgeAudit)?.custody?.couponSession?.revision===value}""",arg=value)
     context_intact(page)
+def pose_matches(p,key,phase_name,holding):
+    # Exact prior JavaScript predicate: phase equality, an explicit null
+    # (not absent) or the requested owner, and boolean true for readiness.
+    return isinstance(p,dict) and p.get("phase")==phase_name and "holding" in p and p["holding"]==holding and p.get(key) is True
+
 def pose(page,key,phase_name,holding=None):
-    page.wait_for_function("""a=>{const e=document.querySelector('[data-wedge-audit]');if(!e)return false;
-      const p=JSON.parse(e.dataset.wedgeAudit)?.pose;
-      return p?.phase===a.phase&&p.holding===a.holding&&p[a.key]===true;}""",
-      arg={"key":key,"phase":phase_name,"holding":holding},timeout=180_000)
-    context_intact(page)
+    # Poll the actual scene's read-only DOM telemetry directly. Unlike an
+    # injected RAF wait, this remains observable under slow software
+    # rendering and reports the exact last sampled pose. No state/clock
+    # is changed, the same strict witness and 180-second bound apply.
+    expected={"key":key,"phase":phase_name,"holding":holding}
+    deadline=time.monotonic()+180
+    last=None;observed=None
+    while time.monotonic()<deadline:
+        state=page.evaluate("""()=>{const e=document.querySelector('[data-wedge-audit]');
+          return {pose:e?JSON.parse(e.dataset.wedgeAudit)?.pose??null:null,losses:window.wedgePalaceContextLost,
+            interrupted:document.querySelector('.palace-status')?.textContent.includes('graphics context was interrupted')===true,
+            stageInert:document.querySelector('.palace-stage')?.inert===true};}""")
+        check_context(state);p=state["pose"]
+        observed=p
+        changed=json.dumps(p,sort_keys=True)
+        if changed!=last:
+            last=changed
+            print("ACTUAL POSE SAMPLE",json.dumps({"expected":expected,"observed":p}),flush=True)
+        if time.monotonic()<=deadline and pose_matches(p,key,phase_name,holding):
+            context_intact(page)
+            return
+        if time.monotonic()<deadline:page.wait_for_timeout(250)
+    raise AssertionError("Actual pose witness timed out after 180s: "+json.dumps({"expected":expected,"lastObserved":observed},sort_keys=True))
 
 def aim(page,index,phase_name):
     before=len(audit(page)["custody"]["couponSession"]["events"])
