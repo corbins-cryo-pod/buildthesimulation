@@ -850,7 +850,7 @@ export default function initPalaceVR(root) {
     }
     if(useProjector(referenceRay) || openPickedMonitor(referenceRay)){clickedConsole=true;event.preventDefault();event.stopImmediatePropagation();return;}
     let handled=pickChair(referenceRay);
-    if(!handled)handled=referencePanel.select(referenceRay);
+    if(!handled)handled=referencePanel.select(referenceRay,event);
     if(!handled)handled=environmentControls.selectWallRay(consoleRay.ray);
     if(!handled && targetMenu.value==='patch' && !environmentControls.isOpen) {
       handled=patch?.pick(desktopPatchRay(event),{allowDrop:true,eye:eyePosition});
@@ -921,7 +921,7 @@ export default function initPalaceVR(root) {
   });
   listen(window,'keydown', e=>{if(e.code==='Escape' && referencePanel.isOpen){e.preventDefault();referencePanel.close();}}, {capture:true});
   listen(canvas,'keydown',e => {
-    if(referencePanel.key(e.code)){e.preventDefault();return;}
+    if(referencePanel.key(e.code,e)){e.preventDefault();return;}
     if(!referencePanel.isOpen && ready && keyMoves.has(e.code)){e.preventDefault();heldKeys.add(e.code);}
   });
   listen(window,'keyup',e=>heldKeys.delete(e.code));

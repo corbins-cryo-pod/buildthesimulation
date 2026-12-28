@@ -1,0 +1,430 @@
+"""Evidence-only real static Inspect rays. Explicit Fast bootstraps the installed
+route only to obtain its actual source-tag/control screen coordinates; normal
+Move-mode hover identifies the current static owner after ending that route.
+No power/start/move action, no real third-party network, no PDF/image copy.
+"""
+import argparse, hashlib, json, math, os, runpy, shutil, time, traceback
+from copy import deepcopy
+from pathlib import Path
+from urllib.parse import urlsplit, urldefrag
+
+KTH='https://www.nanophys.kth.se/nanolab/bonder/bonder.html'
+OEM='https://apachepersonal.miun.se/~gorthu/K%26S%204524/94500-000D-000-01.pdf'
+SOURCE='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
+KEY='bts.instrument.08-02.session.v2'
+OBSERVER=r"""
+// Read-only actual CanvasTexture paint/upload and real default-framebuffer
+// draw observation. Never invoke an app method, force a frame or alter GL.
+// Keep original args, returns and exceptions; observation errors fail QA.
+window.qaRefErrors=[];window.qaRefFrames=[];window.qaRefInputs=[];window.qaRefLosses=[];window.qaRefLatestPaint=null;
+const refPaint=new WeakMap(),refTextures=new WeakMap(),refState=new WeakMap();
+let refSerial=0,rafSerial=0,currentRAF=null;
+const raf=window.requestAnimationFrame;
+window.requestAnimationFrame=function(callback){return raf.call(this,function(time){
+ const old=currentRAF;currentRAF={serial:++rafSerial,time};
+ try{return callback.call(this,time);}finally{currentRAF=old;}
+});};
+window.addEventListener('webglcontextlost',e=>{if(e.isTrusted&&e.target.matches?.('.palace-stage > canvas'))qaRefLosses.push(performance.now());},true);
+for(const type of ['pointerdown','keydown'])window.addEventListener(type,e=>{
+ if(e.target.matches?.('.palace-stage > canvas'))qaRefInputs.push({type,trusted:e.isTrusted,active:navigator.userActivation.isActive,code:e.code??null,button:e.button??null,primary:e.isPrimary??null,time:performance.now()});
+},true);
+const fill=CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+ const value=fill.call(this,text,...args);
+ try{
+  const c=this.canvas;if(c.width!==1800||c.height!==1240||typeof text!=='string')return value;
+  if(text.startsWith('SIMULATION LABORATORY  /  EQUIPMENT REFERENCE  /  ')&&args[0]===55&&args[1]===65)
+    {const p={serial:++refSerial,header:text,text:[]};refPaint.set(c,p);qaRefLatestPaint={serial:p.serial,header:p.header};}
+  const row=refPaint.get(c);if(row&&row.text.length<128)row.text.push({text,x:args[0],y:args[1],font:this.font});
+ }catch(e){qaRefErrors.push(String(e));}
+ return value;
+};
+function state(gl){let s=refState.get(gl);if(!s){s={unit:0,bindings:new Map()};refState.set(gl,s);}return s;}
+const W=WebGL2RenderingContext.prototype;
+function hook(name,observe){const real=W[name];W[name]=function(...args){const value=real.apply(this,args);
+ try{observe(this,args);}catch(e){qaRefErrors.push(name+': '+String(e));}return value;};}
+hook('activeTexture',(gl,a)=>{state(gl).unit=a[0]-gl.TEXTURE0;});
+hook('bindTexture',(gl,a)=>{if(a[0]===gl.TEXTURE_2D)state(gl).bindings.set(state(gl).unit,a[1]);});
+function upload(gl,a){
+ if(a[0]!==gl.TEXTURE_2D||a[1]!==0)return;
+ const t=state(gl).bindings.get(state(gl).unit);if(!t)return;refTextures.delete(t);
+ const canvas=a.find(x=>x instanceof HTMLCanvasElement&&refPaint.has(x));if(!canvas)return;
+ const p=refPaint.get(canvas);refTextures.set(t,{serial:p.serial,header:p.header,text:p.text.map(x=>({...x})),width:canvas.width,height:canvas.height});
+}
+hook('texImage2D',upload);hook('texSubImage2D',upload);
+const arr=(a,n)=>a?.length===n&&Array.from(a).every(Number.isFinite)?Array.from(a):null;
+hook('drawElements',(gl,a)=>{
+ if(!currentRAF||!gl.canvas.matches?.('.palace-stage > canvas')||a[0]!==gl.TRIANGLES||a[1]!==6||a[3]!==0)return;
+ const s=state(gl);if(![...s.bindings.values()].some(t=>t&&refTextures.has(t)))return;
+ if(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)!==null)return;
+ const program=gl.getParameter(gl.CURRENT_PROGRAM),loc=program&&gl.getUniformLocation(program,'map');if(!loc)return;
+ const t=s.bindings.get(gl.getUniform(program,loc)),paint=t&&refTextures.get(t);if(!paint)return;
+ const matrix=n=>{const l=gl.getUniformLocation(program,n);return l?arr(gl.getUniform(program,l),16):null;};
+ const row={...paint,actualRAF:{...currentRAF},drawTime:performance.now(),count:a[1],offset:a[3],
+  viewport:arr(gl.getParameter(gl.VIEWPORT),4),modelView:matrix('modelViewMatrix'),projection:matrix('projectionMatrix'),
+  drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],contextLost:gl.isContextLost()};
+ if(!row.viewport||!row.modelView||!row.projection)return;
+ qaRefFrames.push(row);if(qaRefFrames.length>128)qaRefFrames.shift();
+});
+"""
+READ=r"""key=>{const root=document.querySelector('[data-palace-vr]'),stage=root?.querySelector(':scope > .palace-stage'),c=stage?.querySelector(':scope > canvas'),gl=c?.getContext('webgl2');
+ if(c&&gl&&!window.qaRefRenderer)window.qaRefRenderer={c,gl};
+ const q=window.qaRefRenderer,p=c?.getBoundingClientRect(),read=k=>{try{return root?.dataset[k]?JSON.parse(root.dataset[k]):null}catch{return null}};
+ const allStorage=Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]);
+ return {url:location.href,raw:localStorage.getItem(key),storage:allStorage,
+  losses:qaRefLosses,loss:gl?.isContextLost()??null,inert:stage?.inert??null,sameCanvas:!!q&&q.c===c,sameContext:!!q&&q.gl===gl,
+  canvasConnected:c?.isConnected??null,documentHidden:document.hidden,loadingHidden:stage?.querySelector('.palace-loading')?.hidden??null,
+  rect:p?[p.x,p.y,p.width,p.height]:null,buffer:c?[c.width,c.height]:null,viewport:[innerWidth,innerHeight],
+  focused:document.activeElement===c,mode:root?.querySelector('.palace-target select')?.value??null,
+  routeVisible:!!stage?.querySelector('.culture-strip:not([hidden])'),status:root?.querySelector('.palace-status')?.textContent??null,
+  tooltip:stage?.querySelector('.palace-part-tooltip:not([hidden])')?.textContent??'',
+  audit:read('wedgeAudit'),render:read('wedgeRender'),iframeCount:document.querySelectorAll('iframe[data-instrument="08-02"]').length,
+  guest:document.querySelector('[data-world-status]')?.textContent??null,
+  frames:qaRefFrames.slice(-8),latestPaint:qaRefLatestPaint,inputs:qaRefInputs,observerErrors:qaRefErrors};}"""
+
+def numeric(x):return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
+def vector4(m,v):return [sum(m[i+4*k]*v[k] for k in range(4)) for i in range(4)]
+def target(draw,x,y):
+    # Actual rendered plane geometry is exactly 2.05m by 2.05*1240/1800,
+    # with scale in the actual modelView matrix. No guessed camera/pose.
+    if not isinstance(draw,dict) or not all(isinstance(draw.get(k),list) and len(draw[k])==n and all(numeric(v) for v in draw[k]) for k,n in [('modelView',16),('projection',16),('viewport',4),('drawingBuffer',2)]):return None
+    if draw.get('width')!=1800 or draw.get('height')!=1240 or draw.get('count')!=6 or draw.get('offset')!=0 or draw.get('contextLost') is not False:return None
+    if not (numeric(x) and numeric(y) and 0<x<1800 and 0<y<1240):return None
+    p=[(x/1800-.5)*2.05,(.5-y/1240)*2.05*1240/1800,0,1]
+    clip=vector4(draw['projection'],vector4(draw['modelView'],p))
+    if not all(numeric(v) for v in clip) or not clip[3]>0 or any(abs(v)>=clip[3] for v in clip[:3]):return None
+    vx,vy,vw,vh=draw['viewport'];bw,bh=draw['drawingBuffer']
+    if not (bw>0 and bh>0 and vx>=0 and vy>=0 and vw>0 and vh>0 and vx+vw<=bw and vy+vh<=bh):return None
+    f=[(vx+(clip[0]/clip[3]+1)*vw/2)/bw,1-(vy+(clip[1]/clip[3]+1)*vh/2)/bh]
+    return f if all(0<v<1 for v in f) else None
+def paint_matches(draw,header,expected):
+    return (isinstance(draw,dict) and draw.get('header')==header and type(draw.get('serial')) is int and draw['serial']>0
+        and isinstance(draw.get('actualRAF'),dict) and type(draw['actualRAF'].get('serial')) is int and draw['actualRAF']['serial']>0
+        and target(draw,900,620) is not None and all(any(t.get('text')==v for t in draw.get('text',[])) for v in expected))
+def baseline_contract():
+    return runpy.run_path(str(Path(__file__).with_name('test-palace-balanced.py')))
+
+INSTALLED_ROW=[9.26,2.0217,.34,.35,-.11921,1.43,.9]
+
+def installed(q,prior):
+    # Require exactly the audited physical owner row/table, complete neutral
+    # typed session and bank, exact source plus actual current/rendered parity.
+    exact=prior['exact']
+    def vec(v,n):return isinstance(v,list) and len(v)==n and all(numeric(x) and abs(x)<1e6 for x in v)
+    def positive_dims(v):return isinstance(v,list) and len(v)==2 and all(type(x) is int and x>0 for x in v)
+    def source(z):
+        if not isinstance(z,dict) or z.get('ready') is not True:return False
+        cust=z.get('custody');p=z.get('pose');tag=z.get('sourceTagView')
+        if not all(isinstance(x,dict) for x in (cust,p,tag)):return False
+        placement=cust.get('placement')
+        if not isinstance(placement,dict):return False
+        row=placement.get('row')
+        if not (set(placement)=={'kind','row','mode','tableId'} and placement.get('kind')=='native-phase-iii'
+            and placement.get('mode')=='installed-owner' and placement.get('tableId')=='custom:25' and vec(row,7)
+            and all(abs(a-b)<1e-6 for a,b in zip(row,INSTALLED_ROW)) and abs(row[5]-row[6]-.53)<1e-7):return False
+        if not (set(cust)=={'schema','stationId','stationKey','modelSha256','placement','mode','isolatedFromPhaseIII','couponSession','accessories','program','evidence'}
+            and cust.get('schema')=='bts.palace-native-wedge-custody.v1' and cust.get('stationId')=='08-02'
+            and cust.get('stationKey')=='palace.bench.v1.08-02' and cust.get('modelSha256')==SOURCE
+            and cust.get('mode')=='coupon' and cust.get('isolatedFromPhaseIII') is True
+            and exact(cust.get('couponSession'),prior['NEUTRAL_COUPON']) and exact(cust.get('accessories'),prior['NEUTRAL_ACCESSORIES'])
+            and exact(cust.get('program'),prior['EMPTY_PROGRAM']) and cust.get('evidence')==prior['NEUTRAL_EVIDENCE']):return False
+        if not (p.get('visible') is True and p.get('readonly') is False and p.get('phase')=='reset'
+            and all(p.get(k) is True for k in ('headReady','stageReady','grossReady','neutralHolder','accessoryReady','cycleReady'))
+            and all(k in p and p[k] is None for k in ('holding','cycleOwner','dryMotionRefusal','dryProgramRefusal'))
+            and p.get('toolProtected') is False and p.get('releaseReady') is False
+            and exact(p.get('optics'),prior['NEUTRAL_ACCESSORIES']['settings'])
+            and exact(p.get('renderedAccessories'),{'focusCarriageMm':0,'pitchDeg':0,'yawDeg':0,
+                'knobTurnDeg':{'focusLeft':0,'focusRight':0,'zoomLeft':0,'zoomRight':0},
+                'lifterLeverTurnDeg':0,'headHeightMm':6.6})):return False
+        visual=p.get('visualSource')
+        if not isinstance(visual,dict):return False
+        identity=visual.get('identityPrint');lcd=visual.get('lcd')
+        if not (isinstance(identity,dict) and identity.get('attachedToOriginal') is True
+            and identity.get('sourceName')=='Enclosure • Muted porcelain enamel'
+            and exact(identity.get('printedTriangles'),2) and exact(identity.get('indexedTriangles'),2448)
+            and exact(identity.get('groups'),[{'start':0,'count':624,'materialIndex':0},{'start':624,'count':6,'materialIndex':1},{'start':630,'count':6714,'materialIndex':0}])
+            and exact(identity.get('textureSize'),[1024,324]) and exact(identity.get('printRect'),[.149,.031,.261,.061])
+            and isinstance(lcd,dict) and lcd.get('physicalDisplay') is True
+            and exact(lcd.get('rows'),prior['EMPTY_PROGRAM']['lcdRows']) and exact(lcd.get('glyphs'),[])):return False
+        samples=tag.get('samples')
+        if not (exact(tag.get('sampled'),9) and exact(tag.get('visible'),9) and isinstance(samples,list) and len(samples)==9):return False
+        for sample,uv in zip(samples,[[u,v] for u in (.1,.5,.9) for v in (.1,.5,.9)]):
+            if not (isinstance(sample,dict) and exact(sample.get('uv'),uv) and sample.get('visible') is True
+                and vec(sample.get('screen'),2) and all(0<x<1 for x in sample['screen'])):return False
+        rays=z.get('worldRays');controls=z.get('controls')
+        if not isinstance(rays,dict) or not isinstance(controls,dict):return False
+        ray=rays.get('power');control=controls.get('power')
+        return (isinstance(ray,dict) and ray.get('surface')=='Power_Rocker' and vec(ray.get('origin'),3)
+            and vec(ray.get('direction'),3) and abs(sum(x*x for x in ray['direction'])-1)<1e-9
+            and (ray['origin'][0]-row[0])**2+(ray['origin'][2]-row[1])**2<9
+            and vec(control,2) and all(0<x<1 for x in control))
+    z=q.get('audit');r=q.get('render')
+    return (q.get('raw','missing') is None and q.get('routeVisible') is True and isinstance(r,dict)
+        and source(z) and source(r.get('native')) and exact(z,r['native'])
+        and r.get('profile')=='fast' and r.get('scenery')=='deferred' and exact(r.get('lightingLoaded'),False)
+        and isinstance(r.get('assets'),list) and len(r['assets'])==2 and all(isinstance(x,str) for x in r['assets']) and set(r['assets'])=={'palace','machines'}
+        and all(type(r.get(k)) is int and r[k]>0 for k in ('calls','triangles','geometries','textures','nearbyDetail'))
+        and positive_dims(q.get('buffer')) and positive_dims(q.get('viewport'))
+        and exact(r.get('drawingBuffer'),q['buffer']) and exact(r.get('viewport'),q['viewport']))
+
+def pure():
+    d={'width':1800,'height':1240,'count':6,'offset':0,'contextLost':False,'modelView':[1,0,0,0,0,1,0,0,0,0,1,0,0,0,-1.75,1],
+       'projection':[.8437,0,0,0,0,1.5398,0,0,0,0,-1.0002,-1,0,0,-.09,0],'viewport':[0,0,1033,566],'drawingBuffer':[1033,566],
+       'header':'SIMULATION LABORATORY  /  EQUIPMENT REFERENCE  /  08-02','serial':1,'actualRAF':{'serial':2},'text':[{'text':'Photos'}]}
+    assert target(d,900,620)==[.5,.5] and paint_matches(d,d['header'],['Photos'])
+    for change in [{'modelView':[0]*16},{'projection':[float('nan')]*16},{'viewport':[0,0,2000,566]},{'drawingBuffer':[0,566]},{'width':1024},{'offset':6},{'contextLost':True},{'serial':True},{'actualRAF':{'serial':False}},{'text':[]}]:
+        assert not paint_matches({**d,**change},d['header'],['Photos']),change
+    assert target(d,0,620) is None and target(d,1800,620) is None
+    # Pure deliberately constructed structural case; actual source artifact is
+    # additionally checked independently, never passed off as a new browser run.
+    prior=baseline_contract()
+    pose={'phase':'reset','visible':True,'readonly':False,'headReady':True,'stageReady':True,'grossReady':True,
+        'neutralHolder':True,'accessoryReady':True,'cycleReady':True,'holding':None,'cycleOwner':None,
+        'dryMotionRefusal':None,'dryProgramRefusal':None,'toolProtected':False,'releaseReady':False,
+        'optics':prior['NEUTRAL_ACCESSORIES']['settings'],'renderedAccessories':{'focusCarriageMm':0,'pitchDeg':0,'yawDeg':0,
+            'knobTurnDeg':{'focusLeft':0,'focusRight':0,'zoomLeft':0,'zoomRight':0},'lifterLeverTurnDeg':0,'headHeightMm':6.6},
+        'visualSource':{'identityPrint':{'attachedToOriginal':True,'sourceName':'Enclosure • Muted porcelain enamel',
+            'printedTriangles':2,'indexedTriangles':2448,'groups':[{'start':0,'count':624,'materialIndex':0},{'start':624,'count':6,'materialIndex':1},{'start':630,'count':6714,'materialIndex':0}],
+            'textureSize':[1024,324],'printRect':[.149,.031,.261,.061]},
+            'lcd':{'physicalDisplay':True,'rows':prior['EMPTY_PROGRAM']['lcdRows'],'glyphs':[]}}}
+    native={'ready':True,'pose':pose,'custody':{'schema':'bts.palace-native-wedge-custody.v1','stationId':'08-02',
+        'stationKey':'palace.bench.v1.08-02','modelSha256':SOURCE,'placement':{'kind':'native-phase-iii','row':INSTALLED_ROW,
+            'mode':'installed-owner','tableId':'custom:25'},'mode':'coupon','isolatedFromPhaseIII':True,
+        'couponSession':prior['NEUTRAL_COUPON'],'accessories':prior['NEUTRAL_ACCESSORIES'],'program':prior['EMPTY_PROGRAM'],
+        'evidence':prior['NEUTRAL_EVIDENCE']},'sourceTagView':{'sampled':9,'visible':9,
+        'samples':[{'uv':[u,v],'screen':[.4,.5],'visible':True} for u in (.1,.5,.9) for v in (.1,.5,.9)]},
+        'worldRays':{'power':{'origin':[9.26,1.62,3.0],'direction':[0,0,-1],'surface':'Power_Rocker'}},
+        'controls':{'power':[.4,.5]}}
+    q={'raw':None,'routeVisible':True,'buffer':[1033,566],'viewport':[1100,800],'audit':deepcopy(native),
+       'render':{'native':deepcopy(native),'profile':'fast','scenery':'deferred','lightingLoaded':False,'assets':['palace','machines'],
+        'calls':449,'triangles':1006888,'geometries':780,'textures':64,'nearbyDetail':20,'drawingBuffer':[1033,566],'viewport':[1100,800]}}
+    assert installed(q,prior)
+    for path,value in [
+        (('custody','placement','tableId'),'custom:7'),(('custody','placement','row'),[9.26,2.0417,.34,.35,-.11921,1.43,.9]),
+        (('custody','placement','mode'),'temporary'),(('custody','couponSession','revision'),False),
+        (('custody','couponSession','setup','power'),True),(('custody','couponSession','operations'),[{}]),
+        (('custody','program','memory','revision'),1),(('custody','accessories','observation'),{}),
+        (('custody','modelSha256'),'fake'),(('pose','holding'),'mouse'),(('pose','readonly'),True),
+        (('pose','renderedAccessories','headHeightMm'),0),(('pose','visualSource','identityPrint','attachedToOriginal'),False),
+        (('pose','visualSource','lcd','glyphs'),[{}]),(('sourceTagView','visible'),8),(('sourceTagView','sampled'),True),
+        (('sourceTagView','samples'),[]),(('worldRays','power','surface'),'other'),(('controls','power'),[0.4,None])]:
+        a=deepcopy(q)
+        for n in (a['audit'],a['render']['native']):
+            o=n
+            for k in path[:-1]:o=o[k]
+            o[path[-1]]=value
+        assert not installed(a,prior),path
+    for key,value in [('raw','not-null'),('routeVisible',False),('buffer',[1033,555]),('viewport',[True,800])]:
+        assert not installed({**q,key:value},prior),key
+    for key,value in [('profile','balanced'),('scenery','loaded'),('lightingLoaded',True),('calls',True),('assets',['palace','forest']),('nearbyDetail',0)]:
+        assert not installed({**q,'render':{**q['render'],key:value}},prior),key
+    a=deepcopy(q);a['render']['native']['controls']['power'][0]=.42;assert not installed(a,prior)
+    print('Pure actual-draw projection and strict installed-neutral predicates passed; no actual browser claim.')
+
+def main(a):
+    from playwright.sync_api import sync_playwright
+    prior=baseline_contract()
+    origin=a.base.rstrip('/');assert prior['safe_origin'](origin)
+    url=origin+'/simulations/crystal-palace/?route=bond&stop=4&graphics=fast&wedgeQA=1&wedgePlacement=installed'
+    world=origin+'/api/palace/world';out=Path(a.artifacts);out.mkdir(parents=True,exist_ok=True)
+    result={'verified':False,'scope':'Actual explicit Fast installed entry only to identify static owner; then route ended, actual physical Inspect. No active-rig handbook, real media, Quest, performance or operation.','states':{},'actions':[],'requests':[],'external':[],'fixture':[],'errors':[],'warnings':[],'pageEvents':[],'responses':[],'failedRequests':[]}
+    def save():(out/'result.json').write_text(json.dumps(result,indent=2))
+    save()
+    chrome=os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium');assert chrome and os.environ.get('BTS_HEADFUL')=='1'
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=chrome,headless=False,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+        c=b.new_context(viewport={'width':1100,'height':800},device_scale_factor=1,service_workers='block')
+        armed=None
+        def attach_page(p):
+            # Context-level creation listener installed before the first page;
+            # includes every popup, even before expected navigation completes.
+            result['pageEvents'].append({'kind':'created','url':p.url})
+            p.on('close',lambda:result['pageEvents'].append({'kind':'closed','url':p.url}))
+        def failed(r):
+            row={'url':r.url,'method':r.method,'failure':r.failure}
+            result['failedRequests'].append(row);result['errors'].append({'kind':'requestfailed',**row})
+        def response(r):
+            row={'url':r.url,'status':r.status};result['responses'].append(row)
+            if r.status>=400:result['errors'].append({'kind':'response',**row})
+        def console(m):
+            row={'url':m.page.url if m.page else None,'message':m.text}
+            if m.type=='error':result['errors'].append({'kind':'console',**row})
+            elif m.type=='warning':result['warnings'].append(row)
+        c.on('page',attach_page)
+        c.on('weberror',lambda e:result['errors'].append({'kind':'weberror','url':e.page.url if e.page else None,'error':str(e.error)}))
+        c.on('request',lambda r:result['requests'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type}))
+        c.on('requestfailed',failed);c.on('response',response);c.on('console',console)
+        page=c.new_page();page.set_default_timeout(180000)
+        def route(r):
+            req=r.request;headers=req.all_headers();u=req.url
+            if u==world:
+                status,body=prior['guest_response'](req.method,u,world,headers);result['fixture'].append({'method':req.method,'url':u,'status':status,'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))})
+                r.fulfill(status=status,headers={'Content-Type':'application/json','Cache-Control':'no-store'},body=json.dumps(body));return
+            if u.startswith(origin+'/') and req.method=='GET':r.continue_();return
+            row={'url':u,'method':req.method,'navigation':req.is_navigation_request(),'resourceType':req.resource_type,'armed':armed,'referer':headers.get('referer'),'cookie':bool(headers.get('cookie')),'authorization':bool(headers.get('authorization'))}
+            result['external'].append(row);save()
+            if armed and urldefrag(u)[0]==urldefrag(armed)[0] and req.method=='GET' and req.is_navigation_request() and req.resource_type=='document' and not row['referer'] and not row['cookie'] and not row['authorization']:
+                # Deliberate real popup navigation intercepted before actual network.
+                r.fulfill(status=200,content_type='text/html',headers={'Cache-Control':'no-store'},body='<!doctype html><title>Inert intercepted source</title><link rel="icon" href="data:,"><p>QA intercept: no external request sent.</p>');return
+            r.abort('blockedbyclient')
+        c.route('**/*',route)
+        page.add_init_script(OBSERVER)
+        started=time.monotonic();bound=False
+        def state():return page.evaluate(READ,KEY)
+        def clean(q):
+            assert not result['errors'] and not q['observerErrors'] and not q['losses'] and q['loss'] is False and q['inert'] is False and q['documentHidden'] is False,q
+            assert q['raw'] is None and q['iframeCount']==0 and q['guest']==prior['GUEST']['status'],q
+            assert not [k for k,v in q['storage'] if k.startswith('palace.owner-draft.') or k.startswith('palace.furniture-studio.')],q
+            if bound:assert q['sameCanvas'] is True and q['sameContext'] is True and q['canvasConnected'] is True,q
+        def wait(label,pred,seconds=180):
+            deadline=time.monotonic()+seconds;last=None
+            while time.monotonic()<deadline:
+                last=state()
+                if last['loadingHidden'] is True or last['losses'] or last['loss'] is True:clean(last)
+                if pred(last):clean(last);result['states'][label]=last;save();return last
+                page.wait_for_timeout(200)
+            result['states'][label+'-timeout']=last;save();raise AssertionError('Bounded '+label+' unavailable')
+        def pixel(f):
+            canvas=page.locator('.palace-stage > canvas');canvas.scroll_into_view_if_needed()
+            r=canvas.bounding_box();assert r and r['width']>0 and r['height']>0
+            x,y=r['x']+r['width']*f[0],r['y']+r['height']*f[1]
+            assert page.evaluate('([x,y])=>document.elementFromPoint(x,y)===document.querySelector(".palace-stage > canvas")',[x,y]),(f,r)
+            return x,y
+        def shot(name):clean(state());page.screenshot(path=str(out/(name+'.png')),full_page=False,timeout=60000);clean(state())
+        def latest_draw(q):
+            f=q['frames'][-1] if q['frames'] else None;p=q.get('latestPaint')
+            return f if f and p and f['serial']==p['serial'] and f['header']==p['header'] and f['drawingBuffer']==q['buffer'] else None
+        def draw_wait(label,header,expected,after=0):
+            q=wait(label,lambda q:paint_matches(latest_draw(q),header,expected) and latest_draw(q)['serial']>after)
+            return latest_draw(q)
+        def click_draw(draw,x,y,kind):
+            before=state();clean(before);latest=latest_draw(before)
+            assert latest and latest['serial']==draw['serial'] and latest['header']==draw['header'] and latest['actualRAF']['serial']>=draw['actualRAF']['serial'],(kind,draw,latest)
+            draw=latest;f=target(draw,x,y);assert f,(kind,draw)
+            pos=pixel(f);result['actions'].append({'kind':kind,'paintSerial':draw['serial'],'actualRAF':draw['actualRAF'],'uvPixels':[x,y],'actualScreen':f,'pixel':pos});save()
+            page.mouse.click(*pos)
+        def text_anchor(draw,value):
+            rows=[t for t in draw['text'] if t['text']==value];assert len(rows)==1,(value,rows);return rows[0]
+        def click_tab(draw,value):
+            t=text_anchor(draw,value);click_draw(draw,t['x']+130,t['y']-12,'tab:'+value)
+        def click_row(draw,value):
+            t=text_anchor(draw,value);click_draw(draw,t['x']+200,t['y']-24,'row:'+value)
+        def popup_action(expected,action,kind):
+            nonlocal armed
+            before=state();clean(before);count=len(result['external']);n=len(before['inputs']);armed=expected
+            try:
+                with c.expect_page(timeout=30000) as pop:action()
+                tab=pop.value;tab.wait_for_load_state('domcontentloaded',timeout=30000)
+                assert tab.url==expected,(tab.url,expected)
+                assert tab.evaluate('()=>window.opener===null && document.title==="Inert intercepted source"')
+                assert len(result['external'])==count+1 and result['external'][-1]['armed']==expected
+                assert urldefrag(result['external'][-1]['url'])[0]==urldefrag(expected)[0]
+                result['actions'].append({'kind':kind,'expected':expected,'actualTab':tab.url,'openerNull':True,'intercepted':True});save()
+                tab.close();page.bring_to_front()
+            finally:armed=None
+            q=state();clean(q);events=q['inputs'][n:]
+            matched=[e for e in events if e['type']==kind and e['trusted'] is True and e['active'] is True]
+            assert len(matched)==1 and (matched[0]['button']==0 and matched[0]['primary'] is True if kind=='pointerdown' else matched[0]['code']=='Enter'),events
+            assert len(c.pages)==1 and not result['failedRequests']
+            assert q['storage']==before['storage'] and q['url']==before['url'] and not q['routeVisible']
+        try:
+            page.goto(url,wait_until='domcontentloaded',timeout=300000)
+            q=wait('actual-installed-neutral-tag',lambda q:installed(q,prior));bound=True;clean(q);shot('01-installed-source-tag')
+            assert not result['external']
+            native=q['audit'];fractions=[native['controls'][n] for n in ('gross','collar','power','semi','mouse','keySave','focusLeft','toolLifter') if n in native['controls']]
+            page.locator('.palace-target select').select_option('station')
+            q=wait('actual-static-room-after-route',lambda q:not q['routeVisible'] and q['audit'] is None and isinstance(q['render'],dict) and q['render'].get('native') is None and q['render'].get('calls',0)>0)
+            assert q['mode']=='station' and 'route=bond' not in urlsplit(q['url']).query
+            hit=None
+            for f in fractions:
+                pos=pixel(f);page.mouse.move(*pos);deadline=time.monotonic()+4
+                while time.monotonic()<deadline:
+                    s=state();clean(s)
+                    if s['tooltip'].split('\n')[0]=='Manual wedge bonder':hit={'fraction':f,'pixel':pos,'tooltip':s['tooltip']};break
+                    page.wait_for_timeout(150)
+                if hit:break
+            assert hit,'No actual current visible whole-machine tooltip for 08-02; refuse blind click.'
+            result['actualStaticHit']=hit;shot('02-actual-static-owner-hover')
+            page.locator('.palace-target select').select_option('inspect')
+            q=wait('actual-inspect-mode',lambda q:q['mode']=='inspect' and not q['routeVisible'] and q['audit'] is None)
+            static_storage=q['storage'];static_url=q['url'];page.mouse.click(*pixel(hit['fraction']))
+            header='SIMULATION LABORATORY  /  EQUIPMENT REFERENCE  /  08-02'
+            draw=draw_wait('actual-overview-draw',header,['Instrument','Photos','Documentation'])
+            assert 'Equipment reference: Manual wedge bonder' in state()['status'];shot('03-reference-overview')
+            click_tab(draw,'Photos');photos=draw_wait('actual-photo-citation-draw',header,['KTH photographs · installed 4523D'],draw['serial'])
+            click_row(photos,'KTH photographs · installed 4523D')
+            photo=draw_wait('actual-photo-detail-draw',header,[KTH,'Link only · no local image or handbook copy','Open source (separate tab)'],photos['serial'])
+            assert not result['external'];shot('04-photo-link-only')
+            # Actual source button in rendered plane; trusted pointer activation.
+            t=text_anchor(photo,'Open source (separate tab)')
+            popup_action(KTH,lambda:click_draw(photo,t['x']+280,t['y']-16,'KTH source pointer'),'pointerdown')
+            p=draw_wait('actual-photo-source-status',header,[KTH,'Link only · no local image or handbook copy'],photo['serial'])
+            click_tab(p,'Back');lst=draw_wait('actual-photo-list-return',header,['Photos','Documentation'],p['serial'])
+            click_tab(lst,'Documentation')
+            docs=draw_wait('actual-manual-topic-index',header,['Model and limits','Head and chassis','Mouse and right panel','Keypad parameters','Program and memory'],lst['serial'])
+            shot('05-manual-topic-index')
+            # Actual pagination to remaining topics and back, no external request.
+            click_tab(docs,'Next');d2=draw_wait('actual-manual-topic-next',header,['Tools, optics and ribbon feed','Standard 4523D operation','Mechanical and electrical reference'],docs['serial'])
+            click_tab(d2,'Previous');docs=draw_wait('actual-manual-topic-previous',header,['Model and limits'],d2['serial'])
+            click_row(docs,'Model and limits')
+            manual=draw_wait('actual-manual-page-link',header,[OEM+'#page=25','Link only · no local image or handbook copy','Open source (separate tab)'],docs['serial'])
+            shot('06-manual-link-only')
+            # Genuine click on blank existing panel resets keyboard focus only;
+            # three ordinary ArrowRight events choose Close, Back, source.
+            click_draw(manual,1550,900,'blank panel keyboard focus')
+            assert state()['focused'] is True
+            for _ in range(3):page.keyboard.press('ArrowRight')
+            popup_action(OEM+'#page=25',lambda:page.keyboard.press('Enter'),'keydown')
+            p=draw_wait('actual-manual-source-status',header,[OEM+'#page=25','Link only · no local image or handbook copy'],manual['serial'])
+            page.keyboard.press('Escape')
+            q=wait('actual-reference-close',lambda q:'Reference closed.' in q['status'] and q['focused'] is True)
+            assert q['url']==static_url and q['storage']==static_storage and not q['routeVisible'] and q['audit'] is None
+            # One separate actual generic neighbor, never click without a
+            # real whole-station tooltip. This observes existing panel access,
+            # not a claim that all 198 other devices have been tested.
+            previous_serial=p['serial']
+            page.locator('.palace-target select').select_option('station')
+            wait('static-neighbor-hover-mode',lambda q:q['mode']=='station' and not q['routeVisible'])
+            other=None
+            for f in [[x,y] for y in (.35,.5,.65) for x in (.2,.32,.68,.8)]:
+                canvas=page.locator('.palace-stage > canvas');canvas.scroll_into_view_if_needed();r=canvas.bounding_box();assert r
+                pos=(r['x']+r['width']*f[0],r['y']+r['height']*f[1])
+                if not page.evaluate('([x,y])=>document.elementFromPoint(x,y)===document.querySelector(".palace-stage > canvas")',list(pos)):continue
+                page.mouse.move(*pos);deadline=time.monotonic()+3
+                while time.monotonic()<deadline:
+                    s=state();clean(s);name=s['tooltip'].split('\n')[0]
+                    if name and name!='Manual wedge bonder':other={'fraction':f,'label':name,'tooltip':s['tooltip']};break
+                    page.wait_for_timeout(150)
+                if other:break
+            assert other,'No genuine other static station hover; generic actual observation unverified.'
+            result['actualNeighborHit']=other
+            page.locator('.palace-target select').select_option('inspect')
+            wait('other-inspect-mode',lambda q:q['mode']=='inspect' and not q['routeVisible'])
+            page.mouse.click(*pixel(other['fraction']))
+            q=wait('actual-generic-neighbor-reference',lambda q: bool(latest_draw(q)) and latest_draw(q)['serial']>previous_serial and latest_draw(q)['header']!=header
+              and all(any(t.get('text')==v for t in latest_draw(q)['text']) for v in ('Instrument','Photos','Documentation')))
+            generic=latest_draw(q);assert generic['header'].startswith('SIMULATION LABORATORY  /  EQUIPMENT REFERENCE  /  ')
+            assert 'Equipment reference: '+other['label'] in q['status']
+            click_tab(generic,'Documentation')
+            g=draw_wait('actual-generic-document-list',generic['header'],['Instrument','Photos','Documentation'],generic['serial'])
+            assert not any(t['text']=='Open source (separate tab)' for t in g['text']);shot('07-existing-generic-reference')
+            page.keyboard.press('Escape');q=wait('actual-generic-close',lambda q:'Reference closed.' in q['status'] and q['focused'] is True)
+            assert q['storage']==static_storage and q['url']==static_url and not q['routeVisible'] and q['audit'] is None
+            assert len(result['external'])==2 and result['fixture']==[{'method':'GET','url':world,'status':200,'cookie':False,'authorization':False}]
+            assert not [r for r in result['requests'] if '/equipment-reference/crystal-palace/08-02-' in r['url']]
+            assert all(r['method']=='GET' and (r['url'].startswith(origin+'/') or urldefrag(r['url'])[0] in (KTH,OEM)) for r in result['requests'])
+            assert not result['errors'] and not result['warnings'] and not result['failedRequests'];clean(q)
+            assert [e['kind'] for e in result['pageEvents']].count('created')==3 and [e['kind'] for e in result['pageEvents']].count('closed')==2
+            assert all(sum(urldefrag(r['url'])[0]==u and r['status']==200 for r in result['responses'])==1 for u in (KTH,OEM))
+            result['verified']=True
+        except BaseException:
+            result['failure']=traceback.format_exc()
+            try:result['lastState']=state()
+            except Exception as e:result['diagnosticError']=str(e)
+            raise
+        finally:
+            result['elapsedSeconds']=time.monotonic()-started;save();c.close();b.close()
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--base',default='http://127.0.0.1:4321');p.add_argument('--artifacts');p.add_argument('--pure',action='store_true');a=p.parse_args()
+    if a.pure:pure()
+    else:assert a.artifacts;main(a)

@@ -1,4 +1,5 @@
 import { CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { sourceIndex08, sourceAction08, requestSource08 } from './palace-08-02-reference.js';
 import { PALACE_EQUIPMENT_JSON, PALACE_EQUIPMENT_SCHEMA, isStationId, localMediaUrl } from './palace-equipment-contract.js';
 
 const W = 1800, H = 1240, PALETTE = ['#2a2722','#3a3227','#f7ebd5','#dbc395','#bcaa8b'];
@@ -14,9 +15,10 @@ export function referenceContent(record, id, tab) {
   if (record?.id !== id || record.schema !== PALACE_EQUIPMENT_SCHEMA) return [];
   if(tab === 'overview') return rows(record.project).map(x=>({...x,kind:'project'}));
   const kind = tab === 'photos' ? 'photo' : 'pdf';
+  const citations=rows(tab === 'photos' ? record.photos : record.handbooks);
   return [
     ...rows(record.media).filter(x=>x.kind===kind && localMediaUrl(id,kind,x.assetUrl)),
-    ...rows(tab === 'photos' ? record.photos : record.handbooks).map(x=>({...x,kind:'citation'})),
+    ...(sourceIndex08(record,id,tab,citations)??citations.map(x=>({...x,kind:'citation'}))),
   ];
 }
 
@@ -127,7 +129,21 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
         if(item.scope||item.provenanceNote) y+=lines(item.scope??item.provenanceNote,55,y,1630,{size:35,max:10})+32;
         const src=fileName(item.sourceUrl??item.url);
         if(src)write('Source: '+src,55,Math.min(y,1095),29,PALETTE[4]);
-        if(item.kind==='citation')write(tab==='photos'?'The reference image is not hosted in the simulation.':'The full document is not hosted in the simulation.',55,1168,30,PALETTE[3]);
+        const source=sourceAction08(item);
+        if(source){
+          // This is an external link action, not a local image or PDF viewer.
+          lines(source.url,55,Math.min(y+39,915),1680,{size:28,max:2,colour:PALETTE[3]});
+          write('Link only · no local image or handbook copy',55,984,29,PALETTE[3]);
+          const selected=item;
+          btn('Open source (separate tab)',55,1018,760,72,event=>{
+            if(item!==selected||!node?.visible)return;
+            const status=requestSource08(selected,doc,event);
+            mediaState=status==='requested'?'External tab requested. If blocked, use the original link in the equipment dossier.':
+              'External tab unavailable here. Use the source in the equipment dossier; leave immersive VR first.';
+            announce(mediaState);draw();
+          });
+          lines(mediaState,55,1138,1680,{size:29,max:2,colour:PALETTE[3]});
+        } else if(item.kind==='citation')write(tab==='photos'?'The reference image is not hosted in the simulation.':'The full document is not hosted in the simulation.',55,1168,30,PALETTE[3]);
         if(item.kind==='photo')write(mediaState,55,1168,30,PALETTE[3]);
       }
       finishDraw();return;
@@ -185,7 +201,7 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     }catch{if(pdfSerial===token){mediaState='This page could not be displayed.';draw();}}
   }
   async function openItem(row){
-    releaseMedia();item=row;mediaState='Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
+    releaseMedia();item=row;mediaState=sourceAction08(row)?'Link only. The original is not hosted in the simulation.':'Loading…';pdfPage=1;pdfZoom=1;pdfScroll=0;draw();
     const token=pdfSerial;
     try{
       if(row.kind==='photo'){
@@ -231,19 +247,19 @@ export function createPalaceInroomReference({scene, doc=document, announce=()=>{
     if(!node?.visible)return;
     dataAbort?.abort();serial++;releaseMedia();node.visible=false;controls=[];record=null;station=null;onClose();
   }
-  function select(raycaster){
+  function select(raycaster,event=null){
     if(!node?.visible)return false;
     const hit=raycaster.intersectObject(node,false)[0];
     if(hit?.uv){
       const x=hit.uv.x*W, y=(1-hit.uv.y)*H;
-      focus=-1;controls.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.run();
+      focus=-1;controls.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.run(event);
     }
     return true;
   }
-  function key(code){
+  function key(code,event=null){
     if(!node?.visible||!controls.length)return false;
     if(code==='Enter' || code==='Space'){
-      if(focus>=0){const choice=controls[focus];focus=-1;choice.run();}
+      if(focus>=0){const choice=controls[focus];focus=-1;choice.run(event);}
       return true;
     }
     if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(code))return false;
