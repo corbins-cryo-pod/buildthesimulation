@@ -20,7 +20,7 @@ PINS={
  'public/equipment-prototypes/08-02/current/model-asset.mjs':'aa9a748a5e9d48dcbae8be3580dd515c6b8ebc9d',
 }
 SOURCE='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
-REVIEW_SHA='33cbf1457e21a14fbb052be1dfdb201a7c89f81b57443912022b2641b39488c2'
+REVIEW_SHA='60234656d6b3180e4ec2c5c38a23a5d64e4ea3a4c640eb8f733035c05850c566'
 OLD_HOST=b'    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,'
 NEW_HOST=b"""    // Test-only read; closure identities never exposed to the external API.
     function nativeMetricOwner(){

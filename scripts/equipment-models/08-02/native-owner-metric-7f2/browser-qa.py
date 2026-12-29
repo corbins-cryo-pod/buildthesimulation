@@ -13,11 +13,14 @@ ROW=[9.26,2.0217,.34,.35,-0.11920999999999982,1.4300000000000002,.9]
 SOURCE='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
 KEY='bts.instrument.08-02.session.v2';BENCH='palace.foundry.1'
 RECT=[100,100,1600,1200];VIEW=[2200,1600]
+SOURCE_MATRIX=[0.9929023852438993, 0, 0.1189323406362693, 0, 0, 1, 0, 0, -0.1189323406362693, 0, 0.9929023852438993, 0, 9.260004373968329, 0.9000000175928438, 2.0216993045829197, 1]
+SOURCE_GRAM=[1.0000000482722462, 1, 1.0000000482722462, 0, 0, 0, 1.0000000482722462]
 def sha(x):return hashlib.sha256(x).hexdigest()
 def gitblob(d):return hashlib.sha1(b'blob '+str(len(d)).encode()+b'\0'+d).hexdigest()
 def req(v,label):
  if not v:raise AssertionError(label)
 def near(a,b,t=1e-8):return len(a)==len(b) and all(type(x) in (int,float) and math.isfinite(x) and abs(x-y)<=t for x,y in zip(a,b))
+def source_near(a,b):return len(a)==len(b) and all(type(x) in (int,float) and math.isfinite(x) and abs(x-y)<1e-9 for x,y in zip(a,b))
 def dot(a,b):return sum(x*y for x,y in zip(a,b))
 def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 def unit(a):
@@ -25,7 +28,7 @@ def unit(a):
 def trans(m,p,w=1):return [sum(m[j*4+i]*p[j] for j in range(3))+m[12+i]*w for i in range(3)]
 def metric(r,name):
  o=r['owner'];m=o['matrix'];a,b,c=m[:3],m[4:7],m[8:11]
- req(near([m[3],m[7],m[11],m[15]],[0,0,0,1]) and near([dot(a,a),dot(b,b),dot(c,c),dot(a,b),dot(a,c),dot(b,c),dot(cross(a,b),c)],[1,1,1,0,0,0,1]),'actual rigid owner matrix')
+ req(source_near(m,SOURCE_MATRIX) and source_near([m[3],m[7],m[11],m[15]],[0,0,0,1]) and source_near([dot(a,a),dot(b,b),dot(c,c),dot(a,b),dot(a,c),dot(b,c),dot(cross(a,b),c)],SOURCE_GRAM),'exact source-derived owner matrix and Gram')
  eye,target=POSES[name];e,t=trans(m,eye),trans(m,target);z=unit([x-y for x,y in zip(e,t)]);x=unit(cross(trans(m,[0,1,0],0),z));y=cross(z,x)
  expected=x+[0]+y+[0]+z+[0]+e+[1]
  q=r['camera']
@@ -64,13 +67,14 @@ def alignment_conjuncts(q):
          'view':l.get('view')==VIEW if l else None,
          'hits':all(l['hits']) if 'hits' in l else None}
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--base',required=True);ap.add_argument('--artifacts',required=True);ap.add_argument('--original-harness',required=True);ap.add_argument('--stock-donor',required=True);args=ap.parse_args()
+ ap=argparse.ArgumentParser();ap.add_argument('--base',required=True);ap.add_argument('--artifacts',required=True);ap.add_argument('--original-harness',required=True);ap.add_argument('--stock-donor',required=True);ap.add_argument('--source-frame-proof',required=True);args=ap.parse_args()
  origin=args.base.rstrip('/');u=urlsplit(origin);req(u.scheme=='http' and u.hostname=='127.0.0.1' and u.port and not any((u.path,u.query,u.fragment,u.username,u.password)),'loopback only')
  out=Path(args.artifacts);out.mkdir(parents=True,exist_ok=True)
  hpath=Path(args.original_harness);req(gitblob(hpath.read_bytes())=='acaf36b0ffb73a4426be4cce647d6a9986eb1792','exact prior actual harness')
  spec=importlib.util.spec_from_file_location('prior',hpath);old=importlib.util.module_from_spec(spec);spec.loader.exec_module(old)
  url=origin+old.BASE+old.QUERY;world=origin+'/api/palace/world'
- result={'verified':False,'scope':'actual current installed-owner metric only; no headset/physical/acceptance','errors':[],'warnings':[],'requests':[],'responses':[],'world':[],'actions':[],'views':[],'cleanup':[]}
+ source_proof=json.loads(Path(args.source_frame_proof).read_bytes());req(source_proof['matrix']==SOURCE_MATRIX and source_proof['gram']==SOURCE_GRAM and source_proof['source']==SOURCE and source_proof['placement']=={'mode':'installed-owner','row':ROW,'tableId':'custom:25'},'exact independent frozen source receipt')
+ result={'sourceFrameProof':source_proof,'verified':False,'scope':'actual current installed-owner metric only; no headset/physical/acceptance','errors':[],'warnings':[],'requests':[],'responses':[],'world':[],'actions':[],'views':[],'cleanup':[]}
  def save():(out/'evidence.json').write_text(json.dumps(result,indent=2))
  def note(k,v):result[k]=v;save()
  def valid():return not result['errors'] and not result['warnings']

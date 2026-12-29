@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {pathToFileURL} from 'node:url';
-import {createNativeMetricReview,POSES} from './review.mjs';
+import {createNativeMetricReview,POSES,SOURCE_FRAME} from './review.mjs';
+import {assertExactBytes} from './source-basis.mjs';
+import {createHash} from 'node:crypto';
 const T=await import(pathToFileURL(process.env.BTS_PRODUCT_ROOT+'/node_modules/three/build/three.module.js').href);
 function fixture(){
  const win=new EventTarget(),rect={left:100,top:100,width:1600,height:1200,x:100,y:100};
@@ -11,9 +13,9 @@ function fixture(){
  Object.assign(globalThis,{window:win,document:{hidden:false,elementFromPoint:()=>canvas},innerWidth:2200,innerHeight:1600,devicePixelRatio:1});
  const records=new Map([['bts.instrument.08-02.session.v2','exact fixture'],['palace.foundry.1','bench']]);Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>records.get(k)??null},configurable:true,writable:true});
  const scene=new T.Scene(),anchor=new T.Group(),group=new T.Group(),installed=new T.Group();scene.add(anchor,installed);anchor.add(group);
- anchor.position.set(9.26,.9,2.0217);anchor.rotation.y=-.11920999999999982;
+ anchor.matrixAutoUpdate=false;anchor.matrix.fromArray(SOURCE_FRAME.matrix);
  const mesh=new T.Mesh(new T.BoxGeometry(.68,.53,.7),new T.MeshBasicMaterial());mesh.name='source';group.add(mesh);scene.updateMatrixWorld(true);
- let calls=0,callbacks=0,eligible=true,owner={owner:Symbol(),claim:{},session:{},lease:{},journal:{},installed,group,anchor,source:'donor',placement:{mode:'installed-owner'},matrix:group.matrixWorld.elements.slice(),revision:1,accepted:1,bankRevision:1};
+ let calls=0,callbacks=0,eligible=true,owner={owner:Symbol(),claim:{},session:{},lease:{},journal:{},installed,group,anchor,source:SOURCE_FRAME.source,placement:SOURCE_FRAME.placement,matrix:group.matrixWorld.elements.slice(),revision:1,accepted:1,bankRevision:1};
  const original=function(){callbacks++};mesh.onAfterRender=original;
  const normal=new T.PerspectiveCamera(60,4/3,.01,100);normal.position.set(5,2,5);normal.lookAt(0,0,0);normal.updateMatrixWorld(true);normal.updateProjectionMatrix();
  const renderer={domElement:canvas,getContext:()=>gl,info:{render:{frame:0}}};
@@ -72,4 +74,30 @@ test('actual observer trace has exact short-circuit/null stages and one normal d
  f.owner=good;f.draw();q=f.q.traceRead();assert.equal(f.calls,3);assert.equal(q.routes['draw-entry'],3);assert.equal(q.stages.ordinary,3);
  assert.deepEqual(q.latest.operandValues['sample.worldMatrixNear'],[true]);assert.ok(f.q.read().ordinary);
  assert.equal(f.calls,f.callbacks);f.q.dispose();
+});
+
+test('frozen source Gram accepted, unrelated matrix/identity deflections rejected without altering ordinary rendering',()=>{
+ const f=fixture();f.draw();assert.ok(f.q.read().ordinary);assert.equal(f.calls,1);f.q.dispose();
+ const cases=[
+  ['unrelated rotation',o=>{o.matrix[0]+=1e-7;o.matrix[10]+=1e-7;}],
+  ['translation',o=>{o.matrix[12]+=1e-7;}],
+  ['two-nanometre translation outside strict bound',o=>{o.matrix[12]+=2e-9;}],
+  ['sub-1e-9 matrix-element scale but excessive Gram',o=>{o.matrix[0]*=1+0.75e-9;o.matrix[2]*=1+0.75e-9;}],
+  ['additional scale',o=>{o.matrix[0]*=1.000001;o.matrix[2]*=1.000001;}],
+  ['shear',o=>{o.matrix[4]=1e-7;}],
+  ['reflection',o=>{o.matrix[0]*=-1;o.matrix[2]*=-1;}],
+  ['source identity',o=>{o.source='different';}],
+  ['placement identity',o=>{o.placement={...o.placement,tableId:'other'};}],
+ ];
+ for(const [label,change] of cases){
+  const q=fixture(),o={...q.owner,matrix:q.owner.matrix.slice()};change(o);q.owner=o;q.draw();
+  assert.equal(q.q.read().ordinary,null,label);assert.equal(q.calls,1,label);assert.equal(q.callbacks,1,label);q.q.dispose();
+ }
+ const q=fixture(),o={...q.owner,matrix:q.owner.matrix.slice()};q.owner=o;
+ q.owner.group.matrixWorld.elements[12]+=1e-7;q.draw();
+ assert.equal(q.q.read().ordinary,null,'live world comparison still strict');assert.deepEqual(q.q.traceRead().latest.operandValues['sample.worldMatrixNear'],[false]);q.q.dispose();
+ const bytes=Buffer.from('known'),sha256=createHash('sha256').update(bytes).digest('hex'),git=createHash('sha1').update(Buffer.concat([Buffer.from('blob 5\0'),bytes])).digest('hex');
+ assert.equal(assertExactBytes(bytes,{bytes:5,sha256,git}),bytes);
+ assert.throws(()=>assertExactBytes(bytes,null),/missing exact frozen pin/);
+ assert.throws(()=>assertExactBytes(Buffer.from('other'),{bytes:5,sha256,git}),/source SHA256/);
 });
