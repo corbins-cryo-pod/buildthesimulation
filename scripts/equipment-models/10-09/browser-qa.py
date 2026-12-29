@@ -23,10 +23,11 @@ METRIC=['metric-'+x+'.png' for x in ['front','rear','left','right','overall']]
 MACROS=['macro-ports.png','macro-head-A.png','macro-head-B.png','macro-head-C.png']
 DESKTOP_CHART=['chart-A-01.png','chart-A-02.png','chart-B-01.png','chart-C-01.png']
 NARROW_MODEL=['narrow-'+x+'-'+t+'.png' for t in ['light','dark'] for x in ['entry','focus','ports','head-A','head-B','head-C']]
+NARROW_TOP=['narrow-top-'+t+'.png' for t in ['light','dark']]
 NARROW_CHART=['narrow-chart-'+t+'-'+a+'.png' for t in ['light','dark'] for a in ['native','aligned']]
 CHARTS=DESKTOP_CHART+NARROW_CHART
 NO_DATA=['empty-D.png','missing-A32.png']
-REQUIRED=METRIC+MACROS+CHARTS+NARROW_MODEL+NO_DATA
+REQUIRED=METRIC+MACROS+CHARTS+NARROW_MODEL+NO_DATA+NARROW_TOP
 LABEL_NAMES={'port_A':'RHS A','port_B':'RHS B','port_C':'RHS C','port_D':'RHS D · empty','head_A':'M4032-A','head_B':'M4016-B','head_C':'M4032-C','red_lead_A':'A lead*','red_lead_B':'B lead*','red_lead_C':'C lead*'}
 FIXED={'A-01':(40,.012),'A-02':(42,-.010),'B-01':(46,.016),'C-01':(38,.008)}
 FIXTURE_SOURCE=args.runtime22/'runtime-manifest.json'
@@ -85,6 +86,9 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  // Passive capture before the product's own handler. Synthetic selectOption
  // is evidence of refusal only; trusted native keyboard input is the operator.
  window.__qaChannelEvents=[];for(const type of ['input','change'])document.addEventListener(type,e=>{if(e.target.id==='channel')window.__qaChannelEvents.push({type,trusted:e.isTrusted,value:e.target.value,raw:origGet.call(area,K),writes:window.__qaWrites})},true);
+ // Observe an existing real wheel event, never synthesize, prevent or
+ // redirect scrolling. Only the explicit narrow ordinary-entry witness uses it.
+ window.__qaWheelEvents=[];window.addEventListener('wheel',e=>{if(window.__qaTrackEntryWheel)window.__qaWheelEvents.push({trusted:e.isTrusted,deltaX:e.deltaX,deltaY:e.deltaY,deltaMode:e.deltaMode,x:e.clientX,y:e.clientY,target:e.target?.tagName??null,targetOnModel:!!e.target?.closest?.('#model'),scrollX,scrollY,focus:document.body.dataset.modelFocus==='true',raw:origGet.call(area,K),writes:window.__qaWrites})},{capture:true,passive:true});
  // Passive pre-handler evidence: actual browser File bytes, trusted event
  // identity, current raw and write count. Independent File.arrayBuffer reads
  // cannot create a source event, set a value or change session authority.
@@ -334,11 +338,11 @@ def check_labels(row):
  if micro:
   group=layout['featureGroup'];ck('actual headstage identity in margin and protected original features '+name,group is not None and kinds==[focus] and visible[0]['top']<=10 and len(group['features'])==4 and not data['lines'] and placements[0]['leader'] is None and all(not rectangles_overlap(a,b,3) for a in visible for b in [group['bounds']]+group['features']))
  else:ck('actual leaders from real original source anchors '+name,len(data['lines'])==len(placements) and all(any(all(abs(line[k]-place['leader'][k])<1e-7 for k in ['x1','y1','x2','y2']) for line in data['lines']) and abs(place['leader']['x1']-place['anchorX'])<1e-7 and abs(place['leader']['y1']-place['anchorY'])<1e-7 for place in placements))
-def shot(p,name,scroll=None,capture_labels=True):
+def shot(p,name,scroll=None,capture_labels=True,preserve_scroll=False):
  try:
   p.evaluate('document.fonts.ready')
   if scroll:p.locator(scroll).scroll_into_view_if_needed()
-  else:p.evaluate('window.scrollTo(0,0)')
+  elif not preserve_scroll:p.evaluate('window.scrollTo(0,0)')
   p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
   p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
   with Image.open(args.out/name) as im:
@@ -346,6 +350,33 @@ def shot(p,name,scroll=None,capture_labels=True):
    canonical=p.evaluate('()=>JSON.stringify(window.__intanInspection().authority.session.record)')
    result['screens'].append({'file':name,'format':im.format,'width':im.width,'height':im.height,'sha256':sha((args.out/name).read_bytes()),'camera':d['camera'],'canvas':d['canvas'],'selected':d['authority']['session']['snapshot']['selected'],'theme':d['theme'],'poseVisible':d['poseVisible'],'layout':layout,'labels':actual_label_dom(p) if capture_labels else None,'actualFullViewportPng':True,'canonical':canonical});im.verify();save()
  except Exception as e:result['captureFailures'].append({'file':name,'error':str(e)});save();raise
+def entry_checkpoint(p):
+ d=diag(p)
+ layout=p.evaluate("""()=>{const c=document.querySelector('#model'),r=c.getBoundingClientRect(),s=getComputedStyle(c),target=document.elementFromPoint(20,400);return {scrollX,scrollY,viewport:[innerWidth,innerHeight],rootWidth:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,focus:document.body.dataset.modelFocus==='true',rect:{x:r.x,y:r.y,width:r.width,height:r.height},computed:{display:s.display,visibility:s.visibility,position:s.position,width:s.width,height:s.height},pointerTarget:target?.tagName??null,pointerOnModel:!!target?.closest?.('#model')}}""")
+ return {'layout':layout,'camera':d['camera'],'canvas':d['canvas'],'actual':d['actual'],'poseVisible':d['poseVisible'],'raw':session_raw(p),'writes':counts(p)['writes']}
+def entry_scroll_proof(row):
+ before=row['before'];after=row['after'];b=before['layout'];a=after['layout'];old=b['rect'];new=a['rect'];events=row['events']
+ # Passive wheel delivery can be before or during compositor scroll. Its
+ # exact observed offset must be on the measured forward scroll interval;
+ # the independent before/after actual viewport gate remains strict.
+ return len(events)==1 and type(events[0].get('scrollY')) in (int,float) and 0<=events[0]['scrollY']<=a['scrollY'] and {k:v for k,v in events[0].items() if k!='scrollY'}=={'trusted':True,'deltaX':0,'deltaY':330,'deltaMode':0,'x':20,'y':400,'target':b['pointerTarget'],'targetOnModel':False,'scrollX':0,'focus':False,'raw':before['raw'],'writes':before['writes']} and b['pointerTarget'] is not None and not b['pointerOnModel'] and b['scrollX']==a['scrollX']==0 and b['scrollY']==0 and a['scrollY']>0 and b['viewport']==a['viewport']==[390,844] and b['rootWidth']==b['rootScroll']==a['rootWidth']==a['rootScroll'] and b['bodyScroll']<=b['rootWidth'] and a['bodyScroll']<=a['rootWidth'] and not b['focus'] and not a['focus'] and b['computed']==a['computed'] and all(old[k]==new[k] for k in ['x','width','height']) and old['y']-a['scrollY']==new['y'] and new['x']>=0 and new['y']>=0 and new['x']+new['width']<=390 and new['y']+new['height']<=844 and before['camera']==after['camera'] and before['camera']['view']=='overall' and before['camera']['orthographic'] and before['camera']['horizontalWidthM']==.72 and before['camera']['zoom']==1 and before['canvas']==after['canvas'] and before['actual']==after['actual'] and before['poseVisible'] and after['poseVisible'] and before['raw']==after['raw'] and before['writes']==after['writes']
+def narrow_entry_wheel(p,theme):
+ top='narrow-top-'+theme+'.png';entry='narrow-entry-'+theme+'.png'
+ # First retain truthful at-top page appearance, including any below-fold
+ # portion. Then, independently, a real operator wheel scroll in normal mode.
+ shot(p,top)
+ row={'theme':theme,'topFile':top,'entryFile':entry,'before':entry_checkpoint(p)};result.setdefault('narrowEntryWheel',[]).append(row);save()
+ p.evaluate('()=>{window.__qaWheelEvents=[];window.__qaTrackEntryWheel=true}')
+ try:
+  p.mouse.move(20,400);p.mouse.wheel(0,330)
+  p.wait_for_function('()=>{const r=document.querySelector("#model").getBoundingClientRect();return window.__qaWheelEvents.some(e=>e.trusted)&&scrollY>0&&r.y>=0&&r.bottom<=innerHeight}',timeout=15000)
+  # Await the observed natural scrolling to settle; no scrollTo, resize or
+  # focus intervention. Subsequent capture explicitly preserves actual scroll.
+  p.evaluate('()=>new Promise((resolve,reject)=>{let prev=scrollY,stable=0,frames=0;function step(){stable=prev===scrollY?stable+1:0;prev=scrollY;if(stable>=3)return resolve();if(++frames>90)return reject(Error("Wheel scroll did not settle"));requestAnimationFrame(step)}requestAnimationFrame(step)})')
+  shot(p,entry,preserve_scroll=True)
+ finally:
+  row['events']=p.evaluate('window.__qaWheelEvents');p.evaluate('window.__qaTrackEntryWheel=false');row['after']=entry_checkpoint(p);save()
+ ck('actual trusted ordinary entry wheel preserves source metric and exact raw '+theme,entry_scroll_proof(row))
 def chart_proof(p,name):
  screen=next(x for x in result['screens'] if x['file']==name);raw=session_raw(p);writes=counts(p)['writes'];raw_file='chart-raw-'+name.replace('.png','.json');(args.out/raw_file).write_bytes(raw.encode())
  observ=p.evaluate("""()=>{const c=document.querySelector('#plot'),r=c.getBoundingClientRect(),f=window.__qaPlotFrame,style=getComputedStyle(c),root=getComputedStyle(document.documentElement),d=window.__intanInspection(),s=d.authority.session.snapshot;return {frame:f,rect:{x:r.x,y:r.y,width:r.width,height:r.height},contentRect:{x:r.x+parseFloat(style.borderLeftWidth),y:r.y+parseFloat(style.borderTopWidth),width:r.width-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),height:r.height-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)},actualCanvas:{width:c.width,height:c.height},client:[c.clientWidth,c.clientHeight],actualView:[innerWidth,innerHeight],devicePixelRatio,fontStatus:document.fonts.status,theme:document.documentElement.dataset.theme,receipt:s.receipt,relative:s.relative,playback:d.playback,colors:{gold:root.getPropertyValue('--gold').trim(),teal:root.getPropertyValue('--teal').trim(),muted:root.getPropertyValue('--muted').trim()},nativePNG:c.toDataURL('image/png'),frameSequenceAfter:window.__qaPlotFrame.sequence}}""")
@@ -395,7 +426,7 @@ def report(p,name):
 def verify_screens():
  rows={x['file']:x for x in result['screens']};ck('all named actual composed PNGs once',set(rows)==set(REQUIRED) and len(result['screens'])==len(REQUIRED) and not result['captureFailures'])
  for name in REQUIRED:
-  r=rows[name];w,h=(390,844) if name in NARROW_MODEL+NARROW_CHART else (1600,1200);f=args.out/name
+  r=rows[name];w,h=(390,844) if name in NARROW_MODEL+NARROW_CHART+NARROW_TOP else (1600,1200);f=args.out/name
   with Image.open(f) as im:im.verify()
   ck('actual viewport screenshot '+name,r['format']=='PNG' and r['width']==w and r['height']==h and r['sha256']==sha(f.read_bytes()) and r['layout']['dpr']==1 and r['actualFullViewportPng'] and r['poseVisible'])
  for name in METRIC+MACROS:
@@ -405,8 +436,13 @@ def verify_screens():
   c=rows[name]['camera'];delta=[a-b for a,b in zip(c['position'],c['target'])];ck('actual common cardinal camera '+name,abs(delta[axis]-sign)<1e-7 and all(abs(delta[i])<1e-7 for i in range(3) if i!=axis))
  base=rows['metric-front.png'];ck('same actual common target and canvas across five',all(rows[n]['camera']['target']==base['camera']['target'] and rows[n]['canvas']['width']==base['canvas']['width'] and rows[n]['canvas']['height']==base['canvas']['height'] for n in METRIC))
  ck('actual common three-quarter camera',all(a>b for a,b in zip(rows['metric-overall.png']['camera']['position'],rows['metric-overall.png']['camera']['target'])))
- for n in NARROW_MODEL+NARROW_CHART:
+ for n in NARROW_MODEL+NARROW_CHART+NARROW_TOP:
   x=rows[n];l=x['layout'];ck('actual narrow root/body no horizontal scroll '+n,l['rootWidth']==l['rootScroll'] and l['bodyScroll']<=l['rootWidth'] and l['scrollX']==0 and x['theme']==('dark' if 'dark' in n else 'light'))
+ for row in result.get('narrowEntryWheel',[]):
+  top=rows[row['topFile']];entry=rows[row['entryFile']];v=top['layout']['canvas'];l=top['layout'];before=row['before'];after=row['after']
+  ck('actual truthful at-top narrow ordinary source entry '+row['theme'],l['scrollY']==0 and l['scrollX']==0 and not l['focus'] and v['x']>=0 and v['y']>=0 and v['x']+v['width']<=390 and v['y']<844 and v['height']>0 and top['camera']['orthographic'] and top['camera']['horizontalWidthM']==.72 and top['camera']['zoom']==1 and top['camera']==before['camera'] and l['canvas']==before['layout']['rect'])
+  ck('actual scrolled ordinary entry screenshot preserves metric and source journal '+row['theme'],entry_scroll_proof(row) and not entry['layout']['focus'] and entry['layout']['scrollY']==after['layout']['scrollY']>0 and entry['layout']['canvas']==after['layout']['rect'] and entry['camera']==top['camera']==after['camera'] and entry['canonical']==top['canonical'] and entry['canvas']==top['canvas'])
+ ck('actual both native normal entry scroll witnesses retained',len(result.get('narrowEntryWheel',[]))==2 and {r['theme'] for r in result['narrowEntryWheel']}=={'light','dark'})
  for n in REQUIRED:
   if n in NARROW_MODEL:
    r=rows[n];v=r['layout']['canvas'];width=.29 if '-ports-' in n else .052 if '-head-' in n else .72
@@ -551,7 +587,7 @@ try:
   nc=context(browser,{'width':390,'height':844});np=page_new(nc);ready(np);nraw=session_raw(np);nw=counts(np)['writes']
   for theme in ['light','dark']:
    if theme=='dark':click(np,'#theme')
-   set_view(np,'overall');shot(np,'narrow-entry-'+theme+'.png');click(np,'#focus');np.wait_for_function('()=>document.body.dataset.modelFocus==="true"');shot(np,'narrow-focus-'+theme+'.png')
+   set_view(np,'overall');narrow_entry_wheel(np,theme);click(np,'#focus');np.wait_for_function('()=>document.body.dataset.modelFocus==="true"');shot(np,'narrow-focus-'+theme+'.png')
    for k in ['ports','head-A','head-B','head-C']:set_view(np,k);shot(np,'narrow-'+k+'-'+theme+'.png')
    set_view(np,'overall');click(np,'#focus')
   ck('actual narrow source inspections and theme no canonical writes',session_raw(np)==nraw and counts(np)['writes']==nw)
