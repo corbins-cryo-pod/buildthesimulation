@@ -1,13 +1,13 @@
-name: 05-06 ResMap 178 isolated ordered motion evidence
+name: 05-06 ResMap 178 isolated motion and evidence serialization
 on:
   push:
-    branches: [equipment/qa-05-06-motion-fix-e7243]
+    branches: [equipment/qa-05-06-serialization-456db]
     paths:
       - '.github/workflows/equipment-05-06-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-05-06-motion-fix-qa-e7243
+  group: equipment-05-06-serialization-qa-456db
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-05-06-motion-fix-qa"
+          out="$RUNNER_TEMP/bts-05-06-serialization-qa"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
           lfs: false
           submodules: false
@@ -58,27 +58,32 @@ jobs:
           base='2c44305c6cd29f606c10c401865101dc1592f492'
           old_product='88859d8936cd2f06573c5f22170dbcd8dd5490d3'
           old_qa='e72433616acb8e872d9a467b5349bd9c46dfba4b'
+          motion_product='3fadfa3f267f83173183839e8cbea274f792a429'
+          motion_qa='456db2538d042f4e37d2ad64fc14c68e5108b869'
           product_tree='a5f35f4e97713aaca0417ef4b3d87cf8df528769'
+          motion_qa_tree='d441245219c3537359fff40ca88b16064a44ebe0'
           expected_workflow='.github/workflows/equipment-05-06-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-06-motion-fix-e7243'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-06-serialization-456db'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = '178c0842162476a20aadac703fab2aee16dc962c'
           test "$(git rev-parse "$old_product^{tree}")" = '63ab2fb6b9675b376f0f33f60582c208d9d2a72c'
           test "$(git rev-parse "$old_qa^{tree}")" = '135a0f0b98c0677bacebb6e504a471f955c2238f'
           test "$(git rev-list --parents -n 1 "$old_product")" = "$old_product $base"
           test "$(git rev-list --parents -n 1 "$old_qa")" = "$old_qa $old_product"
+          test "$(git rev-list --parents -n 1 "$motion_product")" = "$motion_product $old_qa"
+          test "$(git rev-list --parents -n 1 "$motion_qa")" = "$motion_qa $motion_product"
+          test "$(git rev-parse "$motion_product^{tree}")" = "$product_tree"
+          test "$(git rev-parse "$motion_qa^{tree}")" = "$motion_qa_tree"
           head_line="$(git rev-list --parents -n 1 HEAD)"
           read -r head parent extra <<< "$head_line"
           test "$head" = "$GITHUB_SHA"
           test -n "$parent"
           test -z "${extra:-}"
-          parent_line="$(git rev-list --parents -n 1 "$parent")"
-          test "$parent_line" = "$parent $old_qa"
-          test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
-          printf '%s\n%s\n%s\n%s\n' "$head_line" "$parent_line" "$(git rev-list --parents -n 1 "$old_qa")" "$(git rev-list --parents -n 1 "$old_product")" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$parent" = "$motion_qa"
+          printf '%s\n%s\n%s\n%s\n%s\n' "$head_line" "$(git rev-list --parents -n 1 "$motion_qa")" "$(git rev-list --parents -n 1 "$motion_product")" "$(git rev-list --parents -n 1 "$old_qa")" "$(git rev-list --parents -n 1 "$old_product")" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - "$parent" <<'PY_EVENT'
           import json, os, sys
@@ -90,7 +95,9 @@ jobs:
           print("event exact new branch/head, not forced or deleted")
           PY_EVENT
           git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
-          printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          { printf 'M\t%s\n' "$expected_workflow"; printf 'M\t%s\n' 'scripts/equipment-models/05-06/browser-qa.py'; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/successor-diff.txt"
+          git diff --name-status --no-renames "$motion_product" "$motion_qa" | LC_ALL=C sort | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/prior-qa-diff.txt"
           cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
           M	public/equipment-prototypes/05-06/current/README.md
           M	public/equipment-prototypes/05-06/current/rig.mjs
@@ -98,7 +105,7 @@ jobs:
           M	tests/equipment-05-06-current.mjs
           PATHS
           LC_ALL=C sort -o "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-paths-expected.txt"
-          git diff --name-status --no-renames "$old_qa" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$old_qa" "$motion_product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
           cat > "$BTS_QA_OUT/cumulative-expected.txt" <<'PATHS'
           A	.github/workflows/equipment-05-06-current-qa.yml
@@ -178,20 +185,37 @@ jobs:
           original	89419d90f8382edd9bba5331cb8aa48b71289a71	7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d	127255	src/data/equipment-model-history.json
           original	0b4e81d0484164af601c61314c6d8894f67bfb9d	ff53dc09cfcb537ed6d880c96db7bf754d0195198850d9a42b1f4ee9ebf170b3	15226	src/data/equipment/zones/05.json
           original	3a47f7e28f92af4e03f257b5a2b8bc8d4395b478	8e9aad79c7dad994e14a4ca08afe32ad9cc77886af3106712d20a2ac98c9279f	165310	public/simulations/crystal-palace/working-models/05-06.glb.gz
+          motion-qa	7c386e60077db02e91145c6b0d2571737df2103c	86d1e47b8abdc3ec08f36cdb7216fe643c88a3f762bae9766b4fb234503c4ce3	56501	scripts/equipment-models/05-06/browser-qa.py
+          motion-qa	8dc3fbf58a813a77475f8e714dac9fda8163772a	3fc3719f5bf16a35edb72c375804e1e6a7bbea0938f0f9d8ae8d0d918569dbaf	47067	.github/workflows/equipment-05-06-current-qa.yml
+          qa-harness	1661e337ff0b1ab55214326a00f5cfdcc3941fbf	8b0977a533d1ac2518641817275bc680c33c342a179744108f4febdfbe41dbba	56528	scripts/equipment-models/05-06/browser-qa.py
           PINNED
           base='2c44305c6cd29f606c10c401865101dc1592f492'
           old_product='88859d8936cd2f06573c5f22170dbcd8dd5490d3'
           old_qa='e72433616acb8e872d9a467b5349bd9c46dfba4b'
+          motion_product='3fadfa3f267f83173183839e8cbea274f792a429'
+          motion_qa='456db2538d042f4e37d2ad64fc14c68e5108b869'
           while IFS=$'\t' read -r kind blob sha bytes path; do
             case "$kind" in
               previous-candidate) ref="$old_product" ;;
               previous-qa) ref="$old_qa" ;;
-              current|original) ref=HEAD ;;
+              current) ref="$motion_product" ;;
+              motion-qa) ref="$motion_qa" ;;
+              original|qa-harness) ref=HEAD ;;
               *) exit 1 ;;
             esac
             test "$(git rev-parse "$ref:$path")" = "$blob"
             test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
             test "$(git cat-file -s "$blob")" -eq "$bytes"
+            if test "$kind" = current; then
+              test "$(git rev-parse "$motion_qa:$path")" = "$blob"
+              if test "$path" != scripts/equipment-models/05-06/browser-qa.py; then
+                test "$(git rev-parse "HEAD:$path")" = "$blob"
+                test -f "$path"
+                test "$(git hash-object "$path")" = "$blob"
+                test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+                test "$(wc -c < "$path")" -eq "$bytes"
+              fi
+            fi
             if test "$ref" = HEAD; then
               test -f "$path"
               test "$(git hash-object "$path")" = "$blob"
@@ -205,6 +229,49 @@ jobs:
           printf 'decoded glb SHA-256: %s\n' "$decoded"
           test "$decoded" = '3b26b16f714d4ced5913d9883500c253423d1e5feb41eb4c67c44adef51c3685'
           cmp public/equipment/05-06/resmap.mjs public/equipment-prototypes/05-06/current/solver.mjs
+          python3 - "$motion_qa" <<'PY_SERIALIZATION'
+          import ast,copy,hashlib,json,subprocess,sys
+          from pathlib import Path
+          name="scripts/equipment-models/05-06/browser-qa.py"
+          old=subprocess.check_output(["git","show",sys.argv[1]+":"+name]).decode()
+          new=Path(name).read_text()
+          assert hashlib.sha256(old.encode()).hexdigest()=="86d1e47b8abdc3ec08f36cdb7216fe643c88a3f762bae9766b4fb234503c4ce3"
+          assert hashlib.sha256(new.encode()).hexdigest()=="8b0977a533d1ac2518641817275bc680c33c342a179744108f4febdfbe41dbba"
+          a,b=old.splitlines(),new.splitlines()
+          assert len(a)==len(b) and [i+1 for i,(x,y) in enumerate(zip(a,b)) if x!=y]==[413,418]
+          ta,tb=ast.parse(old),ast.parse(new)
+          class Rename(ast.NodeTransformer):
+              def visit_Name(self,node):
+                  if node.id=="combined_events" and node.lineno in (413,418):node.id="events"
+                  return node
+          assert ast.dump(ta,include_attributes=False)==ast.dump(Rename().visit(copy.deepcopy(tb)),include_attributes=False)
+          def stores(t,n):return [x.lineno for x in ast.walk(t) if isinstance(x,ast.Name) and isinstance(x.ctx,ast.Store) and x.id==n]
+          accumulators=["events","screens","errors","requests","console","dialogs","decisions","peer_evidence","restorations","layout","startup","metric_evidence"]
+          assert all(len(stores(tb,n))==1 for n in accumulators)
+          helpers=[x.name for x in tb.body if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef))]
+          assert all(not stores(tb,n) for n in helpers)
+          class HeldGl:
+              def evaluate(self,query):
+                  assert query=="qaCombined.events"
+                  return [{"key":None,"trusted":True,"local":True,"session":False}]
+          def raw(page):return "mounted"
+          def hashraw(value):return hashlib.sha256(value.encode()).hexdigest()
+          def run(t):
+              env={"events":[],"json":json,"heldgl":HeldGl(),"mounted":"mounted","raw":raw,"hashraw":hashraw,"status_before":{"lost":True},"status_restored":{"lost":False}}
+              step=next(x for x in t.body if isinstance(x,ast.FunctionDef) and x.name=="step")
+              exec(compile(ast.Module(body=[step],type_ignores=[]),"step","exec"),env)
+              for line in (413,418):
+                  nodes=sorted((x for x in ast.walk(t) if isinstance(x,ast.stmt) and x.lineno==line),key=lambda x:x.col_offset)
+                  exec(compile(ast.Module(body=nodes,type_ignores=[]),"changed","exec"),env)
+              return env
+          try:run(ta)
+          except ValueError as e:assert str(e)=="Circular reference detected"
+          else:raise AssertionError("prior harness did not reproduce circular reference")
+          env=run(tb)
+          assert env["events"] is not env["combined_events"] and len(env["events"])==1
+          assert json.loads(json.dumps(env["events"]))[0]["events"]==env["combined_events"]
+          print("Exact prior cycle reproduced; corrected source AST is identical except two-line alias rename, all accumulator and helper bindings checked; corrected record serializes without gate change.")
+          PY_SERIALIZATION
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: '22.15.0'
@@ -476,7 +543,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-06-motion-fix-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-06-serialization-qa}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -494,8 +561,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-05-06-motion-fix-qa-e7243
-          path: ${{ runner.temp }}/bts-05-06-motion-fix-qa
+          name: equipment-05-06-serialization-qa-456db
+          path: ${{ runner.temp }}/bts-05-06-serialization-qa
           if-no-files-found: error
           retention-days: 14
 

@@ -410,12 +410,12 @@ try:
         status_restored={"lost":heldgl.evaluate("document.querySelector('#instrument').getContext('webgl2').isContextLost()"),"canvasVisible":heldgl.locator("#instrument").is_visible(),"raw":raw(heldgl),"writes":heldgl.evaluate("qaCombined.writes"),"writable":heldgl.evaluate("resmapInspection.writable()")}
         assert status_restored=={"lost":False,"canvasVisible":True,"raw":None,"writes":0,"writable":False}
         capture(heldgl,"16d-combined-clear-neutral-restored")
-        events=heldgl.evaluate("qaCombined.events");assert any(e["trusted"] and e["key"] is None and e["local"] for e in events)
+        combined_events=heldgl.evaluate("qaCombined.events");assert any(e["trusted"] and e["key"] is None and e["local"] for e in combined_events)
         heldgl.reload();wait(heldgl);assert raw(heldgl) is None and heldgl.evaluate("resmapInspection.writable()") and len(snap(heldgl)["journal"])==0 and snap(heldgl)["state"]["custody"]=="tray"
         assert heldgl.locator("#instrument").is_visible() and not heldgl.locator("#graphics-held").is_visible()
         upload(heldgl,"mounted-session.json",True);heldgl.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
         assert_recovered_mounted(heldgl,mounted);(out/"combined-explicit-restored.json").write_bytes(raw(heldgl).encode())
-        step("actual peer clear during GL loss conceals image until neutral draw; explicit fresh reload and exact consent recovery",priorSHA256=hashraw(mounted),restoredSHA256=hashraw(raw(heldgl)),beforeRestore=status_before,afterRestore=status_restored,events=events)
+        step("actual peer clear during GL loss conceals image until neutral draw; explicit fresh reload and exact consent recovery",priorSHA256=hashraw(mounted),restoredSHA256=hashraw(raw(heldgl)),beforeRestore=status_before,afterRestore=status_restored,events=combined_events)
         combo.close()
         # Actual hostile peer write during nonblocking consent. Both pages
         # retain exact raw observations on every phase and terminal failure.
