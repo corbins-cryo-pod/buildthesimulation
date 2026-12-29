@@ -1,17 +1,17 @@
 name: 03-01 isolated cold witness browser evidence
 on:
   push:
-    branches: [equipment/qa-03-01-cold-witness-v3]
+    branches: [equipment/qa-03-01-cold-witness-v4-ubuntu24]
     paths:
       - '.github/workflows/equipment-03-01-cold-witness-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-03-01-cold-witness-v3
+  group: equipment-03-01-cold-witness-v4-ubuntu24
   cancel-in-progress: false
 jobs:
   evidence:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Initialize evidence directory before checkout
@@ -24,36 +24,55 @@ jobs:
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
-      - name: Verify exact product tree, sole base, sole QA successor, event and bytes
+      - name: Verify exact product, failed QA parent, sole runner-only change, event and bytes
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
+          product='6636908d8500a4997f728a2a28380fd0d7304ba6'
+          failed='87aedf8dd0ee7e21a15bc0deb9f8847bff736523'
           expected_tree='c8c4ec41f41439796399f3e37dc0a5e7cc9e9077'
+          failed_tree='ebee26a27f93533d25d807ac25ae12f08338224f'
           workflow='.github/workflows/equipment-03-01-cold-witness-qa.yml'
-          branch='refs/heads/equipment/qa-03-01-cold-witness-v3'
+          branch='refs/heads/equipment/qa-03-01-cold-witness-v4-ubuntu24'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_REF" = "$branch"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          cat /etc/os-release | tee "$BTS_OUT/os-release.txt"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
           test "$head" = "$GITHUB_SHA"
-          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false' "$GITHUB_EVENT_PATH" >/dev/null
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .created == true and .forced == false and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
           jq '{ref, before, after, created, deleted, forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
-          product="$(git show -s --format=%P "$head")"
-          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git show -s --format=%P "$head")" = "$failed"
+          test "$(git cat-file -t "$failed")" = commit
+          test "$(git rev-parse "${failed}^{tree}")" = "$failed_tree"
+          test "$(git show -s --format=%P "$failed")" = "$product"
           test "$(git cat-file -t "$product")" = commit
           test "$(git show -s --format=%P "$product")" = "$base"
           test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
-          printf '%s\n' "$base" "$product" "$head" > "$BTS_OUT/revision-chain.txt"
+          test "$(git rev-parse "$failed:$workflow")" = 96750059877ac9eee2d149557aad2e102db7ac31
+          printf '%s  -\n' '2836872a0e8fcd720c7b6545be8b6959e681ea7a82ecf9cce015b452e615f270' > "$BTS_OUT/failed-workflow-expected-sha.txt"
+          git cat-file blob "$failed:$workflow" | sha256sum --check "$BTS_OUT/failed-workflow-expected-sha.txt"
+          printf '%s\n' "$base" "$product" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
           git rev-list --parents -n 1 "$head" | tee "$BTS_OUT/qa-parent.txt"
+          git rev-list --parents -n 1 "$failed" | tee "$BTS_OUT/failed-parent.txt"
           git rev-list --parents -n 1 "$product" | tee "$BTS_OUT/product-parent.txt"
-          git rev-parse "${head}^{tree}" "${product}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
-          printf 'A\t%s\n' "$workflow" > "$BTS_OUT/qa-expected-paths.txt"
-          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          git rev-parse "${head}^{tree}" "${failed}^{tree}" "${product}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          printf 'M\t%s\n' "$workflow" > "$BTS_OUT/qa-expected-paths.txt"
+          git diff --name-status --no-renames "$failed" "$head" | tee "$BTS_OUT/qa-paths.txt"
           diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          printf 'A\t%s\n' "$workflow" > "$BTS_OUT/failed-expected-paths.txt"
+          git diff --name-status --no-renames "$product" "$failed" | tee "$BTS_OUT/failed-paths.txt"
+          diff -u "$BTS_OUT/failed-expected-paths.txt" "$BTS_OUT/failed-paths.txt"
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/product-to-qa-paths.txt"
+          diff -u "$BTS_OUT/failed-expected-paths.txt" "$BTS_OUT/product-to-qa-paths.txt"
           cat > "$BTS_OUT/product-expected-paths.txt" <<'EXPECTED_PATHS'
           A	public/equipment/03-01/current/README.md
           A	public/equipment/03-01/current/app.mjs
@@ -67,6 +86,9 @@ jobs:
           EXPECTED_PATHS
           git diff --name-status --no-renames "$base" "$product" | tee "$BTS_OUT/product-paths.txt"
           diff -u "$BTS_OUT/product-expected-paths.txt" "$BTS_OUT/product-paths.txt"
+          cat "$BTS_OUT/failed-expected-paths.txt" "$BTS_OUT/product-expected-paths.txt" > "$BTS_OUT/cumulative-expected-paths.txt"
+          git diff --name-status --no-renames "$base" "$head" | tee "$BTS_OUT/cumulative-paths.txt"
+          diff -u "$BTS_OUT/cumulative-expected-paths.txt" "$BTS_OUT/cumulative-paths.txt"
           cat > "$BTS_OUT/expected-git-blobs.txt" <<'EXPECTED_BLOBS'
           80745df26b43693fac2d4e7ea4813d98788db37f	public/equipment/03-01/current/README.md
           c72a042ffcb3d7adc3b5e578b0945172341860a5	public/equipment/03-01/current/app.mjs
@@ -80,6 +102,7 @@ jobs:
           EXPECTED_BLOBS
           while IFS=$'\t' read -r blob path; do
             test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$failed:$path")" = "$blob"
             test "$(git rev-parse "$head:$path")" = "$blob"
             test "$(git hash-object -- "$path")" = "$blob"
             test "$(git ls-tree "$product" -- "$path" | cut -d' ' -f1)" = 100644
@@ -137,7 +160,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          product="$(git rev-parse HEAD^)"
+          product="$(git rev-parse HEAD^^)"
           xvfb-run -a -s "-screen 0 1920x1440x24" python scripts/equipment-models/03-01/browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/browser.log"
           jq -e '.pass == true' "$BTS_OUT/browser/evidence.json" >/dev/null
       - name: Always retain partial evidence and fallback diagnostic
@@ -153,7 +176,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-03-01-cold-witness-v3-evidence
+          name: equipment-03-01-cold-witness-v4-ubuntu24-evidence
           path: ${{ runner.temp }}/bts-03-01-evidence
           if-no-files-found: error
           retention-days: 14
