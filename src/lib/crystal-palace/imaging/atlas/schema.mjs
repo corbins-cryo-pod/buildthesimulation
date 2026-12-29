@@ -1,0 +1,109 @@
+// Executable schema. Descriptors contain data only and cross a structured-clone boundary.
+export const version='1.0.0';
+export const format='bts.atlas/1';
+export function validate(s){
+  const finite=Number.isFinite,positive=n=>finite(n)&&n>0;
+  const check=(v,k)=>{if(!v)throw new TypeError('Invalid specimen · '+k)};
+  const str=v=>typeof v==='string'&&v.trim().length>0;
+  const vec=(v,n=3)=>Array.isArray(v)&&v.length===n&&v.every(finite);
+  const fraction=x=>finite(x)&&x>=0&&x<=1;
+  const keys=(a,k)=>{
+    check(Array.isArray(a),k);
+    const set=new Set();
+    for(const o of a){check(str(o.id)&&!set.has(o.id),k+' id '+o.id);set.add(o.id)}
+    return set;
+  };
+  check(s?.format===format&&s.units==='um','version or units');
+  for(const key of ['id','revision','title','scope','origin'])check(str(s[key]),key);
+  check(/^[a-z0-9_-]+$/i.test(s.id)&&s.axes?.length===3&&s.axes.every(str),'ID or axes');
+  check(vec(s.pose?.translation)&&vec(s.pose.rotation),'pose');
+  check(['width','length','thickness'].every(k=>positive(s.dimensions?.[k])),'dimensions');
+  check(vec(s.limits,2)&&s.limits[0]>0&&s.limits[1]>s.limits[0]&&positive(s.lod?.detailBelowUm)&&positive(s.lod.coarseBelowPx),'lod');
+  const provenance=keys(s.provenance,'evidence'),mats=keys(s.materials,'material'),parts=keys(s.parts,'parts');
+  for(const v of s.provenance)check(str(v.source)&&str(v.status)&&str(v.note)&&(v.uncertainty===null||finite(v.uncertainty)),'evidence');
+  for(const m of s.materials){
+    const o=m.optical;
+    check(provenance.has(m.evidence)&&str(m.name)&&vec(o?.rgb)&&o.rgb.every(fraction)&&[o.metal,o.roughness,o.transmission].every(fraction)&&['plain','thinFilm','etched','dielectric','porous'].includes(o.profile),'material '+m.id);
+    check(finite(m.sem?.yield)&&m.sem.yield>=0&&[m.mechanics?.youngPa,m.electrical?.conductivitySm].every(x=>x===null||(finite(x)&&x>=0)),'properties');
+  }
+  const instances=new Map(),partById=new Map(),shapes=new Set(['prism','aperture','cylinder','grooved','mesh']);
+  for(const p of s.parts){
+    partById.set(p.id,p);
+    const g=p.shape;
+    check(str(p.name)&&shapes.has(g?.type)&&p.instances?.length&&p.layers?.length&&p.layers.every(id=>mats.has(id)),'part '+p.id);
+    check(['top','wall','bottom'].every(f=>mats.has(p.faces?.[f]??p.faces?.all))&&Array.isArray(p.exposed)&&p.exposed.every(f=>['top','wall','bottom'].includes(f)),'mask '+p.id);
+    for(const o of p.instances){
+      check(str(o.id)&&!instances.has(o.id)&&vec(o.at)&&(!o.rotation||vec(o.rotation)),'transform or duplicate '+o.id);
+      instances.set(o.id,p.id);
+    }
+    if(g.type==='mesh'){
+      check(g.xyz?.length>8&&g.xyz.length%3===0&&g.xyz.every(finite)&&g.indices?.length>2&&g.indices.length%3===0&&g.indices.every(x=>Number.isInteger(x)&&x>=0&&3*x<g.xyz.length),'mesh');
+    }else if(g.type==='grooved'){
+      check([g.size,g.relief,g.spacing,g.slotWidth,g.slotLength,g.radius,g.depth].every(positive)&&g.depth<g.relief&&g.slotLength<g.size&&Number.isInteger(g.grooves)&&g.grooves>0&&g.slotWidth+(g.grooves-1)*g.spacing<g.size,'relief');
+    }else{
+      check(positive(g.height),'height');
+      if(g.type==='prism')check(g.xy?.length>=3&&g.xy.every(q=>vec(q,2)),'outline');
+      else check(positive(g.radius)&&(g.type!=='aperture'||2*g.radius<Math.min(g.width,g.length)),'radius');
+    }
+  }
+  for(const p of s.parts){
+    const ids=new Set(Object.values(p.faces));
+    if(s.materials.some(m=>ids.has(m.id)&&['thinFilm','etched'].includes(m.optical.profile)))
+      check(p.surface?.type==='film'&&['edge','taper','limit','row','col','first','rows'].every(k=>positive(p.surface[k])),'film map');
+  }
+  check(!s.assembly||/^https:\/\//.test(s.assembly),'archive URL');
+  check(parts.has(s.detailPart)&&Array.isArray(s.openings),'detail part');
+  for(const a of s.openings)check(partById.get(a.part)?.shape.type==='aperture'&&typeof a.through==='boolean'&&(a.through?!a.floor:parts.has(a.floor)),'opening');
+  keys(s.sites,'site');keys(s.terminals,'terminal');
+  const c=s.circuit;
+  check(c&&['recording','passive','stimulation','photovoltaic','bidirectional'].includes(c.kind)&&Number.isInteger(c.maxChannels)&&c.maxChannels>=0&&str(c.conditions)&&(c.impedanceOhm===null||finite(c.impedanceOhm)),'circuit');
+  const terminals=new Map(s.terminals.map(t=>[t.id,t]));
+  for(const t of s.terminals)check(instances.has(t.instance)&&['sense','drive','dual','reference','return'].includes(t.role)&&(t.channel===null||Number.isInteger(t.channel)&&t.channel>=0&&t.channel<c.maxChannels),'terminal '+t.id);
+  for(const [k,role] of [['references','reference'],['returns','return']])check(Array.isArray(c[k])&&c[k].every(id=>terminals.get(id)?.role===role),k);
+  if(c.routing!==null){
+    check(Array.isArray(c.routing),'routing');
+    for(const bank of c.routing){
+      const channels=new Set(),ids=new Set();
+      for(const [id,ch] of bank){
+        check(terminals.has(id)&&Number.isInteger(ch)&&ch>=0&&ch<c.maxChannels&&!channels.has(ch)&&!ids.has(id),'switch conflict');
+        ids.add(id);channels.add(ch);
+      }
+    }
+  }
+  check(s.sites.length>0&&Number.isInteger(s.initial)&&s.sites[s.initial],'initial');
+  s.sites.forEach((a,i)=>{
+    check(a.index===i&&instances.get(a.instance)===a.part&&partById.get(a.part)?.exposed.includes(a.face)&&vec(a.center)&&
+      (a.areaUm2===null||positive(a.areaUm2))&&(a.wetAreaUm2===null||positive(a.wetAreaUm2)),'site '+i);
+    check(a.terminal===null||terminals.get(a.terminal)?.instance===a.instance,'site terminal '+i);
+  });
+  check(keys(s.fields,'field').size>0,'fields');
+  for(const f of s.fields)check(/^[a-z0-9_-]+$/i.test(f.id)&&str(f.label)&&str(f.caption)&&vec(f.center,2)&&positive(f.span)&&positive(f.na)&&f.na<=1&&[f.roll,f.axis,f.semTilt,f.optTilt].every(finite)&&(!f.follow||['site','row'].includes(f.follow))&&(f.follow!=='row'||vec(f.range,2))&&(f.focus==null||finite(f.focus)),'field '+f.id);
+  return s;
+}
+export function immutable(v){
+  if(v&&typeof v==='object'&&!Object.isFrozen(v)){
+    for(const x of Object.values(v))immutable(x);
+    Object.freeze(v);
+  }
+  return v;
+}
+export function createRegistry(){
+  const index=new Map();
+  return {
+    register(record){
+      const next=immutable(validate(structuredClone(record)));
+      if(index.has(next.id))throw Error('Duplicate specimen '+next.id);
+      index.set(next.id,next);
+      return next;
+    },
+    load(id){if(!index.has(id))throw Error('Unknown specimen '+id);return index.get(id)},
+    list(){return [...index.values()]}
+  };
+}
+export function labInputs(record){
+  const {id,revision,axes,origin,pose,sites,terminals,circuit,materials,units,provenance}=validate(record);
+  return structuredClone({id,revision,axes,origin,pose,units,sites,terminals,circuit,provenance,
+    materials:materials.map(({id,electrical,mechanics})=>({id,electrical,mechanics}))});
+}
+export const toSiteMM=um=>um*1e-3;
+export const fromMetres=m=>m*1e6;

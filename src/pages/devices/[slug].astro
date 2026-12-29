@@ -1,4 +1,6 @@
 ---
+import { catalog as microscopyCatalog } from "../../lib/crystal-palace/imaging/atlas/catalog.mjs";
+import AtlasMicroscope from "../../components/AtlasMicroscope.astro";
 import Blindsight from "../../components/Blindsight.astro";
 import ScienceParkinsons from "../../components/ScienceParkinsons.astro";
 import NeuralinkEngineering from "../../components/NeuralinkEngineering.astro";
@@ -58,6 +60,7 @@ const facets = resolveFacets(entry.data);
 const target = facets.axis.map(value => AXIS.find(([key]) => key === value)?.[1]).filter(value => value && value !== 'Other').join(' / ');
 const photo = getDevicePhoto(entry.data.device_id);
 const plate = getPlateRecord(entry.data.device_id);
+const scopeEntry = microscopyCatalog.find(row => row.device && row.id === entry.data.device_id);
 const illustration = !photo && !isParkinsons && dedicatedPoster(entry.data.device_id);
 const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
@@ -75,6 +78,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
         <a href="/devices/">All devices</a>
         {isN1 && <><a href="#implant-assembly">Exploded view</a><a href="#thread-atlas">Threads</a><a href="#film-index">Film index</a><a href="#signal-path">Electronics</a><a href="#robot-insertion">R1 robot</a><a href="#patent-record">Patents</a></>}
         <a href="#engineering-datasheet">Specifications</a>
+        {scopeEntry && <a href="#device-microscope">Microscopy</a>}
         <a href="#instrument-plate">{isParkinsons || hasPlate(entry.data.device_id) ? "3D model" : "Structure"}</a>
         <a href={isN1 ? "#fabrication" : "#device-manufacturing"}>Manufacturing</a>
         {measuredRecordings.length > 0 && <a href="#measured-recordings">Recordings</a>}
@@ -145,6 +149,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </nav>
     </details>}
 
+    {scopeEntry && <AtlasMicroscope deviceId={scopeEntry.id} />}
     {entry.slug === "04-neuropixels-probe" && <NeuropixelsEngineering />}
 
     {isN1 && <NeuralinkEngineering />}

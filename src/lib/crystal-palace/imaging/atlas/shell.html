@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas microscopy | Build the Simulation</title>
+<style>
+:root{color-scheme:light;--paper:#f4f0e6;--ink:#232722;--soft:#635f54;--line:#c5bfb0;--action:#903e25;--ghost:#e7e1d4;--serif:"Century Schoolbook","URW Bookman",Georgia,serif;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 Arial,Helvetica,sans-serif}
+main{height:100vh;height:100dvh;min-height:625px;display:flex;flex-direction:column}
+button,a,input{color:inherit;font:inherit;accent-color:var(--action)}
+button{cursor:pointer;background:transparent;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 12px;white-space:nowrap}
+button[disabled]{cursor:wait;opacity:.55}
+button:hover{background:var(--ghost)}
+button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #cb6d31;outline-offset:-2px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+header,footer,.strip,.label,.row,.sitebox,.views,.actions,.modes{display:flex;align-items:center}
+header,footer,.strip,.label,.row,.sitebox{justify-content:space-between}
+header{border-bottom:1px solid var(--ink);padding:14px 20px;gap:12px}
+h1,h2,p{margin:0}h1,h2{font-family:var(--serif);font-weight:normal;letter-spacing:-.045em}
+h1{font-size:clamp(23px,2.3vw,34px);line-height:1.05;margin-top:6px}
+.kicker,.small,.meta,.strip{font:11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.kicker{color:var(--action);font-size:10px;letter-spacing:.12em}
+.modes{border:1px solid var(--ink);padding:3px;gap:2px}
+.modes button{font-size:14px;min-height:33px;padding:6px 18px}
+.actions{gap:5px}.actions button{font-size:13px}.export{border:1px solid var(--line);min-width:100px}
+.workspace{flex:1;display:flex;min-height:0}
+.views{flex:1;min-width:0;background:#181917;align-items:stretch;gap:1px;color:#f1f0ed}
+figure{margin:0;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+figure[hidden],[hidden]{display:none!important}
+.screen{flex:1;min-height:0;position:relative;overflow:hidden;background:#353635}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.strip{background:#161815;min-height:43px;padding:7px 17px;gap:10px;font-size:11px;letter-spacing:.035em;white-space:nowrap}
+.strip b{font-weight:500;color:#eee}.strip em{font-style:normal;color:#aaa99f}
+.scale{display:flex;align-items:center;gap:9px;text-transform:none}
+.line{height:8px;background:linear-gradient(transparent 3px,#fff 3px,#fff 5px,transparent 5px);border-inline:1px solid white}
+.load{position:absolute;top:16px;right:17px;display:flex;background:#141614b5;color:white;font:11px var(--mono);padding:4px 7px;pointer-events:none;opacity:0;transition:opacity .14s}
+.busy .load{opacity:1;transition-delay:.16s}
+aside{width:264px;display:flex;flex-direction:column;gap:clamp(13px,2.8vh,28px);padding:16px 19px;overflow-y:auto;justify-content:safe center;border-left:1px solid var(--ink)}
+.small{color:var(--soft);font-size:10.5px;letter-spacing:.1em}
+.presets{border-top:1px solid var(--line);margin-top:9px}
+.presets button{width:100%;border-bottom:1px solid var(--line);gap:13px;padding:6px 10px;min-height:clamp(36px,5.1vh,50px);justify-content:flex-start;font:16px var(--serif)}
+.presets svg{width:26px;height:23px;stroke-width:1.4}
+.presets button[aria-pressed=true]{background:var(--ghost);color:var(--action);box-shadow:inset 3px 0 var(--action)}
+.presets button span:last-child{margin-left:auto;font:11px var(--mono);color:var(--soft)}
+.controls{display:grid;gap:clamp(8px,2vh,18px)}
+.label{font-size:13px}.label output,.meta,input[type=number]{font:13px var(--mono);text-transform:none;letter-spacing:0}
+.label output{color:var(--action);font-weight:600}
+input[type=range]{display:block;width:100%;cursor:pointer;margin:3px 0 0;background:transparent;height:19px;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{background:var(--line);height:3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-5px;border-radius:50%;width:13px;height:13px;background:var(--ink);border:2px solid var(--paper);outline:1px solid var(--ink)}
+input[type=range]::-moz-range-track{height:3px;background:var(--line)}
+input[type=range]::-moz-range-thumb{background:var(--ink);width:12px;height:12px;border:1px solid var(--paper)}
+.sitebox{padding-block:10px;border-block:1px solid var(--line);gap:10px}
+#stop{cursor:pointer}#eye{width:16px;height:16px}
+.sitebox .meta{font-size:11px;color:var(--soft);margin-top:5px}
+.site{display:flex;align-items:center;border:1px solid var(--line)}
+.site button{padding:0;width:27px;font:20px var(--serif);min-height:31px}
+.site input{background:transparent;color:var(--ink);appearance:textfield;border:0;font-size:14px;text-align:center;width:45px;padding:5px 0}
+input::-webkit-inner-spin-button{appearance:none}
+footer{font-size:12px;color:var(--soft);padding:7px 20px;gap:10px;border-top:1px solid var(--ink)}
+footer button{min-height:26px;padding:3px;color:var(--ink);font-size:12px}
+dialog{max-width:min(92%,630px);max-height:90dvh;color:var(--ink);background:var(--paper);border:1px solid var(--ink);padding:24px}
+dialog::backdrop{background:#111b}dialog h2{font-size:25px}
+dialog p,dialog li{margin:14px 0 0;font:15px/1.48 var(--serif)}dialog ul{margin:0;padding-left:20px}
+dialog a{text-underline-offset:3px}dialog button{font-size:24px;line-height:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#242623;--ink:#ede6d5;--soft:#b9b3a6;--line:#57574f;--ghost:#343630;--action:#edb680}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#242623;--ink:#ede6d5;--soft:#b9b3a6;--line:#57574f;--ghost:#343630;--action:#edb680}
+@media(max-height:720px) and (min-width:889px){aside{padding:10px 16px;gap:11px}.controls{gap:7px}header{padding:10px 16px}.presets button{min-height:32px;padding:4px 8px}.sitebox{padding-block:7px}}
+@media(max-width:1100px){.actions button{padding:6px 8px}.modes button{padding:6px 10px}.kicker{font-size:9px}.strip{padding:7px 10px}.paired .secondary{display:none}aside{width:233px;padding:14px}}
+@media(max-width:888px){
+main{min-height:690px}header{display:grid;grid-template-columns:1fr auto;padding:12px;gap:9px}
+h1{font-size:23px}.actions{grid-area:1/2}.modes{grid-column:1/-1}.modes button{flex:1;font-size:13px}
+.actions .export{min-width:0}.actions button{font-size:12px}.workspace{flex-direction:column}
+aside{width:100%;border:0;gap:12px;padding:0 12px 8px;overflow:visible}
+.presets{display:flex;border:0;margin:0 -12px}.presets button{flex:1;flex-direction:column;gap:3px;font:13px Arial,sans-serif;min-height:47px;padding:6px 0}
+.presets button span:last-child,.psTitle,.hint,.paired .secondary{display:none}
+.presets button[aria-pressed=true]{box-shadow:inset 0 -2px var(--action)}.presets svg{height:18px}
+.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:25px;row-gap:6px}
+.label,.label output{font-size:12px}.sitebox{border-bottom:0;padding:6px 0 0}.sitebox .meta{display:inline;margin-left:8px}
+.site button{width:36px}.strip{min-height:32px;font-size:10px;letter-spacing:0}footer{padding:4px 12px;font-size:11px}
+}
+@media(max-width:550px){.paired{flex-direction:column}.paired .strip{min-height:25px;padding-block:4px}.paired .scale{font-size:10px}.paired .load{top:5px;right:5px;font-size:9px}.kicker{font-size:8px}.actions svg{display:none}.actions{gap:1px}.actions button{font-size:11px}.kicker{letter-spacing:.04em}.actions button{padding:5px}.strip em{display:none}}
+@media(max-width:365px){h1{font-size:18px}.kicker{font-size:7px;letter-spacing:0}.actions button{font-size:10px;padding:3px}.controls{column-gap:14px}.presets button{font-size:12px}.sitebox .meta{font-size:10px}}
+
+#specimen{font:inherit;color:inherit;background:var(--paper);border:0;max-width:100%;letter-spacing:inherit;cursor:pointer}
+#detector{font:11px var(--mono);min-height:20px;display:block;text-align:left;padding:1px 0;color:var(--action)}
+#error{position:fixed;left:2%;bottom:50px;max-width:90%;padding:10px;background:var(--paper);color:var(--action);border:1px solid}
+aside{gap:clamp(10px,2vh,20px)}.controls{gap:clamp(7px,1.45vh,14px)}
+.presets button{min-height:clamp(31px,4.8vh,44px);padding:4px 9px;gap:9px}
+.presets b{font:11px var(--mono);color:var(--action)}
+#theme{margin-left:auto}
+@media(min-width:889px) and (max-width:1150px){header{padding-inline:10px;gap:6px}.modes button{padding-inline:8px}.actions button{padding-inline:6px}.strip em{display:none}h1{font-size:22px}#specimen{width:213px}}
+@media(max-width:888px){.controls{gap:6px 20px}.presets button{padding:8px 0;gap:4px;font-size:12px}aside{gap:9px}.modes button{padding-inline:4px}.controls #exposure{position:relative}.actions{gap:0}}
+@media(max-width:550px){.modes button{padding-inline:2px;font-size:12px}.actions button{padding:4px}.kicker{letter-spacing:0;font-size:7px}h1{font-size:16px}#specimen{width:min(46vw,201px)}header{padding:9px;gap:4px}.strip{gap:4px}.strip .secondary{display:none}.strip em{display:inline}.sitebox .meta{font-size:10px}.presets{overflow:auto}.presets button{min-width:47px;font-size:11px}#stamp{font-size:10px}.scale{gap:5px}footer{gap:4px}.sitebox{gap:3px}.sitebox .meta{display:block;margin:3px 0 0}#theme{font-size:11px}}
+@media(max-width:370px){.actions button{padding:3px 2px}#specimen{width:43vw;font-size:14px}.kicker{font-size:6px}.strip{font-size:9px}.site input{width:44px}.modes button{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="kicker">Build the Simulation &nbsp; / &nbsp; Microscopy</div><h1><select id="specimen" aria-label="Specimen"></select></h1></div>
+  <nav class="modes" aria-label="Microscope">
+    <button data-mode="light">Reflected light</button><button data-mode="sem">SEM</button><button data-mode="both">Compare</button><button data-mode="3d">3D</button>
+  </nav>
+  <div class="actions">
+    <button id="sources">Sources</button><button id="models">3D models</button>
+    <button class="export" id="save" disabled><svg viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg>Save PNG</button>
+  </div>
+</header>
+<div class="workspace">
+  <div class="views" id="views"></div>
+  <aside aria-label="Microscope controls">
+    <div>
+      <div class="small psTitle">Field of view</div>
+      <nav class="presets" aria-label="Specimen region">
+      </nav>
+    </div>
+    <div class="controls">
+      <label><span class="label">Field width <output id="fieldVal"></output></span><input type="range" id="field" min="0" max="1000"></label>
+      <label><span class="label">Stage tilt <output id="inclineVal"></output></span><input type="range" id="incline" min="0" max="72" step=".5"></label>
+      <label><span class="label">Rotation <output id="angleVal"></output></span><input type="range" id="angle" min="-180" max="180"></label>
+      <label><span class="label">Fine focus <output id="focusVal"></output></span><input type="range" id="focus" min="-100" max="100" step="1"></label>
+      <label id="aperture"><span class="label">Numerical aperture <output id="naVal"></output></span><input type="range" id="na" min=".15" max=".95" step=".01"></label>
+      <label id="stop" class="label">Eyepiece<input type="checkbox" id="eye" checked></label>
+      <div id="exposure"><label><span class="label">Detector gain <output id="gainVal"></output></span><input type="range" id="gain" min=".5" max="1.5" step=".01"></label><button id="detector">Detector ←</button></div>
+    </div>
+    <div class="sitebox">
+      <div><label for="station" class="small">Site index</label><div class="meta" id="distance"></div></div>
+      <div class="site">
+        <button id="prev" aria-label="Previous site">−</button>
+        <input type="number" id="station" min="0" max="959" step="1" aria-label="Go to site index, 0 to 959">
+        <button id="next" aria-label="Next site">+</button>
+      </div>
+    </div>
+  </aside>
+</div>
+<footer>
+  <span><span id="stamp">Simulated</span></span>
+  <span class="hint">Drag to pan &nbsp; / &nbsp; Scroll to zoom &nbsp; / &nbsp; Double-click a site to inspect</span>
+  <button id="theme" aria-label="Switch theme">◐ Theme</button><button id="reset"><svg viewBox="0 0 20 20"><path d="M4 8a7 7 0 1 1 1 7M4 3v5h5"/></svg>Reset view</button>
+</footer>
+</main><output id="error" role="alert" hidden></output>
+<dialog id="files" aria-labelledby="modelsHeading">
+  <div class="row"><h2 id="modelsHeading">3D models</h2><button id="dismiss" aria-label="Close models">×</button></div>
+<p id="exportInfo"></p>
+<p>Both files use glTF metres. The detail export uses a local origin. Each node carries its source offset in micrometres.</p>
+<p><button id="shank" class="export">Full model · GLB ↓</button> <button id="single" class="export">Detail · GLB ↓</button> <button id="record" class="export">Specimen · JSON ↓</button></p>
+<p><a id="archive" target="_blank" rel="noopener">Original assembly and engineering archive ↗</a></p>
+</dialog>
+<dialog id="notes" aria-labelledby="notesHeading">
+<div class="row"><h2 id="notesHeading">Instrument &amp; evidence</h2><button id="close" aria-label="Close notes">×</button></div>
+<p>Drag or use the arrow keys to move. Pinch, scroll or use + / − to zoom. In 3D, drag to orbit and hold Shift to pan. Double-click a site or enter its index to inspect it. Home resets the field.</p>
+<p><b>Reflected light</b> uses an approximate depth-dependent lens response at 550 nm. At NA 0.85, the Rayleigh separation is about 0.39 µm. <b>SEM</b> estimates secondary electron contrast from the exposed surface. Turn the detector to compare shadowing. Focus is relative. Bars measure projected distances.</p>
+<p>Compare shares one stage, field width and selection. Selecting a region restores that mode’s default pose. Switching modes keeps your current pose. Ordinary 3D uses neutral lighting on the same surfaces.</p>
+<p id="sampleInfo"></p><ul id="refs"></ul>
+<p><a href="https://www.microscopyu.com/microscopy-basics/numerical-aperture" target="_blank" rel="noopener">Nikon · numerical aperture</a> &nbsp; <a href="https://www.jeol.com/words/semterms/20121024.012800.php" target="_blank" rel="noopener">JEOL · edge effect</a></p>
+</dialog>
+<noscript>Enable JavaScript for local rendering.</noscript>
+<script id="runtime">@@runtime@@</script>
+<script>@@controls@@</script>
+</body></html>

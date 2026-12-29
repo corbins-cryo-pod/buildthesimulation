@@ -1,3 +1,4 @@
+import {format,rasterAtlas,preset,scaleBar} from './atlas/loader.mjs';
 // A camera samples a physical plane in µm. The image centre is the stage
 // datum, and only the final projection changes handedness (+Y points up).
 import {detector} from './specimen-geometry.js';
@@ -101,6 +102,7 @@ lut.sem=lut.tem=lut.ct=lut.gray;
 // operate in specimen coordinates. Detector pickup and noise live in
 // pixel coordinates, so a saved view reproduces a frame exactly.
 export function raster(spec,w,h,v={}){
+  if(spec?.format===format)return rasterAtlas(spec,w,h,v);
   const size=w*h,rgba=new Uint8ClampedArray(size*4);
   const read=detector(spec),mode=v.mode??'bright',palette=lut[mode]??lut.bright;
   const pitch=(v.fov??1400)/w,z=v.z??0,slab=(v.thickness??1)/2;
@@ -201,7 +203,9 @@ export function drawImage(ctx,spec,x,y,w,h,v={}){
   brush.putImageData(frame,0,0);
   ctx.drawImage(scratch,x,y,w,h);
   if(v.scale){
-    const fov=v.fov??1400,l=[1000,500,200,100,50,20,10,5,2,1].find(n=>n<=.25*fov)??1;
+    const isAtlas=spec.format===format;
+    const fov=isAtlas?(v.fov??v.span??preset(spec,v.field??spec.fields[0].id,v.mode==='sem'?'sem':'light',v.site??spec.initial,w/h).span):(v.fov??1400);
+    const l=isAtlas?scaleBar(fov,w).um:([1000,500,200,100,50,20,10,5,2,1].find(n=>n<=.25*fov)??1);
     const length=w*l/fov,px=Math.min(20,Math.max(11,w/18));
     ctx.save();
     ctx.fillStyle='#06121dbb';ctx.fillRect(x,y+h-px*1.5,length+px*5,px*1.5);

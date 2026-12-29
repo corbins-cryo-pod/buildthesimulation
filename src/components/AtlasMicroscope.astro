@@ -1,0 +1,18 @@
+---
+const { deviceId } = Astro.props;
+const url = '/atlas-microscope.html?id=' + encodeURIComponent(deviceId);
+---
+<section id="device-microscope" aria-label="Device microscopy">
+  <nav aria-label="Microscope views">
+    <a href={url} target="_blank" rel="noopener">Open microscope ↗</a>
+    <a href={url + '#3d/tip'} target="_blank" rel="noopener">3D specimen ↗</a>
+    <a href="#instrument-plate">Assembly inspector ↓</a>
+  </nav>
+  <iframe title="Simulated reflected light, SEM and 3D specimen" loading="lazy" src={url}></iframe>
+</section>
+<style>
+  #device-microscope { margin-block:1.5rem; scroll-margin-top:4rem; }
+  nav { display:flex; flex-wrap:wrap; gap:8px 22px; padding-block:.75rem; font-size:.95rem; }
+  iframe { display:block; width:100%; height:clamp(760px,86vh,1024px); border:none; }
+  @media(max-width:900px){iframe{height:820px}}
+</style>
