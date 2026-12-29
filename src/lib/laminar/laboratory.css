@@ -1,0 +1,101 @@
+/* The shared cortical workspace supplies type, input controls and both site palettes. */
+.cs-lab.laminar {
+  --hair: 1px solid color-mix(in srgb, var(--rule) 34%, transparent);
+  --pad: clamp(12px, 1.4vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+.laminar * { min-width: 0 }
+.laminar [hidden] { display: none !important }
+.laminar h2 { font-size: 30px; margin: 0 0 14px }
+.laminar h3 { font-size: 24px; margin: 18px 0 7px }
+.laminar p { margin: 10px 0; text-align: left; font-size: 16px; hyphens: none }
+.laminar :is(button, select, input) { max-width: 100% }
+.laminar :is(select, input[type=range], summary) { cursor: pointer }
+.cs-lab.laminar select { width: auto; text-overflow: ellipsis }
+.laminar button.primary { background: var(--cs-ink); color: var(--cs-paper) }
+.laminar button.primary:hover:not(:disabled) { background: var(--cs-accent) }
+.laminar label { display: block; font-size: 16px }
+.laminar input[type=number], .laminar input[type=range], .cs-lab.laminar #ll-atlas {
+  display: block; width: 100%; margin: 3px 0 5px;
+}
+.laminar input[type=checkbox] { margin: 0 4px 0 0; vertical-align: middle }
+.ll-toolbar, .ll-bar, .ll-legend, .ll-readout, .ll-actions, .ll-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.ll-toolbar { padding: 10px var(--pad); border-bottom: 1px solid var(--cs-line) }
+.ll-specimen { font: clamp(20px, 1.75vw, 25px)/1.1 var(--font-heading) }
+.ll-actions { gap: 7px }
+#ll-clock { font: .92rem/1.5 ui-monospace, monospace; margin-right: 8px }
+.ll-deck { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1px; background: var(--cs-line) }
+.ll-view, .ll-traces {
+  display: grid; grid-template-rows: 50px minmax(540px, 65vh) minmax(34px, auto);
+  background: var(--panel);
+}
+.ll-bar, .ll-legend { padding: 0 14px; flex-wrap: nowrap }
+.ll-bar { border-bottom: 1px solid var(--cs-line); font-size: 16px }
+.ll-bar div { display: flex; gap: 5px }
+.ll-bar :is(button, select) { font-size: 15px; padding: 5px 9px; min-height: 31px }
+.ll-legend {
+  background: var(--scene-panel); color: var(--scene-text); font-size: 13px;
+  border-top: 1px solid color-mix(in srgb, var(--scene-rule) 42%, transparent);
+}
+.ll-legend b, .ll-legend i, .ll-legend em { color: #ffe6b5; font-style: normal }
+.ll-legend i { color: #ff8050 }
+.ll-stage, .ll-chart { position: relative; overflow: hidden; background: var(--scene-bg); color: var(--scene-text) }
+.ll-chart { background: var(--scene-panel) }
+.ll-stage canvas, .ll-chart canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0 }
+.laminar .overlay { cursor: grab; touch-action: none }
+.laminar .overlay:active { cursor: grabbing }
+#ll-scope, #ll-field { cursor: crosshair }
+#ll-loading { position: absolute; inset: 45% 0 auto; text-align: center; color: var(--scene-text) }
+.ll-readout { border-bottom: 1px solid var(--cs-line); min-height: 41px; padding: 9px var(--pad); background: var(--panelStrong); font-size: 16px }
+#ll-run { font-style: italic }
+.ll-settings, .ll-data { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--cs-line) }
+.ll-settings>div, .ll-data>div, #active-check, #laminar-methods { padding: var(--pad) }
+.ll-settings>div+div, .ll-data>div+div { border-left: var(--hair) }
+.ll-data { grid-template-columns: 1fr 1.25fr }
+.ll-coords { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 7px }
+.ll-line { justify-content: flex-start; margin-bottom: 10px; gap: 6px }
+#ll-cells .ll-line:first-of-type { align-items: flex-end }
+#ll-id { max-width: 115px; margin-bottom: 0 }
+#ll-threshold-value { float: right }
+.ll-scroll { overflow-x: auto }
+.ll-scroll table { width: 100%; border-collapse: collapse; text-align: right; white-space: nowrap }
+.ll-scroll tr { border-bottom: var(--hair) }
+.ll-scroll :is(td,th) { font-size: 16px; padding: 5px 6px 5px 0; font-weight: 400 }
+.ll-scroll th { font-style: italic }
+.ll-scroll :is(th,td):first-child { text-align: left }
+.ll-scroll button { padding: 1px 7px; min-height: 24px; border: 0; border-left: 5px solid var(--mark) }
+#ll-field { display: block; width: 100%; height: auto; background: var(--scene-bg) }
+.laminar section[id], .laminar details[id] { scroll-margin-top: 15px }
+#active-check { border-bottom: var(--hair) }
+#laminar-methods summary { font: 24px var(--font-heading) }
+#laminar-methods p { max-width: 98ch }
+@media (max-width: 1100px) {
+  .ll-view, .ll-traces { grid-template-rows: 50px 565px minmax(34px, auto) }
+  .ll-settings { grid-template-columns: 1fr 1fr }
+  .ll-settings>div:nth-child(3) { grid-column: 1/-1; border-left: 0; border-top: var(--hair) }
+  .ll-legend { font-size: 12px; padding: 0 8px }
+  .ll-bar { padding: 0 8px }
+  .ll-bar :is(button,select) { padding: 3px 6px; font-size: 14px }
+}
+@media (max-width: 790px) {
+  .ll-deck, .ll-settings, .ll-data { grid-template-columns: 1fr }
+  .ll-settings>div+div, .ll-data>div+div { border-left: 0; border-top: var(--hair) }
+  .ll-view { grid-template-rows: auto min(100vw, 540px) auto }
+  .ll-traces { grid-template-rows: auto 600px auto }
+  .ll-bar, .ll-legend { flex-wrap: wrap; padding: 6px 8px; gap: 4px }
+  .ll-legend { justify-content: center; gap: 3px 14px }
+  .ll-bar :is(button,select) { padding: 2px 5px; font-size: 13px }
+  .ll-toolbar { align-items: flex-start; flex-direction: column; padding: 9px 8px }
+  .ll-specimen { font-size: 18px }
+  .ll-actions { font-size: 14px; gap: 4px }
+  .ll-actions :is(button,select) { padding: 4px 6px; min-height: 32px }
+  #ll-clock { font-size: 12px; margin: 0 }
+  .ll-coords label { font-size: 14px }
+}
+@media (max-width: 440px) {
+  .ll-scroll :is(td,th) { font-size: 14px; padding-right: 4px }
+  .ll-scroll th { white-space: normal }
+  .ll-scroll button { padding-inline: 5px; min-height: 32px }
+}

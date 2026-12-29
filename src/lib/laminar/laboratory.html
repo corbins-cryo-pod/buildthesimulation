@@ -1,0 +1,105 @@
+<div class="cs-lab laminar" id="cortical-lab">
+  <div class="ll-toolbar">
+    <div class="ll-specimen">Rat whisker cortex &nbsp;·&nbsp; <span id="ll-count">Layers I–VI</span></div>
+    <div class="ll-actions">
+      <output id="ll-clock">0.000 s</output>
+      <button id="ll-pause">Pause</button>
+      <select aria-label="Playback speed" id="ll-speed"><option value="1">1× speed</option><option value=".25">¼ speed</option><option value=".05">¹⁄₂₀ speed</option></select>
+      <button id="ll-fire" class="primary" disabled>Pulse 40 µA</button>
+    </div>
+  </div>
+  <div class="ll-deck">
+    <div class="ll-view">
+      <div class="ll-bar">
+        <div><button id="ll-home">Volume</button><button id="ll-center">Target</button><button id="ll-minus" aria-label="Zoom out">−</button><button id="ll-plus" aria-label="Zoom in">+</button></div>
+        <select id="ll-slice" aria-label="Section thickness"><option value="0">Full slab</option><option value="200">200 µm slice</option><option value="60">60 µm slice</option><option value="20">20 µm slice</option></select>
+      </div>
+      <div class="ll-stage">
+        <canvas class="tissue" data-bts-preserve-backdrop aria-hidden="true"></canvas>
+        <canvas class="overlay" data-bts-preserve-backdrop tabindex="0" aria-label="Drag to turn the cortex. Scroll to zoom. Select a soma with a click or use the cell number below."></canvas>
+        <div id="ll-loading" role="status">Placing somas in six layers…</div>
+      </div>
+      <div class="ll-legend"><span>Drag to rotate · Click a soma</span><span><b>●</b> Spike &nbsp; <i>●</i> Evoked &nbsp; <em>○</em> Target</span></div>
+    </div>
+    <div class="ll-traces">
+      <div class="ll-bar"><span>32 somas &amp; <span id="ll-probe-count">3 electrodes</span></span>
+        <select id="ll-window" aria-label="Trace window"><option value="2000">2 s</option><option value="500">500 ms</option><option value="100">100 ms</option><option value="20">20 ms</option></select>
+      </div>
+      <div class="ll-chart"><canvas id="ll-scope" data-bts-preserve-backdrop aria-label="Soma voltage templates and simulated extracellular voltage. Click a row to select it."></canvas></div>
+      <div class="ll-legend"><span>Click a trace to select</span><span>20 kHz · Assigned rates</span></div>
+    </div>
+  </div>
+  <div class="ll-readout"><div id="ll-selected">Preparing the first two seconds…</div><div id="ll-run" role="status"></div></div>
+  <section class="ll-settings">
+    <div id="ll-cells">
+      <h2>Selected neuron</h2>
+      <div class="ll-line"><label>Soma number <input id="ll-id" type="number" min="0" step="1"></label><button id="ll-locate">Inspect</button><button id="ll-next">Next</button></div>
+      <p id="ll-detail"></p>
+      <label>Cell Model Atlas <select id="ll-atlas">
+        <option value="">Population only</option>
+        <option value="571654895">Human L2 spiny · 571654895</option>
+        <option value="601927090">Human L3 interneuron · 601927090</option>
+        <option value="508378649">Human L3 spiny · 508378649</option>
+      </select></label>
+      <p id="ll-model" role="status">Overlay an Allen reconstruction at this soma, at its original scale.</p>
+      <div class="ll-line"><button id="ll-neighbors">Show 32 nearest</button><button id="ll-layers">All layers</button></div>
+    </div>
+    <div id="ll-record">
+      <h2>Recording</h2>
+      <div class="ll-line"><select aria-label="Active electrode" id="ll-probes"></select><button id="ll-add">+ Electrode</button><button id="ll-remove">Remove</button></div>
+      <div class="ll-coords">
+        <label>X, µm<input id="ll-x" type="number" min="-775" max="775"></label>
+        <label>Depth, µm<input id="ll-y" type="number" min="0" max="1973"></label>
+        <label>Z, µm<input id="ll-z" type="number" min="-410" max="410"></label>
+      </div>
+      <div class="ll-line"><button id="ll-place">Move beside target</button><button id="ll-csv">Voltage CSV</button></div>
+      <label>Detection threshold <output id="ll-threshold-value"></output><input id="ll-threshold" type="range" min="-45" max="-3" value="-12"></label>
+      <label><input id="ll-unit" type="checkbox"> Overlay target contribution in gold</label>
+      <p id="ll-hits"></p>
+    </div>
+    <div id="ll-stim">
+      <h2>Stimulation</h2>
+      <div class="ll-coords">
+        <label>Current, µA<input type="number" id="ll-ua" min="0" max="100" value="40"></label>
+        <label>Phase, µs<input type="number" id="ll-phase" min="50" max="1000" value="200"></label>
+        <label>Gap, µs<input type="number" id="ll-gap" min="0" max="1000" value="100"></label>
+      </div>
+      <div class="ll-line"><button id="ll-move">Center disk on target</button><label><input type="checkbox" id="ll-domain"> Bounds</label></div>
+      <p id="ll-disk"></p>
+      <div class="ll-line"><button id="ll-pulse" class="primary" disabled>Run pulse</button><button id="ll-export" disabled>Trial JSON</button></div>
+      <label><input id="ll-hold" type="checkbox" checked> Hold a 20 ms sweep after each pulse</label>
+      <p id="ll-finding">The live screen counts somatic crossings in a reduced model. Run the check below to test waveform shape in a reconstructed cell.</p>
+    </div>
+  </section>
+  <section class="ll-data">
+    <div>
+      <h2>Finite disk potential</h2>
+      <canvas id="ll-field" width="600" height="270" data-bts-preserve-backdrop aria-label="Axial section through the 25 micrometre radius disk, cathodic phase"></canvas>
+      <p id="ll-voltage">Loading the finite-element solution…</p>
+    </div>
+    <div>
+      <h2>Layer profile</h2>
+      <div class="ll-scroll"><table>
+        <thead><tr><th>Layer</th><th>Depth, µm</th><th>Cells</th><th>Cells/mm³</th><th>Mean Hz</th></tr></thead>
+        <tbody id="ll-profile"></tbody>
+      </table></div>
+      <p>Choose a layer to inspect a soma. Rates include both excitatory and inhibitory cells.</p>
+    </div>
+  </section>
+  <section id="active-check">
+    <h2>Single neuron control</h2><div id="ll-check"></div>
+  </section>
+  <details id="laminar-methods">
+    <summary>Methods &amp; sources</summary>
+    <h3>Population</h3>
+    <p>The slab spans 1.55 × 0.82 mm at the pia and extends 1.973 mm to white matter. Layer boundaries follow <a href="https://doi.org/10.3389/fnana.2017.00091">Narayanan et al.</a> Density follows <a href="https://doi.org/10.1073/pnas.1312691110">Meyer et al.</a> We assigned layer I a sparse density of 5,000/mm³, matched the combined I–III measurement, and used the pooled deep-layer density for V and VI. The spatial model excludes overlapping somas and omits barrels, glia, vessels and synapses.</p>
+    <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3189020/">Interneuron fractions</a> vary by layer. Excitatory rates follow log-normal distributions fitted to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3432239/#T3">awake spontaneous activity in rat S1</a>. Layer I excitatory cells use layer II rates. Interneuron means of 1.5 Hz in I and 5 Hz elsewhere, subtype mixtures and diameters are assumptions. Each train has an independent random stream and a 2 ms refractory period. The flash fades with a 13 ms time constant for visibility. The clock reports simulation time. Slow devices may run below the selected speed.</p>
+    <h3>Signals</h3>
+    <p>The initial 32 cells sample all six layers and include interneurons deliberately. Selecting a new soma replaces one row. An isolated ten-compartment cable supplies a voltage and current template for each cell class. The 0 mV somatic crossing sets the event time. An electrode sums templates within 155 µm through a 20 µm diameter disk, 48-point quadrature and a homogeneous 0.3 S/m conductor. Each channel adds independent noise of about 1.73 µV RMS. A hit is a downward threshold crossing with a 1 ms holdoff. Hits can combine cells or include noise. Moving a contact clears its history. The optional gold trace isolates the selected cell’s contribution to the active electrode, using that cell’s exact kernel and event history.</p>
+    <p>The plots show model signals at 20 kHz. Each electrode starts at ±50 µV and expands its displayed range to include large peaks. CSV exports retain the full range. Narrow peaks use a min/max display. There is no amplifier saturation, stimulus artifact, synaptic background or fitted network coupling.</p>
+    <h3>Pulse response</h3>
+    <p>The live screen samples the <a href="/cortex/finite-contact/">pinned finite-element disk solution</a> at each compartment. The local half-space is an idealization at the disk plane. The screen covers cells on its conducting side, with the return approximated by a grounded boundary 50 mm away. Invalid geometry is excluded. Each compact tree starts at rest. The integrator takes 5 µs steps for 8 ms. A first upward 0 mV soma crossing schedules a spike unless the cell is refractory. A voltage beyond ±200 mV in any compartment excludes that trajectory. Live responses use the same recording templates as spontaneous events.</p>
+    <p>The detailed test below the plots uses a reconstructed human cell at three positions and checks response shape and numerical refinement. A direct crossing in the live approximation can fail the detailed test. Neither calculation establishes biological selectivity. The <a href="/cells/#sources">Allen reconstructions</a> retain their fitted model orientation and a prescribed axon stub. A visual overlay leaves the rat population unchanged.</p>
+    <p><a href="/simulations/cortical-stimulation/guide/">Original stimulation guide</a> · <a href="/simulations/cortex-slab/guide/">Original recording guide</a> · <a href="/simulations/neuron-selectivity/">Single neuron studies</a> · <a href="/cortex/">Neural Interface Laboratory</a></p>
+  </details>
+</div>

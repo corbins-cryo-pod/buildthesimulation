@@ -1,15 +1,24 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import LabHeading from '../../../components/laboratory/LabHeading.jsx';
-import CorticalLaboratory from '../../../components/CorticalLaboratory.jsx';
+import laboratory from '../../../lib/laminar/laboratory.html?raw';
 import '../../../styles/cortical-stimulation.css';
+import '../../../lib/laminar/laboratory.css';
+import '../../../lib/laminar/verification.css';
+
 const title = 'Cortical Stimulation and Recording Laboratory';
 ---
-<Layout pageTitle={title} description="Shape a pulse, inspect cortical recruitment and measure the evoked neural voltage at up to six contacts. Explore ongoing activity with the same electrode layout." wide compactHeader>
+<Layout pageTitle={title} description="Record from a six-layer cortical volume, stimulate through a finite disk and check target and bystander responses." wide compactHeader>
   <LabHeading title={title} links={[
+    { href: '#active-check', label: 'Single neuron control' },
+    { href: '#laminar-methods', label: 'Methods and sources' },
     { href: '/simulations/cortical-stimulation/guide/', label: 'Stimulation guide' },
-    { href: '/simulations/cortex-slab/guide/', label: 'Recording guide' }
+    { href: '/simulations/cortex-slab/guide/', label: 'Recording guide' },
+    { href: '/simulations/cortical-stimulation/classic/', label: 'Original laboratory' }
   ]} />
-  <CorticalLaboratory client:load />
-  <noscript><p>Enable JavaScript to run the lab. The stimulation and recording guides describe both models.</p></noscript>
+  <Fragment set:html={laboratory} />
+  <noscript>Enable JavaScript to run the simulation.</noscript>
+  <script>
+    import '../../../lib/laminar/laboratory.js';
+  </script>
 </Layout>
