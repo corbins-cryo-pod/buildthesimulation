@@ -17,29 +17,52 @@ export function forensicBytes(raw){
 }
 export function storeSession(machine,storage,key=KEY){
  let owned=false,alive=true,fault="",corrupt=false,envelope,raw=null,known=false,error="",epoch=0;
+ // The cached envelope/raw remain only for deterministic internal replay and
+ // CAS diagnostics. A denied or changed live record is never published as
+ // saved state, never exported to the operator, and never adopted here.
+ let unknown=false,blocked=false,denied=false;
  const tokens=new WeakSet(),preparedTokens=new WeakSet();
  const bump=()=>{epoch++};
+ function storageHold(message,accessDenied=false){
+  blocked=true;unknown=true;denied=denied||accessDenied;owned=false;fault="storage";error=message;bump();
+ }
  function load(){
-  bump();fault="";corrupt=false;known=false;error="";raw=null;envelope=machine.make();
+  if(blocked)return;
+  bump();fault="";corrupt=false;known=false;unknown=false;error="";raw=null;envelope=machine.make();
   try{raw=storage.getItem(key);known=true}
-  catch(e){fault="storage";error="Storage read refused: "+e.message;return}
-  if(raw!==null){try{envelope=machine.parse(raw)}catch(e){corrupt=true;fault="corrupt";error="Stored record refused; original retained. "+e.message}}
+  catch(e){storageHold("Storage read refused: "+e.message,true);return}
+  if(raw!==null){try{envelope=machine.parse(raw)}catch(e){corrupt=true;unknown=true;fault="corrupt";error="Stored record refused; original retained. "+e.message}}
  }
  load();
- const writable=()=>owned&&alive&&!fault;
- const repairable=()=>owned&&alive&&fault==="corrupt"&&corrupt&&known&&raw!==null;
+ const writable=()=>owned&&alive&&!fault&&!unknown&&!blocked;
+ const readableCorrupt=()=>corrupt&&known&&!blocked&&raw!==null;
+ const repairable=()=>owned&&alive&&fault==="corrupt"&&readableCorrupt();
+ const exportable=()=>known&&!blocked;
  function checkRaw(){
-  try{if(!known||storage.getItem(key)!==raw)throw Error("Storage changed outside lease")}
-  catch(e){fault="storage";error="Storage hold: "+e.message;bump();throw Error(error)}
+  if(blocked||!known)throw Error(error||"Stored record unavailable");
+  let observed;
+  try{observed=storage.getItem(key)}
+  catch(e){storageHold("Storage hold: "+e.message,true);throw Error(error)}
+  if(observed!==raw){storageHold("Storage hold: Storage changed outside lease");throw Error(error)}
+  return observed;
  }
  function commit(next,repair=false){
   if(!(repair?repairable():writable()))throw Error("Read-only: "+(error||"writer lease or context absent"));
   checkRaw();
-  try{
-   const encoded=JSON.stringify(next);storage.setItem(key,encoded);
-   if(storage.getItem(key)!==encoded)throw Error("Storage verification failed");
-   envelope=next;raw=encoded;known=true;corrupt=false;fault="";error="";bump();return envelope;
-  }catch(e){fault="storage";error="Storage hold: "+e.message;bump();throw Error(error)}
+  const encoded=JSON.stringify(next);
+  try{storage.setItem(key,encoded)}
+  catch(e){
+   // A synchronous failed write may leave the exact prior record intact (e.g.
+   // quota). Prove that before retaining inspection state; uncertain or denied
+   // readback is instead sticky unknown with no cached operator export.
+   try{checkRaw()}catch{throw Error(error)}
+   fault="storage";error="Storage hold: "+e.message;bump();throw Error(error);
+  }
+  let checked;
+  try{checked=storage.getItem(key)}
+  catch(e){storageHold("Storage hold: verification read refused: "+e.message,true);throw Error(error)}
+  if(checked!==encoded){storageHold("Storage hold: Storage verification failed");throw Error(error)}
+  envelope=next;raw=encoded;known=true;corrupt=false;unknown=false;fault="";error="";bump();return envelope;
  }
  function checkToken(token){
   if(!token||!tokens.has(token)||token.epoch!==epoch||token.raw!==raw||token.envelope!==envelope||token.owned!==owned||token.alive!==alive)throw Error("Import canceled: station changed while reading the file");
@@ -74,23 +97,31 @@ export function storeSession(machine,storage,key=KEY){
  }
  return Object.freeze({
   get envelope(){return envelope},get error(){return error},get writable(){return writable()},
-  get corrupt(){return corrupt},get canRepair(){return repairable()},
-  get canImport(){return writable()&&terminal(envelope.state)},get canExport(){return known},
-  acquire(){owned=true;load()},release(){owned=false;bump()},lose(){alive=false;bump()},restore(){alive=true;bump()},
-  external(){fault="storage";error="External storage event; reload required";bump()},
+  get corrupt(){return corrupt},get readableCorrupt(){return readableCorrupt()},get canRepair(){return repairable()},
+  get unknown(){return unknown},get storageBlocked(){return blocked},get storageDenied(){return denied},
+  get leaseHeld(){return owned},get leaseEligible(){return !blocked},
+  get canImport(){return writable()&&terminal(envelope.state)},get canExport(){return exportable()},
+  acquire(){if(blocked)return;owned=true;load()},release(){owned=false;bump()},lose(){alive=false;bump()},restore(){alive=true;bump()},
+  external(){storageHold("External storage event; saved custody unknown; reload required")},
+  accessDenied(message){storageHold("Storage read refused: "+message,true)},
   act(type,p=null){if(!writable())throw Error("Read-only: "+(error||"writer lease or context absent"));return commit(machine.append(envelope,type,p));},
   beginImport,prepareImport,commitImport,completeImport,
-  export(){if(!known)throw Error("Stored record unavailable");return raw===null?JSON.stringify(envelope):raw;}
+  // Internal cached comparator retained for deterministic regression and CAS
+  // checks; never bind this method to a user-facing export.
+  export(){if(!known)throw Error("Stored record unavailable");return raw===null?JSON.stringify(envelope):raw;},
+  exportCurrent(){if(!exportable())throw Error(error||"Stored record unavailable");const observed=checkRaw();return observed===null?JSON.stringify(envelope):observed;}
  });
 }
 export async function acquireLease(session,onChange,locks=globalThis.navigator?.locks){
+ if(!session.leaseEligible){onChange(session.error||"Saved state unknown; reload required");return ()=>{};}
  if(!locks){onChange("Web Locks unavailable; inspection only");return ()=>{};}
  let unlock;const release=new Promise(resolve=>unlock=resolve);
  let ready;const acquired=new Promise(resolve=>ready=resolve);
  locks.request(KEY,{ifAvailable:true,mode:"exclusive"},async lock=>{
   if(!lock){onChange("Another station tab owns the writer lease");ready();return;}
   session.acquire();onChange(session.error||"Exclusive writer lease");ready();
-  try{await release}finally{session.release();onChange("Writer released")}
+  if(!session.leaseEligible){session.release();return;}
+  try{await release}finally{session.release();onChange(session.error||"Writer released")}
  }).catch(e=>{onChange("Lease refused: "+e.message);ready()});
  await acquired;
  return ()=>{session.release();unlock()};

@@ -6,3 +6,5 @@
 
 /* Model comparison retains the site's existing charcoal/tan control vocabulary. */
 .model-comparison{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.7rem 0 .2rem;font:inherit}.model-comparison>span{font-weight:600;margin-right:.2rem}.model-comparison button[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}#model-caption{margin:.4rem 0 .65rem}
+
+[hidden]{display:none!important}#scene-unavailable{margin:.45rem 0}#unknown-output{margin:.65rem 0}

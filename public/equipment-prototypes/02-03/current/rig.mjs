@@ -214,8 +214,14 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
   onFault(Object.freeze({recovered,message:e.message,secondary}));
   return false;
  }
+ function setUnknown(){
+  // An unavailable record is not an ideal unloaded instrument. Hide every
+  // variant and the shared specimen/teaching readouts; cancel visualization
+  // motion without changing the journal or generating a compensating pose.
+  motion.cancel();current=null;root.visible=false;floor.visible=false;grid.visible=false;render();
+ }
  function setState(s,animate=true){
-  motion.cancel();current=s;
+  motion.cancel();current=s;root.visible=true;floor.visible=true;grid.visible=true;
   try{
    readouts(s);
    root.updateMatrixWorld(true);
@@ -246,7 +252,7 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
   if(!e.isTrusted||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||!contextReady()){down=null;return}down=null;
   const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
   const first=visibleHit(ray,root);
-  if(!first||exterior.mode==="source")return;let action=controls.get(first.object.name);
+  if(!first||!current||!root.visible||exterior.mode==="source")return;let action=controls.get(first.object.name);
   if(first.object===screen&&first.uv?.y<.36)action=first.uv.x<.5?"register":"calculate";
   if(action==="transfer")action=current.custody==="rack"?"mount":"retrieve";
   if(action&&(!motion.busy||action==="stop"))onAct(action,null,"model:"+first.object.name);
@@ -289,5 +295,5 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
  orbit.addEventListener("change",render);
  new ResizeObserver(resize).observe(canvas);
  setPose("broad");theme("dark");
- return {setState,setPose,theme,setExterior,inspection,rayTarget,details,labelInspection,exterior:()=>exterior.summary(),get mode(){return exterior.mode},get busy(){return motion.busy},get contextReady(){return contextReady()},lose(){lost=true;motion.cancel();if(current)try{canonicalPose(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!contextReady())throw Error("Canonical scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,couponPosition:coupon.getWorldPosition(new T.Vector3()).toArray(),details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
+ return {setState,setUnknown,setPose,theme,setExterior,inspection,rayTarget,details,labelInspection,exterior:()=>exterior.summary(),get mode(){return exterior.mode},get savedVisible(){return !!current&&root.visible},get busy(){return motion.busy},get contextReady(){return contextReady()},lose(){lost=true;motion.cancel();if(current)try{canonicalPose(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(current){if(!setState(current,false)||!contextReady())throw Error("Canonical scene restore failed")}else setUnknown();resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,couponPosition:coupon.getWorldPosition(new T.Vector3()).toArray(),details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
 }
