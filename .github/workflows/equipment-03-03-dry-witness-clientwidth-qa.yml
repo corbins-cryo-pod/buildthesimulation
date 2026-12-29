@@ -1,0 +1,211 @@
+name: 03-03 isolated PVD 75 dry witness client-width browser evidence
+on:
+  push:
+    branches: [equipment/qa-03-03-pvd75-clientwidth-f1e3511]
+    paths:
+      - '.github/workflows/equipment-03-03-dry-witness-clientwidth-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pvd75-03-03-qa-clientwidth-f1e3511
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Initialize runner evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-03-pvd75-clientwidth-f1e3511"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact prior product commit and two QA-only successor paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='2c44305c6cd29f606c10c401865101dc1592f492'
+          expected_tree='b75d224832fd780f1f5fb7494eaf3ce674ebbb75'
+          workflow='.github/workflows/equipment-03-03-dry-witness-clientwidth-qa.yml'
+          branch='refs/heads/equipment/qa-03-03-pvd75-clientwidth-f1e3511'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          product="$(git show -s --format=%P "$head")"
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git cat-file -t "$product")" = commit
+          test "$product" = c0d351374b5aa7c240181f8a9f56180e0db46a2d
+          test "$(git show -s --format=%P "$product")" = "$base"
+          test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .forced == false and (.created == true and .before == "0000000000000000000000000000000000000000")' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref, before, after, created, deleted, forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          printf '%s\n' "$base" "$product" "$head" > "$BTS_OUT/revision-chain.txt"
+          git rev-list --parents -n 1 "$head" | tee "$BTS_OUT/qa-parent.txt"
+          git rev-list --parents -n 1 "$product" | tee "$BTS_OUT/product-parent.txt"
+          git rev-parse "${head}^{tree}" "${product}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          harness="scripts/equipment-models/03-03/browser-qa.py"
+          printf 'A\t%s\nM\t%s\n' "$workflow" "$harness" > "$BTS_OUT/qa-expected-paths.txt"
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          test "$(git hash-object "$workflow")" = "$(git rev-parse "$head:$workflow")"
+          cp "$workflow" "$BTS_OUT/workflow.yml"
+          cp scripts/equipment-models/03-03/browser-qa.py "$BTS_OUT/harness.py"
+          sha256sum "$BTS_OUT/workflow.yml" "$BTS_OUT/harness.py" | tee "$BTS_OUT/qa-input-sha256.txt"
+          cat > "$BTS_OUT/product-expected-paths.txt" <<'EXPECTED_PATHS'
+          A	public/equipment/03-03/current/README.md
+          A	public/equipment/03-03/current/app.mjs
+          A	public/equipment/03-03/current/index.html
+          A	public/equipment/03-03/current/rig.mjs
+          A	public/equipment/03-03/current/session.mjs
+          A	public/equipment/03-03/current/solver.mjs
+          A	public/equipment/03-03/current/state.mjs
+          A	public/equipment/03-03/current/station.css
+          A	scripts/equipment-models/03-03/browser-qa.py
+          A	tests/equipment-03-03-current.mjs
+          EXPECTED_PATHS
+          git diff --name-status --no-renames "$base" "$product" | tee "$BTS_OUT/product-paths.txt"
+          diff -u "$BTS_OUT/product-expected-paths.txt" "$BTS_OUT/product-paths.txt"
+          cat > "$BTS_OUT/product-git-blobs.txt" <<'EXPECTED_BLOBS'
+          f07d1a8f87d2be00e4b96a2edca4bc2eb1950e4d	public/equipment/03-03/current/README.md
+          4de89aec18f9a64a08462dc20552f2f15aaf242e	public/equipment/03-03/current/app.mjs
+          95745d0fcd3d05aa54523fbedb7a17c92e6b5326	public/equipment/03-03/current/index.html
+          5cd75f129b3c45313d5337b0991a4ea83bca0eaa	public/equipment/03-03/current/rig.mjs
+          4933337e144240ddb01063d0a79e0ba50e2d461e	public/equipment/03-03/current/session.mjs
+          c9d7c0e24c96fb650db796c9fceb25599a59c75b	public/equipment/03-03/current/solver.mjs
+          858048b4c7fc9981a365b42eb7a2d676d8b23f53	public/equipment/03-03/current/state.mjs
+          fe5ce7c157a8b573d0c9082fea561fd94534774b	public/equipment/03-03/current/station.css
+          559e26305752688903dc641f4d182a1fac7155d7	scripts/equipment-models/03-03/browser-qa.py
+          b7ef743f5ee8adccfa5b07fc99e01e12a33b02cd	tests/equipment-03-03-current.mjs
+          EXPECTED_BLOBS
+          while IFS=$'\t' read -r blob path; do
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git ls-tree "$product" -- "$path" | cut -d' ' -f1)" = 100644
+            test "$(git ls-tree "$head" -- "$path" | cut -d' ' -f1)" = 100644
+            if [ "$path" = "$harness" ]; then
+              test "$blob" = '559e26305752688903dc641f4d182a1fac7155d7'
+              test "$(git show "$product:$path" | sha256sum | cut -d' ' -f1)" = '810be31edd249572e5d4b35ca16305129113f5c395fa71288c051706a5c1598e'
+              test "$(git rev-parse "$head:$path")" = 'f1e3511f6c80fcd27bc49098f1fb2c902f1961ad'
+              test "$(git hash-object -- "$path")" = 'f1e3511f6c80fcd27bc49098f1fb2c902f1961ad'
+            else
+              test "$(git rev-parse "$head:$path")" = "$blob"
+              test "$(git hash-object -- "$path")" = "$blob"
+            fi
+          done < "$BTS_OUT/product-git-blobs.txt"
+          cat > "$BTS_OUT/base-git-blobs.txt" <<'EXPECTED_BASE'
+          092652567d78d0cfe23a7ed488ca32e751e8bc78	public/equipment/03-03/model-source.json
+          73b2546deda79d77bddb987cca6b15640e3699e9	public/equipment/03-03/pvd75.gltf
+          1f9de81a1af094366c6558648c26894c8f0a6764	public/equipment/03-03/demo-rate-map.json
+          c9d7c0e24c96fb650db796c9fceb25599a59c75b	src/lib/equipment/03-03/solver.mjs
+          1004d03ae50266d08aab673cab2c6c16dd0666aa	public/simulations/crystal-palace/working-models/03-03.glb.gz
+          dd39f3e5179fdfd9e43a1af04b7c1ed5d0b48433	tests/equipment-03-03.mjs
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	public/vendor/three/three.module.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	public/vendor/three/three.core.js
+          26fa6c874463439ff90d211fd91d1882af7286fe	public/vendor/three/OrbitControls.js
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	public/fonts/urw-base35/URWGothic-Demi.otf
+          EXPECTED_BASE
+          while IFS=$'\t' read -r blob path; do
+            test "$(git rev-parse "$base:$path")" = "$blob"
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$head:$path")" = "$blob"
+            test "$(git hash-object -- "$path")" = "$blob"
+          done < "$BTS_OUT/base-git-blobs.txt"
+          cat > "$BTS_OUT/expected-sha256.txt" <<'EXPECTED_SHA'
+          28ee1690f7e5eb527e6c5b03d91195a0861c63632c6abed1115e7229fe862b39  public/equipment/03-03/current/README.md
+          2d444f0c153c39fe49585d6bba925e56dc1b641e28b2924dd056ac8c5b6dbb81  public/equipment/03-03/current/app.mjs
+          4cb6ed9083205450b4b99d2e1f7cce7fd841a7655892471fb5a2f4cc9e72a0fc  public/equipment/03-03/current/index.html
+          f44d714e69c627b5539417e9814d27a3962ff5370f75d86a0382c422a67c5935  public/equipment/03-03/current/rig.mjs
+          3644131ec396916d9ad2e29ffc51683de5737ff297da32ceb1d769c431135f26  public/equipment/03-03/current/session.mjs
+          e4c3671ee8ed1c28b9ef6bb079ec8d6431265c356485ba6abc9d371c3d95658f  public/equipment/03-03/current/solver.mjs
+          3ce7a736a20276cd0a74932a3a0218a61b435b570553b99a299c1a8a44d9d4ae  public/equipment/03-03/current/state.mjs
+          495a8a8ba053803607cf673a0e0dcde38132553ee57b8a09cb706f0161a76d30  public/equipment/03-03/current/station.css
+          a787243bfbf7cfdb6a5769482f067130f94a6153c3f9291a67c09de22e6f2e4d  scripts/equipment-models/03-03/browser-qa.py
+          9ce8dce693959abd9643b29b14acf9d52a097e529b82894f7b13c15dd8b34ade  tests/equipment-03-03-current.mjs
+          18e2d5843b0a6f6ffe18f42ea97c5af6d28d62061d20cfd68bf94a704b9997c5  public/equipment/03-03/model-source.json
+          ecf161c91f8667fc2ddd29d7b48ff08a3cdec87ed9a01f9292619a7ad41b4c0f  public/equipment/03-03/pvd75.gltf
+          23bd5afa7c1eb995f574fac7831126230a302d7e157456d2b68c47881d5ed882  public/equipment/03-03/demo-rate-map.json
+          e4c3671ee8ed1c28b9ef6bb079ec8d6431265c356485ba6abc9d371c3d95658f  src/lib/equipment/03-03/solver.mjs
+          1f3a91b67f855879545a26933d79898dac21c45297203f2fcaa1336eb6aa6745  public/simulations/crystal-palace/working-models/03-03.glb.gz
+          736b76ae8a16f5ab898732e0c0a0c1dd81fc93ddb064ca70433215f9e77b9bad  tests/equipment-03-03.mjs
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          EXPECTED_SHA
+          sha256sum --check "$BTS_OUT/expected-sha256.txt" | tee "$BTS_OUT/sha256-verification.txt"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          # Verified official manifest release 3.12.10-14343898437, python-3.12.10-linux-24.04-x64.tar.gz.
+          python-version: '3.12.10'
+          architecture: x64
+      - name: Prepare dependencies and real system browser before pure tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/environment.log") 2>&1
+          test "$(node --version)" = 'v22.15.0'
+          test "$(python --version)" = 'Python 3.12.10'
+          python -m pip install --disable-pip-version-check --no-input playwright==1.57.0 pyee==13.0.0 greenlet==3.2.4 typing_extensions==4.15.0
+          python -m pip check
+          python -m pip freeze | tee "$BTS_OUT/python-packages.txt"
+          python -m playwright --version
+          python -m py_compile scripts/equipment-models/03-03/browser-qa.py
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          chrome="$(realpath "$chrome")"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$chrome" | tee "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+      - name: Run exactly the original and new Node suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-03-03.mjs tests/equipment-03-03-current.mjs 2>&1 | tee "$BTS_OUT/node-tests.log"
+          grep -Fx '# tests 24' "$BTS_OUT/node-tests.log"
+          grep -Fx '# pass 24' "$BTS_OUT/node-tests.log"
+          grep -Fx '# fail 0' "$BTS_OUT/node-tests.log"
+      - name: One bounded actual headful localhost Chrome software WebGL2 run with strict client-width evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 20m xvfb-run -a -s "-screen 0 1920x1440x24" python scripts/equipment-models/03-03/browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --headful 2>&1 | tee "$BTS_OUT/browser.log"
+          jq -e '.pass == true and (.browser | type == "string") and (.webgl2.version | startswith("WebGL 2.0")) and .actualQuota.verified == true and (.checks | index("actual Recover last event terminal exact body") != null and index("actual next named hold ray refused exact cap128 bytes unchanged") != null and index("combined genuine context loss and storage failure fail closed") != null and index("successor exact terminal journal after recovery") != null and index("deferred File.text completion after real loss/peer acquisition refused") != null and index("actual consent-time raw drift does not overwrite external valid replay") != null) and (.captures | length >= 10) and (.rawRecords | length >= 10) and (.errors | length == 0) and (.externalRequests | length == 0)' "$BTS_OUT/browser/evidence.json" > /dev/null
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Always retain partial artifacts and fallback runner status
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-03-pvd75-clientwidth-f1e3511"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          find "$out" -type f -printf '%P\n' | sort > "$out/artifact-inventory.txt"
+      - name: Always upload exact and partial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: equipment-03-03-pvd75-clientwidth-f1e3511-evidence
+          path: ${{ runner.temp }}/bts-03-03-pvd75-clientwidth-f1e3511
+          if-no-files-found: error
+          retention-days: 14
