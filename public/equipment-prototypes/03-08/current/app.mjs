@@ -115,12 +115,19 @@ async function init(){
  release=await acquireLease(session,authority);if(departed)release();
  if(!rig.setState(session.recoveredEnvelope?.state??null,false)){release();throw Error("Leased canonical dry scene refused")};refresh(false);
  show(session.writable?"Verified source model and original dry comparator. Ready.":session.error||"Inspection only.");
- Object.defineProperty(window,"labcoterInspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.recoveredEnvelope)),canExport:()=>session.canExport,metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),lastInput:()=>lastInput,writable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport,canRepair:()=>session.canRepair}),writable:false,configurable:false});
+ Object.defineProperty(window,"labcoterInspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.recoveredEnvelope)),canExport:()=>session.canExport,metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),firstHit:(name,local)=>rig.firstHit(name,local),lastInput:()=>lastInput,writable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport,canRepair:()=>session.canRepair}),writable:false,configurable:false});
 }
 for(const b of document.querySelectorAll("[data-act]"))b.addEventListener("click",e=>{if(e.isTrusted)act(b.dataset.act)});
 $("which").addEventListener("change",e=>{if(e.isTrusted)act("select",e.target.value)});
 $("face").addEventListener("change",e=>{if(e.isTrusted)act("face",e.target.value)});
 for(const b of document.querySelectorAll("[data-pose]"))b.addEventListener("click",()=>rig?.setPose(b.dataset.pose));
+for(const b of document.querySelectorAll("[data-exterior]"))b.addEventListener("click",e=>{
+ if(!e.isTrusted||!rig)return;
+ const mode=rig.setVariant(b.dataset.exterior);
+ for(const x of document.querySelectorAll("[data-exterior]"))x.setAttribute("aria-pressed",String(x===b));
+ $("exterior-status").textContent={source:"Original donor geometry and materials · same authored dry fixtures",prior:"Prior green donor + 32 compatible historical side vents · original materials",refined:"Refined exterior · source-informed static interpretation; dimensions of added details inferred"}[mode];
+});
+$("labels").addEventListener("click",e=>{if(e.isTrusted&&rig){const on=rig.setLabels($("labels").getAttribute("aria-pressed")!=="true");$("labels").setAttribute("aria-pressed",String(on));}});
 $("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme==="light"?"dark":"light"));
 $("export").addEventListener("click",()=>{if(!session?.canExport)return;const raw=session.export();if(session.corrupt)download("Labcoter2-damaged-storage.utf16le.bin",forensicBytes(raw),"application/octet-stream");else download("Labcoter2-dry-session.json",raw)});
 $("export-report").addEventListener("click",()=>{const r=session?.recoveredEnvelope?.state.report?.result;if(r)download(r.witnessId+"-inspection.json",JSON.stringify(r))});

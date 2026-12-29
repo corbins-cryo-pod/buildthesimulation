@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/03-08/current/"
-events=[];screens=[];unit_screens=[];errors=[];requests=[];answers=[];dialogs=[]
+events=[];screens=[];unit_screens=[];metric_views=[];errors=[];requests=[];answers=[];dialogs=[]
 key="bts.instrument.03-08.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -61,6 +61,75 @@ def capture_units(page,name):
     step("SI micrometre typography "+name,header=header)
 def pose(page,name):page.locator(f'[data-pose="{name}"]').click();wait(page)
 def action(page,name):page.locator(f'[data-act="{name}"]').click();wait(page)
+def exterior(page,variant):
+    page.locator(f'[data-exterior="{variant}"]').click();wait(page)
+    assert metrics(page)["exterior"]["variant"]==variant
+    assert page.locator(f'[data-exterior="{variant}"]').get_attribute("aria-pressed")=="true"
+def metric_compare(page,initial):
+    # Dedicated metric inspection only: make the real canvas exactly 1600 ×
+    # 1200 physical pixels at DPR1, with equal CSS length in every variant.
+    # This is not a fitted box or a layout change to the product.
+    initial_viewport=page.viewport_size
+    canvas=page.locator("#instrument")
+    old_style=canvas.get_attribute("style")
+    assert raw(page) is None and len(snap(page)["journal"])==0
+    positions={}
+    expected={"broad":1.85,"front":1.85,"rear":1.85,"side":1.85,"fascia":.56,"fasciaOblique":.56,"viewport":.22}
+    try:
+        page.set_viewport_size({"width":2000,"height":1480})
+        canvas.evaluate("""e=>{e.style.width='1600px';e.style.height='1200px';e.style.maxWidth='none';e.style.border='0'}""")
+        page.wait_for_function("document.querySelector('#instrument').width===1600 && document.querySelector('#instrument').height===1200")
+        for variant in ("source","prior","refined"):
+            exterior(page,variant)
+            for camera_name,width in expected.items():
+                pose(page,camera_name)
+                actual=metrics(page)
+                v=actual["exterior"]
+                assert v["pose"]==camera_name and v["width"]==width and v["zoom"]==1
+                descriptor={k:v[k] for k in ("position","target","width","zoom")}
+                if camera_name in positions:assert descriptor==positions[camera_name],(variant,camera_name,descriptor)
+                else:positions[camera_name]=descriptor
+                assert actual["couponUUID"]==initial["couponUUID"] and actual["couponParent"]==initial["couponParent"] and actual["sleeveVisible"]
+                assert snap(page)["journal"]==[] and raw(page) is None
+                shot="metric-"+variant+"-"+camera_name
+                capture(page,shot,True)
+                assert (screens[-1]["width"],screens[-1]["height"])==(1600,1200)
+                metric_views.append(dict(variant=variant,pose=camera_name,projection="orthographic",**descriptor,bounds=v["bounds"],pixels=[1600,1200],dpr=1,sha256=screens[-1]["sha256"],name=shot))
+            pose(page,"front")
+            assert page.evaluate("labcoterInspection.firstHit('view_window',[.012,0,0])")=="view_window"
+        assert len(metric_views)==21
+        by_variant={v:next(s["bounds"] for s in metric_views if s["variant"]==v) for v in ("source","prior","refined")}
+        def eq(a,b,tol=1e-7):return abs(a-b)<tol
+        source,prior,refined=[by_variant[v] for v in ("source","prior","refined")]
+        assert source==prior and eq(source["size"][0],.495) and eq(source["size"][1],1.283) and eq(source["size"][2],.615)
+        assert (eq(refined["size"][0],source["size"][0]) and eq(refined["size"][1],source["size"][1]) and eq(refined["min"][1],0)
+            and eq(refined["max"][2]-source["max"][2],.020807348879154) and eq(source["min"][2]-refined["min"][2],.0040000138627365))
+        step("actual three-variant matched orthographic metric views",count=len(metric_views),widths=expected,bounds=by_variant,pixels=[1600,1200],dpr=1)
+        # A refined new physical mesh is the first hit, but a real click on it
+        # cannot mutate or fall through to a hidden source action.
+        for camera_name,part,local,first in [
+            ("fascia","static-controller-furnace",[0,.007,.011],"furnace-blank-screen"),
+            ("fascia","static-emergency-cap",[0,0,.0095],"emergency-cap-mushroom"),
+            ("front","static-access-latch",[0,0,.01],"latch-grip")]:
+            pose(page,camera_name);canvas.scroll_into_view_if_needed()
+            observed=page.evaluate("([name,local])=>labcoterInspection.firstHit(name,local)",[part,local])
+            assert observed==first,(part,observed)
+            point=page.evaluate("([name,local])=>labcoterInspection.project(name,local)",[part,local])
+            before=snap(page);before_input=page.evaluate("labcoterInspection.lastInput()");page.mouse.click(*point);wait(page)
+            assert snap(page)==before and raw(page) is None and page.evaluate("labcoterInspection.lastInput()")==before_input and page.evaluate("labcoterInspection.writable()")
+            step("actual static first hit refused mutation "+part,hit=observed,point=point)
+        pose(page,"fascia");page.locator("#labels").click();assert metrics(page)["exterior"]["labelsOn"]
+        font=page.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        assert len(font)==4 and all(f["size"]>=14 for f in font),font
+        capture(page,"metric-refined-fascia-labels",True)
+        step("actual visible nonpickable controller labels",labels=font)
+        page.locator("#labels").click();assert not metrics(page)["exterior"]["labelsOn"]
+    finally:
+        canvas.evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old_style)
+        page.set_viewport_size(initial_viewport)
+        wait(page)
+    exterior(page,"refined")
+
 def recover(page):
     s=snap(page)["state"]
     if s["held"]:action(page,"release");s=snap(page)["state"]
@@ -106,7 +175,8 @@ try:
         assert page.evaluate("labcoterInspection.writable()")
         m=metrics(page);assert m["couponParent"]=="authored_dry_transfer_tray" and m["sleeveVisible"] and len(m["details"])==32 and "WebGL 2" in m["webgl"]
         step("verified source donor initial geometry",**m)
-        capture(page,"01-overview-dark-page")
+        metric_compare(page,m)
+        pose(page,"broad");capture(page,"01-overview-dark-page")
         for name in ["broad","front","rear","side"]:pose(page,name);capture(page,"02-metric-"+name,True)
         pose(page,"front");model_click(page,"view_window","cutaway",local=[.012,0,0])
         assert not metrics(page)["sleeveVisible"]
@@ -124,6 +194,13 @@ try:
         a=result(page,"masked");capture(page,"07-matched-report-dark")
         download(page,"#export-report","W01-report.json");assert json.loads((out/"W01-report.json").read_text())==a
         download(page,"#export","W01-session.json");saved=(out/"W01-session.json").read_text();assert raw(page)==saved
+        mounted=snap(page);identity=metrics(page)["couponUUID"]
+        for variant in ("source","prior","refined"):
+            exterior(page,variant);assert snap(page)==mounted and raw(page)==saved and metrics(page)["couponUUID"]==identity and metrics(page)["couponParent"]=="CHAMBER" and not metrics(page)["sleeveVisible"]
+            pose(page,"coupon");assert page.evaluate("labcoterInspection.firstHit('authored_tag_p1')")=="authored_tag_p1"
+            pose(page,"panel");assert page.evaluate("labcoterInspection.firstHit('authored_dry_teaching_panel',[.096,-.025,0])")=="authored_dry_teaching_panel"
+        step("actual visual switching preserves exact mounted report and same body",sha256=hashlib.sha256(saved.encode()).hexdigest())
+
         assert page.locator("#import-btn").is_disabled()
         upload(page,"W01-session.json");page.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')")
         assert raw(page)==saved
@@ -163,6 +240,15 @@ try:
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow);upload(narrow,"W02-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
         assert raw(narrow)==exported and narrow.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        narrow_layout=narrow.evaluate("""()=>({innerWidth,rootClient:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,scrollX})""")
+        assert narrow_layout["rootScroll"]==narrow_layout["rootClient"] and narrow_layout["bodyScroll"]<=narrow_layout["rootClient"] and narrow_layout["scrollX"]==0,narrow_layout
+        step("exact narrow exterior layout no horizontal overflow",**narrow_layout)
+        pose(narrow,"fascia");narrow.locator("#labels").click()
+        labels=narrow.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        assert labels and all(x["size"]>=14 for x in labels)
+        capture(narrow,"narrow-exterior-fascia-labels",True)
+        narrow.locator("#labels").click();pose(narrow,"broad")
+
         capture(narrow,"11-mobile-light");capture_units(narrow,"unit-report-mobile-light");narrow.locator("#theme").click();capture(narrow,"12-mobile-dark");capture_units(narrow,"unit-report-mobile-dark");step("fresh narrow imported W02 with theme control",width=390);mobile.close()
         forensic=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True)
         bad=forensic.new_page();init(bad)
@@ -225,5 +311,5 @@ try:
         assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,errors=errors,requests=requests,dialogs=dialogs),indent=2))
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,metricViews=metric_views,errors=errors,requests=requests,dialogs=dialogs),indent=2))
     server.shutdown()

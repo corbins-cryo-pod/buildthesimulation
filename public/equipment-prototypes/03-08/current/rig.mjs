@@ -1,5 +1,6 @@
 import * as T from "../../../vendor/three/three.module.js";
 import {OrbitControls} from "../../../vendor/three/OrbitControls.js";
+import {makeExterior,makeStudio,REFINED_PARTS} from "./exterior.mjs";
 export {T};
 const decode=new TextDecoder();
 function glb(bytes){
@@ -116,12 +117,29 @@ export const POSES=Object.freeze({
  chamber:{position:[.35,1.34,.78],target:[0,1.04,.073],width:.54},
  coupon:{position:[.017,1.024,.098],target:[0,1.005,.072],width:.019},
  tray:{position:[.33,1.12,.47],target:[.18,.884,.245],width:.12},
- panel:{position:[.1,.79,.85],target:[0,.67,.31],width:.53}
+ panel:{position:[.1,.79,.85],target:[0,.67,.31],width:.53},
+ fascia:{position:[0,.79,2],target:[0,.79,.303],width:.56},
+ fasciaOblique:{position:[.75,1.13,1.8],target:[0,.79,.303],width:.56},
+ viewport:{position:[.13,1.1562,1],target:[0,1.1562,.169],width:.22}
 });
 const plaque=(w,h,texture)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture,side:T.FrontSide}));
 function texture(w,h,draw){
  const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d"),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
  return {tex,update:(...args)=>{draw(ctx,w,h,...args);tex.needsUpdate=true}};
+}
+// Same visible nearest intersection used by production pointer and read-only QA.
+export function firstVisibleHit(ray,root){
+ return ray.intersectObject(root,true).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;return true});
+}
+function exteriorText(lines,aspect){
+ const width=768,height=Math.max(64,Math.round(width/aspect));
+ const {tex,update}=texture(width,height,(c,w,h)=>{
+  c.clearRect(0,0,w,h);c.fillStyle="#eee9dc";c.textAlign="center";c.textBaseline="middle";
+  const fill=lines.length>1?.70:.76,line=h/lines.length;
+  c.font="bold "+Math.floor(line*fill)+"px Arial,sans-serif";
+  for(const [i,text] of lines.entries())c.fillText(text,w/2,(i+.5)*line,w*.96);
+ });
+ update();return tex;
 }
 export function createRig(canvas,{root,get,extra},readWitness,onAct,onFault=()=>{}){
  const scene=new T.Scene();scene.add(root);
@@ -150,13 +168,47 @@ export function createRig(canvas,{root,get,extra},readWitness,onAct,onFault=()=>
   }
  });
  const panel=plaque(.29,.10,panelTex.tex);panel.position.set(0,.595,.316);panel.name="authored_dry_teaching_panel";root.add(panel);
+ const exterior=makeExterior(root,get,extra,exteriorText),studio=makeStudio();
+ const floating=canvas.parentElement.querySelector("#floating-labels");
+ let labelsOn=false,namedPose="broad";
+ const labelElements=new Map();
+ function updateLabels(){
+  if(!floating)return;
+  if(!labelsOn||exterior.variant!=="refined"){floating.hidden=true;return}
+  floating.hidden=false;
+  const anchors=exterior.anchors;
+  const ids=namedPose==="fascia"||namedPose==="fasciaOblique"?["furnace","chamber-gauge","vaporizer","vacuum"]:
+   namedPose==="viewport"?["viewport"]:["broad","front","side","rear"].includes(namedPose)?["viewport","nameplate","latch"]:[];
+  for(const label of labelElements.values())label.hidden=true;
+  const w=canvas.clientWidth,h=canvas.clientHeight,placed=[];
+  for(const id of ids){
+   const anchor=anchors.get(id);
+   if(!anchor)continue;
+   let visible=true;for(let n=anchor.object;n;n=n.parent)if(!n.visible)visible=false;
+   const p=anchor.object.getWorldPosition(new T.Vector3()).project(camera);
+   if(!visible||p.z<-1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
+   const labelRay=new T.Raycaster();labelRay.setFromCamera(new T.Vector2(p.x,p.y),camera);
+   let hit=firstVisibleHit(labelRay,root)?.object;while(hit&&hit!==anchor.object)hit=hit.parent;if(!hit)continue;
+   let e=labelElements.get(id);if(!e){e=document.createElement("span");e.className="floating-label";e.textContent=anchor.text;floating.append(e);labelElements.set(id,e)}
+   e.hidden=false;const x=(p.x+1)*w/2,y=(1-p.y)*h/2;
+   const ew=e.offsetWidth,eh=e.offsetHeight,left=Math.max(3,Math.min(w-ew-3,x-ew/2));
+   const candidates=[y-18-eh,y+18,y-24-2*eh,y+24+eh].map(top=>Math.max(3,Math.min(h-eh-3,top)));
+   const top=candidates.find(top=>placed.every(b=>left+ew+4<=b.left||b.left+b.w+4<=left||top+eh+4<=b.top||b.top+b.h+4<=top));
+   if(top===undefined){e.hidden=true;continue}
+   placed.push({left,top,w:ew,h:eh});e.style.left=left+"px";e.style.top=top+"px";
+  }
+ }
+ function setVariant(mode){
+  exterior.setVariant(mode);scene.environment=mode==="refined"?studio:null;render();return mode;
+ }
+ function setLabels(on){labelsOn=on===true;updateLabels();return labelsOn;}
  let current,width=1.85,lost=false,visualFault=false;
  const ready=()=>!lost&&!visualFault&&!renderer.getContext().isContextLost();
  const motion=createFrameMotion({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),now:()=>performance.now(),available:ready});
- function render(){if(!ready())return false;renderer.render(scene,camera);return ready()}
+ function render(){if(!ready())return false;renderer.render(scene,camera);updateLabels();return ready()}
  function requireRender(){if(!render())throw Error("Rendering context unavailable")}
  function resize(){const r=canvas.getBoundingClientRect(),ratio=Math.max(.3,r.width/r.height);renderer.setSize(r.width,r.height,false);camera.left=-width/2;camera.right=width/2;camera.top=width/(2*ratio);camera.bottom=-camera.top;camera.updateProjectionMatrix();render()}
- function setPose(name){const p=POSES[name];if(!p)throw Error("Unknown inspection pose");width=p.width;camera.position.fromArray(p.position);orbit.target.fromArray(p.target);camera.zoom=1;orbit.update();resize()}
+ function setPose(name){const p=POSES[name];if(!p)throw Error("Unknown inspection pose");namedPose=name;width=p.width;camera.position.fromArray(p.position);orbit.target.fromArray(p.target);camera.zoom=1;orbit.update();resize()}
  function theme(which){const c=colors[which]||colors.dark;scene.background=new T.Color(c.bg);floor.material.color.setHex(c.floor);grid.material.color.setHex(c.grid);render()}
  function markerPoint(f){
   // Authored witness frame is X-right, Y-rear, Z-top; source glTF Y-up.
@@ -205,8 +257,8 @@ export function createRig(canvas,{root,get,extra},readWitness,onAct,onFault=()=>
  canvas.addEventListener("pointerup",e=>{
   if(!e.isTrusted||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||!ready()){down=null;return}down=null;
   const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
-  const hit=ray.intersectObject(root,true).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;return true});
-  if(!current||!hit||motion.busy)return;
+  const hit=firstVisibleHit(ray,root);
+  if(!current||!hit||motion.busy||hit.object.userData.staticExterior)return;
   let action=null,payload=null,source=hit.object.name;
   if(hit.object===panel&&hit.uv?.y<.38){
    const i=Math.min(2,Math.floor(hit.uv.x*3));action=["cutaway",current.custody==="tray"?"mount":"retrieve","inspect"][i];
@@ -222,6 +274,6 @@ export function createRig(canvas,{root,get,extra},readWitness,onAct,onFault=()=>
   if(action)onAct(action,payload,"model:"+source);
  });
  orbit.addEventListener("change",render);new ResizeObserver(resize).observe(canvas);
- readouts(null);setPose("broad");theme("dark");
- return {setState,setPose,theme,get busy(){return motion.busy},get contextReady(){return ready()},lose(){lost=true;motion.cancel();if(current)try{canonical(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!ready())throw Error("Canonical dry scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=get(name).localToWorld(new T.Vector3(...local)).project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {couponParent:current?coupon.parent.name:null,couponUUID:current?sample.uuid:null,sleeveVisible:current?cover.visible:null,witnessVisible:coupon.visible,details:extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
+ readouts(null);setVariant("refined");setPose("broad");theme("dark");
+ return {setState,setPose,theme,setVariant,setLabels,firstHit(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=get(name).localToWorld(new T.Vector3(...local)).project(camera);ray.setFromCamera(new T.Vector2(p.x,p.y),camera);return firstVisibleHit(ray,root)?.object.name??null;},get busy(){return motion.busy},get contextReady(){return ready()},lose(){lost=true;motion.cancel();if(current)try{canonical(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!ready())throw Error("Canonical dry scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=get(name).localToWorld(new T.Vector3(...local)).project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {couponParent:current?coupon.parent.name:null,couponUUID:current?sample.uuid:null,sleeveVisible:current?cover.visible:null,witnessVisible:coupon.visible,details:extra,exterior:{variant:exterior.variant,labelsOn,details:Object.keys(REFINED_PARTS),bounds:exterior.visibleBounds(),pose:namedPose,position:camera.position.toArray(),target:orbit.target.toArray(),width,zoom:camera.zoom},webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
 }

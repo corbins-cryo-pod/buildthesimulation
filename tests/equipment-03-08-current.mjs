@@ -6,7 +6,8 @@ import crypto from "node:crypto";
 import {witness,inspect} from "../public/equipment/03-08/witness.mjs";
 import {makeStation,SOURCE,JOURNAL_MAX,recoveryCost,terminal} from "../public/equipment-prototypes/03-08/current/state.mjs";
 import {storeSession,acquireLease,KEY,forensicBytes} from "../public/equipment-prototypes/03-08/current/session.mjs";
-import {makeGeometry,T,POSES,motionProgress,transferSegment,createFrameMotion} from "../public/equipment-prototypes/03-08/current/rig.mjs";
+import {makeGeometry,T,POSES,motionProgress,transferSegment,createFrameMotion,firstVisibleHit} from "../public/equipment-prototypes/03-08/current/rig.mjs";
+import {makeExterior,REFINED_PARTS,VARIANTS,makeStudio} from "../public/equipment-prototypes/03-08/current/exterior.mjs";
 const src=path=>fs.readFileSync(new URL(path,import.meta.url));
 const original=src("../public/equipment/03-08/labcoter2.glb"),gz=src("../public/simulations/crystal-palace/working-models/03-08.glb.gz"),native=zlib.gunzipSync(gz);
 const arr=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),hash=b=>crypto.createHash("sha256").update(b).digest("hex"),json=b=>JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
@@ -147,4 +148,84 @@ test("exact source exterior first-ray visibility: viewport is accessible; buried
  }
  const grip=first("CHAMBER_VIEW_HANDLE",[0,0,0]);assert.equal(grip.name,"NOMINAL_CHAMBER");
  const view=first("view_window",[.012,0,0]);assert.equal(view.name,"view_window");assert.equal(view.parent.name,"CHAMBER_PANE");
+});
+
+// New exterior tests are independent metric geometry and ray tests in actual
+// Three.js, not browser screenshots or hardware evidence.
+const close=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} differs from ${b}`);
+function exteriorFixture(){
+ const g=makeGeometry(arr(original),arr(native)),e=makeExterior(g.root,g.get,g.extra);
+ const camera=pose=>{const p=POSES[pose],c=new T.OrthographicCamera(-p.width/2,p.width/2,p.width*.375,-p.width*.375,.0002,20);c.position.fromArray(p.position);c.lookAt(new T.Vector3(...p.target));c.updateMatrixWorld(true);return c;};
+ const first=(pose,name,local=[0,0,0])=>{const c=camera(pose);g.root.updateMatrixWorld(true);const q=g.get(name).localToWorld(new T.Vector3(...local)).project(c),r=new T.Raycaster();r.setFromCamera(new T.Vector2(q.x,q.y),c);return firstVisibleHit(r,g.root)?.object;};
+ return {...g,e,first};
+}
+test("source/prior/refined share exact source meshes, source transforms and donor material restoration",()=>{
+ const g=makeGeometry(arr(original),arr(native)),originalNodes=json(original).nodes.map(n=>g.get(n.name));
+ const snapshot=originalNodes.map(x=>({node:x,geometry:x.geometry,material:x.material,position:x.position.toArray(),quaternion:x.quaternion.toArray(),parent:x.parent,visible:x.visible}));
+ const e=makeExterior(g.root,g.get,g.extra);
+ for(const v of ["refined","source","prior","refined","source"]){
+  e.setVariant(v);
+  assert.equal(e.shell.visible,v==="refined");assert.equal(e.coverDetail.visible,v==="refined");
+  assert.equal(g.extra.every(n=>g.get(n).visible),v!=="source");
+  for(const o of snapshot){assert.equal(o.node.geometry,o.geometry);assert.deepEqual(o.node.position.toArray(),o.position);assert.deepEqual(o.node.quaternion.toArray(),o.quaternion);assert.equal(o.node.parent,o.parent);
+   if(v!=="refined"){assert.equal(o.node.material,o.material);assert.equal(o.node.visible,o.visible);}
+  }
+  if(v==="refined"){assert.equal(g.get("NOMINAL_CHAMBER").material.metalness,.9);assert.equal(g.extra.every(n=>g.get(n).material.polygonOffsetFactor===-2),true);}
+ }
+ assert.deepEqual(VARIANTS,["source","prior","refined"]);assert.throws(()=>e.setVariant("fake"),/Unknown exterior/);
+});
+test("all 24 source-linked exterior IDs unique and static, measured metric protrusion only",()=>{
+ const {root,get,e}=exteriorFixture(),bits=[];
+ root.traverse(o=>{if(o.userData.refinedExterior){bits.push(o.name);assert.equal(o.userData.staticExterior,true);assert.ok(o.position.toArray().every(Number.isFinite))}});
+ assert.equal(new Set(bits).size,bits.length);assert.equal(Object.keys(REFINED_PARTS).length,24);
+ for(const name of Object.keys(REFINED_PARTS)){assert.ok(get(name));assert.equal(root.getObjectsByProperty("name",name).length,1)}
+ e.setVariant("source");let source=e.visibleBounds();e.setVariant("prior");assert.deepEqual(e.visibleBounds(),source);
+ e.setVariant("refined");let refined=e.visibleBounds();
+ close(source.size[0],.495);close(source.size[1],1.283);close(source.size[2],.615);
+ close(refined.size[0],source.size[0]);close(refined.size[1],source.size[1]);close(refined.min[1],0);
+ close(refined.max[2]-source.max[2],.020807348879154);close(source.min[2]-refined.min[2],.0040000138627365);
+ assert(refined.size[2]<.640);assert.equal(get("static-viewport-lip").parent.parent.name,"CHAMBER_PANE");
+ assert.equal(get("static-side-loop-left").parent.parent.name,"CHAMBER_PANE");
+ assert.equal(get("static-side-loop-right").parent.parent.name,"CHAMBER_PANE");
+ const studio=makeStudio();assert.equal(studio.image.width,256);assert.equal(studio.image.height,128);assert.equal(studio.mapping,T.EquirectangularReflectionMapping);
+});
+test("actual nearest source viewport unchanged across all three variants; static fascia and latch are first hit, not through-click",()=>{
+ const {e,first,get}=exteriorFixture();
+ for(const v of VARIANTS){e.setVariant(v);assert.equal(first("front","view_window",[.012,0,0]).name,"view_window");assert.equal(first("viewport","view_window",[.012,0,0]).name,"view_window");}
+ e.setVariant("refined");
+ for(const [pose,id,local,expected] of [
+  ["fascia","static-controller-furnace",[0,.007,.011],"furnace-blank-screen"],
+  ["fascia","static-emergency-cap",[0,0,.0095],"emergency-cap-mushroom"],
+  ["front","static-access-latch",[0,0,.01],"latch-grip"]]){
+  const hit=first(pose,id,local);assert.equal(hit.name,expected);assert.equal(hit.userData.staticExterior,true);
+ }
+ assert.equal(get("view_window").userData.staticExterior,undefined);
+});
+test("same actual source coupon and authored teaching panel/tray/marker ray corridor in every visual variant",()=>{
+ const {root,get,e,first}=exteriorFixture();
+ const coupon=get("WITNESS_COUPON"),holder=get("CHAMBER"),holderPoint=coupon.position.clone(),sample=get("WITNESS_RECT"),cover=get("CHAMBER_PANE");
+ const tray=new T.Group();tray.name="authored_dry_transfer_tray";tray.position.set(.18,.876,.245);root.add(tray);
+ const base=new T.Mesh(new T.BoxGeometry(.062,.006,.038),new T.MeshBasicMaterial());base.name="authored_dry_tray_base";base.position.y=.003;tray.add(base);
+ const panel=new T.Mesh(new T.PlaneGeometry(.29,.10),new T.MeshBasicMaterial());panel.position.set(0,.595,.316);panel.name="authored_dry_teaching_panel";root.add(panel);
+ const before=sample.uuid;
+ for(const v of VARIANTS){
+  e.setVariant(v);cover.visible=false;tray.add(coupon);coupon.position.set(0,.006,0);
+  assert.equal(first("tray","WITNESS_RECT",[0,.00025,0]).name,"WITNESS_RECT");
+  assert.equal(first("panel","authored_dry_teaching_panel",[.096,-.025,0]).name,"authored_dry_teaching_panel");
+  holder.add(coupon);coupon.position.copy(holderPoint);
+  const f=witness("masked").faces.find(f=>f.id==="P1"),[x,y,z]=f.after,[nx,ny,nz]=f.normal;
+  const marker=new T.Mesh(new T.SphereGeometry(.00017,16,10),new T.MeshBasicMaterial());marker.name="authored_tag_p1";coupon.add(marker);
+  marker.position.set(x*1e-6+nx*.00022,z*1e-6+nz*.00022,-y*1e-6-ny*.00022);
+  assert.equal(first("coupon","authored_tag_p1").name,"authored_tag_p1");
+  assert.equal(sample.uuid,before);assert.equal(coupon.parent,holder);assert.deepEqual(coupon.position.toArray(),holderPoint.toArray());
+  assert.equal(first("panel","authored_dry_teaching_panel",[.096,-.025,0]).name,"authored_dry_teaching_panel");
+  coupon.remove(marker);cover.visible=true;
+ }
+});
+test("metric camera values are pinned and the added macro views retain exact orthographic widths",()=>{
+ assert.deepEqual(POSES.broad,{position:[1.25,1.52,2.15],target:[0,.66,0],width:1.85});
+ for(const [name,position] of [["front",[0,.66,3]],["rear",[0,.66,-3]],["side",[3,.66,0]]])assert.deepEqual(POSES[name],{position,target:[0,.66,0],width:1.85});
+ assert.deepEqual(POSES.fascia,{position:[0,.79,2],target:[0,.79,.303],width:.56});
+ assert.deepEqual(POSES.viewport,{position:[.13,1.1562,1],target:[0,1.1562,.169],width:.22});
+ assert.equal(POSES.fasciaOblique.width,.56);assert.equal(POSES.panel.width,.53);assert.equal(POSES.tray.width,.12);assert.equal(POSES.coupon.width,.019);
 });
