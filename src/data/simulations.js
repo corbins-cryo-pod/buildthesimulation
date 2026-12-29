@@ -60,8 +60,8 @@ export const simulationIndexGroups = [
   },
   {
     id: "sensory-prostheses",
-    navLabel: "Vision & hearing",
-    title: "Simulate vision and hearing",
+    navLabel: "Vision, hearing & touch",
+    title: "Simulate vision, hearing and touch",
     entries: [
       {
         title: "Vision Laboratory",
@@ -72,6 +72,11 @@ export const simulationIndexGroups = [
         title: "Cochlear Implant Laboratory",
         href: "/simulations/cochlear-implant/",
         desc: "Place an implant array inside the cochlea, inspect hair cells and synapses, and trace a pulse through the auditory nerve model."
+      },
+      {
+        title: "Nerve Laboratory",
+        href: "/simulations/nerve/",
+        desc: "Follow a slipping object from the fingertips through the wrist to the spinal roots. Inspect individual fibers and compare their activity with human recordings."
       }
     ]
   },
