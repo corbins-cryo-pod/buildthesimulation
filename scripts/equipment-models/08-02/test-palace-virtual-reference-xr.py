@@ -20,6 +20,15 @@ TAG_SHA='97b4b015dd628b1bec547273a6460a790f7d1474c027949ea91b4c37e48bb573'
 TAG_REL=(-.12700000405311584,.3569999933242798,-.10700000077486038)
 PROFILE='meta-quest-touch-plus';EDGE_SECONDS=30.;SETTLE_MS=250
 INIT=desktop.INIT.replace('[data-wedge-virtual-reference-audit]','[data-wedge-virtual-reference-xr-audit]').replace('wedgeVirtualReferenceAudit','wedgeVirtualReferenceXrAudit')
+# One actual browser round trip per current XR observation. The existing
+# genuine Web Locks query resolves, then the existing passive raw/frame
+# observer reads in the same continuation. This is not a storage transaction
+# or proof of ownership after the sample; no event, rendering or lock change.
+XR_READ="""async ([full,k])=>{const started=performance.now(),origin=performance.timeOrigin;
+ const queried=await navigator.locks.query(),queryReturned=performance.now();
+ const actualLease=queried.held.filter(x=>x.name===k),sample=qaVirtualXRRead(full),sampleReturned=performance.now();
+ return {...sample,actualLease,leaseObservation:{started,queryReturned,sampleReturned,timeOrigin:origin}};}"""
+
 def finite(x):return type(x) in (int,float) and math.isfinite(x)
 def arr(x,n):return isinstance(x,list) and len(x)==n and all(finite(v) for v in x)
 def near(a,b,t=1e-5):return isinstance(b,list) and arr(a,len(b)) and all(finite(y) and abs(x-y)<=t for x,y in zip(a,b))
@@ -63,6 +72,11 @@ def source_row(q,raw):
     try:
       d=q['custody'];v=q['pose'];r=literal(raw)
       return q['ready'] is True and v['visible'] is True and v['readonly'] is False and d['modelSha256']==SOURCE and d['mode']=='coupon' and d['placement']['mode']=='installed-owner' and d['placement']['tableId']=='custom:25' and d['placement']['row']==ROW and r['schema']=='bts.ks4523d.station.v1' and same(r['activeRun'],d['couponSession']) and type(r['activeRun']['revision']) is int and r['activeRun']['revision']==1 and len(r['activeRun']['operations'])==1 and type(r['programBank']['revision']) is int and r['programBank']['revision']==1 and type(d['program']['memory']['count']) is int and d['program']['memory']['count']==1
+    except (KeyError,TypeError,ValueError):return False
+def coherent_lease_observation(s):
+    try:
+      t=s['leaseObservation'];h=s['observationHost'];held=s['actualLease']
+      return isinstance(held,list) and all(finite(x) for x in (h['issued'],h['returned'],t['started'],t['queryReturned'],t['sampleReturned'],t['timeOrigin'],s['browserNow'],s['timeOrigin'])) and h['issued']<=h['returned'] and t['started']<=t['queryReturned']<=s['browserNow']<=t['sampleReturned'] and t['timeOrigin']==s['timeOrigin']
     except (KeyError,TypeError,ValueError):return False
 def xr_mirror_visible(s):
     # The existing Palace route intentionally hides the desktop strip in XR;
@@ -399,6 +413,12 @@ def pure():
       bad=copy.deepcopy(ready);mutation(bad);assert xr_phase_status(bad,prior,lease,last,identity)[0]=='invalid'
     assert xr_phase_status(ready,prior,[],last,identity)[0]=='invalid'
     assert xr_phase_status(ready,{**prior,'lease':[]},[],last,identity)[0]=='invalid'
+    evidence={'actualLease':lease,'leaseObservation':{'started':12.,'queryReturned':13.,'sampleReturned':14.,'timeOrigin':100.},'browserNow':13.5,'timeOrigin':100.,'observationHost':{'issued':10.,'returned':20.}}
+    assert coherent_lease_observation(evidence)
+    for bad in ({**evidence,'actualLease':None},{**evidence,'browserNow':12.5},{**evidence,'browserNow':15.},{**evidence,'timeOrigin':101.},
+      {**evidence,'leaseObservation':{'started':13.,'queryReturned':12.,'sampleReturned':14.,'timeOrigin':100.}},{**evidence,'observationHost':{'issued':20.,'returned':19.}}):
+        assert not coherent_lease_observation(bad)
+
     closedPanel={'mode':'static-closed','visible':False,'nodeId':3,'textureId':6,'nonphysical':True,'clearanceCurrent':False,'inputAuthority':False,'operationQualified':False}
     closed={**ready,'qa':{**ready['qa'],'phase':'closed','panelState':None,'closedPanel':closedPanel,'privateEpochAvailable':True}}
     assert xr_phase_status(closed,prior,lease,last,identity)[0]=='pending'
@@ -546,6 +566,11 @@ def run(args):
         r=p.goto(url,wait_until='domcontentloaded',timeout=180000);assert r and r.status==200
         canvas=p.locator('.palace-stage > canvas')
         def read(full=False):return p.evaluate('full=>qaVirtualXRRead(full)',full)
+        def read_xr(full=False):
+          start=time.monotonic();state=p.evaluate(XR_READ,[full,KEY]);returned=time.monotonic()
+          state['observationHost']={'issued':start,'returned':returned}
+          return state
+
         def qa(s):return s.get('qa') or {}
         def audit(s):return s.get('audit') or {}
         def custody(s):return audit(s).get('custody') or {}
@@ -562,10 +587,11 @@ def run(args):
           common(s);a=s['renderer'];assert s['sessionVisible'] is True and s['stereo'] is True and a['retained'] is True and a['connected'] is True and a['same'] is True and a['baseLayerSame'] is True and a['contextLost'] is False and a['buffer']==BUFFER and s['contextEvents']==[] and xr_mirror_visible(s) and 'INSTALLED owner 4523D' in s['title']
           # Actual immutable prior literal/owner observed at seed, real lock
           # query for each current observation, not inferred from UI flags.
-          held=locks();prior={'raw':raw,'audit':audit(seeded),'lease':lease}
+          assert coherent_lease_observation(s)
+          held=s['actualLease'];prior={'raw':raw,'audit':audit(seeded),'lease':lease}
           status,identity=xr_phase_status(s,prior,held,phaseWitness,presentationIdentity)
           result.setdefault('xrPhaseObservations',[]).append({'phase':qa(s).get('phase'),'previousPhase':phaseWitness['phase'],'status':status,
-            'currentAuditNull':s.get('xrAudit') is None,'actualLease':held,'presentationIdentity':identity,'rawSha256Utf16LE':hashlib.sha256(s['raw'].encode('utf-16le')).hexdigest() if isinstance(s.get('raw'),str) else None})
+            'currentAuditNull':s.get('xrAudit') is None,'actualLease':held,'leaseObservation':s['leaseObservation'],'observationHost':s['observationHost'],'presentationIdentity':identity,'rawSha256Utf16LE':hashlib.sha256(s['raw'].encode('utf-16le')).hexdigest() if isinstance(s.get('raw'),str) else None})
           assert status=='ready' or allow_pending and status=='pending',status
           if identity is not None:presentationIdentity=identity
           if status=='ready':phaseWitness.update(phase=qa(s)['phase'],raw=s['raw'])
@@ -575,7 +601,7 @@ def run(args):
         def wait(label,pred,seconds=180,vr=False,loss=False):
           end=time.monotonic()+seconds;last=None
           while time.monotonic()<end:
-            last=read()
+            last=read_xr() if vr and not loss else read()
             strict(last)
             if not loss and (last['renderer']['contextLost'] is True or last['contextEvents']):raise AssertionError(('graphics interrupted',label))
             if pred(last) and time.monotonic()<=end:
@@ -636,7 +662,7 @@ def run(args):
           assert len(rows)==1 and rows[0]['profile']==PROFILE and rows[0]['mapping']=='xr-standard' and len(rows[0]['buttons'])==7 and rows[0]['axes']==[None,None,0,0];return rows[0]
         def aim(hand,ray):
           assert arr(ray['origin'],3) and arr(ray['direction'],3) and abs(math.hypot(*ray['direction'])-1)<1e-6
-          pre=xr_healthy(read());serial=newest(pre)['serial'];unchanged(pre) if qa(pre)['phase']!='complete' else None
+          pre=xr_healthy(read_xr());serial=newest(pre)['serial'];unchanged(pre) if qa(pre)['phase']!='complete' else None
           # One deliberate public IWER controller aim, not an app event or
           # private source action; prove its real subsequent frame pose.
           p.evaluate("""([hand,r])=>{const c=questEmu.controllers[hand],d=r.direction,x=d[1],y=-d[0],w=1-d[2],n=Math.hypot(x,y,w);
@@ -649,7 +675,7 @@ def run(args):
           try:
             cmd=p.evaluate('a=>qaVirtualXREdge(a)',[hand,button,value,cancel]);returned=time.monotonic();rec.update(command=cmd,issued=issued,returned=returned,deadline=deadline);save();assert cmd and returned<=deadline
             def observe():
-              s,phase_status=xr_health(read(),allow_pending=True);received=time.monotonic()
+              s,phase_status=xr_health(read_xr(),allow_pending=True);received=time.monotonic()
               current={'now':s['browserNow'],'timeOrigin':s['timeOrigin']}
               candidates=[x for x in s['buttons'] if x['hand']==hand and x['handTracking'] is False]
               assert len(candidates)==1 and candidates[0]['profile']==PROFILE
@@ -664,7 +690,7 @@ def run(args):
               # recognized previous-phase audit publication lag. Completion
               # still requires the current audit within the same deadline.
               status='waiting' if raw_status=='complete' and phase_status=='pending' else raw_status
-              rec['samples'].append({'received':received,'status':status,'rawStatus':raw_status,'phaseAuditStatus':phase_status,'sample':sample});save();assert status in ('waiting','complete'),status
+              rec['samples'].append({'received':received,'status':status,'rawStatus':raw_status,'phaseAuditStatus':phase_status,'observationHost':s['observationHost'],'leaseObservation':s['leaseObservation'],'actualLease':s['actualLease'],'sample':sample});save();assert status in ('waiting','complete'),status
               return status,s, sample
             while True:
               status,s,samp=observe()
@@ -725,9 +751,9 @@ def run(args):
         assert m2['frameId']>pane_match['frameId'] and m2['app']['nodeId']==pane_match['app']['nodeId'] and m2['app']['textureId']==pane_match['app']['textureId'] and m2['actualDrawTextureId']==pane_match['actualDrawTextureId']
         result['secondPane']={'frame':f2,'match':m2};save()
         def capture(name,vr=True):
-          before=xr_healthy(read()) if vr else desktop_healthy(read());t=time.monotonic()
+          before=xr_healthy(read_xr()) if vr else desktop_healthy(read());t=time.monotonic()
           png=p.screenshot(path=str(out/(name+'.png')),timeout=60000);elapsed=time.monotonic()-t
-          after=xr_healthy(read()) if vr else desktop_healthy(read());assert elapsed<=60 and before['raw']==after['raw'] and before['renderer']['same'] and after['renderer']['same']
+          after=xr_healthy(read_xr()) if vr else desktop_healthy(read());assert elapsed<=60 and before['raw']==after['raw'] and before['renderer']['same'] and after['renderer']['same']
           im=Image.open(io.BytesIO(png)).convert('RGB');colors=im.getcolors(im.width*im.height)
           assert list(im.size)==BUFFER and colors and len(colors)>=16
           if vr:
