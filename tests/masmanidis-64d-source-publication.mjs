@@ -117,9 +117,10 @@ test('publication refuses mismatched or missing exact source/served artwork and 
   await assert.rejects(brandTechnicalPublication(source,dist),/Masmanidis served source license drift/);
   assert.equal(sha(await readFile(join(source,'public',licensePath))),licenseSHA);
 });
-test('Device SSR source adds one accessible full source-license disclosure, exact previous route after removing the additions; genuine Astro compiler accepts',async()=>{
+test('64D page adds one accessible license disclosure and one comparison link, preserves the original route and compiles in Astro',async()=>{
   const p=join(root,'src/pages/devices/masmanidis-64d.astro'),current=await readFile(p,'utf8');
   const additions=[
+    ' · <a href="/devices/compare/?device=masmanidis-64d">Compare →</a>',
     "import { masmanidisNotice } from '../../lib/crystal-palace/foundry/masmanidis-publication.mjs';\n",
     '    <details><summary>Source layout license (MIT)</summary><pre class="source-license">{masmanidisNotice()}</pre></details>\n',
     '  .source-license{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:inherit}\n'
