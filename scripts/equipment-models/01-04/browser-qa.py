@@ -391,9 +391,36 @@ def metric_proof(p,row,full=True):
  ck('actual fixed metric camera and no horizontal page overflow '+row['file'],c['orthographic'] and c['zoom']==1 and c['horizontalWidthM']==expected and row['layout']['rootScroll']==w and row['layout']['bodyScroll']<=w and row['layout']['scrollX']==0 and row['poseVisible'] and b['width']>0 and b['height']>0)
  if full:ck('actual source complete metric vertex framing '+row['file'],a['count']>1000 and all(-1<x<1 for x in a['lo']+a['hi']) and b['x']>=0 and b['x']+b['width']<=row['width'] and b['y']>=0 and b['y']+b['height']<=row['height'])
  label_proof(row)
-def display_proof(p,name,map_id):
+def map_capture_checkpoint(p,map_id):
+ d=diag(p);a=p.evaluate("""id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),s=getComputedStyle(e);return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},viewport:[innerWidth,innerHeight],rootWidth:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,scrollX,scrollY,focus:document.body.dataset.modelFocus==='true',computed:{width:s.width,height:s.height,display:s.display,visibility:s.visibility,position:s.position}}}""",map_id)
+ return {'layout':a,'camera':d['camera'],'source':d['actual'],'poseVisible':d['poseVisible'],'raw':session_raw(p),'writes':counts(p)['writes']}
+def map_full(q):
+ a=q['layout'];r=a['rect'];return r['width']>0 and r['height']>0 and 0<=r['x'] and 0<=r['y'] and r['x']+r['width']<=a['viewport'][0] and r['y']+r['height']<=a['viewport'][1]
+def map_capture_preserved(before,after):
+ a,b=before['layout'],after['layout'];return before['camera']==after['camera'] and before['source']==after['source'] and before['raw']==after['raw'] and before['writes']==after['writes'] and before['poseVisible'] and after['poseVisible'] and all(a[k]==b[k] for k in ['viewport','rootWidth','rootScroll','bodyScroll','scrollX','focus','computed']) and not a['focus'] and all(a['rect'][k]==b['rect'][k] for k in ['x','width','height']) and b['rootWidth']==b['rootScroll'] and b['bodyScroll']<=b['rootWidth']
+def prepare_map_capture(p,name,map_id):
+ # Ordinary screenshot preparation, not a claimed trusted operator action.
+ # Preserve the actual first partially visible view when scrollIntoViewIfNeeded
+ # leaves even a fractional edge outside the viewport. Do not fit, resize,
+ # change camera, suppress source controls, crop or relax the strict gate.
  p.locator('#'+map_id).scroll_into_view_if_needed();p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
- shot(p,'display-'+name+'-'+('slice' if map_id=='slice-map' else 'provenance')+'.png',scroll='#'+map_id,capture_labels=False,preserve_scroll=True)
+ before=map_capture_checkpoint(p,map_id);row={'name':name,'map':map_id,'scope':'ordinary page scroll for screenshot preparation; not trusted operator input','before':before,'centered':False};result.setdefault('displayPreparations',[]).append(row);save()
+ if not map_full(before):
+  partial='prep-partial-'+name+'-'+map_id+'.png';p.screenshot(path=str(args.out/partial),timeout=20000,animations='disabled')
+  with Image.open(args.out/partial) as im:
+   row['partial']={'file':partial,'size':list(im.size),'format':im.format,'sha256':sha((args.out/partial).read_bytes())};im.verify()
+  row['afterPartial']=map_capture_checkpoint(p,map_id);save()
+  ck('actual first partial ordinary display preparation retained '+name+' '+map_id,row['partial']['format']=='PNG' and row['partial']['size']==before['layout']['viewport'] and not map_full(row['afterPartial']) and map_capture_preserved(before,row['afterPartial']) and before['layout']['rect']==row['afterPartial']['layout']['rect'] and before['layout']['scrollY']==row['afterPartial']['layout']['scrollY'])
+  row['centered']=True;p.locator('#'+map_id).evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+  p.evaluate("""id=>new Promise((resolve,reject)=>{let key='',stable=0,frames=0;function step(){const r=document.getElementById(id).getBoundingClientRect(),n=JSON.stringify([scrollX,scrollY,r.x,r.y,r.width,r.height]);stable=n===key?stable+1:0;key=n;if(stable>=3)return resolve();if(++frames>90)return reject(Error('Ordinary screenshot scroll did not settle'));requestAnimationFrame(step)}requestAnimationFrame(step)})""",map_id)
+ row['after']=map_capture_checkpoint(p,map_id);save()
+ ck('actual prepared ordinary display stays exact and whole strict viewport '+name+' '+map_id,map_full(row['after']) and map_capture_preserved(before,row['after']) and (not row['centered'] or row['after']['layout']['scrollY']!=before['layout']['scrollY']))
+ return row
+def display_proof(p,name,map_id):
+ prep=prepare_map_capture(p,name,map_id)
+ shot(p,'display-'+name+'-'+('slice' if map_id=='slice-map' else 'provenance')+'.png',capture_labels=False,preserve_scroll=True)
+ captured=map_capture_checkpoint(p,map_id);prep['captured']=captured;save()
+ ck('actual composed display capture preserves settled exact prepared viewport '+name+' '+map_id,map_full(captured) and map_capture_preserved(prep['after'],captured) and prep['after']['layout']['rect']==captured['layout']['rect'] and prep['after']['layout']['scrollY']==captured['layout']['scrollY'])
  f=p.evaluate("""id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),f=window.__qaMonitorFrames[id];return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},viewport:[innerWidth,innerHeight],rootWidth:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,frame:f,raw:window.__qaPeek('bts.instrument.01-04.connectomics-synthetic.v1'),writes:window.__qaWrites,png:e.toDataURL('image/png').split(',')[1]}}""",map_id)
  native=base64.b64decode(f.pop('png'));file='native-'+name+'-'+map_id+'.png';(args.out/file).write_bytes(native)
  with Image.open(args.out/file) as image:png={'size':list(image.size),'format':image.format,'sha256':sha(native)};image.verify()
@@ -407,6 +434,11 @@ def display_proof(p,name,map_id):
   ck('actual source slice cell counts and drawn exact cursor '+name,len(frame['rects'])==(49 if s['level'] else 193) and any(t['text']=='1064' for t in frame['texts']) and d['displayProof']['slice']['selectedPixel']==[390,204.5] and any(abs(a['x']-390)<1e-9 and abs(a['y']-204.5)<1e-9 and a['r']==10 for a in frame['arcs']))
  else:ck('actual provenance canvas signed world and original label indices '+name,any(t['text']=='1064, -148, 680 nm' for t in frame['texts']) and any(t['text']=='8, 6, 4 · 17' for t in frame['texts']) and any(t['text']=='4, 3, 2 · 17' for t in frame['texts']))
  return row
+def rgb_values(value):
+ # PIL getpixel on an RGB image returns the intentional 3-int tuple.
+ # Normalize only this specific diagnostic field, never general evidence.
+ if type(value) is not tuple or len(value)!=3 or any(type(x) is not int or not 0<=x<=255 for x in value):raise ValueError('Expected exactly three native RGB integers')
+ return list(value)
 def linked_screen(p,name,view,native_proof):
  before=session_raw(p);n=counts(p)['writes'];set_view(p,view);file='linked-'+name+'-'+view+'.png';shot(p,file,scroll='#model',preserve_scroll=True);metric_proof(p,result['screens'][-1],False)
  w,h=native_proof['native']['size'];samples=[[25,25],[100,100],[w-32,20],[w//2,h//2],[w//2+65,h//2-43]] if view=='side' else [[28,118],[100,140],[458,177],[524,232],[570,327]]
@@ -418,7 +450,7 @@ def linked_screen(p,name,view,native_proof):
   crop=composed.crop(tuple(bounds));cropfile='source-crop-'+name+'-'+view+'.png';crop.save(args.out/cropfile)
   pairs=[]
   for s in actual['samples']:
-   x,y=s['native'];a,b=s['page'];i,j=int(round(a)),int(round(b));expected=native.getpixel((x,y));observed=composed.getpixel((i,j));pairs.append({'nativePixel':[x,y],'actualViewportPixel':[i,j],'nativeRGB':expected,'composedRGB':observed,'maxChannelDifference':max(abs(v-u) for u,v in zip(expected,observed))})
+   x,y=s['native'];a,b=s['page'];i,j=int(round(a)),int(round(b));expected=rgb_values(native.getpixel((x,y)));observed=rgb_values(composed.getpixel((i,j)));pairs.append({'nativePixel':[x,y],'actualViewportPixel':[i,j],'nativeRGB':expected,'composedRGB':observed,'maxChannelDifference':max(abs(v-u) for u,v in zip(expected,observed))})
   distinct=len(crop.getcolors(maxcolors=crop.width*crop.height));crop_sha=sha((args.out/cropfile).read_bytes())
  row={'file':file,'crop':cropfile,'sha256':crop_sha,'nativeFile':native_proof['file'],'nativeSHA':native_proof['native']['sha256'],'actual':actual,'bounds':bounds,'distinctRGB':distinct,'samples':pairs,'rawBefore':before,'rawAfter':session_raw(p),'writes':[n,counts(p)['writes']]};result.setdefault('linkedScreenProofs',[]).append(row);save()
  ck('actual composed physical monitor source pixels and exact linked native canvas '+name+' '+view,actual['sourceVisible'] and actual['screen']==diag(p)['actual']['screenUUIDs']['primary_live_display' if view=='primary' else 'side_live_display'] and actual['textureID']==native_proof['map'] and native_proof['actual']['raw']==before==session_raw(p) and n==counts(p)['writes'] and distinct>12 and sum(x['maxChannelDifference']<=25 for x in pairs)>=3)
