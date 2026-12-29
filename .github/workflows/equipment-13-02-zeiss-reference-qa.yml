@@ -1,0 +1,166 @@
+name: 13-02 frozen ZEISS reference desktop evidence
+
+# One isolated evidence branch; no workflow_dispatch, main, PR or deployment trigger.
+on:
+  push:
+    branches: [equipment/qa-13-02-zeiss-reference]
+    paths:
+      - '.github/workflows/equipment-13-02-zeiss-reference-qa.yml'
+      - 'public/equipment-prototypes/13-02/current/**'
+      - 'tests/equipment-13-02-current.mjs'
+      - 'tests/equipment-13-02/browser.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equipment-13-02-zeiss-reference
+  cancel-in-progress: false
+
+jobs:
+  frozen-static-entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BTS_EVIDENCE: ${{ runner.temp }}/bts-13-02-frozen-reference
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify isolated parent, addition-only scope and exact reviewed source pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_EVIDENCE"
+          test "$GITHUB_REF" = refs/heads/equipment/qa-13-02-zeiss-reference
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-list --parents -n 1 HEAD | tee "$BTS_EVIDENCE/revision.txt"
+          test "$(git rev-list --parents -n 1 HEAD | awk '{print NF}')" = 2
+          test "$(git rev-parse HEAD^)" = e122248e781a148ce8cb3909d93921b4a41ec970
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort | tee "$BTS_EVIDENCE/changed-paths.txt"
+          cat > "$BTS_EVIDENCE/expected-paths.txt" <<'PATHS'
+          .github/workflows/equipment-13-02-zeiss-reference-qa.yml
+          public/equipment-prototypes/13-02/current/README.md
+          public/equipment-prototypes/13-02/current/app.mjs
+          public/equipment-prototypes/13-02/current/geometry.mjs
+          public/equipment-prototypes/13-02/current/index.html
+          public/equipment-prototypes/13-02/current/instrument.glb
+          public/equipment-prototypes/13-02/current/rig.mjs
+          public/equipment-prototypes/13-02/current/state.mjs
+          public/equipment-prototypes/13-02/current/station.css
+          tests/equipment-13-02-current.mjs
+          tests/equipment-13-02/browser.py
+          PATHS
+          awk '{print "A\t" $0}' "$BTS_EVIDENCE/expected-paths.txt" | LC_ALL=C sort | diff -u - "$BTS_EVIDENCE/changed-paths.txt"
+          test "$(git hash-object public/equipment-prototypes/13-02/index.html)" = 43863273585eeab869a5e39543d68aadf1f08a1a
+          cat > "$BTS_EVIDENCE/source-sha256.txt" <<'HASHES'
+          18352544a106cb0d92568ba1779aea4712aa4e23ad7e7f4b875c24b7be9639be  public/equipment-prototypes/13-02/current/README.md
+          63c9a7fe7860d7193c45a507623db1dda834f68480e025083b6de8194f7ea578  public/equipment-prototypes/13-02/current/app.mjs
+          f8094dfc084647335e19e82c649a2cfc27da87170b4740a78facdcdb53b07dd9  public/equipment-prototypes/13-02/current/geometry.mjs
+          9ae9ad76bf636f36dc6b06ab381bca2e8600f80c7e54cce4263478eb833eff1b  public/equipment-prototypes/13-02/current/index.html
+          00b801d84207ece72c56747549504d29ce8f20670f3bd8ffeea8363445ddfd08  public/equipment-prototypes/13-02/current/instrument.glb
+          24eae3c26fe806f7e156e4fb616eafbfb3bd55a2bb00aeda74585952089d26e2  public/equipment-prototypes/13-02/current/rig.mjs
+          9cd71029eddc76cd02a4002690fdb4559c5b95acddaab63cc5ec7377240ea6c8  public/equipment-prototypes/13-02/current/state.mjs
+          df326a4ef3ee67dcf32aef759fec60792b92e391934d6ec772a07e99d61ff2c3  public/equipment-prototypes/13-02/current/station.css
+          d1c62deca737e0988af74f5818096b39bb9fff0a982109f4c78dc9e26beb1061  tests/equipment-13-02-current.mjs
+          4d9768210a2dc38048ae0493273074e2f6a23f26474aa6bebd735262ecfb5124  tests/equipment-13-02/browser.py
+          25e10cf7775cff89e17839d3acb9c0405bb053ede3d887af0c2fb34bde9ab3a6  public/equipment-prototypes/13-02/index.html
+          7a7e0ecaa3df4ad942737ddac2199eba485e74dd35151bd9e79c372f48f3997b  tests/equipment-13-02-section.mjs
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          5aa68af45465d1042ecb0cb2bc29f26868a4c7f738509f1ffac5d9ce567b37c0  package-lock.json
+          7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63  package.json
+          HASHES
+          sha256sum --check "$BTS_EVIDENCE/source-sha256.txt" | tee "$BTS_EVIDENCE/source-verification.txt"
+          sha256sum .github/workflows/equipment-13-02-zeiss-reference-qa.yml | tee "$BTS_EVIDENCE/workflow-sha256.txt"
+          cat > "$BTS_EVIDENCE/scope.txt" <<'SCOPE'
+          The reviewed browser.py serves raw public static files over loopback. It uses actual system Chrome in headless mode with SwiftShader, launched inside Xvfb; Xvfb is not headful-browser evidence.
+          Intended desktop checks: actual trusted model pointer hits and DOM controls, light/dark captures, 390×844 narrow layout, geometric material/revision and custody, mounted export/reload/import and exact serial continuation, second-tab writer exclusion, delayed file read after reset.
+          Node checks cover simulated context authority rejection. The browser harness does NOT exercise actual WebGL loss/recovery, XR runtime, hand tracking, physical Quest, native Palace/Foundry, SEM/FIB hardware/science, full-site build or production deployment.
+          A failed or incomplete run is not a pass; retain partial screenshots, session receipts and logs without retry.
+          SCOPE
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned project dependencies and check actual Three revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_EVIDENCE/node-version.txt"
+          npm --version | tee "$BTS_EVIDENCE/npm-version.txt"
+          npm ci --ignore-scripts 2>&1 | tee "$BTS_EVIDENCE/npm-ci.txt"
+          node --input-type=module <<'JS' | tee "$BTS_EVIDENCE/three-version.txt"
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import * as vendor from './public/vendor/three/three.module.js';
+          import * as installed from 'three';
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages['node_modules/three'];
+          const pkg=JSON.parse(fs.readFileSync('node_modules/three/package.json','utf8'));
+          assert.equal(lock.version,'0.182.0');
+          assert.equal(pkg.version,'0.182.0');
+          assert.equal(lock.integrity,'sha512-GbHabT+Irv+ihI1/f5kIIsZ+Ef9Sl5A1Y7imvS5RQjWgtTPfPnZ43JmlYI7NtCRDK9zir20lQpfg8/9Yd02OvQ==');
+          assert.equal(vendor.REVISION,'182');
+          assert.equal(installed.REVISION,'182');
+          console.log(JSON.stringify({lock:lock.version,installed:pkg.version,vendorRevision:vendor.REVISION,installedRevision:installed.REVISION}));
+          JS
+
+      - name: Run the frozen thirteen station tests, including original unchanged tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-13-02-current.mjs tests/equipment-13-02-section.mjs 2>&1 | tee "$BTS_EVIDENCE/node-tests.tap"
+          grep -Fx '# tests 13' "$BTS_EVIDENCE/node-tests.tap"
+          grep -Fx '# pass 13' "$BTS_EVIDENCE/node-tests.tap"
+          grep -Fx '# fail 0' "$BTS_EVIDENCE/node-tests.tap"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Bind genuine runner Chrome and pinned Playwright
+        shell: bash
+        run: |
+          set -euo pipefail
+          python --version | tee "$BTS_EVIDENCE/python-version.txt"
+          python -m pip install playwright==1.57.0 2>&1 | tee "$BTS_EVIDENCE/python-install.txt"
+          python -m playwright --version | tee "$BTS_EVIDENCE/playwright-version.txt"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_EVIDENCE/chrome-version.txt"
+          printf 'BTS_BROWSER=%s\n' "$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb xauth
+          fi
+          command -v xvfb-run
+          command -v xauth
+
+      - name: Run exact trusted static-entry desktop harness once
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1600x1200x24" python tests/equipment-13-02/browser.py 2>&1 | tee "$BTS_EVIDENCE/browser-run.txt"
+
+      - name: Retain all available browser capture and partial failure evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_EVIDENCE/browser-capture"
+          if test -d .git/qa-13-02; then cp -a .git/qa-13-02/. "$BTS_EVIDENCE/browser-capture/"; fi
+          find "$BTS_EVIDENCE" -type f -printf '%P\n' | LC_ALL=C sort | tee "$BTS_EVIDENCE/artifact-file-list.txt"
+
+      - name: Upload bounded static-entry evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: equipment-13-02-zeiss-reference-review2-static-evidence
+          path: ${{ runner.temp }}/bts-13-02-frozen-reference
+          if-no-files-found: warn
+          retention-days: 14
