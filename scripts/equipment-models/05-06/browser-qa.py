@@ -235,14 +235,31 @@ try:
         pose(p,"host");capture(p,"06-teaching-panel","#instrument")
         model_click(p,"Authored_resmap_teaching_display","lid",[-.106,-.0386,0]);assert abs(metrics(p)["lidX"])<1e-9
         # Observe the actual source stage/head motion, not just final reducer state.
-        p.evaluate("""()=>{window.qaScan={frames:[],stop:false};const tick=()=>{if(qaScan.stop)return;const g=resmapInspection.metrics();if(resmapInspection.busy())qaScan.frames.push({z:g.stagePosition[2],lift:g.liftY,uid:g.filmUUID});requestAnimationFrame(tick)};requestAnimationFrame(tick)}""")
-        model_click(p,"Authored_resmap_teaching_display","scan",[0,-.0774,0]);p.evaluate("qaScan.stop=true");frames=p.evaluate("qaScan.frames");(out/"actual-edge-motion.json").write_text(json.dumps(frames,indent=2))
+        p.evaluate("""()=>{const real=window.requestAnimationFrame;window.qaScan={frames:[],restore:()=>{window.requestAnimationFrame=real}};window.requestAnimationFrame=function(cb){if(cb.name!=="orderedTick")return real.call(window,cb);return real.call(window,time=>{const before=resmapInspection.busy();cb(time);const after=resmapInspection.busy(),g=resmapInspection.metrics();if(before||after)qaScan.frames.push({time,z:g.stagePosition[2],lift:g.liftY,chuck:g.chuckY,yaw:g.yawY,uid:g.filmUUID,before,after})})}}""")
+        try:
+            model_click(p,"Authored_resmap_teaching_display","scan",[0,-.0774,0])
+        finally:
+            p.evaluate("qaScan.restore()");frames=p.evaluate("qaScan.frames");(out/"actual-edge-motion.json").write_text(json.dumps(frames,indent=2))
         assert_report(snap(p)["state"]);assert metrics(p)["filmUUID"]==m["filmUUID"] and p.locator("#export-result").is_disabled()
         positions=[.029,.029+.0125,.029+.025,.029+.034,.029+.0405,.029+.045,.029+.047]
         in_motion=[q for q in frames if all(abs(q["z"]-v)>1e-5 for v in positions)]
         assert len(frames)>15 and len(in_motion)>3 and all(abs(q["lift"]+.042)<1e-8 for q in in_motion) and min(q["lift"] for q in frames)<-.048 and max(q["lift"] for q in frames)>-.0421 and all(q["uid"]==m["filmUUID"] for q in frames)
+        # Require actual after-callback render receipts for every exact site
+        # raised / seated / raised endpoint in sequence, not a theoretical path.
+        endpoints=[];cursor=0
+        for row in snap(p)["state"]["result"]["rows"]:
+            x,y=row["site"]["xM"],row["site"]["yM"];z=.029+math.hypot(x,y);alpha=0 if x==y==0 else math.pi/2-math.atan2(y,x)
+            for phase,lift in [("raised",-.042),("seated",-.049),("retracted",-.042)]:
+                match=next((i for i in range(cursor,len(frames)) if all(abs(frames[i][k]-v)<1e-10 for k,v in [("z",z),("chuck",alpha),("yaw",alpha+row["angleRad"]),("lift",lift)]) and frames[i]["before"] and frames[i]["after"]),None)
+                assert match is not None,(row["siteId"],phase,cursor,frames)
+                endpoints.append(dict(site=row["siteId"],phase=phase,frame=match,actual=frames[match],expected=dict(z=z,chuck=alpha,yaw=alpha+row["angleRad"],lift=lift)))
+                cursor=match+1
+        (out/"actual-edge-endpoints.json").write_text(json.dumps(endpoints,indent=2))
+        assert len(endpoints)==21 and len({a["frame"] for a in endpoints})==21
+        for a,b in zip(frames,frames[1:]):
+            if any(abs(a[k]-b[k])>1e-10 for k in ("z","chuck","yaw")):assert abs(a["lift"]+.042)<1e-8 and abs(b["lift"]+.042)<1e-8,(a,b)
         n=metrics(p);assert abs(n["stagePosition"][2]-.076)<1e-10 and abs(n["liftY"]+.042)<1e-10
-        step("actual ordered source edge motion with same film and raised travel",frames=len(frames),inMotion=len(in_motion),minLift=min(q["lift"] for q in frames),maxLift=max(q["lift"] for q in frames),end=n)
+        step("actual ordered source edge motion with same film and raised travel",frames=len(frames),inMotion=len(in_motion),minLift=min(q["lift"] for q in frames),maxLift=max(q["lift"] for q in frames),exactEndpoints=endpoints,end=n)
         pose(p,"chuck");capture(p,"07-edge-chuck","#instrument");pose(p,"head");capture(p,"08-raised-source-head","#instrument")
         pose(p,"tips");metric_capture(p,"tips","09a-tip-pitch-dark",True)
         before=raw(p);p.locator("#row").press("End");assert raw(p)==before and p.locator("#row").input_value()=="6" and abs(metrics(p)["stagePosition"][2]-.076)<1e-10

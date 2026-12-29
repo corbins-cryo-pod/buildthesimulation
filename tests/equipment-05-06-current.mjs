@@ -135,6 +135,27 @@ test("bounded negative and overrun RAF, generation cancellation and canonical du
  
 });
 
+test("ordered scan renders every exact raised, seated and retracted endpoint even at five FPS",()=>{
+ const path=scanPoses(calculated().state,mounted().state),draws=[];let next,settled=0,clock=1000;
+ const f=createFrameMotion({request:x=>{next=x;return 1},cancel:()=>{},now:()=>clock,available:()=>true});
+ f.startOrdered(path.length-1,150,(index,fraction)=>{const pose=fraction===1?path[index+1]:Object.fromEntries(Object.keys(path[index]).map(k=>[k,path[index][k]+(path[index+1][k]-path[index][k])*fraction]));draws.push({index,fraction,pose})},()=>settled++,e=>assert.fail(e));
+ for(let i=0;f.busy&&i<100;i++){clock+=200;next(clock)}
+ assert(!f.busy);assert.equal(settled,1);
+ assert.deepEqual(draws.filter(x=>x.fraction===1).map(x=>x.pose),path.slice(1));
+ for(let i=0;i<path.length-1;i++){const group=draws.filter(x=>x.index===i);assert(group.some(x=>x.fraction>0&&x.fraction<1));assert.equal(group.at(-1).fraction,1);if(i%3===0)assert(group.every(x=>x.pose.liftY===-.042))}
+ assert.equal(draws.filter(x=>x.pose.liftY===-.049).length,7);
+});
+test("ordered scan overrun, backwards timestamp, cancellation and failed draw retain canonical durable raw",()=>{
+ const session=storeSession(machine,memory());session.acquire();for(const a of ["lid","load","lid","scan"])session.act(a);
+ const raw=session.export();let next,available=true,settled=0,failures=0,draws=[];
+ const f=createFrameMotion({request:x=>{next=x;return 1},cancel:()=>{},now:()=>1000,available:()=>available});
+ const start=()=>f.startOrdered(3,150,(i,q)=>draws.push([i,q]),()=>settled++,()=>{failures++;session.lose()});
+ start();next(999);next(10000);next(1000);next(10001);next(20000);next(20001);
+ assert.deepEqual(draws,[[0,0],[0,.5],[0,.5],[0,1],[1,.5],[1,1]]);
+ const stale=next;f.cancel();stale(99999);assert(!f.busy);assert.equal(draws.length,6);assert.equal(settled,0);assert.equal(failures,0);
+ start();available=false;next(100000);assert(!f.busy);assert.equal(failures,1);assert.equal(session.recoveredEnvelope.state.result.revision,1);assert.equal(session.writable,false);assert.equal(JSON.stringify(session.recoveredEnvelope),raw);assert.equal(settled,0);
+});
+
 // Pure EventTarget fixture, not a claim about trusted browser events.
 import {createReplacementConsent} from "../public/equipment-prototypes/05-06/current/consent.mjs";
 function consentFixture(){

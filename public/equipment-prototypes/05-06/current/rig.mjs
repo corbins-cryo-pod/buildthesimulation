@@ -103,7 +103,38 @@ export function createFrameMotion({request,cancel,now,available=()=>true}){
    handle=request(tick);
   }catch(e){fail(e)}
  }
- return Object.freeze({start,cancel:stop,get busy(){return busy}});
+ // Critical scan endpoints cannot be skipped by a slow renderer or a
+ // delayed RAF. Advance at most one segment per callback, with an exact
+ // endpoint draw on its own frame. If an overrun would skip all interior
+ // motion, draw the midpoint first; the following frame completes that segment.
+ // This is deliberate dry-display pacing, not real instrument timing.
+ function startOrdered(count,duration,step,settle,onError){
+   stop();const token=generation;busy=true;
+   let index=0,begin,last=0;
+   function fail(e){if(token!==generation)return;stop();onError(e)}
+   try{
+    if(!Number.isInteger(count)||count<1||!Number.isFinite(duration)||duration<=0)throw Error("Invalid ordered animation");
+    begin=now();
+    function orderedTick(time){
+     if(token!==generation)return;
+     handle=null;
+     try{
+      if(!available())throw Error("Rendering context unavailable during virtual motion");
+      if(!Number.isFinite(time))throw Error("Invalid animation timing");
+      if(index===count){settle();stop();return}
+      let fraction=Math.max(last,motionProgress(time,begin,duration));
+      if(fraction===1&&last===0)fraction=.5;
+      step(index,fraction);
+      if(token!==generation)return;
+      if(fraction===1){index++;begin=Math.max(begin,time);last=0}
+      else last=fraction;
+      handle=request(orderedTick);
+     }catch(e){fail(e)}
+    }
+    handle=request(orderedTick);
+   }catch(e){fail(e)}
+ }
+ return Object.freeze({start,startOrdered,cancel:stop,get busy(){return busy}});
 }
 const colors={dark:{bg:0x262725,floor:0x34332e,grid:0x555149},light:{bg:0xe7e0d4,floor:0xd5cec1,grid:0x9f978b}};
 // Current site is expressed in the original sample plane (+x right, +y away =
@@ -199,7 +230,7 @@ export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
    const start={stageZ:stage.position.z,chuckY:chuck.rotation.y,yawY:yaw.rotation.y,liftY:lift.position.y,lidX:lid.rotation.x},end=sourcePose(s);
    const target=parentFor(s),changing=film.parent!==target,old=film.getWorldPosition(new T.Vector3()),newScan=!!s.result&&!prev.result&&s.recipe!=="spot";
    readouts(s);const settle=()=>{canonical(s);requireRender()};
-   let step,duration=650;
+   let step,duration=650,orderedSegments=0;
    if(changing){
     root.updateMatrixWorld(true);const dest=target.getWorldPosition(new T.Vector3()),trayEnd=s.custody==="tray"?dest:old,chuckEnd=s.custody==="chuck"?dest:old;
     const path=[trayEnd,trayEnd.clone().add(new T.Vector3(0,.16,0)),new T.Vector3(-.14,.10,.16),new T.Vector3(0,.09,.029),chuckEnd.clone().add(new T.Vector3(0,.13,0)),chuckEnd];
@@ -208,11 +239,13 @@ export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
    }else if(newScan){
     // Source mathematical report was stored first: this dry display shows
     // ordered sites, raised travel, lower/raise at each; never a measurement.
-    const path=scanPoses(s,prev);cutaway=true;viewParts();duration=450*s.result.rows.length;let lastPhase=-1;
-    step=t=>{const q=transferSegment(t,path.length);canonicalPose(poseInterpolate(path[q.index],path[q.index+1],q.fraction));if(q.index!==lastPhase){lastPhase=q.index;const i=Math.min(s.result.rows.length-1,Math.floor(q.index/3)),p=["RAISED TRAVEL","DRY SEAT","DRY RETRACT"][q.index%3];displayTex.update({s,row:i,phase:"ILLUSTRATIVE "+s.result.rows[i].siteId+" / "+p})}requireRender()}
+    const path=scanPoses(s,prev);cutaway=true;viewParts();duration=150;orderedSegments=path.length-1;let lastPhase=-1;
+    step=(index,fraction)=>{canonicalPose(fraction===0?path[index]:fraction===1?path[index+1]:poseInterpolate(path[index],path[index+1],fraction));if(index!==lastPhase){lastPhase=index;const i=Math.min(s.result.rows.length-1,Math.floor(index/3)),p=["RAISED TRAVEL","DRY SEAT","DRY RETRACT"][index%3];displayTex.update({s,row:i,phase:"ILLUSTRATIVE "+s.result.rows[i].siteId+" / "+p})}requireRender()}
    }else if(Object.keys(start).every(k=>start[k]===end[k])){settle();return true}
    else step=t=>{canonicalPose(poseInterpolate(start,end,t));requireRender()};
-   let failed=false;motion.start(duration,step,settle,e=>{failed=true;fail(s,e)});return !failed&&!visualFault;
+   let failed=false;const onError=e=>{failed=true;fail(s,e)};
+   if(orderedSegments)motion.startOrdered(orderedSegments,duration,step,settle,onError);else motion.start(duration,step,settle,onError);
+   return !failed&&!visualFault;
   }catch(e){return fail(s,e)}
  }
  function setPose(name){
