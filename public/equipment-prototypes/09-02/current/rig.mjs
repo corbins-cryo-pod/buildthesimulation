@@ -72,8 +72,11 @@ export function buildRig(T,original,installed){
  }
  // Source rear modules retain exact source socket positions and cable geometry.
  // Small labels are on blank exterior portions; no fictitious extra terminals.
- label("HRSMU named bay","B1517A · TRiax*",.066,.009,[-.09,.235,-.2907],{back:true,font:105});
- label("MFCMU named bay","B1520A · CMU*",.065,.009,[-.09,.294,-.2907],{back:true,font:105});
+ // These explanatory cards are explicitly for the neighboring numbered
+ // populated slots. Keep source printed connector/module legends uncovered.
+ // The actual source blank covers in slots 8 and 10 support these cards.
+ label("HRSMU named bay","SLOT 7 · B1517A TRIAX*",.094,.009,[-.09,.2515,-.2907],{back:true,font:105});
+ label("MFCMU named bay","SLOT 9 · B1520A CMU*",.090,.009,[-.09,.308,-.2907],{back:true,font:105});
  label("source configuration note","VIRTUAL SLOT CONFIGURATION*",.184,.010,[-.082,.321,-.289],{back:true,font:100});
  const portLabelY={force:.209,common:.117,lcur:.267,lpot:.267,hpot:.267,hcur:.267};
  for(const [key,n] of Object.entries(hitPorts)){
@@ -84,9 +87,9 @@ export function buildRig(T,original,installed){
   const ring=mesh("socket registry ring "+key,new T.TorusGeometry(radius+.001,.00045,8,40),key==="force"||key==="common"?silver:copper,[a.x,a.y,a.z+.004],null);
   // Passive ring identifies existing actual port, not an independent connector.
   ring.userData.port=key;ring.userData.origin="authored locator";
-  label("port label "+key,key.toUpperCase(),key==="common"?.021:.024,.006,[a.x,portLabelY[key],-.291],{back:true,font:111});
+  label("port label "+key,key.toUpperCase(),key==="common"?.021:.024,.0074,[a.x,portLabelY[key],-.291],{back:true,font:111});
  }
- label("sense passive note","SENSE · NO MODEL*",.034,.006,[by.port_sense.position.x,.209,-.291],{back:true,font:112});
+ label("sense passive note","SENSE · NO MODEL*",.034,.0074,[by.port_sense.position.x,.209,-.291],{back:true,font:112});
  // Source schematic fixture retained: light authored locator label and cover
  // outline are static, explicitly not a real prober/interlock.
  for(const x of [.257,.413]){box("fixture rear post "+x,[.006,.070,.006],[x,.071,.140],silver);box("fixture rear foot "+x,[.020,.005,.018],[x,.041,.140],black)}

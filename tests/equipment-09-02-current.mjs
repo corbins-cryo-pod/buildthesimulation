@@ -121,3 +121,37 @@ test("exact app live frame gate detects direct raw drift before any advance/rend
  const prev=raw(initial()),peer=raw(act(initial(),"power")),st=storage(prev),a=mkSession(st);a.acquire();const run=new Function("session",`let raf=1,motion=null,advances=0,paints=0,holds=0;const known=()=>!session.unknown,liveContext=()=>true,refresh=(apply,verify)=>{if(apply!==false||verify!==false)throw Error("unsafe refresh");holds++},advance=()=>advances++,controls={update(){}},renderer={render(){paints++}},scene={},camera={};${source}\n${frame}\nreturn {frame,observedKnown,result:()=>({advances,paints,holds})}`)(a);
  run.frame(1);assert.deepEqual(run.result(),{advances:1,paints:1,holds:0});st.peer(peer);run.frame(2);assert.deepEqual(run.result(),{advances:1,paints:1,holds:1});assert.equal(run.observedKnown(),false);assert.ok(a.unknown&&!a.writable&&!a.leaseHeld&&!a.canExport);assert.equal(st.writes,0);assert.equal(st.raw,peer);
 });
+
+// V3 rear typography only. The six exact V2 real Chrome port legend ink
+// heights were 10.93278645 CSS/backing px at the fixed DPR1 1600×1200,
+// horizontal .36m ports camera. Same texture font, width and centers means
+// the old measured glyph ink fraction can bound the new CPU projection;
+// actual V3 renderer font/pixels and the ≥12px criterion still require QA.
+function rearCamera(name){const v=VIEWS[name],cam=new T.OrthographicCamera(-v.w/2,v.w/2,v.w*3/8,-v.w*3/8,.01,30);cam.position.fromArray(v.p);cam.lookAt(...v.t);cam.updateMatrixWorld(true);return cam}
+function rect2(a){return {minX:Math.min(...a.map(x=>x.x)),maxX:Math.max(...a.map(x=>x.x)),minY:Math.min(...a.map(x=>x.y)),maxY:Math.max(...a.map(x=>x.y))}}
+function overlap2(a,b){return a.minX<b.maxX&&a.maxX>b.minX&&a.minY<b.maxY&&a.maxY>b.minY}
+function projectedLegend(n,cam){n.updateWorldMatrix(true,false);const at=n.geometry.attributes.position,pts=[];for(let i=0;i<at.count;i++)pts.push(new T.Vector3().fromBufferAttribute(at,i).applyMatrix4(n.matrixWorld).project(cam));return rect2(pts)}
+function projectedSourceRearText(cam){
+ const n=rig.source.by["Static Graphite engraved legends"];n.updateWorldMatrix(true,false);const geom=n.geometry,at=geom.attributes.position,ids=geom.index,rows=[];
+ for(let t=0;t<(ids?ids.count:at.count);t+=3){const p=[0,1,2].map(i=>new T.Vector3().fromBufferAttribute(at,ids?ids.getX(t+i):t+i).applyMatrix4(n.matrixWorld));if(p.every(x=>Math.abs(x.z+.289)<.00001))rows.push(rect2(p.map(v=>v.project(cam))))}
+ assert.ok(rows.length>100,"exact original merged rear glyph geometry");return rows
+}
+const rearLabel=key=>rig.labels.find(x=>x.name==="DETAIL / port label "+key);
+const allRearPorts=[...PORTS.IV,...PORTS.CV];
+test("V3 rear typed legends keep exact centers and physical planes; larger ink predicts ≥12 at same recorded metric",()=>{
+ const cam=rearCamera("ports"),close=rearCamera("rearModule"),rowY={force:.209,common:.117,lcur:.267,lpot:.267,hpot:.267,hcur:.267};rig.root.updateMatrixWorld(true);
+ for(const key of allRearPorts){const n=rearLabel(key),a=rig.live.by["port_"+key].position;assert.deepEqual(n.position.toArray(),[a.x,rowY[key],-.291]);assert.equal(n.userData.labelHeight,.0074);assert.equal(n.geometry.parameters.width,key==="common"?.021:.024);assert.equal(n.rotation.y,Math.PI);
+  const rect=projectedLegend(n,cam);assert.ok(rect.minX>=-1&&rect.maxX<=1&&rect.minY>=-1&&rect.maxY<=1,key+" exact common bounds");
+  const pixelHeight=(h,camera)=>{const a=n.localToWorld(new T.Vector3(0,-h/2,0)).project(camera),b=n.localToWorld(new T.Vector3(0,h/2,0)).project(camera);return Math.hypot((a.x-b.x)*800,(a.y-b.y)*600)};
+  const measuredV2=10.932786453602848,ink=measuredV2/pixelHeight(.006,cam),predicted=ink*pixelHeight(.0074,cam);assert.ok(predicted>=12&&predicted<15,key+" projected from exact former actual glyph ink "+predicted);const cr=projectedLegend(n,close);if(key==="common"){assert.ok(cr.maxX<-1&&cr.maxY<-1,"Common correctly shown in the wider original ports macro, outside slot-only close macro")}else{assert.ok(cr.minX>=-1&&cr.maxX<=1&&cr.minY>=-1&&cr.maxY<=1,key+" exact close bounds");assert.ok(ink*pixelHeight(.0074,close)>=12,key+" close ink prediction")}
+ }
+ assert.ok(rearLabel("common").position.x>.12)
+});
+test("V3 authored slot annotations in exact adjacent blank covers; no source rear glyph intersection in both original cameras",()=>{
+ rig.root.updateMatrixWorld(true);const heads=["DETAIL / HRSMU named bay","DETAIL / MFCMU named bay"].map(name=>rig.labels.find(x=>x.name===name));assert.equal(heads[0].userData.legend,"SLOT 7 · B1517A TRIAX*");assert.equal(heads[1].userData.legend,"SLOT 9 · B1520A CMU*");assert.deepEqual(heads[0].position.toArray(),[-.09,.2515,-.2907]);assert.deepEqual(heads[1].position.toArray(),[-.09,.308,-.2907]);
+ // Original builder's blank slot cover centers y=.024+.0285*slot with
+ // height .0274m; slots8/10 are blank and the printed source labels stay.
+ for(const [idx,slot] of [[0,8],[1,10]]){const n=heads[idx],cy=.024+.0285*slot;assert.ok(Math.abs(cy-n.position.y)+n.userData.labelHeight/2<.0274/2)}
+ const all=[...heads,...allRearPorts.map(rearLabel),rig.labels.find(x=>x.name==="DETAIL / sense passive note"),rig.labels.find(x=>x.name==="DETAIL / source configuration note")];
+ for(const cameraName of ["ports","rearModule"]){const cam=rearCamera(cameraName),printed=projectedSourceRearText(cam),rs=all.map(n=>projectedLegend(n,cam));const old=[[.066,-.09,.235],[.065,-.09,.294]].map(([w,x,y])=>{const n=new T.Mesh(new T.PlaneGeometry(w,.009));n.position.set(x,y,-.2907);n.rotation.y=Math.PI;return projectedLegend(n,cam)});assert.ok(old.every(a=>printed.some(p=>overlap2(a,p))),cameraName+" old actual source text overlap reproduced");for(let i=0;i<all.length;i++){assert.ok(!printed.some(p=>overlap2(rs[i],p)),cameraName+" source label overlap: "+all[i].name);for(let j=0;j<i;j++)assert.ok(!overlap2(rs[i],rs[j]),cameraName+" authored overlap: "+all[i].name+" / "+all[j].name)}}
+});
