@@ -4,6 +4,7 @@ import {loadScience,LIMIT,ORIGINAL,SAMPLE,KEY} from './identity.mjs';
 import {createModel,terminalAction,terminalSteps,canObserve,heldTerminalOnly} from './state.mjs';
 import {createController,localStorageEvent,forensicUTF16LE} from './controller.mjs';
 import {loadOriginal,createRig,command} from './rig.mjs';
+import {layoutLabels,projectFeatureGroup} from './labels.mjs';
 const $=id=>document.getElementById(id),q=(sel)=>[...document.querySelectorAll(sel)],text=(id,s)=>{$(id).textContent=s},theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
 const buttons=q('button').filter(x=>!x.matches('[data-view],#focus,#theme'));buttons.forEach(x=>x.disabled=true);
 let ctrl,model,science,rig,renderer,scene,camera,orbit,grid,lastSnapshot=null,motion=null,raf=0,sourceReady=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null;
@@ -12,7 +13,9 @@ const viewDefs={overall:{p:[1.36,.98,1.55],t:[.1675,.34,.02],width:1.45,bar:.1,l
  optics:{p:[.45,.56,.65],t:[.055,.37,.085],width:.56,bar:.05,label:'Optics carriage'},arm:{p:[-.70,.40,.75],t:[.005,.24,.015],width:.43,bar:.05,label:'Pivot and original tool'},stage:{p:[.33,.35,.58],t:[.035,.122,.10],width:.47,bar:.05,label:'Positioning table'},z:{p:[.37,.21,.50],t:[.123,.115,.205],width:.16,bar:.01,label:'Z control'},controller:{p:[.79,.25,.65],t:[.50,.085,.016],width:.42,bar:.05,label:'Separate control box'},'controller-rear':{p:[.76,.23,-.65],t:[.50,.085,.016],width:.40,bar:.05,label:'Rear control ports'},
  die:{width:.008,bar:.001,label:'Original die detail'},coupon:{width:.016,bar:.002,label:'Original carrier detail'}};
 const anchorNames={optics:'Optics shift',arm:'Teaching pivot grip*',light:'Viewing light',x:'X micrometer*',y:'Y micrometer*',z:'Z micrometer*',die:'Same die',coupon:'Same carrier',prism:'Beam splitter',controlBox:'Controller (inspection)'};
-for(const [k,name] of Object.entries(anchorNames)){const el=document.createElement('span');el.dataset.anchor=k;el.textContent=name;labels.append(el)}
+const svgNS='http://www.w3.org/2000/svg',leaders=document.createElementNS(svgNS,'svg');leaders.setAttribute('aria-hidden','true');labels.append(leaders);
+const labelSpans=[];for(const [k,name] of Object.entries(anchorNames)){const el=document.createElement('span');el.dataset.anchor=k;el.textContent=name;labels.append(el);labelSpans.push(el)}
+let labelLayout=null;
 const dpr=()=>Math.min(devicePixelRatio||1,1.5);
 const known=()=>ctrl?.view().session.snapshot??null;
 const rawKnown=()=>!!ctrl?.view().session.rawKnown;
@@ -44,7 +47,28 @@ function projectedAnchors(){
   out[kind]={x,y,localX:x-rect.left,localY:y-rect.top,firstHit:hit};
  }return out;
 }
-function drawLabels(){if(!rig||!$('show-labels').checked||!known()||motion||!graphicsOK()){labels.hidden=true;return}labels.hidden=false;const pts=projectedAnchors();for(const e of labels.children){const p=pts[e.dataset.anchor];e.hidden=!p;if(p){e.style.left=p.localX+'px';e.style.top=p.localY+'px'}}}
+function drawLabels(){
+ if(!rig||!$('show-labels').checked||!known()||motion||!graphicsOK()){labels.hidden=true;labelLayout=null;return}
+ labels.hidden=false;const pts=projectedAnchors(),rect=canvas.getBoundingClientRect(),width=rect.width,height=rect.height;
+ const localRect=e=>{const b=e.getBoundingClientRect();return {left:b.left-rect.left,top:b.top-rect.top,right:b.right-rect.left,bottom:b.bottom-rect.top}};
+ const micro=['die','coupon'].includes(viewName),rail=width<=480&&['overall','front','rear','left','right'].includes(viewName);
+ const featureGroup=micro?projectFeatureGroup(T,viewName==='die'?rig.die:rig.coupon,camera,width,height):null;
+ const items=[];
+ for(const e of labelSpans){
+  const p=pts[e.dataset.anchor];e.hidden=!p||(micro&&e.dataset.anchor!==viewName);
+  if(!e.hidden){const b=e.getBoundingClientRect();items.push({kind:e.dataset.anchor,x:p.localX,y:p.localY,width:b.width,height:b.height})}
+ }
+ const layout=layoutLabels({width,height,items,avoid:[localRect($('view-caption')),localRect($('metric-bar'))],featureBounds:featureGroup?.bounds??null,rail,micro});
+ leaders.replaceChildren();leaders.setAttribute('viewBox','0 0 '+width+' '+height);
+ for(const e of labelSpans){
+  const b=layout.placed.find(x=>x.kind===e.dataset.anchor);e.hidden=!b;
+  if(!b)continue;
+  e.style.left=b.left+'px';e.style.top=b.top+'px';
+  if(b.leader){const line=document.createElementNS(svgNS,'line');for(const [key,value] of Object.entries(b.leader))line.setAttribute(key,value);leaders.append(line)}
+ }
+ // This passive evidence reports actual DOM rectangles after the layout.
+ labelLayout={rail,micro,width,height,featureGroup,eligible:items.map(x=>x.kind),omitted:layout.omitted,visible:labelSpans.filter(e=>!e.hidden).map(e=>({kind:e.dataset.anchor,...localRect(e)})),placements:layout.placed};
+}
 function render(){if(!graphicsOK()||!rig.root.visible||canvas.hidden)return;renderer.render(scene,camera);drawLabels()}
 function scheduleMotion(from,to){
  stopMotion();
@@ -165,9 +189,9 @@ async function start(){
   let press=null;canvas.addEventListener('pointerdown',e=>{if(e.isTrusted)press=[e.clientX,e.clientY]});canvas.addEventListener('pointercancel',()=>press=null);canvas.addEventListener('pointerup',e=>{
    if(!e.isTrusted||!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>5||motion||!known()||!graphicsOK()){press=null;return}press=null;const hit=rayAt(e.clientX,e.clientY),a=command(hit?.kind,known(),opts());if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.name??'none')+'; no control action.');return}const r=dispatch(a);lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.name+' → '+a.type+' · '+(r?.ok?'recorded':'refused'));
   });
-  new ResizeObserver(()=>scaleView()).observe(panel);snapView('overall');setTheme();sync(ctrl.view());await ctrl.rendered();
+  new ResizeObserver(()=>scaleView()).observe(panel);document.fonts?.ready.then(drawLabels);snapView('overall');setTheme();sync(ctrl.view());await ctrl.rendered();
   text('action-status',ctrl.view().writer?'Ready. Raise/overlay configuration, same two inert bodies.':'Inspection only until exclusive writer available.');
  }catch(e){sourceReady=false;canvas.hidden=true;overlay.hidden=true;labels.hidden=true;buttons.forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
 }
-Object.defineProperty(globalThis,'__fineplacerInspection',{value:()=>({ready:sourceReady&&!!ctrl,authority:ctrl?.view()??null,motion:!!motion,poseVisible:!!rig?.root.visible&&!canvas.hidden,theme:theme(),lastRay,lastAction,actual:known()&&rig?.root.visible?rig.inspect(known()):null,targets:projectedAnchors(),camera:camera?{view:viewName,orthographic:camera.isOrthographicCamera,horizontalWidthM:(camera.right-camera.left)/camera.zoom,position:camera.position.toArray(),target:orbit.target.toArray(),zoom:camera.zoom}:null,canvas:{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight,visible:!canvas.hidden}}),writable:false});
+Object.defineProperty(globalThis,'__fineplacerInspection',{value:()=>({ready:sourceReady&&!!ctrl,authority:ctrl?.view()??null,motion:!!motion,poseVisible:!!rig?.root.visible&&!canvas.hidden,theme:theme(),lastRay,lastAction,actual:known()&&rig?.root.visible?rig.inspect(known()):null,targets:projectedAnchors(),labelLayout:labels.hidden?null:labelLayout,camera:camera?{view:viewName,orthographic:camera.isOrthographicCamera,horizontalWidthM:(camera.right-camera.left)/camera.zoom,position:camera.position.toArray(),target:orbit.target.toArray(),zoom:camera.zoom}:null,canvas:{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight,visible:!canvas.hidden}}),writable:false});
 start();

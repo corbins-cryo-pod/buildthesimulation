@@ -204,3 +204,99 @@ test('actual app scheduler clamps negative/regressing timestamps, cancels old to
  healthy=true;now=1600;ctx.scheduleMotion(D,E);const replaced=callbacks.get(ctx.raf);const replacedId=ctx.raf;ctx.scheduleMotion(E,A);const fresh=ctx.motion,freshId=ctx.raf,n5=events.length;assert.ok(cancelled.includes(replacedId));replaced(2500);assert.equal(ctx.motion,fresh);assert.equal(ctx.raf,freshId);assert.equal(events.length,n5);ctx.stopMotion();
  known=false;ctx.scheduleMotion(D,E);const unknown=callbacks.get(ctx.raf);const n4=events.length;unknown(2000);assert.equal(ctx.motion,null);assert.equal(events.length,n4);
 });
+
+import {layoutLabels,projectFeatureGroup,overlap} from '../public/equipment-prototypes/08-04/current/labels.mjs';
+function cameraFor(p,t,width,height,worldWidth){
+ const c=new T.OrthographicCamera(-worldWidth/2,worldWidth/2,worldWidth*height/width/2,-worldWidth*height/width/2,.00015,20);
+ c.position.fromArray(p);c.lookAt(new T.Vector3().fromArray(t));c.updateMatrixWorld(true);return c
+}
+function projectedSourceItems(rig,camera,width,height){
+ const out=[];
+ for(const [kind,p] of Object.entries(rig.anchors())){
+  if(!['optics','arm','light','x','y','z','prism','coupon','die','controlBox'].includes(kind))continue;
+  const v=p.clone().project(camera);if(Math.abs(v.x)>1||Math.abs(v.y)>1||v.z< -1||v.z>1)continue;
+  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(v.x,v.y),camera);const hit=rig.hit(ray);
+  if(['x','y','z','optics','arm','light'].includes(kind)?hit?.kind!==kind:!hit||!hit.name.includes(kind==='die'?'virtual_die':kind==='coupon'?'carrier_teaching_coupon':kind==='prism'?'prism_window':'controller_display')&&!hit.name.includes('Authored_'+(kind==='die'?'bump_':kind==='coupon'?'pad_':kind)))continue;
+  // Conservative CSS-pixel approximate tag extents for source-projection
+  // regression; the real DOM dimensions must be checked by production QA.
+  const widths={optics:62,arm:122,light:70,x:85,y:85,z:85,prism:72,coupon:72,die:54,controlBox:130};
+  out.push({kind,x:(v.x+1)*width/2,y:(1-v.y)*height/2,width:widths[kind],height:19,hit});
+ }
+ return out;
+}
+function assertSafeLayout(layout,items,reserved,width,height){
+ assert.deepEqual(layout.omitted,[]);assert.equal(layout.placed.length,items.length);
+ for(const [i,b] of layout.placed.entries()){
+  assert.ok(b.left>=0&&b.top>=0&&b.right<=width&&b.bottom<=height);
+  for(const prior of layout.placed.slice(0,i))assert.equal(overlap(b,prior,3),false);
+  for(const r of reserved)assert.equal(overlap(b,r,3),false);
+  for(const a of items)assert.equal(overlap(b,{left:a.x-4,top:a.y-4,right:a.x+4,bottom:a.y+4},3),false);
+  const original=items.find(x=>x.kind===b.kind);assert.equal(b.anchorX,original.x);assert.equal(b.anchorY,original.y);
+ }
+}
+test('real source projected metric anchors occupy distinct clear labels at narrow entry/focus and broad cardinal views',async()=>{
+ const rig=await rigFor();rig.project(initial());
+ const defs=[[[1.36,.98,1.55],[.1675,.34,.02]],[[.1675,.34,1.72],[.1675,.34,.02]],[[-1.5325,.34,.02],[.1675,.34,.02]],[[1.8675,.34,.02],[.1675,.34,.02]],[[.1675,.34,-1.68],[.1675,.34,.02]]];
+ for(const [w,h,rail] of [[350,315,true],[350,612,true],[1560,1010,false],[718,618,false]]){
+  for(const [p,t] of defs){
+   const c=cameraFor(p,t,w,h,1.45),items=projectedSourceItems(rig,c,w,h),avoid=[{left:8,top:h-34,right:155,bottom:h-8},{left:w-65,top:h-34,right:w-8,bottom:h-8}];
+   const before=items.map(x=>x.hit),layout=layoutLabels({width:w,height:h,items,avoid,rail});
+   assertSafeLayout(layout,items,avoid,w,h);
+   if(rail&&p===defs[0][0]){
+    assert.ok(items.some(x=>x.kind==='coupon'));assert.ok(items.some(x=>x.kind==='x'));assert.ok(items.some(x=>x.kind==='y'));assert.ok(items.some(x=>x.kind==='z'));
+    const stageTop=Math.min(...items.filter(x=>['coupon','x','y','z'].includes(x.kind)).map(x=>x.y));
+    assert.ok(layout.placed.every(b=>b.bottom<stageTop-8),'No label covers narrow stage');
+   }
+   for(const b of layout.placed){assert.equal(b.leader.x1,b.anchorX);assert.equal(b.leader.y1,b.anchorY)}
+   assert.deepEqual(projectedSourceItems(rig,c,w,h).map(x=>x.hit),before,'Presentation cannot modify source rays');
+  }
+ }
+});
+test('actual same die and coupon micro projections protect all five authored markers and six fiducial strokes from labels and leaders',async()=>{
+ const rig=await rigFor();
+ for(const s of [initial(),apply(full)]){
+  rig.project(s);
+  for(const [kind,o,worldWidth] of [['die',rig.die,.008],['coupon',rig.coupon,.016]]){
+   for(const [w,h] of [[1560,1010],[350,315],[350,612]]){
+    const t=o.getWorldPosition(new T.Vector3()),off=kind==='die'?(s.armDown?new T.Vector3(.013,-.001,.008):new T.Vector3(.005,.003,.013)):new T.Vector3(.003,.016,.010),camera=cameraFor(t.clone().add(off).toArray(),t.toArray(),w,h,worldWidth);
+    const group=projectFeatureGroup(T,o,camera,w,h);assert.ok(group);assert.equal(group.features.length,11);
+    assert.equal(group.features.filter(b=>b.name.includes('fiducial_')).length,6);
+    assert.ok(group.bounds.right>group.bounds.left&&group.bounds.bottom>group.bounds.top);
+    const p=t.clone().project(camera),items=[{kind,x:(p.x+1)*w/2,y:(1-p.y)*h/2,width:78,height:19}],avoid=[{left:8,top:h-34,right:155,bottom:h-8},{left:w-65,top:h-34,right:w-8,bottom:h-8}];
+    const layout=layoutLabels({width:w,height:h,items,avoid,featureBounds:group.bounds,micro:true});
+    assertSafeLayout(layout,items,[...avoid,group.bounds,...group.features],w,h);
+    assert.equal(layout.placed[0].leader,null);assert.ok(layout.placed[0].top<=10,'Micro identity in margin');
+    assert.deepEqual(projectFeatureGroup(T,o,camera,w,h),group,'Projection must not modify geometry');
+   }
+  }
+ }
+});
+test('layout deterministic, extreme sizes fail to fit rather than overlapping or making fake anchors',()=>{
+ const items=[{kind:'x',x:45,y:45,width:80,height:30},{kind:'coupon',x:48,y:48,width:80,height:30}];
+ const p={width:100,height:100,items,avoid:[{left:0,top:0,right:100,bottom:100}],rail:true};
+ assert.deepEqual(layoutLabels(p),{placed:[],omitted:['x','coupon']});assert.deepEqual(layoutLabels(p),layoutLabels(p));
+ const c=layoutLabels({width:300,height:200,items,rail:true});
+ assertSafeLayout(c,items,[],300,200);
+});
+test('actual app label handler uses measured DOM extents, presentation-only leaders, and withdraws on unknown/motion/loss',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const items=[{kind:'x',x:145,y:195,width:80,height:18},{kind:'y',x:90,y:193,width:80,height:18},{kind:'z',x:126,y:200,width:80,height:18},{kind:'coupon',x:132,y:190,width:75,height:18}];
+ const pointMap=Object.fromEntries(items.map(x=>[x.kind,{localX:x.x,localY:x.y,firstHit:{kind:x.kind}}]));
+ const offset={left:12,top:183},rect=(x,y,w,h)=>({left:offset.left+x,top:offset.top+y,right:offset.left+x+w,bottom:offset.top+y+h,width:w,height:h});
+ const spans=items.map(x=>({dataset:{anchor:x.kind},hidden:false,style:{left:'0px',top:'0px'},getBoundingClientRect(){return rect(parseFloat(this.style.left),parseFloat(this.style.top),x.width,x.height)}}));
+ const nodes=new Map([['show-labels',{checked:true}],['view-caption',{getBoundingClientRect:()=>rect(8,281,134,26)}],['metric-bar',{getBoundingClientRect:()=>rect(285,281,57,26)}]]);
+ const leaders={children:[],attributes:{},replaceChildren(){this.children=[]},setAttribute(k,v){this.attributes[k]=v},append(line){this.children.push(line)}};
+ const group={features:[{name:'Authored_pad_A',left:120,top:180,right:135,bottom:190}],bounds:{left:120,top:180,right:135,bottom:190}};
+ let knownState=true,graphics=true;
+ const ctx={rig:{die:{},coupon:{}},camera:{},T,labels:{hidden:true},labelSpans:spans,leaders,svgNS:'http://www.w3.org/2000/svg',labelLayout:null,$:id=>nodes.get(id),
+  known:()=>knownState,graphicsOK:()=>graphics,motion:null,viewName:'overall',canvas:{getBoundingClientRect:()=>rect(0,0,350,315)},projectedAnchors:()=>pointMap,
+  projectFeatureGroup:()=>group,layoutLabels,document:{createElementNS:()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v}})}};
+ runInNewContext(sourceBetween('function drawLabels(){','function render(){'),ctx);
+ ctx.drawLabels();assert.equal(ctx.labels.hidden,false);assert.equal(ctx.labelLayout.rail,true);assert.equal(ctx.labelLayout.visible.length,4);assert.equal(leaders.children.length,4);
+ for(const [i,b] of ctx.labelLayout.visible.entries())for(const a of ctx.labelLayout.visible.slice(0,i))assert.equal(overlap(a,b,3),false);
+ for(const line of leaders.children)assert.equal(typeof line.attrs.x1,'number');
+ ctx.viewName='coupon';ctx.drawLabels();assert.equal(ctx.labelLayout.micro,true);assert.equal(ctx.labelLayout.visible.length,1);assert.equal(ctx.labelLayout.visible[0].kind,'coupon');assert.equal(overlap(ctx.labelLayout.visible[0],group.bounds,4),false);assert.equal(leaders.children.length,0);
+ for(const mode of ['unknown','motion','lost','disabled']){
+  knownState=mode!=='unknown';ctx.motion=mode==='motion'?{}:null;graphics=mode!=='lost';nodes.get('show-labels').checked=mode!=='disabled';ctx.drawLabels();assert.equal(ctx.labels.hidden,true);assert.equal(ctx.labelLayout,null);
+ }
+});
