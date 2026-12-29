@@ -1,0 +1,159 @@
+name: 03-01 isolated cold witness browser evidence
+on:
+  push:
+    branches: [equipment/qa-03-01-cold-witness-v3]
+    paths:
+      - '.github/workflows/equipment-03-01-cold-witness-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-03-01-cold-witness-v3
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize evidence directory before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-01-evidence"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact product tree, sole base, sole QA successor, event and bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
+          expected_tree='c8c4ec41f41439796399f3e37dc0a5e7cc9e9077'
+          workflow='.github/workflows/equipment-03-01-cold-witness-qa.yml'
+          branch='refs/heads/equipment/qa-03-01-cold-witness-v3'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref, before, after, created, deleted, forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          product="$(git show -s --format=%P "$head")"
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git cat-file -t "$product")" = commit
+          test "$(git show -s --format=%P "$product")" = "$base"
+          test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
+          printf '%s\n' "$base" "$product" "$head" > "$BTS_OUT/revision-chain.txt"
+          git rev-list --parents -n 1 "$head" | tee "$BTS_OUT/qa-parent.txt"
+          git rev-list --parents -n 1 "$product" | tee "$BTS_OUT/product-parent.txt"
+          git rev-parse "${head}^{tree}" "${product}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          printf 'A\t%s\n' "$workflow" > "$BTS_OUT/qa-expected-paths.txt"
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          cat > "$BTS_OUT/product-expected-paths.txt" <<'EXPECTED_PATHS'
+          A	public/equipment/03-01/current/README.md
+          A	public/equipment/03-01/current/app.mjs
+          A	public/equipment/03-01/current/index.html
+          A	public/equipment/03-01/current/rig.mjs
+          A	public/equipment/03-01/current/session.mjs
+          A	public/equipment/03-01/current/state.mjs
+          A	public/equipment/03-01/current/station.css
+          A	scripts/equipment-models/03-01/browser-qa.py
+          A	tests/equipment-03-01-current.test.mjs
+          EXPECTED_PATHS
+          git diff --name-status --no-renames "$base" "$product" | tee "$BTS_OUT/product-paths.txt"
+          diff -u "$BTS_OUT/product-expected-paths.txt" "$BTS_OUT/product-paths.txt"
+          cat > "$BTS_OUT/expected-git-blobs.txt" <<'EXPECTED_BLOBS'
+          80745df26b43693fac2d4e7ea4813d98788db37f	public/equipment/03-01/current/README.md
+          c72a042ffcb3d7adc3b5e578b0945172341860a5	public/equipment/03-01/current/app.mjs
+          905a228e73bc607b038f36f6355fd8677fcaad85	public/equipment/03-01/current/index.html
+          ca23290c44f2f2a60c4f3d082140ecb38a8e8c05	public/equipment/03-01/current/rig.mjs
+          0f0d5af98efe0345d382b01e6dc350d6d7ec8863	public/equipment/03-01/current/session.mjs
+          2afb41f91c7e8d1c687a8f21cdc15374b1c13628	public/equipment/03-01/current/state.mjs
+          27bbc4d85d9632401a32f890cb2907de0caf10dd	public/equipment/03-01/current/station.css
+          eb0e5ca045e0b030c4078ebf43b02df7d213321b	scripts/equipment-models/03-01/browser-qa.py
+          58e97751b906eabbdb72df16f43afe760c4b73fb	tests/equipment-03-01-current.test.mjs
+          EXPECTED_BLOBS
+          while IFS=$'\t' read -r blob path; do
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$head:$path")" = "$blob"
+            test "$(git hash-object -- "$path")" = "$blob"
+            test "$(git ls-tree "$product" -- "$path" | cut -d' ' -f1)" = 100644
+          done < "$BTS_OUT/expected-git-blobs.txt"
+          cat > "$BTS_OUT/expected-sha256.txt" <<'EXPECTED_SHA'
+          4512d41ab15d702c6f80460b599eff3d3e537f89ec06dc29a49c1c9431343822  public/equipment/03-01/current/README.md
+          a6b314f30a37267cae81f83c07724897f04d36af04a69babb9af3c37fe00fe93  public/equipment/03-01/current/app.mjs
+          0054613378caefe869a1122042191f5fac96d661a679099dd68c3303c0d2bfcf  public/equipment/03-01/current/index.html
+          289fa92cb62703a74ef8660f442687a304525333f237717cdbf5f4b8e8b79840  public/equipment/03-01/current/rig.mjs
+          bf57c576c98a7b2f7f8a674b940f013d86a70dfae45878e331a24cdb8b0a7565  public/equipment/03-01/current/session.mjs
+          64c41951a0504ac152ca544987b864aa65a63edc1610eee1164cd0e869286dd3  public/equipment/03-01/current/state.mjs
+          5946e94d205f3839ae58150f90a53d570cfeb88db2d37114e083c6398c8b90ba  public/equipment/03-01/current/station.css
+          d459c814bba6c51db629a930cf9da0b136526d11d06465d6afc3ea6fa19b67a8  scripts/equipment-models/03-01/browser-qa.py
+          491e75e1b8aeb9c7de08953c918fea21779a385d4f3f825e0c626935c5e43519  tests/equipment-03-01-current.test.mjs
+          a249afcf5cb5c7ad90d58d2efc2847404da54ebce53e496b0765f1e6c329074a  public/equipment/03-01/bjd-1800-witness.glb
+          9b53273379937229867c6d436aad17efc0a5cb9cd4c6a239a5b63b6fa9d9cf6b  public/equipment/03-01/solver.mjs
+          9b53273379937229867c6d436aad17efc0a5cb9cd4c6a239a5b63b6fa9d9cf6b  src/lib/equipment/03-01/solver.mjs
+          24620179c794fac6f86a7dd28abc392600f6ab70ef908f83328c315a179bcd55  public/simulations/crystal-palace/working-models/03-01.glb.gz
+          EXPECTED_SHA
+          sha256sum --check "$BTS_OUT/expected-sha256.txt" | tee "$BTS_OUT/sha256-verification.txt"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.14.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.12'
+      - name: Prepare pinned Python packages and actual system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/environment.log") 2>&1
+          node --version
+          python --version
+          python -m pip install --disable-pip-version-check --no-input playwright==1.57.0 Pillow==11.3.0
+          python -m pip freeze | tee "$BTS_OUT/python-packages.txt"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          chrome="$(realpath "$chrome")"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$chrome" | tee "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+      - name: Run exactly the original and current 03-01 Node tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-03-01-current.test.mjs tests/equipment-03-01.test.mjs 2>&1 | tee "$BTS_OUT/node-tests.log"
+          grep -Fx '# tests 21' "$BTS_OUT/node-tests.log"
+          grep -Fx '# pass 21' "$BTS_OUT/node-tests.log"
+          grep -Fx '# fail 0' "$BTS_OUT/node-tests.log"
+      - name: Capture actual localhost Chrome WebGL2 desktop and narrow evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          product="$(git rev-parse HEAD^)"
+          xvfb-run -a -s "-screen 0 1920x1440x24" python scripts/equipment-models/03-01/browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/browser.log"
+          jq -e '.pass == true' "$BTS_OUT/browser/evidence.json" >/dev/null
+      - name: Always retain partial evidence and fallback diagnostic
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-01-evidence"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          find "$out" -type f -printf '%P\n' | sort > "$out/artifact-inventory.txt"
+      - name: Upload exact and partial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: equipment-03-01-cold-witness-v3-evidence
+          path: ${{ runner.temp }}/bts-03-01-evidence
+          if-no-files-found: error
+          retention-days: 14
