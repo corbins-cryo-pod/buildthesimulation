@@ -1,13 +1,13 @@
-name: 05-07 Summit 11000B-AP isolated source and dry point evidence
+name: 05-07 Summit isolated source-positioner first-hit correction
 on:
   push:
-    branches: [equipment/qa-05-07-current-5375a]
+    branches: [equipment/qa-05-07-positioner-30c11]
     paths:
       - '.github/workflows/equipment-05-07-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-05-07-current-qa-5375a
+  group: equipment-05-07-positioner-qa-30c11
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-05-07-current-qa"
+          out="$RUNNER_TEMP/bts-05-07-positioner-qa"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           lfs: false
           submodules: false
@@ -76,24 +76,28 @@ jobs:
             /src/pages/simulations/equipment/05-07/simulator.astro
             /tests/equipment-05-07-current.mjs
             /tests/equipment-05-07.mjs
-      - name: Prove reviewed source tree, exact separate QA addition and natural event
+      - name: Prove exact red lineage and QA-only point correction
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
+          product='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
+          red='30c11bb5a06117a24d4978d77b667e3a0568844f'
           workflow='.github/workflows/equipment-05-07-current-qa.yml'
+          harness='scripts/equipment-models/05-07/browser-qa.py'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-07-current-5375a'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-07-positioner-30c11'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = 'f2e40add31e32f28d405f9359a98b7f86a2e9cee'
-          read -r head parent extra <<< "$(git rev-list --parents -n 1 HEAD)"
-          test "$head" = "$GITHUB_SHA" && test -n "$parent" && test -z "${extra:-}"
-          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
-          test "$(git rev-parse "$parent^{tree}")" = '990ac1a00481cfd91986c674a929c39bb45103d8'
-          printf '%s\n%s\n' "$head $parent" "$parent $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$(git rev-parse "$product^{tree}")" = '990ac1a00481cfd91986c674a929c39bb45103d8'
+          test "$(git rev-parse "$red^{tree}")" = '735515c532b563ba7cd59be70dc102b7f303907c'
+          test "$(git rev-list --parents -n 1 "$product")" = "$product $base"
+          test "$(git rev-list --parents -n 1 "$red")" = "$red $product"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $red"
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA $red" "$red $product" "$product $base" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - <<'PY_EVENT'
           import json,os
@@ -116,21 +120,25 @@ jobs:
           A	tests/equipment-05-07-current.mjs
           PATHS
           LC_ALL=C sort -o "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-expected.txt"
-          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-diff.txt"
-          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/qa-diff.txt"
-          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/qa-diff.txt"
+          git diff --name-status --no-renames "$product" "$red" | tee "$BTS_QA_OUT/red-diff.txt"
+          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/red-diff.txt"
+          git diff --name-status --no-renames "$red" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-diff.txt"
+          { printf 'M\t%s\n' "$workflow"; printf 'M\t%s\n' "$harness"; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/qa-diff.txt"
           { cat "$BTS_QA_OUT/product-expected.txt"; printf 'A\t%s\n' "$workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
           diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
           test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Pin all 44 reviewed source and original blobs and actual files
+      - name: Pin all 44 prior reviewed sources, exact red workflow and corrected QA-only harness
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
-          parent="$(git rev-parse HEAD^)"
+          product='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
+          red='30c11bb5a06117a24d4978d77b667e3a0568844f'
+          harness='scripts/equipment-models/05-07/browser-qa.py'
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
           candidate	974e9dbea2df420fe9fc2a180dc894a91480b855	dfe9aea6b963ab2adeaf8489cceb28a715d3e79523b1593dc487a8ab1303559f	7375	public/equipment-prototypes/05-07/current/README.md
           candidate	643fbcd474576c9bc0b3516b9721ba353aaa0c6b	c01572a98f1cc940dfc368851101bf275832849ef4a4f7daabf48e6fe40c95aa	24616	public/equipment-prototypes/05-07/current/app.mjs
@@ -176,22 +184,29 @@ jobs:
           original	1b83ae3de8735edd6b7b939c16de9be318a555f4	18b7c50f94f1a100348fe7df460e50e0f2aa39fb61d2bb9c443707bdb86db8b2	13496	src/lib/equipment/05-07/browser.mjs
           original	727c11ef2087698dbf76616abf14a0f252044ba8	baa2a32dbab6629dc3644c63e8a3a31ef1355990980e683faab921a439b0a944	12143	src/pages/simulations/equipment/05-07/simulator.astro
           original	05ad47792cb09b81154e858c4c863173021de2b0	5be216cec64c0c8b974da145b504b60dc68788776b9602c6e5a8abd215555eda	1709	tests/equipment-05-07.mjs
+          red-workflow	fc31c20d6d592f9b1a4676f0404e356a9561e21f	1a59aa050dd09da5c2b17433465f088c806c9b62c929ee34b6e4f09e9d95a7ae	46732	.github/workflows/equipment-05-07-current-qa.yml
+          qa-harness	38f1d1fce0c69464061abc0c6126930b5b4c12e3	ecaef71a8fb632d3648383cd781df990900af2bebb650a0971a5282db0ffac5c	64675	scripts/equipment-models/05-07/browser-qa.py
           PINNED
-          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 44
+          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 46
           while IFS=$'\t' read -r kind blob sha size path; do
             case "$kind" in
               original) ref="$base" ;;
-              candidate) ref="$parent" ;;
+              candidate) ref="$product" ;;
+              red-workflow) ref="$red" ;;
+              qa-harness) ref=HEAD ;;
               *) exit 1 ;;
             esac
             test "$(git rev-parse "$ref:$path")" = "$blob"
-            test "$(git rev-parse "HEAD:$path")" = "$blob"
             test "$(git cat-file -s "$blob")" -eq "$size"
             test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
-            test -f "$path"
-            test "$(git hash-object "$path")" = "$blob"
-            test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
-            test "$(wc -c < "$path")" -eq "$size"
+            if test "$kind" = candidate; then test "$(git rev-parse "$red:$path")" = "$blob"; fi
+            if test "$kind" != red-workflow && { test "$kind" != candidate || test "$path" != "$harness"; }; then
+              test "$(git rev-parse "HEAD:$path")" = "$blob"
+              test -f "$path"
+              test "$(git hash-object "$path")" = "$blob"
+              test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+              test "$(wc -c < "$path")" -eq "$size"
+            fi
             printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$size" "$path"
           done < "$BTS_QA_OUT/pinned-sources.tsv"
           cmp public/equipment/05-07/station.mjs public/equipment-prototypes/05-07/current/solver.mjs
@@ -199,18 +214,36 @@ jobs:
           printf 'Historical decoded model SHA256: %s\n' "$decoded"
           test "$decoded" = '934800a0ee03710576d158d5a974e3b838e7e0b107c772d25d856cd24c659cef'
           python3 - <<'PY_AST'
-          import ast,collections
+          import ast,collections,subprocess
           from pathlib import Path
           source=Path("scripts/equipment-models/05-07/browser-qa.py").read_text()
           tree=ast.parse(source);compile(tree,"browser-qa.py","exec")
+          prior=ast.parse(subprocess.check_output(["git","show","HEAD^:scripts/equipment-models/05-07/browser-qa.py"],text=True))
+          # Exact structural diff: all old test forms, actions, gates and helpers
+          # except the one known off-canvas positioner statement survive.
+          old_try=next(t for t in prior.body if isinstance(t,ast.Try))
+          new_try=next(t for t in tree.body if isinstance(t,ast.Try))
+          old_with=old_try.body[0];new_with=new_try.body[0]
+          # Old sequence is an eight-statement source-line group; identify by
+          # original exact source line number then verify remaining AST equal.
+          old_positions=[i for i,n in enumerate(old_with.body) if n.lineno==268]
+          assert len(old_positions)==8 and old_positions==list(range(old_positions[0],old_positions[0]+8)),old_positions
+          start=old_positions[0]
+          new_positions=[i for i,n in enumerate(new_with.body) if 292<=n.lineno<=295]
+          assert len(new_positions)==3 and new_positions==list(range(start,start+3)),new_positions
+          del old_with.body[start:start+8];del new_with.body[start:start+3]
+          fresh=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="inspect_positioner")
+          at=tree.body.index(fresh);tree.body.pop(at)
+          assert ast.dump(tree,include_attributes=False)==ast.dump(prior,include_attributes=False),"Unexpected prior harness AST drift"
+          tree=ast.parse(source)
           bindings=collections.Counter(n.id for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store))
           accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence".split()
           assert all(bindings[k]==1 for k in accumulators),bindings
           functions=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
-          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==31
-          assert len(functions)==len(set(functions))==36 and all(not bindings[k] for k in functions),(functions,bindings)
+          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==32
+          assert len(functions)==len(set(functions))==37 and all(not bindings[k] for k in functions),(functions,bindings)
           assert len([n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="append" and isinstance(n.func.value,ast.Name) and n.func.value.id=="events"])==1
-          print("All 12 accumulators single-bound; all 31 top-level and 5 nested helper names unique and not rebound; event recorder single append site.")
+          print("All 12 accumulators single-bound; all 32 top-level and 5 nested helper names unique and not rebound; event recorder single append site.")
           PY_AST
       - uses: actions/setup-node@v4.4.0
         with:
@@ -284,6 +317,36 @@ jobs:
           for key in mounted terminal open miss compliance typed cap capTerminal; do
             cmp "node22-fixture-$key.json" "node24-fixture-$key.json"
           done
+      - name: Prove old clipped positioner coordinate and exact in-frame source face first rays
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'POSITIONER_CPU' | tee "$BTS_QA_OUT/positioner-cpu-proof.json"
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          import {makeGeometry,T,POSES,firstVisibleHit,sourcePose,makeCoupon} from "./public/equipment-prototypes/05-07/current/rig.mjs";
+          import * as M from "./public/equipment-prototypes/05-07/current/solver.mjs";
+          import {makeStation} from "./public/equipment-prototypes/05-07/current/state.mjs";
+          const dir="public/equipment/05-07/",j=n=>JSON.parse(fs.readFileSync(dir+n)),fixture=j("coupon-example.json"),b=fs.readFileSync(dir+"summit-11000b.glb"),g=makeGeometry(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),[new T.Texture(),new T.Texture()]);
+          const machine=makeStation(M,fixture,j("keithley-setup.json"),j("contact-example.json"),j("open-example.json"),j("settled-volts.json")),ready=["shield","drawer","load","drawer","shield","connect"].reduce((e,x)=>machine.append(e,x),machine.make()),p0=sourcePose(ready.state);
+          g.get("door").rotation.y=p0.door;g.get("drawer").position.set(.054,p0.drawerY,p0.drawerZ);g.get("tip_HI").position.set(p0.hiX,p0.hiY,p0.hiZ);g.get("tip_LO").position.set(p0.loX,p0.loY,p0.loZ);
+          const body=makeCoupon(fixture);g.get("coupon").add(body);body.position.set(0,.3054,0);g.root.updateMatrixWorld(true);
+          const rows=[];
+          for(const [name,pose,local,index] of [["positioner_LO","lo",[0,.427,0],1],["positioner_LO","lo",[-.0384,.369,.051],1],["positioner_HI","hi",[.0384,.369,.051],0]]){
+              const p=POSES[pose],width=790,height=691,ratio=width/height,cam=new T.OrthographicCamera(-p.width/2,p.width/2,p.width/(2*ratio),-p.width/(2*ratio),.00008,15);cam.position.fromArray(p.position);cam.lookAt(new T.Vector3(...p.target));cam.updateMatrixWorld();
+              const projected=g.get(name).localToWorld(new T.Vector3(...local)).project(cam),pixel=[(projected.x+1)*width/2,(1-projected.y)*height/2],hits=[];
+              const inFrame=pixel.every((x,i)=>x>3&&x<[width,height][i]-3);
+              for(const dx of [-3,0,3])for(const dy of [-3,0,3]){
+                  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(projected.x+2*dx/width,projected.y-2*dy/height),cam);
+                  const hit=firstVisibleHit(ray,g.root);assert.equal(hit?.name,name);assert.equal(hit?.action,"inspect");assert.equal(hit?.index,index);hits.push({offset:[dx,dy],firstHit:hit});
+              }
+              if(local[0]===0){assert.equal(inFrame,false);assert(projected.x>1&&pixel[0]>width)}
+              else{assert(inFrame);assert(Math.abs(projected.x)<1&&Math.abs(projected.y)<1)}
+              rows.push({name,pose,local,index,actualRedCanvasBasis:[width,height],projected:projected.toArray(),pixel,inFrame,hits});
+          }
+          fs.writeFileSync(process.env.BTS_QA_OUT+"/positioner-ready-canonical.json",JSON.stringify(ready));
+          console.log(JSON.stringify({kind:"CPU original red-canvas projection and exact source first-ray proof; not actual browser evidence",rows},null,2));
+          POSITIONER_CPU
       - name: Actual headful browser on byte-pinned raw standalone entry and passive response provenance
         timeout-minutes: 15
         shell: bash
@@ -368,6 +431,24 @@ jobs:
           }.items():
               assert names.pop(name)==count,(name,names)
           assert not names,names
+          # Same exact source-ready six-action journal before/after all
+          # physical LO→HI→LO selections; actual event target and ownership.
+          positioners=j("positioner-selection-audit.json");assert len(positioners)==3
+          step=next(e for e in ev["events"] if e["step"]=="trusted source positioner selects LO without journal mutation")
+          assert step["selections"]==positioners and step["point"]==positioners[-1]["target"]["point"]
+          ready=(root.parent/"positioner-ready-canonical.json").read_bytes()
+          assert [r["index"] for r in positioners]==[1,0,1]
+          for i,row in enumerate(positioners,1):
+              index=row["index"];assert row["name"]=="positioner_"+("LO" if index else "HI") and row["frame"]==("lo" if index else "hi")
+              assert row["local"]==[-.0384 if index else .0384,.369,.051]
+              assert row["selectedBefore"]==str(1-index) and row["selectedAfter"]==str(index) and row["lastInputBefore"]==row["lastInputAfter"]=="smu"
+              assert row["beforeRawFile"]=="positioner-"+str(i)+"-before.json" and row["afterRawFile"]=="positioner-"+str(i)+"-after.json"
+              assert raw(row["beforeRawFile"])==raw(row["afterRawFile"])==ready and row["beforeSHA256"]==row["afterSHA256"]==sha(ready)
+              target=row["target"];x,y=target["point"];r=target["canvas"];ndc=[2*(x-r["left"])/r["width"]-1,1-2*(y-r["top"])/r["height"]]
+              assert target["owns"] and 0<x<target["inner"][0] and 0<y<target["inner"][1] and r["left"]<x<r["left"]+r["width"] and r["top"]<y<r["top"]+r["height"] and all(abs(v)<1 for v in ndc)
+              assert math.dist(ndc,target["ndc"])<1e-9
+              pointer_events=row["pointerEvents"];assert [e["type"] for e in pointer_events]==["pointerdown","pointerup"]
+              assert all(e["trusted"] and e["target"] and e["owned"] and e["pointerType"]=="mouse" and math.dist(e["point"],target["point"])<=math.sqrt(2) for e in pointer_events)
           assert set(ev["decisions"])>={"True","False","keyboard","escape"}
           flags=ev["events"][0];observed=ev["events"][1]
           assert flags["headless"] is False and flags["flags"]==["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
@@ -535,7 +616,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-07-current-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-07-positioner-qa}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -553,8 +634,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-05-07-current-qa-5375a
-          path: ${{ runner.temp }}/bts-05-07-current-qa
+          name: equipment-05-07-positioner-qa-30c11
+          path: ${{ runner.temp }}/bts-05-07-positioner-qa
           if-no-files-found: error
           retention-days: 14
 

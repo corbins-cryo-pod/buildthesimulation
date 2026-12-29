@@ -146,6 +146,30 @@ def model_click(p,name,expected,local,payload=None):
     event=s["journal"][-1];assert event["type"]==expected and event["payload"]==payload,(name,event)
     assert p.evaluate("summitInspection.lastInput()")==name
     step("trusted named source pointer "+name,point=point,event=event)
+def inspect_positioner(p,name,index,frame,number,audit):
+    # Source-local point on a physically visible front face at the existing
+    # tip camera; no through-hit, no hidden geometry, no source action injection.
+    local=[-.0384 if index else .0384,.369,.051]
+    pose(p,frame);p.locator("#instrument").scroll_into_view_if_needed()
+    target=p.evaluate("""([name,local])=>{const c=document.querySelector('#instrument'),point=summitInspection.project(name,local),r=c.getBoundingClientRect(),[x,y]=point;return {point,canvas:{left:r.left,top:r.top,width:r.width,height:r.height},ndc:[2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height],inner:[innerWidth,innerHeight],owns:document.elementFromPoint(x,y)===c}}""",[name,local])
+    row=dict(name=name,index=index,frame=frame,local=local,target=target,selectedBefore=p.locator("#selected-tip").input_value(),lastInputBefore=p.evaluate("summitInspection.lastInput()"))
+    audit.append(row)
+    before=raw(p);before_file="positioner-"+str(number)+"-before.json";(out/before_file).write_bytes(before.encode());row["beforeRawFile"]=before_file;row["beforeSHA256"]=hashraw(before)
+    (out/"positioner-selection-audit.json").write_text(json.dumps(audit,indent=2))
+    x,y=target["point"];r=target["canvas"];assert target["owns"] and 0<x<target["inner"][0] and 0<y<target["inner"][1] and r["left"]<x<r["left"]+r["width"] and r["top"]<y<r["top"]+r["height"] and all(abs(z)<1 for z in target["ndc"]),target
+    assert row["selectedBefore"]==str(1-index)
+    p.evaluate("""()=>{const c=document.querySelector('#instrument');window.qaPositioner={events:[]};for(const type of ['pointerdown','pointerup'])c.addEventListener(type,e=>qaPositioner.events.push({type:e.type,trusted:e.isTrusted,pointerType:e.pointerType,target:e.target===c,owned:document.elementFromPoint(e.clientX,e.clientY)===c,point:[e.clientX,e.clientY]}),{capture:true,once:true})}""")
+    p.mouse.click(x,y)
+    # Gather each observed quantity independently BEFORE any assertion, so a
+    # real hit/selection failure cannot conceal the exact prior/current raw.
+    row["pointerEvents"]=p.evaluate("qaPositioner.events")
+    row["selectedAfter"]=p.locator("#selected-tip").input_value();row["lastInputAfter"]=p.evaluate("summitInspection.lastInput()")
+    after=raw(p);after_file="positioner-"+str(number)+"-after.json";(out/after_file).write_bytes(after.encode());row["afterRawFile"]=after_file;row["afterSHA256"]=hashraw(after)
+    (out/"positioner-selection-audit.json").write_text(json.dumps(audit,indent=2));print("actual source positioner receipt",json.dumps(row),flush=True)
+    pointer_events=row["pointerEvents"];assert [e["type"] for e in pointer_events]==["pointerdown","pointerup"] and all(e["trusted"] and e["target"] and e["owned"] and e["pointerType"]=="mouse" and math.dist(e["point"],target["point"])<=math.sqrt(2) for e in pointer_events),row
+    assert row["selectedAfter"]==str(index),row
+    assert before==after and row["lastInputBefore"]==row["lastInputAfter"],row
+    return row
 def recover(p,physical_return=False):
     s=snap(p)["state"];q=s["mechanical"]
     if s["held"]:action(p,"release")
@@ -265,7 +289,10 @@ try:
         pose(p,"drawer");model_click(p,"drawer","drawer",[0,.112,.402]);assert math.dist(metrics(p)["couponWorld"],[.054,.3054,.0215])<1e-9
         pose(p,"shield");model_click(p,"door","shield",[.348,.003,.021]);assert metrics(p)["doorY"]==0
         pose(p,"smu");model_click(p,"smu","connect",[.062,.133,.155]);assert metrics(p)["leadVisible"];capture(p,"07-ideal-source","#instrument")
-        pose(p,"lo");before=raw(p);point=p.evaluate("summitInspection.project('positioner_LO',[0,.427,0])");p.locator("#instrument").scroll_into_view_if_needed();point=p.evaluate("summitInspection.project('positioner_LO',[0,.427,0])");p.mouse.click(*point);assert p.locator("#selected-tip").input_value()=="1" and raw(p)==before;step("trusted source positioner selects LO without journal mutation",point=point)
+        positioner_audit=[]
+        for number,(name,index,frame) in enumerate([("positioner_LO",1,"lo"),("positioner_HI",0,"hi"),("positioner_LO",1,"lo")],1):
+            inspect_positioner(p,name,index,frame,number,positioner_audit)
+        step("trusted source positioner selects LO without journal mutation",point=positioner_audit[-1]["target"]["point"],selections=positioner_audit)
         pose(p,"hi");model_click(p,"tip_HI","land",[-.002,.004,.0006],0);assert abs(metrics(p)["tipWorld"][0][1]-.3054)<1e-10
         pose(p,"lo");model_click(p,"tip_LO","land",[.002,.004,.0006],1);assert abs(metrics(p)["tipWorld"][1][1]-.3054)<1e-10
         pose(p,"contacts");metric_capture(p,"contacts","08-contact-macro-dark",True)
