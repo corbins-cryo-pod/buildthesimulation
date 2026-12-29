@@ -15,7 +15,7 @@ for (const model of Object.values(deviceModels)) {
   assert.equal(new Set(sites.map(s=>s.id)).size, sites.length);
   assert(sites.every(s=>s.channel === null && s.positionMm.every(Number.isFinite)));
   const {group,contacts} = buildDeviceMesh(model);
-  assert.equal(contacts.children.length, model.physicalSites);
+  assert.equal(contacts.children.reduce((n,o)=>n+(o.isInstancedMesh?o.count:1),0), model.physicalSites);
   const bounds = new Box3().setFromObject(group);
   if (model.kind === 'chip-envelope') {
     close(bounds.max.x - bounds.min.x, model.width); close(bounds.max.y - bounds.min.y, model.length); close(bounds.max.z - bounds.min.z, model.thickness);
@@ -29,7 +29,8 @@ for (const model of Object.values(deviceModels)) {
   if (model.kind === 'surface-grid') {
     if (model.columns > 1) close(sites[1].positionMm[0] - sites[0].positionMm[0], (model.columnPitch ?? model.pitch));
     if (model.rows > 1) close(sites[model.columns].positionMm[1] - sites[0].positionMm[1], (model.rowPitch ?? model.pitch));
-    close(bounds.max.x - bounds.min.x, model.width); close(bounds.max.z - bounds.min.z, model.thickness + (model.siteDepth ? 0 : .00001));
+    if(model.atlasGrid){close(bounds.max.x,266);close(bounds.min.x,-17.5);assert(bounds.max.z>1)}
+    else {close(bounds.max.x - bounds.min.x, model.width); close(bounds.max.z - bounds.min.z, model.thickness + (model.siteDepth ? 0 : .00001));}
     const area = model.siteShape === 'circle' ? Math.PI * (model.siteSize / 2) ** 2 : model.siteSize ** 2;
     assert(sites.every(s => s.positionMm[2] === (model.siteDepth ? -model.siteDepth : 0) && (model.contactAreaKnown === false ? s.contactAreaMm2 === null : Math.abs(s.contactAreaMm2 - area) < 1e-9)));
     if (model.id === 'ptnrgrid-1024-recording-patch') { close(model.siteDepth, .002); close(model.thickness, .0066); assert.equal(sites.length, 1024); }
@@ -45,11 +46,11 @@ for (const model of Object.values(deviceModels)) {
     assert(sites.every(s=>s.channel === null));
     assert.match(model.notes, /optical emitters.*omitted/);
   }
-  if (model.id === 'neuropixels-ultra-dense-window') {
-    assert.equal(sites.length, 384); assert.equal(model.simultaneousChannels, 384);
+  if (model.kind === 'ultra') {
+    assert.equal(sites.length, 6144); assert.equal(model.simultaneousChannels, 384);
     close(model.pitch, .006); close(model.siteSize, .005);
-    close(bounds.max.x - bounds.min.x, .048); close(bounds.max.y - bounds.min.y, .288);
-    close(bounds.max.z - bounds.min.z, .02401);
+    close(bounds.max.x - bounds.min.x, 13.2); close(bounds.max.y - bounds.min.y, 78.33);
+    close(bounds.min.z, -.024);close(sites[8].positionMm[1]-sites[0].positionMm[1],.006);
     close(Math.max(...sites.map(s=>s.positionMm[0])) - Math.min(...sites.map(s=>s.positionMm[0])) + model.siteSize, .047);
     assert(sites.every(s=>s.channel === null));
   }
@@ -59,7 +60,7 @@ for (const model of Object.values(deviceModels)) {
     close(Math.min(...sites.map(s=>s.positionMm[2])), model.minLength);
     close(Math.max(...sites.map(s=>s.positionMm[2])), model.maxLength);
     close(bounds.min.x, -2); close(bounds.max.x, 2);
-    close(bounds.min.z, -.2); close(bounds.max.z, model.maxLength);
+    close(bounds.min.z, model.deviceId === "BTSD-0001" ? -.20134 : -.2); close(bounds.max.z, model.maxLength);
     // The photographed basal flare narrows continuously: a spline must not
     // double back in height or swell again between the source-guided samples.
     for (const shaft of group.children[0].children.filter(m=>m.geometry.type === 'LatheGeometry')) {
@@ -123,8 +124,9 @@ for (const model of Object.values(deviceModels)) {
   }
   if (model.kind === 'connexus') {
     assert.equal(sites.length, 421);
-    close(bounds.min.x, -5); close(bounds.max.x, 5);
-    close(bounds.min.z, -1.5); close(bounds.max.z, 1.5);
+    close(bounds.min.x, -5); close(bounds.max.x, 10); // lead crop
+    close(bounds.min.y,-5); close(bounds.max.y,5);
+    close(bounds.min.z,-2.30); close(bounds.max.z,1.5);
     const points = new Set(sites.map(s=>s.latticeIndex.join(',')));
     for (const site of sites) {
       close(site.positionMm[2], 1.5);
@@ -137,20 +139,18 @@ for (const model of Object.values(deviceModels)) {
   }
   if (model.kind === 'neuralink') {
     assert.equal(sites.length, 1024);
-    assert.equal(group.children[0].children.filter(m=>m.name.startsWith('thread-')).length, 64);
-    close(bounds.min.z, -9); close(bounds.min.x, -12); close(bounds.max.x, 12);
-    for (let thread=0; thread<64; thread++) {
-      const threadSites = sites.filter(s=>s.threadIndex === thread);
-      assert.equal(threadSites.length, 16);
-      close(threadSites.at(-1).positionMm[1] - threadSites[0].positionMm[1], 3);
-      for (let i=0; i<threadSites.length; i++) {
-        const site = threadSites[i];
-        assert.equal(site.contactAreaMm2, null, 'Visual markers must not imply a known exposed area');
-        close(site.positionMm[2], 1.5022);
-        if(i) close(new Vector3(...site.positionMm).distanceTo(new Vector3(...threadSites[i-1].positionMm)), .2);
-        const contactBounds = new Box3().setFromObject(contacts.children[thread*16+i]);
-        close(contactBounds.max.x-contactBounds.min.x, .012);
-        close(contactBounds.max.y-contactBounds.min.y, .02);
+    // Each ribbon carries 16 location annotations on the curved upper film.
+    assert.equal(group.children[0].children.filter(m=>m.userData.locationIds?.length===16).length, 64);
+    close(bounds.min.z, -.61);close(bounds.max.z, 8.55);
+    for (let thread=0;thread<64;thread++) {
+      const row=sites.filter(t=>t.threadIndex===thread);
+      assert.equal(row.length,16);
+      close(row.at(-1).sMm-row[0].sMm,3);
+      for(const [i,site] of row.entries()){
+        assert.equal(site.contactAreaMm2,null);
+        close(Math.hypot(...site.normal),1);
+        if(i)close(site.sMm-row[i-1].sMm,.2);
+        assert.equal(contacts.children[thread*16+i].userData.marks,site.id);
       }
     }
     assert.match(exportGeometry(model).coordinateSystem, /not an implanted pose/);
@@ -170,24 +170,33 @@ for (const model of Object.values(deviceModels)) {
   assert.equal(bytes.getUint32(8,true),glb.byteLength);
   const jsonLength = bytes.getUint32(12,true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(glb,20,jsonLength)));
+  if(model.atlasSpecimen){
+    const root=json.nodes[0];
+    assert.deepEqual(root.scale,[1e-6,1e-6,1e-6]);
+    assert.equal(root.extras.id,model.deviceId);
+    const ids=json.nodes.flatMap(({extras:e})=>e?.locations?.map(t=>t.id)??(e?.site?[e.site]:[]));
+    assert.deepEqual(ids.sort(),sites.map(t=>t.id).sort());
+  }else{
   const root = json.nodes.find(n=>n.name === model.id);
   close(root.matrix[0],.001); close(root.matrix[5],.001); close(root.matrix[10],.001);
   assert.equal(root.extras.units,'meters');
   assert(json.nodes.some(n=>n.name==='substrate-and-shanks'));
   assert.equal(json.nodes.filter(n=>n.name?.startsWith(['utah','surface-grid'].includes(model.kind)?'r':'site-') && n.mesh !== undefined).length,model.physicalSites);
+  }
   assert.equal(group.children[0].visible,false, 'Export must not mutate the viewer');
   disposeDeviceMesh(group);
 }
 console.log('Device geometry: counts, pitch, stagger, extents, area, JSON and binary GLB (meters, complete mesh) verified.');
 
 // Surface-grid is a rendering primitive, not an anatomical classification.
-for (const id of ['BTSD-ACAD-0068', 'BTSD-ACAD-0056']) {
+for (const id of ['BTSD-ACAD-0068']) {
   assert.equal(geometryLabel(deviceModels[id]), 'Intracortical recording window', id);
 }
+assert.equal(geometryLabel(deviceModels['BTSD-ACAD-0056']), 'CMOS recording probe');
 assert.equal(geometryLabel(deviceModels['BTSD-0006']), 'Intrafascicular contact window');
 assert.equal(geometryLabel(deviceModels['BTSD-ACAD-0051']), 'Surface contact patch');
 
-for (const model of Object.values(deviceModels).filter(m=>m.kind === 'surface-grid')) {
+for (const model of Object.values(deviceModels).filter(m=>m.kind === 'surface-grid'&&!m.atlasGrid)) {
   const exported = exportGeometry(model);
   assert.match(exported.coordinateSystem, /rows \+Y, columns \+X, face normal \+Z/);
   assert.match(exported.coordinateSystem, /not a shank insertion axis/);

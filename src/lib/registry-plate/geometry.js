@@ -42,7 +42,7 @@ export async function loadPlateGeometry(record){
    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
    source=(await new GLTFLoader().loadAsync(record.glb)).scene;source.scale.setScalar(1000);
  }else if(record.extra)source=makeExtra(record);
- else source=buildDeviceMesh(getDeviceModel(record.modelId)).group;
+ else source=buildDeviceMesh(getDeviceModel(record.modelId),true).group;
  source.updateMatrixWorld(true);
  const sceneRoot=new T.Group(), parts=[];const byKey=new Map();
  for(const [id,title,detail] of record.parts){const group=new T.Group();group.name=id;sceneRoot.add(group);const part={id,title,detail,group,items:[],bounds:new T.Box3(),samples:[]};parts.push(part);byKey.set(id,part);}
@@ -73,8 +73,19 @@ export async function loadPlateGeometry(record){
     }
     for(const group of buckets.values()){
       if(group.length>=4){
-       const inst=new T.InstancedMesh(group[0].geometry,group[0].material,group.length);group.forEach((mesh,i)=>inst.setMatrixAt(i,mesh.matrixWorld));inst.computeBoundingSphere();inst.computeBoundingBox();inst.frustumCulled=true;part.group.add(inst);resources.instances.push(inst);
-      }else for(const mesh of group){const copy=new T.Mesh(mesh.geometry,mesh.material);copy.matrixAutoUpdate=false;copy.matrix.copy(mesh.matrixWorld);part.group.add(copy);}
+       const inst=new T.InstancedMesh(group[0].geometry,group[0].material,group.length);group.forEach((mesh,i)=>inst.setMatrixAt(i,mesh.matrixWorld));
+       if(record.id==='BTSD-0001')inst.userData.instanceSites=group.map(m=>m.userData.siteId??null);
+       if(record.kind==='connexus')inst.userData.physical=group.map(o=>o.userData);
+       if(record.kind==='neuralink')inst.userData.marks=group.map(m=>m.userData.marks);
+       if(record.kind==='stentrode')inst.userData.instanceMap=group.map(m=>m.userData);
+       if(record.id==='BTSD-ACAD-0051'&&group[0].userData.registryPart){
+         inst.name=group[0].userData.part;
+         inst.userData={part:inst.name,registryPart:part.id,instances:group.map(m=>m.userData)};
+       }
+       inst.computeBoundingSphere();inst.computeBoundingBox();inst.frustumCulled=true;part.group.add(inst);resources.instances.push(inst);
+      }else for(const mesh of group){const copy=new T.Mesh(mesh.geometry,mesh.material);copy.matrixAutoUpdate=false;copy.matrix.copy(mesh.matrixWorld);
+        if(mesh.userData.registryPart||record.kind==="stentrode"||record.id==="BTSD-0001"){copy.name=mesh.name;copy.userData=mesh.userData;}
+        part.group.add(copy);}
     }
     part.count=refs.length;part.items=[]; // never retain an additional render scene
  }

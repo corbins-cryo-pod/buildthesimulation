@@ -25,7 +25,7 @@ test('independently check configuration counts, length, diameter and terminal sp
  await check('BTSD-STUP-0004',p=>assert.equal(matCount(p.pixels),378));
  await check('BTSD-FDA-0016',p=>{assert.equal(matCount(p.contacts),60);near(p.contacts.bounds.max.x-p.contacts.bounds.min.x,9*.525+.20);});
  await check('BTSD-FDA-0019',p=>{assert.equal(matCount(p.single),5);assert.equal(matCount(p.pairs),14);});
- await check('BTSD-ACAD-0056',p=>{assert.equal(p.contacts.group.children[0].geometry.index.count/6,6144);near(p.shank.bounds.max.z-p.shank.bounds.min.z,10);assert.ok(p.contacts.samples[0].bounds.getSize(new T.Vector3()).length()<.009);});
+ await check('BTSD-ACAD-0056',p=>{assert.equal(matCount(p.contacts),6144);assert.ok(p.contacts.group.children[0].geometry.index.count>100);near(p.shank.bounds.max.z-p.shank.bounds.min.z,10);assert.ok(p.contacts.samples[0].bounds.getSize(new T.Vector3()).length()<.009);});
  await check('BTSD-ACAD-0050',p=>{assert.equal(p.contacts.group.children[0].geometry.index.count/6,65536);assert.ok(p.contacts.samples.every(s=>s.bounds.getSize(new T.Vector3()).length()<.021));});
 });
 test('symbolic indexes do not imply a verified device-specific mesh, metric scale or wiring',async()=>{

@@ -58,7 +58,7 @@ Reconfigurable thin-film cortical recording grids from Tchoe and colleagues. The
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area | 30 µm contacts; area not stated [1] |
+| Exposed site area | 30 µm contacts. A circular opening projects to 706.9 µm². Wetted and electrochemical areas remain unknown [1] |
 | Electrode material | Platinum nanorods on gold traces [1] |
 | Impedance (with measurement frequency) | At 1 kHz: 11 ± 2 kΩ (1,024-channel grid) and 8 ± 4 kΩ (2,048-channel grid) [1, 2] |
 | Noise floor or SNR |  |
@@ -125,7 +125,7 @@ Reconfigurable thin-film cortical recording grids from Tchoe and colleagues. The
 | Field | Value and source scope |
 | --- | --- |
 | Strengths | Thousands of channels on a thin flexible film with recessed contacts and perfusion holes [1] |
-| Limitations | Wired connection; no complete model, perforation pattern, full outline or site map reconstructed [1] |
+| Limitations | Wired connection. The exact perforation artwork, outline and pin map are unknown [1] |
 | Scaling constraints | Connectorization of thousands of channels uses sockets and extender boards [1, 2] |
 
 ## Published structures
@@ -161,7 +161,9 @@ The announcement describes a 1,024-sensor grid around 6 µm thick; its photograp
 
 ## Model limits
 
-No complete model is added in this entry. Contact pitch and coverage alone do not recover perforation patterns, the exact full film outline, connection geometry or every configuration's site map. Recording patches can be modeled separately only with those omissions made explicit.
+The model follows Figure 1C. The 32 centers span 31 mm along each axis. The 500 µm through holes drain fluid and the separate 30 µm wells expose platinum. The flat pose, hole placement, route fan and connector lands are reconstructions. The lead numbering stops at the flex edge.
+
+The paper gives 3.5 µm for the lower film in Results and 3.7 µm in supplementary §1.1. The model uses 3.5 µm plus 3.1 µm of parylene. Over two 10 nm Cr and 250 nm Au passes the nominal section reaches 7.12 µm. Select **Section & bench** in the microscope to compare a recessed bed with a flush opening at the same area.
 
 ## References
 

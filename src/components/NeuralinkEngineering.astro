@@ -1,5 +1,4 @@
 ---
-import NeuralinkAssembly from './NeuralinkAssembly.astro';
 import NeuralinkThreads from './NeuralinkThreads.astro';
 import NeuralinkSignal from './NeuralinkSignal.astro';
 import NeuralinkFilms from './NeuralinkFilms.astro';
@@ -25,11 +24,11 @@ const patents = [
     <div class="folio">Plate I &nbsp; / &nbsp; N1 in section</div>
     <h2>Inside the cranial implant</h2>
     <p class="lead">Flexible threads carry signals from the cortex to a sealed housing in the skull. A coil receives power through the scalp. A radio sends the recordings to a computer.</p>
-    <NeuralinkAssembly />
+    <slot />
     <h3>Battery and coil placement</h3>
     <div class="comparison">
       <div><strong><a href={prime+'n1-implant-exploded.webp'}>April 2024 · PRIME drawing ↗</a></strong>
-        <p>The drawing groups the coil with the ferrite, then the battery with power circuitry and antenna. A separate board processes signals. The thin film enters near the bottom cover. The six groups in the viewer follow this drawing.</p></div>
+        <p>The drawing groups the coil with the ferrite, then the battery with power circuitry and antenna. A separate board processes signals. The thin film enters near the bottom cover.</p></div>
       <div><strong><a href={fall+'760s'}>Fall 2025 · assembly slide ↗</a></strong>
         <p>The presenter separates the flex circuit, cell, chassis, inductive coil, ferrite, custom chips, populated circuit board and thin film. The drawing places the cell above the coil. Look at <a href={fall+'770s'}>12:50</a> for a unit held between two fingers.</p></div>
     </div>

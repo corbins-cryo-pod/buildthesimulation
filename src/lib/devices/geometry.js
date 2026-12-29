@@ -1,7 +1,13 @@
+import {buildUtah} from './utah-atlas.js';
+import {buildConnexus} from './connexus.js';
+import {buildN1} from './n1-mesh.js';
+import {buildGrid} from './ptnr-adapter.js';
+import { installStentrode } from './stentrode.js';
 import { implantedKinds } from './implant-contacts.js';
+import { makeUltra } from '../registry-plate/ultra.js';
 import { buildImplantPrimitive } from './implant-primitives.js';
 import * as THREE from 'three';
-import { getContactGeometry, getNeuralinkThread } from './catalog.js';
+import { getContactGeometry } from './catalog.js';
 import { createDeviceMaterial, createDeviceMaterials } from './materials.js';
 
 // Closed rectangular ribbon along sampled centers, with an explicit surface normal.
@@ -35,21 +41,27 @@ function ribbonGeometry(points, widthAt, thickness, normalAt) {
   return geometry;
 }
 
-function cylinder(radius, height, material, z) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 96), material);
-  mesh.rotation.x = Math.PI / 2; mesh.position.z = z;
-  return mesh;
-}
-
 // Renderer and exporters consume this same mm-scale mesh.
-export function buildDeviceMesh(model) {
+export function buildDeviceMesh(model,individual=false) {
   const group = new THREE.Group();
   group.name = model.id;
-  group.userData = { units: 'mm', revision: model.revision, visualRevision: model.visualRevision ?? model.revision, deviceId: model.deviceId, physicalSites: model.physicalSites, modeledScope: model.modeledScope ?? null, fidelity: model.fidelity ?? null, appearance: model.appearance ?? null, sourceDimensionUnits: 'mm', notes: model.notes, sources: model.sources.map(source => source.url) };
+  group.userData = { atlasSpecimen:model.atlasSpecimen, units: 'mm', revision: model.revision, visualRevision: model.visualRevision ?? model.revision, deviceId: model.deviceId, physicalSites: model.physicalSites, modeledScope: model.modeledScope ?? null, fidelity: model.fidelity ?? null, appearance: model.appearance ?? null, sourceDimensionUnits: 'mm', notes: model.notes, sources: model.sources.map(source => source.url) };
   const { substrate: silicon, contact: metal } = createDeviceMaterials(model);
   const bodies = new THREE.Group(); bodies.name = 'substrate-and-shanks';
   const contacts = new THREE.Group(); contacts.name = 'contact-surfaces';
   group.add(bodies, contacts);
+  if(model.kind==='ultra'){
+    silicon.dispose();metal.dispose();
+    const probe=makeUltra(THREE);
+    // Keep the atlas axes here. Only the plate rotates the shank for display.
+    for(const mesh of [...probe.children]){
+      mesh.position.multiplyScalar(.001);
+      mesh.scale.setScalar(.001);
+      (mesh.userData.registryPart==='contacts'?contacts:bodies).add(mesh);
+    }
+    return {group,bodies,contacts};
+  }
+  if(model.atlasGrid){silicon.dispose();metal.dispose();return buildGrid(group,bodies,contacts,individual)}
   const sites = getContactGeometry(model);
   if (implantedKinds.has(model.kind)) {
     buildImplantPrimitive(model, sites, bodies, contacts);
@@ -108,6 +120,9 @@ export function buildDeviceMesh(model) {
     for (const site of sites) {
       const pad = new THREE.Mesh(padGeometry, surfaceMetal); pad.position.fromArray(site.positionMm); pad.position.z += 0.00001; pad.userData = {visualizationOffsetMm: 0.00001, note: 'Display separation only; nominal coordinates remain in geometry JSON'}; pad.name = site.id; contacts.add(pad);
     }
+  } else if (model.deviceId === 'BTSD-0001') {
+    buildUtah(bodies,contacts);
+    silicon.dispose();metal.dispose();
   } else if (model.kind === 'utah') {
     const base = new THREE.Mesh(new THREE.BoxGeometry(model.baseWidth, model.baseWidth, model.baseThickness), silicon);
     base.position.z = -model.baseThickness / 2;
@@ -150,115 +165,15 @@ export function buildDeviceMesh(model) {
       pad.name = site.id; contacts.add(pad);
     }
   } else if (model.kind === 'connexus') {
-    const ceramic = createDeviceMaterial('neutral-polymer', { color: 0x30383d, metalness: 0.08, roughness: 0.73, opacity: 1, transparent: false, depthWrite: true });
-    ceramic.name = 'dark-face-visual-finish';
-    const housing = silicon;
-    const wire = createDeviceMaterial('platinum-iridium', { roughness: 0.44 });
-    bodies.add(cylinder(model.diameter / 2, model.bodyThickness - 0.01, housing, -(model.bodyThickness + 0.01) / 2));
-    bodies.add(cylinder(model.ceramicDiameter / 2, 0.08, ceramic, -0.045));
-    const rim = new THREE.Mesh(new THREE.RingGeometry(model.ceramicDiameter / 2, model.diameter / 2, 96), createDeviceMaterial('gold', { roughness: 0.48 }));
-    rim.name = 'photo-informed-sealing-rim'; rim.position.z = -0.004; bodies.add(rim);
-    // Tip length/shape are schematic; the point coordinates identify the apex.
-    const shaftGeometry = new THREE.CylinderGeometry(model.shaftDiameter / 2, model.shaftDiameter / 2, model.length - model.tipLength, 24);
-    const tipGeometry = new THREE.ConeGeometry(model.shaftDiameter / 2, model.tipLength, 24);
-    for (const site of sites) {
-      const [x, y, length] = site.positionMm;
-      const shaft = new THREE.Mesh(shaftGeometry, wire);
-      shaft.rotation.x = Math.PI / 2; shaft.position.set(x, y, (length - model.tipLength) / 2); bodies.add(shaft);
-      const tip = new THREE.Mesh(tipGeometry, metal);
-      // Cone local +Y must point along insertion +Z.
-      tip.rotation.x = Math.PI / 2; tip.position.set(x, y, length - model.tipLength / 2);
-      tip.name = site.id; contacts.add(tip);
-    }
+    silicon.dispose(); metal.dispose();
+    buildConnexus(bodies,contacts);
   } else if (model.kind === 'neuralink') {
-    const housing = createDeviceMaterial('neutral-polymer', { color: 0xd5d8d8, opacity: 1, transparent: false, depthWrite: true, roughness: 0.42 });
-    const polymer = createDeviceMaterial('neutral-polymer', { opacity: 0.82, roughness: 0.4 });
-    // Rounded disc body (lathe profile, axis +Z) so the rim catches light like the real enclosure.
-    const R = model.diameter / 2, T = model.bodyThickness, f = 1.1;
-    const profile = [new THREE.Vector2(0, -T)];
-    for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 16; profile.push(new THREE.Vector2(R - f + f * Math.cos(a), -T + f + f * Math.sin(a))); }
-    for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 16; profile.push(new THREE.Vector2(R - f + f * Math.cos(a), -f + f * Math.sin(a))); }
-    profile.push(new THREE.Vector2(0, 0));
-    const bodyGeometry = new THREE.LatheGeometry(profile, 128); bodyGeometry.normalizeNormals();
-    // Lathe poles contain coincident vertices; omit their zero-area triangles.
-    const positions=bodyGeometry.attributes.position, originalIndex=bodyGeometry.index, cleanIndex=[];
-    const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
-    for(let i=0;i<originalIndex.count;i+=3) {
-      const ids=[originalIndex.getX(i),originalIndex.getX(i+1),originalIndex.getX(i+2)];
-      a.fromBufferAttribute(positions,ids[0]);b.fromBufferAttribute(positions,ids[1]);c.fromBufferAttribute(positions,ids[2]);
-      if(b.sub(a).cross(c.sub(a)).lengthSq()>1e-20)cleanIndex.push(...ids);
-    }
-    bodyGeometry.setIndex(cleanIndex);
-    const body = new THREE.Mesh(bodyGeometry, housing);
-    body.rotation.x = Math.PI / 2; bodies.add(body);
-    // Strain-relief tab where the thread cable leaves the enclosure (illustrative).
-    const tab = new THREE.Mesh(new THREE.BoxGeometry((model.threadCount - 1) * model.entryPitch + model.threadMaxWidth, 1.6, 0.5), polymer); tab.position.set(0, model.threadStartY - 0.4, -0.25); bodies.add(tab);
-    for (let thread = 0; thread < model.threadCount; thread++) {
-      const { entryX, exitX } = getNeuralinkThread(model, thread);
-      const curve = new THREE.CubicBezierCurve3(
-        new THREE.Vector3(entryX, model.threadStartY, 0), new THREE.Vector3(entryX, 12, 0),
-        new THREE.Vector3(exitX, 15, model.threadEndZ), new THREE.Vector3(exitX, model.contactStartY, model.threadEndZ));
-      const points = curve.getPoints(40);
-      // Straight terminal section makes the published along-thread site pitch explicit.
-      for (let j = 1; j <= 12; j++) points.push(new THREE.Vector3(exitX, model.contactStartY + (model.threadEndY - model.contactStartY) * j / 12, model.threadEndZ));
-      const ribbon = new THREE.Mesh(ribbonGeometry(points, t => model.threadMaxWidth + (model.threadMinWidth - model.threadMaxWidth) * t, model.threadThickness, () => new THREE.Vector3(0, 0, 1)), polymer);
-      ribbon.name = `thread-${thread}`; bodies.add(ribbon);
-    }
-    const padGeometry = new THREE.PlaneGeometry(model.visualContactWidth, model.visualContactLength);
-    metal.side = THREE.DoubleSide;
-    metal.polygonOffset = true; metal.polygonOffsetFactor = -1; metal.polygonOffsetUnits = -1;
-    for (const site of sites) {
-      const pad = new THREE.Mesh(padGeometry, metal); pad.name = site.id;
-      pad.position.fromArray(site.positionMm);
-      // 10 nm display lift avoids coplanar triangle occlusion in SVG's painter
-      // ordering. JSON retains the nominal surface; markers are illustrative.
-      pad.position.z += 0.00001; pad.userData = { visualizationOffsetMm: 0.00001 };
-      contacts.add(pad);
-    }
-    silicon.dispose();
+    silicon.dispose();metal.dispose();
+    buildN1(bodies,contacts);
+    contacts.children.sort((a,b)=>Number(a.name.slice(5))-Number(b.name.slice(5)));
   } else if (model.kind === 'stentrode') {
-    // Curved, flat struts follow the manufacturer's visual reference. Dimensions
-    // and topology remain explicit assumptions, not reverse-engineered CAD.
-    // Contrast comes from material response, never inflated strut/contact dimensions.
-    const scaffold = silicon;
-    const radius = model.diameter / 2;
-    for (let row = 0; row < model.latticeRows; row++) {
-      for (let col = 0; col < model.latticeColumns; col++) {
-        const theta = (col * 2 + row % 2) * Math.PI / model.latticeColumns;
-        for (const sign of [-1, 1]) {
-          const points = [];
-          for (let step = 0; step <= 16; step++) {
-            const t = step / 16;
-            const eased = t - 0.75 * Math.sin(2 * Math.PI * t) / (2 * Math.PI);
-            const angle = theta + sign * eased * Math.PI / model.latticeColumns;
-            const z = (row + t) * model.length / model.latticeRows;
-            const r = THREE.MathUtils.lerp(model.leadDiameter / 2, radius, Math.min(z / model.neckLength, 1));
-            points.push(new THREE.Vector3(r * Math.cos(angle), r * Math.sin(angle), z));
-          }
-          const strut = new THREE.Mesh(ribbonGeometry(points, () => model.strutWidth, model.strutThickness, p => new THREE.Vector3(p.x, p.y, 0)), scaffold);
-          strut.name = 'scaffold-strut'; bodies.add(strut);
-        }
-      }
-    }
-    const diskGeometry = new THREE.CylinderGeometry(model.electrodeDiameter / 2, model.electrodeDiameter / 2, model.contactThickness, 24);
-    const mountMaterial = createDeviceMaterial('nitinol', { roughness: 0.5 });
-    const mountGeometry = new THREE.CylinderGeometry(model.contactMountDiameter / 2, model.contactMountDiameter / 2, 0.06, 32);
-    for (const site of sites) {
-      const normal = new THREE.Vector3(...site.normal);
-      const disk = new THREE.Mesh(diskGeometry, metal);
-      disk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-      disk.position.fromArray(site.positionMm).addScaledVector(normal, -model.contactThickness / 2);
-      disk.name = site.id; contacts.add(disk);
-      const collar = new THREE.Mesh(mountGeometry, mountMaterial);
-      collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-      collar.position.fromArray(site.positionMm).addScaledVector(normal, -model.contactThickness);
-      collar.userData = { fidelity: 'Photo-informed mount support; 0.06 mm thickness is illustrative' };
-      collar.name = 'contact-mount'; bodies.add(collar);
-    }
-    const leadPath = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -4), new THREE.Vector3(1.5, 0, -5), new THREE.Vector3(1.5, 0, -model.leadLength));
-    const leadMaterial = createDeviceMaterial('silicone');
-    const lead = new THREE.Mesh(new THREE.TubeGeometry(leadPath, 40, model.leadDiameter / 2, 12, false), leadMaterial);
-    lead.name = 'schematic-lead-stub'; lead.userData = { fidelity: 'illustrative envelope; no conductor routing or full implant cable length' }; bodies.add(lead);
+    silicon.dispose(); metal.dispose();
+    installStentrode(bodies,contacts);
   }
   return { group, bodies, contacts };
 }
@@ -266,6 +181,7 @@ export function buildDeviceMesh(model) {
 export function disposeDeviceMesh(group) {
   const geometries = new Set(), materials = new Set();
   group.traverse((object) => {
+    if(object.isInstancedMesh)object.dispose();
     if (object.geometry) geometries.add(object.geometry);
     if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => materials.add(m));
   });

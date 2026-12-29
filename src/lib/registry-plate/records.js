@@ -84,7 +84,23 @@ export function getPlateRecord(id) {
     assumptions:np1?'Routing, component position, local outlines and cable bend are reconstructions. Geometric site indices are not the acquisition map.':(m.fidelity?.reconstructed||[]).join('; '),
     omitted:(m.fidelity?.omitted||[]).join('; '),sources:np2?[primary('imec · Neuropixels 2.0 NP2013 configuration','https://www.neuropixels.org/probe2-0'),...m.sources]:np1?[...m.sources,primary('Engineering package · reference dimensions, assumptions and primary sources','/models/neuropixels-engineering/specification.json')]:m.sources,
     license:m.licensedModel||null,glb:np1?'/models/neuropixels-engineering/models/neuropixels-reference-assembly.glb':m.licensedGlb,
-    parts:partsFor(np1?'npx-assembly':m.kind,!!m.licensedGlb)
+    parts:id==='BTSD-0001'?[
+      ['base','Silicon islands','One square of silicon per needle.'],
+      ['glass','Glass grid','Insulating kerfs separate the conducting islands.'],
+      ['pads','Backside pads','Pt / TiW / Pt pads are dry and unwired.'],
+      ['shanks','Silicon cores','The etched flare meets the substrate beneath the insulation.'],
+      ['sheath','Parylene C','The sleeve stops 50 µm short of the apex.'],
+      ['contacts','Platinum tips','Only the outward platinum faces enter the wetted area.']
+    ]:m.atlasGrid?[
+      ['body','Parylene C','Section through the flexible carrier and lip.'],
+      ['contacts','PtNR beds','Only the 1,024 circular top faces sense voltage.'],
+      ['perfusion','Perfusion holes','500 µm through openings. Placement is reconstructed.'],
+      ['routes','Buried metal','Two Cr/Au passes. Routes terminate at the bond region.'],
+      ['marks','Registration','Corner and midpoint marks from Fig. S5.'],
+      ['flex','Flexible tail','Assumed flat pose with a tapered transition.'],
+      ['pcb','Extender','Rounded board envelope. Internal copper is unknown.'],
+      ['lands','Bond and socket lands','Illustrative silver epoxy joints and output land field.']
+    ]:partsFor(np1?'npx-assembly':m.kind,!!m.licensedGlb)
   };
 }
 function partsFor(k,licensed) {
@@ -92,8 +108,8 @@ function partsFor(k,licensed) {
   return ({
    'npx-assembly':[['shank','Silicon shank','Surface-coated silicon carries the recording sites into tissue.'],['contacts','Recording sites','960 TiN site faces; 384 simultaneous readout channels.'],['base','Probe base and cap','Proximal package carries the electronics.'],['flex','Polyimide flex','Flex cable connects the rigid base to the external connector.'],['routes','Trace artwork','Illustrative routing, not a conductor netlist.'],['terminal','Terminal contacts','Flex termination mates with the external connector.'],['electronics','Package components','Reconstructed electronic packages; not a verified board layout.']],
    utah:[['base','Silicon base','Shared substrate establishes the shank grid.'],['shanks','Tapered shanks','Shafts position the tips at depth. Taper profiles are reconstructions.'],['contacts','Electrode tips','Exposed tip surfaces, not a known per-site acquisition mapping.']],
-   neuralink:[['housing','Enclosure','Rigid implant package, shown in an unfurled display pose.'],['tab','Thread transition','Illustrative strain-relief transition.'],['threads','Flexible threads','Threads mechanically separate the contact rows from the enclosure.'],['contacts','Electrode sites','Site locations in the display pose; pad outline is illustrative.']],
-   connexus:[['housing','Module body','Enclosure behind the electrode face.'],['face','Face and rim','Tissue-facing support and photo-informed rim.'],['wires','Microwire shafts','Penetrating wires; circular lattice is a reconstruction.'],['contacts','Microwire tips','The apex shows the contact position, not a measured exposed area.']],
+   neuralink:[['housing','Enclosure','Rigid implant package, shown in an unfurled display pose.'],['tab','Thread transition','Illustrative strain-relief transition.'],['threads','Flexible threads','Threads mechanically separate the contact rows from the enclosure.'],['contacts','Position marks','Paired ticks locate each site. The exposed shape and area are unknown.']],
+   connexus:[['lead','Integrated lead','External relief and a cropped lead in an illustrative pose.'],['housing','Module body','Enclosure behind the electrode face.'],['face','Face and rim','Tissue-facing support and photo-informed rim.'],['wires','Microwire shafts','Penetrating wires; circular lattice is a reconstruction.'],['contacts','Microwire tips','The apex shows the contact position, not a measured exposed area.']],
    stentrode:[['scaffold','Stent scaffold','Expanding framework supports the electrode array inside the vessel.'],['collars','Contact mounts','Photo-informed supports between electrodes and struts.'],['lead','Lead stub','Illustrates the lead connection, not the whole cable.'],['contacts','Outward electrodes','Contact faces point outwards from the scaffold toward the vessel wall.']],
    'carbon-row':[['cores','Carbon fibers','Core surfaces of the parallel fiber row.'],['sleeves','Insulating sleeves','Coating surrounds each core and leaves a cut face.'],['contacts','Cut faces','Exposed ends at the distal recording surface.']],
    'chip-envelope':[['body','Package envelope','External envelope only; no internal die, electrode locations or antenna are inferred.']],

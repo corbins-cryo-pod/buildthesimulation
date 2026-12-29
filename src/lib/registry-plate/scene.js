@@ -1,3 +1,5 @@
+import {cmSites} from '../crystal-palace/imaging/atlas/specimens/connexus.mjs';
+import {clipGrid,gridMatrix,gridIndex} from '../devices/ptnr-adapter.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadPlateGeometry} from './geometry.js';
@@ -12,14 +14,15 @@ const mid=b=>b.getCenter(V());
 export async function createScene(el,record,status){
  const q=s=>el.querySelector(s),qa=s=>[...el.querySelectorAll(s)];
  const stage=q('[data-stage]'),host=q('[data-canvas]'),pinHost=q('[data-pins]'),lines=q('[data-lines]');
- let renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power',preserveDrawingBuffer:false});
+ let renderer=new T.WebGLRenderer({antialias:record.id!=='BTSD-ACAD-0051',alpha:true,powerPreference:'low-power',preserveDrawingBuffer:false});
  const freeRenderer=()=>{renderer.dispose();renderer.domElement.remove();};
  let geo;
  try{geo=await loadPlateGeometry(record);}catch(e){freeRenderer();throw e;}
  const root=geo.root,parts=geo.parts, allBox=new T.Box3().setFromObject(root), size=allBox.getSize(V()),extent=size.length();
  if(!Number.isFinite(extent)||!extent){geo.dispose();freeRenderer();throw Error('The model is empty');}
+ const ptGrid=record.id==='BTSD-ACAD-0051';
  const reg=new Map(parts.map(p=>[p.id,p]));
- renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setClearColor(0x292824,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ renderer.setPixelRatio(Math.min(2,ptGrid ? Math.max(1.5,window.devicePixelRatio||1) : window.devicePixelRatio||1));renderer.setClearColor(0x292824,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=ptGrid ? .76 : 1.15;
  const canvas=renderer.domElement;host.append(canvas);canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',record.name+'. Drag to rotate, pinch to zoom or use the labeled camera controls.');
  const scene=new T.Scene();scene.add(root);
  const lights=new T.HemisphereLight(0xf4e6d3,0x928774,2.05);scene.add(lights);
@@ -28,7 +31,7 @@ export async function createScene(el,record,status){
  const envScene=new T.Scene();envScene.background=new T.Color(0x625b4e);const envMats=[],envGeoms=[];
  for(const [x,y,z,rx,ry] of [[1.5,2,2.4,0,.5],[-2.1,.5,1.5,0,.6],[0,2,-2,0,0]]){
   const gg=new T.PlaneGeometry(2.3,1.6),mm=new T.MeshBasicMaterial({color:0xf0dfc8,side:T.DoubleSide});const p=new T.Mesh(gg,mm);p.position.set(x,y,z);p.lookAt(0,0,0);envScene.add(p);envMats.push(mm);envGeoms.push(gg);}
- let envTarget;try{const pm=new T.PMREMGenerator(renderer);try{envTarget=pm.fromScene(envScene,.06);scene.environment=envTarget.texture;scene.environmentIntensity=.7;}finally{pm.dispose();}}catch{}finally{envMats.forEach(x=>x.dispose());envGeoms.forEach(x=>x.dispose());}
+ let envTarget;try{const pm=new T.PMREMGenerator(renderer);try{envTarget=pm.fromScene(envScene,ptGrid ? .035 : .06);scene.environment=envTarget.texture;scene.environmentIntensity=ptGrid ? .45 : .7;}finally{pm.dispose();}}catch{}finally{envMats.forEach(x=>x.dispose());envGeoms.forEach(x=>x.dispose());}
  const context=makeContext(record,allBox,parts);if(context){context.object.visible=false;scene.add(context.object);q('[data-act=context]').hidden=false;}
  const camera=new T.PerspectiveCamera(34,1,1e-6,1000);
  const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.zoomSpeed=.78;orbit.rotateSpeed=.8;orbit.minDistance=Math.max(extent*1e-7,1e-8);orbit.maxDistance=extent*25;
@@ -80,7 +83,8 @@ export async function createScene(el,record,status){
  }
  function render(){
   raf=0;if(ended)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  const distance=camera.position.distanceTo(orbit.target);camera.near=Math.max(distance*.0007,extent*1e-10);camera.far=distance+extent*8;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  const distance=camera.position.distanceTo(orbit.target);camera.near=Math.max(distance*(ptGrid ? .15 : .0007),extent*1e-10);camera.far=distance+extent*8;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  if(ptGrid)clipGrid(root,camera,distance);
   renderer.render(scene,camera);drawLabels(w,h);const scale=modelScaleBar(distance,h,Math.min(80,w*.2)),wrap=q('[data-scale]');wrap.hidden=record.kind==='arc'||record.unscaled===true;wrap.querySelector('span').style.width=scale.pixels+'px';wrap.querySelector('small').textContent=fmt(scale.mm)+' · focal plane';
  }
  const request=()=>{if(!ended&&!raf)raf=requestAnimationFrame(render);};
@@ -112,13 +116,53 @@ export async function createScene(el,record,status){
  function select(key){const p=reg.get(key);if(!p)return;selected=p;reflect();
   // Keep a user's manually chosen view when just selecting a label. Refit only if isolated.
   if(isolated)orient('selected',displaced(p),true);else request();}
+ const isUltra=record.id==='BTSD-ACAD-0056';
+ const microscope=()=>{
+   const api=el.ownerDocument.querySelector('iframe[data-atlas]')?.contentWindow?.instrument;
+   return api?.state().id===record.id?api:null;
+ };
+ function ultraField(site){
+   isolated=false;exploded=false;labelled=false;applyExplode();reflect();
+   const box=new T.Box3();
+   if(site==null)box.setFromCenterAndSize(new T.Vector3(0,0,.151),new T.Vector3(.077,.024,.302));
+   else{
+    const mesh=reg.get('contacts').group.children.find(o=>site>=o.geometry.userData.firstSite&&site<o.geometry.userData.firstSite+o.count);
+    const matrix=new T.Matrix4();mesh.getMatrixAt(site-mesh.geometry.userData.firstSite,matrix);
+    box.setFromCenterAndSize(new T.Vector3().setFromMatrixPosition(matrix),new T.Vector3(.014,.001,.014));
+    status('U'+String(site).padStart(4,'0')+' centered. Pick a contact to update the microscope selection.');
+   }
+   orient('detail',box);
+ }
  function act(mode){
+  if(isUltra&&mode==='ultra-tip'){ultraField(null);return;}
+  if(isUltra&&mode==='ultra-site'){const api=microscope();if(api)ultraField(api.state().chosen);else status('Choose Neuropixels Ultra in the microscope first.');return;}
   if(mode==='expand'){const on=el.classList.toggle('reg-expanded');const b=q('[data-act=expand]');b.textContent=on?'Exit expanded view':'Expand view';b.setAttribute('aria-pressed',String(on));if(on)el.scrollTop=0;requestAnimationFrame(resize);return;}
-  if(['home','front','side'].includes(mode)){if(mode==='home'){isolated=false;exploded=false;selected=null;applyExplode();reflect();status(context?.object.visible?'Assembled view restored. '+context.note:'Whole model shown in its assembled reference pose.');}orient(mode,isolated&&selected?displaced(selected):assembled());return;}
+  if(['home','front','side'].includes(mode)){if(mode==='home'){if(isUltra)labelled=true;isolated=false;exploded=false;selected=null;applyExplode();reflect();status(context?.object.visible?'Assembled view restored. '+context.note:'Whole model shown in its assembled reference pose.');}orient(mode,isolated&&selected?displaced(selected):assembled());return;}
   if(mode==='in'||mode==='out'){const v=camera.position.clone().sub(orbit.target),d=T.MathUtils.clamp(v.length()*(mode==='in'?.7:1/.7),orbit.minDistance,orbit.maxDistance);camera.position.copy(orbit.target).add(v.normalize().multiplyScalar(d));orbit.update();request();return;}
   if(mode==='explode'&&parts.length>1){exploded=!exploded;isolated=false;applyExplode();if(context)q('[data-act=context]').setAttribute('aria-pressed','false');reflect();orient('exploded',assembled(),true);status(exploded?'*Components have been separated for inspection; gaps are not assembly distances or an indication of disassembly order.*':'Assembled reference pose restored.');return;}
   if(mode==='labels'){labelled=!labelled;reflect();return;}if(mode==='clear'){selected=null;isolated=false;exploded=false;applyExplode();reflect();orient('home');return;}
   if(mode==='focus'&&selected){
+    if(record.kind==='connexus'&&['contacts','wires'].includes(selected.id)){
+      const t=cmSites()[microscope()?.state().chosen??0];
+      isolated=false;exploded=false;applyExplode();reflect();
+      const pos=V().fromArray(selected.id==='contacts'?t.center:t.rootUm).multiplyScalar(.001);
+      orient('focus',new T.Box3().setFromCenterAndSize(pos,new T.Vector3(.26,.26,.23)));
+      status(t.id+' · '+t.terminal+' · '+t.center.join(', ')+' µm at the tip. Select another site in the microscope or on the model.');
+      return;
+    }
+    if(ptGrid&&selected.id==='contacts'){
+      const mesh=selected.group.children.find(m=>m.userData.part==='pt');
+      const index=microscope()?.state().chosen??selected.siteIndex??mesh.userData.instances.findIndex(o=>o.site==='r15-c15');
+      const ref=mesh.userData.instances[index],matrix=gridMatrix(mesh,index);
+      mesh.geometry.computeBoundingBox();
+      const box=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+      const p=box.getCenter(V());p.z=box.max.z;
+      isolated=false;exploded=false;applyExplode();reflect();
+      const xyz=p.toArray().map(x=>Math.round(x*1000)).join(' / ');
+      q('[data-readout]').textContent=ref.site+' · '+ref.terminal+' · '+xyz+' µm';
+      status('PtNR floor with surrounding parylene and buried metal. Choose Whole model to return.');
+      orient('focus',new T.Box3().setFromCenterAndSize(p,new T.Vector3(.061,.061,.008)));return;
+    }
     const hit=choosePoint(selected)?.sample||selected.samples[0];isolated=true;reflect();status('Feature close-up: other components hidden. Choose Whole model to restore the assembly.');const box=hit.bounds.clone().translate(selected.group.position),pad=Math.max(box.getSize(V()).length()*.48,extent*1e-6);box.expandByScalar(pad);orient('focus',box,true);return;
   }
   if(mode==='isolate'&&selected){isolated=!isolated;reflect();orient('selected',isolated?displaced(selected):assembled(),true);return;}
@@ -133,14 +177,48 @@ export async function createScene(el,record,status){
   const rect=canvas.getBoundingClientRect(),pt=new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   const ray=new T.Raycaster();ray.setFromCamera(pt,camera);
   const visible=parts.filter(p=>p.group.visible);const hits=ray.intersectObjects(visible.flatMap(p=>p.group.children),false);
-  if(hits.length){const part=visible.find(p=>p.group===hits[0].object.parent);if(part){selected=part;reflect();status('Selected '+part.title+'. Use Single feature or Isolate component to inspect it.');}}
+  if(hits.length){const part=visible.find(p=>p.group===hits[0].object.parent);if(part){
+    if(ptGrid&&part.id==='contacts'){
+      part.siteIndex=gridIndex(hits[0].object,hits[0].instanceId);
+      microscope()?.selectSite(part.siteIndex);
+    }
+    if(record.kind==='neuralink'&&part.id==='contacts'){
+      const hit=hits[0],marks=hit.object.userData.marks;
+      microscope()?.selectSite(Array.isArray(marks)?marks[hit.instanceId]:marks);
+    }
+    selected=part;reflect();
+
+    const meta=hits[0].object.userData.physical?.[hits[0].instanceId];
+    if(record.kind==='connexus'&&Number.isInteger(meta?.siteIndex)){
+      const i=meta.siteIndex;microscope()?.selectSite(i);status('Selected site-'+i+' · T'+i+'. Use Single feature to inspect it.');return;
+    }
+
+    if(record.kind==='stentrode'){
+      const h=hits[0],u=h.object.userData.instanceMap?.[h.instanceId]??h.object.userData;
+      if(u.site){
+        microscope()?.selectSite(u.site);
+        q('[data-readout]').textContent=u.site+' · '+u.terminal+' · Atlas XYZ '+u.centerUm.map(t=>(t*.001).toFixed(3)).join(', ')+' mm';
+        status('Selected '+u.site+' on the nominal scaffold.');return;
+      }
+    }
+
+   if(isUltra&&part.id==='contacts'&&Number.isInteger(hits[0].instanceId)){
+    const i=hits[0].object.geometry.userData.firstSite+hits[0].instanceId;
+    const linked=microscope()?.locate(i);
+    status('U'+String(i).padStart(4,'0')+' · row '+Math.floor(i/8)+', column '+i%8+(linked?' · microscope updated.':' · select Ultra in the microscope to link.'));
+    return;
+   }
+
+   const site=hits[0].object.userData.instanceSites?.[hits[0].instanceId];
+   if(site)microscope()?.selectSite(site);
+   status('Selected '+part.title+(site?' · '+site:'')+'. Use Single feature or Isolate component to inspect it.');}}
  };
  canvas.addEventListener('pointerdown',onPress,{passive:true});canvas.addEventListener('pointerup',pick,{passive:true});
  canvas.addEventListener('pointercancel',e=>{press=null;touches.delete(e.pointerId);if(!touches.size)multiple=false;});
  const keydown=e=>{if(e.key==='Home'){e.preventDefault();act('home');return;}if(['=','+','-','_'].includes(e.key)){e.preventDefault();act(e.key==='-'||e.key==='_'?'out':'in');return;}
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const d=camera.position.clone().sub(orbit.target);const side=camera.getWorldDirection(V()).cross(camera.up).normalize();d.applyAxisAngle(e.key==='ArrowLeft'||e.key==='ArrowRight'?camera.up:side,(e.key==='ArrowLeft'||e.key==='ArrowUp'?1:-1)*Math.PI/14);camera.position.copy(orbit.target).add(d);orbit.update();request();};
  canvas.addEventListener('keydown',keydown);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status('Graphics context interrupted. Reload the page to restart 3D; the component index remains available.');});
- renderer.setSize(stage.clientWidth,stage.clientHeight,false);camera.aspect=stage.clientWidth/stage.clientHeight;orient('home');orbit.addEventListener('change',request);
+ renderer.setSize(stage.clientWidth,stage.clientHeight,false);camera.aspect=stage.clientWidth/stage.clientHeight;if(isUltra)ultraField(null);else orient('home');orbit.addEventListener('change',request);
  const obs=new ResizeObserver(resize);obs.observe(stage);render();
  return {select,act,focusCanvas:()=>canvas.focus({preventScroll:true}),dispose(){ended=true;cancelAnimationFrame(raf);obs.disconnect();orbit.dispose();geo.dispose();context?.dispose();envTarget?.dispose();freeRenderer();lines.replaceChildren();pinHost.replaceChildren();}};
 }

@@ -10,6 +10,7 @@ const geometryLabels = {
   connexus: "Cortical microwire module",
   neuralink: "Flexible thread implant",
   utah: "Penetrating array",
+  ultra: 'CMOS recording probe',
   neuropixels: "CMOS recording shank",
 };
 

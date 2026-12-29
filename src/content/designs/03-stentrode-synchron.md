@@ -2,11 +2,11 @@
 title: "Stentrode (Synchron)"
 order: 3
 pubDate: 2026-02-03
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-0003"
 interface_class: "endovascular"
 status: "human"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "A fully implanted endovascular BCI: a stent-electrode array in the superior sagittal sinus recording ECoG-like signals, trading spikes for catheter-based deployment."
 modality: "Endovascular"
 successRank: 3
@@ -129,15 +129,15 @@ The tables use the same field framework as the other implant-device sheets. Valu
 | Limitations | Population field potentials rather than single-unit recording; evidence limited to small cohorts |
 | Scaling constraints | Contact placement must fit venous anatomy; no quantitative scaling ceiling established |
 
-## 3D reference, revision 2
+## Stentrode reconstruction 4
 
-**Which implant is shown?** Revision 2 refers to this model of the published 16-contact array. [WIRED reported on November 12, 2026](https://www.wired.com/story/synchron-pauses-trials-of-its-brain-implant-due-to-performance-issues/) that the subsequent clinical generation has fewer electrodes and Bluetooth connectivity. Its contact count, pitch and independent channels remain unverified. Synchron attributed the enrollment pause to lead performance. The [INTENT registry](https://clinicaltrials.gov/study/NCT07543367) identifies the trial separately.
+Kacker and colleagues describe 16 platinum disks on a self-expanding nitinol scaffold. The reported 8 × 40 mm size sets the nominal envelope here. Angiography showed wall apposition after deployment. The authors give no individual deployed diameters or complete contact map.
 
-The revised model uses curved flat struts and annular electrode mounts guided by [Synchron's close-up photograph](https://synchron.com/research), with a schematic proximal lead segment. **Contact detail** shows the mounted disk at physical scale. The selected published configuration remains 16 contacts, 500 µm diameter and a nominal 8 × 40 mm scaffold.
+Select a site to follow its disk, insulating seat and lead. The paired centers in this reconstruction span 3.12 mm by chord. The authors report about 3 mm between electrodes. Angular positions, ten axial intervals, eight nodes per ring, the 4 mm neck, 80 × 40 µm struts, 750 µm carriers, 50 µm disk thickness and the 12 mm lead excerpt are illustrative. The [photographs](https://synchron.com/research) do not establish the electrical connection at each mount.
 
-Strut cross section (80 × 40 µm), mount diameter (680 µm), contact thickness (50 µm), lattice topology and the 12 mm × 0.5 mm lead stub are illustrative. The lead is a short visual envelope, not the actual implanted cable length or conductor routing. The staggered contact strip is reconstructed; it does not replace a manufacturer channel map. The model represents a nominal expanded scaffold, not vessel deformation or a delivery state.
+The recording example assigns T16 as the common reference. The study reports one on-array reference without identifying its position. A channel excluded from an analysis still has a physical disk. The eight-site fabrication study covers a separate research prototype.
 
-JSON preserves revision metadata, approximation notes and outward-facing site normals. GLB exports the complete assembly in meters. The exact clinical revision and its validated electrical parameters must be established before using this geometry in a physiological simulation.
+[WIRED reported on November 12, 2026](https://www.wired.com/story/synchron-pauses-trials-of-its-brain-implant-due-to-performance-issues/) that the subsequent clinical generation has fewer electrodes and Bluetooth connectivity. Its contact count, pitch and independent channels remain unverified. Synchron attributed the enrollment pause to lead performance. The [INTENT registry](https://clinicaltrials.gov/study/NCT07543367) identifies the trial separately.
 
 ## References
 

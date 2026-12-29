@@ -1,3 +1,9 @@
+import {loadSpecimen} from '../crystal-palace/imaging/atlas/loader.mjs';
+import {dimensions as uea,grid as utahSites} from '../crystal-palace/imaging/atlas/specimens/utah-physics.mjs';
+import {cmSites,cmDimensions as cm} from '../crystal-palace/imaging/atlas/specimens/connexus.mjs';
+import {n1,address} from '../crystal-palace/imaging/atlas/specimens/n1-physics.mjs';
+import {dim as gridDims,positions as gridPositions,gridId} from '../crystal-palace/imaging/atlas/specimens/ptnrgrid.mjs';
+import {dimensions3,locations3} from '../crystal-palace/imaging/atlas/specimens/stentrode.mjs';
 import { probeDeviceModels } from './models-probes.js';
 import { leadDeviceModels } from './models-leads.js';
 import { surfaceDeviceModels } from './models-surface.js';
@@ -24,26 +30,31 @@ export const deviceModels = {
     sources: [{ label: 'Lakunina et al. (2026), Results, Figure 1 and fabrication methods', url: 'https://www.nature.com/articles/s41592-026-03076-z' }, { label: 'Published Supplementary Table 2, prototype dimensions', url: 'https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-026-03076-z/MediaObjects/41592_2026_3076_MOESM1_ESM.pdf' }], references: [],
   },
   'BTSD-ACAD-0056': {
-    id: 'neuropixels-ultra-dense-window', revision: 2, deviceId: 'BTSD-ACAD-0056', kind: 'surface-grid',
+    id: 'neuropixels-ultra-np1110', atlasSpecimen:true, revision: 3, deviceId: 'BTSD-ACAD-0056', kind: 'ultra',
     appearance: { substrate: 'silicon', contact: 'titanium-nitride' },
-    name: 'Neuropixels Ultra · 384-site dense window', slug: '83-neuropixels-ultra-high-density-probe',
-    physicalSites: 384, simultaneousChannels: 384, rows: 48, columns: 8,
-    pitch: 0.006, siteSize: 0.005, thickness: 0.024, width: 0.048, length: 0.288,
-    specs: [['Modeled crop', '48 × 8 dense window; 384 contact faces'], ['Complete device', '6,144 available sites; 384 simultaneous channels'], ['Contact size / pitch', '5 × 5 µm / 6 µm centers'], ['Crop envelope', '48 × 288 µm with half-pitch margins'], ['Silicon thickness', '24 µm from NP 1.0 datasheet; Ultra reports identical shank form'], ['Not modeled', 'Full shank, tip, base, traces and switch/channel map']],
-    notes: 'A flat cropped dense recording window, not the complete 6,144-site probe. The primary paper specifies 5 × 5 µm contacts at 6 µm center pitch and a 48 × 8 simultaneous dense configuration. Half-pitch margins define the 48 × 288 µm crop; contact-face outer extents are 47 × 287 µm. The silicon thickness is 24 µm from the NP 1.0 datasheet, which Ultra explicitly says has identical shank form. No tip position or probe-base origin is inferred. Full 768 × 8 site array, 10 mm shank, reference pad, switch groups, acquisition map, headstage and TiN surface texture are omitted. Exported IDs identify only geometric contact centers in this crop; they are not acquisition channel IDs. This model does not implement neural recording or electrical field simulation.',
-    sources: [{ label: 'Ye et al. (2025), NP Ultra geometry and dense configuration', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12981004/' }, { label: 'Neuropixels 1.0 datasheet, thickness; Ultra reports identical shank form', url: 'https://www.neuropixels.org/_files/ugd/832f20_4a14406ba1204e60ae8534b09e201b49.pdf' }],
+    name: 'Neuropixels Ultra · NP1110 HD', slug: '83-neuropixels-ultra-high-density-probe',
+    physicalSites:6144, simultaneousChannels:384, rows:768, columns:8,
+    pitch:.006, siteSize:.005, thickness:.024, width:.070, length:10,
+    modeledScope:'NP1110 shank, capped carrier and flex',
+    specs: [['Sites / simultaneous channels','6,144 / 384'],['Recording field','768 rows × 8 columns'],['Site size / pitch','5 × 5 µm / 6 µm'],['Shank','10 mm × 70 µm × 24 µm']],
+    notes:'The model shows the tip reference and all recording locations. The first-row offset, TiN relief, package details and straight flex pose are reconstructed. Site IDs are physical locations. Use the microscope to inspect bank routing.',
+    sources: [{label:'imec NP1110 specifications',url:'https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf'}, { label: 'Ye et al. (2025), NP Ultra geometry and dense configuration', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12981004/' }],
     references: [{ label: 'Published Neuropixels Ultra SEM and contact layout', url: 'https://cdn.ncbi.nlm.nih.gov/pmc/blobs/25e0/12981004/6f02148b34e4/nihms-2127598-f0001.jpg' }],
   },
 
   'BTSD-ACAD-0051': {
-    id: 'ptnrgrid-1024-recording-patch', revision: 2, deviceId: 'BTSD-ACAD-0051', kind: 'surface-grid',
+    id: 'ptnrgrid-1024-recording-patch', atlasSpecimen:true, revision: 3, deviceId: gridId, kind: 'surface-grid', atlasGrid:true,
     appearance: { substrate: 'parylene', contact: 'platinum-nanorod' },
-    name: 'PtNRGrid · 1,024-site recording patch', slug: '74-ptnrgrid-platinum-nanorod-surface-arrays',
-    physicalSites: 1024, simultaneousChannels: null, rows: 32, columns: 32,
-    pitch: 1, siteSize: 0.03, siteShape: 'circle', siteDepth: 0.002,
-    thickness: 0.0066, width: 32, length: 32,
-    specs: [['Modeled layout', '32 × 32 contacts, Figure 1C'], ['Contact diameter / pitch', '30 µm / 1 mm'], ['Parylene film / contact recess', '6.6 µm / approximately 2 µm'], ['Recording coverage', '32 × 32 mm cropped patch'], ['Not modeled', 'Perfusion holes, trace routes, cable, PCB and nanorod texture']],
-    notes: 'Flat recording-patch reference for the 1,024-channel, 1 mm-pitch layout in Figure 1C. The 32 × 32 arrangement is stated in the figure; the 32 mm square uses the reported sensing coverage as a crop, not a recovered full outline. Circular contact faces are 30 µm across and recessed approximately 2 µm below the 6.6 µm film surface. The local circular wells are schematic openings at the contact diameter, not a recovered sidewall profile. Perfusion holes, gold interconnects, nanorod texture, cable, PCB, connector and cortical curvature are omitted. All contact coordinates are reconstructed from the regular layout; no acquisition map is inferred.',
+    name: 'PtNRGrid · Figure 1C', slug:'74-ptnrgrid-platinum-nanorod-surface-arrays',
+    modeledScope: '32 × 32 sensing field, flex and reconstructed extender. Select Contact detail to inspect a single well.',
+    physicalSites:gridDims.n**2,simultaneousChannels:1024,rows:gridDims.n,columns:gridDims.n,
+    pitch:gridDims.pitch/1000,siteSize:gridDims.diameter/1000,siteShape:'circle',siteDepth:gridDims.depth/1000,
+    thickness:(gridDims.lower+gridDims.upper)/1000,width:32,length:32,
+    specs:[['Sensing field','32 × 32 mm'],['Opening / recess','30 µm / about 2 µm'],['Pitch / center span','1 mm / 31 mm'],['Polymer / local lead stack','6.6 µm / 7.12 µm'],['Perfusion','0.5 mm through holes']],
+    notes:'The two Cr/Au passes run beneath the upper parylene. A flat reconstruction follows Fig. 1C and Fig. S5. The flex ends at the bond region. The LGA pattern is illustrative and has no assigned pin map.',
+    fidelity:{documented:['1,024 recording sites, 30 µm across','500 µm passive holes','100 mm flex and 150 mm extender annotations'],
+      reconstructed:['Hole positions, fan, lead paths and board perimeter','Corner marks, bond pads and LGA field'],
+      omitted:['Exact lithographic masks and socket routing','Acquisition electronics, rod-by-rod topology and implanted pose']},
     sources: [{ label: 'Tchoe et al. (2022), fabrication and Figure 1C', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9650779/' }],
     references: [{ label: 'Published PtNRGrid layouts, Figure 1', url: 'https://cdn.ncbi.nlm.nih.gov/pmc/blobs/2cf8/9650779/8e2a080ff0ff/nihms-1843201-f0001.jpg' }],
   },
@@ -87,16 +98,21 @@ export const deviceModels = {
     references: [{ label: 'Published NeuroGrid photograph and 256-site micrograph', url: 'https://cdn.ncbi.nlm.nih.gov/pmc/blobs/c8a2/4308485/03ccdbc32c21/nihms-645113-f0001.jpg' }],
   },
   'BTSD-IMBCI-0010': {
-    id: 'connexus-421-cortical-reference', revision: 2, deviceId: 'BTSD-IMBCI-0010', kind: 'connexus',
+    id: 'connexus-421-cortical-reference', atlasSpecimen:true, revision: 3, deviceId: 'BTSD-IMBCI-0010', kind: 'connexus',
     appearance: { substrate: 'neutral-metal', contact: 'platinum-iridium' },
     name: 'Paradromics Connexus · 421-site reference', slug: '09-paradromics-connexus-acute-first-in-human',
-    physicalSites: 421, simultaneousChannels: null,
-    diameter: 10, bodyThickness: 1.5, ceramicDiameter: 8,
-    pitch: 0.3, length: 1.5, shaftDiameter: 0.04, tipLength: 0.08,
-    latticeRadiusSquared: 130,
-    specs: [['Physical electrodes', '421 microwires'], ['Pitch / insertion depth', '300 µm / 1.5 mm — manufacturer reported'], ['Module diameter', 'Approximately 10 mm — nominal envelope'], ['Wire diameter', '40 µm visualization bound; older source reports <40 µm'], ['Reconstructed details', 'Array boundary, 1.5 mm housing thickness and tip shape'], ['Electrical contact area / channel map', 'Unknown; exported as null']],
-    notes: 'Circular module reference guided by the 2024 manufacturer photograph. Count, pitch and depth follow public descriptions; the 421-point circularly cropped square lattice is a reconstruction, not a released contact map. A 10 mm envelope represents “about a centimeter”; housing thickness, face diameter and 80 µm tip regions are illustrative. A dark tissue-facing surface, warm sealing rim and silver housing follow the source photograph; those optical finishes do not establish material composition or extra measured layers. The 40 µm shafts use an upper-bound reference from older technical slides (<40 µm), not a measured current diameter. Those 2023 slides show a different, square package; its 9 mm dimension is not applied to this circular model. Exposed tip area, channel mapping, lead and internal electronics are not modeled.',
+    physicalSites: cm.sites, simultaneousChannels: null, acquiredInputsSONIC: 421,
+    diameter: cm.diameter/1000, bodyThickness: cm.bodyDepth/1000, ceramicDiameter: cm.faceRadius/500,
+    pitch: cm.pitch/1000, length: cm.length/1000, shaftDiameter: cm.wireDiameter/1000, tipLength: cm.tipSpan/1000,
+    latticeRadiusSquared: cm.maskR2,
+    modeledScope: 'Circular module with a cropped lead and 421 insulated microwires',
+    fidelity: {documented:['10 mm titanium alloy case, 7 mm array, 300 µm pitch','Pt–Ir electrodes with Parylene C and bare ends'],
+      reconstructed:['Grid crop, seal profile, housing depth, jacket thickness, tip exposure and lead pose'],
+      omitted:['Internal bonds, routing, electronics and complete lead']},
+    specs: [['Physical electrodes','421 Pt–Ir wires'],['Pitch / insertion depth','300 µm / 1.5 mm'],['Case / array','10 mm / 7 mm'],['Electrode diameter','40 µm nominal, coating convention unknown'],['SONIC recording','421 case-referenced inputs at 5.2 kHz per channel'],['Exposed area / routing','Unknown']],
+    notes: 'SONIC describes the circular module. The 23-row crop, 2.3 mm casing depth, terminal taper and short bent lead are reconstructions. Site IDs identify physical locations. Sampling skew, exposed areas and channel routing remain unknown.',
     sources: [
+      { label: 'Perkins et al. · SONIC, methods §§6.3 and 6.7', url:'https://www.biorxiv.org/content/10.1101/2025.09.30.679683v1.full.pdf#page=13' },
       { label: 'Paradromics — Connexus: 421 electrodes and 1.5 mm depth', url: 'https://paradromics.com/connexus/' },
       { label: 'Paradromics (2026) — 300 µm electrode spacing', url: 'https://paradromics.com/blog/paradromics-sfn-part-2/' },
       { label: 'Paradromics (2024) — circular, approximately 1 cm cortical module', url: 'https://paradromics.com/blog/neurotech-that-lasts/' },
@@ -105,17 +121,20 @@ export const deviceModels = {
     references: [{ label: 'Paradromics — circular cortical module photograph (2024)', url: 'https://paradromics.com/wp-content/uploads/2024/05/Cortical-Module-Close-Up_Paradromics_2-copy.jpg' }],
   },
   'BTSD-0002': {
-    id: 'neuralink-n1-64x16-2024-reference', revision: 2, deviceId: 'BTSD-0002', kind: 'neuralink',
+    id: 'neuralink-n1-64x16-2024-reference', atlasSpecimen:true, revision: 3, deviceId: 'BTSD-0002', kind: 'neuralink',
     appearance: { substrate: 'neutral-polymer', contact: 'neutral-metal' },
     name: 'Neuralink N1 · 64 × 16 · 2024 reference', slug: '02-neuralink-n1',
-    physicalSites: 1024, simultaneousChannels: 1024,
-    threadCount: 64, sitesPerThread: 16, sitePitch: 0.2,
-    threadMinWidth: 0.016, threadMaxWidth: 0.084, threadThickness: 0.0044,
-    diameter: 24, bodyThickness: 9,
-    fanPitch: 0.22, entryPitch: 0.085, threadStartY: 11.9, contactStartY: 20, threadEndY: 23.6, threadEndZ: 1.5,
-    firstSiteOffset: 0.2, visualContactWidth: 0.012, visualContactLength: 0.02,
-    specs: [['Physical sites', '1,024 · 64 threads × 16 sites'], ['Along-thread pitch', '200 µm — 2024 engineering interview'], ['Thread width / thickness', '16–84 µm / 4.4 µm stack described in interview'], ['Enclosure', 'Quarter-sized, about 9 mm thick; modeled at 24 × 9 mm'], ['Display pose', 'Unfurled fan; illustrative routing and thread spacing'], ['Contact shape / exposed area', '12 × 20 µm visual markers; actual area unknown'], ['Other described configuration', '128 threads × 8 sites (UCLH GB-PRIME); not modeled here'], ['Power', 'Skull-mounted, wireless, rechargeable (ClinicalTrials.gov); coil geometry not published in the sources used']],
-    notes: 'Named 64-thread configuration described in 2024, not every N1 generation. UCLH later describes 128 threads × 8 sites. The fan is an unimplanted display pose, not a cortical placement map. 24 mm diameter approximates the quarter-sized enclosure; rounded enclosure profile, fan length, taper progression, spacing, strain-relief tab and 12 × 20 µm site markers are illustrative. The pale smooth enclosure follows the 2024 exploded view; the tab spans the full reconstructed thread fan. Optical finishes are illustrative, and unsupported decorative concentric inlays are omitted. The 4.4 µm thickness is the sum of the interview’s 2 µm polymer + 0.4 µm metal + 2 µm polymer layers. ClinicalTrials.gov describes the implant as skull-mounted, wireless and rechargeable, so it has a charging coil, but no cited source gives dimensions sufficient to reconstruct its geometry, so no coil is drawn. UCLH describes the enclosure as the size of a ten-pence coin (about 24 mm), consistent with the modeled diameter. Actual contact shape/area, insertion loops, individual metal traces and internal electronics are unresolved. Camera detail views retain physical scale. Site IDs are geometric labels, not acquisition channel assignments.',
+    physicalSites:n1.threads*n1.count, simultaneousChannels:n1.threads*n1.count,
+    threadCount:n1.threads, sitesPerThread:n1.count, sitePitch:n1.pitch/1000,
+    threadMinWidth:n1.min/1000, threadMaxWidth:n1.max/1000, threadThickness:n1.stack/1000,
+    diameter:n1.diameter/1000, bodyThickness:n1.height/1000,
+    fanPitch:n1.fan/1000, entryPitch:n1.entry/1000, threadStartY:n1.exitY/1000,
+    contactStartY:(n1.originY-n1.s0+n1.start)/1000, threadEndY:(n1.originY-n1.s0+n1.end)/1000,
+    firstSiteOffset:-n1.start/1000,
+    specs:[['Positions','64 × 16 · 1,024'],['Pitch','200 µm on the neutral line'],['Thread','16–84 µm wide · 4.4 µm through a trace'],['Housing','Nominal 24 × 9 mm barrel'],['Paired ticks','Location only · area unknown'],['Pose','Illustrative · 2024 PRIME']],
+    modeledScope:'2024 PRIME · four mounting holes, housing and 64 flexible ribbons',
+    fidelity:{documented:['64 × 16 sites','200 µm pitch','2 / 0.4 / 2 µm film'],reconstructed:['Bends, taper, outer profiles, seat diameters and internal volumes'],omitted:['Contact masks, loops, trace routing and channel assignments']},
+    notes:'The paired marks identify recording locations. Exposed area, loop geometry and channel mapping remain unknown. The fan, bends and package details are illustrative. Dimensions along the unfolded thread use its neutral line. The 128 × 8 GB-PRIME layout is separate.',
     sources: [
       { label: 'Neuralink — PRIME Study Progress Update (April 2024): 64 threads, 1,024 electrodes', url: 'https://neuralink.com/updates/prime-study-progress-update/' },
       { label: 'DJ Seo, Neuralink engineering interview (2024), 02:03–02:15 — pitch, thread stack and enclosure', url: 'https://lexfridman.com/elon-musk-and-neuralink-team-transcript/' },
@@ -125,15 +144,19 @@ export const deviceModels = {
     references: [{ label: 'Neuralink — N1 exploded view from the 2024 PRIME update', url: 'https://cdn.buttercms.com/HsyAIkHURhOFMwmjO16q' }],
   },
   'BTSD-0003': {
-    id: 'stentrode-16-500um-reference', revision: 3, deviceId: 'BTSD-0003', kind: 'stentrode',
+    id: 'stentrode-16-500um-reference', atlasSpecimen:true, revision: 4, deviceId: 'BTSD-0003', kind: 'stentrode',
     appearance: { substrate: 'nitinol', contact: 'platinum' },
     name: 'Synchron Stentrode · 16-contact reference', slug: '03-stentrode-synchron',
-    physicalSites: 16, simultaneousChannels: 15,
-    length: 40, diameter: 8, electrodeDiameter: 0.5,
-    latticeRows: 10, latticeColumns: 8, neckLength: 4, strutWidth: 0.08, strutThickness: 0.04,
-    contactThickness: 0.05, contactMountDiameter: 0.68, firstContactRow: 2, leadLength: 12, leadDiameter: 0.5,
-    specs: [['Physical contacts', '16 platinum electrodes · one used as reference in the study'], ['Reference scaffold', '40 mm long × 8 mm diameter'], ['Contact diameter', '500 µm — Kacker et al. (2025)'], ['Published spacing', 'Approximately 3 mm; exact map unavailable'], ['Revision 3 reconstruction', 'Open elongated cells, supported contact pairs and convergent neck'], ['State', 'Nominal expanded reference; no vessel deformation']],
-    notes: 'Named Kacker et al. (2025) reference, with 15 recording signals and one reference electrode; channel assignments remain unknown. The sparse, elongated lattice and convergent proximal neck follow Figure 1a and the manufacturer close-up. Ten axial intervals, eight circumferential nodes, the 4 mm neck, 80 × 40 µm strut section, 680 µm mounts with 60 µm support thickness, 50 µm contact thickness and the 12 mm × 0.5 mm lead stub are visual reconstructions. Sixteen contacts sit on supported lattice nodes in eight circumferentially distributed pairs. Each pair has approximately 3.12 mm center spacing; successive axial levels are 4 mm apart. This is a photo-informed arrangement, not a recovered contact map or a claim that every spacing equals the published approximately 3 mm. Nominal diameter is not a vessel-constrained deployment. The derived 0.196 mm² face area differs from SWITCH’s separately reported 0.3 mm² and a later preprint’s 300 µm disks. Internal wiring, delivery system and chest telemetry are omitted. Platinum electrode faces and metallic scaffold finishes follow the material descriptions; colors and optical properties are illustrative.',
+    modeledScope:'16 recording disks, open scaffold, insulated conductors and a partial lead in the nominal expanded pose.',
+    physicalSites: dimensions3.count, simultaneousChannels: dimensions3.count-1,
+    length:dimensions3.length/1000, diameter:dimensions3.diameter/1000, electrodeDiameter:dimensions3.disk/1000,
+    latticeRows: dimensions3.rows, latticeColumns: dimensions3.columns, neckLength: dimensions3.neck/1000,
+    strutWidth: dimensions3.width/1000, strutThickness: dimensions3.thickness/1000,
+    contactThickness: dimensions3.diskThickness/1000, contactMountDiameter: dimensions3.mountRadius/500, firstContactRow: 2,
+    leadLength: dimensions3.lead/1000, leadDiameter: dimensions3.leadRadius/500,
+    specs: [['Contacts','16 platinum disks · 500 µm diameter'],['Nominal scaffold','8 × 40 mm · nitinol'],['Reported spacing','About 3 mm'],['Recording','One on-array reference · P1 used 12 channels and P2 used 8'],['Reconstruction 4','Open cells, annular seats and insulated paths']],
+    fidelity:{documented:['16 platinum electrodes on a nitinol scaffold'],reconstructed:['Angular layout, section, seats, lead paths and free pose'],omitted:['Full cable, receiver and delivery system']},
+    notes:'Kacker et al. (2025). The contact pairs in this reconstruction span 3.12 mm by chord. The angular map, layer thicknesses, transition, insulating seats and lead paths are illustrative. Actual deployment and terminal assignments are unknown. The 12 mm cable excerpt ends at a section plane.',
     sources: [
       { label: 'Kacker et al. (2025) — device dimensions, section 2.2 and Figure 1', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11956166/' },
       { label: 'University of Melbourne — full paper PDF', url: 'https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/57a1e343-1a2d-4651-9380-1957524f0a05/content' },
@@ -145,16 +168,18 @@ export const deviceModels = {
   'BTSD-0001': {
     // Existing Cortex experiments pin contact revision 1. Appearance refinement
     // leaves their exact apex coordinates and unknown contact areas unchanged.
-    id: 'utah-10x10-1p5', revision: 1, visualRevision: 2, deviceId: 'BTSD-0001', kind: 'utah',
+    id: 'utah-10x10-1p5', atlasSpecimen:true, revision: 1, visualRevision: 3, deviceId: 'BTSD-0001', kind: 'utah',
     appearance: { substrate: 'silicon', contact: 'neutral-metal' },
     name: 'Utah Array · 10 × 10 · 1.5 mm',
     slug: '01-utah-microelectrode-array',
-    physicalSites: 100, simultaneousChannels: 96,
-    rows: 10, columns: 10, pitch: 0.4, baseWidth: 4, baseThickness: 0.2,
-    minLength: 1.5, maxLength: 1.5, shaftRadius: 0.04, tipLength: 0.08,
-    specs: [['Physical shanks', '100 (10 × 10)'], ['Wired channels', 'Typically 96; map not assigned'], ['Pitch', '400 µm center to center'], ['Substrate', '4 × 4 × 0.2 mm'], ['Shank length', '1.5 mm selected variant']],
-    notes: 'Published pitch, footprint, substrate thickness and selected shank length. Maximum shaft radius (40 µm), the smoothly tapering profile with basal flare, and the 80 µm tip region are illustrative, not measured contact area. The taper follows the source silhouette without claiming a recovered fabrication profile. All 100 physical shanks are shown; no acquisition channel map is inferred. Leads and connector are omitted.',
-    sources: [utahSource],
+    physicalSites: uea.rows*uea.columns, simultaneousChannels: 96, channelScope: "Separate NeuroPort example only", connectedLeads: 0,
+    rows: uea.rows, columns: uea.columns, pitch: uea.pitch/1000, baseWidth: uea.width/1000, baseThickness: uea.base/1000,
+    minLength:uea.height/1000,maxLength:uea.height/1000,shaftRadius:uea.profile[0][1]/1000,tipLength:uea.exposure/1000,
+    specs: [['Physical shanks','100 (10 × 10)'],['Connected leads','0 on this die · separate NeuroPort example 96'],['Pitch','400 µm'],['Substrate','4 × 4 × 0.2 mm'],['Length','1.5 mm'],['Pt exposure','50 µm research example']],
+    modeledScope:'Unwired research die with 100 Pt sites. Select Site analysis in the microscope to vary exposure.',
+    fidelity:{documented:['400 µm pitch, 1.5 mm shanks, 4 mm square substrate, 0.2 mm thick'],reconstructed:['Taper from Fig. 1A, circular cross sections, estimated glass relief, 50 µm mask from a published Pt process'],omitted:['Package, bundle and connector. No pin map or individual lot measurements.']},
+    notes:'This Pt example combines a scaled SEM contour with a published research coating and rear pad stack. Area estimates are in the atlas model. Legacy Cortex coordinates and null measured areas are preserved.',
+    sources: [utahSource,{label:'Fernández et al. · Fig. 1A',url:'https://doi.org/10.3389/fneng.2014.00024'},{label:'Research Pt control · Fig. 14',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4721275/'}],
     references: [{ label: 'Manufacturer Utah tissue-facing tips', url: 'https://blackrockneurotech.com/wp-content/uploads/Array-tip-e1691617824598.jpg' }, { label: 'Manufacturer 10 × 10 array backside photograph', url: 'https://blackrockneurotech.com/wp-content/uploads/Array-edges-e1691617416409.jpg' }],
   },
   'BTSD-0005': {
@@ -201,6 +226,11 @@ export function getNeuralinkThread(model, thread) {
 // Right-handed local coordinates: substrate/tip plane is XY; insertion is +Z.
 // Utah origin: center of substrate tissue-facing surface. NP origin: shank base.
 export function getContactGeometry(model) {
+  if(model.kind==='ultra')return loadSpecimen(model.deviceId).sites.map(t=>({
+    id:t.id,terminal:t.terminal,instance:t.instance,positionMm:t.center.map(v=>v*.001),normal:[0,0,1],
+    channel:null,contactAreaMm2:t.areaUm2*1e-6,positionMeaning:'TiN center at the groove floor'
+  }));
+  if(model.atlasGrid)return gridPositions().map(a=>({id:a.id,positionMm:a.center.map(x=>x*.001),normal:[0,0,1],channel:null,terminal:a.terminal,contactAreaMm2:a.areaUm2*1e-6,positionMeaning:'PtNR floor center, relative to the lip'}));
   if (implantedKinds.has(model.kind)) return getImplantContacts(model);
   const sites = [];
   if (model.kind === 'chip-envelope') {
@@ -211,6 +241,8 @@ export function getContactGeometry(model) {
     for (let row = 0; row < model.rows; row++) for (let col = 0; col < model.columns; col++) {
       sites.push({ id: `r${row}-c${col}`, positionMm: [(col - (model.columns - 1) / 2) * (model.columnPitch ?? model.pitch), (row - (model.rows - 1) / 2) * (model.rowPitch ?? model.pitch), model.siteDepth ? -model.siteDepth : 0], normal: [0, 0, 1], channel: null, contactAreaMm2: model.contactAreaKnown === false ? null : model.siteShape === 'circle' ? Math.PI * (model.siteSize / 2) ** 2 : model.siteSize ** 2, positionMeaning: 'contact center in reconstructed recording crop; depth relative to substrate face' });
     }
+  } else if (model.deviceId === 'BTSD-0001') {
+    for (const a of utahSites()) sites.push({id:a.id,positionMm:a.center.map(x=>x/1000),channel:null,contactAreaMm2:null,positionMeaning:'shank apex; exposed-region centroid unknown'});
   } else if (model.kind === 'utah') {
     for (let row = 0; row < model.rows; row++) {
       for (let col = 0; col < model.columns; col++) {
@@ -232,45 +264,38 @@ export function getContactGeometry(model) {
       }
     }
   } else if (model.kind === 'connexus') {
-    const limit = Math.floor(Math.sqrt(model.latticeRadiusSquared));
-    for (let row = -limit; row <= limit; row++) {
-      for (let col = -limit; col <= limit; col++) {
-        if (row * row + col * col > model.latticeRadiusSquared) continue;
-        sites.push({ id: `site-${sites.length}`, latticeIndex: [col, row], positionMm: [col * model.pitch, row * model.pitch, model.length],
-          channel: null, contactAreaMm2: null, positionMeaning: 'microwire apex in reconstructed circular lattice; exposed-region centroid unknown' });
-      }
-    }
+    for(const t of cmSites())sites.push({id:t.id,instance:t.instance,terminal:t.terminal,latticeIndex:t.latticeIndex,
+      positionMm:t.center.map(x=>x/1000),channel:null,contactAreaMm2:null,positionMeaning:t.positionMeaning});
   } else if (model.kind === 'neuralink') {
-    for (let thread = 0; thread < model.threadCount; thread++) {
-      const { exitX } = getNeuralinkThread(model, thread);
-      for (let contact = 0; contact < model.sitesPerThread; contact++) {
-        sites.push({ id: `site-${thread * model.sitesPerThread + contact}`, threadIndex: thread, contactIndex: contact,
-          positionMm: [exitX, model.contactStartY + model.firstSiteOffset + contact * model.sitePitch, model.threadEndZ + model.threadThickness / 2],
-          normal: [0, 0, 1], channel: null, contactAreaMm2: null,
-          visualizationSizeMm: [model.visualContactWidth, model.visualContactLength],
-          positionMeaning: 'illustrative pad center in unfurled display pose; not a cortical implantation coordinate' });
-      }
+    for(let i=0;i<model.physicalSites;i++){
+      const a=address(Math.floor(i/n1.count),i%n1.count);
+      sites.push({id:a.id,threadIndex:a.thread,contactIndex:a.contact,positionMm:a.center.map(v=>v/1000),
+        neutralMm:a.neutralUm.map(v=>v/1000),sMm:a.sUm/1000,terminal:a.terminal,
+        normal:a.normal,channel:null,contactAreaMm2:null,wetAreaMm2:null,effectiveAreaMm2:null,
+        positionMeaning:'Location on outer film of illustrated bend. Exposed mask unknown.'});
     }
   } else if (model.kind === 'stentrode') {
-    for (let i = 0; i < model.physicalSites; i++) {
-      const pair = Math.floor(i / 2), row = model.firstContactRow + pair;
-      const col = Math.floor(pair / 2) * 2 + i % 2;
-      const angle = (2 * col + row % 2) * Math.PI / model.latticeColumns;
-      const normal = [Math.cos(angle), Math.sin(angle), 0];
-      const radius = model.diameter / 2 + model.strutThickness / 2 + model.contactThickness;
-      sites.push({ id: `site-${i}`, positionMm: [radius * normal[0], radius * normal[1], row * model.length / model.latticeRows],
-        normal, channel: null, contactAreaMm2: Math.PI * (model.electrodeDiameter / 2) ** 2,
-        areaMeaning: 'derived circular face area, not measured electrochemical area',
-        positionMeaning: 'illustrative outward-facing disk center; not a manufacturer contact map' });
+    for(const s of locations3()){
+      const permute=([x,y,z])=>[z,x,y];
+      sites.push({id:s.id,positionMm:permute(s.center).map(v=>v*.001),normal:permute(s.normal),channel:null,
+        terminal:s.terminal,instance:s.instance,contactAreaMm2:s.areaUm2*1e-6,
+        areaMeaning:'Projected circular face. Wetted and electrochemically effective areas unknown.',
+        positionMeaning:'Reconstructed face center. T16 is the illustrative common reference.'});
     }
   } else throw new Error(`Unsupported model kind: ${model.kind}`);
   return sites;
 }
 
 export function exportGeometry(model) {
+  if(model.kind==='ultra'||model.atlasGrid){
+    const spec=loadSpecimen(model.deviceId);
+    return {schemaVersion:1,units:'mm',coordinateSystem:'right-handed; '+spec.axes.join(', '),
+      origin:spec.origin,model,sites:getContactGeometry(model),simulationNote:spec.circuit.conditions};
+  }
   if (implantedKinds.has(model.kind)) return { schemaVersion: 1, units: 'mm', coordinateSystem: 'right-handed; longitudinal axis +Z, angle zero +X toward +Y; no implanted pose inferred', origin: model.kind === 'planar-probe' ? 'center of shank base; insertion +Z, contact face -Y' : 'cross-section center at the start of modeled axial crop (Z=0); complete cable and tip outside crop omitted where stated', model, sites: getContactGeometry(model), simulationNote: 'Geometric reference only. Contact surfaces have distributed normals. No acquisition map or validated electrical or tissue model is supplied.' };
-  return { schemaVersion: 1, units: 'mm', coordinateSystem: model.kind === 'surface-grid' ? 'right-handed; recording crop rows +Y, columns +X, face normal +Z; not a shank insertion axis, tip-relative origin or implanted pose' : model.kind === 'stentrode' ? 'right-handed; scaffold longitudinal axis +Z; radial outward normals' : model.kind === 'neuralink' ? 'right-handed; display fan extends +Y; pad normals +Z; not an implanted pose' : 'right-handed; insertion +Z; see origin',
-    origin: model.kind === 'chip-envelope' ? 'center of package; no implant pose or electrode coordinates' : model.kind === 'carbon-row' ? 'center of row at fiber roots; straight fibers extend +Z' : model.kind === 'surface-grid' ? 'center of flat recording crop; substrate occupies negative Z; anatomy and tip origin not inferred' : model.kind === 'stentrode' ? 'center of proximal scaffold end; scaffold Z=0 to length; illustrative lead extends into negative Z' : ['utah', 'connexus'].includes(model.kind) ? 'center of tissue-facing substrate surface' : model.kind === 'neuralink' ? 'center of thread-facing enclosure surface; enclosure occupies negative Z' : 'center of shank base',
+  return { schemaVersion: 1, units: 'mm', coordinateSystem: model.kind === 'surface-grid' ? 'right-handed; recording crop rows +Y, columns +X, face normal +Z; not a shank insertion axis, tip-relative origin or implanted pose' : model.kind === 'stentrode' ? 'right-handed; scaffold longitudinal axis +Z; radial outward normals' : model.kind === 'neuralink' ? 'right-handed; display fan extends +Y; film normals follow bend; not an implanted pose' : 'right-handed; insertion +Z; see origin',
+    ...(model.kind==='stentrode'?{glbToMillimetres:{scale:1000,axes:['z','x','y']}}:{}),
+    origin: model.kind === 'chip-envelope' ? 'center of package; no implant pose or electrode coordinates' : model.kind === 'carbon-row' ? 'center of row at fiber roots; straight fibers extend +Z' : model.kind === 'surface-grid' ? 'center of flat recording crop; substrate occupies negative Z; anatomy and tip origin not inferred' : model.kind === 'stentrode' ? 'center of proximal scaffold end; scaffold Z=0 to length; illustrative lead extends into negative Z' : ['utah', 'connexus'].includes(model.kind) ? 'center of tissue-facing substrate surface' : model.kind === 'neuralink' ? 'housing axis, Z=0 at the film surface at s=1.6 mm' : 'center of shank base',
     model, sites: getContactGeometry(model),
     simulationNote: 'Geometric reference only. Assign channels, transform to tissue coordinates and supply a validated electrical model before simulation. Null area/channel values are unknown, not zero.' };
     }

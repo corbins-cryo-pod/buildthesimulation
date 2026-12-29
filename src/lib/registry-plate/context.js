@@ -36,7 +36,8 @@ export function makeContext(record,box,parts){
   const part=parts.find(p=>p.id==='shank')||parts.find(p=>p.id==='shanks')||parts.find(p=>p.id==='body');
   const b=part?.bounds||box,sp=b.getSize(new T.Vector3()),cc=b.getCenter(new T.Vector3());
   const ax=type==='npx-assembly'?'y':'z',depth=sp[ax],width=Math.max(sp.x*1.5,depth*.22);
-  if(ax==='y'){for(let j=0;j<3;j++)slab(cc.x+width*.46,b.min.y+depth*(.12+j*.13),cc.z,width,depth*.12,width*.42,[0xceaa87,0xe8c8a0,0xb19276][j],.18);}
+  if(type==='ultra'){for(let j=0;j<3;j++)slab(cc.x+width*.46,cc.y,b.min.z+depth*(.12+j*.13),width,width*.56,depth*.12,[0xceaa87,0xe8c8a0,0xb19276][j],.18);}
+  else if(ax==='y'){for(let j=0;j<3;j++)slab(cc.x+width*.46,b.min.y+depth*(.12+j*.13),cc.z,width,depth*.12,width*.42,[0xceaa87,0xe8c8a0,0xb19276][j],.18);}
   else {for(let j=0;j<3;j++)slab(cc.x+width*.46,cc.y,cc.z+depth*(.12+j*.13),width,width*.56,depth*.12,[0xceaa87,0xe8c8a0,0xb19276][j],.18);}
   point=cc.clone();point.x+=width*.70;
   note=record.id==='BTSD-0005'?'*Illustrative neural tissue section crossed by the slanted shanks. Not a mapped fascicle arrangement, layer count or implantation depth.*':'*Illustrative neural tissue section crossed by the distal shanks. Bands locate the tissue interface, not histological layers, an insertion trajectory or a measured depth.*';

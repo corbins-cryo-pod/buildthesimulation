@@ -36,7 +36,8 @@ const plateNumber=(n)=>String(n+1).padStart(2,'0');
  <p class="reg-status" data-status role="status" aria-live="polite">Select a component to isolate it. The index works without WebGL.</p>
  <div class="reg-controls" data-controls hidden>
   <fieldset><legend>Camera</legend>
-   <button type="button" data-act="home">Whole model</button><button type="button" data-act="front">Front</button><button type="button" data-act="side">Side</button>
+   <button type="button" data-act="home">Whole model</button>
+   {deviceId==='BTSD-ACAD-0056' && <><button type="button" data-act="ultra-tip">Tip</button><button type="button" data-act="ultra-site">Microscope site</button></>}<button type="button" data-act="front">Front</button><button type="button" data-act="side">Side</button>
    <button type="button" data-act="expand" aria-pressed="false">Expand view</button><button type="button" data-act="in" aria-label="Zoom in">＋</button><button type="button" data-act="out" aria-label="Zoom out">−</button>
   </fieldset>
   <fieldset><legend>Overlays</legend><button type="button" data-act="labels" aria-pressed="true">Floating labels</button>{!record.conceptual && record.parts.length>1&&<button type="button" data-act="explode" aria-pressed="false">Explode assembly*</button>}<button type="button" data-act="context" hidden aria-pressed="false">Tissue context*</button></fieldset>

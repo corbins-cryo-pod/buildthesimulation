@@ -17,6 +17,12 @@ export function renderAtlas(spec,p){
     const a=hit[l]===hit[k],b=hit[r]===hit[k];
     return a&&b?(depth[r]-depth[l])/(2*px):a?(depth[k]-depth[l])/px:b?(depth[r]-depth[k])/px:0;
   }
+  const plane=spec.mergeCoplanar;
+  function boundary(a,b,k){
+    if(b===a)return false;
+    if(!plane||b<0)return true;
+    return items[(b/3)|0].faces[b%3]!==items[(a/3)|0].faces[a%3];
+  }
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const k=j*w+i,q=4*k,code=hit[k],u=(i+.5-w/2)*px,v=(j+.5-h/2)*px;
     const z=code<0?-spec.dimensions.thickness-8:depth[k];
@@ -34,10 +40,10 @@ export function renderAtlas(spec,p){
       const item=items[(code/3)|0],mat=item.faces[code%3],o=mat.optical,shape=item.part.shape,film=item.part.surface;
       const L=i?k-1:k,R=i<w-1?k+1:k,U=j?k-w:k,D=j<h-1?k+w:k;
       const dx=slope(k,L,R),dy=slope(k,U,D),norm=1/sqrt(1+dx*dx+dy*dy);
-      const rim=(hit[L]!==code||hit[R]!==code||hit[U]!==code||hit[D]!==code)?1:0;
+      const rim=(boundary(code,hit[L])||boundary(code,hit[R])||boundary(code,hit[U])||boundary(code,hit[D]))?1:0;
       const side=(dx*det*.84+dy*.42)*norm;
       const light=max(0,norm*(.74+.52*dx+.41*dy));
-      const a=x-item.at[0],b=y-item.at[1],c=cam[2]*u+cam[5]*v+cam[8]*z-item.at[2],rot=item.rot;
+      const a=x-item.at[0],b=y-item.at[1],c=(p.cz??0)+cam[2]*u+cam[5]*v+cam[8]*z-item.at[2],rot=item.rot;
       const X=rot[0]*a+rot[3]*b+rot[6]*c,Y=rot[1]*a+rot[4]*b+rot[7]*c,Z=rot[2]*a+rot[5]*b+rot[8]*c;
       const body=3.3*n(x*.031,y*.029)+2.3*n(x*.097+3.9,y*.109)+1.5*n(x*.39,y*.38);
       const rough=1.7*n(2.1*x,2.1*y)+2.1*n(6.41*x,6.8*y);
@@ -49,6 +55,14 @@ export function renderAtlas(spec,p){
         if(!model){
           if(sem)r=g=bl=grey+rough+body+29*(1-norm);
           else{r+=body;g+=body;bl+=body}
+        }
+      }else if(o.profile==='porous'&&o.grainUm>0){
+        // Optional SEM-only statistical finish. Object space, fixed physical scale.
+        const frequency=1/(18.6*o.grainUm),detail=1-s(.28,1.2,px/o.grainUm);
+        if(sem)r=g=bl=mat.sem.yield+body+rough+18*st+(detail>0?porous(X*frequency+(item.obj.grainSeed??item.index)*.73,Y*frequency,detail):0);
+        else{
+          const diffuse=body+rough+6*n(X*3,Y*3);
+          r=o.rgb[0]*210+diffuse;g=o.rgb[1]*210+diffuse;bl=o.rgb[2]*210+diffuse;
         }
       }else if(o.profile==='etched'){
         const d=shape.height-Z,f=d/shape.height,taper=s(-2,2,film.taper-Y);

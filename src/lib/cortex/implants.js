@@ -1,3 +1,4 @@
+import {address} from '../crystal-palace/imaging/atlas/specimens/n1-physics.mjs';
 import { getDeviceModel, getContactGeometry } from '../devices/catalog.js';
 
 // Laboratory revisions pin a scope AND coordinate frame, independently of the
@@ -8,7 +9,7 @@ export const CORTEX_IMPLANTS = [
     poseLimitUm: 2000, extracellular: true, translationUm: [0, 0, 0],
     recording: ['r4-c4', 'r4-c5'], sources: ['r3-c4', 'r3-c5'],
     summary: '100 physical shanks · 96 nominal channels. Ideal point sensing at apices; exposed areas and channel map unknown.' },
-  { deviceId: 'BTSD-0002', revision: 1, catalogRevision: 2, key: 'neuralink-n1',
+  { deviceId: 'BTSD-0002', revision: 1, catalogRevision: 3, key: 'neuralink-n1',
     label: 'Neuralink N1 · one 16-site thread', origin: 'distal end of the illustrative thread segment',
     poseLimitUm: 5000, extracellular: false, translationUm: [100, -200, 3500],
     recording: ['site-7', 'site-8'], sources: ['site-0', 'site-1'],
@@ -38,6 +39,7 @@ export function getCortexImplantModel(id) {
     simultaneousChannels: id === 'BTSD-0002' ? catalog.sitesPerThread : catalog.simultaneousChannels,
     notes: definition.notes ?? catalog.notes,
     cortex: definition, catalogModelId: catalog.id, catalogRevision: catalog.revision,
+    ...(id==='BTSD-0002'?{visualContactWidth:.012,visualContactLength:.020}:{}), // Retain the existing straight-lab glyph.
     segmentLength: id === 'BTSD-0002' ? catalog.threadEndY - catalog.contactStartY : null,
   };
 }
@@ -45,8 +47,8 @@ export function getCortexImplantModel(id) {
 export function getCortexContacts(model) {
   if (model.kind === 'cortex-n1-thread') {
     return Array.from({ length: model.physicalSites }, (_, i) => ({
-      id: `site-${i}`, threadIndex: 0, contactIndex: i,
-      positionMm: [0, -model.threadThickness / 2, -model.segmentLength + model.firstSiteOffset + i * model.sitePitch],
+      id: `site-${i}`, threadIndex: 0, contactIndex: i, terminal:address(0,i).terminal, sourceCenterUm:address(0,i).center,
+      positionMm: [0, -model.threadThickness / 2, -model.segmentLength + model.firstSiteOffset + address(0,i).sUm/1000],
       normal: [0, -1, 0], channel: null, contactAreaMm2: null,
       visualizationSizeMm: [model.visualContactWidth, model.visualContactLength],
       positionMeaning: 'illustrative pad center on one straight N1 segment; tip-relative, not measured implantation coordinates',

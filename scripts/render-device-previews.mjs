@@ -95,6 +95,9 @@ function rasterize(model, group, pose) {
   group.updateMatrixWorld(true);
   group.traverse(mesh => {
     if (!mesh.isMesh || (pose.cutaway && mesh.parent.name === 'substrate-and-shanks')) return;
+    // PtNRGrid uses unbatched transforms here. Reject remote geometry before
+    // making per-triangle fragments for a micron-scale contact crop.
+    if(model.atlasGrid&&new THREE.Box3().setFromObject(mesh).distanceToPoint(target)>.25)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     const {position,normal}=mesh.geometry.attributes, index=mesh.geometry.index, normalMatrix=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
     const p=new THREE.Vector3(), n=new THREE.Vector3(), vertices=[];
@@ -126,7 +129,7 @@ await mkdir(output,{recursive:true});
 const entries=[];
 for (const model of Object.values(deviceModels)) {
   const licensed = Boolean(model.licensedGlb);
-  const group = licensed ? await licensedGroup(model) : buildDeviceMesh(model).group;
+  const group = licensed ? await licensedGroup(model) : buildDeviceMesh(model,!!model.atlasGrid).group;
   group.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(group);
   const sites = licensed ? (() => { const derived=[]; group.traverse(o => { if (o.isMesh && o.name.startsWith('contact-')) { const b=new THREE.Box3().setFromObject(o); derived.push({positionMm:b.getCenter(new THREE.Vector3()).toArray()}); } }); return derived; })() : getContactGeometry(model);
@@ -136,7 +139,8 @@ for (const model of Object.values(deviceModels)) {
     const bounds = {min:center.map((v,i)=>v-size[i]/2), max:center.map((v,i)=>v+size[i]/2)};
     pose = {...fitModelView(bounds,[1,-.4,.15],[0,0,1],W/H),bounds,view:'cutaway',detail:true,cutaway:false,label:'Shell cutaway · contact window'};
   }
-  if (sparseFilms.has(model.id)) {
+  if (model.atlasGrid) pose=modelView(model,{min:box.min.toArray(),max:box.max.toArray()},sites,'detail',W/H);
+  else if (sparseFilms.has(model.id)) {
     const site = sites.reduce((a,b) => Math.hypot(...a.positionMm) < Math.hypot(...b.positionMm) ? a : b);
     const size = [model.siteSize * 6, model.siteSize * 6, model.thickness];
     const bounds = {min:site.positionMm.map((v,i)=>v-size[i]/2), max:site.positionMm.map((v,i)=>v+size[i]/2)};

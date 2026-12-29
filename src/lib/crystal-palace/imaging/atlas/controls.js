@@ -2,10 +2,24 @@
 'use strict';
 const {version,loadSpecimen,catalog,sitePoint,preset,modelGLB,scaleBar,lengthLabel,renderAtlas,registerSpecimen}=Atlas;
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const hash=location.hash.slice(1).split('/'),url=new URL(location.href);
+const url=new URL(location.href),startup=document.documentElement.dataset;
+const hash=location.hash?location.hash.slice(1).split('/'):url.searchParams.has('id')?[]:[startup.startMode,startup.startField];
 let mode=['light','sem','both','3d'].includes(hash[0])?hash[0]:'sem';
 let spec,field,chosen,stage,focus=0,autoFrame=true,serial=0,settle,workerURL,workers=0,closed=false,epoch=0;
-let themeObserver;
+let themeObserver,panelKey,unmount,extension;
+const panel=document.createElement('section');
+document.querySelector('main').after(panel);
+const jump=document.createElement('button');
+jump.textContent='Readout ↓';jump.onclick=()=>panel.scrollIntoView({block:'start'});
+document.querySelector('footer').insertBefore(jump,$('theme'));
+function instrumentPanel(){
+  const key=spec.id+'@'+chosen;
+  if(key===panelKey)return;
+  panelKey=key;
+  const render=catalog.find(c=>c.id===spec.id)?.readoutPanel;
+  panel.hidden=jump.hidden=!render;panel.replaceChildren();
+  render?.(panel,spec,chosen,centerSite);
+}
 function syncTheme(){
   try{
     const t=parent.document.documentElement.dataset.theme;
@@ -29,7 +43,8 @@ function stop(){
 function message(t=''){$('error').hidden=!t;$('error').textContent=t}
 // One coalescing queue per visible field. Never accept data from an old epoch.
 function queue(accept){
-  let worker,busy=false,pending,dead=false;
+  let worker,busy=false,pending,dead=false,loaded;
+  const windowFor=catalog.find(e=>e.id===spec.id)?.windowFor;
   const retire=()=>{if(worker){worker.terminate();worker=null;workers--}};
   function finished({data}){if(dead)return;busy=false;accept(data);if(pending)send(pending)}
   function send(p){
@@ -38,16 +53,18 @@ function queue(accept){
     busy=true;pending=null;
     if(worker){
       worker.onerror=e=>{e.preventDefault();retire();busy=false;send(pending??p)};
+      const visibleSpec=windowFor?.(spec,p,chosen)??spec;
+      if(loaded!==visibleSpec){worker.postMessage({spec:visibleSpec});loaded=visibleSpec}
       worker.postMessage({p});
     }else setTimeout(()=>{
       if(dead)return;
-      try{finished({data:{p,pixels:renderAtlas(spec,p)}})}
+      try{finished({data:{p,pixels:renderAtlas(windowFor?.(spec,p,chosen)??spec,p)}})}
       catch(e){busy=false;message(e.message)}
     },0);
   }
   try{
     if(!workerURL)workerURL=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
-    worker=new Worker(workerURL);workers++;worker.onmessage=finished;worker.postMessage({spec});
+    worker=new Worker(workerURL);workers++;worker.onmessage=finished;
   }catch{retire()}
   return {send,close(){dead=true;pending=null;retire()}};
 }
@@ -88,27 +105,39 @@ function setup(){
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('stop').hidden=mode!=='light';$('aperture').hidden=mode==='sem'||mode==='3d';$('exposure').hidden=mode==='light'||mode==='3d';
   $('focus').closest('label').hidden=mode==='3d';
-  $('incline').max=mode==='3d'?180:Math.max(78,stage?.tilt??0);
+  $('incline').max=spec.orbit360?360:mode==='3d'?180:Math.max(78,stage?.tilt??0);
+  $('na').min=spec.minNA??.15;
   document.querySelector('.hint').textContent=mode==='3d'?'Drag to orbit   /   Shift-drag to pan   /   Scroll to zoom':'Drag to pan   /   Scroll to zoom   /   Double-click a site';
 }
+const currentField=()=>spec.fields.find(f=>f.id===field);
 const eye=()=>mode==='light'&&$('eye').checked;
 function defaults(){
   const c=visible()[0].canvas;
   stage=preset(spec,field,mode,chosen,c.clientWidth/Math.max(c.clientHeight,1),eye());
 }
 function update(){
+  instrumentPanel();
   const {span,roll,tilt,na,gain,detector}=stage,[lo,hi]=spec.limits;
   const label=(id,v,t)=>{$(id).value=v;$(id+'Val').textContent=t};
   label('field',1000*Math.log(span/lo)/Math.log(hi/lo),lengthLabel(span));
   label('incline',tilt,tilt+'°');label('angle',roll,roll+'°');
   label('na',na,na.toFixed(2));label('gain',gain,gain.toFixed(2)+'×');label('focus',focus,focus>0?'+'+focus:focus);
   $('detector').textContent=detector>0?'Detector ←':'Detector →';
-  $('distance').textContent=spec.sites[chosen].id+' · '+lengthLabel(spec.sites[chosen].center[1]);
+  const site=spec.sites[chosen];
+  const locationLabel=site.rootUm?site.terminal:spec.readXYZ?site.center.join(', ')+' µm':lengthLabel(site.sUm??site.center[spec.detailGroup?2:1]);
+  $('distance').textContent=site.id+' · '+locationLabel;
+  window.dispatchEvent(new CustomEvent('atlas-selection',{detail:{id:spec.id,chosen,field}}));
+  if(spec.readXYZ)document.dispatchEvent(new CustomEvent('atlas-site',{detail:{id:spec.id,chosen}}));
+  extension?.update(chosen);
   if(document.activeElement!==$('station'))$('station').value=chosen;
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===field));
 }
 function schedule(){
   if(closed||!spec)return;
+  if(stage.focusOffset){
+    const m=Atlas.camera(stage);
+    stage.focus=stage.focusOffset.reduce((v,x,i)=>v+m[6+i]*x,0);
+  }
   const key=++serial;
   update();clearTimeout(settle);$('save').disabled=true;
   const jobs=[],first=visible()[0].canvas,W=first.clientWidth,H=first.clientHeight;
@@ -116,12 +145,12 @@ function schedule(){
   for(const pane of visible()){
     const sem=pane===panes[1];
     pane.el.classList.add('busy');
-    const offset=focus*.01*(sem?Math.max(85,stage.span*1.3):Math.max(6,4/stage.na));
+    const offset=focus*.01*(sem?Math.max(85,stage.span*1.3):(currentField().focusRange??Math.max(6,4/stage.na)));
     const params={...stage,mode,field,eye:eye(),model:mode==='3d',sem,focus:stage.focus+offset,gain:sem?stage.gain:1,key,epoch};
     const job=(scale,draft)=>({...params,draft,w:Math.max(1,Math.round(W*scale)),h:Math.max(1,Math.round(H*scale))});
     pane.queue??=queue(pane.accept);
     pane.queue.send(job(Math.min(1,Math.sqrt(49000/(W*H))),true));
-    jobs.push(()=>pane.queue.send(job(Math.min(Math.max(1,devicePixelRatio),2,Math.sqrt(1550000/(W*H))),false)));
+    jobs.push(()=>pane.queue.send(job(Math.min(Math.max(1,devicePixelRatio),2,Math.sqrt((spec.lod.livePixels?spec.lod.livePixels/visible().length:1550000)/(W*H))),false)));
   }
   settle=setTimeout(()=>{if(key===serial)jobs.forEach(f=>f())},115);
 }
@@ -131,22 +160,42 @@ function select(id){
 function centerSite(i){
   chosen=clamp(Math.round(Number.isFinite(i)?i:chosen),0,spec.sites.length-1);
   $('station').value=chosen;
-  const t=sitePoint(spec,chosen);
   if(!spec.fields.find(f=>f.id===field)?.follow){select(spec.fields.find(f=>f.follow==='site')?.id??spec.fields[0].id);return}
   const f=spec.fields.find(f=>f.id===field);
-  stage.cx=t[0]+Math.sign(t[0])*(f.shift??0);stage.cy=t[1];stage.focus=t[2];
+  if(f.radial){select(field);return}
+  const c=visible()[0].canvas;
+  const p=preset(spec,field,mode,chosen,c.clientWidth/Math.max(1,c.clientHeight),eye());
+  Object.assign(stage,{cx:p.cx,cy:p.cy,cz:p.cz,focus:p.focus,isolate:p.isolate,focusOffset:p.focusOffset});
   autoFrame=false;schedule();
 }
 function switchSpecimen(id,first=false){
   try{
     const next=loadSpecimen(id);
-    stop();spec=next;chosen=spec.initial;
-    if(!first)mode='sem';
-    $('eye').checked=true;
+    stop();unmount?.();
+    if(spec&&spec.id!==id)Atlas.releaseSpecimen(spec.id);
+    spec=next;chosen=spec.initial;
+    unmount=catalog.find(e=>e.id===id)?.mount?.(spec,Atlas);
+    const entry=catalog.find(row=>row.id===id);
+    if(!first||!['light','sem','both','3d'].includes(hash[0]))mode=entry?.mode??next.startMode??'sem';
+    $('eye').checked=entry?.eyepiece??next.eyepiece??true;
+    extension?.dispose();
+    extension=entry?.panel?.({spec,centerSite,download,host:document.querySelector('aside'),labInputs:Atlas.labInputs});
+    $('bench').hidden=!entry?.readout;
+    document.dispatchEvent(new CustomEvent('atlas-loaded',{detail:{id}}));
+    $('gridBench')?.remove();
+    if(entry?.showBench){
+      const b=document.createElement('button');
+      b.textContent='Section & bench';b.id='gridBench';b.className='export';
+      b.onclick=()=>entry.showBench(spec,chosen);
+      document.querySelector('aside .controls').before(b);
+    }
     $('specimen').value=id;document.title=spec.title+' · Shared microscope';
     $('stamp').textContent='Simulated · '+spec.title;
     $('station').max=spec.sites.length-1;$('station').setAttribute('aria-label','Site index from 0 to '+(spec.sites.length-1));
     $('station').value=chosen;
+    const inspect=catalog.find(e=>e.id===id)?.inspect;
+    $('inspect').hidden=!inspect;
+    $('inspect').onclick=()=>inspect(spec,chosen,$('readout'),download);
     $('exportInfo').textContent=spec.scope+' · '+spec.revision;
     $('sampleInfo').textContent=spec.id+' / '+spec.scope+'. '+spec.circuit.conditions;
     $('archive').hidden=!spec.assembly;
@@ -179,7 +228,7 @@ function change(x,y,fieldWidth){
 }
 function offset(canvas,dx,dy){
   const m=(stage.axis||0)*Math.PI/180,a=stage.roll*Math.PI/180+m,b=stage.tilt*Math.PI/180,q=stage.span/canvas.clientWidth;
-  const u=(Math.cos(a)*dx-Math.sin(a)*dy)*q/(Math.sign(Math.cos(b))*Math.max(.10,Math.abs(Math.cos(b)))),v=(-Math.sin(a)*dx-Math.cos(a)*dy)*q;
+  const u=(Math.cos(a)*dx-Math.sin(a)*dy)*q/((Math.cos(b)<0?-1:1)*Math.max(.10,Math.abs(Math.cos(b)))),v=(-Math.sin(a)*dx-Math.cos(a)*dy)*q;
   return [Math.cos(m)*u-Math.sin(m)*v,Math.sin(m)*u+Math.cos(m)*v];
 }
 function zoom(canvas,factor,x=0,y=0){
@@ -197,14 +246,23 @@ function bindStage(canvas){
     const [x,y]=rel(e);
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const params={...stage,w,h};
-    let nearest=Infinity,idx=-1;
-    for(let i=0;i<spec.sites.length;i++){
-      const [u,v]=Atlas.project(sitePoint(spec,i),params);
-      const d=Math.hypot(u-w/2-x,v-h/2-y);
-      if(d<nearest){nearest=d;idx=i}
+    if(spec.detailGroup){
+      const {hit,items}=Atlas.surfaceBuffer(spec,{...params,model:true});
+      const code=hit[Math.floor(y+h/2)*w+Math.floor(x+w/2)];
+      const item=code>=0?items[Math.floor(code/3)]:null;
+      const index=spec.sites.findIndex(a=>a.id===(item?.site?.id??item?.obj.siteId));
+      if(index>=0){chosen=index;select(spec.fields.find(f=>f.follow==='site')?.id??field);return}
+      zoom(canvas,.5,x,y);return;
     }
-    if(idx>=0&&nearest<Math.max(6,.78*Math.sqrt(spec.sites[idx].areaUm2||0)*w/stage.span)){
-      chosen=idx;select(spec.fields.find(f=>f.follow==='site')?.id??field);
+    let nearest=Infinity,front=-Infinity,idx=-1;
+    for(let i=0;i<spec.sites.length;i++){
+      if(stage.isolate!=null&&spec.sites[i].detailGroup!==stage.isolate)continue;
+      const [u,v,depth]=Atlas.project(sitePoint(spec,i),params);
+      const d=Math.hypot(u-w/2-x,v-h/2-y);
+      if(d<nearest-1e-6||(Math.abs(d-nearest)<1e-6&&depth>front)){nearest=d;idx=i;front=depth}
+    }
+    if(idx>=0&&nearest<Math.max(6,(spec.sites[idx].locationOnly?spec.sites[idx].widthUm/2:.78*Math.sqrt(spec.sites[idx].areaUm2||0))*w/stage.span)){
+      chosen=idx;$('station').value=idx;select(spec.fields.find(f=>f.follow==='site')?.id??field);
     }else zoom(canvas,.5,x,y);
   };
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,rel(e));};
@@ -218,7 +276,7 @@ function bindStage(canvas){
       zoom(canvas,ratio,(u+a)/2,(v+b)/2);
     }else{
       if(mode==='3d'&&!e.shiftKey){
-        autoFrame=false;stage.tilt=clamp(Math.round(stage.tilt+(v-y)*.5),0,180);
+        autoFrame=false;stage.tilt=spec.orbit360?(Math.round(stage.tilt+(v-y)*.5)%360+360)%360:clamp(Math.round(stage.tilt+(v-y)*.5),0,180);
         stage.roll=Math.round((stage.roll+(u-x)*.45+540)%360-180);schedule();return;
       }
       const [dx,dy]=offset(canvas,u-x,v-y);
@@ -297,6 +355,37 @@ for(const id of ['shank','single'])$(id).onclick=()=>{
 $('sources').onclick=()=>$('notes').showModal();
 $('close').onclick=()=>$('notes').close();
 $('save').onclick=save;
+// Optional specimen analysis stays outside the image and is evaluated on a copy.
+$('bench').onclick=()=>{
+  const entry=catalog.find(e=>e.id===spec.id),control=entry.parameter;
+  const input=$('trial');
+  Object.assign(input,{min:control.min,max:control.max,step:control.step,value:spec.parameters[control.key]});
+  $('trialLabel').textContent=control.label;
+  let trial;
+  function compute(){
+    const n=Number(input.value);
+    trial=entry.create(n);
+    const report=entry.readout(trial,chosen);
+    $('trialValue').textContent=n+' '+control.units;
+    $('analysisTitle').textContent=report.heading;
+    $('analysisText').textContent=report.subtitle;
+    $('results').replaceChildren();
+    for(const [label,value] of report.rows){
+      const row=$('results').insertRow();
+      row.insertCell().textContent=label;row.insertCell().textContent=value;
+    }
+    $('limits').textContent=report.limits;
+  }
+  input.oninput=compute;compute();
+  $('applyTrial').onclick=()=>{
+    const next=Atlas.validate(trial);
+    stop();spec=next;setup();select(field);
+    $('exportInfo').textContent=spec.scope+' · '+spec.revision;
+    $('analysis').close();
+  };
+  $('dismissTrial').onclick=()=>$('analysis').close();
+  $('analysis').showModal();
+};
 for(const entry of catalog){
   $('specimen').add(new Option(entry.title??entry.id,entry.id))
 }
@@ -307,15 +396,26 @@ const resize=new ResizeObserver(()=>{
 });
 window.instrument={
   select:switchSpecimen,
+  selectSite(key){
+    const i=typeof key==='string'?spec.sites.findIndex(t=>t.id===key):key;
+    if(!Number.isInteger(i)||!spec.sites[i])return false;
+    centerSite(i);return true;
+  },
+  locate(index,region='contact'){
+    if(!Number.isInteger(index)||!spec.sites[index]||!spec.fields.some(f=>f.id===region))return false;
+    chosen=index;select(region);return true;
+  },
   register(record){
     try{const s=registerSpecimen(record);$('specimen').add(new Option(s.title,s.id));return switchSpecimen(s.id)}
     catch(e){message(e.message);return false}
   },
   state:()=>({id:spec?.id,chosen,stage:{...stage},mode,field,workers,epoch,version,serial,ready:!$('save').disabled,
     frames:visible().map(p=>p.frame)}),
-  dispose(){closed=true;stop();resize.disconnect();themeObserver?.disconnect()}
+  dispose(){closed=true;extension?.dispose();unmount?.();stop();resize.disconnect();themeObserver?.disconnect()}
 };
-if(!switchSpecimen(url.searchParams.get('id')??catalog[0].id,true)){
+const startupId=url.searchParams.get('id')??startup.startSpecimen??startup.specimen??document.body.dataset.defaultSpecimen??
+  document.querySelector('meta[name="default-specimen"],meta[name="initial-specimen"]')?.content??catalog[0].id;
+if(!switchSpecimen(startupId,true)){
   const issue=$('error').textContent;
   for(const entry of catalog)if(switchSpecimen(entry.id,true))break;
   message(issue+' · Showing the first available specimen.');

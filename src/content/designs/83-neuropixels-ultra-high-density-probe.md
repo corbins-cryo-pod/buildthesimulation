@@ -45,8 +45,8 @@ Ye and colleagues' 2025 Neuron paper describes Neuropixels Ultra (NP Ultra), a s
 | Electrode count | 6,144 physical sites; 384 simultaneously recorded channels selected from them |
 | Pitch | 6 µm center to center with 1 µm gap between 5 x 5 µm sites |
 | Electrode lengths | 10 mm shank; NP1110 brochure describes a roughly 4.5 mm distal recording region. Do not confuse this with the smaller 384-site active window [manufacturer brochure below]. |
-| Shank width and thickness | Identical to NP 1.0 per the paper; dimensions not restated. Dense site field about 4.6 mm x 48 µm |
-| Tip and exposed site geometry | Not given beyond identical-to-NP 1.0 form factor. The 384 x 1 configuration spans 3,840 µm while the dense 48 x 8 configuration spans 288 µm vertically |
+| Shank width and thickness | 70 × 24 µm (imec p. 3). The outer faces span 4,607 × 47 µm. Row centers span 4,602 µm |
+| Tip and exposed site geometry | 175 µm chisel, approximately 20° (imec p. 3). A full-width bank covers 282 µm between first and last row centers, 287 µm edge to edge and 288 µm by pitch |
 | Contact coating | Titanium nitride (TiN) |
 | Insulation | Silicon nitride front, silicon dioxide back and silicon/oxide sidewalls (NP1110 brochure, p. 3). |
 | Insertion method | Inserted through craniotomy; mouse recordings used 1-2 mm or 2 mm craniotomies, monkey craniotomy plus durotomy, lizard 3 x 2 mm craniotomy with probe implanted 500 µm deep at about 100 µm/s |
@@ -59,7 +59,7 @@ Ye and colleagues' 2025 Neuron paper describes Neuropixels Ultra (NP Ultra), a s
 | Exposed site area | 5 x 5 µm (25 µm2) per site, versus 144 µm2 for NP 1.0/2.0 sites |
 | Electrode material | TiN sites on silicon CMOS |
 | Impedance (with measurement frequency) | Approximately 700 kΩ at 1 kHz in PBS (NP1110 brochure). The paper’s ≈500 kΩ figure uses test structures; these estimates are not pooled. |
-| Noise floor or SNR | Saline noise slightly higher than NP 1.0 (small but significant RMS difference). In vivo median-absolute-deviation noise 20% ± 2% higher than NP 1.0. Modeled electrode noise about doubles but total recording noise rises 23% in saline and 32% in brain tissue; NP 1.0 amplifier noise 5.4 µV RMS |
+| Noise floor or SNR | In saline, Ultra exceeded NP 1.0 by 0.26 µV RMS (95% CI 0.19–0.34 µV, Ye Fig. 1G, 300 Hz–10 kHz, REF and GND tied to a Pt wire). The NP1110 sheet lists 5.9 µV RMS typical AP noise separately. In vivo median-absolute-deviation noise 20% ± 2% higher than NP 1.0. Modeled electrode noise about doubles but total recording noise rises 23% in saline and 32% in brain tissue; NP 1.0 amplifier noise 5.4 µV RMS |
 | Recording modality | Extracellular spikes including small-footprint (under 20 µm) waveforms, axonal and dendritic signals |
 | Sampling rate | 30 kS/s AP and 2.5 kS/s LFP for the selected 384 channels, per NP1110 brochure. |
 | Stimulation capability | Not demonstrated. Photo-artifact and light sensitivity were tested using a 200 µm core fiber in saline |
@@ -130,10 +130,9 @@ Ye and colleagues' 2025 Neuron paper describes Neuropixels Ultra (NP Ultra), a s
 
 - Ye Z et al. [Ultra-high density electrodes improve detection, yield, and cell type identification in neuronal recordings](https://pmc.ncbi.nlm.nih.gov/articles/PMC12981004/). Neuron 2025. Publisher: [Cell Press](https://www.cell.com/neuron/fulltext/S0896-6273(25)00665-8).
 - [Author-hosted publisher PDF](https://www.yezhiwen.com/assets/pdf/ye2025_neuropixels_ultra.pdf).
-- [NP 1.0 manufacturer datasheet](https://www.neuropixels.org/_files/ugd/832f20_4a14406ba1204e60ae8534b09e201b49.pdf), used for the reference model silicon thickness only.
 
 Related: [animal recording and classification study](/applications/84-neuropixels-ultra-animal-recordings-2025/).
 
-The viewer model is a cropped 48 x 8 dense window: 384 contact faces at 6 µm center pitch, each 5 x 5 µm. It is not the whole 6,144-site probe. Full shank, tip origin, switch groups, channel map and electronics are omitted.
+The NP1110 model includes the tip reference, 768 rows of eight recording sites, capped base and straight flex. Select a site in the microscope to inspect it on the assembly. A dense recording bank uses 384 of the 6,144 sites at once.
 
-Manufacturer source: [imec NP1110 / 1.0 HD specification, pp. 1–4](https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf). The legacy high-magnification model is a **cropped site detail**, not a full 6,144-contact assembly.
+Manufacturer source: [imec NP1110 / 1.0 HD specification, pp. 1–4](https://www.neuropixels.org/_files/ugd/328966_5e6cfe79dad24d74b3f9a7ca97561f56.pdf).

@@ -62,15 +62,23 @@ function finish(vertices,indices,top=indices.length,bottom=indices.length){
     for(let j=0;j<3;j++)normal[i+j]/=l;
     radius=Math.max(radius,Math.hypot(v[i],v[i+1],v[i+2]));
   }
-  return {v,normal,idx,radius,top,bottom};
+  const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<v.length;i++){
+    const j=i%3;box[j]=Math.min(box[j],v[i]);box[j+3]=Math.max(box[j+3],v[i]);
+  }
+  return {v,normal,idx,radius,top,bottom,box};
 }
 // Extrusions use separate cap and wall vertices. Outer and inner loops correspond
 // angle by angle. Include the exact rectangle corner angles for an open bore.
 export function solid(g,level='standard',at=[0,0,0]){
-  if(g.type==='mesh')return finish(g.xyz,g.indices);
+  if(g.type==='mesh'){
+    const m=(level==='export'?g.detail:level==='coarse'?g.draft:null)??g;
+    return finish(m.xyz,m.indices,m.topEnd,m.wallEnd);
+  }
   if(g.type==='grooved'&&level!=='coarse')return reliefGrid(g,level==='export'?384:level==='fine'?128:0,at,level==='export'||level==='fine');
   const h=g.height??g.relief,v=[],top=[],wall=[],bottom=[];
-  const angles=Array.from({length:level==='coarse'?32:160},(_,i,a)=>i*Math.PI*2/(level==='coarse'?32:160));
+  const count=level==='coarse'?32:g.segments??160;
+  const angles=Array.from({length:count},(_,i)=>i*Math.PI*2/count);
   let poly=g.xy,hole;
   if(g.type==='grooved'){
     const a=g.size/2;poly=[[-a,-a],[a,-a],[a,a],[-a,a]];
@@ -84,6 +92,10 @@ export function solid(g,level='standard',at=[0,0,0]){
         const x=Math.cos(t),y=Math.sin(t),k=.5*Math.min(g.width/Math.abs(x),g.length/Math.abs(y));return [k*x,k*y];
       });
     }else poly=angles.map(t=>[g.radius*Math.cos(t),g.radius*Math.sin(t)]);
+  }
+  if(hole&&g.contour){
+    if(g.contour.length!==hole.length)throw Error('Aperture contour count');
+    poly=g.contour;
   }
   const N=poly.length;
   for(const z of [h,0]){
@@ -123,16 +135,17 @@ const assemblies=new WeakMap();
 export function assembly(spec){
   if(assemblies.has(spec))return assemblies.get(spec);
   const global=rotation(spec.pose.rotation),offset=spec.pose.translation;
-  const mats=new Map(spec.materials.map(m=>[m.id,m])),sites=new Map(spec.sites.map(s=>[s.instance,s]));
+  const mats=new Map(spec.materials.map(m=>[m.id,m])),sites=new Map();
+  for(const site of spec.sites){if(!sites.has(site.instance))sites.set(site.instance,[]);sites.get(site.instance).push(site)}
   const items=[],batches=[];
   for(const part of spec.parts){
     const faces=['top','wall','bottom'].map(k=>mats.get(part.faces[k]??part.faces.all));
-    const standard=solid(part.shape),coarse=part.shape.type==='grooved'?solid(part.shape,'coarse'):standard;
+    const standard=solid(part.shape),coarse=part.shape.type==='grooved'||part.shape.draft?solid(part.shape,'coarse'):standard;
     const ids=[];
     for(const obj of part.instances){
       const at=applyMatrix(global,obj.at).map((v,j)=>v+offset[j]);
-      const item={part,obj,faces,at,rot:compose(global,rotation(obj.rotation)),standard,coarse,site:sites.get(obj.id),index:items.length};
-      ids.push({instance:obj.id,site:item.site?.id??null,index:item.index});
+      const item={part,obj,faces,at,rot:compose(global,rotation(obj.rotation)),standard,coarse,sites:sites.get(obj.id)??[],site:sites.get(obj.id)?.length===1?sites.get(obj.id)[0]:undefined,index:items.length};
+      ids.push({instance:obj.id,site:item.site?.id??null,sites:item.sites.map(s=>s.id),index:item.index});
       items.push(item);
     }
     batches.push({part:part.id,ids});
@@ -147,12 +160,12 @@ export function camera(p){
   return [u*c*x+v*y,u*c*y-v*x,u*s,-v*c*x+u*y,-v*c*y-u*x,-v*s,-s*x,-s*y,c];
 }
 export function project([x,y,z],p){
-  const q=applyMatrix(camera(p),[x-p.cx,y-p.cy,z]);
+  const q=applyMatrix(camera(p),[x-p.cx,y-p.cy,z-(p.cz??0)]);
   return [p.w*(.5+q[0]/p.span),p.h/2+q[1]*p.w/p.span,q[2]];
 }
 export function unproject(i,j,z,p){
   const a=camera(p),x=(i-p.w/2)*p.span/p.w,y=(j-p.h/2)*p.span/p.w;
-  return [p.cx+a[0]*x+a[3]*y+a[6]*z,p.cy+a[1]*x+a[4]*y+a[7]*z,a[2]*x+a[5]*y+a[8]*z];
+  return [p.cx+a[0]*x+a[3]*y+a[6]*z,p.cy+a[1]*x+a[4]*y+a[7]*z,(p.cz??0)+a[2]*x+a[5]*y+a[8]*z];
 }
 export function scaleBar(field,width){
   const want=field*Math.min(.225,116/width),unit=10**Math.floor(Math.log10(want));
@@ -168,14 +181,36 @@ export function surfaceBuffer(spec,p){
   const {w,h,span}=p,N=w*h,scale=w/span,cam=camera(p);
   const depth=new Float32Array(N).fill(-Infinity),hit=new Int32Array(N).fill(-1);
   const {items}=assembly(spec);
-  const transmit=!p.sem&&!p.model&&spec.materials.some(m=>m.optical.transmission>0);
+  const transmit=!p.sem&&(!p.model||spec.showBuried)&&spec.materials.some(m=>m.optical.transmission>0);
   const rear=transmit?new Int32Array(N).fill(-1):null,backZ=transmit?new Float32Array(N).fill(-Infinity):null;
   let visible=0,triangles=0;
   for(const item of items){
+    if(p.isolate!=null&&item.obj.detailGroup!==p.isolate)continue;
     const {at,standard,part}=item;
-    const [x,y,z]=applyMatrix(cam,[at[0]-p.cx,at[1]-p.cy,at[2]]);
+    const [x,y,z]=applyMatrix(cam,[at[0]-p.cx,at[1]-p.cy,at[2]-(p.cz??0)]);
     if(Math.abs(x)>span/2+standard.radius||Math.abs(y)>h/scale/2+standard.radius)continue;
-    let mesh=standard;
+    // A long flat flex may have its local origin far outside the solid.
+    // Its projected bounding box is much tighter than a sphere at that origin.
+    if(standard.radius>span){
+      const b=standard.box,m=compose(cam,item.rot);
+      const off=(row,o,limit)=>{
+        let center=o,r=0;
+        for(let j=0;j<3;j++){
+          center+=m[row+j]*(b[j+3]+b[j])/2;
+          r+=Math.abs(m[row+j])*(b[j+3]-b[j])/2;
+        }
+        return Math.abs(center)>limit+r+1e-6;
+      };
+      if(off(0,x,span/2)||off(3,y,h/scale/2))continue;
+    }
+    let mesh=p.draft&&part.shape.draft?item.coarse:standard;
+    // Conservative camera-space AABB rejects off-field tall needles.
+    if(part.shape.bounds && !item.obj.rotation && spec.pose.rotation.every(x=>x===0)){
+      const [r,lo,hi]=part.shape.bounds;
+      const t=.5*(lo+hi),d=.5*(hi-lo);
+      if(Math.abs(x+cam[2]*t)>span/2+Math.abs(cam[2])*d+r ||
+         Math.abs(y+cam[5]*t)>h/scale/2+Math.abs(cam[5])*d+r)continue;
+    }
     if(part.shape.type==='grooved'){
       if(span<spec.lod.detailBelowUm&&!p.draft&&Math.abs(x)<span/2+standard.radius&&Math.abs(y)<h/scale/2+standard.radius)
         mesh=solid(part.shape,'fine',item.obj.at);
@@ -211,4 +246,33 @@ export function surfaceBuffer(spec,p){
     }
   }
   return {depth,hit,items,cam,visible,triangles,rear};
+}
+
+// An optional display skin suppresses internal clear-to-clear boundaries.
+// Quantitative sections continue to intersect the closed parent solid.
+export function displaySkin(part,g){
+  if(!part.skin)return g;
+  const {v,normal,idx}=g,keep=[],xyz=v.slice(),rule=part.skin;
+  let top=0,bottom=0;
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,z=normal[a+2];
+    let visible=true;
+    const cut=rule.cut&&[0,1].some(j=>v[b+j]===v[a+j]&&v[c+j]===v[a+j]&&Math.abs(v[a+j])===rule.cut);
+    if(rule.face==='front')visible=z>.99||cut;
+    if(rule.face==='back')visible=z<-.99||cut;
+    if(rule.face==='bore'&&i>=g.top&&i<g.bottom)visible=i>=g.top+(g.bottom-g.top)/2;
+    if(rule.face==='relief'){
+      visible=z>=0;
+      if(z===0&&!cut){
+        const r=rule.inner&&i>=g.top+(g.bottom-g.top)/2?rule.inner:rule.step;
+        for(const k of [a,b,c])xyz[k+2]=Math.max(v[k+2],rule.height-r);
+      }
+    }
+    if(visible){
+      keep.push(idx[i],idx[i+1],idx[i+2]);
+      if(i<g.top)top+=3;
+      if(i<g.bottom)bottom+=3;
+    }
+  }
+  return {...g,v:xyz,idx:new Uint32Array(keep),top,bottom};
 }

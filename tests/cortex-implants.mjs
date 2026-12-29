@@ -103,7 +103,7 @@ test('both single implants record finite active-cell signals without changing me
     assert.ok(r.neuralUv.every(values => values.every(Number.isFinite)));
     assert.ok(r.neuralUv[0].some(v => Math.abs(v) > 1e-5));
     assert.notDeepEqual(r.neuralUv, reference.neuralUv);
-    assert.equal(bundle.implant.catalogRevision, 2);
+    assert.equal(bundle.implant.catalogRevision, d.deviceId === 'BTSD-0002' ? 3 : 2);
     assert.equal(bundle.implant.revision, 1);
     assert.equal(bundle.implant.extracellularStimulationSupported, false);
     assert.equal(bundle.implant.contacts.length, d.deviceId === 'BTSD-0002' ? 16 : 960);

@@ -5,6 +5,11 @@ import {renderAtlas} from './image.mjs';
 import {modelGLB} from './export.mjs';
 
 const atlas=createRegistry();
+// Only registrations materialized from factories can be safely reconstructed.
+const generated=new Set();
+export function releaseSpecimen(id){
+  if(generated.delete(id))atlas.release(id);
+}
 export function registerSpecimen(record){
   // Construct each distinct shape once before admitting a registration.
   // A bad mesh must not evict the last working stage or reach a worker.
@@ -14,7 +19,10 @@ export function registerSpecimen(record){
 }
 export function loadSpecimen(id){
   const entry=catalog.find(t=>t.id===id);
-  if(entry&&!atlas.list().some(r=>r.id===id))registerSpecimen(entry.create());
+  if(entry&&!atlas.list().some(r=>r.id===id)){
+    registerSpecimen(entry.create());
+    generated.add(id);
+  }
   return atlas.load(id);
 }
 export function sitePoint(spec,index){
@@ -25,10 +33,32 @@ export function preset(spec,id,mode='sem',index=spec.initial,aspect=1,eye=false)
   if(!f||!spec.sites[index])throw Error('Unknown field or site');
   const [x,y,z]=sitePoint(spec,index),a=Math.max(.15,aspect),fit=Math.min(1.9,Math.max(.66,a));
   let [cx,cy]=f.center,span=f.span,roll=f.roll,focus=f.focus??0;
-  const tilt=mode==='sem'?f.semTilt:f.optTilt;
+  let tilt=mode==='sem'?f.semTilt:f.optTilt;
   if(f.follow==='row')cy=Math.max(f.range[0],Math.min(f.range[1],y+(f.dy??0)));
-  if(f.follow==='site'){cx=x+Math.sign(x)*(f.shift??0);cy=y;focus=z}
+  if(f.follow==='site'){cx=x+Math.sign(x)*(f.shift??0);cy=y;focus=z+(Number.isFinite(f.focusOffset)?f.focusOffset:0)}
+  // A tall specimen needs a real three-dimensional pivot, including in profile.
+  let cz=0;
+  if(f.pivotUm!==undefined){
+    cz=(f.follow==='site'?z:0)+f.pivotUm;
+    cx+=f.dx??0;cy+=f.dy??0;focus=f.focus??0;
+  }
+  // Optional offsets point toward a real neighbor, including on the last row.
+  if(f.neighbor){
+    const [dx,dy]=f.neighbor;
+    cx+=x>0?-dx:dx;
+    cy+=y>=spec.sites.at(-1).center[1]?-dy:dy;
+    focus=f.focus??focus;
+  }
+  const extra={cz:f.cz??cz};
+  if(f.pivot===true){
+    extra.cz=z;focus=0;
+    if(f.edge)cx+=spec.sites[index].widthUm/2;
+    if(f.isolate)extra.isolate=spec.sites[index].detailGroup;
+  }
   switch(f.fit){
+    case 'ribbon': if(a<1){span*=a;roll-=90}break;
+    case 'package': if(a<1.18){roll=0;span=Math.max(35000,45000*a)}else span=Math.max(span,34000*a);break;
+    case 'tile': span=Math.max(span,span*a)*(eye?1.25:1);break;
     case 'diagonal': span=eye?377*Math.max(1,a):span*a/Math.sqrt(a*a+1);roll=Math.round(Math.atan(a)*180/Math.PI);break;
     case 'strip': span=Math.max(span,spec.dimensions.width*a);roll=Math.round(roll*fit/1.5);break;
     case 'square': span*=Math.max(1,a)*(eye?1.22:1);break;
@@ -36,7 +66,22 @@ export function preset(spec,id,mode='sem',index=spec.initial,aspect=1,eye=false)
     case 'wall': span*=Math.max(1,a*.66);focus=(cx+spec.dimensions.width/2)/Math.sin(tilt*Math.PI/180);break;
     case 'long': if(a<1){span*=a;roll=0}break;
   }
-  return {span,cx,cy,axis:f.axis,na:f.na,roll,tilt,focus,gain:1,detector:1,eye};
+
+  if(f.radial){
+    tilt=((tilt-Math.atan2(x,z)*180/Math.PI)%360+360)%360;
+    focus=0;extra.cz=z;
+  }
+  const stage={...extra,span,cx,cy,axis:f.axis,na:f.na,roll,tilt,focus,gain:1,detector:1,eye};
+  // Optional 3D pivot. A tilted landmark above the support plane should
+  // stay under the crosshair when zooming or moving to another site.
+  if(Array.isArray(f.pivot)){
+    const [dx,dy,dz]=f.pivot;
+    const origin=f.follow==='site'?[x,y,z]:[cx,cy,0];
+    stage.cx=origin[0]+dx;stage.cy=origin[1]+dy;stage.cz=origin[2]+dz;
+    stage.focusOffset=f.focusOffset??[-dx,-dy,-dz];
+    stage.focus=applyMatrix(camera(stage),stage.focusOffset)[2];
+  }
+  return stage;
 }
 export function rasterAtlas(spec,w,h,v={}){
   const p=preset(spec,v.field??spec.fields[0].id,v.mode==='sem'?'sem':'light',v.site??spec.initial,w/h);
@@ -56,6 +101,7 @@ export function atlasDetector(spec){
     for(const item of items){
       const {at,rot,standard:g}=item;
       if(Math.abs(x-at[0])>g.radius||Math.abs(y-at[1])>g.radius)continue;
+      if(rot[0]===1&&rot[4]===1&&(x<at[0]+g.box[0]||x>at[0]+g.box[3]||y<at[1]+g.box[1]||y>at[1]+g.box[4]))continue;
       const v=g.v,idx=g.idx,zs=[];
       for(let t=0;t<idx.length;t+=3){
         const pt=k=>{

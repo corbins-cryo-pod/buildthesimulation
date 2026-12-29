@@ -71,7 +71,7 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | Pitch | 400 µm, current Utah and NeuroPort pages |
 | Electrode lengths | 0.5-1.5 mm research; 1.0-1.5 mm clinical |
 | Shank width / thickness | Utah FAQ gives a 4 x 4 mm footprint, 0.2 mm substrate |
-| Tip and exposed site geometry | Not reconstructed |
+| Tip and exposed site geometry | The interactive research example uses a 50 µm exposed platinum tip. Production masks vary. |
 | Contact coating | Platinum or sputtered iridium oxide (SIROF) |
 | Insulation | Parylene-C, Utah options table |
 | Insertion method | Configuration-dependent tooling; specifics not reported |
@@ -188,7 +188,7 @@ The current NeuroPort page claims recording and stimulation for more than eight 
 
 ## Model limits
 
-The site's Utah model is a reference array geometry, not a reconstruction of every sold configuration or a clinical implant assembly. The sources above do not specify a complete current shank profile, tip exposure geometry or every packaging component. No new geometry is inferred here.
+The unwired die uses a circular taper estimated from [Fernández et al., Fig. 1A](https://doi.org/10.3389/fneng.2014.00024). The [platinum control study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4721275/) supplies the 50 µm opening and coating thicknesses. Select Site analysis to move the insulation edge and calculate wetted area and a conditional 1 kHz impedance. The connector map, lot-specific profile and effective surface area remain unknown.
 
 ## Sources
 

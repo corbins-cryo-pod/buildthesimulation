@@ -1,3 +1,4 @@
+import {catalog} from '../lib/crystal-palace/imaging/atlas/catalog.mjs';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { implantedKinds } from '../lib/devices/implant-contacts.js';
 import { getDeviceModel, getContactGeometry, exportGeometry } from '../lib/devices/catalog.js';
@@ -12,9 +13,11 @@ function download(data: BlobPart, name: string, type: string) {
 
 export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
   const model = getDeviceModel(deviceId);
+  const selected=useRef<number|undefined>(undefined);
   const mount = useRef<HTMLDivElement>(null);
   const api = useRef<any>(null);
   const [status, setStatus] = useState('Loading 3D viewer…');
+  const [sharedFallback,setSharedFallback]=useState(false);
   const [ready, setReady] = useState(false);
   const [onlyContacts, setOnlyContacts] = useState(false);
   const [highlightContacts, setHighlightContacts] = useState(false);
@@ -26,26 +29,35 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
   useEffect(() => {
     if (!model || !mount.current) return;
     let cancelled = false, cleanup = () => {};
+    selected.current=undefined;setSharedFallback(false);
     setReady(false); setOnlyContacts(false); setHighlightContacts(false); setShowGrid(false); setShellCutaway(false); setStatus('Loading 3D viewer…');
     (async () => {
       const [THREE, { OrbitControls }, { buildDeviceMesh, disposeDeviceMesh }] = await Promise.all([
         import('three'), import('three/addons/controls/OrbitControls.js'), import('../lib/devices/geometry.js'),
       ]);
       if (cancelled || !mount.current) return;
+      const clipGrid = model.atlasGrid ? (await import('../lib/devices/ptnr-adapter.js')).clipGrid : null;
+      if (cancelled || !mount.current) return;
       const host = mount.current;
       let renderer: any, software = false;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer = new THREE.WebGLRenderer({ antialias: !model.atlasGrid, alpha: false });
       } catch {
+        // The atlas renderer preserves instancing and physical scale without WebGL.
+        if(model.atlasSpecimen){
+          setSharedFallback(true);
+          setStatus('Software 3D is available through the shared microscope.');
+          return;
+        }
         // Preserve inspection and exports on browsers with GPU rendering disabled.
         const { SVGRenderer } = await import('three/addons/renderers/SVGRenderer.js');
         if (cancelled || !mount.current) return;
         renderer = new SVGRenderer(); renderer.overdraw = 0; renderer.setPrecision(3);
         software = true;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(2,model.atlasGrid ? Math.max(1.5,window.devicePixelRatio) : window.devicePixelRatio));
       renderer.setClearColor(0x302f2d); renderer.outputColorSpace = THREE.SRGBColorSpace;
-      if (!software) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.localClippingEnabled = true; }
+      if (!software) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = model.atlasGrid ? 0.64 : 1.12; renderer.localClippingEnabled = true; }
       renderer.domElement.setAttribute('aria-label', `${model.name}. Interactive 3D model; use the view buttons for keyboard navigation.`);
       renderer.domElement.setAttribute('role', 'img');
       host.append(renderer.domElement);
@@ -79,7 +91,7 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
         if (cancelled) return;
         const room = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(renderer);
         environment = pmrem.fromScene(room, 0.04);
-        scene.environment = environment.texture; scene.environmentIntensity = 0.8;
+        scene.environment = environment.texture; scene.environmentIntensity = model.atlasGrid ? 0.26 : 0.8;
         room.dispose(); pmrem.dispose();
       }
       // SVGRenderer uses ambient color directly rather than ambient intensity.
@@ -144,8 +156,8 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
       };
       const render = () => {
         const dist = camera.position.distanceTo(controls.target);
-        camera.near = Math.max(0.0000001, dist * 0.01); camera.far = dist + extent * 4;
-        camera.updateProjectionMatrix(); renderer.render(scene, camera);
+        camera.near = Math.max(0.0000001, dist * (model.atlasGrid ? .15:.01)); camera.far = dist + extent * 4;
+        camera.updateProjectionMatrix(); clipGrid?.(group,camera,dist); renderer.render(scene, camera);
         const nextScale = modelScaleBar(dist, host.clientHeight);
         setScale(previous => previous.label === nextScale.label && Math.abs(previous.pixels - nextScale.pixels) < 0.2 ? previous : nextScale);
       };
@@ -154,19 +166,27 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
         if (next === 'default') { bodies.visible = true; setOnlyContacts(false); }
         cutShell(next === 'cutaway'); setShellCutaway(next === 'cutaway');
         if (next === 'cutaway' && !software) { bodies.visible = true; setOnlyContacts(false); }
-        const preset = modelView(model, viewBounds, sites, next, camera.aspect);
+        const current = model.kind==='neuralink'?{...model,selectedSite:selected.current}:model;
+        const preset = modelView(current, viewBounds, sites, next, camera.aspect,selected.current);
+        if(model.kind==='neuralink'&&next==='default'&&camera.aspect>=1.6)preset.distance*=.74;
+        if (model.kind==='neuralink' && preset.detail) preset.label+=' · '+sites[selected.current??520].id;
         if (preset.cutaway) { bodies.visible = false; setOnlyContacts(true); }
         view = next;
         camera.up.fromArray(preset.up);
         controls.target.fromArray(preset.target);
         camera.position.copy(controls.target).addScaledVector(new THREE.Vector3().fromArray(preset.direction), preset.distance);
-        controls.update(); render(); setViewLabel(next === 'cutaway' && software ? 'Contacts only' : preset.label);
-        const hint = next === 'cutaway' ? software ? 'Software view: shell hidden to reveal contacts.' : 'Front half of shell hidden to reveal the lumen; contact positions are unchanged.' : preset.cutaway ? 'Cuff shell hidden to reveal inward-facing contacts.' : preset.detail ? 'Camera detail; dimensions and proportions are preserved.' : model.kind === 'neuralink' ? 'Unfurled display pose.' : 'Dimensions and proportions are preserved.';
+        if(model.atlasGrid)controls.removeEventListener('change',render);
+        controls.update();
+        if(model.atlasGrid)controls.addEventListener('change',render);
+        render(); setViewLabel(next === 'cutaway' && software ? 'Contacts only' : preset.label);
+        const hint = next==='cutaway' && model.kind==='neuralink' ? (software?'Location marks in software view.':'Illustrative package volumes. Cut faces have no electrical role.') : next === 'cutaway' ? software ? 'Software view: shell hidden to reveal contacts.' : 'Front half of shell hidden to reveal the lumen; contact positions are unchanged.' : preset.cutaway ? 'Cuff shell hidden to reveal inward-facing contacts.' : preset.detail ? 'Camera detail; dimensions and proportions are preserved.' : model.kind === 'neuralink' ? 'Unfurled display pose.' : 'Dimensions and proportions are preserved.';
         setStatus(`${software ? 'Software rendering · ' : ''}${hint} Drag to rotate · scroll or pinch to zoom`);
       };
+      let lastW = 0, lastH = 0;
       const resize = () => {
         const width = host.clientWidth, height = host.clientHeight;
-        if (!width || !height) return;
+        if (!width || !height || (model.atlasGrid && width===lastW && height===lastH)) return;
+        lastW=width;lastH=height;
         renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix(); setView(view);
       };
       const observer = new ResizeObserver(resize); observer.observe(host);
@@ -183,7 +203,23 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
           camera.position.copy(controls.target).add(delta); controls.update(); render();
         },
       };
+      const selectSite=(e:any)=>{
+        if(e.detail?.id!==deviceId||!Number.isInteger(e.detail.chosen)||!sites[e.detail.chosen])return;
+        if(e.detail.chosen===selected.current)return;
+        selected.current=e.detail.chosen;
+        if(view==='thread'||view==='detail')setView(view);
+      };
+      let hostWindow:Window|null=null;
+      if(model.atlasSpecimen){
+        hostWindow=document.querySelector<HTMLIFrameElement>('#device-microscope iframe')?.contentWindow??window;
+        try{
+          hostWindow.addEventListener('atlas-selection',selectSite);
+          const s=(hostWindow as any).instrument?.state?.();
+          if(s)selectSite({detail:s});
+        }catch{hostWindow=null}
+      }
       cleanup = () => {
+        hostWindow?.removeEventListener('atlas-selection',selectSite);
         api.current = null; observer.disconnect(); controls.dispose();
         renderer.domElement.removeEventListener('webglcontextlost', contextLost);
         highlight(false); cutShell(false); highlightedMaterials.forEach(material => material.dispose()); cutawayMaterials.forEach(material => material.dispose());
@@ -200,42 +236,47 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
   if (!model) return null;
   return <section class="device-model" id="model-3d" aria-label="3D device geometry">
     <div class="model-heading"><span class="model-kicker">{model.licensedGlb ? '3D GEOMETRY · LICENSED REFERENCE MESH' : '3D GEOMETRY · REFERENCE MODEL'}</span><h3>{model.name}</h3><p>{model.modeledScope ?? (model.kind === 'chip-envelope' ? 'Package envelope only' : model.id === 'neuropixels-opto-electrical-window' ? 'Electrical crop only; optics omitted' : 'Electrode-bearing structure')} · dimensions in millimeters</p></div>
-    <div class="model-stage">
+    {sharedFallback && <a class="model-download" target="_blank" rel="noopener"
+      href={'/atlas-microscope.html?id='+encodeURIComponent(deviceId)+'#3d/'+catalog.find(e=>e.id===deviceId)?.overview}>Open software 3D ↗</a>}
+    <div class="model-stage" hidden={sharedFallback}>
       <div ref={mount} class="model-canvas" />
       <div class="model-view-label" aria-hidden="true"><span />{viewLabel}</div>
       {ready && <div class="model-scale" aria-label={`${scale.label} at the focus plane`}><strong>{scale.label}</strong><span style={{ width: `${scale.pixels}px` }} /><small>At focus plane</small></div>}
       <span class="model-stage-note" aria-hidden="true">Rotate · Zoom · Inspect</span>
     </div>
     <p class="model-status" role="status">{status}</p>
-    <div class="model-controls" aria-label="Model controls">
+    <div class="model-controls" hidden={sharedFallback} aria-label="Model controls">
       <button disabled={!ready} onClick={() => api.current?.setView('default')}>Reset view</button>
       <button disabled={!ready} onClick={() => api.current?.setView('front')}>{model.kind === 'surface-grid' ? 'Contact face' : 'Front'}</button>
       <button disabled={!ready} onClick={() => api.current?.setView('side')}>{model.kind === 'surface-grid' ? 'Low angle' : 'Side'}</button>
-      {model.kind === 'surface-grid' && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>Full patch</button>}
+      {(model.kind === 'surface-grid'||model.kind==='ultra') && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>{(model.atlasGrid||model.kind==='ultra')?'Full assembly':'Full patch'}</button>}
       {['carbon-row', 'cylindrical-lead', 'exposed-wire'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>Full structure</button>}
+      {model.kind==='neuralink' && <button disabled={!ready} onClick={() => api.current?.setView('underside')}>Underside</button>}
+      {model.kind==='neuralink' && <button disabled={!ready} aria-pressed={shellCutaway} onClick={() => api.current?.setView(shellCutaway?'default':'cutaway')}>Section</button>}
       {['nerve-cuff', 'flat-cuff'].includes(model.kind) && <button disabled={!ready} aria-pressed={shellCutaway} onClick={() => api.current?.setView(shellCutaway ? 'default' : 'cutaway')}>Shell cutaway</button>}
       {['stentrode', 'cylindrical-lead', 'nerve-cuff', 'flat-cuff', 'exposed-wire'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('end')}>End-on</button>}
       {['connexus', 'neuralink'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('end')}>{model.kind === 'connexus' ? 'Electrode face' : 'Top view'}</button>}
       {model.kind === 'neuralink' && <button disabled={!ready} onClick={() => api.current?.setView('thread')}>Thread detail</button>}
-      {['connexus', 'neuralink', 'stentrode', 'carbon-row', 'surface-grid', 'neuropixels', 'planar-probe', 'cylindrical-lead', 'nerve-cuff', 'flat-cuff', 'exposed-wire'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('detail')}>{model.kind === 'connexus' ? 'Microwire detail' : 'Contact detail'}</button>}
+      {deviceId==='BTSD-0001' && <button disabled={!ready} onClick={() => api.current?.setView('detail')}>Platinum detail</button>}
+      {['ultra', 'connexus', 'neuralink', 'stentrode', 'carbon-row', 'surface-grid', 'neuropixels', 'planar-probe', 'cylindrical-lead', 'nerve-cuff', 'flat-cuff', 'exposed-wire'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('detail')}>{model.kind === 'connexus' ? 'Microwire detail' : 'Contact detail'}</button>}
       {['neuropixels', 'planar-probe'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>Full shank</button>}
       {['neuropixels', 'planar-probe'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('tip')}>Tip detail</button>}
       <button disabled={!ready} onClick={() => api.current?.zoom(0.7)} aria-label="Zoom in">Zoom +</button>
       <button disabled={!ready} onClick={() => api.current?.zoom(1.4)} aria-label="Zoom out">Zoom −</button>
-      <button disabled={!ready || model.physicalSites === 0} aria-pressed={highlightContacts} onClick={() => { const value = !highlightContacts; setHighlightContacts(value); api.current?.highlight(value); }}>Highlight contacts</button>
+      <button disabled={!ready || model.physicalSites === 0} aria-pressed={highlightContacts} onClick={() => { const value = !highlightContacts; setHighlightContacts(value); api.current?.highlight(value); }}>{model.kind==='neuralink'?'Highlight marks':'Highlight contacts'}</button>
       <button disabled={!ready} aria-pressed={showGrid} onClick={() => { const value = !showGrid; setShowGrid(value); api.current?.grid(value); }}>Scale grid</button>
-      <button disabled={!ready || model.physicalSites === 0} aria-pressed={onlyContacts} onClick={() => { const value = !onlyContacts; setOnlyContacts(value); api.current?.contacts(value); }}>Contacts only</button>
+      <button disabled={!ready || model.physicalSites === 0} aria-pressed={onlyContacts} onClick={() => { const value = !onlyContacts; setOnlyContacts(value); api.current?.contacts(value); }}>{model.kind==='neuralink'?'Marks only':'Contacts only'}</button>
     </div>
     <div class="model-specs">{model.specs.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
     {model.fidelity && <div class="model-evidence">{[['documented', 'Documented measurements'], ['reconstructed', 'Reconstructed or assumed'], ['omitted', 'Not modeled']].map(([key, label]) => <div><h4>{label}</h4><ul>{(model.fidelity[key] ?? []).map((item: string) => <li>{item}</li>)}</ul></div>)}</div>}
     <p class="model-note"><strong>Model fidelity.</strong> {model.notes}</p>
-    <p class="model-finish-note">Color, transparency and surface finish approximate the references. Use Highlight contacts to inspect electrode locations.</p>
+    <p class="model-finish-note">{model.kind==='neuralink'?'Paired marks indicate recording locations on the polyimide. The exposed contact shape is unknown.':'Color, transparency and surface finish approximate the references. Use Highlight contacts to inspect electrode locations.'}</p>
     <div class="model-controls">
       {!model.licensedGlb && <button onClick={() => download(JSON.stringify(exportGeometry(model), null, 2), `${model.id}.json`, 'application/json')}>Download geometry JSON</button>}
       <a class="model-download" href={model.licensedGlb ?? `/models/devices/${model.id}.glb`} download>Download 3D model (.glb)</a>
     </div>
     {model.licensedModel && <p class="model-note"><strong>Model license.</strong> Interactive geometry and GLB: {model.licensedModel.meshName} mesh from the <a href={model.licensedModel.url} target="_blank" rel="noopener noreferrer">{model.licensedModel.source}</a> (<a href={model.licensedModel.site} target="_blank" rel="noopener noreferrer">lead-dbs.org</a>), {model.licensedModel.license}. Converted from the published mesh without geometric changes; not manufacturer CAD. Meshes are named contact-1…N and insulation-1…N; contacts highlight above. Full-lead model; the documented measurements in the specs table come from the cited manufacturer and FDA sources.</p>}
-    {(model.kind === 'surface-grid' || (implantedKinds.has(model.kind) && model.kind !== 'exposed-wire')) && <p class="model-note">Contact meshes use a 10 nm display separation to prevent surface flicker in 3D exports. Geometry JSON retains the nominal measured surfaces.</p>}
+    {(!model.atlasGrid && model.kind === 'surface-grid' || (implantedKinds.has(model.kind) && model.kind !== 'exposed-wire')) && <p class="model-note">Contact meshes use a 10 nm display separation to prevent surface flicker in 3D exports. Geometry JSON retains the nominal measured surfaces.</p>}
     <details class="model-sources"><summary>Sources &amp; reference images</summary>
       <p>Dimensions come from the linked specifications; images guide shape only. Reference images remain on their owners’ websites.</p>
       <ul>{[...model.sources, ...model.references].map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} →</a></li>)}</ul>

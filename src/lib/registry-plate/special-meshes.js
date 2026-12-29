@@ -1,3 +1,4 @@
+import {makeUltra} from './ultra.js';
 // Model recipes keyed by explicit configuration; all geometry is in mm,
 // except ARC-IM which is a deliberately UNSCALED contact topology.
 export function makeSpecial(T,r) {
@@ -73,10 +74,7 @@ export function makeSpecial(T,r) {
  }else if(r.kind==='laminate'){
   box('pzt',0,0,0,3,2,.25,'pzt');for(const z of [-.1365,.1365])box('metglas',0,0,z,3,2,.023,'pt');
  }else if(r.kind==='ultra'){
-  const sh=new T.Shape();sh.moveTo(-.035,0);sh.lineTo(.035,0);sh.lineTo(.035,9.825);sh.lineTo(0,10);sh.lineTo(-.035,9.825);sh.closePath();const gp=new T.ExtrudeGeometry(sh,{depth:.024,bevelEnabled:false});gp.rotateX(Math.PI/2);gp.translate(0,.012,0);A('shank',gp,'silicon');
-  const verts=[],ind=[];const sample=[];for(let j=0;j<768;j++)for(let i=0;i<8;i++){const x=(i-3.5)*.006,y=-.01201,z=9.80-j*.006,h=.0025,n=verts.length/3;verts.push(x-h,y,z-h,x+h,y,z-h,x+h,y,z+h,x-h,y,z+h);ind.push(n,n+1,n+2,n,n+2,n+3);
-   if([0,170,380,640,767].includes(j)&&[0,3,7].includes(i))sample.push({point:[x,y,z],size:[.005,.00005,.005]});}
-  const gp2=new T.BufferGeometry();gp2.setAttribute('position',new T.Float32BufferAttribute(verts,3));gp2.setIndex(ind);gp2.computeVertexNormals();const mesh=A('contacts',gp2,'pt');mesh.userData.featureSamples=sample;
+  return makeUltra(T);
  }
  return g;
 }

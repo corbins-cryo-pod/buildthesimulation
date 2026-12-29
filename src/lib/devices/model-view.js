@@ -28,6 +28,7 @@ export function fitModelView(bounds, direction, up, aspect = 1, padding = 1.18) 
 }
 
 export function defaultModelView(model) {
+  if(model.kind==='ultra')return 'detail';
   if (['neuropixels', 'planar-probe'].includes(model.kind)) return 'tip';
   if (model.kind === 'carbon-row') return 'distal';
   if (model.kind === 'exposed-wire') return 'junction';
@@ -36,13 +37,13 @@ export function defaultModelView(model) {
   return 'oblique';
 }
 
-export function modelView(model, fullBounds, sites, requested = 'default', aspect = 1) {
+export function modelView(model, fullBounds, sites, requested = 'default', aspect = 1, selectedIndex = undefined) {
   const next = requested === 'default' ? defaultModelView(model) : requested;
   let bounds = { min: [...fullBounds.min], max: [...fullBounds.max] };
   let direction = [0.8, -1.3, 1], up = [0, 0, 1], label = 'Overview', detail = false;
-  const surface = ['surface-grid', 'chip-envelope', 'neuralink'].includes(model.kind);
+  const surface = ['ultra', 'surface-grid', 'chip-envelope', 'neuralink'].includes(model.kind);
   if (surface) { direction = [0.35, -0.75, 1.65]; up = [0, 1, 0]; }
-  if (model.kind === 'neuralink') direction = [0.25, 0.75, 1.65];
+  if (model.kind === 'neuralink') {direction = [1, .54, .87];up=[0,0,1];}
   if (model.kind === 'stentrode') direction = [1, -0.55, 0.27];
   if (model.kind === 'flat-cuff') direction = [0.1, -0.18, 1.3];
   if (model.kind === 'nerve-cuff') direction = [0.12, -0.15, 1.2];
@@ -50,6 +51,7 @@ export function modelView(model, fullBounds, sites, requested = 'default', aspec
   if (next === 'front') { direction = surface ? [0, 0, 1] : [0, -1, 0]; label = surface ? 'Contact face' : 'Front'; }
   if (next === 'side') { direction = surface ? [1, -0.2, 0.25] : [1, -0.2, 0]; label = surface ? 'Low angle' : 'Side'; }
   if (next === 'end') { direction = [0, 0, 1]; up = [0, 1, 0]; label = 'End-on'; }
+  if (next === 'underside') {direction=[0,.2,-1];up=[0,1,0];label='Underside';}
   if (next === 'cutaway') { direction = [0.6, -1.5, 0.85]; label = 'Shell cutaway'; }
 
   if (['neuropixels', 'planar-probe'].includes(model.kind)) {
@@ -69,6 +71,10 @@ export function modelView(model, fullBounds, sites, requested = 'default', aspec
     if (next === 'oblique') { direction = [0.08, -1, 0.08]; label = 'Full shank'; }
   }
 
+  if (next === 'detail' && model.deviceId === 'BTSD-0001') {
+    const [x,y,z]=(sites[selectedIndex]??sites[0]).positionMm;
+    bounds=boxAt([x,y,z-model.tipLength],[.15,.15,.18]);direction=[.28,-1,.22];label='Platinum and insulation';detail=true;
+  }
   if (next === 'detail' && model.kind === 'surface-grid') {
     // Use a center-nearest contact, avoiding the row edge returned by array[n/2].
     const site = sites.reduce((best, current) => Math.hypot(...current.positionMm) < Math.hypot(...best.positionMm) ? current : best, sites[0]);
@@ -95,25 +101,39 @@ export function modelView(model, fullBounds, sites, requested = 'default', aspec
     label = 'Insulation boundary'; detail = true;
   }
   if (next === 'detail' && model.kind === 'connexus') {
-    bounds = boxAt([0, 0, model.length - model.tipLength / 2], [model.pitch * 4, model.pitch * 4, model.tipLength * 3]);
-    direction = [0.8, -1.3, 1.5]; label = 'Microwire tips'; detail = true;
+    const t = sites[selectedIndex] ?? sites[0];
+    bounds = boxAt([t.positionMm[0], t.positionMm[1], model.length - model.tipLength / 2], [model.pitch * .95, model.pitch * .95, model.tipLength * 2]);
+    direction = [0.8, -1.3, 1.5]; label = t.id + ' · ' + t.terminal; detail = true;
   }
   if (next === 'detail' && model.kind === 'stentrode') {
-    const site = sites[Math.floor(sites.length / 2)];
+    const site = sites[selectedIndex]??sites[Math.floor(sites.length / 2)];
     bounds = boxAt(site.positionMm, [model.electrodeDiameter * 3.5, model.electrodeDiameter * 3.5, model.electrodeDiameter * 3.5]);
     direction = add(site.normal, [0, 0, 0.15]); label = 'Stent contact'; detail = true;
   }
   if (['thread', 'detail'].includes(next) && model.kind === 'neuralink') {
-    const site = sites[model.sitesPerThread * Math.floor(model.threadCount / 2) + Math.floor(model.sitesPerThread / 2)];
+    const site = sites[model.selectedSite ?? model.sitesPerThread * Math.floor(model.threadCount / 2) + Math.floor(model.sitesPerThread / 2)];
     const span = next === 'thread' ? model.sitePitch * model.sitesPerThread * 1.2 : model.sitePitch * 1.6;
     bounds = boxAt(site.positionMm, [next === 'thread' ? model.fanPitch * 6 : model.fanPitch * 1.5, span, model.threadThickness]);
-    direction = [0.1, -0.15, 1.5]; label = next === 'thread' ? 'Thread contact rows' : 'Thread contact'; detail = true;
+    direction = next==='thread'?[.45,-.15,1.5]:[1,-.21,.59]; up=[0,0,1]; label = next === 'thread' ? 'Thread rows' : 'Position marks'; detail = true;
   }
   if (next === 'detail' && ['cylindrical-lead', 'nerve-cuff', 'flat-cuff', 'exposed-wire'].includes(model.kind)) {
     const site = sites[Math.floor(sites.length / 2)];
     const size = model.kind === 'flat-cuff' ? model.contacts[0].diameter * 3.5 : model.kind === 'exposed-wire' ? model.diameter * 6 : Math.max(model.diameter ?? model.innerDiameter, model.contacts[0].length) * 1.6;
     bounds = boxAt(site.positionMm, [size, size, model.kind === 'exposed-wire' ? Math.min(model.exposedLength, size * 2) : size]);
     direction = site.normal ?? [0.8, -1, 0.25]; label = model.kind === 'exposed-wire' ? 'Exposed wire surface' : 'Contact surface'; detail = true;
+  }
+  if(model.atlasGrid&&next==='oblique'&&requested==='default'){
+    bounds=boxAt([1,0,0],[39,36,.01]);label='Sensing field';
+  }
+  if(model.kind==='ultra'&&next==='detail'){
+    const site=sites[selectedIndex]??sites[67];
+    bounds=boxAt(site.positionMm,[.082,.092,.024]);direction=[.28,-.35,1.6];
+    label='TiN sites · '+site.id;detail=true;
+  }
+  if(model.atlasGrid&&next==='detail'){
+    const site=sites[selectedIndex]??sites[495];
+    bounds=boxAt(site.positionMm,[.058,.058,.008]);label='PtNR well · '+site.id;
+    direction=[.28,-.85,1];
   }
   return { ...fitModelView(bounds, direction, up, aspect), bounds, view: next, label, detail, cutaway: next === 'detail' && ['nerve-cuff', 'flat-cuff'].includes(model.kind) };
 }

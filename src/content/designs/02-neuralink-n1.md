@@ -29,12 +29,12 @@ The [downloadable model](#n1-model-files) follows the **2024 PRIME description**
 | Parameter | Evidence for the 2024 version | Model convention |
 | --- | --- | --- |
 | Housing | Approximately the diameter of a US quarter and 9 mm thick [2] | Nominal 24 mm diameter × 9 mm thickness |
-| Ribbon | Width of 16–84 µm [2] | Linear taper between the stated limits |
+| Ribbon | Width of 16–84 µm [2] | Illustrative proximal transition and linear terminal taper |
 | Thickness | Two 2 µm polymer layers around 400 nm of metal [2] | Nominal 4.4 µm through a trace |
-| Exposed site | Contact shape and area unconfirmed | 12 × 20 µm visual markers, area left unknown |
+| Exposed site | Contact shape and area unconfirmed | Paired edge marks for location only. Area unknown |
 | Placement | Independently inserted [1] | Unfurled fan with illustrative length, bends, spacing and trim |
 
-In **Models and reference visualizations**, Thread detail and Contact detail move the camera. The JSON export uses millimeters with a geometric identifier for each site. Contact areas and acquisition assignments remain null. The GLB uses meters. Its geometry represents the housing envelope and array. The [exploded illustration](#implant-assembly) is separate. Neither view specifies a participant’s insertion trajectory.
+The [microscope](#device-microscope) opens on one isolated ribbon. The film edge shows the stack thickness. The bend is illustrative. In **Models and reference visualizations**, Thread detail and Contact detail move the camera. The JSON export uses millimeters with a geometric identifier for each site. Contact areas and acquisition assignments remain null. The GLB uses meters. Its geometry represents the housing envelope and array. The [exploded illustration](#implant-assembly) is separate. Neither view specifies a participant’s insertion trajectory.
 
 ## Identity
 
@@ -76,7 +76,7 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | Impedance (with measurement frequency) | No N1 measurements with a stated frequency. The gallery graph covers the 2019 wired array. |
 | Noise floor or SNR | No published value with a measurement bandwidth for this version. |
 | Recording modality | Extracellular voltages with on-board event detection and counting [2, 8] |
-| Sampling rate |  |
+| Sampling rate | Just under 20 kS/s per channel, 10-bit conversion [2, 02:05:00]. Analog passband unknown. |
 | Stimulation capability | Discussed publicly [2]; parameters and limits not reported |
 | Charge injection limit | No validated charge density limit identified for the modeled contact geometry. |
 | Reference and ground | Clinical reference placement undisclosed. |
@@ -101,7 +101,7 @@ In **Models and reference visualizations**, Thread detail and Contact detail mov
 | Onboard electronics | Enclosure contains electronics for recording, processing and wireless telemetry; custom low-power chips per the company page [1] |
 | Data path | Wireless to the Neuralink Application, which decodes the data stream into actions; no percutaneous connector [1] |
 | Telemetry bandwidth | About 200 Mbit/s of internal raw data [2]. Clinical radio throughput is undisclosed. |
-| Sampling rate |  |
+| Sampling rate | Just under 20 kS/s per channel, 10-bit conversion [2, 02:05:00]. Analog passband unknown. |
 | Power | Rechargeable lithium-ion cell with inductive charging [2]. [Telepathy FAQ](https://neuralink.com/trials/device-control/) reports about four hours per charge, with operation possible during charging. |
 | Thermal management | Ferrite shields the battery can from the charging field [2]. Neuralink gives no figure for tissue heating in that interview. |
 | Packaging and hermeticity | Seo identifies PCTFE [2]. Neuralink describes a sealed enclosure. Leak rate and feedthrough dimensions undisclosed. |
