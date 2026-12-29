@@ -1,13 +1,13 @@
-name: 03-08 Labcoter 2 isolated aligned metric exterior evidence
+name: 03-08 Labcoter 2 isolated aligned metric exterior evidence (one-ULP nominal check)
 on:
   push:
-    branches: [equipment/qa-03-08-visual-aligned-75b6154]
+    branches: [equipment/qa-03-08-visual-ulp-1831b7a]
     paths:
       - '.github/workflows/equipment-03-08-visual-aligned-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-03-08-visual-aligned-qa-75b6154
+  group: equipment-03-08-visual-ulp-qa-1831b7a
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-03-08-visual-aligned-qa-75b6154"
+          out="$RUNNER_TEMP/bts-03-08-visual-ulp-qa-1831b7a"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
           lfs: false
           submodules: false
@@ -50,7 +50,7 @@ jobs:
             /public/fonts/bodoni/BodoniMT-Compressed.ttf
             /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
             /public/fonts/urw-base35/URWGothic-Demi.otf
-      - name: Verify exact new visual product, green lineage and isolated first-push successor
+      - name: Verify immutable aligned QA parent, exact visual product, green lineage and first-push successor
         shell: bash
         run: |
           set -euo pipefail
@@ -64,11 +64,14 @@ jobs:
           workflow='.github/workflows/equipment-03-08-visual-aligned-qa.yml'
           harness='scripts/equipment-models/03-08/browser-qa.py'
           head="$(git rev-parse HEAD)"
-          product="$(git show -s --format=%P "$head")"
+          aligned='1831b7a56ddad758829b2bb31cdf4570caec4d1b'
+          test "$(git show -s --format=%P "$head")" = "$aligned"
+          test "$(git rev-parse "$aligned^{tree}")" = '573074c8546bd9312152573203f57c55de5cf1a1'
+          product="$(git show -s --format=%P "$aligned")"
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-03-08-visual-aligned-75b6154
+          test "$GITHUB_REF" = refs/heads/equipment/qa-03-08-visual-ulp-1831b7a
           test "$head" = "$GITHUB_SHA"
           test "$(printf '%s' "$product" | wc -w)" -eq 1
           test "$(git cat-file -t "$product")" = commit
@@ -82,12 +85,20 @@ jobs:
           test "$(git rev-parse "$prior_qa^{tree}")" = 'ff79aca0508c4fcedc7fe3b20ca11afcbec34111'
           test "$(git rev-parse "$green^{tree}")" = 'c5f8a342b538edc8621b9ae2c6999349f425bf79'
           test "$(git rev-parse "$product^{tree}")" = "$product_tree"
+          # Prior full actual artifact remains bound to its exact red head.
+          test "$(git rev-parse "$aligned:$workflow")" = 'b5bda4d3a2445399b4d1e57dead5a70ef519c980'
+          test "$(git show "$aligned:$workflow" | sha256sum | cut -d ' ' -f 1)" = '4af2a545958a35fce6a8f4bb9a6c4a3d62ff98074e4085655422586ef3668f34'
+          test "$(git rev-parse "$aligned:$harness")" = '75b615492dfe41b00d785a4a72d35b141e8d4876'
+          test "$(git rev-parse "$head:$harness")" = '75b615492dfe41b00d785a4a72d35b141e8d4876'
+          test "$(git show "$aligned:$harness" | sha256sum | cut -d ' ' -f 1)" = 'fc3595fa322bcbc341a38604f74bede6c5aad629240f125560271ce69839f55a'
+          git diff --name-status --no-renames "$aligned" "$head" | tee "$BTS_QA_OUT/aligned-successor-diff.txt"
+          printf 'M\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/aligned-successor-diff.txt"
           for rev in "$prior_qa" "$green" "$product" "$head"; do
             test "$(git rev-parse "$rev:$old_workflow")" = '6cb54d53de312fd8e72382d26b4f6b695bbc5435'
             test "$(git show "$rev:$old_workflow" | sha256sum | cut -d ' ' -f 1)" = '9c27619b50da8024eadc08d44c8b3643569c15349f3b1d9932bf7dcd3dc44c53'
           done
-          for rev in "$head" "$product" "$green" "$prior_qa" "$prior_product"; do git rev-list --parents -n 1 "$rev"; done | tee "$BTS_QA_OUT/ancestry.txt"
-          git rev-parse "$head^{tree}" "$product^{tree}" "$green^{tree}" | tee "$BTS_QA_OUT/qa-tree.txt"
+          for rev in "$head" "$aligned" "$product" "$green" "$prior_qa" "$prior_product"; do git rev-list --parents -n 1 "$rev"; done | tee "$BTS_QA_OUT/ancestry.txt"
+          git rev-parse "$head^{tree}" "$aligned^{tree}" "$product^{tree}" "$green^{tree}" | tee "$BTS_QA_OUT/qa-tree.txt"
           jq -e --arg ref "$GITHUB_REF" --arg head "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $head and .repository.full_name == $repo and .created == true and .before == "0000000000000000000000000000000000000000" and .deleted == false and .forced == false' "$GITHUB_EVENT_PATH" >/dev/null
           jq '{ref,after,before,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_QA_OUT/event.json"
           printf 'A\t%s\nM\t%s\n' "$workflow" "$harness" > "$BTS_QA_OUT/successor-expected.txt"
@@ -186,7 +197,7 @@ jobs:
           PINNED
           base='2c44305c6cd29f606c10c401865101dc1592f492'
           green='64b00e1b3ed9b7c5b01fd467a160a35596d7b720'
-          product="$(git show -s --format=%P HEAD)"
+          product=921a0a4672795c4209ee98e71f22a9d722ec9954
           harness='scripts/equipment-models/03-08/browser-qa.py'
           while IFS=$'\t' read -r kind blob sha bytes path; do
             case "$kind" in green) rev="$green";; product) rev="$product";; original) rev="$base";; qa) rev=HEAD;; *) exit 1;; esac
@@ -315,10 +326,14 @@ jobs:
               assert camera==cameras.setdefault(v["pose"],camera)
           assert cameras["broad"]["position"]==[1.25,1.52,2.15] or all(abs(a-b)<1e-9 for a,b in zip(cameras["broad"]["position"],[1.25,1.52,2.15]))
           assert all(cameras[p]["width"]==1.85 and cameras[p]["target"]==[0,.66,0] for p in ("broad","front","rear","side"))
-          assert cameras["fascia"]["target"]==[0,.79,.303] and cameras["fasciaOblique"]["target"]==[0,.79,.303] and cameras["viewport"]["target"]==[0,1.1562,.169]
+          # Cross-variant target equality above stays exact. The viewport z
+          # nominal decimal .169 is allowed one binary64 ULP only (OrbitControls
+          # normalization observed .16899999999999998, delta 2.77555756156e-17m).
+          import math
+          assert cameras["fascia"]["target"]==[0,.79,.303] and cameras["fasciaOblique"]["target"]==[0,.79,.303]
+          assert cameras["viewport"]["target"][:2]==[0,1.1562] and abs(cameras["viewport"]["target"][2]-.169)<=math.ulp(.169)
           # Exact prescribed broad views are known clipped at 4:3; retain
           # their original camera and a separate common whole-body supplement.
-          import math
           def body_geometry(g,whole):
               assert g["wholeBody"] is whole
               assert g["method"]=="detached exact geometry, observed real camera, derived matrix"
@@ -375,7 +390,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-03-08-visual-aligned-qa-75b6154}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-03-08-visual-ulp-qa-1831b7a}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -393,7 +408,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-03-08-visual-aligned-qa-75b6154
-          path: ${{ runner.temp }}/bts-03-08-visual-aligned-qa-75b6154
+          name: equipment-03-08-visual-ulp-qa-1831b7a
+          path: ${{ runner.temp }}/bts-03-08-visual-ulp-qa-1831b7a
           if-no-files-found: error
           retention-days: 14
