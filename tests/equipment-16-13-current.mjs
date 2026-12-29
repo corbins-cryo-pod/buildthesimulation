@@ -123,3 +123,34 @@ test("each actual authority getter independently refuses stale corrupt repair wh
   a.s.denyRead=false;a.s.setRaw(bad);assert.deepEqual(authorityValues(a),expected);assert.equal(a.session.acquire(),false);assert.equal(a.s.writes.length,0);
  }
 });
+
+test("dedicated SMA and USB fixed sample cameras center exact source witness bounds without scale or orientation change",()=>{
+ const r=makeRig(),html=readFileSync(new URL("../public/equipment-prototypes/16-13/current/index.html",import.meta.url),"utf8");
+ const specs=[
+  {name:"sma",old:{p:[-.045,.095,.16],t:[-.027,.048,.067],w:.070},center:[-.027,.031,.09105],nameText:"SMA",part:"display_sma",label:"SMA*"},
+  {name:"usb",old:{p:[.032,.091,.165],t:[.012,.048,.066],w:.070},center:[.012,.031,.093],nameText:"USB-A",part:"display_usb",label:"USB-A*"}
+ ];
+ const cview=v=>{const c=new T.OrthographicCamera(-v.w/2,v.w/2,v.w*3/8,-v.w*3/8,.0001,30);c.position.fromArray(v.p);c.lookAt(new T.Vector3(...v.t));c.updateMatrixWorld();return c};
+ const bounds=(o,c)=>{const b=new T.Box3();o.traverse(x=>{if(!x.isMesh)return;const a=x.geometry.attributes.position;for(let i=0;i<a.count;i++)b.expandByPoint(new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld).project(c))});return b};
+ for(const {name,old,center,nameText,part,label} of specs){
+  const v=VIEWS[name];assert.equal(v.w,old.w);assert.deepEqual(v.t,center);assert.ok(html.includes('data-view="'+name+'">'+nameText+'</button>'));
+  for(let k=0;k<3;k++)same(v.p[k]-v.t[k],old.p[k]-old.t[k],1e-12);
+  const before=cview(old),after=cview(v);
+  for(const s of [initial().state,linked.state]){
+   r.apply(s);
+   for(const originalPart of [r.source.by[part],r.by[part]]){
+    const world=new T.Box3().setFromObject(originalPart).getCenter(new T.Vector3());for(let k=0;k<3;k++)same(world.toArray()[k],center[k],1e-9);
+    const b0=bounds(originalPart,before),b1=bounds(originalPart,after);
+    assert.ok(b0.min.y< -1,name+" old sample crop");
+    assert.ok([b1.min.x,b1.min.y,b1.max.x,b1.max.y].every(x=>Math.abs(x)<.40),name+" full fixed sample bounds");
+    for(let k=0;k<3;k++)same(b0.getSize(new T.Vector3()).toArray()[k],b1.getSize(new T.Vector3()).toArray()[k],1e-12);
+   }
+  }
+  // Panel-family plaque remains in its true distant physical location;
+  // it's separately readable in the unchanged jacks view. It cannot fit
+  // with the sample in this intentionally fixed .070m macro.
+  const panel=r.labels.find(o=>o.userData.legend===label),sample=r.by[part];
+  assert.ok(bounds(sample,after).union(bounds(panel,after)).getSize(new T.Vector3()).y>2);
+  const jack=bounds(panel,cview(VIEWS.jacks));assert.ok([jack.min.x,jack.min.y,jack.max.x,jack.max.y].every(x=>Math.abs(x)<1));
+ }
+});
