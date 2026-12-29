@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import * as T from "three";
 import * as source from "../public/equipment/16-13/solver.mjs";
 import * as scope from "../public/equipment/09-04/solver.mjs";
-import {SOURCE,FAMILIES,ENDPOINTS,FLAGS,MAX_RAW_CHARS,JOURNAL_MAX,makeStation,recoveryCost,terminal,compatible,validConfig} from "../public/equipment-prototypes/16-13/current/state.mjs";
+import {SOURCE,FAMILIES,ENDPOINTS,FLAGS,MAX_RAW_CHARS,JOURNAL_MAX,makeStation,recoveryCost,terminal,compatible,validConfig,active} from "../public/equipment-prototypes/16-13/current/state.mjs";
 import {storeSession,acquireLease,forensicBytes,installContextGate,KEY} from "../public/equipment-prototypes/16-13/current/session.mjs";
 import {decodeGLB,buildRig,receiveOffset,pathPoints,HISTORICAL_FOOTPRINT_OFFSET,TRAVEL_M,VIEWS,HANDLES} from "../public/equipment-prototypes/16-13/current/rig.mjs";
 const p="../public/equipment/16-13/",b=n=>readFileSync(new URL(p+n,import.meta.url)),sha=x=>createHash("sha256").update(x).digest("hex"),installed=readFileSync(new URL("../public/simulations/crystal-palace/working-models/16-13.glb.gz",import.meta.url));
@@ -153,4 +153,58 @@ test("dedicated SMA and USB fixed sample cameras center exact source witness bou
   assert.ok(bounds(sample,after).union(bounds(panel,after)).getSize(new T.Vector3()).y>2);
   const jack=bounds(panel,cview(VIEWS.jacks));assert.ok([jack.min.x,jack.min.y,jack.max.x,jack.max.y].every(x=>Math.abs(x)<1));
  }
+});
+
+test("real lost-context-only dynamic lead retirement extracts pinned Three ownership managers, no obsolete deletes after restore",()=>{
+ const vendor=readFileSync(new URL("../public/vendor/three/three.module.js",import.meta.url),"utf8");assert.equal(sha(vendor),"d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f");
+ const exact=(a,b)=>{const x=vendor.indexOf(a),y=vendor.indexOf(b,x);assert.ok(x>=0&&y>x);return vendor.slice(x,y)};
+ const A=exact("function WebGLAttributes( gl )","var alphahash_fragment"),B=exact("function WebGLBindingStates( gl, attributes )","function WebGLBufferRenderer("),C=exact("function WebGLGeometries( gl, attributes, info, bindingStates )","function WebGLIndexedBufferRenderer(");
+ const E=Function("IntType","Uint32BufferAttribute","Uint16BufferAttribute","arrayNeedsUint32",A+"\n"+B+"\n"+C+"\nreturn {WebGLAttributes,WebGLBindingStates,WebGLGeometries}")(T.IntType,T.Uint32BufferAttribute,T.Uint16BufferAttribute,()=>false);
+ const init=exact("function initGLContext()","info.programs = programCache.programs;"),restore=exact("function onContextRestore( /* event */ )","function onContextCreationError");for(const t of ["attributes = new WebGLAttributes( _gl )","bindingStates = new WebGLBindingStates( _gl, attributes )","geometries = new WebGLGeometries( _gl, attributes, info, bindingStates )"])assert.ok(init.includes(t));assert.ok(restore.includes("initGLContext();"));
+ let generation=1,lost=false,serial=0;const deletes=[],handle=kind=>({kind,generation,id:++serial}),del=(kind,h)=>{assert.equal(h.kind,kind);deletes.push({kind,owner:h.generation,generation,lost,invalid:!lost&&h.generation!==generation})};
+ const gl={isContextLost:()=>lost,MAX_VERTEX_ATTRIBS:1,ARRAY_BUFFER:34962,ELEMENT_ARRAY_BUFFER:34963,FLOAT:5126,UNSIGNED_SHORT:5123,UNSIGNED_INT:5125,INT:5124,getParameter:()=>16,createBuffer:()=>handle("buffer"),createVertexArray:()=>handle("vao"),deleteBuffer:h=>del("buffer",h),deleteVertexArray:h=>del("vao",h),bindBuffer(){},bufferData(){},bindVertexArray(){},enableVertexAttribArray(){},disableVertexAttribArray(){},vertexAttribDivisor(){},vertexAttribPointer(){}};
+ const r=makeRig(),mesh=r.lead,uuid=mesh.uuid,staticRefs=[r.source.by.bnc_lead.children[0].geometry,r.by.sink_bnc.children[0].geometry,r.by.source_plug.children[0].geometry];
+ const mgr=()=>{const attributes=E.WebGLAttributes(gl),bindingStates=E.WebGLBindingStates(gl,attributes),info={memory:{geometries:0}},geometries=E.WebGLGeometries(gl,attributes,info,bindingStates);return {attributes,bindingStates,info,geometries}};
+ function render(q){const g=mesh.geometry;q.geometries.get(mesh,g);q.geometries.update(g);q.bindingStates.setup(mesh,{}, {id:1,getAttributes:()=>({})},g,g.index);assert.equal(g._listeners.dispose.length,1);return g}
+ function retire(q){const old=mesh.geometry,n=deletes.length,c=q.info.memory.geometries;assert.ok(lost&&r.retireDynamicLeadOnLoss(gl));const next=mesh.geometry;assert.notEqual(next,old);assert.equal(mesh.uuid,uuid);assert.equal(next._listeners?.dispose?.length??0,0);assert.deepEqual(next.index.array,old.index.array);assert.notEqual(next.index.array,old.index.array);
+  for(const k of Object.keys(old.attributes)){assert.deepEqual(next.attributes[k].array,old.attributes[k].array);assert.notEqual(next.attributes[k].array,old.attributes[k].array);assert.equal(q.attributes.get(old.attributes[k]),undefined)}
+  assert.equal(q.attributes.get(old.index),undefined);assert.equal(old._listeners?.dispose?.length??0,0);assert.equal(q.info.memory.geometries,c-1);assert.equal(deletes.length-n,5);assert.ok(deletes.slice(n).every(x=>x.lost&&!x.invalid));q.bindingStates.releaseStatesOfGeometry(old);assert.equal(deletes.length-n,5);return next;
+ }
+ r.apply(initial().state);let q=mgr(),g=render(q);assert.equal(r.retireDynamicLeadOnLoss(null),false);assert.equal(r.retireDynamicLeadOnLoss(gl),false);assert.equal(mesh.geometry,g);assert.equal(deletes.length,0);
+ r.apply(linked.state,receiveOffset(false,true,0));lost=true;r.apply(null);retire(q);generation=2;lost=false;q=mgr();r.apply(linked.state);same(r.metrics().offsetM,-.018);g=render(q);
+ const running=apply(linked,"pulse"),held=apply(running,"hold"),recovered=apply(held,"recover"),unmated=apply(recovered,"unmate");r.apply(running.state,null,.25);assert.equal(mesh.geometry,g);lost=true;r.apply(null);const samePathClone=retire(q);generation=3;lost=false;q=mgr();r.apply(held.state);assert.equal(mesh.geometry,samePathClone);render(q);
+ r.apply(recovered.state);r.apply(unmated.state,receiveOffset(true,false,.5));same(r.metrics().offsetM,-.009);assert.equal(mesh.uuid,uuid);render(q);r.apply(unmated.state);same(r.metrics().offsetM,0);
+ assert.equal(deletes.filter(x=>x.lost).length,10);assert.equal(deletes.filter(x=>!x.lost).length,10);assert.equal(deletes.filter(x=>x.invalid).length,0);assert.deepEqual([r.source.by.bnc_lead.children[0].geometry,r.by.sink_bnc.children[0].geometry,r.by.source_plug.children[0].geometry],staticRefs);assert.equal(r.metrics().leadUUID,uuid);
+});
+
+test("actual extracted native loss/restore handlers guard healthy and synthetic events; retirement failure keeps safe raw and writer revoked",()=>{
+ const x=readFileSync(new URL("../public/equipment-prototypes/16-13/current/app.mjs",import.meta.url),"utf8"),a=x.indexOf(' canvas.addEventListener("webglcontextlost",e=>'),b=x.indexOf(' addEventListener("storage",e=>',a),body=x.slice(a,b);assert.ok(a>=0&&b>a);
+ function run(failure=false,activePulse=true){
+  const s=storage(raw(activePulse?apply(linked,"pulse"):linked)),session=storeSession(machine,s);assert.ok(session.acquire());
+  const q=Function("session","failure","active",`let contextReady=true,contextResourceHold=null,raf=5,motion={},lastFrame={},pointerDown={},operationEpoch=3,operatorEpoch=4,view="whole",nativeLost=false,retireCalls=0,releaseCalls=0,errors=[],stat=[],applied=[],resizes=0,modeViews=0,cancelled=[],refreshed=0;const handlers={},canvas={addEventListener(n,f){handlers[n]=f}},gl={isContextLost:()=>nativeLost},renderer={getContext:()=>gl},contextGate={accepted:e=>e.trusted===true},known=()=>!session.unknown,state=()=>session.envelope.state,releaseLease=()=>{releaseCalls++;session.release()},rig={apply(v){applied.push(v)},retireDynamicLeadOnLoss(g){if(g!==gl||g.isContextLost()!==true)throw Error("unexpected healthy retirement");retireCalls++;if(failure)throw Error("retire failed QA");return true}},status=s=>stat.push(s),console={error:e=>errors.push(e.message)},resize=()=>resizes++,setView=()=>modeViews++,refresh=()=>refreshed++,cancelAnimationFrame=n=>cancelled.push(n);
+   ${body}
+   return {emit(n,trusted,lost){nativeLost=lost;let prevented=false;handlers[n]({trusted,preventDefault(){prevented=true}});return prevented},read:()=>({contextReady,contextResourceHold,raf,motion,lastFrame,pointerDown,operationEpoch,operatorEpoch,retireCalls,releaseCalls,errors,stat,applied,resizes,modeViews,cancelled,refreshed,writable:session.writable,lease:session.leaseHeld})};`)(session,failure,active);
+  return {q,s,session};
+ }
+ const a0=run(false);for(const [event,trusted,lost] of [["webglcontextlost",false,false],["webglcontextlost",true,false],["webglcontextrestored",false,false],["webglcontextrestored",true,true]])assert.equal(a0.q.emit(event,trusted,lost),false);
+ assert.equal(a0.q.read().retireCalls,0);assert.equal(a0.s.writes.length,0);assert.ok(a0.session.writable);
+ for(const failure of [false,true])for(const activePulse of [false,true]){
+  const {q,s,session}=run(failure,activePulse),before=s.raw;assert.equal(q.emit("webglcontextlost",true,true),true);let v=q.read();
+  assert.equal(v.retireCalls,1);assert.equal(v.contextReady,false);assert.equal(v.motion,null);assert.equal(v.lastFrame,null);assert.equal(v.pointerDown,null);assert.deepEqual(v.cancelled,[5]);assert.equal(v.writable,false);assert.deepEqual(v.applied,[null]);assert.equal(s.writes.length,activePulse?1:0);
+  if(activePulse){assert.equal(session.envelope.state.phase,"held");assert.equal(session.envelope.journal.at(-1).type,"hold")}else assert.equal(s.raw,before);
+  const saved=s.raw;assert.equal(v.releaseCalls,failure?1:0);assert.equal(v.lease,!failure);
+  if(failure){assert.equal(v.errors[0],"retire failed QA");assert.match(v.stat.at(-1),/retire failed QA; reload required/)}
+  q.emit("webglcontextrestored",true,false);v=q.read();assert.equal(s.raw,saved);assert.equal(v.writable,!failure);assert.equal(v.contextReady,!failure);assert.equal(v.retireCalls,1);
+  if(failure){assert.equal(v.lease,false);assert.equal(v.resizes,0);assert.equal(v.modeViews,0);assert.equal(v.refreshed,0);assert.match(v.stat.at(-1),/reload required/);assert.equal(v.applied.at(-1),null)}
+  else{assert.equal(v.lease,true);assert.equal(v.resizes,1);assert.equal(v.modeViews,1);assert.equal(v.refreshed,1)}
+ }
+});
+
+test("retirement failure remains explicit in unavailable UI even after later lease or storage status",()=>{
+ const app=readFileSync(new URL("../public/equipment-prototypes/16-13/current/app.mjs",import.meta.url),"utf8"),a=app.indexOf("function unavailable(s)"),b=app.indexOf("function chartPresentation",a),body=app.slice(a,b);
+ const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,{textContent:"",replaceChildren(){},style:{}});return nodes.get(id)},canvas={style:{}},doc={createElement:()=>({})},clearOutput=()=>{};let run=Function("$","canvas","document","clearOutput","contextResourceHold",body+"\nreturn unavailable;")($,canvas,doc,clearOutput,"Dynamic lead resource retirement failed: exact fault");
+ run("Writer released");assert.equal($("authority").textContent,"Dynamic lead resource retirement failed: exact fault; reload required. Writer released");assert.equal(canvas.style.visibility,"hidden");assert.equal($("lead-state").textContent,"Unavailable");
+ run("Storage hold: quota");assert.match($("authority").textContent,/exact fault; reload required\. Storage hold: quota/);
+ run("Dynamic lead resource retirement failed: exact fault; reload required.");assert.equal($("authority").textContent,"Dynamic lead resource retirement failed: exact fault; reload required.");
+ run=Function("$","canvas","document","clearOutput","contextResourceHold",body+"\nreturn unavailable;")($,canvas,doc,clearOutput,null);run("Ordinary context loss");assert.equal($("authority").textContent,"Ordinary context loss");
 });

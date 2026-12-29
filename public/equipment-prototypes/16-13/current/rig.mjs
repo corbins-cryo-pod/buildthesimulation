@@ -113,6 +113,16 @@ export function buildRig(T,original,installed,solver){
   const lamp=by.pulse_button.children.find(o=>o.isMesh&&o.material.name==="lamp");if(lamp)lamp.material.color.set(pulseFraction!==null?"#c9a363":s.linked?"#aa8b49":"#8b795e");
   root.updateMatrixWorld(true);
  }
+ // Retire only the dynamic lead's old renderer-generation registrations
+ // before native context restoration. The CPU clone keeps exact same path
+ // and mesh identity; its new object has no pre-loss dispose listeners.
+ function retireDynamicLeadOnLoss(gl){
+  if(!gl||gl.isContextLost()!==true)return false;
+  const old=lead.geometry,next=old.clone();lead.geometry=next;
+  // Real context is still lost: Three deregisters old attributes and VAO
+  // now, never asking the restored context to delete obsolete GPU handles.
+  old.dispose();return true;
+ }
  function setMode(next){must(["source","prior","refined"].includes(next),"Unknown model comparison");mode=next;setVisibility();root.updateMatrixWorld(true)}
  function firstHit(ray){
   if(!state||mode!=="refined")return null;
@@ -128,6 +138,6 @@ export function buildRig(T,original,installed,solver){
   const box=o=>{const b=new T.Box3();o.traverse(x=>{if(!x.isMesh||(x===pulseMarker&&!pulseMarker.visible))return;x.geometry.computeBoundingBox();b.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld))});return {min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new T.Vector3()).toArray()}};
   return {plugUUID:plug.uuid,leadUUID:lead.uuid,sourcePlugUUID:sourcePlug.uuid,sourceJackUUID:by.source_jack.uuid,sinkJackUUID:by.sink_bnc.uuid,plugLocal:plug.position.toArray(),offsetM:currentOffset,sourceCableExit:currentPoints?.[0],receiverCableExit:currentPoints?.at(-1),guidePoints:currentPoints?.map(p=>[...p]),guideRadiusMm:state.configuration.radiusMm,guideLengthM:currentPoints?.slice(1).reduce((n,p,i)=>n+Math.hypot(...p.map((x,j)=>x-currentPoints[i][j])),0),plugVisible:visible(plug),leadVisible:visible(lead),linked:state.linked,pulseMarkerVisible:visible(pulseMarker),pulseMarkerWorld:pulseMarker.visible?pulseMarker.getWorldPosition(new T.Vector3()).toArray():null,mode,sourceBox:box(source.root),historicalBox:box(prior.root),refinedBox:box(live.root),sourcePlug:box(sourcePlug),receiverPlug:box(plug),sourceJack:box(by.source_jack),sinkJack:box(by.sink_bnc)};
  }
- return Object.freeze({root,source,prior,live,by,plug,lead,sourcePlug,labels,parts,apply,setMode,firstHit,target,metrics,view:n=>VIEWS[n]});
+ return Object.freeze({root,source,prior,live,by,plug,lead,sourcePlug,labels,parts,apply,retireDynamicLeadOnLoss,setMode,firstHit,target,metrics,view:n=>VIEWS[n]});
 }
 const eqVec=(a,b)=>a.toArray().every((x,i)=>x===b[i]);
