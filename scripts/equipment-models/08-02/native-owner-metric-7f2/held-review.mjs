@@ -42,7 +42,49 @@ function opaque(mesh){
  // competitors through their unchanged scene objects.
  return !!mesh.isMesh&&m.length>0&&m.every(x=>x&&x.visible!==false&&x.transparent!==true&&x.opacity===1);
 }
-function candidateRays(T,scene,camera,mesh,nearWorld,sourceMatrix){
+// Disposable read-only supplemental source silhouette. The fixed actual
+// camera and original triangles define the pixel footprint; source-only
+// ray intersection merely locates a candidate. Every visibility decision
+// still uses the exact original full-scene nearest rendered intersection.
+function padSilhouettePixels(T,camera,mesh){
+ const W=1600,H=1200,LIMIT=65536,p=mesh.geometry?.attributes?.position,index=mesh.geometry?.index;
+ const fail=reason=>({reason,footprintPixels:0,pixels:[]});
+ if(!p||p.itemSize!==3)return fail('missing actual source pad triangles');
+ const count=index?index.count:p.count;if(count%3||count>4096)return fail('unexpected pad triangle count');
+ const triangles=[],v=new T.Vector3();let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ function screen(i){
+  v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld).project(camera);
+  if(![v.x,v.y,v.z].every(Number.isFinite)||Math.abs(v.x)>=1||Math.abs(v.y)>=1||Math.abs(v.z)>=1)return null;
+  const x=(v.x+1)*W/2,y=(1-v.y)*H/2;
+  minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);return [x,y];
+ }
+ const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+ for(let i=0;i<count;i+=3){const a=screen(i),b=screen(i+1),c=screen(i+2);
+  if(!a||!b||!c)return fail('source pad projection is clipped or nonfinite');
+  if(cross(a,b,c)!==0)triangles.push([a,b,c]);
+ }
+ const x0=Math.ceil(minX-.5),y0=Math.ceil(minY-.5),x1=Math.floor(maxX-.5),y1=Math.floor(maxY-.5);
+ const bounds=[minX,minY,maxX,maxY],area=(x1-x0+1)*(y1-y0+1);
+ if(!triangles.length||!Number.isSafeInteger(area)||area<=0||area>LIMIT)return {...fail('invalid or oversized fixed pad projection'),bounds};
+ const inside=(tri,p)=>{const [a,b,c]=tri,s=[cross(a,b,p),cross(b,c,p),cross(c,a,p)];return !(s.some(x=>x<0)&&s.some(x=>x>0));};
+ const footprint=new Set();
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(triangles.some(t=>inside(t,[x+.5,y+.5])))footprint.add(y*W+x);
+ if(!footprint.size)return {...fail('no actual projected pad pixel centers'),bounds};
+ // Three inward four-neighbor rings sample the whole perimeter, plus a
+ // fixed 8px lattice across the remaining actual silhouette. No per-object
+ // fit, selected-color test, or camera shift. Maximum 416 actual scene rays.
+ const remaining=new Set(footprint),pixels=[],ringCounts=[],ringSampleCounts=[];
+ const choose=(list,max)=>list.length<=max?list:Array.from({length:max},(_,i)=>list[Math.floor(i*list.length/max)]);
+ function select(list,max,kind){const picked=choose(list,max);for(const q of picked)pixels.push({pixel:[q%W,Math.floor(q/W)],kind});return picked.length;}
+ for(let k=0;k<3;k++){
+  const ring=[...remaining].filter(q=>{const x=q%W;return x===0||x===W-1||!remaining.has(q-1)||!remaining.has(q+1)||!remaining.has(q-W)||!remaining.has(q+W);});
+  ringCounts.push(ring.length);ringSampleCounts.push(select(ring,96,'rim'+k));for(const q of ring)remaining.delete(q);
+ }
+ const grid=[...remaining].filter(q=>(q%W-x0)%8===0&&(Math.floor(q/W)-y0)%8===0);
+ const gridSamples=select(grid,128,'interior');
+ return {reason:null,bounds,pixelBounds:[x0,y0,x1,y1],footprintPixels:footprint.size,triangleCount:triangles.length,ringCounts,ringSampleCounts,gridStride:8,gridCount:grid.length,gridSamples,pixels};
+}
+function candidateRays(T,scene,camera,mesh,nearWorld,sourceMatrix,padSupplement=false){
  const p=mesh.geometry?.attributes?.position,index=mesh.geometry?.index;
  if(!p||p.itemSize!==3||!opaque(mesh))return {attempts:[],visible:[]};
  const count=index?index.count:p.count,out=[],v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
@@ -63,13 +105,30 @@ function candidateRays(T,scene,camera,mesh,nearWorld,sourceMatrix){
  const rendered=m=>m&&m.visible!==false&&m.colorWrite!==false&&m.opacity>0;
  const casters=[];scene.traverseVisible(n=>{if(n.isMesh&&(Array.isArray(n.material)?n.material:[n.material]).some(rendered))casters.push(n);});
  const ray=new T.Raycaster(),point=new T.Vector2(),attempts=[],inverse=new T.Matrix4().fromArray(sourceMatrix).invert();
- for(const q of out.slice(0,12)){
+ function cast(q){
   ray.setFromCamera(point.set(q.ndc[0],q.ndc[1]),camera);
   const hits=ray.intersectObjects(casters,false).filter(x=>x.distance>=camera.near&&x.distance<=camera.far&&rendered(Array.isArray(x.object.material)?x.object.material[x.face?.materialIndex]:x.object.material));
   const hit=hits[0],localRay=ray.ray.clone().applyMatrix4(inverse);
-  attempts.push({world:q.world,localTarget:new T.Vector3().fromArray(q.world).applyMatrix4(inverse).toArray(),localRay:{origin:localRay.origin.toArray(),direction:localRay.direction.toArray()},ndc:q.ndc,pixel:[Math.floor((q.ndc[0]+1)*800),Math.floor((1-q.ndc[1])*600)],first:hit?{uuid:hit.object.uuid,name:hit.object.userData?.name??hit.object.name,distance:hit.distance,point:hit.point.toArray(),localPoint:hit.point.clone().applyMatrix4(inverse).toArray()}:null,target:hit?.object===mesh});
+  return {world:q.world,localTarget:new T.Vector3().fromArray(q.world).applyMatrix4(inverse).toArray(),localRay:{origin:localRay.origin.toArray(),direction:localRay.direction.toArray()},ndc:q.ndc,pixel:[Math.floor((q.ndc[0]+1)*800),Math.floor((1-q.ndc[1])*600)],first:hit?{uuid:hit.object.uuid,name:hit.object.userData?.name??hit.object.name,distance:hit.distance,point:hit.point.toArray(),localPoint:hit.point.clone().applyMatrix4(inverse).toArray()}:null,target:hit?.object===mesh};
  }
- return {attempts,visible:attempts.filter(x=>x.target)};
+ for(const q of out.slice(0,12))attempts.push(cast(q));
+ const centerVisible=attempts.filter(x=>x.target);
+ if(!padSupplement)return {attempts,visible:centerVisible};
+ if(centerVisible.length)return {attempts,visible:centerVisible,centerVisible,supplement:{reason:'original center rays certify a real pad',attempts:[],visible:[]}};
+ const geo=padSilhouettePixels(T,camera,mesh),supplement={...geo,attempts:[],visible:[],targetCandidateMisses:[]};
+ // Pixel centers are exact native DPR1 raster sample coordinates, not
+ // guessed visible colors or a source-only visibility override.
+ for(const q of geo.pixels){
+  const [x,y]=q.pixel,nx=(x+.5)/800-1,ny=1-(y+.5)/600;
+  ray.setFromCamera(point.set(nx,ny),camera);
+  const candidate=ray.intersectObject(mesh,false).find(h=>h.distance>=camera.near&&h.distance<=camera.far&&rendered(Array.isArray(mesh.material)?mesh.material[h.face?.materialIndex]:mesh.material));
+  if(!candidate){supplement.targetCandidateMisses.push(q);continue;}
+  const projected=candidate.point.clone().project(camera),a=cast({world:candidate.point.toArray(),ndc:[nx,ny,projected.z]});
+  // Must still come from the full scene and this exact pixel-center.
+  if(!eq(a.pixel,q.pixel))throw Error('supplemental source pixel center mismatch');
+  a.sample=q.kind;supplement.attempts.push(a);if(a.target)supplement.visible.push(a);
+ }
+ return {attempts,visible:[...centerVisible,...supplement.visible],centerVisible,supplement};
 }
 const inputTypes=['pointerdown','pointerup','pointermove','pointercancel','lostpointercapture','touchstart','touchend','touchmove','touchcancel','wheel','keydown','keyup','click','dblclick','contextmenu','blur','focusout','visibilitychange','pagehide','pointerlockchange','webglcontextlost'];
 export function createHeldMacroReview({T,renderer,scene,canvas,enabled,owner,eligible,mouseState}){
@@ -147,7 +206,7 @@ export function createHeldMacroReview({T,renderer,scene,canvas,enabled,owner,eli
    const after=observe(p.kind);
    req(stable(before,after)&&sameContact(before.o.contact,after.o.contact)&&sameCamera(cameraRecord(normal),p.normal.camera)&&frame>p.normal.frame&&events.length===0,'actual macro frame source changed');
    Object.assign(receipt,{layout:after.layout,owner:publicOwner(after.o),raw:after.raw,mouse:after.mouse});
-   const padRays=candidateRays(T,scene,metric,after.o.pad,new T.Vector3().fromArray(after.o.contact.padWorld),after.o.matrix);
+   const padRays=candidateRays(T,scene,metric,after.o.pad,new T.Vector3().fromArray(after.o.contact.padWorld),after.o.matrix,true);
    const toolRays=candidateRays(T,scene,metric,after.o.tool,new T.Vector3().fromArray(after.o.contact.tipWorld),after.o.matrix);
    Object.assign(receipt,{padRays,toolRays});
    req(/^data:image\/png;base64,/.test(png)&&png.length>100&&submitted.some(x=>x.uuid===after.o.pad.uuid&&x.geometry)&&padRays.visible.length>0,'actual pad visibility or rendered PNG missing');

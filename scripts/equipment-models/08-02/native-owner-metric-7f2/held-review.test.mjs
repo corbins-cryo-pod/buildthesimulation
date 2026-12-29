@@ -68,5 +68,21 @@ test('opaque foreground occlusion retains partial actual synthetic macro but doe
  // calibrated fixed macro camera and actual synthetic target point.
  const M=new T.Matrix4().fromArray(SOURCE_FRAME.matrix),eye=new T.Vector3().fromArray(MACRO.eye).applyMatrix4(M),target=new T.Vector3().fromArray(MACRO.target).applyMatrix4(M);
  cover.position.copy(eye).lerp(target,.4);cover.lookAt(eye);f.scene.add(cover);f.scene.updateMatrixWorld(true);
- f.draw();assert(f.review.request('held120'));f.draw();assert.equal(f.review.read().status,'failed');assert.ok(f.review.read().receipt?.png);assert.equal(f.review.read().receipt.padRays.visible.length,0);assert.equal(f.counts.macroCalls,1);f.draw();assert.equal(f.counts.normalCalls,2);f.review.dispose();
+ f.draw();assert(f.review.request('held120'));f.draw();assert.equal(f.review.read().status,'failed');assert.ok(f.review.read().receipt?.png);assert.equal(f.review.read().receipt.padRays.visible.length,0);const rays=f.review.read().receipt.padRays;assert.equal(rays.attempts.length,12);assert(rays.supplement.attempts.length>0&&rays.supplement.attempts.every(a=>a.first?.uuid===cover.uuid&&!a.target));assert.equal(f.counts.macroCalls,1);f.draw();assert.equal(f.counts.normalCalls,2);f.review.dispose();
+});
+test('center occluded by actual synthetic source fixture, exposed rim only passes by full-scene pixel-center ray',()=>{
+ const f=fixture(),cover=new T.Mesh(new T.BoxGeometry(.00017,.000025,.00015),new T.MeshBasicMaterial({color:0x915e22}));
+ // Synthetic lead-like blocker. Never modifies original fixture target or
+ // fake visibility. The exact fixed camera and actual ray caster decide.
+ cover.name='Synthetic tentative ribbon';cover.position.copy(f.pad.position).add(new T.Vector3(.0000225,.0000225,.000039));f.owner.group.add(cover);f.scene.updateMatrixWorld(true);
+ f.draw();const normal=f.review.read().lastNormal.camera;assert(f.review.request('held120'));f.draw();let s=f.review.read();
+ assert.equal(s.status,'restoring',s.reason);const p=s.receipt.padRays,g=p.supplement;
+ assert.equal(p.attempts.length,12);assert.equal(p.centerVisible.length,0);
+ assert(p.attempts.every(a=>a.first?.uuid===cover.uuid&&!a.target));assert.equal(g.reason,null);
+ assert(g.footprintPixels>g.pixels.length&&g.ringCounts.length===3&&g.ringSampleCounts.every(n=>n<=96)&&g.gridStride===8&&g.gridSamples<=128&&g.pixels.length<=416);
+ assert.equal(new Set(g.pixels.map(a=>a.pixel.join(','))).size,g.pixels.length);assert.equal(g.attempts.length+g.targetCandidateMisses.length,g.pixels.length);
+ assert(g.visible.length>0);for(const a of g.visible){assert.equal(a.first.uuid,f.pad.uuid);assert.equal(a.target,true);assert.equal(a.ndc[0],(a.pixel[0]+.5)/800-1);assert.equal(a.ndc[1],1-(a.pixel[1]+.5)/600);}
+ assert.deepEqual(p.visible,g.visible);assert.deepEqual(f.counts,{calls:2,pngReads:1,normalCalls:1,macroCalls:1,callbacks:4});
+ assert.equal(f.pad.onAfterRender,f.original);assert.equal(f.tool.onAfterRender,f.original);
+ f.draw();s=f.review.read();assert.equal(s.status,'complete');assert.deepEqual(s.receipt.restored.normal.camera,normal);assert.deepEqual(s.receipt.raw,s.receipt.restored.raw);assert.deepEqual(f.counts,{calls:3,pngReads:1,normalCalls:2,macroCalls:1,callbacks:6});f.review.dispose();
 });
