@@ -57,7 +57,24 @@ function drawLabels(){
  for(const e of labelSpans){const b=layout.placed.find(x=>x.kind===e.dataset.anchor);e.hidden=!b;if(!b)continue;e.style.left=b.left+'px';e.style.top=b.top+'px';if(b.leader){const line=document.createElementNS(svgNS,'line');for(const [key,value]of Object.entries(b.leader))line.setAttribute(key,value);leaders.append(line)}}
  labelLayout={rail,micro,width,height,featureGroup,eligible:items.map(x=>x.kind),omitted:layout.omitted,visible:labelSpans.filter(e=>!e.hidden).map(e=>({kind:e.dataset.anchor,...localRect(e)})),placements:layout.placed}
 }
-function render(){if(!graphicsOK()||!known()||!rig.root.visible||canvas.hidden||!currentForDisplay())return false;renderer.render(scene,camera);drawLabels();return true}
+// The published shared theme adapter can redraw its cached scene via the
+// renderer's dynamically looked-up method, not through app render(). Guard
+// this station's final instance boundary after construction/attachment.
+function installProjectionRenderBoundary(instance){
+ const attachedRender=instance.render.bind(instance);let drawing=false;
+ instance.render=(s,c)=>{
+  if(drawing||instance!==renderer||s!==scene||c!==camera||!graphicsOK()||!known()||!rig.root.visible||canvas.hidden)return false;
+  drawing=true;
+  try{
+   // Actual exact current storage, including a queued theme callback before
+   // a storage event/getter. A mismatch revokes and synchronously clears the
+   // source via controller notification; never pass stale geometry to Three.
+   if(!currentForDisplay()||!graphicsOK()||!known()||!rig.root.visible||canvas.hidden)return false;
+   attachedRender(s,c);return true
+  }finally{drawing=false}
+ };
+}
+function render(){if(!renderer||!scene||!camera||renderer.render(scene,camera)!==true)return false;drawLabels();return true}
 function stopPlayback(){const pending=playRAF;playback=null;playRAF=0;if(pending)cancelAnimationFrame(pending)}
 function schedulePlayback(s){
  stopPlayback();const token={receipt:s.receipt,relative:s.relative,start:performance.now(),shown:1};playback=token;drawGraph(s,1);
@@ -153,7 +170,7 @@ async function start(){
  try{
   science=await loadScience();const root=await loadOriginal(T);model=createModel(science.solver,science.reference,science.example,science.verification);rig=createRig(T,root,science.manifest);rig.root.visible=false;canvas.hidden=true;plot.hidden=true;labels.hidden=true;
   canvas.addEventListener('webglcontextlost',guardGraphicsEvent,true);canvas.addEventListener('webglcontextrestored',guardGraphicsEvent,true);
-  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(dpr());scene=new T.Scene();scene.add(root,new T.HemisphereLight(0xfff5e3,0x9a9790,2.15));const sun=new T.DirectionalLight(0xfff2de,2.3);sun.position.set(.7,1.4,1.0);scene.add(sun);const fill=new T.DirectionalLight(0xd8e2e4,.75);fill.position.set(-.5,.75,-.7);scene.add(fill);
+  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});installProjectionRenderBoundary(renderer);renderer.setPixelRatio(dpr());scene=new T.Scene();scene.add(root,new T.HemisphereLight(0xfff5e3,0x9a9790,2.15));const sun=new T.DirectionalLight(0xfff2de,2.3);sun.position.set(.7,1.4,1.0);scene.add(sun);const fill=new T.DirectionalLight(0xd8e2e4,.75);fill.position.set(-.5,.75,-.7);scene.add(fill);
   grid=new T.GridHelper(.85,17,0x9f9176,0xb8ad96);grid.position.y=-.001;grid.material.transparent=true;grid.material.opacity=.24;scene.add(grid);
   camera=new T.OrthographicCamera(-1,1,1,-1,.00015,20);orbit=new OrbitControls(camera,canvas);orbit.minZoom=.3;orbit.maxZoom=25;orbit.enableDamping=false;orbit.addEventListener('change',scaleView);
   sourceReady=true;text('source-status','Original GLB, fixed solver, example, verification and source anchors verified');

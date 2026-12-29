@@ -148,3 +148,73 @@ test('lease callback notification drift cannot return true for an already revoke
 test('closed writer discards cached raw and current source projection without storage write',async()=>{
  const st=new Memory(raw([replay])),c=await controller(st),prior=st.raw,n=st.writes;c.close();assert.equal(c.view().closed,true);assert.equal(c.view().session.unknown,true);assert.equal(c.view().session.snapshot,null);assert.equal(c.export(),null);assert.equal(c.verifyCurrentForExport(),false);assert.equal(st.raw,prior);assert.equal(st.writes,n)
 });
+
+// Execute the actual station boundary, actual app render/sync/clear code,
+// real controller and pinned shared theme adapter in a deterministic mock
+// renderer. This is not a browser/GPU proof; it localizes the sixth actual
+// stale callback and guards direct native renderer invocation independently.
+const sharedTheme=readFileSync(new URL('../public/scripts/viewer-theme.js',import.meta.url),'utf8');
+function fakeDrawElement(){return {checked:false,disabled:false,hidden:false,textContent:'',value:'',selectedIndex:0,replaceChildren(){this.cleared=true}}}
+async function drawBoundaryHarness({store=new Memory(raw([replay])),locks=new Locks(),attached=true}={}){
+ const elements=new Map(),$=k=>{if(!elements.has(k))elements.set(k,fakeDrawElement());return elements.get(k)},text=(k,v)=>{$(k).textContent=v};
+ const raf=[],listeners=new Map(),draws=[],labelDraws=[],reentrant=[],attrs=new Set();
+ const canvas={...fakeDrawElement(),dataset:{},isConnected:true,setAttribute(k){attrs.add(k)},hasAttribute:k=>attrs.has(k)};
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.00015,20),source=new T.Group();scene.add(source);scene.background=new T.Color('#e8dfce');
+ let lostNow=false,selected=null,reenter=false;
+ const renderer={domElement:canvas,xr:{isPresenting:false},getRenderTarget:()=>null,getScissorTest:()=>false,getClearAlpha:()=>1,getContext:()=>({isContextLost:()=>lostNow}),dispose(){},
+  render(s,c){draws.push({scene:s,camera:c,raw:store.raw,sourceVisible:source.visible,canvasHidden:canvas.hidden,selected});if(reenter){reenter=false;reentrant.push(renderer.render(s,c))}}
+ };
+ const window={addEventListener(type,fn){(listeners.get(type)??listeners.set(type,[]).get(type)).push(fn)},removeEventListener(type,fn){listeners.set(type,(listeners.get(type)??[]).filter(f=>f!==fn))},dispatchEvent(e){for(const fn of listeners.get(e.type)??[])fn(e)}};
+ const ctx={renderer,scene,camera,canvas,sourceReady:false,ctrl:null,rig:{root:source,project(s){selected=s.selected}},plot:fakeDrawElement(),labels:fakeDrawElement(),labelLayout:null,channel:$('channel'),PORTS,STORED,LIMIT,model,$,text,
+  tableRows(){},drawGraph(){},drawLabels(){labelDraws.push(selected)},pressed:null,press:null,lastRay:null,lastAction:null,playback:null,playRAF:0,consentedGeneration:null,importConsent:null,forensicSaved:null,
+  window,document:{documentElement:{dataset:{theme:'light'}}},getComputedStyle:()=>({getPropertyValue:()=> '#e8dfce'}),MutationObserver:class{observe(){}},Event,
+  requestAnimationFrame:fn=>{raf.push(fn);return raf.length},cancelAnimationFrame(){},devicePixelRatio:1
+ };
+ // Match publication ordering: shared theme attachment is captured first.
+ if(attached){runInNewContext(sharedTheme,ctx);assert.equal(ctx.BTSViewer.attach(renderer),renderer)}
+ runInNewContext(extract('const dpr=()=>','function setTheme')+extract('function installProjectionRenderBoundary','function schedulePlayback')+extract('function clearProjection(){','function dispatch(')+extract('function sync(v){','function trusted('),ctx);
+ ctx.installProjectionRenderBoundary(renderer);
+ assert.equal(ctx.render(),false);assert.equal(draws.length,0);assert.equal(labelDraws.length,0);
+ ctx.ctrl=createController({model,storage:store,locks,probe:ctx.graphicsOK,notify:v=>ctx.sync(v)});
+ ctx.sourceReady=true;ctx.sync(ctx.ctrl.view());await ctx.ctrl.rendered();
+ const flush=()=>{let n=0;while(raf.length){assert.ok(n++<20,'unexpected recursive animation');raf.shift()()}};
+ flush();
+ return {ctx,renderer,scene,camera,source,canvas,store,locks,draws,labelDraws,reentrant,raf,attrs,flush,queueTheme(){window.dispatchEvent(new Event('bts:viewer-theme'));assert.equal(raf.length,1);return raf.shift()},setLost(v){lostNow=v},reenter(){reenter=true}}
+}
+test('exact station boundary wraps attached and raw renderer once, valid direct labels and healthy original theme callback',async()=>{
+ assert.equal(createHash('sha1').update('blob '+Buffer.byteLength(sharedTheme)+'\0').update(sharedTheme).digest('hex'),'672f4c6c1284474c5ccd99e40e187baecc88e3af');
+ assert.match(app,/renderer=new T\.WebGLRenderer\([^;]+\);installProjectionRenderBoundary\(renderer\);renderer\.setPixelRatio/);
+ for(const attached of [true,false]){
+  const h=await drawBoundaryHarness({attached}),{ctx,renderer,scene,camera,draws,labelDraws,store}=h;
+  assert.equal(ctx.renderer,renderer);if(attached)assert.ok(h.attrs.has('data-bts-3d'));
+  const d=draws.length,l=labelDraws.length,n=store.writes,rawBefore=store.raw;h.reenter();
+  assert.equal(ctx.render(),true);assert.equal(draws.length,d+1);assert.equal(labelDraws.length,l+1);assert.deepEqual(h.reentrant,[false]);assert.equal(draws.at(-1).scene,scene);assert.equal(draws.at(-1).camera,camera);assert.equal(draws.at(-1).raw,rawBefore);
+  assert.equal(renderer.render(new T.Scene(),camera),false);assert.equal(renderer.render(scene,new T.OrthographicCamera()),false);assert.equal(draws.length,d+1);
+  if(attached){const oldDraw=draws.length,oldLabel=labelDraws.length,callback=h.queueTheme();callback();assert.equal(draws.length,oldDraw+1);assert.equal(labelDraws.length,oldLabel);assert.equal(draws.at(-1).raw,rawBefore);assert.equal(draws.at(-1).selected,'A-01')}
+  assert.equal(store.writes,n);assert.equal(ctx.ctrl.view().writer,true);ctx.ctrl.close();await tick()
+ }
+});
+test('actual shared queued dynamic renderer boundary refuses stale external B before underlying draw or own getter',async()=>{
+ const h=await drawBoundaryHarness(),{ctx,draws,labelDraws,store,locks,canvas,source}=h;const d=draws.length,l=labelDraws.length,n=store.writes;assert.equal(ctx.ctrl.view().writer,true);
+ const callback=h.queueTheme(),external=raw([select('B-01')]);store.raw=external;callback();
+ // No projection/getter invoked before callback; actual controller notify
+ // executes actual app sync/clearProjection in the refused draw.
+ assert.equal(draws.length,d);assert.equal(labelDraws.length,l);assert.equal(source.visible,false);assert.equal(canvas.hidden,true);assert.equal(ctx.plot.hidden,true);assert.equal(ctx.labels.hidden,true);assert.equal(ctx.channel.selectedIndex,-1);
+ const v=ctx.ctrl.view();assert.equal(v.session.unknown,true);assert.equal(v.session.raw,null);assert.equal(v.session.snapshot,null);assert.equal(v.writer,false);assert.equal(store.raw,external);assert.equal(store.writes,n);assert.equal(ctx.$('report-json').disabled,true);await tick();assert.equal(locks.held,false);
+ assert.equal(ctx.render(),false);assert.equal(draws.length,d);assert.equal(store.raw,external)
+});
+test('queued actual renderer boundary fails closed on denied read and external clear without adopting or drawing',async()=>{
+ for(const mode of ['denied','clear']){
+  const h=await drawBoundaryHarness(),{ctx,draws,labelDraws,store,locks,source,canvas}=h;const d=draws.length,l=labelDraws.length,n=store.writes,old=store.raw;const deferred=h.queueTheme();
+  if(mode==='denied')store.denyRead=true;else store.raw=null;deferred();
+  assert.equal(draws.length,d);assert.equal(labelDraws.length,l);assert.equal(source.visible,false);assert.equal(canvas.hidden,true);assert.equal(ctx.ctrl.view().session.unknown,true);assert.equal(ctx.ctrl.view().writer,false);assert.equal(store.writes,n);assert.equal(store.raw,mode==='clear'?null:old);await tick();assert.equal(locks.held,false)
+ }
+});
+test('renderer boundary preserves known read-only inspection, rejects unavailable initial/corrupt/context and hidden projections',async()=>{
+ const ro=await drawBoundaryHarness({locks:null});assert.equal(ro.ctx.ctrl.view().writer,false);let d=ro.draws.length;assert.equal(ro.ctx.render(),true);assert.equal(ro.draws.length,d+1);assert.equal(ro.store.writes,0);ro.ctx.ctrl.close();
+ const held=new Locks();held.held=true;const peer=await drawBoundaryHarness({locks:held});assert.equal(peer.ctx.ctrl.view().writer,false);d=peer.draws.length;assert.equal(peer.ctx.render(),true);assert.equal(peer.draws.length,d+1);assert.equal(peer.store.writes,0);peer.ctx.ctrl.close();
+ const invalid=await drawBoundaryHarness({store:new Memory('invalid')});assert.equal(invalid.ctx.ctrl.view().session.invalid,true);assert.equal(invalid.ctx.render(),false);assert.equal(invalid.draws.length,0);assert.equal(invalid.canvas.hidden,true);invalid.ctx.ctrl.close();await tick();
+ const deniedStore=new Memory();deniedStore.denyRead=true;const denied=await drawBoundaryHarness({store:deniedStore});assert.equal(denied.ctx.ctrl.view().session.unknown,true);assert.equal(denied.ctx.render(),false);assert.equal(denied.draws.length,0);assert.equal(denied.store.writes,0);
+ const normal=await drawBoundaryHarness();d=normal.draws.length;const n=normal.store.writes,l=normal.labelDraws.length;const deferred=normal.queueTheme();normal.setLost(true);deferred();assert.equal(normal.draws.length,d);assert.equal(normal.labelDraws.length,l);assert.equal(normal.store.writes,n);normal.setLost(false);
+ normal.canvas.hidden=true;assert.equal(normal.ctx.render(),false);normal.canvas.hidden=false;normal.source.visible=false;assert.equal(normal.ctx.render(),false);assert.equal(normal.draws.length,d);assert.equal(normal.store.writes,n);normal.ctx.ctrl.close();await tick()
+});
